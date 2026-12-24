@@ -61,6 +61,27 @@ type ownerMailFixture struct {
 	// "unknown" where no seat address matched, "list" for a list delivery and
 	// "multiple" for one of several direct recipients.
 	Recorded, Role string
+	// Guidance is the reader's own instruction for their mail, left out for core alone.
+	Guidance *ownerMailGuidance
+}
+
+// ownerMailGuidance is what a reader saves on their mail settings.
+type ownerMailGuidance struct {
+	Text               string   `json:"text"`
+	CountAsBusiness    []string `json:"count_as_business"`
+	CountAsNotBusiness []string `json:"count_as_not_business"`
+}
+
+// layer checks the instruction as a save does and turns it into the reader's layer.
+func (g ownerMailGuidance) layer() (ai.Layer, error) {
+	saved, err := ai.Instruction{Text: g.Text, CountAsBusiness: g.CountAsBusiness, CountAsNotBusiness: g.CountAsNotBusiness}.Checked()
+	if err != nil {
+		return ai.Layer{}, err
+	}
+	if saved.Empty() {
+		return ai.Layer{}, errors.New("guidance needs text or kinds")
+	}
+	return saved.Layer(), nil
 }
 
 func (m ownerMailFixture) source() (activities.MailSource, error) {
@@ -137,6 +158,13 @@ func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 		return nil, err
 	}
 	input := ownerEvidence(e)
+	if row.Guidance != nil {
+		layer, err := row.Guidance.layer()
+		if err != nil {
+			return nil, err
+		}
+		input.guide(readerGuidance(layer))
+	}
 	if f.site == ownerContext && !input.Full.QuotedHistory {
 		return nil, errors.New("context review needs quoted correspondence")
 	}

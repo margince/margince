@@ -37,14 +37,20 @@ func (r *routeCalls) DecideMail(ctx context.Context, site string, q decision.Req
 // and for the privacy site the protection answer the chain reached. A decision
 // or answer the chain cannot use leaves the mail open, so the run abstained.
 // A decision call that failed in transport voids the run. The worker answers
-// from the mail alone before it asks any model, and so does the route.
+// from the mail alone before it asks any model, and so does the route, under
+// the reader's own guidance as the worker loads it.
 func (c *ownerMailCase) RunRoute(ctx context.Context, client aitasks.MailClient) (aitasks.RouteRun, error) {
 	now := c.snapshot.Evidence.At.Add(time.Hour)
-	if local := localMail(c.snapshot, now); local.Stop != mailDisabled {
+	guidance := c.pass.input.guidance
+	local, err := readerMail(c.snapshot, now, func() (*ai.Guidance, error) { return guidance, nil })
+	if err != nil {
+		return aitasks.RouteRun{}, err
+	}
+	if local.Stop != mailDisabled {
 		return aitasks.RouteRun{Local: true, Outcome: c.compare(c.servedLocal(local))}, nil
 	}
 	calls := &routeCalls{client: client}
-	pass, rank, err := rankOwnerMail(ctx, calls, c.snapshot, ids.UUID{}, now, func() error { return nil }, nil)
+	pass, rank, err := rankOwnerMail(ctx, calls, c.snapshot, ids.UUID{}, now, func() error { return nil }, guidance)
 	run := aitasks.RouteRun{DecisionCalls: calls.decisions, ReviewCalls: calls.reviews, Reviewed: calls.reviews > 0}
 	switch {
 	case errors.Is(err, ai.ErrMailUndecided), errors.Is(err, errMailAnswer):

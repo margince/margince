@@ -5,6 +5,7 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -143,4 +144,29 @@ func keysOf(m map[string]string) []string {
 	}
 	slices.Sort(out)
 	return out
+}
+
+func TestOnlyALocalAnswerLoadsTheReadersGuidance(t *testing.T) {
+	notice := routeCase(t, ownerClassify, `{"subject":"Shared: Q3 plan","sender":"machine","body":"Mara Kessler shared a document with you. https://docs.google.com/document/d/q3plan"}`).(*ownerMailCase).snapshot
+	open := routeCase(t, ownerClassify, `{"subject":"Hello","body":"Could we talk on Friday?"}`).(*ownerMailCase).snapshot
+	kinds := ai.NewGuidance(ai.Instruction{CountAsBusiness: []string{"notification"}}.Layer())
+	failing := errors.New("instructions unavailable")
+	for name, tc := range map[string]struct {
+		mail   activities.MailSnapshot
+		load   func() (*ai.Guidance, error)
+		stop   string
+		failed bool
+	}{
+		"no reader to load for":           {notice, nil, mailLocal, false},
+		"a reader with kinds":             {notice, func() (*ai.Guidance, error) { return kinds, nil }, mailDisabled, false},
+		"a failed load fails the mail":    {notice, func() (*ai.Guidance, error) { return nil, failing }, mailLocal, true},
+		"a mail the models answer anyway": {open, func() (*ai.Guidance, error) { return nil, failing }, mailDisabled, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := readerMail(tc.mail, tc.mail.Evidence.At, tc.load)
+			if got.Stop != tc.stop || (err != nil) != tc.failed {
+				t.Fatalf("stop %s, err %v; want %s, failed %v", got.Stop, err, tc.stop, tc.failed)
+			}
+		})
+	}
 }

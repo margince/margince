@@ -63,6 +63,25 @@ The outcome of each run reads as follows:
 The record is written to `backend/internal/compose/aicert/records/home_review/`, one file per binding, with
 the mean tokens in and out, cached and cache-write tokens, time and cost.
 
+## Read the corrections
+
+When the validator refuses some decisions of a review, the loop asks once more for only those
+decisions. Each run says how that went in its `correction` field: `none` when no reply was refused,
+`corrected` when a later reply fixed it, and `gave_up` when the run ended without a fix. The
+`corrections` block of the record and of each scenario counts the runs:
+
+| Key | Means |
+|---|---|
+| `runs` | the runs the validator read |
+| `needed` | the runs with a refused reply |
+| `corrected` | the runs a later reply fixed |
+| `gave_up` | the runs that ended without a fix |
+
+A run that passes only after a correction shows as `accepted` and also as `corrected`. The report
+prints one `CORRECTION RECORD` line for each record. When `needed` is 0, no run reached the
+correction prompt, and the line says that only the scripted tests in
+`backend/internal/compose/certcase_home_test.go` cover that prompt.
+
 ## Compare a morning review with an update
 
 Run only one side with `SCENARIO=`, a Go pattern on the scenario name:

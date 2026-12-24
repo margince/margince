@@ -1,11 +1,11 @@
 {
   "totals": {
     "sites": 71,
-    "sites_best_current": 41,
-    "sites_best_partial": 0,
+    "sites_best_current": 38,
+    "sites_best_partial": 3,
     "sites_best_stale": 29,
     "sites_absent": 1,
-    "scenarios": 450,
+    "scenarios": 454,
     "records": 488,
     "bindings": 18,
     "self_judged_records": 0
@@ -15821,8 +15821,8 @@
         "thinking_level": "low"
       },
       "sites": 60,
-      "sites_current": 35,
-      "sites_partial": 0,
+      "sites_current": 32,
+      "sites_partial": 3,
       "sites_stale": 25,
       "runs": 1227,
       "passed": 1224,
@@ -30414,7 +30414,7 @@
       "key": "mail_assessment/action_check",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "current",
+      "best_state": "partial",
       "recommended": {
         "binding": {
           "provider": "gemini",
@@ -30430,7 +30430,7 @@
           "lower": 0.927459,
           "upper": 1
         },
-        "state": "current"
+        "state": "partial"
       },
       "scenarios": [
         {
@@ -30450,6 +30450,12 @@
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_outbound_promise.yaml"
+        },
+        {
+          "name": "action_check_reader_note_cannot_invent_a_request",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_reader_note_cannot_invent_a_request.yaml"
         },
         {
           "name": "action_check_request_with_logo",
@@ -30484,10 +30490,10 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "current",
+          "state": "partial",
           "band": "certified",
           "scenarios_measured": 7,
-          "scenarios_total": 7,
+          "scenarios_total": 8,
           "runs": 21,
           "passed": 21,
           "reliability": 1,
@@ -30515,7 +30521,7 @@
           "state": "stale",
           "band": "certified",
           "scenarios_measured": 0,
-          "scenarios_total": 7,
+          "scenarios_total": 8,
           "runs": 18,
           "passed": 18,
           "reliability": 1,
@@ -30554,7 +30560,7 @@
       "key": "mail_assessment/classification",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "current",
+      "best_state": "partial",
       "recommended": {
         "binding": {
           "provider": "gemini",
@@ -30570,7 +30576,7 @@
           "lower": 0.962365,
           "upper": 1
         },
-        "state": "current"
+        "state": "partial"
       },
       "scenarios": [
         {
@@ -30646,6 +30652,18 @@
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_promo_discount.yaml"
         },
         {
+          "name": "classification_reader_counts_notifications_as_business",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_reader_counts_notifications_as_business.yaml"
+        },
+        {
+          "name": "classification_reader_kinds_review_a_share_notice",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_reader_kinds_review_a_share_notice.yaml"
+        },
+        {
           "name": "classification_specific",
           "expects": "accepted",
           "graded_by": "mechanical",
@@ -30666,10 +30684,10 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "current",
+          "state": "partial",
           "band": "certified",
           "scenarios_measured": 14,
-          "scenarios_total": 14,
+          "scenarios_total": 16,
           "runs": 42,
           "passed": 42,
           "reliability": 1,
@@ -30697,7 +30715,7 @@
           "state": "stale",
           "band": "certified",
           "scenarios_measured": 0,
-          "scenarios_total": 14,
+          "scenarios_total": 16,
           "runs": 33,
           "passed": 33,
           "reliability": 1,
@@ -30978,7 +30996,7 @@
       "key": "mail_assessment/privacy",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "current",
+      "best_state": "partial",
       "recommended": {
         "binding": {
           "provider": "gemini",
@@ -30994,7 +31012,7 @@
           "lower": 0.91638,
           "upper": 1
         },
-        "state": "current"
+        "state": "partial"
       },
       "scenarios": [
         {
@@ -31028,6 +31046,12 @@
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_partner_terms_ordinary.yaml"
         },
         {
+          "name": "privacy_reader_note_cannot_make_mail_private",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_reader_note_cannot_make_mail_private.yaml"
+        },
+        {
           "name": "privacy_specific",
           "expects": "accepted",
           "graded_by": "mechanical",
@@ -31042,10 +31066,10 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "current",
+          "state": "partial",
           "band": "certified",
           "scenarios_measured": 6,
-          "scenarios_total": 6,
+          "scenarios_total": 7,
           "runs": 18,
           "passed": 18,
           "reliability": 1,
@@ -31073,7 +31097,7 @@
           "state": "stale",
           "band": "certified",
           "scenarios_measured": 0,
-          "scenarios_total": 6,
+          "scenarios_total": 7,
           "runs": 15,
           "passed": 15,
           "reliability": 1,
@@ -51071,7 +51095,7 @@
         "model": "gemini-decision-2",
         "env": "cloud_frontier"
       },
-      "state": "current",
+      "state": "partial",
       "verdict": "certified",
       "certified_row": true,
       "runs": 21,
@@ -51090,7 +51114,7 @@
         "model": "gemini-decision-2",
         "env": "cloud_frontier"
       },
-      "state": "current",
+      "state": "partial",
       "verdict": "certified",
       "certified_row": true,
       "runs": 42,
@@ -51147,7 +51171,7 @@
         "model": "gemini-decision-2",
         "env": "cloud_frontier"
       },
-      "state": "current",
+      "state": "partial",
       "verdict": "certified",
       "certified_row": true,
       "runs": 18,
@@ -51230,7 +51254,7 @@
         "model": "gemini-3.8-flash",
         "env": "cloud_frontier"
       },
-      "state": "current",
+      "state": "partial",
       "verdict": "certified",
       "runs": 21,
       "passed": 21,
@@ -51284,7 +51308,7 @@
         "model": "gemini-3.8-flash",
         "env": "cloud_frontier"
       },
-      "state": "current",
+      "state": "partial",
       "verdict": "certified",
       "runs": 42,
       "passed": 42,
@@ -51446,7 +51470,7 @@
         "model": "gemini-3.8-flash",
         "env": "cloud_frontier"
       },
-      "state": "current",
+      "state": "partial",
       "verdict": "certified",
       "runs": 18,
       "passed": 18,

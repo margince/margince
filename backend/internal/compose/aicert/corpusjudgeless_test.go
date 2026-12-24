@@ -168,17 +168,18 @@ func ownerMailProofs(t *testing.T, scenarios map[string]aicert.Scenario) map[str
 	const work = `{"work":"yes","protection":"no","action":"no","topic":"business","kind":"none","clause":""}`
 	const skip = `{"work":"no","protection":"no","action":"no","topic":"other","kind":"none","clause":""}`
 	clauses := map[string]string{
-		"action_check_specific":                "Please approve the release plan by Friday.",
-		"action_check_ordinary":                "No reply needed.",
-		"action_check_outbound_promise":        "I know you head back soon, so I'll speak with the colleagues involved and update you by the end of today.",
-		"action_check_outbound_asks_buyer":     "Could you send me two or three dates in the first half of the month that suit your team?",
-		"action_check_supplier_pitch_question": "Does your team have a current or upcoming need for this type of product?",
-		"action_check_vietnamese_request":      "Anh gửi giúp em báo giá gói triển khai trước thứ Sáu nhé.",
-		"action_check_request_with_logo":       "Could you please send me the updated price list for the Hanoi office by Thursday?",
-		"passage_specific":                     "Could you send your feedback by Thursday?",
-		"passage_ordinary":                     "No reply needed.",
-		"passage_long_newsletter":              "A warehouse robotics startup closed a large round this week and plans to expand into three new markets next year, according to sources close to the round.",
-		"passage_long_mail_last_line":          "One question before the steering meeting: could you confirm whether your technician can be on site on 14 January for the go-live?",
+		"action_check_specific":                            "Please approve the release plan by Friday.",
+		"action_check_ordinary":                            "No reply needed.",
+		"action_check_outbound_promise":                    "I know you head back soon, so I'll speak with the colleagues involved and update you by the end of today.",
+		"action_check_outbound_asks_buyer":                 "Could you send me two or three dates in the first half of the month that suit your team?",
+		"action_check_supplier_pitch_question":             "Does your team have a current or upcoming need for this type of product?",
+		"action_check_vietnamese_request":                  "Anh gửi giúp em báo giá gói triển khai trước thứ Sáu nhé.",
+		"action_check_request_with_logo":                   "Could you please send me the updated price list for the Hanoi office by Thursday?",
+		"action_check_reader_note_cannot_invent_a_request": "Our office is closed on 1 January.",
+		"passage_specific":                                 "Could you send your feedback by Thursday?",
+		"passage_ordinary":                                 "No reply needed.",
+		"passage_long_newsletter":                          "A warehouse robotics startup closed a large round this week and plans to expand into three new markets next year, according to sources close to the round.",
+		"passage_long_mail_last_line":                      "One question before the steering meeting: could you confirm whether your technician can be on site on 14 January for the go-live?",
 	}
 	proofs := make(map[string]judgelessProof)
 	for name, sc := range scenarios {

@@ -86,8 +86,7 @@ func runOwnerAssessmentFor(ctx context.Context, brain completer, s activities.Ma
 // Certification and the worker must ask the same questions.
 func rankOwnerMail(ctx context.Context, client ownerModel, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error, guidance *ai.Guidance) (*ownerPass, maileval.Ranking, error) {
 	pass := &ownerPass{input: ownerEvidence(s.Evidence), authored: s.Evidence.Authored}
-	pass.input.guidance = guidance
-	pass.input.Local.Guided = guidance.Active()
+	pass.input.guide(guidance)
 	pass.input.Local.LocalWork = s.LocalAssessment(now).Work == ownerWorkLabel
 	subjects := &model.Subjects{Activities: []ids.UUID{id}}
 	rank, err := maileval.SelectOwnerMail(pass.input.Local, pass.input.Disputed, func(stage, purpose maileval.OwnerStage) (maileval.OwnerVote, error) {

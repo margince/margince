@@ -114,6 +114,11 @@ type ownerInput struct {
 	guidance *ai.Guidance
 }
 
+// guide gives the questions the reader's own guidance, nil for core alone.
+func (x *ownerInput) guide(g *ai.Guidance) {
+	x.guidance, x.Local.Guided = g, g.Active()
+}
+
 func (x ownerInput) state(ctx context.Context, purpose maileval.OwnerStage) (json.RawMessage, error) {
 	short, full := x.Short, x.Full
 	short.ReaderGuidance, full.ReaderGuidance = x.guidance, x.guidance
