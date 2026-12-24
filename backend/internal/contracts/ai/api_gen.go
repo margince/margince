@@ -3500,6 +3500,9 @@ type ReplaceAiRoutingJSONRequestBody = AiRouting
 // PreviewAiRoutingJSONRequestBody defines body for PreviewAiRouting for application/json ContentType.
 type PreviewAiRoutingJSONRequestBody = AiRouting
 
+// SaveAiTaskInstructionJSONRequestBody defines body for SaveAiTaskInstruction for application/json ContentType.
+type SaveAiTaskInstructionJSONRequestBody = SaveMyAiTaskInstructionRequest
+
 // ReplaceAiTaskOverridesJSONRequestBody defines body for ReplaceAiTaskOverrides for application/json ContentType.
 type ReplaceAiTaskOverridesJSONRequestBody = AiTaskOverrides
 
