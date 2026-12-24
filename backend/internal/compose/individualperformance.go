@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/reporting"
@@ -156,9 +156,9 @@ func contributorColumn(spec reportSpec) string {
 // colleague's fact is marked withheld from owner charts. A figure that one
 // colleague besides the reader makes up loses its facts and says why.
 func withholdColleagues(
-	ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, owners reporting.MeasurableOwners,
-	facts []reporting.Fact, coverage crmcontracts.ReportingCoverage,
-) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+	ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, owners reporting.MeasurableOwners,
+	facts []reporting.Fact, coverage commonapi.ReportingCoverage,
+) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	markOwnerWithheld(owners, facts)
 	if !owners.IndividualOff {
 		return facts, coverage, nil
@@ -176,7 +176,7 @@ func withholdColleagues(
 
 // belowFloorCoverage is a figure the small-group floor withholds, by its
 // contributors or by its population's members. Both say the same rule.
-func belowFloorCoverage(frame crmcontracts.ReportingContext) crmcontracts.ReportingCoverage {
+func belowFloorCoverage(frame commonapi.ReportingContext) commonapi.ReportingCoverage {
 	withheld := reportingGap(reportingUnavailable, reporting.ExplanationCopy(frame).Say(reportingCoverageWords.BelowFloor))
 	withheld.Withheld = true
 	return withheld
@@ -186,11 +186,11 @@ func belowFloorCoverage(frame crmcontracts.ReportingContext) crmcontracts.Report
 // metric whose figure a lone colleague besides the reader makes up, and says
 // whether it dropped any.
 func withoutLoneColleagueMetrics(ctx context.Context, tx pgx.Tx, facts []reporting.Fact) ([]reporting.Fact, bool, error) {
-	byMetric := map[crmcontracts.ReportingMetricID][]reporting.Fact{}
+	byMetric := map[commonapi.ReportingMetricID][]reporting.Fact{}
 	for _, fact := range facts {
 		byMetric[fact.Metric] = append(byMetric[fact.Metric], fact)
 	}
-	lone := map[crmcontracts.ReportingMetricID]bool{}
+	lone := map[commonapi.ReportingMetricID]bool{}
 	for metric, metricFacts := range byMetric {
 		err := requireNoLoneColleague(ctx, tx, factGroups(metricFacts, time.UTC))
 		if errors.As(err, new(auth.IndividualPerformanceOffError)) {

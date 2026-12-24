@@ -9,14 +9,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestTheCommitteeIsTheNamedDealsOrElseTheNewest(t *testing.T) {
 	newest, older := ids.NewV7(), ids.NewV7()
-	open := []crmcontracts.CompanyCoverageDeal{
+	open := []companiesapi.CompanyCoverageDeal{
 		{DealId: openapi_types.UUID(newest), Name: "Fleet 2027"},
 		{DealId: openapi_types.UUID(older), Name: "Retrofit 2026"},
 	}
@@ -24,7 +24,7 @@ func TestTheCommitteeIsTheNamedDealsOrElseTheNewest(t *testing.T) {
 	unknown := ids.From[ids.DealKind](ids.NewV7())
 	for _, tc := range []struct {
 		name  string
-		deals []crmcontracts.CompanyCoverageDeal
+		deals []companiesapi.CompanyCoverageDeal
 		named *ids.DealID
 		want  int
 		err   error

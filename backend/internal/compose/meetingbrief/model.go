@@ -32,7 +32,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/compose/promptvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
@@ -82,28 +83,28 @@ const maxRecommendations = 3
 // natureAllowed says which kinds of claim each section may carry. Facts are
 // welcome anywhere; a reading belongs where the brief is meant to read, and a
 // move belongs under a heading that promises one.
-var natureAllowed = map[crmcontracts.MeetingBriefSectionKind]map[string]bool{
-	crmcontracts.MeetingBriefSectionKindHeader:         {natureFact: true},
-	crmcontracts.MeetingBriefSectionKindGoal:           {natureFact: true, natureRecommendation: true},
-	crmcontracts.MeetingBriefSectionKindWhatChanged:    {natureFact: true},
-	crmcontracts.MeetingBriefSectionKindAttendees:      {natureFact: true},
-	crmcontracts.MeetingBriefSectionKindCommitments:    {natureFact: true},
-	crmcontracts.MeetingBriefSectionKindDealState:      {natureFact: true, natureAssessment: true},
-	crmcontracts.MeetingBriefSectionKindTalkingPoints:  {natureFact: true, natureRecommendation: true},
-	crmcontracts.MeetingBriefSectionKindCompanyContext: {natureFact: true},
+var natureAllowed = map[activitiesapi.MeetingBriefSectionKind]map[string]bool{
+	activitiesapi.MeetingBriefSectionKindHeader:         {natureFact: true},
+	activitiesapi.MeetingBriefSectionKindGoal:           {natureFact: true, natureRecommendation: true},
+	activitiesapi.MeetingBriefSectionKindWhatChanged:    {natureFact: true},
+	activitiesapi.MeetingBriefSectionKindAttendees:      {natureFact: true},
+	activitiesapi.MeetingBriefSectionKindCommitments:    {natureFact: true},
+	activitiesapi.MeetingBriefSectionKindDealState:      {natureFact: true, natureAssessment: true},
+	activitiesapi.MeetingBriefSectionKindTalkingPoints:  {natureFact: true, natureRecommendation: true},
+	activitiesapi.MeetingBriefSectionKindCompanyContext: {natureFact: true},
 }
 
 // natureFact is the contract's default: an unlabelled claim is read as a fact,
 // which is the strictest reading — it must be grounded and it may not judge.
-const natureFact = string(crmcontracts.CompanyBriefSentenceNatureFact)
+const natureFact = string(commonapi.CompanyBriefSentenceNatureFact)
 
 // Write produces the brief's sections. lane may be nil, which is not an error:
 // it is the deployment saying this role runs no model, and the deterministic
 // floor is the answer.
-func Write(ctx context.Context, lane Completer, in Input, lang string) ([]Section, crmcontracts.WrittenBy) {
+func Write(ctx context.Context, lane Completer, in Input, lang string) ([]Section, commonapi.WrittenBy) {
 	floor := Deterministic(in)
 	if lane == nil {
-		return floor, crmcontracts.WrittenByDeterministic
+		return floor, commonapi.WrittenByDeterministic
 	}
 	written, err := writeWithModel(ai.WithFloor(ctx), lane, in, lang)
 	if err != nil {
@@ -111,19 +112,19 @@ func Write(ctx context.Context, lane Completer, in Input, lang string) ([]Sectio
 		// unavailable, over budget or answering unparseable JSON must not take
 		// the brief down with it: the reader gets the floor, and generated_by
 		// tells them which of the two they are reading.
-		return floor, crmcontracts.WrittenByDeterministic
+		return floor, commonapi.WrittenByDeterministic
 	}
 	// A rewrite that dropped a section the floor had is not a rewrite, it is a
 	// shorter brief: a model returning one harmless sentence would otherwise
 	// take a revised offer or an open risk off the page and look like it
 	// worked. Anything the reply left out is restored from the floor, so the
 	// model can change how the brief READS and never what it COVERS.
-	return withFloorCoverage(written, floor), crmcontracts.WrittenByModel
+	return withFloorCoverage(written, floor), commonapi.WrittenByModel
 }
 
 // withFloorCoverage puts back any section the model did not answer.
 func withFloorCoverage(written, floor []Section) []Section {
-	answered := map[crmcontracts.MeetingBriefSectionKind]bool{}
+	answered := map[activitiesapi.MeetingBriefSectionKind]bool{}
 	for _, section := range written {
 		answered[section.Kind] = true
 	}
@@ -141,7 +142,7 @@ func withFloorCoverage(written, floor []Section) []Section {
 	return merged
 }
 
-func sectionOfKind(sections []Section, kind crmcontracts.MeetingBriefSectionKind) Section {
+func sectionOfKind(sections []Section, kind activitiesapi.MeetingBriefSectionKind) Section {
 	for _, section := range sections {
 		if section.Kind == kind {
 			return section
@@ -150,7 +151,7 @@ func sectionOfKind(sections []Section, kind crmcontracts.MeetingBriefSectionKind
 	return Section{Kind: kind}
 }
 
-func floorSection(floor []Section, kind crmcontracts.MeetingBriefSectionKind) (Section, bool) {
+func floorSection(floor []Section, kind activitiesapi.MeetingBriefSectionKind) (Section, bool) {
 	for _, section := range floor {
 		if section.Kind == kind && len(section.Sentences) > 0 {
 			return section, true
@@ -250,12 +251,12 @@ func ParseBriefSections(reply string, in Input) ([]Section, error) {
 	}
 	known := knownRecords(in)
 	shown := shownRefs(in)
-	byKind := map[crmcontracts.MeetingBriefSectionKind][]Sentence{}
+	byKind := map[activitiesapi.MeetingBriefSectionKind][]Sentence{}
 	// The volume budget is on the BRIEF, not on one section: a model returning two
 	// talking_points sections would otherwise be handed the allowance twice.
 	recommendations := 0
 	for _, section := range parsed.Sections {
-		kind := crmcontracts.MeetingBriefSectionKind(section.Kind)
+		kind := activitiesapi.MeetingBriefSectionKind(section.Kind)
 		allowed, ok := natureAllowed[kind]
 		if !ok {
 			continue
@@ -320,7 +321,7 @@ func keptSentence(
 // orderedSections renders what survived in the spec's order, dropping a section
 // left with nothing — the same rule the deterministic floor follows, so a
 // reader cannot tell which writer produced their brief from its shape.
-func orderedSections(byKind map[crmcontracts.MeetingBriefSectionKind][]Sentence) []Section {
+func orderedSections(byKind map[activitiesapi.MeetingBriefSectionKind][]Sentence) []Section {
 	out := make([]Section, 0, len(specOrder))
 	for _, kind := range specSequence {
 		if sentences := claims.Dedupe(byKind[kind]); len(sentences) > 0 {

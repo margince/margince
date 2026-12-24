@@ -14,7 +14,9 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
@@ -93,7 +95,7 @@ func TestAConsumedReceiptUnderANewKeyDoesNothingToALaterOutcome(t *testing.T) {
 	second := a.mustOutcome(a.onDeal("no_answer", nil))
 
 	status, again := a.undoAs(a.e, first.Receipt.CallId.String())
-	if status != http.StatusOK || again.Status != crmcontracts.CallOutcomeResultStatusNothingToUndo {
+	if status != http.StatusOK || again.Status != briefapi.CallOutcomeResultStatusNothingToUndo {
 		t.Fatalf("a second undo answered %d %s, want 200 nothing_to_undo", status, again.Status)
 	}
 	if due := a.taskNow().DueAt; !atInstant(due, *second.NextAttemptAt) {
@@ -131,9 +133,9 @@ func TestAnUndoAfterALaterClosureLeavesThatClosureAlone(t *testing.T) {
 		t.Fatalf("closing the deal again answered %d, want 200", status)
 	}
 	a.undo(closed.Receipt)
-	var deal crmcontracts.Deal
+	var deal commonapi.Deal
 	a.e.Call(t, "GET", "/v1/deals/"+a.deal, nil, nil, &deal)
-	if deal.Status != crmcontracts.DealStatusLost {
+	if deal.Status != commonapi.DealStatusLost {
 		t.Errorf("the deal is %s after the undo of an earlier close, want the later closure to stand", deal.Status)
 	}
 }
@@ -183,12 +185,12 @@ func TestATimedCallTaskLaterTodayStaysScheduledUntilItsInstant(t *testing.T) {
 	if !atInstant(out.NextAttemptAt, a.utc(6, 13, 0)) {
 		t.Fatalf("next attempt %v, want 13:00", out.NextAttemptAt)
 	}
-	if out.Deal == nil || out.Deal.State != crmcontracts.HomeDealRowStateScheduled {
+	if out.Deal == nil || out.Deal.State != commonapi.HomeDealRowStateScheduled {
 		t.Fatalf("the row is %+v at 09:00 with the call due at 13:00, want scheduled", out.Deal)
 	}
 	a.clock.set(a.utc(6, 13, 0))
 	later := a.mustOutcome(a.onDeal("not_interested", nil))
-	if later.Deal == nil || later.Deal.State != crmcontracts.HomeDealRowStateActNow {
+	if later.Deal == nil || later.Deal.State != commonapi.HomeDealRowStateActNow {
 		t.Errorf("the row is %+v at 13:00, want act_now", later.Deal)
 	}
 }
@@ -214,7 +216,7 @@ func TestAnUndoRefusesAReceiptThatDoesNotMatchItsCall(t *testing.T) {
 	a := newOutcomeApp(t)
 	a.clock.set(a.utc(6, 9, 0))
 	moved := a.mustOutcome(a.onDeal("no_answer", nil))
-	var me crmcontracts.MeResponse
+	var me identityapi.MeResponse
 	a.e.Call(t, "GET", "/v1/me", nil, nil, &me)
 	var call struct {
 		ID string `json:"id"`

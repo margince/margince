@@ -17,7 +17,7 @@ import (
 	"errors"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/draftreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -78,8 +78,8 @@ type SendEmailArgs struct {
 	// gate runs again there.
 	ScheduledAt string `json:"scheduled_at,omitempty"`
 	// ScheduledTZ is the IANA zone the moment was chosen in, required with it.
-	ScheduledTZ     string                   `json:"scheduled_tz,omitempty"`
-	ScheduledIntent *crmcontracts.IntentTime `json:"scheduled_intent,omitempty"`
+	ScheduledTZ     string                `json:"scheduled_tz,omitempty"`
+	ScheduledIntent *commonapi.IntentTime `json:"scheduled_intent,omitempty"`
 	SendContextArgs
 }
 

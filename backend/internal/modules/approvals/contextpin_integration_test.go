@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -47,8 +47,8 @@ func TestAContextPinRefusesARowWhoseContextMovedOrWasNeverPinned(t *testing.T) {
 			current := "context-as-staged"
 			e.svc.WithContextPin("merge_tags", func(context.Context, pgx.Tx, ids.UUID, json.RawMessage) (string, error) {
 				return current, nil
-			}).WithPreview(func(context.Context, crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
-				return &crmcontracts.ApprovalPreview{Version: 2, State: "ready", Changes: []crmcontracts.ApprovalPreviewChange{}}, nil
+			}).WithPreview(func(context.Context, commonapi.Approval) (*commonapi.ApprovalPreview, error) {
+				return &commonapi.ApprovalPreview{Version: 2, State: "ready", Changes: []commonapi.ApprovalPreviewChange{}}, nil
 			})
 			approvedCall := e.mergeCall(e.seedTag(t, "PinSource"), e.seedTag(t, "PinTarget"))
 			approved, err := e.svc.Stage(e.asPassport(passport), approvedCall)
@@ -168,8 +168,8 @@ func TestADeniedContextPinWithholdsOnePreviewWithoutBreakingTheInbox(t *testing.
 			return "", apperrors.ErrPermissionDenied
 		}
 		return "reviewed-context", nil
-	}).WithPreview(func(context.Context, crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
-		return &crmcontracts.ApprovalPreview{Version: 2, State: "ready", Changes: []crmcontracts.ApprovalPreviewChange{}}, nil
+	}).WithPreview(func(context.Context, commonapi.Approval) (*commonapi.ApprovalPreview, error) {
+		return &commonapi.ApprovalPreview{Version: 2, State: "ready", Changes: []commonapi.ApprovalPreviewChange{}}, nil
 	})
 	blocked := e.mergeCall(e.seedTag(t, "Blocked source"), e.seedTag(t, "Blocked target"))
 	blockedID, err := e.svc.Stage(e.asPassport(passport), blocked)
@@ -209,9 +209,9 @@ func TestOnlyASingleApprovalReadBuildsItsPreviewAsOne(t *testing.T) {
 	e := setupStaging(t)
 	passport := e.seedPassport(t)
 	var reads []bool
-	e.svc.WithPreview(func(ctx context.Context, _ crmcontracts.Approval) (*crmcontracts.ApprovalPreview, error) {
+	e.svc.WithPreview(func(ctx context.Context, _ commonapi.Approval) (*commonapi.ApprovalPreview, error) {
 		reads = append(reads, ReadsOneApproval(ctx))
-		return &crmcontracts.ApprovalPreview{Version: 2, State: "ready", Changes: []crmcontracts.ApprovalPreviewChange{}}, nil
+		return &commonapi.ApprovalPreview{Version: 2, State: "ready", Changes: []commonapi.ApprovalPreviewChange{}}, nil
 	})
 	staged, err := e.svc.Stage(e.asPassport(passport), e.mergeCall(e.seedTag(t, "One source"), e.seedTag(t, "One target")))
 	if err != nil {

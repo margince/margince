@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
@@ -23,29 +23,29 @@ import (
 )
 
 type reviewEvidence struct {
-	move            *crmcontracts.EmailSummaryMove
+	move            *commonapi.EmailSummaryMove
 	answered        bool
 	kind, direction string
 	recipient       *string
 	at              time.Time
-	precision       crmcontracts.OccurredPrecision
+	precision       commonapi.OccurredPrecision
 	version         int64
 }
 
-func reviewMove(task *crmcontracts.Activity, reader ids.UUID) *crmcontracts.WorklistMove {
+func reviewMove(task *commonapi.Activity, reader ids.UUID) *commonapi.WorklistMove {
 	if reader.IsZero() || task.AssigneeId == nil || ids.UUID(*task.AssigneeId) != reader || task.IsDone != nil && *task.IsDone || task.Version == nil ||
-		task.ContentState == nil || *task.ContentState != crmcontracts.ActivityContentStateAvailable {
+		task.ContentState == nil || *task.ContentState != commonapi.ActivityContentStateAvailable {
 		return nil
 	}
-	return &crmcontracts.WorklistMove{
+	return &commonapi.WorklistMove{
 		WorkId: new("task:" + task.Id.String()), TaskId: &task.Id, TaskVersion: task.Version,
-		Action: crmcontracts.WorklistMoveActionNone, Blocker: new("source_unavailable"), Alternatives: new([]string{"snooze", "complete"}),
+		Action: commonapi.WorklistMoveActionNone, Blocker: new("source_unavailable"), Alternatives: new([]string{"snooze", "complete"}),
 	}
 }
 
 // A newer message on the deal cannot substitute for the exact mail the task cites.
-func (e reviewEvidence) attach(move *crmcontracts.WorklistMove, id ids.UUID, asOf time.Time, own owndomain.Set, allowed bool) {
-	move.Basis = &crmcontracts.WorkEvidenceBasis{
+func (e reviewEvidence) attach(move *commonapi.WorklistMove, id ids.UUID, asOf time.Time, own owndomain.Set, allowed bool) {
+	move.Basis = &commonapi.WorkEvidenceBasis{
 		Kind: kindEmail, Scope: linkEntityDeal, SourceActivityId: openapi_types.UUID(id),
 		SourceAt: e.at, SourcePrecision: e.precision, SourceVersion: &e.version, EvaluatedAt: asOf, PolicyVersion: "1",
 	}
@@ -59,7 +59,7 @@ func (e reviewEvidence) attach(move *crmcontracts.WorklistMove, id ids.UUID, asO
 			move.Blocker = new("ambiguous_recipient")
 			return
 		}
-		move.Direction = new(crmcontracts.WorklistMoveDirection(e.direction))
+		move.Direction = new(commonapi.WorklistMoveDirection(e.direction))
 	default:
 		move.Blocker = new("unknown_direction")
 		return
@@ -69,20 +69,20 @@ func (e reviewEvidence) attach(move *crmcontracts.WorklistMove, id ids.UUID, asO
 		return
 	}
 	switch {
-	case e.move != nil && *e.move == crmcontracts.EmailSummaryMoveWaitingForThem:
-		move.Intent = new(crmcontracts.WorklistMoveIntentFollowUp)
-	case e.move != nil && *e.move == crmcontracts.EmailSummaryMoveNeedsReply:
-		move.Intent = new(crmcontracts.WorklistMoveIntentReply)
+	case e.move != nil && *e.move == commonapi.EmailSummaryMoveWaitingForThem:
+		move.Intent = new(commonapi.WorklistMoveIntentFollowUp)
+	case e.move != nil && *e.move == commonapi.EmailSummaryMoveNeedsReply:
+		move.Intent = new(commonapi.WorklistMoveIntentReply)
 	default:
 		move.Blocker = new("no_longer_waiting")
 		return
 	}
 	move.ActivityId = new(openapi_types.UUID(id))
-	move.Action = crmcontracts.WorklistMoveActionDraftReply
+	move.Action = commonapi.WorklistMoveActionDraftReply
 	move.Blocker = nil
 }
 
-func (s *Store) checkFollowUp(ctx context.Context, anchor ids.UUID, guard *crmcontracts.FollowUpGuard, address string) error {
+func (s *Store) checkFollowUp(ctx context.Context, anchor ids.UUID, guard *commonapi.FollowUpGuard, address string) error {
 	return s.tx(ctx, func(tx pgx.Tx) error {
 		return s.checkFollowUpTx(ctx, tx, anchor, guard, address)
 	})
@@ -108,7 +108,7 @@ func verifyFollowUpRecipient(ctx context.Context, tx pgx.Tx, anchor ids.UUID, ad
 	return nil
 }
 
-func (s *Store) checkFollowUpTx(ctx context.Context, tx pgx.Tx, anchor ids.UUID, guard *crmcontracts.FollowUpGuard, address string) error {
+func (s *Store) checkFollowUpTx(ctx context.Context, tx pgx.Tx, anchor ids.UUID, guard *commonapi.FollowUpGuard, address string) error {
 	if guard == nil {
 		return nil
 	}
@@ -163,7 +163,7 @@ func (s *Store) lockFollowUpTx(ctx context.Context, tx pgx.Tx, anchor ids.UUID, 
 func HomeReviewMovesTx(ctx context.Context, tx pgx.Tx, sources map[ids.UUID]HomeSource, asOf time.Time) error {
 	var tasks []OpenTask
 	for _, s := range sources {
-		if s.Kind == string(crmcontracts.ActivityKindTask) && !s.TaskDone {
+		if s.Kind == string(commonapi.ActivityKindTask) && !s.TaskDone {
 			tasks = append(tasks, OpenTask{ID: s.ID, Version: s.version, SourceSystem: s.taskSource, sourceKey: s.taskKey, AssigneeID: s.TaskAssignee})
 		}
 	}
@@ -180,7 +180,7 @@ func HomeReviewMovesTx(ctx context.Context, tx pgx.Tx, sources map[ids.UUID]Home
 
 // ReviewVersion excludes the time of the check. Only a change in
 // the obligation, message or permission should retire a valid explanation.
-func ReviewVersion(move *crmcontracts.WorklistMove) string {
+func ReviewVersion(move *commonapi.WorklistMove) string {
 	if move == nil || move.TaskVersion == nil {
 		return ""
 	}

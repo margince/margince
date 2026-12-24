@@ -7,11 +7,11 @@ import (
 	"context"
 	"log/slog"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 )
 
 // AnalyticsStartup prepares the data Analytics opens with, for the session answer.
-type AnalyticsStartup func(context.Context) (*crmcontracts.AnalyticsStartup, error)
+type AnalyticsStartup func(context.Context) (*identityapi.AnalyticsStartup, error)
 
 // WithAnalyticsStartup sets the reader of Analytics' opening data.
 func (h Handlers) WithAnalyticsStartup(read AnalyticsStartup) Handlers {
@@ -19,7 +19,7 @@ func (h Handlers) WithAnalyticsStartup(read AnalyticsStartup) Handlers {
 	return h
 }
 
-func (h Handlers) readAnalyticsStartup(ctx context.Context) *crmcontracts.AnalyticsStartup {
+func (h Handlers) readAnalyticsStartup(ctx context.Context) *identityapi.AnalyticsStartup {
 	out, err := h.analyticsStartup(ctx)
 	if err != nil {
 		// Optional preparation must not turn a valid session into an auth failure.

@@ -14,7 +14,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
@@ -71,7 +72,7 @@ func TestABuyerRequestLeadsAMeetingWithAGenericTitle(t *testing.T) {
 	if ids := citedIDs(wired.Intent.Sentence.Evidence); !slices.Equal(ids, []string{messageID}) {
 		t.Errorf("intent cites %v, want the message", ids)
 	}
-	if wired.MeetingType.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery {
+	if wired.MeetingType.Value != activitiesapi.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery {
 		t.Errorf("type = %q, want first_discovery for a first call the buyer asked for", wired.MeetingType.Value)
 	}
 	said := in.words()
@@ -89,7 +90,7 @@ func TestABuyerRequestLeadsAMeetingWithAGenericTitle(t *testing.T) {
 	if wired.Objective == nil || !strings.Contains(wired.Objective.Sentence.Text, "Daniel Terwersche") {
 		t.Errorf("objective = %+v, want it aimed at Daniel's request", wired.Objective)
 	}
-	if wired.Readiness != crmcontracts.MeetingPlanReadinessMeetingPlanReadinessPrepared {
+	if wired.Readiness != activitiesapi.MeetingPlanReadinessMeetingPlanReadinessPrepared {
 		t.Errorf("readiness = %q, want prepared", wired.Readiness)
 	}
 }
@@ -115,7 +116,7 @@ func TestOnlyTheBuyersOwnWordsStateTheRequest(t *testing.T) {
 		if plan.Intent != nil {
 			t.Errorf("%s: became the buyer's request: %q", name, plan.Intent.Sentence.Text)
 		}
-		if plan.Type.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeUnknown {
+		if plan.Type.Value != activitiesapi.MeetingPlanTypeValueMeetingPlanTypeUnknown {
 			t.Errorf("%s: type = %q, want unknown with no request stated", name, plan.Type.Value)
 		}
 	}
@@ -138,16 +139,16 @@ func TestAnOldPriorityIsNotTheRequest(t *testing.T) {
 // system or a message with no author names nobody, however it is labelled.
 func TestTheAuthorIsTheContactRecordThatWroteIt(t *testing.T) {
 	daniel := ids.NewV7()
-	voice := func(kind crmcontracts.ActivityAuthorKind) *crmcontracts.ActivityVoice {
+	voice := func(kind commonapi.ActivityAuthorKind) *commonapi.ActivityVoice {
 		contact := openapi_types.UUID(daniel)
-		return &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{
+		return &commonapi.ActivityVoice{Author: &commonapi.ActivityAuthor{
 			Kind: kind, ContactId: &contact, DisplayName: new("Daniel Terwersche"),
 		}}
 	}
-	if id, name, ok := contactbrief.ContactAuthor(voice(crmcontracts.ActivityAuthorKindContactRecord)); !ok || id != daniel || name != "Daniel Terwersche" {
+	if id, name, ok := contactbrief.ContactAuthor(voice(commonapi.ActivityAuthorKindContactRecord)); !ok || id != daniel || name != "Daniel Terwersche" {
 		t.Errorf("a contact's message is authored by %v %q %v, want Daniel", id, name, ok)
 	}
-	if _, _, ok := contactbrief.ContactAuthor(voice(crmcontracts.ActivityAuthorKindMachine)); ok {
+	if _, _, ok := contactbrief.ContactAuthor(voice(commonapi.ActivityAuthorKindMachine)); ok {
 		t.Error("a sending system was taken as an author")
 	}
 	if _, _, ok := contactbrief.ContactAuthor(nil); ok {
@@ -217,7 +218,7 @@ func TestAModelIntentDropsTheIntentQuestion(t *testing.T) {
 
 func asksIntent(question Question) bool { return question.asksIntent }
 
-func citedIDs(evidence []crmcontracts.CompanyBriefEvidence) []string {
+func citedIDs(evidence []commonapi.CompanyBriefEvidence) []string {
 	out := make([]string, 0, len(evidence))
 	for _, cited := range evidence {
 		out = append(out, cited.EntityId.String())
@@ -290,7 +291,7 @@ func TestARelationshipMeetingDoesNotScopeTheRequest(t *testing.T) {
 	in := bookingInput(buyerMessage(capacity))
 	in.Subject = "Coffee with Daniel"
 	plan := DeterministicPlan(in, rankClaims(in))
-	if plan.Type.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRelationship || plan.Intent == nil {
+	if plan.Type.Value != activitiesapi.MeetingPlanTypeValueMeetingPlanTypeRelationship || plan.Intent == nil {
 		t.Fatalf("type = %q, intent = %+v; want a relationship meeting with the request stated", plan.Type.Value, plan.Intent)
 	}
 	said := in.words()
@@ -318,7 +319,7 @@ func TestARelationshipMeetingAsksAboutThePriorityTheRequestQuotes(t *testing.T) 
 	}}
 	in.History = append(in.History, HistoryIn{ID: activityID, Kind: "email", Direction: "inbound", At: at(8)})
 	plan := DeterministicPlan(in, rankClaims(in))
-	if plan.Type.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRelationship || plan.Intent == nil {
+	if plan.Type.Value != activitiesapi.MeetingPlanTypeValueMeetingPlanTypeRelationship || plan.Intent == nil {
 		t.Fatalf("type = %q, intent = %+v; want a relationship meeting with the priority as its request", plan.Type.Value, plan.Intent)
 	}
 	if !slices.ContainsFunc(plan.Questions, func(q Question) bool { return strings.Contains(q.Ask, "four engineers") }) {

@@ -17,7 +17,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -49,7 +51,7 @@ func TestEveryReadOfAnAgentLoggedNoteNamesTheColleagueItWorkedFor(t *testing.T) 
 			t.Errorf("%s: created_by is absent for a note whose create row exists", read)
 			continue
 		}
-		if who.ActorType != crmcontracts.PrincipalAttributionActorTypeAgent {
+		if who.ActorType != commonapi.PrincipalAttributionActorTypeAgent {
 			t.Errorf("%s: created_by.actor_type = %q, want agent", read, who.ActorType)
 		}
 		if who.OnBehalfOfName == nil || *who.OnBehalfOfName != *history {
@@ -82,7 +84,7 @@ func TestAWithheldAgentNoteNamesNoCreator(t *testing.T) {
 	}
 	outsider := s.As(s.Rep3, []ids.UUID{s.Team2}, viewfixture.TeamGrants)
 	for read, row := range s.everyReadOf(outsider, t, link.EntityID, note) {
-		if row.ContentState == nil || *row.ContentState != crmcontracts.ActivityContentStateWithheld {
+		if row.ContentState == nil || *row.ContentState != commonapi.ActivityContentStateWithheld {
 			t.Fatalf("%s: the outsider's read is not withheld; the case tests nothing", read)
 		}
 		if row.CreatedBy != nil {
@@ -109,12 +111,12 @@ func (s *standingEnv) agentNote(t *testing.T, link activities.ActivityLinkInput)
 
 // everyReadOf is the note as the activity list, the single read and the
 // contact page each answer it.
-func (s *standingEnv) everyReadOf(ctx context.Context, t *testing.T, contact, note ids.UUID) map[string]crmcontracts.Activity {
+func (s *standingEnv) everyReadOf(ctx context.Context, t *testing.T, contact, note ids.UUID) map[string]commonapi.Activity {
 	t.Helper()
 	h := s.replyHandlers()
-	out := map[string]crmcontracts.Activity{}
+	out := map[string]commonapi.Activity{}
 	code, body := serve(ctx, t, func(w http.ResponseWriter, r *http.Request) {
-		h.ListActivities(w, r, crmcontracts.ListActivitiesParams{})
+		h.ListActivities(w, r, activitiesapi.ListActivitiesParams{})
 	})
 	if code != http.StatusOK {
 		t.Fatalf("GET /activities answered %d", code)
@@ -124,19 +126,19 @@ func (s *standingEnv) everyReadOf(ctx context.Context, t *testing.T, contact, no
 			out["GET /activities"] = a
 		}
 	}
-	code, body = serve(ctx, t, func(w http.ResponseWriter, r *http.Request) { h.GetActivity(w, r, crmcontracts.Id(note)) })
+	code, body = serve(ctx, t, func(w http.ResponseWriter, r *http.Request) { h.GetActivity(w, r, commonapi.Id(note)) })
 	if code != http.StatusOK {
 		t.Fatalf("GET /activities/{id} answered %d", code)
 	}
-	out["GET /activities/{id}"] = readBody[crmcontracts.Activity](t, body)
+	out["GET /activities/{id}"] = readBody[commonapi.Activity](t, body)
 	page := contact360.NewHandlers(viewfixture.Contact(&s.Env.Env))
 	code, body = serve(ctx, t, func(w http.ResponseWriter, r *http.Request) {
-		page.GetContact360(w, r, crmcontracts.Id(contact), crmcontracts.GetContact360Params{})
+		page.GetContact360(w, r, commonapi.Id(contact), contactsapi.GetContact360Params{})
 	})
 	if code != http.StatusOK {
 		t.Fatalf("GET /contacts/{id}/360 answered %d", code)
 	}
-	if timeline := readBody[crmcontracts.Contact360](t, body).Activities; timeline != nil {
+	if timeline := readBody[contactsapi.Contact360](t, body).Activities; timeline != nil {
 		for _, a := range timeline.Data {
 			if ids.UUID(a.Id) == note {
 				out["GET /contacts/{id}/360"] = a

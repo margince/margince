@@ -13,7 +13,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	noticesapi "github.com/margince/margince/backend/internal/contracts/notices"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -42,7 +42,7 @@ func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
 
 	var store *Store
 	_, err := store.RaiseCoachNotice(ctx, CoachReach{Mates: teammatesAlways{}},
-		CoachAsk{Recipient: ids.UserID{}, Kind: crmcontracts.NoticeKindCoachGeneral, Note: "a word"})
+		CoachAsk{Recipient: ids.UserID{}, Kind: noticesapi.NoticeKindCoachGeneral, Note: "a word"})
 
 	var parse *values.ParseError
 	if !errors.As(err, &parse) {

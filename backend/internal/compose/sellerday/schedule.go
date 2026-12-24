@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -44,7 +44,7 @@ type Scheduler struct {
 	ReadCheck  func(context.Context, time.Time, homereview.Input) func([]homereview.ReadProof) bool
 	Review     func(context.Context, time.Time, homereview.Input) (homereview.Result, error)
 	Sent       func(context.Context, time.Time) ([]attention.AwaitedReply, bool, error)
-	Mail       func(context.Context, time.Time, attention.WaitingFor) ([]activities.WaitingReply, map[ids.UUID]crmcontracts.EmailSummary, bool, error)
+	Mail       func(context.Context, time.Time, attention.WaitingFor) ([]activities.WaitingReply, map[ids.UUID]commonapi.EmailSummary, bool, error)
 	// NotRight answers, by deal, the reason the reader called its advice not
 	// right, while the row still gives that advice.
 	NotRight func(context.Context, pgx.Tx, ids.UUID, time.Time, []ids.UUID) (map[ids.UUID]Dismissal, error)

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // The morning mail lists the Other work Home counts as due today. A decision
@@ -16,9 +16,9 @@ func TestTheMorningMailListsADecisionThatExpiresLater(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 12, 14, 7, 0, 0, 0, time.UTC)
 	later := now.AddDate(0, 0, 2)
-	home := crmcontracts.HomeDeals{OtherWork: []crmcontracts.WorklistItem{
-		{Id: "approval", Source: crmcontracts.WorklistItemSourceApproval, Category: "decisions", DueAt: &later},
-		{Id: "task", Source: crmcontracts.WorklistItemSourceTask, Category: "tasks", DueAt: &later},
+	home := briefapi.HomeDeals{OtherWork: []briefapi.WorklistItem{
+		{Id: "approval", Source: briefapi.WorklistItemSourceApproval, Category: "decisions", DueAt: &later},
+		{Id: "task", Source: briefapi.WorklistItemSourceTask, Category: "tasks", DueAt: &later},
 	}}
 	got := morningWork(home, now, time.UTC)
 	if len(got) != 1 || got[0].Id != "approval" {

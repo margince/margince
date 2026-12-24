@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -48,7 +48,7 @@ func TestCommitmentReadsMatchTheTaskWritersAssigneeRule(t *testing.T) {
 			if got.TargetEntityType == nil || got.TargetEntityId == nil {
 				t.Fatal("missing source target")
 			}
-			var targeted []crmcontracts.Approval
+			var targeted []commonapi.Approval
 			if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 				pending, err := e.svc.PendingForTarget(ctx, tx, *got.TargetEntityType, ids.UUID(*got.TargetEntityId))
 				targeted = pending.Approvals
@@ -61,7 +61,7 @@ func TestCommitmentReadsMatchTheTaskWritersAssigneeRule(t *testing.T) {
 			}
 			// An invited colleague can hold work, as creating a task by hand allows.
 			eligible := state == "active" || state == "invited"
-			for _, approval := range []crmcontracts.Approval{got, listed[0], targeted[0]} {
+			for _, approval := range []commonapi.Approval{got, listed[0], targeted[0]} {
 				if approval.AssigneeInactive == nil || *approval.AssigneeInactive == eligible {
 					t.Fatalf("%s unavailable = %v", state, approval.AssigneeInactive)
 				}

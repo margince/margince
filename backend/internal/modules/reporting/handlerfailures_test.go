@@ -9,32 +9,33 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 )
 
 func TestReportingMutationHandlersRejectMalformedBodiesBeforeCallingTheService(t *testing.T) {
 	handlers := NewHandlers(nil, OpeningSelection{})
-	id := crmcontracts.Id{}
+	id := commonapi.Id{}
 	cases := []struct {
 		name string
 		call http.HandlerFunc
 	}{
 		{"create report", func(w http.ResponseWriter, r *http.Request) {
-			handlers.CreateReportingReport(w, r, crmcontracts.CreateReportingReportParams{})
+			handlers.CreateReportingReport(w, r, reportsapi.CreateReportingReportParams{})
 		}},
 		{"create target", handlers.CreateReportingTarget},
 		{"update report", func(w http.ResponseWriter, r *http.Request) {
-			handlers.UpdateReportingReport(w, r, id, crmcontracts.UpdateReportingReportParams{})
+			handlers.UpdateReportingReport(w, r, id, reportsapi.UpdateReportingReportParams{})
 		}},
 		{"update target", func(w http.ResponseWriter, r *http.Request) {
-			handlers.UpdateReportingTarget(w, r, id, crmcontracts.UpdateReportingTargetParams{})
+			handlers.UpdateReportingTarget(w, r, id, reportsapi.UpdateReportingTargetParams{})
 		}},
 		{"publish framework", func(w http.ResponseWriter, r *http.Request) {
-			handlers.PublishReportingFramework(w, r, crmcontracts.PublishReportingFrameworkParams{})
+			handlers.PublishReportingFramework(w, r, reportsapi.PublishReportingFrameworkParams{})
 		}},
 		{"create schedule", func(w http.ResponseWriter, r *http.Request) { handlers.CreateReportingSchedule(w, r, id) }},
 		{"update schedule", func(w http.ResponseWriter, r *http.Request) {
-			handlers.UpdateReportingSchedule(w, r, id, crmcontracts.UpdateReportingScheduleParams{})
+			handlers.UpdateReportingSchedule(w, r, id, reportsapi.UpdateReportingScheduleParams{})
 		}},
 	}
 	for _, test := range cases {
@@ -51,19 +52,19 @@ func TestReportingMutationHandlersRejectMalformedBodiesBeforeCallingTheService(t
 
 func TestReportingRevisionHandlersRequireAnObservedVersion(t *testing.T) {
 	handlers := NewHandlers(nil, OpeningSelection{})
-	id := crmcontracts.Id{}
+	id := commonapi.Id{}
 	calls := []http.HandlerFunc{
 		func(w http.ResponseWriter, r *http.Request) {
-			handlers.UpdateReportingReport(w, r, id, crmcontracts.UpdateReportingReportParams{})
+			handlers.UpdateReportingReport(w, r, id, reportsapi.UpdateReportingReportParams{})
 		},
 		func(w http.ResponseWriter, r *http.Request) {
-			handlers.UpdateReportingTarget(w, r, id, crmcontracts.UpdateReportingTargetParams{})
+			handlers.UpdateReportingTarget(w, r, id, reportsapi.UpdateReportingTargetParams{})
 		},
 		func(w http.ResponseWriter, r *http.Request) {
-			handlers.PublishReportingFramework(w, r, crmcontracts.PublishReportingFrameworkParams{})
+			handlers.PublishReportingFramework(w, r, reportsapi.PublishReportingFrameworkParams{})
 		},
 		func(w http.ResponseWriter, r *http.Request) {
-			handlers.UpdateReportingSchedule(w, r, id, crmcontracts.UpdateReportingScheduleParams{})
+			handlers.UpdateReportingSchedule(w, r, id, reportsapi.UpdateReportingScheduleParams{})
 		},
 	}
 	for _, version := range []string{"", "invalid"} {
@@ -110,19 +111,19 @@ func TestTheFirstFrameworkPublishNamesTheUnpublishedVersion(t *testing.T) {
 func TestReportingListHandlersRejectMalformedContinuationTokens(t *testing.T) {
 	handlers := NewHandlers(nil, OpeningSelection{})
 	cursor := "not-an-id"
-	id := crmcontracts.Id{}
+	id := commonapi.Id{}
 	calls := []http.HandlerFunc{
 		func(w http.ResponseWriter, r *http.Request) {
-			handlers.ListReportingReports(w, r, crmcontracts.ListReportingReportsParams{Cursor: &cursor})
+			handlers.ListReportingReports(w, r, reportsapi.ListReportingReportsParams{Cursor: &cursor})
 		},
 		func(w http.ResponseWriter, r *http.Request) {
-			handlers.ListReportingTargets(w, r, crmcontracts.ListReportingTargetsParams{Cursor: &cursor})
+			handlers.ListReportingTargets(w, r, reportsapi.ListReportingTargetsParams{Cursor: &cursor})
 		},
 		func(w http.ResponseWriter, r *http.Request) {
-			handlers.ListReportingEditions(w, r, id, crmcontracts.ListReportingEditionsParams{Cursor: &cursor})
+			handlers.ListReportingEditions(w, r, id, reportsapi.ListReportingEditionsParams{Cursor: &cursor})
 		},
 		func(w http.ResponseWriter, r *http.Request) {
-			handlers.ListReportingExecutions(w, r, id, crmcontracts.ListReportingExecutionsParams{Cursor: &cursor})
+			handlers.ListReportingExecutions(w, r, id, reportsapi.ListReportingExecutionsParams{Cursor: &cursor})
 		},
 	}
 	for _, call := range calls {
@@ -147,9 +148,9 @@ func TestReportingQueryRejectsMalformedScopeAndDatesBeforeEvaluation(t *testing.
 			response := httptest.NewRecorder()
 			request := httptest.NewRequest(http.MethodGet, "/analytics/evaluate?"+query, nil)
 			if evidence {
-				handlers.GetReportingEvidence(response, request, crmcontracts.GetReportingEvidenceParams{})
+				handlers.GetReportingEvidence(response, request, reportsapi.GetReportingEvidenceParams{})
 			} else {
-				handlers.EvaluateReporting(response, request, crmcontracts.EvaluateReportingParams{})
+				handlers.EvaluateReporting(response, request, reportsapi.EvaluateReportingParams{})
 			}
 			if response.Code != http.StatusUnprocessableEntity || !strings.Contains(response.Body.String(), `"field":"`+field+`"`) {
 				t.Fatalf("%s: %d %s, want 422 naming %s", query, response.Code, response.Body.String(), field)

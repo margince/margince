@@ -10,19 +10,20 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // approvalsByScope answers the count for the scope it is asked about, so a test
 // can tell the reader's own total from a named owner's.
 type approvalsByScope struct {
-	rows      []crmcontracts.Approval
+	rows      []commonapi.Approval
 	forReader int
 	forOwners map[ids.UUID]int
 }
 
-func (s approvalsByScope) ListWire(context.Context, ApprovalQuery) ([]crmcontracts.Approval, bool, error) {
+func (s approvalsByScope) ListWire(context.Context, ApprovalQuery) ([]commonapi.Approval, bool, error) {
 	return s.rows, false, nil
 }
 
@@ -40,8 +41,8 @@ func (s approvalsByScope) PendingInScope(context.Context, ApprovalQuery, []ids.A
 	return map[ids.ApprovalID]bool{}, nil
 }
 
-func approvalItems(count int, kind string) []crmcontracts.AttentionItem {
-	rows := make([]crmcontracts.AttentionItem, 0, count)
+func approvalItems(count int, kind string) []briefapi.AttentionItem {
+	rows := make([]briefapi.AttentionItem, 0, count)
 	for i := range count {
 		rows = append(rows, item(fmt.Sprintf("approval-%d", i), "approval", withKind(kind), decidable()))
 	}
@@ -49,7 +50,7 @@ func approvalItems(count int, kind string) []crmcontracts.AttentionItem {
 }
 
 func TestTheDecisionsCountIsTheExactApprovalTotalPastTheReadDepth(t *testing.T) {
-	day := crmcontracts.Attention{AsOf: rankInstant, NeedsYou: approvalItems(batchScanDepth, "send_email")}
+	day := briefapi.Attention{AsOf: rankInstant, NeedsYou: approvalItems(batchScanDepth, "send_email")}
 	day.Counts.ApprovalsOpen = new(batchScanDepth + 140)
 
 	got := (&Service{}).worklistFrom(t.Context(), day, scopeAll, "", 25, waitingRead{}, worklistCursor{}, nil)
@@ -64,11 +65,11 @@ func TestTheDecisionsCountIsTheExactApprovalTotalPastTheReadDepth(t *testing.T) 
 }
 
 func TestApprovalsBesideManyPairsAreNotAFloor(t *testing.T) {
-	pairs := make([]crmcontracts.AttentionItem, 0, 150)
+	pairs := make([]briefapi.AttentionItem, 0, 150)
 	for i := range 150 {
 		pairs = append(pairs, item(fmt.Sprintf("pair-%d", i), sourceDuplicate, decidable()))
 	}
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:     rankInstant,
 		NeedsYou: append(pairs, approvalItems(50, "capture_counterparty")...),
 	}
@@ -99,7 +100,7 @@ func TestApprovalsBesideManyPairsAreNotAFloor(t *testing.T) {
 func TestANamedOwnersQueueCountsTheirApprovalsNotTheReaders(t *testing.T) {
 	rep := ids.NewV7()
 	repID := openapi_types.UUID(rep)
-	rows := make([]crmcontracts.Approval, 0, batchScanDepth)
+	rows := make([]commonapi.Approval, 0, batchScanDepth)
 	for range batchScanDepth {
 		row := approval("Send the rep's follow-up")
 		row.RequestedDeciderId = &repID
@@ -122,11 +123,11 @@ func TestANamedOwnersQueueCountsTheirApprovalsNotTheReaders(t *testing.T) {
 }
 
 func TestTheTeamScopeStatesNoApprovalTotal(t *testing.T) {
-	day := crmcontracts.Attention{AsOf: rankInstant}
+	day := briefapi.Attention{AsOf: rankInstant}
 	day.Counts.ApprovalsOpen = new(260)
 
 	team := (&Service{}).exactSources(day, scopeTeam, nil)
-	approvals := totalKey{crmcontracts.WorklistItemSourceApproval, "decisions"}
+	approvals := totalKey{briefapi.WorklistItemSourceApproval, "decisions"}
 	if _, stated := team[approvals]; stated {
 		t.Error("the team scope offered the lane's approval count, and its narrowing admits a different population")
 	}
@@ -141,11 +142,11 @@ func TestTheTeamScopeStatesNoApprovalTotal(t *testing.T) {
 }
 
 func TestOnlyTheGroupWhoseSourceRanShortIsAFloor(t *testing.T) {
-	pairs := make([]crmcontracts.AttentionItem, 0, 150)
+	pairs := make([]briefapi.AttentionItem, 0, 150)
 	for i := range 150 {
 		pairs = append(pairs, item(fmt.Sprintf("pair-%d", i), sourceDuplicate, decidable()))
 	}
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:     rankInstant,
 		NeedsYou: append(pairs, approvalItems(50, "capture_counterparty")...),
 	}
@@ -154,7 +155,7 @@ func TestOnlyTheGroupWhoseSourceRanShortIsAFloor(t *testing.T) {
 
 	got := (&Service{}).worklistFrom(t.Context(), day, scopeAll, "", 25, waitingRead{}, worklistCursor{}, nil)
 
-	floors := map[crmcontracts.WorklistBatchKey]bool{}
+	floors := map[briefapi.WorklistBatchKey]bool{}
 	for _, card := range got.Queue {
 		if card.Batch != nil {
 			floors[card.Batch.Key] = card.Batch.AtLeast != nil && *card.Batch.AtLeast

@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/network"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -351,7 +351,7 @@ const (
 // freshly computed risks to somebody who had just lost the right to read it.
 // CoverageFor does not gate on its own — its first read is an unrestricted deal
 // row — so nothing else in this path would have caught it.
-func dealAtRisk(ctx context.Context, tx pgx.Tx, d crmcontracts.Deal, now time.Time) (agents.AtRiskDeal, dealAssessment, error) {
+func dealAtRisk(ctx context.Context, tx pgx.Tx, d commonapi.Deal, now time.Time) (agents.AtRiskDeal, dealAssessment, error) {
 	if err := requireVisibleDeal(ctx, tx, ids.UUID(d.Id)); err != nil {
 		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			// The grant went away between the list and this read. Dropping the

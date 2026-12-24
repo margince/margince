@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -19,7 +19,7 @@ func dealRow(before, after string) entry {
 	return e
 }
 
-func changeOf(t *testing.T, changes []crmcontracts.MagicFieldChange, field string) crmcontracts.MagicFieldChange {
+func changeOf(t *testing.T, changes []commonapi.MagicFieldChange, field string) commonapi.MagicFieldChange {
 	t.Helper()
 	for _, c := range changes {
 		if c.Field == field {
@@ -27,7 +27,7 @@ func changeOf(t *testing.T, changes []crmcontracts.MagicFieldChange, field strin
 		}
 	}
 	t.Fatalf("no change to %s among %+v", field, changes)
-	return crmcontracts.MagicFieldChange{}
+	return commonapi.MagicFieldChange{}
 }
 
 func TestAnUpdateOfInternalColumnsAloneIsHousekeeping(t *testing.T) {
@@ -59,7 +59,7 @@ func TestAStageMoveWithInternalColumnsShowsOnlyTheStage(t *testing.T) {
 		t.Fatalf("the sentence is %+v, want it to name the stage alone", described.summary)
 	}
 	changes := changesOf(row)
-	if len(changes) != 1 || changes[0].Field != "stage_id" || changes[0].Type == nil || *changes[0].Type != crmcontracts.MagicFieldChangeTypeStage {
+	if len(changes) != 1 || changes[0].Field != "stage_id" || changes[0].Type == nil || *changes[0].Type != commonapi.MagicFieldChangeTypeStage {
 		t.Fatalf("changes = %+v, want the stage alone, read as a stage", changes)
 	}
 	line, _, _ := lineOf(unmasked(t), row)
@@ -89,11 +89,11 @@ func TestEachPresentedValueSaysHowItIsRead(t *testing.T) {
 		`{"expected_close_date": "2026-11-30", "owner_id": "0e0e0000-0000-4000-8000-000000000001", "status": "open", "name": "Old"}`,
 		`{"expected_close_date": "2026-12-15", "owner_id": "0e0e0000-0000-4000-8000-000000000002", "status": "won", "name": "New"}`)
 	changes := changesOf(row)
-	want := map[string]crmcontracts.MagicFieldChangeType{
-		"expected_close_date": crmcontracts.MagicFieldChangeTypeDate,
-		"owner_id":            crmcontracts.MagicFieldChangeTypeMember,
-		"status":              crmcontracts.MagicFieldChangeTypeEnum,
-		"name":                crmcontracts.MagicFieldChangeTypeText,
+	want := map[string]commonapi.MagicFieldChangeType{
+		"expected_close_date": commonapi.MagicFieldChangeTypeDate,
+		"owner_id":            commonapi.MagicFieldChangeTypeMember,
+		"status":              commonapi.MagicFieldChangeTypeEnum,
+		"name":                commonapi.MagicFieldChangeTypeText,
 	}
 	for field, kind := range want {
 		c := changeOf(t, changes, field)
@@ -102,7 +102,7 @@ func TestEachPresentedValueSaysHowItIsRead(t *testing.T) {
 		}
 	}
 	date := changeOf(t, changes, "expected_close_date")
-	if date.Precision == nil || *date.Precision != crmcontracts.MagicFieldChangePrecisionDay {
+	if date.Precision == nil || *date.Precision != commonapi.MagicFieldChangePrecisionDay {
 		t.Errorf("a close date has precision %v, want a calendar day", date.Precision)
 	}
 }
@@ -110,7 +110,7 @@ func TestEachPresentedValueSaysHowItIsRead(t *testing.T) {
 func TestAnAmountCarriesItsCurrency(t *testing.T) {
 	withCurrency := changeOf(t, changesOf(dealRow(
 		`{"amount_minor": 1200000, "currency": "EUR"}`, `{"amount_minor": 1500000, "currency": "EUR"}`)), "amount_minor")
-	if withCurrency.Type == nil || *withCurrency.Type != crmcontracts.MagicFieldChangeTypeMoney ||
+	if withCurrency.Type == nil || *withCurrency.Type != commonapi.MagicFieldChangeTypeMoney ||
 		withCurrency.Currency == nil || *withCurrency.Currency != "EUR" || withCurrency.After != float64(1500000) {
 		t.Fatalf("amount = %+v, want minor units in EUR", withCurrency)
 	}
@@ -149,7 +149,7 @@ func TestAStageOrMemberIsNamedOnlyWhereTheReaderMayReadIt(t *testing.T) {
 	changes := changesOf(dealRow(
 		`{"stage_id": "`+qualify.String()+`", "owner_id": "`+hidden.String()+`"}`,
 		`{"stage_id": "`+propose.String()+`", "owner_id": "`+ann.String()+`"}`))
-	if err := svc.labelReferences(context.Background(), [][]crmcontracts.MagicFieldChange{changes}); err != nil {
+	if err := svc.labelReferences(context.Background(), [][]commonapi.MagicFieldChange{changes}); err != nil {
 		t.Fatal(err)
 	}
 	stage := changeOf(t, changes, "stage_id")

@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
@@ -33,7 +33,7 @@ type LinkCandidate struct {
 	FullName  string
 	Title     *string
 	Email     string
-	Employer  *crmcontracts.ContactEmployer
+	Employer  *commonapi.ContactEmployer
 }
 
 // ListLinkCandidates answers who on this company's domains the caller could

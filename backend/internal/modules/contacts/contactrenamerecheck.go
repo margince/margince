@@ -25,7 +25,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/freemail"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -59,7 +59,7 @@ func recheckIfEdited(ctx context.Context, tx pgx.Tx, id ids.ContactID, currentNa
 // lockEditedContactLanes locks the contact's row, then the lanes for the
 // addresses and the name it will hold, before the edit writes an address
 // (lockorder.go). An edit without a name, address or number change takes none.
-func lockEditedContactLanes(ctx context.Context, tx pgx.Tx, id ids.ContactID, current crmcontracts.Contact, in UpdateContactInput) error {
+func lockEditedContactLanes(ctx context.Context, tx pgx.Tx, id ids.ContactID, current commonapi.Contact, in UpdateContactInput) error {
 	if !renamesAContact(current.FullName, in) && in.Emails == nil && in.Phones == nil {
 		return nil
 	}

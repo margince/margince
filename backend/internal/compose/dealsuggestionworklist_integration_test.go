@@ -23,7 +23,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -54,7 +54,7 @@ func (e *scoutEnv) suggestedCompanies(
 	}
 	decisions := 0
 	for _, count := range page.Counts {
-		if count.Category == crmcontracts.WorklistCountCategoryDecisions {
+		if count.Category == briefapi.WorklistCountCategoryDecisions {
 			decisions = count.Considered
 			if count.MoreAvailable {
 				t.Errorf("the %s view counts more decisions than the %d it read", scope, decisions)
@@ -200,7 +200,7 @@ func TestTheAttentionFeedShowsEachOwnerOnlyTheirOwnSuggestion(t *testing.T) {
 		if response.Code != http.StatusOK {
 			t.Fatalf("%s's attention: HTTP %d: %s", name, response.Code, response.Body.String())
 		}
-		var day crmcontracts.Attention
+		var day briefapi.Attention
 		if err := json.Unmarshal(response.Body.Bytes(), &day); err != nil {
 			t.Fatal(err)
 		}

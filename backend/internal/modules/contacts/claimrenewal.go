@@ -9,14 +9,15 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func renewClaimDeadline(ctx context.Context, tx pgx.Tx, in ClaimInput, claim crmcontracts.ConversationClaim, by string) (crmcontracts.ConversationClaim, error) {
+func renewClaimDeadline(ctx context.Context, tx pgx.Tx, in ClaimInput, claim contactsapi.ConversationClaim, by string) (contactsapi.ConversationClaim, error) {
 	actor, ok := principal.Actor(ctx)
-	if !ok || storekit.StampIsForAUser(actor.ID) || claim.Status != crmcontracts.ConversationClaimStatusOpen || claim.CorrectedAt != nil || in.DueAt == nil {
+	if !ok || storekit.StampIsForAUser(actor.ID) || claim.Status != contactsapi.ConversationClaimStatusOpen || claim.CorrectedAt != nil || in.DueAt == nil {
 		return claim, nil
 	}
 	var args []any
@@ -38,7 +39,7 @@ func renewClaimDeadline(ctx context.Context, tx pgx.Tx, in ClaimInput, claim crm
 		return claim, err
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, in.ContactID.UUID,
-		crmcontracts.PublicEventConversationClaimChanged{ClaimId: claim.Id, Status: string(claim.Status)}); err != nil {
+		eventsapi.PublicEventConversationClaimChanged{ClaimId: claim.Id, Status: string(claim.Status)}); err != nil {
 		return claim, err
 	}
 	claim.DueAt = in.DueAt

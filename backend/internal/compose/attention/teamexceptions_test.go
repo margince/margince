@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -68,7 +68,7 @@ func TestTheWorstKindLeads(t *testing.T) {
 		t.Fatalf("raised %d exceptions, want two", len(found))
 	}
 
-	if found[0].Kind != crmcontracts.TeamExceptionKindTeamExceptionRevenueAtRisk {
+	if found[0].Kind != briefapi.TeamExceptionKindTeamExceptionRevenueAtRisk {
 		t.Errorf("the page leads with %q, want revenue at risk", found[0].Kind)
 	}
 }
@@ -80,11 +80,11 @@ func TestTheWorstKindLeads(t *testing.T) {
 // reading; a kind here would make the claim anyway.
 func TestNoExceptionClaimsARepIsOverloaded(t *testing.T) {
 	t.Parallel()
-	for _, kind := range []crmcontracts.TeamExceptionKind{
-		crmcontracts.TeamExceptionKindTeamExceptionResponseBreached,
-		crmcontracts.TeamExceptionKindTeamExceptionRevenueAtRisk,
-		crmcontracts.TeamExceptionKindTeamExceptionUnassigned,
-		crmcontracts.TeamExceptionKindTeamExceptionRepeatedFailure,
+	for _, kind := range []briefapi.TeamExceptionKind{
+		briefapi.TeamExceptionKindTeamExceptionResponseBreached,
+		briefapi.TeamExceptionKindTeamExceptionRevenueAtRisk,
+		briefapi.TeamExceptionKindTeamExceptionUnassigned,
+		briefapi.TeamExceptionKindTeamExceptionRepeatedFailure,
 	} {
 		if !kind.Valid() {
 			t.Errorf("%q is not a kind the contract declares", kind)
@@ -92,7 +92,7 @@ func TestNoExceptionClaimsARepIsOverloaded(t *testing.T) {
 	}
 	// The contract's own vocabulary, read rather than restated: a capacity kind
 	// added later fails here rather than shipping as an opinion.
-	if crmcontracts.TeamExceptionKind("capacity").Valid() {
+	if briefapi.TeamExceptionKind("capacity").Valid() {
 		t.Error("the contract declares a capacity exception, which cannot be a fact " +
 			"without a configured capacity to judge against")
 	}

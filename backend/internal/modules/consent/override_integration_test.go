@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -418,7 +418,7 @@ func TestTheRevokeDoorAnswers422ForAnEmptyReason(t *testing.T) {
 		strings.NewReader(`{"reason":""}`)).WithContext(e.ctx)
 	req.Header.Set("Content-Type", "application/json")
 
-	Handlers{store: e.store}.RevokeOverride(rec, req, crmcontracts.Id(e.contact.UUID), openapi_types.UUID(row))
+	Handlers{store: e.store}.RevokeOverride(rec, req, commonapi.Id(e.contact.UUID), openapi_types.UUID(row))
 
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("the revoke door answered %d: %s, want 422", rec.Code, rec.Body.String())

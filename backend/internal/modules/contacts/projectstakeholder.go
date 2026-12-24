@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -284,7 +284,7 @@ func validRoleForKind(kind string, role *string) error {
 	if kind == ProjectStakeholderKind && role != nil {
 		// The contract's enum is the list, read off the generated type so a role
 		// added there is admitted here without a second spelling.
-		if !crmcontracts.SetProjectStakeholderRequestRole(*role).Valid() {
+		if !projectsapi.SetProjectStakeholderRequestRole(*role).Valid() {
 			return httperr.Validation("role", "invalid",
 				"role must be one of the roles the contract lists for a project stakeholder")
 		}

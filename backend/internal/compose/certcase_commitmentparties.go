@@ -11,7 +11,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -38,7 +38,7 @@ func prepareCommitmentParties(input []certCommitmentParty, identities map[string
 			identities[identityKey] = id
 		}
 		wireID := openapi_types.UUID(id)
-		wire := crmcontracts.EmailParty{Address: party.Address, DisplayName: &party.Name}
+		wire := commonapi.EmailParty{Address: party.Address, DisplayName: &party.Name}
 		switch party.Kind {
 		case "seat":
 			wire.UserId = &wireID

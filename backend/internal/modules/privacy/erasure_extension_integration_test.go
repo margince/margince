@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/extprivacy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -295,7 +295,7 @@ func TestErasureRedactsTheStoredHistoryOfAClearedExtensionRow(t *testing.T) {
 			return err
 		}
 		return storekit.EmitEventForEntity(env.ctx, tx, update, probeTable, mine,
-			retentionAppliedPayload(crmcontracts.RetentionAppliedAnonymize, nil, nil))
+			retentionAppliedPayload(eventsapi.RetentionAppliedAnonymize, nil, nil))
 	})
 	if err != nil {
 		t.Fatal(err)

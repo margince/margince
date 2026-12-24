@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -41,7 +42,7 @@ type AssignLeadItem struct {
 // AssignLeadOutcome is what happened to one named lead.
 type AssignLeadOutcome struct {
 	LeadID  ids.LeadID
-	Outcome crmcontracts.AssignLeadOutcomeKind
+	Outcome leadsapi.AssignLeadOutcomeKind
 	// Version after the write; nil unless the lead was read back.
 	Version *int64
 }
@@ -121,20 +122,20 @@ func handOver(owner *ids.UserID, ifVersion *int64) UpdateLeadInput {
 // in the run itself and is not turned into a row outcome, because a result
 // that reports "forbidden" for a database that went away tells the reader to
 // fix the wrong thing.
-func assignOutcomeOf(id ids.LeadID, lead crmcontracts.Lead, err error) (AssignLeadOutcome, bool) {
+func assignOutcomeOf(id ids.LeadID, lead commonapi.Lead, err error) (AssignLeadOutcome, bool) {
 	switch {
 	case err == nil:
 		return AssignLeadOutcome{
 			LeadID:  id,
-			Outcome: crmcontracts.AssignLeadOutcomeKindAssigned,
+			Outcome: leadsapi.AssignLeadOutcomeKindAssigned,
 			Version: lead.Version,
 		}, true
 	case errors.Is(err, apperrors.ErrVersionSkew), errors.Is(err, apperrors.ErrConflict):
-		return AssignLeadOutcome{LeadID: id, Outcome: crmcontracts.AssignLeadOutcomeKindConflict}, true
+		return AssignLeadOutcome{LeadID: id, Outcome: leadsapi.AssignLeadOutcomeKindConflict}, true
 	case errors.Is(err, apperrors.ErrNotFound):
-		return AssignLeadOutcome{LeadID: id, Outcome: crmcontracts.AssignLeadOutcomeKindNotFound}, true
+		return AssignLeadOutcome{LeadID: id, Outcome: leadsapi.AssignLeadOutcomeKindNotFound}, true
 	case errors.Is(err, apperrors.ErrPermissionDenied), refusesAssignee(err):
-		return AssignLeadOutcome{LeadID: id, Outcome: crmcontracts.AssignLeadOutcomeKindForbidden}, true
+		return AssignLeadOutcome{LeadID: id, Outcome: leadsapi.AssignLeadOutcomeKindForbidden}, true
 	default:
 		return AssignLeadOutcome{}, false
 	}

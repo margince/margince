@@ -11,7 +11,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -33,7 +34,7 @@ type Handlers struct {
 
 // DeliveryPreviewer shares the outbound preview engine with the HTTP surface.
 type DeliveryPreviewer interface {
-	PreviewDelivery(context.Context, string, ids.UUID) (crmcontracts.ChannelDeliveryPreview, error)
+	PreviewDelivery(context.Context, string, ids.UUID) (connectorsapi.ChannelDeliveryPreview, error)
 }
 
 // WithDeliveryPreviewer shares delivery preparation with the HTTP preview surface.
@@ -45,7 +46,7 @@ func (h Handlers) WithDeliveryPreviewer(preview DeliveryPreviewer) Handlers {
 // MessageFiler files a chosen channel message as a summary note. compose
 // implements it, because the note crosses into activities and the AI.
 type MessageFiler interface {
-	FileMessage(ctx context.Context, kind string, id ids.UUID, ref string, thread bool) (crmcontracts.Activity, error)
+	FileMessage(ctx context.Context, kind string, id ids.UUID, ref string, thread bool) (commonapi.Activity, error)
 }
 
 // NewHandlers wires the transport over the store and the message filer.
@@ -54,11 +55,11 @@ func NewHandlers(store *Store, filer MessageFiler) Handlers {
 }
 
 // FileChannelMessage files a summary of one message, or its thread, as a note.
-func (h Handlers) FileChannelMessage(w http.ResponseWriter, r *http.Request, kind crmcontracts.ChannelLinkRecordType, id crmcontracts.Id) {
+func (h Handlers) FileChannelMessage(w http.ResponseWriter, r *http.Request, kind connectorsapi.ChannelLinkRecordType, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}
-	var req crmcontracts.FileChannelMessageRequest
+	var req connectorsapi.FileChannelMessageRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -71,7 +72,7 @@ func (h Handlers) FileChannelMessage(w http.ResponseWriter, r *http.Request, kin
 }
 
 // GetChannelLink reads a record's channel.
-func (h Handlers) GetChannelLink(w http.ResponseWriter, r *http.Request, kind crmcontracts.ChannelLinkRecordType, id crmcontracts.Id) {
+func (h Handlers) GetChannelLink(w http.ResponseWriter, r *http.Request, kind connectorsapi.ChannelLinkRecordType, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}
@@ -93,7 +94,7 @@ func (h Handlers) GetChannelLink(w http.ResponseWriter, r *http.Request, kind cr
 }
 
 // ListLinkableChannels lists the channels the record can be linked to.
-func (h Handlers) ListLinkableChannels(w http.ResponseWriter, r *http.Request, kind crmcontracts.ChannelLinkRecordType, id crmcontracts.Id, params crmcontracts.ListLinkableChannelsParams) {
+func (h Handlers) ListLinkableChannels(w http.ResponseWriter, r *http.Request, kind connectorsapi.ChannelLinkRecordType, id commonapi.Id, params connectorsapi.ListLinkableChannelsParams) {
 	if !h.composed(w, r) {
 		return
 	}
@@ -106,19 +107,19 @@ func (h Handlers) ListLinkableChannels(w http.ResponseWriter, r *http.Request, k
 		writeErr(w, r, err)
 		return
 	}
-	out := crmcontracts.LinkableChannels{Channels: make([]crmcontracts.LinkableChannel, 0, len(channels))}
+	out := connectorsapi.LinkableChannels{Channels: make([]connectorsapi.LinkableChannel, 0, len(channels))}
 	for _, ch := range channels {
-		out.Channels = append(out.Channels, crmcontracts.LinkableChannel{Slug: ch.Slug, Name: ch.Name})
+		out.Channels = append(out.Channels, connectorsapi.LinkableChannel{Slug: ch.Slug, Name: ch.Name})
 	}
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
 // LinkChannel links a record to a new or existing channel.
-func (h Handlers) LinkChannel(w http.ResponseWriter, r *http.Request, kind crmcontracts.ChannelLinkRecordType, id crmcontracts.Id) {
+func (h Handlers) LinkChannel(w http.ResponseWriter, r *http.Request, kind connectorsapi.ChannelLinkRecordType, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}
-	var req crmcontracts.LinkChannelRequest
+	var req connectorsapi.LinkChannelRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -144,11 +145,11 @@ func (h Handlers) LinkChannel(w http.ResponseWriter, r *http.Request, kind crmco
 }
 
 // SetChannelVerbosity changes how much is posted into a record's channel.
-func (h Handlers) SetChannelVerbosity(w http.ResponseWriter, r *http.Request, kind crmcontracts.ChannelLinkRecordType, id crmcontracts.Id) {
+func (h Handlers) SetChannelVerbosity(w http.ResponseWriter, r *http.Request, kind connectorsapi.ChannelLinkRecordType, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}
-	var req crmcontracts.SetChannelVerbosityRequest
+	var req connectorsapi.SetChannelVerbosityRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -165,7 +166,7 @@ func (h Handlers) SetChannelVerbosity(w http.ResponseWriter, r *http.Request, ki
 }
 
 // UnlinkChannel stops syncing a record with its channel.
-func (h Handlers) UnlinkChannel(w http.ResponseWriter, r *http.Request, kind crmcontracts.ChannelLinkRecordType, id crmcontracts.Id) {
+func (h Handlers) UnlinkChannel(w http.ResponseWriter, r *http.Request, kind connectorsapi.ChannelLinkRecordType, id commonapi.Id) {
 	if !h.composed(w, r) {
 		return
 	}
@@ -188,44 +189,44 @@ func (h Handlers) composed(w http.ResponseWriter, r *http.Request) bool {
 	return false
 }
 
-func wireState(s State) crmcontracts.ChannelLinkState {
-	out := crmcontracts.ChannelLinkState{State: crmcontracts.ChannelLinkStateState(s.State)}
+func wireState(s State) connectorsapi.ChannelLinkState {
+	out := connectorsapi.ChannelLinkState{State: connectorsapi.ChannelLinkStateState(s.State)}
 	if ended := s.LastSync; ended != nil {
-		out.LastSync = &crmcontracts.ChannelEndedSync{Provider: crmcontracts.MessengerProvider(ended.Provider), EndedAt: ended.Ended, ReadThrough: ended.ReadThrough, LastPostedAt: ended.LastPosted, RetainedMessages: ended.RetainedMessages, ConfirmedRedactions: ended.ConfirmedRedactions, UnverifiedWithdrawals: ended.UnverifiedWithdrawals, UnconfirmedDeliveries: ended.UnconfirmedDeliveries}
+		out.LastSync = &connectorsapi.ChannelEndedSync{Provider: commonapi.MessengerProvider(ended.Provider), EndedAt: ended.Ended, ReadThrough: ended.ReadThrough, LastPostedAt: ended.LastPosted, RetainedMessages: ended.RetainedMessages, ConfirmedRedactions: ended.ConfirmedRedactions, UnverifiedWithdrawals: ended.UnverifiedWithdrawals, UnconfirmedDeliveries: ended.UnconfirmedDeliveries}
 	}
 	if s.Health != nil {
-		out.Sync = &crmcontracts.ChannelSyncHealth{NotificationsDelayed: &s.Health.NotificationsDelayed, CoverageAt: s.Health.Coverage, LastError: (*crmcontracts.ChannelSyncHealthLastError)(s.Health.Error), PendingConversations: s.Health.PendingRoots, FailedConversations: s.Health.FailedRoots, PendingCrmUpdates: s.Health.PendingUpdates, UnconfirmedDeliveries: s.Health.Unconfirmed, DeliveryError: (*crmcontracts.ChannelSyncHealthDeliveryError)(s.Health.DeliveryError)}
+		out.Sync = &connectorsapi.ChannelSyncHealth{NotificationsDelayed: &s.Health.NotificationsDelayed, CoverageAt: s.Health.Coverage, LastError: (*connectorsapi.ChannelSyncHealthLastError)(s.Health.Error), PendingConversations: s.Health.PendingRoots, FailedConversations: s.Health.FailedRoots, PendingCrmUpdates: s.Health.PendingUpdates, UnconfirmedDeliveries: s.Health.Unconfirmed, DeliveryError: (*connectorsapi.ChannelSyncHealthDeliveryError)(s.Health.DeliveryError)}
 	}
 	if s.Link != nil {
 		link := wireLink(*s.Link, s.Address, s.Workspace)
 		out.Link = &link
 	}
 	if s.Invites != nil {
-		out.Invites = &crmcontracts.ChannelInvites{
+		out.Invites = &connectorsapi.ChannelInvites{
 			Invited: s.Invites.Invited, NotInChat: s.Invites.NotInChat, NotInAudience: s.Invites.NotInAudience, NotAdded: s.Invites.NotAdded,
-			Owner: crmcontracts.ChannelInvitesOwner(s.Invites.Owner),
+			Owner: connectorsapi.ChannelInvitesOwner(s.Invites.Owner),
 		}
 	}
 	return out
 }
 
-func wireLink(l Link, address, workspace string) crmcontracts.ChannelLink {
+func wireLink(l Link, address, workspace string) connectorsapi.ChannelLink {
 	sourceURL := ProviderChannelURL(l.Provider, workspace, address, l.ChannelSlug)
 	if l.Provider == ProviderDispact && !l.NativeIdentity {
 		sourceURL = ChannelURL(address, l.ChannelSlug)
 	}
-	return crmcontracts.ChannelLink{
+	return connectorsapi.ChannelLink{
 		NativeIdentity:     new(l.NativeIdentity),
 		OverviewCardPaused: &l.CardPaused,
 		Id:                 openapi_types.UUID(l.ID),
-		Provider:           crmcontracts.MessengerProvider(l.Provider),
+		Provider:           commonapi.MessengerProvider(l.Provider),
 		ChannelSlug:        l.ChannelSlug,
 		ChannelName:        l.ChannelName,
 		ChannelUrl:         sourceURL,
 		RootId:             optionalRoot(l.RootID),
 		CanSendCrmUpdates:  new(l.PostSupported),
-		Verbosity:          crmcontracts.ChannelVerbosity(l.Verbosity),
-		Status:             crmcontracts.ChannelLinkStatus(l.Status),
+		Verbosity:          connectorsapi.ChannelVerbosity(l.Verbosity),
+		Status:             connectorsapi.ChannelLinkStatus(l.Status),
 		CompanyId:          (*openapi_types.UUID)(l.CompanyID),
 		SaveChannelUpdates: new(!l.ReadDisabled), SendCrmUpdates: new(!l.PostDisabled),
 		DealId:    (*openapi_types.UUID)(l.DealID),

@@ -14,7 +14,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -55,9 +56,9 @@ func TestIndividualPerformanceOffJudgesAMyTeamsEditionOnTheRosterItKept(t *testi
 	reader := reportingSeat(t, e, e.Rep3, principal.RowScopeAll, []ids.UUID{e.Team2})
 	at := time.Date(2026, 1, 20, 12, 0, 0, 0, time.UTC)
 	service := newReportingService(e.Pool, func() time.Time { return at })
-	report, err := service.CreateReport(lead, crmcontracts.ReportingReportInput{Name: "My teams", Audience: "workspace", Selection: crmcontracts.ReportingSelection{
-		Scope: crmcontracts.ReportingScope{Kind: crmcontracts.ReportingScopeKindManagedTeams}, Period: "this_quarter",
-		TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{"bookings_won"},
+	report, err := service.CreateReport(lead, reportsapi.ReportingReportInput{Name: "My teams", Audience: "workspace", Selection: commonapi.ReportingSelection{
+		Scope: commonapi.ReportingScope{Kind: commonapi.ReportingScopeKindManagedTeams}, Period: "this_quarter",
+		TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{"bookings_won"},
 	}})
 	if err != nil {
 		t.Fatal(err)

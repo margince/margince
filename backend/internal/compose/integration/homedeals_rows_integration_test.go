@@ -21,7 +21,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -84,7 +85,7 @@ func (m *homeMail) classify(now time.Time) {
 	}
 }
 
-func homeDealsAt(t *testing.T, e *integration.Env, perms principal.Permissions, now time.Time) crmcontracts.HomeDeals {
+func homeDealsAt(t *testing.T, e *integration.Env, perms principal.Permissions, now time.Time) briefapi.HomeDeals {
 	t.Helper()
 	svc := compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now })
 	out, err := svc.HomeDeals(e.As(e.Rep1, []ids.UUID{e.Team1}, perms))
@@ -94,7 +95,7 @@ func homeDealsAt(t *testing.T, e *integration.Env, perms principal.Permissions, 
 	return out
 }
 
-func subjectIs(item crmcontracts.WorklistItem, id ids.UUID) bool {
+func subjectIs(item briefapi.WorklistItem, id ids.UUID) bool {
 	return item.Subject != nil && ids.UUID(item.Subject.Id) == id
 }
 
@@ -155,12 +156,12 @@ func TestHomeDealsRowsFromTheIssueTable(t *testing.T) {
 		if n != 1 {
 			t.Errorf("the deal has %d rows, want 1", n)
 		}
-		if !slices.ContainsFunc(out.OtherWork, func(item crmcontracts.WorklistItem) bool {
-			return subjectIs(item, both) && item.Source == crmcontracts.WorklistItemSourceTask
+		if !slices.ContainsFunc(out.OtherWork, func(item briefapi.WorklistItem) bool {
+			return subjectIs(item, both) && item.Source == briefapi.WorklistItemSourceTask
 		}) {
 			t.Fatal("the separate reference list task was lost behind the unanswered quote request")
 		}
-		if got := rows[both].State; got != crmcontracts.HomeDealRowStateActNow {
+		if got := rows[both].State; got != commonapi.HomeDealRowStateActNow {
 			t.Errorf("the deal is %s, want act_now for the unanswered request", got)
 		}
 	})
@@ -269,7 +270,7 @@ func TestHomeDealsOrdersTwentyActNowAndThreeHundredWaiting(t *testing.T) {
 	}
 	for i, row := range out.Deals {
 		wantAct := i < 20
-		if (row.State == crmcontracts.HomeDealRowStateActNow) != wantAct {
+		if (row.State == commonapi.HomeDealRowStateActNow) != wantAct {
 			t.Fatalf("row %d is %s: the 20 Act now rows must come first", i, row.State)
 		}
 		if row.Rank != i {
@@ -297,16 +298,16 @@ func TestHomeDealsKeepsEveryDealRowWhenALaneFails(t *testing.T) {
 	if _, ok := rows[b]; !ok {
 		t.Error("deal two is missing")
 	}
-	if out.Sections.Deals.State != crmcontracts.HomeSectionStateStateLoaded {
+	if out.Sections.Deals.State != briefapi.HomeSectionStateStateLoaded {
 		t.Errorf("the Deals section is %s, want loaded", out.Sections.Deals.State)
 	}
-	if out.Sections.OtherWork.State == crmcontracts.HomeSectionStateStateLoaded {
+	if out.Sections.OtherWork.State == briefapi.HomeSectionStateStateLoaded {
 		t.Error("Other work says loaded though a lane failed")
 	}
 	if out.Sections.OtherWork.FailedSources == nil || !slices.Contains(*out.Sections.OtherWork.FailedSources, "booking_health") {
 		t.Errorf("other work names %v, want booking_health as the failed source", out.Sections.OtherWork.FailedSources)
 	}
-	if out.System.State.State != crmcontracts.HomeSectionStateStatePartial ||
+	if out.System.State.State != briefapi.HomeSectionStateStatePartial ||
 		out.System.State.FailedSources == nil || !slices.Contains(*out.System.State.FailedSources, "booking_health") {
 		t.Errorf("the System tab says %+v, want partial with booking_health failed", out.System.State)
 	}
@@ -323,7 +324,7 @@ func TestHomeDistinguishesTheTaskAssigneeFromTheAccountOwner(t *testing.T) {
 	e.WsExec(t, `UPDATE deal SET company_id=$1 WHERE id=$2`, company, deal)
 	ownerTask(t, e, deal, e.Rep2, "Check delivery dates", now.Add(-24*time.Hour))
 	x.recompute(t, []ids.UUID{deal})
-	read := func() crmcontracts.HomeDealRow { return homeRowsOf(homeDealsAt(t, e, x.perms, now))[deal] }
+	read := func() commonapi.HomeDealRow { return homeRowsOf(homeDealsAt(t, e, x.perms, now))[deal] }
 	row := read()
 	if row.CountsForToday || row.Action != nil || row.Source.TaskTitle == nil || *row.Source.TaskTitle != "Check delivery dates" || row.Source.Ref == nil {
 		t.Fatalf("account row lost the task or assigned it to the reader: %+v", row)

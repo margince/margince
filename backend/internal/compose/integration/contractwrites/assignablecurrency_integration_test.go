@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contractsapi "github.com/margince/margince/backend/internal/contracts/contracts"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -93,7 +93,7 @@ func TestAContractTakesOnlyAnAssignedCurrencyWhenItIsSet(t *testing.T) {
 	requireUnassigned(t, "renewing into ZZZ", err)
 
 	draft := draftInCurrency(t, e, company, "USD")
-	_, err = e.Contracts.UpdateContract(e.Admin(), draft, crmcontracts.UpdateContractRequest{Currency: &zzz}, nil, nil)
+	_, err = e.Contracts.UpdateContract(e.Admin(), draft, contractsapi.UpdateContractRequest{Currency: &zzz}, nil, nil)
 	requireUnassigned(t, "changing a draft's currency to ZZZ", err)
 }
 
@@ -105,11 +105,11 @@ func TestAContractStoredInAnUnassignedCurrencyStaysEditable(t *testing.T) {
 	e.WsExec(t, `UPDATE contract SET currency = 'ZZZ' WHERE id = $1`, draft)
 
 	title := "Retitled"
-	if _, err := e.Contracts.UpdateContract(e.Admin(), draft, crmcontracts.UpdateContractRequest{Title: &title}, nil, nil); err != nil {
+	if _, err := e.Contracts.UpdateContract(e.Admin(), draft, contractsapi.UpdateContractRequest{Title: &title}, nil, nil); err != nil {
 		t.Fatalf("an unrelated edit on a contract stored in ZZZ: %v", err)
 	}
 	zzz := "ZZZ"
-	if _, err := e.Contracts.UpdateContract(e.Admin(), draft, crmcontracts.UpdateContractRequest{Currency: &zzz}, nil, nil); err != nil {
+	if _, err := e.Contracts.UpdateContract(e.Admin(), draft, contractsapi.UpdateContractRequest{Currency: &zzz}, nil, nil); err != nil {
 		t.Fatalf("re-sending the stored currency: %v", err)
 	}
 }

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -49,7 +49,7 @@ func TestATravelSubjectOwesNoOutcomeUnlessItLinksADealLeadOrProject(t *testing.T
 	log := func(subject string, links ...ActivityLinkInput) ids.ActivityID {
 		t.Helper()
 		out, _, err := meetingStore(e).LogActivity(meetingCtx(e), LogActivityInput{
-			Kind: string(crmcontracts.ActivityKindMeeting), Subject: &subject, OccurredAt: &yesterday, Source: "manual",
+			Kind: string(commonapi.ActivityKindMeeting), Subject: &subject, OccurredAt: &yesterday, Source: "manual",
 			Links: append([]ActivityLinkInput{{EntityType: "contact", EntityID: helper}}, links...),
 		})
 		if err != nil {
@@ -128,7 +128,7 @@ func leadReaderCtx(e *sendEnv) context.Context {
 func assertOwedAsRead(ctx context.Context, t *testing.T, e *sendEnv, want map[ids.ActivityID]bool, names map[ids.ActivityID]string) {
 	t.Helper()
 	want = maps.Clone(want)
-	kind := string(crmcontracts.ActivityKindMeeting)
+	kind := string(commonapi.ActivityKindMeeting)
 	all, _, err := meetingStore(e).ListActivities(ctx, ListActivitiesInput{Kind: &kind})
 	if err != nil {
 		t.Fatalf("listing the meetings: %v", err)
@@ -175,7 +175,7 @@ func TestAMeetingWithNoSubjectStillOwesAnOutcome(t *testing.T) {
 	helper := seedCustomer(t, e)
 	yesterday := clocktest.Now(t).Add(-24 * time.Hour)
 	out, _, err := meetingStore(e).LogActivity(meetingCtx(e), LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindMeeting), OccurredAt: &yesterday, Source: "manual",
+		Kind: string(commonapi.ActivityKindMeeting), OccurredAt: &yesterday, Source: "manual",
 		Links: []ActivityLinkInput{{EntityType: "contact", EntityID: helper}},
 	})
 	if err != nil {

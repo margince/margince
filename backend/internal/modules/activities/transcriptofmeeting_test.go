@@ -8,7 +8,7 @@ import (
 	"errors"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 )
 
 func TestOnlyAMeetingTranscriptMayNameTheMeetingItRecords(t *testing.T) {
@@ -19,7 +19,7 @@ func TestOnlyAMeetingTranscriptMayNameTheMeetingItRecords(t *testing.T) {
 		"a transcript with a task source": `{"kind": "meeting", "source": "manual", "source_system": "transcript", "body": "A: hi",
 			"source_activity_id": "0190a1b2-0000-7000-8000-000000000002", ` + meeting + `}`,
 	} {
-		var req crmcontracts.CreateActivityRequest
+		var req activitiesapi.CreateActivityRequest
 		if err := json.Unmarshal([]byte(wire), &req); err != nil {
 			t.Fatalf("%s: decoding: %v", name, err)
 		}
@@ -32,7 +32,7 @@ func TestOnlyAMeetingTranscriptMayNameTheMeetingItRecords(t *testing.T) {
 }
 
 func TestAMeetingTranscriptStoresTheMeetingItRecordsAsItsSource(t *testing.T) {
-	var req crmcontracts.CreateActivityRequest
+	var req activitiesapi.CreateActivityRequest
 	wire := `{"kind": "meeting", "source": "manual", "source_system": "transcript", "body": "A: hi",
 		"records_meeting_id": "0190a1b2-0000-7000-8000-000000000001"}`
 	if err := json.Unmarshal([]byte(wire), &req); err != nil {
@@ -56,7 +56,7 @@ func TestAMeetingTranscriptAnsweringATaskCarriesItsOutcome(t *testing.T) {
 		answers + `}`:                           true,
 		answers + `, "meeting_status": "held"}`: false,
 	} {
-		var req crmcontracts.CreateActivityRequest
+		var req activitiesapi.CreateActivityRequest
 		if err := json.Unmarshal([]byte(wire), &req); err != nil {
 			t.Fatalf("decoding: %v", err)
 		}

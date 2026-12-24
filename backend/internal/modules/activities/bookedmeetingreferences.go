@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -148,7 +148,7 @@ func repointMeetingReferencesTx(ctx context.Context, tx pgx.Tx, duplicate, survi
 		if err != nil {
 			return 0, fmt.Errorf("activities: auditing a row moved off a calendar copy: %w", err)
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventActivityUpdated{}); err != nil {
+		if err := storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventActivityUpdated{}); err != nil {
 			return 0, err
 		}
 	}

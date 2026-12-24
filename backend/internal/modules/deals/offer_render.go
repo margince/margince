@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/storedobjects"
@@ -29,8 +29,8 @@ import (
 
 // RenderIngredients bundles every resolved input RenderOfferPDF needs.
 type RenderIngredients struct {
-	Offer      crmcontracts.Offer
-	LineItems  []crmcontracts.OfferLineItem
+	Offer      offersapi.Offer
+	LineItems  []offersapi.OfferLineItem
 	BuyerBlock map[string]any
 	// Issuer is the issuing legal entity's block. Its LogoKey names the stored
 	// logo the render handler reads and embeds.
@@ -107,7 +107,7 @@ func (s *Store) PrepareRender(ctx context.Context, id ids.OfferID) (RenderIngred
 //
 // A caller who may not read the company is refused, frozen snapshot included.
 // The alternative is a document that names nobody.
-func resolveRenderBuyerBlock(ctx context.Context, tx pgx.Tx, offer crmcontracts.Offer) (map[string]any, error) {
+func resolveRenderBuyerBlock(ctx context.Context, tx pgx.Tx, offer offersapi.Offer) (map[string]any, error) {
 	live, err := readReadableBuyer(ctx, tx, offer)
 	if err != nil {
 		return nil, err
@@ -230,12 +230,12 @@ func nonNilLayout(layout map[string]any) map[string]any {
 // caller reclaims it — this is the one place that still holds the
 // pre-overwrite row, so it is the one place that can hand the old ref back
 // rather than requiring a second read.
-func (s *Store) SetPdfAssetRef(ctx context.Context, id ids.OfferID, ref string, expectedVersion int64) (out crmcontracts.Offer, oldRef *string, err error) {
+func (s *Store) SetPdfAssetRef(ctx context.Context, id ids.OfferID, ref string, expectedVersion int64) (out offersapi.Offer, oldRef *string, err error) {
 	if err := auth.Require(ctx, "offer", principal.ActionUpdate); err != nil {
-		return crmcontracts.Offer{}, nil, err
+		return offersapi.Offer{}, nil, err
 	}
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
-		existing, _, err := visibleOfferLocked(ctx, tx, id, storekit.LiveOnly)
+		existing, _, err := visibleOfferLocked(ctx, tx, id)
 		if err != nil {
 			return err
 		}
@@ -269,7 +269,7 @@ func (s *Store) SetPdfAssetRef(ctx context.Context, id ids.OfferID, ref string, 
 		return nil
 	})
 	if err != nil {
-		return crmcontracts.Offer{}, nil, err
+		return offersapi.Offer{}, nil, err
 	}
 	return out, oldRef, nil
 }
@@ -280,7 +280,7 @@ func (s *Store) SetPdfAssetRef(ctx context.Context, id ids.OfferID, ref string, 
 // while withholdUnreadableBuyer judges the ref by the buyer the offer names now —
 // kept, the old buyer's document would be handed out under the new buyer's
 // visibility.
-func retireRenderingOnBuyerChange(p *storekit.Patch, current crmcontracts.Offer, buyer ids.CompanyID) (retired *string) {
+func retireRenderingOnBuyerChange(p *storekit.Patch, current offersapi.Offer, buyer ids.CompanyID) (retired *string) {
 	if current.BuyerCompanyId != nil && ids.UUID(*current.BuyerCompanyId) == buyer.UUID {
 		return nil
 	}
@@ -289,12 +289,22 @@ func retireRenderingOnBuyerChange(p *storekit.Patch, current crmcontracts.Offer,
 
 // retireRendering drops the offer's stored rendering, and answers the ref it
 // dropped, nil when there was none.
-func retireRendering(p *storekit.Patch, current crmcontracts.Offer) (retired *string) {
+func retireRendering(p *storekit.Patch, current offersapi.Offer) (retired *string) {
 	if current.PdfAssetRef == nil {
 		return nil
 	}
 	p.Set("pdf_asset_ref", current.PdfAssetRef, nil)
 	return current.PdfAssetRef
+}
+
+// recordRetiredRendering retires the offer's rendering in the patch and records
+// the dropped object for the sweep.
+func recordRetiredRendering(ctx context.Context, tx pgx.Tx, p *storekit.Patch, current offersapi.Offer) error {
+	retired := retireRendering(p, current)
+	if retired == nil {
+		return nil
+	}
+	return storedobjects.RecordTx(ctx, tx, storedobjects.KindOffer, *retired)
 }
 
 // RecordOfferPdfIntent declares a rendered PDF's key provisional before its put.

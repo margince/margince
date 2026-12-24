@@ -15,7 +15,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/costestimate"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -76,7 +76,7 @@ func TestHomeRepairEstimateAddsThePriceToTheCount(t *testing.T) {
 func TestPreviewReviewScopeCarriesTheReader(t *testing.T) {
 	t.Parallel()
 	reader := ids.NewV7()
-	scope, err := previewReviewScope(crmcontracts.PreviewHomeRepairJSONBody{ReaderId: new(openapi_types.UUID(reader))})
+	scope, err := previewReviewScope(identityapi.PreviewHomeRepairJSONBody{ReaderId: new(openapi_types.UUID(reader))})
 	if err != nil || scope.ReaderID == nil || *scope.ReaderID != reader || !scope.Narrowed() {
 		t.Fatalf("scope %+v, %v: want the reader named and the scope narrowed", scope, err)
 	}

@@ -6,7 +6,7 @@ package attention
 import (
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 )
 
@@ -16,17 +16,17 @@ const groundsLimit = 600
 
 // GroundsFromProse is why a piece of work exists, taken from what its maker
 // wrote about it: the first paragraph, as one line. Nil when they wrote none.
-func GroundsFromProse(prose string) *crmcontracts.WorkGrounds {
+func GroundsFromProse(prose string) *commonapi.WorkGrounds {
 	text := mailcopy.Snippet(firstParagraph(prose), groundsLimit-1)
 	if text == "" {
 		return nil
 	}
-	return &crmcontracts.WorkGrounds{Text: text}
+	return &commonapi.WorkGrounds{Text: text}
 }
 
 // TaskGrounds is a task's reason, from its text as the reader sees it:
 // Margince's own words in the reader's language, else what its author wrote.
-func TaskGrounds(task crmcontracts.Activity) *crmcontracts.WorkGrounds {
+func TaskGrounds(task commonapi.Activity) *commonapi.WorkGrounds {
 	switch {
 	case task.SystemDisplay != nil && task.SystemDisplay.Body != nil:
 		return GroundsFromProse(*task.SystemDisplay.Body)

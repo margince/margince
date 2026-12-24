@@ -18,7 +18,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	extensionsapi "github.com/margince/margince/backend/internal/contracts/extensions"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -307,7 +308,7 @@ func (f *extFlow) connect(t *testing.T) (*url.URL, *http.Cookie) {
 // readExtConnect reads a connect answer: the consent URL and the nonce cookie.
 func readExtConnect(t *testing.T, rec *httptest.ResponseRecorder) (*url.URL, *http.Cookie) {
 	t.Helper()
-	var resp crmcontracts.ExtOAuthConnectResponse
+	var resp commonapi.ExtOAuthConnectResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
@@ -330,7 +331,7 @@ func (f *extFlow) callback(t *testing.T, query url.Values, cookie *http.Cookie) 
 	if cookie != nil {
 		req.AddCookie(cookie)
 	}
-	params := crmcontracts.ExtOauthCallbackParams{State: query.Get("state")}
+	params := extensionsapi.ExtOauthCallbackParams{State: query.Get("state")}
 	if code := query.Get("code"); code != "" {
 		params.Code = &code
 	}

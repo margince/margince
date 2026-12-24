@@ -15,7 +15,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/comms"
@@ -60,7 +61,7 @@ func TestTheUndoOfAContactMomentSetAsideShowsItAgain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.DismissMoment(e.Admin(), contactID, crmcontracts.DismissContactMomentRequest{
+	if err := svc.DismissMoment(e.Admin(), contactID, contactsapi.DismissContactMomentRequest{
 		ClaimKey: page.Moment.ClaimKey, EvidenceFingerprint: page.Moment.EvidenceFingerprint,
 	}); err != nil {
 		t.Fatalf("setting the moment aside: %v", err)
@@ -68,7 +69,7 @@ func TestTheUndoOfAContactMomentSetAsideShowsItAgain(t *testing.T) {
 	if got := headline(); got == first {
 		t.Fatalf("the set-aside promise still leads the card (%q)", got)
 	}
-	dismissed := crmcontracts.DismissContactMomentRequest{
+	dismissed := contactsapi.DismissContactMomentRequest{
 		ClaimKey: page.Moment.ClaimKey, EvidenceFingerprint: page.Moment.EvidenceFingerprint,
 	}
 	if err := svc.RestoreMoment(e.Admin(), contactID, dismissed); err != nil {
@@ -96,9 +97,9 @@ func TestAnOldUndoLeavesANewerSetAsideStanding(t *testing.T) {
 		consent.NewStore(database.ForInstallation(e.Pool)),
 		comms.NewStore(database.ForInstallation(e.Pool), clock, activities.NewStore(database.ForInstallation(e.Pool))),
 		ai.NewFeedbackStore(database.ForInstallation(e.Pool)), clock)
-	older := crmcontracts.DismissContactMomentRequest{ClaimKey: "moment:gone_quiet", EvidenceFingerprint: "fp-before"}
-	newer := crmcontracts.DismissContactMomentRequest{ClaimKey: "moment:gone_quiet", EvidenceFingerprint: "fp-after"}
-	for _, dismissal := range []crmcontracts.DismissContactMomentRequest{older, newer} {
+	older := contactsapi.DismissContactMomentRequest{ClaimKey: "moment:gone_quiet", EvidenceFingerprint: "fp-before"}
+	newer := contactsapi.DismissContactMomentRequest{ClaimKey: "moment:gone_quiet", EvidenceFingerprint: "fp-after"}
+	for _, dismissal := range []contactsapi.DismissContactMomentRequest{older, newer} {
 		if err := svc.DismissMoment(e.Admin(), contactID, dismissal); err != nil {
 			t.Fatalf("setting the moment aside: %v", err)
 		}
@@ -128,7 +129,7 @@ func TestAnAgentSharesItsUsersSetAsideOnTheContactCard(t *testing.T) {
 		comms.NewStore(database.ForInstallation(e.Pool), clock, activities.NewStore(database.ForInstallation(e.Pool))),
 		ai.NewFeedbackStore(database.ForInstallation(e.Pool)), clock)
 	agent := e.AgentFor(t, e.AdminUser, nil, integration.AdminPerms)
-	moment := func(ctx context.Context) crmcontracts.ContactMoment {
+	moment := func(ctx context.Context) commonapi.ContactMoment {
 		t.Helper()
 		page, err := svc.Assemble(ctx, contactID)
 		if err != nil || page.Moment == nil {
@@ -138,7 +139,7 @@ func TestAnAgentSharesItsUsersSetAsideOnTheContactCard(t *testing.T) {
 	}
 
 	first := moment(agent)
-	if err := svc.DismissMoment(agent, contactID, crmcontracts.DismissContactMomentRequest{
+	if err := svc.DismissMoment(agent, contactID, contactsapi.DismissContactMomentRequest{
 		ClaimKey: first.ClaimKey, EvidenceFingerprint: first.EvidenceFingerprint,
 	}); err != nil {
 		t.Fatalf("the agent setting the moment aside: %v", err)

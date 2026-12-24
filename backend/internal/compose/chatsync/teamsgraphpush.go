@@ -11,7 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
@@ -45,25 +45,25 @@ type checkedGraphNotice struct {
 }
 
 // Receive validates provider notifications before queueing source synchronization.
-func (r *TeamsGraphReceiver) Receive(ctx context.Context, d chatlinks.Delivery) (out crmcontracts.DispactChannelEventReceipt, result error) {
+func (r *TeamsGraphReceiver) Receive(ctx context.Context, d chatlinks.Delivery) (out connectorsapi.DispactChannelEventReceipt, result error) {
 	ctx = principal.WithActor(ctx, chatLinksPrincipal)
 	var envelope struct {
 		Value []graphChatNotice `json:"value"`
 	}
 	if json.Unmarshal(d.Body, &envelope) != nil || !validGraphBatchSize(len(envelope.Value)) {
-		return crmcontracts.DispactChannelEventReceipt{}, chatlinks.ErrEventMalformed
+		return connectorsapi.DispactChannelEventReceipt{}, chatlinks.ErrEventMalformed
 	}
 	checked, err := r.checkGraphBatch(ctx, envelope.Value)
 	if err != nil {
-		return crmcontracts.DispactChannelEventReceipt{}, err
+		return connectorsapi.DispactChannelEventReceipt{}, err
 	}
 
 	hash := sha256.Sum256(d.Body)
 	revision := hex.EncodeToString(hash[:])
 	if err := r.spend(ctx, "teams-graph|"+revision); errors.Is(err, chatlinks.ErrEventReplayed) {
-		return receipt(crmcontracts.DispactChannelEventReceiptStatusAlreadyTaken), nil
+		return receipt(connectorsapi.DispactChannelEventReceiptStatusAlreadyTaken), nil
 	} else if err != nil {
-		return crmcontracts.DispactChannelEventReceipt{}, err
+		return connectorsapi.DispactChannelEventReceipt{}, err
 	}
 	defer func() {
 		if result != nil {
@@ -74,10 +74,10 @@ func (r *TeamsGraphReceiver) Receive(ctx context.Context, d chatlinks.Delivery) 
 	for _, item := range checked {
 		if item.notice.Lifecycle != "" {
 			if err := r.Store.RecordWatchLifecycle(ctx, item.watch, item.notice.Lifecycle); err != nil {
-				return crmcontracts.DispactChannelEventReceipt{}, err
+				return connectorsapi.DispactChannelEventReceipt{}, err
 			}
 		} else if err := r.Store.InvalidateNativeRoot(ctx, item.watch.Connection, item.watch.Channel, chatwire.RootRef{ID: item.root, Revision: revision, Deleted: item.deleted}); err != nil {
-			return crmcontracts.DispactChannelEventReceipt{}, err
+			return connectorsapi.DispactChannelEventReceipt{}, err
 		}
 	}
 
@@ -88,11 +88,11 @@ func (r *TeamsGraphReceiver) Receive(ctx context.Context, d chatlinks.Delivery) 
 			continue
 		}
 		if err := r.Pull(ctx, item.watch.Connection); err != nil {
-			return crmcontracts.DispactChannelEventReceipt{}, err
+			return connectorsapi.DispactChannelEventReceipt{}, err
 		}
 		queued[key] = true
 	}
-	return receipt(crmcontracts.DispactChannelEventReceiptStatusPullQueued), nil
+	return receipt(connectorsapi.DispactChannelEventReceiptStatusPullQueued), nil
 }
 
 func (r *TeamsGraphReceiver) checkGraphBatch(ctx context.Context, notices []graphChatNotice) ([]checkedGraphNotice, error) {

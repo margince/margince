@@ -18,7 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp/whatsapptest"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 )
@@ -53,39 +53,39 @@ func setupMetaAppCheck(t *testing.T) (*apptest.AppEnv, *whatsapptest.Graph) {
 func storeMetaApp(t *testing.T, e *apptest.AppEnv, secret string) {
 	t.Helper()
 	configID := "1234567890"
-	body := crmcontracts.ConnectorAppInput{ClientId: metaCheckAppID, ClientSecret: &secret, ConfigId: &configID}
+	body := identityapi.ConnectorAppInput{ClientId: metaCheckAppID, ClientSecret: &secret, ConfigId: &configID}
 	if status := e.Call(t, "PUT", "/v1/installation/oauth-apps/meta", body, nil, nil); status != http.StatusNoContent {
 		t.Fatalf("PUT the Meta app → %d, want 204", status)
 	}
 }
 
 // checkMetaApp runs the check and answers it with its raw body.
-func checkMetaApp(t *testing.T, e *apptest.AppEnv) (crmcontracts.MetaAppCheckResult, string) {
+func checkMetaApp(t *testing.T, e *apptest.AppEnv) (identityapi.MetaAppCheckResult, string) {
 	t.Helper()
 	var raw json.RawMessage
 	if status := e.Call(t, "POST", metaCheckPath, nil, nil, &raw); status != http.StatusOK {
 		t.Fatalf("POST the check → %d, want 200", status)
 	}
-	var result crmcontracts.MetaAppCheckResult
+	var result identityapi.MetaAppCheckResult
 	if err := json.Unmarshal(raw, &result); err != nil {
 		t.Fatalf("decoding the check: %v", err)
 	}
 	return result, string(raw)
 }
 
-type metaCheckLines map[crmcontracts.MetaAppCheckLineCheck]crmcontracts.MetaAppCheckLineResult
+type metaCheckLines map[identityapi.MetaAppCheckLineCheck]identityapi.MetaAppCheckLineResult
 
-func linesOf(t *testing.T, result crmcontracts.MetaAppCheckResult) metaCheckLines {
+func linesOf(t *testing.T, result identityapi.MetaAppCheckResult) metaCheckLines {
 	t.Helper()
-	order := make([]crmcontracts.MetaAppCheckLineCheck, 0, len(result.Lines))
+	order := make([]identityapi.MetaAppCheckLineCheck, 0, len(result.Lines))
 	lines := metaCheckLines{}
 	for _, line := range result.Lines {
 		order = append(order, line.Check)
 		lines[line.Check] = line.Result
 	}
-	want := []crmcontracts.MetaAppCheckLineCheck{
-		crmcontracts.MetaAppCheckLineCheckAppSecret, crmcontracts.MetaAppCheckLineCheckWebhookMessages,
-		crmcontracts.MetaAppCheckLineCheckWebhookSmbMessageEchoes, crmcontracts.MetaAppCheckLineCheckSignupConfiguration,
+	want := []identityapi.MetaAppCheckLineCheck{
+		identityapi.MetaAppCheckLineCheckAppSecret, identityapi.MetaAppCheckLineCheckWebhookMessages,
+		identityapi.MetaAppCheckLineCheckWebhookSmbMessageEchoes, identityapi.MetaAppCheckLineCheckSignupConfiguration,
 	}
 	if !slices.Equal(order, want) {
 		t.Fatalf("the check answers the lines %v, want %v in that order", order, want)
@@ -104,10 +104,10 @@ func TestCheckMetaAppNamesTheAppWhenItsIDAndSecretBelongTogether(t *testing.T) {
 		t.Errorf("app name = %v, want the name Meta holds for the app", result.AppName)
 	}
 	want := metaCheckLines{
-		crmcontracts.MetaAppCheckLineCheckAppSecret:               crmcontracts.MetaAppCheckLineResultPassed,
-		crmcontracts.MetaAppCheckLineCheckWebhookMessages:         crmcontracts.MetaAppCheckLineResultPassed,
-		crmcontracts.MetaAppCheckLineCheckWebhookSmbMessageEchoes: crmcontracts.MetaAppCheckLineResultPassed,
-		crmcontracts.MetaAppCheckLineCheckSignupConfiguration:     crmcontracts.MetaAppCheckLineResultAtFirstSignup,
+		identityapi.MetaAppCheckLineCheckAppSecret:               identityapi.MetaAppCheckLineResultPassed,
+		identityapi.MetaAppCheckLineCheckWebhookMessages:         identityapi.MetaAppCheckLineResultPassed,
+		identityapi.MetaAppCheckLineCheckWebhookSmbMessageEchoes: identityapi.MetaAppCheckLineResultPassed,
+		identityapi.MetaAppCheckLineCheckSignupConfiguration:     identityapi.MetaAppCheckLineResultAtFirstSignup,
 	}
 	for check, result := range want {
 		if lines[check] != result {
@@ -126,13 +126,13 @@ func TestCheckMetaAppSaysTheSecretDoesNotBelongToTheAppID(t *testing.T) {
 
 	result, _ := checkMetaApp(t, e)
 	lines := linesOf(t, result)
-	if lines[crmcontracts.MetaAppCheckLineCheckAppSecret] != crmcontracts.MetaAppCheckLineResultFailed {
-		t.Errorf("app_secret = %s, want failed for a secret Meta refuses with this app id", lines[crmcontracts.MetaAppCheckLineCheckAppSecret])
+	if lines[identityapi.MetaAppCheckLineCheckAppSecret] != identityapi.MetaAppCheckLineResultFailed {
+		t.Errorf("app_secret = %s, want failed for a secret Meta refuses with this app id", lines[identityapi.MetaAppCheckLineCheckAppSecret])
 	}
-	for _, check := range []crmcontracts.MetaAppCheckLineCheck{
-		crmcontracts.MetaAppCheckLineCheckWebhookMessages, crmcontracts.MetaAppCheckLineCheckWebhookSmbMessageEchoes,
+	for _, check := range []identityapi.MetaAppCheckLineCheck{
+		identityapi.MetaAppCheckLineCheckWebhookMessages, identityapi.MetaAppCheckLineCheckWebhookSmbMessageEchoes,
 	} {
-		if lines[check] != crmcontracts.MetaAppCheckLineResultNotRun {
+		if lines[check] != identityapi.MetaAppCheckLineResultNotRun {
 			t.Errorf("%s = %s, want not_run: without an app token nothing reads the subscription", check, lines[check])
 		}
 	}
@@ -148,11 +148,11 @@ func TestCheckMetaAppJudgesEachWebhookFieldOnItsOwn(t *testing.T) {
 	for _, tc := range []struct {
 		name             string
 		fields           []string
-		messages, echoes crmcontracts.MetaAppCheckLineResult
+		messages, echoes identityapi.MetaAppCheckLineResult
 	}{
-		{"no messages field", []string{"smb_message_echoes"}, crmcontracts.MetaAppCheckLineResultFailed, crmcontracts.MetaAppCheckLineResultPassed},
-		{"no echoes field", []string{"messages"}, crmcontracts.MetaAppCheckLineResultPassed, crmcontracts.MetaAppCheckLineResultWarning},
-		{"no subscription", nil, crmcontracts.MetaAppCheckLineResultFailed, crmcontracts.MetaAppCheckLineResultWarning},
+		{"no messages field", []string{"smb_message_echoes"}, identityapi.MetaAppCheckLineResultFailed, identityapi.MetaAppCheckLineResultPassed},
+		{"no echoes field", []string{"messages"}, identityapi.MetaAppCheckLineResultPassed, identityapi.MetaAppCheckLineResultWarning},
+		{"no subscription", nil, identityapi.MetaAppCheckLineResultFailed, identityapi.MetaAppCheckLineResultWarning},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if tc.fields == nil {
@@ -162,13 +162,13 @@ func TestCheckMetaAppJudgesEachWebhookFieldOnItsOwn(t *testing.T) {
 			}
 			result, _ := checkMetaApp(t, e)
 			lines := linesOf(t, result)
-			if lines[crmcontracts.MetaAppCheckLineCheckAppSecret] != crmcontracts.MetaAppCheckLineResultPassed {
-				t.Errorf("app_secret = %s, want passed", lines[crmcontracts.MetaAppCheckLineCheckAppSecret])
+			if lines[identityapi.MetaAppCheckLineCheckAppSecret] != identityapi.MetaAppCheckLineResultPassed {
+				t.Errorf("app_secret = %s, want passed", lines[identityapi.MetaAppCheckLineCheckAppSecret])
 			}
-			if got := lines[crmcontracts.MetaAppCheckLineCheckWebhookMessages]; got != tc.messages {
+			if got := lines[identityapi.MetaAppCheckLineCheckWebhookMessages]; got != tc.messages {
 				t.Errorf("webhook_messages = %s, want %s", got, tc.messages)
 			}
-			if got := lines[crmcontracts.MetaAppCheckLineCheckWebhookSmbMessageEchoes]; got != tc.echoes {
+			if got := lines[identityapi.MetaAppCheckLineCheckWebhookSmbMessageEchoes]; got != tc.echoes {
 				t.Errorf("webhook_smb_message_echoes = %s, want %s", got, tc.echoes)
 			}
 		})
@@ -181,15 +181,15 @@ func TestCheckMetaAppWithMetaDownKeepsTheSaveAndRunsNothing(t *testing.T) {
 	graph.Unavailable = true
 	storeMetaApp(t, e, metaCheckSecret)
 
-	var app crmcontracts.ConnectorApp
+	var app identityapi.ConnectorApp
 	if status := e.Call(t, "GET", "/v1/installation/oauth-apps/meta", nil, nil, &app); status != http.StatusOK || !app.Configured {
 		t.Fatalf("the Meta app reads %+v (status %d) after a save while Meta was down, want it stored", app, status)
 	}
 	result, _ := checkMetaApp(t, e)
 	for check, got := range linesOf(t, result) {
-		want := crmcontracts.MetaAppCheckLineResultNotRun
-		if check == crmcontracts.MetaAppCheckLineCheckSignupConfiguration {
-			want = crmcontracts.MetaAppCheckLineResultAtFirstSignup
+		want := identityapi.MetaAppCheckLineResultNotRun
+		if check == identityapi.MetaAppCheckLineCheckSignupConfiguration {
+			want = identityapi.MetaAppCheckLineResultAtFirstSignup
 		}
 		if got != want {
 			t.Errorf("%s = %s with Meta down, want %s", check, got, want)

@@ -6,7 +6,7 @@
 package metriccopy
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
 
@@ -14,7 +14,7 @@ import (
 // The id stays the machine identifier.
 //
 //nolint:dupl,goconst // every metric table is a map of phrases keyed by the metric id
-var Names = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
+var Names = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"leads_awaiting_response_now":     {En: "Leads awaiting a first reply now", De: "Leads, die jetzt auf die erste Antwort warten", Vi: "Lead hiện chờ phản hồi đầu tiên"},
 	"bookings_won":                    {En: "Sales won", De: "Gewonnener Umsatz", Vi: "Doanh số đã chốt"},
 	"closed_win_rate":                 {En: "Closed win rate", De: "Gewinnquote abgeschlossener Deals", Vi: "Tỷ lệ thắng trên deal đã đóng"},
@@ -49,7 +49,7 @@ var Names = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
 // Each sentence states only what that metric's reader computes.
 //
 //nolint:dupl // every metric table is a map of phrases keyed by the metric id
-var Definitions = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
+var Definitions = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"leads_awaiting_response_now": {En: "Open incoming-email leads still awaiting their first reply now, regardless of when they arrived.", De: "Offene eingehende E-Mail-Leads ohne erste Antwort, unabhängig vom Eingangsdatum.", Vi: "Lead email đến đang mở và chưa có phản hồi đầu tiên, bất kể ngày đến."},
 	"leads_qualified":             {En: "Leads first qualified into a deal during the period, credited to their owner at first qualification. Each lead counts once, regardless of arrival date or later reassignment.", De: "Leads, die im Zeitraum erstmals zu einem Deal qualifiziert wurden, gutgeschrieben ihrer verantwortlichen Person zu diesem Zeitpunkt. Jeder Lead zählt einmal, unabhängig vom Eingang oder einer späteren Neuzuweisung.", Vi: "Lead lần đầu đủ điều kiện thành deal trong kỳ, tính cho người phụ trách tại thời điểm đó. Mỗi lead chỉ được tính một lần, không phụ thuộc ngày đến hay việc đổi người phụ trách sau đó."},
 	"bookings_won": {
@@ -187,7 +187,7 @@ var Definitions = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
 // Attribution says who gets credit for each metric.
 //
 //nolint:dupl // every metric table is a map of phrases keyed by the metric id
-var Attribution = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
+var Attribution = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"leads_awaiting_response_now": {En: "Credited to the lead’s current owner.", De: "Für die Person, die den Lead jetzt verantwortet.", Vi: "Tính cho người hiện phụ trách lead."},
 	"leads_qualified":             {En: "Owner at first qualification; team membership follows the reporting population.", De: "Verantwortliche Person bei der ersten Qualifizierung; die Teamzugehörigkeit folgt der Berichtspopulation.", Vi: "Người phụ trách tại lần đầu đủ điều kiện; thành viên nhóm theo phạm vi báo cáo."},
 	"bookings_won": {
@@ -325,7 +325,7 @@ var Attribution = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
 // Incomplete says what missing data does to each metric.
 //
 //nolint:dupl // every metric table is a map of phrases keyed by the metric id
-var Incomplete = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
+var Incomplete = map[commonapi.ReportingMetricID]langcopy.Phrase{
 	"leads_awaiting_response_now": {En: "Only leads you may read are counted; hidden leads make the reading incomplete.", De: "Nur sichtbare Leads werden gezählt; ausgeblendete Leads machen den Wert unvollständig.", Vi: "Chỉ tính lead bạn được đọc; lead bị ẩn làm số liệu chưa đầy đủ."},
 	"leads_qualified":             {En: "Qualification events without recorded ownership are partial history; no current owner is substituted.", De: "Qualifizierungen ohne gespeicherte Verantwortung gelten als unvollständige Historie.", Vi: "Sự kiện đủ điều kiện không ghi nhận người phụ trách là lịch sử chưa đầy đủ."},
 	"bookings_won": {

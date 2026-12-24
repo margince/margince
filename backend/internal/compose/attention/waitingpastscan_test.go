@@ -12,7 +12,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -43,14 +44,14 @@ func (d *dealsWaitingStore) CardsAmong(context.Context, time.Time, WaitingFor, [
 }
 
 // atRiskDay is a day whose at-risk lane holds these deals.
-func atRiskDay(deals ...ids.UUID) crmcontracts.Attention {
-	risk := make([]crmcontracts.AttentionItem, len(deals))
+func atRiskDay(deals ...ids.UUID) briefapi.Attention {
+	risk := make([]briefapi.AttentionItem, len(deals))
 	for i, deal := range deals {
-		risk[i] = item(deal.String(), "deal_at_risk", func(i *crmcontracts.AttentionItem) {
-			i.Subject = &crmcontracts.AttentionSubject{Type: subjectDeal, Id: openapi_types.UUID(deal)}
+		risk[i] = item(deal.String(), "deal_at_risk", func(i *briefapi.AttentionItem) {
+			i.Subject = &commonapi.AttentionSubject{Type: subjectDeal, Id: openapi_types.UUID(deal)}
 		})
 	}
-	return crmcontracts.Attention{AsOf: rankInstant, AtRisk: &risk}
+	return briefapi.Attention{AsOf: rankInstant, AtRisk: &risk}
 }
 
 // cutScan is a waiting lane whose scan was cut, holding one card on a deal.
@@ -64,7 +65,7 @@ func (c cutScan) Unanswered(context.Context, time.Time, WaitingFor) ([]WaitingCu
 }
 
 // atRiskRowsOf names the at-risk rows of a page.
-func atRiskRowsOf(page crmcontracts.Worklist) map[string]bool {
+func atRiskRowsOf(page briefapi.Worklist) map[string]bool {
 	atRisk := map[string]bool{}
 	for _, row := range page.Queue {
 		if row.Source == sourceAtRisk {

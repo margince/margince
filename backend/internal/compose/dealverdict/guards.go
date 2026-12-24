@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -221,7 +221,7 @@ func quoteFound(in Input, cited []string, quote string) bool {
 }
 
 func buyerMail(a Activity) bool {
-	return a.Kind == string(crmcontracts.ActivityKindEmail) && a.Direction == string(crmcontracts.ActivityDirectionInbound) && !a.FromOurSide
+	return a.Kind == string(commonapi.ActivityKindEmail) && a.Direction == string(commonapi.ActivityDirectionInbound) && !a.FromOurSide
 }
 
 func buyerQuoteFound(in Input, cited []string, quote string) bool {

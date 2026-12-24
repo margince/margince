@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -24,7 +24,7 @@ func TestSuggestionLanguagePreservesEvidenceAndDismissalIdentity(t *testing.T) {
 	company, deal := testCompanyID(t), ids.NewV7()
 	in := suggestionInputs{
 		timeline: true, loc: time.UTC, pipeline: true, hasNewest: true,
-		newest: sentAgo(10, crmcontracts.ActivityDirectionOutbound), companyName: "Acme",
+		newest: sentAgo(10, commonapi.ActivityDirectionOutbound), companyName: "Acme",
 		contractEnded: true, contractEndedSaid: "Original contract words.", lifecycle: "customer",
 		open: pipeline{OpenCount: 1, OpenDigest: "one", Open: []openDeal{{ID: deal, Name: "Expansion"}}, Stalled: []stalledDeal{{ID: deal, Name: "Expansion"}}},
 	}

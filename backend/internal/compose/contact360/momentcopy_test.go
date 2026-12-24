@@ -10,7 +10,8 @@ import (
 	"testing"
 	"time"
 
-	contracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealrole"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
@@ -25,7 +26,7 @@ func TestContactMomentCopyCensus(t *testing.T) {
 
 func TestEveryContactMomentRungKeepsItsEvidenceAndActionAcrossLanguages(t *testing.T) {
 	pages := momentPages()
-	pages["unnamed task"] = &contracts.Contact360{NextSteps: timelineOf(contracts.Activity{Kind: "task", OccurredAt: now, DueAt: new(ahead(24))})}
+	pages["unnamed task"] = &contactsapi.Contact360{NextSteps: timelineOf(commonapi.Activity{Kind: "task", OccurredAt: now, DueAt: new(ahead(24))})}
 	for _, lang := range textlang.Shipped {
 		said := momentCopyFor(string(lang))
 		fired := make(map[int]bool)
@@ -59,7 +60,7 @@ func TestEveryContactMomentRungKeepsItsEvidenceAndActionAcrossLanguages(t *testi
 	}
 }
 
-func checkMomentLanguage(t *testing.T, language, name string, original, translated contracts.ContactMoment) {
+func checkMomentLanguage(t *testing.T, language, name string, original, translated commonapi.ContactMoment) {
 	t.Helper()
 	if language != "en" && (translated.Headline == original.Headline || translated.WhyNow == original.WhyNow || translated.RecommendedAction.Label == original.RecommendedAction.Label) {
 		t.Fatalf("%s/%s retained English copy: %+v", language, name, translated)
@@ -95,7 +96,7 @@ func checkMomentLanguage(t *testing.T, language, name string, original, translat
 	}
 }
 
-func momentFacts(moment contracts.ContactMoment) contracts.ContactMoment {
+func momentFacts(moment commonapi.ContactMoment) commonapi.ContactMoment {
 	moment.Headline = ""
 	moment.WhyNow = ""
 	moment.RecommendedAction.Label = ""
@@ -131,7 +132,7 @@ func TestUnknownContactRoleDoesNotBecomeARecordedRoleInTranslation(t *testing.T)
 
 func TestUnnamedTaskNeverInventsAnEmailSubject(t *testing.T) {
 	for _, language := range []string{"en", "de", "vi"} {
-		task := contracts.Activity{Kind: "task", OccurredAt: now}
+		task := commonapi.Activity{Kind: "task", OccurredAt: now}
 		got := momentCopyFor(language).openPromiseFrom(readerCtx(), now, task)
 		if got.RecommendedAction.Destination == nil || got.RecommendedAction.Destination.Prefill == nil {
 			t.Fatal("composer intent lost")
@@ -146,7 +147,7 @@ func TestUnnamedTaskNeverInventsAnEmailSubject(t *testing.T) {
 }
 
 func TestUndatedTaskUsesTheRecordDayInEveryLanguage(t *testing.T) {
-	task := contracts.Activity{Kind: "task", OccurredAt: time.Date(2026, 8, 3, 20, 0, 0, 0, time.UTC)}
+	task := commonapi.Activity{Kind: "task", OccurredAt: time.Date(2026, 8, 3, 20, 0, 0, 0, time.UTC)}
 	for _, language := range []string{"en", "de", "vi"} {
 		said := momentCopyFor(language)
 		said.zone = time.FixedZone("UTC+7", 7*60*60)
@@ -157,9 +158,9 @@ func TestUndatedTaskUsesTheRecordDayInEveryLanguage(t *testing.T) {
 }
 
 func TestAnUndatedDayTaskUsesItsOwnDate(t *testing.T) {
-	task := contracts.Activity{
+	task := commonapi.Activity{
 		Kind: "task", OccurredAt: time.Date(2026, 8, 3, 12, 0, 0, 0, time.UTC),
-		OccurredPrecision: contracts.OccurredPrecisionOccurredPrecisionDay,
+		OccurredPrecision: commonapi.OccurredPrecisionOccurredPrecisionDay,
 	}
 	said := momentCopyFor("en")
 	said.zone = time.FixedZone("UTC+14", 14*60*60)
@@ -173,8 +174,8 @@ func TestADeadlineAfterMidnightIsDueTomorrowInTheRecordZone(t *testing.T) {
 	bangkok := time.FixedZone("UTC+7", 7*60*60)
 	lateEvening := time.Date(2026, 8, 4, 23, 0, 0, 0, bangkok)
 	tomorrowMorning := time.Date(2026, 8, 5, 1, 0, 0, 0, bangkok)
-	task := contracts.Activity{Kind: "task", OccurredAt: now, DueAt: &tomorrowMorning}
-	claim := contracts.ConversationClaim{DueAt: &tomorrowMorning}
+	task := commonapi.Activity{Kind: "task", OccurredAt: now, DueAt: &tomorrowMorning}
+	claim := contactsapi.ConversationClaim{DueAt: &tomorrowMorning}
 	for _, tc := range []struct{ lang, want string }{
 		{"en", "Due tomorrow."}, {"de", "Morgen fällig."}, {"vi", "Đến hạn ngày mai."},
 	} {
@@ -196,13 +197,13 @@ func TestContactEvidenceFallbackCaptionsFollowLanguage(t *testing.T) {
 		{"vi", "Tin nhắn gần nhất của họ", "Tin nhắn gần nhất gửi cho họ", "Cuộc họp"},
 	} {
 		said := momentCopyFor(tc.lang)
-		if got := said.inboundEvidence(&contracts.Contact360{}, now, nil).Label; got != tc.inbound {
+		if got := said.inboundEvidence(&contactsapi.Contact360{}, now, nil).Label; got != tc.inbound {
 			t.Errorf("inbound %s: %s", tc.lang, got)
 		}
-		if got := said.outboundEvidence(&contracts.Contact360{}, now, nil)[0].Label; got != tc.outbound {
+		if got := said.outboundEvidence(&contactsapi.Contact360{}, now, nil)[0].Label; got != tc.outbound {
 			t.Errorf("outbound %s: %s", tc.lang, got)
 		}
-		page := &contracts.Contact360{NextMeeting: &contracts.Contact360NextMeeting{StartsAt: ahead(24)}}
+		page := &contactsapi.Contact360{NextMeeting: &commonapi.Contact360NextMeeting{StartsAt: ahead(24)}}
 		meeting, ok := readerAttending(said, page).meetingPrepMoment(readerCtx(), now, page)
 		if !ok || meeting.Evidence[0].Label != tc.meeting {
 			t.Fatalf("%s meeting fallback: %+v", tc.lang, meeting)
@@ -216,7 +217,7 @@ func TestTheGoneQuietCopyNeverClaimsTheReaderSentTheLastMessage(t *testing.T) {
 	for _, language := range []string{"en", "de", "vi"} {
 		said := momentCopyFor(language)
 		outbound := now.AddDate(0, 0, -40)
-		moment, ok := said.goneQuietMoment(readerCtx(), now, &contracts.Contact360{LastOutboundAt: &outbound})
+		moment, ok := said.goneQuietMoment(readerCtx(), now, &contactsapi.Contact360{LastOutboundAt: &outbound})
 		if !ok {
 			t.Fatalf("%s: no gone-quiet moment for a 40-day silence", language)
 		}
@@ -238,17 +239,17 @@ func TestADayMessageCountsFromItsOwnDate(t *testing.T) {
 	said := momentCopyFor("en")
 	said.zone = kiritimati
 	read := time.Date(2026, 8, 20, 9, 0, 0, 0, kiritimati)
-	day := contracts.OccurredPrecisionOccurredPrecisionDay
+	day := commonapi.OccurredPrecisionOccurredPrecisionDay
 	outbound := time.Date(2026, 8, 20, 12, 0, 0, 0, time.UTC).AddDate(0, 0, -40)
 	quiet, ok := said.goneQuietMoment(readerCtx(), read,
-		&contracts.Contact360{LastOutboundAt: &outbound, LastOutboundPrecision: &day})
+		&contactsapi.Contact360{LastOutboundAt: &outbound, LastOutboundPrecision: &day})
 	if !ok || !strings.Contains(quiet.Headline, "40 days") {
 		t.Fatalf("a day message sent 40 days ago reads %q, want 40 days", quiet.Headline)
 	}
 
 	// 23:00 on 19 Aug in Kiritimati, 39 dates after the day message.
 	inbound := time.Date(2026, 8, 19, 9, 0, 0, 0, time.UTC)
-	back, ok := said.reEngagedMoment(readerCtx(), read, &contracts.Contact360{
+	back, ok := said.reEngagedMoment(readerCtx(), read, &contactsapi.Contact360{
 		LastOutboundAt: &outbound, LastOutboundPrecision: &day, LastLiveInboundAt: &inbound,
 	})
 	if !ok || !strings.Contains(back.Headline, "39 days") {
@@ -262,7 +263,7 @@ func TestTheGoneQuietHeadlineAndExplanationCountFromOneDate(t *testing.T) {
 	outbound := now.AddDate(0, 0, -10)
 	olderReply := now.AddDate(0, 0, -60)
 	quiet, ok := momentCopyFor("en").goneQuietMoment(readerCtx(), now,
-		&contracts.Contact360{LastOutboundAt: &outbound, LastInboundAt: &olderReply})
+		&contactsapi.Contact360{LastOutboundAt: &outbound, LastInboundAt: &olderReply})
 	if !ok {
 		t.Fatal("no gone-quiet moment for a 10-day-old unanswered message")
 	}

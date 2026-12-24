@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -47,7 +47,7 @@ func commitCorrection(ctx context.Context, tx pgx.Tx, lock storekit.RowLock, w c
 	}
 	maps.Copy(changed, w.patch.After())
 	if err := storekit.EmitEvent(ctx, tx, auditID, w.deal.UUID,
-		crmcontracts.PublicEventDealUpdated{ChangedFields: changed}); err != nil {
+		eventsapi.PublicEventDealUpdated{ChangedFields: changed}); err != nil {
 		return ids.Nil, fmt.Errorf("emit %s: %w", w.correction, err)
 	}
 	// Moved, not After: a reversal that restored a field which never changed

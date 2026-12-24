@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -34,7 +34,7 @@ import (
 // package the arch DAG lets import both (.go-arch-lint.yml: platform
 // mayDependOn contracts).
 func TestPilotPayloadSatisfiesPayloadInterface(t *testing.T) {
-	var p events.Payload = crmcontracts.PublicEventDealStageChanged{}
+	var p events.Payload = eventsapi.PublicEventDealStageChanged{}
 	if got := p.EventType(); got != "deal.stage_changed" {
 		t.Fatalf("EventType() = %q, want %q", got, "deal.stage_changed")
 	}
@@ -131,7 +131,7 @@ func TestEmitEvent_derivesTypeAndEntityFromPayload(t *testing.T) {
 	tx := &fakeTx{}
 	auditID := ids.NewV7()
 	dealID := ids.NewV7()
-	payload := crmcontracts.PublicEventDealStageChanged{}
+	payload := eventsapi.PublicEventDealStageChanged{}
 
 	if err := EmitEvent(ctx, tx, auditID, dealID, payload); err != nil {
 		t.Fatalf("EmitEvent: %v", err)
@@ -154,7 +154,7 @@ func TestEmitEvent_derivesTypeAndEntityFromPayload(t *testing.T) {
 		t.Fatalf("envelope.Trace.AuditLogID = %v, want %v", env.Trace.AuditLogID, auditID)
 	}
 
-	var decodedPayload crmcontracts.PublicEventDealStageChanged
+	var decodedPayload eventsapi.PublicEventDealStageChanged
 	if err := json.Unmarshal(env.Payload, &decodedPayload); err != nil {
 		t.Fatalf("unmarshaling the staged payload: %v", err)
 	}
@@ -170,7 +170,7 @@ func TestEmitEventForEntity_overridesEntityType(t *testing.T) {
 	auditID := ids.NewV7()
 	runtimeEntityID := ids.NewV7()
 	// consent.changed is x-entity-type: dynamic — EntityType() == "dynamic".
-	payload := crmcontracts.PublicEventConsentChanged{}
+	payload := eventsapi.PublicEventConsentChanged{}
 
 	if err := EmitEventForEntity(ctx, tx, auditID, "lead", runtimeEntityID, payload); err != nil {
 		t.Fatalf("EmitEventForEntity: %v", err)
@@ -199,13 +199,13 @@ func TestEmitSeamRejectsMismatchedPayloadEntityPairing(t *testing.T) {
 
 	// Static payload through the dynamic-only seam → rejected.
 	if err := EmitEventForEntity(ctx, &fakeTx{}, auditID, "lead", ids.NewV7(),
-		crmcontracts.PublicEventDealStageChanged{}); err == nil {
+		eventsapi.PublicEventDealStageChanged{}); err == nil {
 		t.Fatal("EmitEventForEntity must reject a static-entity payload, not honor an arbitrary relabel")
 	}
 
 	// Dynamic payload through the static seam → rejected.
 	if err := EmitEvent(ctx, &fakeTx{}, auditID, ids.NewV7(),
-		crmcontracts.PublicEventConsentChanged{}); err == nil {
+		eventsapi.PublicEventConsentChanged{}); err == nil {
 		t.Fatal("EmitEvent must reject a dynamic-entity payload — it would stamp the literal \"dynamic\" entity type")
 	}
 }
@@ -213,7 +213,7 @@ func TestEmitSeamRejectsMismatchedPayloadEntityPairing(t *testing.T) {
 func TestEmitEventEnvelopeReturnsTheExactSavedEvent(t *testing.T) {
 	tx := &fakeTx{}
 	audit, entity := ids.NewV7(), ids.NewV7()
-	returned, err := EmitEventEnvelope(emitTestContext(), tx, audit, entity, crmcontracts.PublicEventDealStageChanged{})
+	returned, err := EmitEventEnvelope(emitTestContext(), tx, audit, entity, eventsapi.PublicEventDealStageChanged{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,7 +239,7 @@ func TestEmitEventEnvelopeReturnsTheExactSavedEvent(t *testing.T) {
 func TestEmitEventEnvelopeDoesNotReturnAnEventWhenTheWriteFails(t *testing.T) {
 	unavailable := errors.New("outbox unavailable")
 	tx := &fakeTx{execErr: unavailable}
-	returned, err := EmitEventEnvelope(emitTestContext(), tx, ids.NewV7(), ids.NewV7(), crmcontracts.PublicEventDealStageChanged{})
+	returned, err := EmitEventEnvelope(emitTestContext(), tx, ids.NewV7(), ids.NewV7(), eventsapi.PublicEventDealStageChanged{})
 	if !errors.Is(err, unavailable) || returned.EventID != ids.Nil {
 		t.Fatalf("failed write returned an event: %+v, %v", returned, err)
 	}

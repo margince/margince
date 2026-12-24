@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -240,7 +240,7 @@ func TestABrokenCommitmentReadIsNamedRatherThanReadingAsAClearDay(t *testing.T) 
 // overdueOf reads the flag for a failure message. Printing the pointer itself
 // reports an address, which tells a reader running the test nothing about what
 // the wire actually said.
-func overdueOf(item crmcontracts.AttentionItem) string {
+func overdueOf(item briefapi.AttentionItem) string {
 	if item.Overdue == nil {
 		return "absent"
 	}

@@ -31,7 +31,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -68,7 +68,7 @@ func (a *assembly) readNextMeeting() error {
 // from activities.MeetingRoomColumns, carrying their own grants and row scope.
 func nextMeetingSection(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, opts AssembleOptions,
-) (*crmcontracts.Company360NextMeeting, error) {
+) (*companiesapi.Company360NextMeeting, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos := arg(companyID)
@@ -88,7 +88,7 @@ func nextMeetingSection(
 	}
 
 	var (
-		meeting   crmcontracts.Company360NextMeeting
+		meeting   companiesapi.Company360NextMeeting
 		id        ids.UUID
 		dealID    *ids.UUID
 		attendees []byte
@@ -125,9 +125,9 @@ func nextMeetingSection(
 	meeting.ActivityId = openapi_types.UUID(id)
 	meeting.StartsAt = *occurred
 	meeting.LinkedDealId = uuidPtr(scanned.LinkedDealID)
-	meeting.Participants = make([]crmcontracts.Company360MeetingParticipant, 0, len(scanned.Attendees))
+	meeting.Participants = make([]companiesapi.Company360MeetingParticipant, 0, len(scanned.Attendees))
 	for _, attendee := range scanned.Attendees {
-		meeting.Participants = append(meeting.Participants, crmcontracts.Company360MeetingParticipant{
+		meeting.Participants = append(meeting.Participants, companiesapi.Company360MeetingParticipant{
 			ContactId: attendee.ContactId, DisplayName: attendee.FullName,
 		})
 	}

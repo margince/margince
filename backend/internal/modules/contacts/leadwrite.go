@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
@@ -42,9 +42,9 @@ import (
 func (s *Store) leadWrite(
 	ctx context.Context,
 	id ids.LeadID,
-	write func(tx pgx.Tx, active []fieldcatalog.Column) (crmcontracts.Lead, error),
-) (crmcontracts.Lead, error) {
-	var out crmcontracts.Lead
+	write func(tx pgx.Tx, active []fieldcatalog.Column) (commonapi.Lead, error),
+) (commonapi.Lead, error) {
+	var out commonapi.Lead
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx, entityLead)
 		if err != nil {

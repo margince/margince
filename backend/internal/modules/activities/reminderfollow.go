@@ -4,7 +4,7 @@
 package activities
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // fieldDueHasTime is the flag that says a task's due_at names a time of day.
@@ -19,7 +19,7 @@ func admitTaskTime(in *LogActivityInput) error {
 	if !in.DueHasTime {
 		return nil
 	}
-	if in.Kind != string(crmcontracts.ActivityKindTask) {
+	if in.Kind != string(commonapi.ActivityKindTask) {
 		return &KindFieldError{Field: fieldDueHasTime, Only: onlyATask}
 	}
 	if in.DueAt == nil {
@@ -37,8 +37,8 @@ func admitTaskTime(in *LogActivityInput) error {
 // the flag is a day with no time, so an older client moving a timed task does
 // not leave the old time standing on a new day. The flag alone is refused:
 // the time of day it would vouch for is due_at's.
-func (in *UpdateActivityInput) admitPatchTime(kind crmcontracts.ActivityKind) error {
-	if in.DueHasTime != nil && kind != crmcontracts.ActivityKindTask {
+func (in *UpdateActivityInput) admitPatchTime(kind commonapi.ActivityKind) error {
+	if in.DueHasTime != nil && kind != commonapi.ActivityKindTask {
 		return &KindFieldError{Field: fieldDueHasTime, Only: onlyATask}
 	}
 	if in.DueHasTime != nil && in.DueAt == nil {
@@ -57,7 +57,7 @@ func (in *UpdateActivityInput) admitPatchTime(kind crmcontracts.ActivityKind) er
 //
 // It runs before endPassedReminder, so a passed reminder on a task moved to a
 // new time is set again rather than ended.
-func (in *UpdateActivityInput) followReminder(current crmcontracts.Activity) {
+func (in *UpdateActivityInput) followReminder(current commonapi.Activity) {
 	if in.RemindAt != nil || in.clears("remind_at") {
 		return
 	}

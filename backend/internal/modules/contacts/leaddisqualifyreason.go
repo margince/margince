@@ -16,7 +16,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -50,8 +51,8 @@ func leadDisqualifyReasonColumns(ctx context.Context, args *[]any) (string, erro
 	(SELECT count(*) FROM lead WHERE disqualify_reason_id = lead_disqualify_reason.id AND ` + scope + `)`, nil
 }
 
-func scanLeadDisqualifyReason(row pgx.Row) (crmcontracts.LeadDisqualifyReason, error) {
-	var out crmcontracts.LeadDisqualifyReason
+func scanLeadDisqualifyReason(row pgx.Row) (leadsapi.LeadDisqualifyReason, error) {
+	var out leadsapi.LeadDisqualifyReason
 	var id ids.UUID
 	var system bool
 	var version int64
@@ -69,16 +70,16 @@ func scanLeadDisqualifyReason(row pgx.Row) (crmcontracts.LeadDisqualifyReason, e
 
 // readLeadDisqualifyReason reads one row; lock takes it FOR UPDATE first so
 // a patch built from the read cannot be overtaken by a concurrent writer.
-func readLeadDisqualifyReason(ctx context.Context, tx pgx.Tx, id ids.UUID, lock bool) (crmcontracts.LeadDisqualifyReason, error) {
+func readLeadDisqualifyReason(ctx context.Context, tx pgx.Tx, id ids.UUID, lock bool) (leadsapi.LeadDisqualifyReason, error) {
 	if lock {
 		if _, err := storekit.LockRow(ctx, tx, "lead_disqualify_reason", id, storekit.NoArchiveColumn); err != nil {
-			return crmcontracts.LeadDisqualifyReason{}, err
+			return leadsapi.LeadDisqualifyReason{}, err
 		}
 	}
 	args := []any{id}
 	cols, err := leadDisqualifyReasonColumns(ctx, &args)
 	if err != nil {
-		return crmcontracts.LeadDisqualifyReason{}, err
+		return leadsapi.LeadDisqualifyReason{}, err
 	}
 	out, err := scanLeadDisqualifyReason(tx.QueryRow(ctx,
 		`SELECT `+cols+` FROM lead_disqualify_reason WHERE id = $1`, args...))
@@ -132,11 +133,11 @@ func (s *Store) CheckDisqualifyReason(ctx context.Context, id ids.UUID) error {
 }
 
 // ListLeadDisqualifyReasons answers the whole list in display order.
-func (s *Store) ListLeadDisqualifyReasons(ctx context.Context) ([]crmcontracts.LeadDisqualifyReason, error) {
+func (s *Store) ListLeadDisqualifyReasons(ctx context.Context) ([]leadsapi.LeadDisqualifyReason, error) {
 	if err := auth.Require(ctx, leadVocabularyObject, principal.ActionRead); err != nil {
 		return nil, err
 	}
-	out := []crmcontracts.LeadDisqualifyReason{}
+	out := []leadsapi.LeadDisqualifyReason{}
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var args []any
 		cols, err := leadDisqualifyReasonColumns(ctx, &args)
@@ -162,18 +163,18 @@ func (s *Store) ListLeadDisqualifyReasons(ctx context.Context) ([]crmcontracts.L
 }
 
 // CreateLeadDisqualifyReason adds a reason; a blank label is a 422.
-func (s *Store) CreateLeadDisqualifyReason(ctx context.Context, in CreateLeadDisqualifyReasonInput) (crmcontracts.LeadDisqualifyReason, error) {
+func (s *Store) CreateLeadDisqualifyReason(ctx context.Context, in CreateLeadDisqualifyReasonInput) (leadsapi.LeadDisqualifyReason, error) {
 	if err := auth.Require(ctx, leadVocabularyObject, principal.ActionCreate); err != nil {
-		return crmcontracts.LeadDisqualifyReason{}, err
+		return leadsapi.LeadDisqualifyReason{}, err
 	}
 	label := strings.TrimSpace(in.Label)
 	if label == "" {
-		return crmcontracts.LeadDisqualifyReason{}, &values.ParseError{Field: "label", Code: codeRequired, Message: "label is required"}
+		return leadsapi.LeadDisqualifyReason{}, &values.ParseError{Field: leadOriginLabelField, Code: codeRequired, Message: "label is required"}
 	}
 	if err := requireVocabularyLabelWithin(label); err != nil {
-		return crmcontracts.LeadDisqualifyReason{}, err
+		return leadsapi.LeadDisqualifyReason{}, err
 	}
-	var out crmcontracts.LeadDisqualifyReason
+	var out leadsapi.LeadDisqualifyReason
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		id := ids.NewV7()
 		if _, err := tx.Exec(ctx,
@@ -181,12 +182,12 @@ func (s *Store) CreateLeadDisqualifyReason(ctx context.Context, in CreateLeadDis
 			id, label, in.SortOrder); err != nil {
 			return disqualifyLabelTaken(fmt.Errorf("insert lead disqualify reason: %w", err), label)
 		}
-		auditID, err := storekit.Audit(ctx, tx, "create", "lead_disqualify_reason", id, nil, map[string]any{"label": label})
+		auditID, err := storekit.Audit(ctx, tx, "create", "lead_disqualify_reason", id, nil, map[string]any{leadOriginLabelField: label})
 		if err != nil {
 			return err
 		}
 		if err := emitLeadDisqualifyReasonChanged(ctx, tx, auditID, id, label,
-			crmcontracts.PublicEventLeadDisqualifyReasonChangedChangeCreated); err != nil {
+			eventsapi.PublicEventLeadDisqualifyReasonChangedChangeCreated); err != nil {
 			return err
 		}
 		out, err = readLeadDisqualifyReason(ctx, tx, id, false)
@@ -196,19 +197,19 @@ func (s *Store) CreateLeadDisqualifyReason(ctx context.Context, in CreateLeadDis
 }
 
 // UpdateLeadDisqualifyReason renames, reorders or (de)activates a reason.
-func (s *Store) UpdateLeadDisqualifyReason(ctx context.Context, id ids.UUID, in UpdateLeadDisqualifyReasonInput) (crmcontracts.LeadDisqualifyReason, error) {
+func (s *Store) UpdateLeadDisqualifyReason(ctx context.Context, id ids.UUID, in UpdateLeadDisqualifyReasonInput) (leadsapi.LeadDisqualifyReason, error) {
 	if err := auth.Require(ctx, leadVocabularyObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.LeadDisqualifyReason{}, err
+		return leadsapi.LeadDisqualifyReason{}, err
 	}
 	if in.Label != nil && strings.TrimSpace(*in.Label) == "" {
-		return crmcontracts.LeadDisqualifyReason{}, &values.ParseError{Field: "label", Code: codeRequired, Message: "label must not be empty"}
+		return leadsapi.LeadDisqualifyReason{}, &values.ParseError{Field: leadOriginLabelField, Code: codeRequired, Message: "label must not be empty"}
 	}
 	if in.Label != nil {
 		if err := requireVocabularyLabelWithin(*in.Label); err != nil {
-			return crmcontracts.LeadDisqualifyReason{}, err
+			return leadsapi.LeadDisqualifyReason{}, err
 		}
 	}
-	var out crmcontracts.LeadDisqualifyReason
+	var out leadsapi.LeadDisqualifyReason
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		before, err := readLeadDisqualifyReason(ctx, tx, id, true)
 		if err != nil {
@@ -216,7 +217,7 @@ func (s *Store) UpdateLeadDisqualifyReason(ctx context.Context, id ids.UUID, in 
 		}
 		p := storekit.NewPatch()
 		if in.Label != nil {
-			p.Set("label", before.Label, strings.TrimSpace(*in.Label))
+			p.Set(leadOriginLabelField, before.Label, strings.TrimSpace(*in.Label))
 		}
 		if in.SortOrder != nil {
 			p.Set("sort_order", before.SortOrder, *in.SortOrder)
@@ -246,7 +247,7 @@ func (s *Store) UpdateLeadDisqualifyReason(ctx context.Context, id ids.UUID, in 
 			return err
 		}
 		if err := emitLeadDisqualifyReasonChanged(ctx, tx, auditID, id, label,
-			crmcontracts.PublicEventLeadDisqualifyReasonChangedChangeUpdated); err != nil {
+			eventsapi.PublicEventLeadDisqualifyReasonChangedChangeUpdated); err != nil {
 			return err
 		}
 		out, err = readLeadDisqualifyReason(ctx, tx, id, false)
@@ -275,12 +276,12 @@ func (s *Store) DeleteLeadDisqualifyReason(ctx context.Context, id ids.UUID) err
 			}
 			return fmt.Errorf("delete lead disqualify reason: %w", err)
 		}
-		auditID, err := storekit.Audit(ctx, tx, "erase", "lead_disqualify_reason", id, map[string]any{"label": current.Label}, nil)
+		auditID, err := storekit.Audit(ctx, tx, "erase", "lead_disqualify_reason", id, map[string]any{leadOriginLabelField: current.Label}, nil)
 		if err != nil {
 			return err
 		}
 		return emitLeadDisqualifyReasonChanged(ctx, tx, auditID, id, current.Label,
-			crmcontracts.PublicEventLeadDisqualifyReasonChangedChangeDeleted)
+			eventsapi.PublicEventLeadDisqualifyReasonChangedChangeDeleted)
 	})
 }
 
@@ -291,9 +292,9 @@ func emitLeadDisqualifyReasonChanged(
 	tx pgx.Tx,
 	auditID, id ids.UUID,
 	label string,
-	change crmcontracts.PublicEventLeadDisqualifyReasonChangedChange,
+	change eventsapi.PublicEventLeadDisqualifyReasonChangedChange,
 ) error {
-	if err := storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventLeadDisqualifyReasonChanged{
+	if err := storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventLeadDisqualifyReasonChanged{
 		ReasonId: openapi_types.UUID(id),
 		Change:   change,
 		Label:    label,

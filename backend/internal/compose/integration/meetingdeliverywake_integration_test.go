@@ -14,7 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/meetingwake"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -31,7 +31,7 @@ func TestAnInvitationOwedToItsCalendarWakesOneDeliveryPassPerVersion(t *testing.
 	invitation := ids.NewV7()
 	updated := func(status string, version int64) events.Envelope {
 		t.Helper()
-		payload, err := json.Marshal(crmcontracts.InternalEventMeetingInvitationUpdated{Status: status, Version: version})
+		payload, err := json.Marshal(eventsapi.InternalEventMeetingInvitationUpdated{Status: status, Version: version})
 		if err != nil {
 			t.Fatal(err)
 		}

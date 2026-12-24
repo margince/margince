@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 )
 
@@ -30,7 +30,7 @@ func TestTheFoldsReadTheColumnsTheirSQLNames(t *testing.T) {
 
 func TestEveryChangedFieldOfAnActivityUpdateIsPlaced(t *testing.T) {
 	seen := map[string]bool{}
-	for field := range reflect.TypeFor[crmcontracts.PublicEventActivityChangedFields]().Fields() {
+	for field := range reflect.TypeFor[eventsapi.PublicEventActivityChangedFields]().Fields() {
 		key, _, _ := strings.Cut(field.Tag.Get("json"), ",")
 		seen[key] = true
 		if _, placed := updatedFieldWrites[key]; !placed {

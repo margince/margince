@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -136,7 +136,7 @@ func TestTheDealListNarrowsByTheCompanyCountry(t *testing.T) {
 	f := setupValuation(t)
 	country := func(name, code string, owner ids.UUID) *ids.CompanyID {
 		company, err := f.e.Contacts.CreateCompany(f.e.Admin(), contacts.CreateCompanyInput{
-			DisplayName: name, OwnerID: userIDPtr(&owner), Address: &crmcontracts.Address{Country: new(code)},
+			DisplayName: name, OwnerID: userIDPtr(&owner), Address: &commonapi.Address{Country: new(code)},
 		})
 		if err != nil {
 			t.Fatal(err)

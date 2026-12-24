@@ -11,22 +11,23 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // draftTo drafts to one contact of an account whose correspondence reads formal German.
-func draftTo(t *testing.T, lane Completer, contact crmcontracts.Company360Contact) string {
+func draftTo(t *testing.T, lane Completer, contact companiesapi.Company360Contact) string {
 	t.Helper()
 	human := principal.WithActor(context.Background(), principal.Principal{Type: principal.PrincipalHuman, ID: "human:u-1"})
 	id := ids.NewV7()
 	contact.ContactId = openapi_types.UUID(id)
 	view := viewWithActivities(t, activityWith(t, "Angebot", "Wir melden uns wegen der offenen Punkte."))
 	view.Contacts = &struct {
-		Data []crmcontracts.Company360Contact `json:"data"`
-		Page crmcontracts.PageInfo            `json:"page"`
-	}{Data: []crmcontracts.Company360Contact{contact}}
+		Data []companiesapi.Company360Contact `json:"data"`
+		Page commonapi.PageInfo               `json:"page"`
+	}{Data: []companiesapi.Company360Contact{contact}}
 	draft, _, err := NewService(fixedAccount{view: view}, lane).
 		Draft(human, ids.From[ids.CompanyKind](ids.NewV7()), Request{ContactID: id.String()})
 	if err != nil {
@@ -37,12 +38,12 @@ func draftTo(t *testing.T, lane Completer, contact crmcontracts.Company360Contac
 
 func TestAFormalDraftKeepsTheTitleAndAFamiliarOneDropsIt(t *testing.T) {
 	t.Parallel()
-	const formal, familiar = crmcontracts.Company360ContactGreetingRegisterFormal, crmcontracts.Company360ContactGreetingRegisterFamiliar
-	mr := crmcontracts.SalutationMr
+	const formal, familiar = companiesapi.Company360ContactGreetingRegisterFormal, companiesapi.Company360ContactGreetingRegisterFamiliar
+	mr := commonapi.SalutationMr
 	for _, tc := range []struct {
 		name       string
-		register   crmcontracts.Company360ContactGreetingRegister
-		salutation *crmcontracts.Salutation
+		register   companiesapi.Company360ContactGreetingRegister
+		salutation *commonapi.Salutation
 		want       string
 	}{
 		{"Dr. Anne Weiss", "", nil, "Guten Tag Dr. Anne Weiss,"},
@@ -65,7 +66,7 @@ func TestAFormalDraftKeepsTheTitleAndAFamiliarOneDropsIt(t *testing.T) {
 		{"Dr.", familiar, nil, "Guten Tag,"},
 		{"Anne Weiss", "", nil, "Guten Tag Anne Weiss,"},
 	} {
-		contact := crmcontracts.Company360Contact{FullName: tc.name, Salutation: tc.salutation}
+		contact := companiesapi.Company360Contact{FullName: tc.name, Salutation: tc.salutation}
 		if tc.register != "" {
 			contact.GreetingRegister = &tc.register
 		}
@@ -89,7 +90,7 @@ func TestAModelGreetingThatCarriesTheRecipientsTitleIsServedAsWritten(t *testing
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := draftTo(t, &reAskingLane{answer: string(answer)}, crmcontracts.Company360Contact{FullName: tc.name}); got != body {
+		if got := draftTo(t, &reAskingLane{answer: string(answer)}, companiesapi.Company360Contact{FullName: tc.name}); got != body {
 			t.Errorf("%q: served %q, want the model's own %q", tc.name, got, body)
 		}
 	}

@@ -13,7 +13,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -32,7 +32,7 @@ func testedLeadMapping() map[string]string {
 // testedImportRun stores a file, starts its test run as the handler does, and
 // works the test run's job.
 func testedImportRun(t *testing.T, e *integration.Env, handler importHandlers, object, file string,
-	mapping map[string]string, onDuplicate crmcontracts.ImportOnDuplicate,
+	mapping map[string]string, onDuplicate importapi.ImportOnDuplicate,
 ) migration.Run {
 	t.Helper()
 	ctx := importAdmin(e)
@@ -40,18 +40,18 @@ func testedImportRun(t *testing.T, e *integration.Env, handler importHandlers, o
 	if err != nil {
 		t.Fatal(err)
 	}
-	return testedRun(t, e, handler, profile, crmcontracts.CreateImportRunRequest{
-		Object: new(crmcontracts.ImportObject(object)), Mapping: &mapping, OnDuplicate: &onDuplicate,
+	return testedRun(t, e, handler, profile, importapi.CreateImportRunRequest{
+		Object: new(importapi.ImportObject(object)), Mapping: &mapping, OnDuplicate: &onDuplicate,
 	})
 }
 
 // testedRun starts the test run req asks for on a stored source, and works its job.
-func testedRun(t *testing.T, e *integration.Env, handler importHandlers, profile crmcontracts.ImportSourceProfile,
-	req crmcontracts.CreateImportRunRequest,
+func testedRun(t *testing.T, e *integration.Env, handler importHandlers, profile importapi.ImportSourceProfile,
+	req importapi.CreateImportRunRequest,
 ) migration.Run {
 	t.Helper()
 	ctx := importAdmin(e)
-	req.Connector, req.SourceRef = crmcontracts.CreateImportRunRequestConnectorCsv, profile.SourceRef
+	req.Connector, req.SourceRef = importapi.CreateImportRunRequestConnectorCsv, profile.SourceRef
 	if _, err := handler.stageRun(ctx, req); err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestImportApprovalReleasesTheDisplayedRowsThroughTheQueuedWriter(t *testing
 	e.GrantRole(t, e.AdminUser, "admin")
 	ctx := importAdmin(e)
 	handler, _ := leadSourceHandlers(t, e)
-	run := testedImportRun(t, e, handler, migration.ObjectLead, testedLeadFile, testedLeadMapping(), crmcontracts.ImportOnDuplicateCreate)
+	run := testedImportRun(t, e, handler, migration.ObjectLead, testedLeadFile, testedLeadMapping(), importapi.ImportOnDuplicateCreate)
 	if run.Report == nil || run.Report.ReviewPlan == nil || !run.Report.ReviewPlan.Complete {
 		t.Fatalf("native validation did not retain a complete row plan: %+v", run.Report)
 	}
@@ -195,7 +195,7 @@ func TestAnApprovedImportSkipsTheLookAlikeItsApproverWasShown(t *testing.T) {
 		t.Fatal(err)
 	}
 	file := fmt.Sprintf("Id,Company\n%s,Skipco Trading\n,Skipco Trading GmbH\n,Nordwind Logistik\n,Nordwind Logistik AG\n", stored.Id)
-	run := testedImportRun(t, e, handler, migration.ObjectCompany, file, map[string]string{"Id": "id", "Company": "display_name"}, crmcontracts.ImportOnDuplicateSkip)
+	run := testedImportRun(t, e, handler, migration.ObjectCompany, file, map[string]string{"Id": "id", "Company": "display_name"}, importapi.ImportOnDuplicateSkip)
 	approvedAsShown(t, e, handler, run, []string{"update", importRowSkip, importRowCreate, importRowSkip})
 }
 
@@ -217,7 +217,7 @@ func TestAnApprovedZipLinksItsContactsToItsOwnCompanies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	run := testedRun(t, e, handler, profile, crmcontracts.CreateImportRunRequest{OnDuplicate: new(crmcontracts.ImportOnDuplicateSkip), Parts: &[]crmcontracts.ImportPartRequest{
+	run := testedRun(t, e, handler, profile, importapi.CreateImportRunRequest{OnDuplicate: new(importapi.ImportOnDuplicateSkip), Parts: &[]importapi.ImportPartRequest{
 		{File: "companies.csv", Object: migration.ObjectCompany, Mapping: map[string]string{"ref": "ref", "name": "display_name", "domain": "domain"}},
 		{File: "contacts.csv", Object: migration.ObjectContact, Mapping: map[string]string{"ref": "ref", "full_name": "full_name", "email": "email", "company_ref": "company_ref"}},
 	}})

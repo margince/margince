@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -51,7 +51,7 @@ func settleEvidence(ctx context.Context, tx pgx.Tx, request activities.RepliedRe
 		}
 		seen[answer.ID] = true
 		message := threadMessage{
-			ID: answer.ID, Direction: string(crmcontracts.ActivityDirectionOutbound), Subject: answer.Subject,
+			ID: answer.ID, Direction: string(commonapi.ActivityDirectionOutbound), Subject: answer.Subject,
 			Body: answer.Body, At: answer.At, OffThread: answer.Kind, Incomplete: answer.Incomplete,
 		}
 		if answer.SameThread {
@@ -151,7 +151,7 @@ func requestEvidenceHead(ctx context.Context, tx pgx.Tx, request activities.Repl
 	if !isSpoken {
 		return conversationRows(ctx, tx, request.RequestID, request.CounterpartyEmail, asOf, nil, settleEvidenceFetch)
 	}
-	inbound := string(crmcontracts.ActivityDirectionInbound)
+	inbound := string(commonapi.ActivityDirectionInbound)
 	out := []threadMessage{{ID: request.RequestID, Direction: inbound, Subject: spoken.Subject, Body: spoken.Ask, At: spoken.At}}
 	for _, reply := range spoken.Replies {
 		out = append(out, threadMessage{ID: reply.ID, Direction: inbound, Subject: reply.Subject, Body: reply.Body, At: reply.At, Incomplete: reply.Incomplete})

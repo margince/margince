@@ -167,7 +167,7 @@ func TestACopyKeepsHowItsStopWasRecordedAfterTheOriginalIsGone(t *testing.T) {
 		if _, err := e.store.PublicStop(systemCtx(e.ws), e.contact, StopAllMarketing, "No more ads."); err != nil {
 			t.Fatalf("the contact's own press: %v", err)
 		}
-		stop := onlyStop(t, e, e.ctx, carryAndDropOriginal(t, e))
+		stop := onlyStop(e.ctx, t, e, carryAndDropOriginal(t, e))
 		if stop.RecordedByColleague || stop.MayLift || stop.Correction {
 			t.Errorf("the carried press reads %+v, want the contact's own act, not liftable", stop)
 		}
@@ -179,7 +179,7 @@ func TestACopyKeepsHowItsStopWasRecordedAfterTheOriginalIsGone(t *testing.T) {
 		}); err != nil {
 			t.Fatalf("recording the objection: %v", err)
 		}
-		stop := onlyStop(t, e, e.ctx, carryAndDropOriginal(t, e))
+		stop := onlyStop(e.ctx, t, e, carryAndDropOriginal(t, e))
 		if !stop.RecordedByColleague || !stop.Correction {
 			t.Errorf("the carried objection reads %+v, want a colleague's, correctable", stop)
 		}

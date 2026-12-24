@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -26,8 +26,8 @@ import (
 // site, which has no single touched source.
 func voiceCorpusChangedPayload(profileID ids.UUID, sourceID *ids.UUID, action string, origin, register *string,
 	wordDelta, sourceCount int, sourceHash string,
-) crmcontracts.PublicEventVoiceCorpusChanged {
-	payload := crmcontracts.PublicEventVoiceCorpusChanged{
+) eventsapi.PublicEventVoiceCorpusChanged {
+	payload := eventsapi.PublicEventVoiceCorpusChanged{
 		ProfileId:   openapi_types.UUID(profileID),
 		Action:      action,
 		Origin:      origin,

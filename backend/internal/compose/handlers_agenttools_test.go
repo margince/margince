@@ -7,15 +7,15 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	agentsapi "github.com/margince/margince/backend/internal/contracts/agents"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 )
 
 func TestTierWireIsExhaustive(t *testing.T) {
-	cases := map[mcp.RiskTier]crmcontracts.AgentToolTier{
-		mcp.TierAutoExecute:          crmcontracts.AgentToolTierAutoExecute,
-		mcp.TierConfirmationRequired: crmcontracts.AgentToolTierConfirmationRequired,
-		mcp.TierDynamic:              crmcontracts.AgentToolTierDynamic,
+	cases := map[mcp.RiskTier]agentsapi.AgentToolTier{
+		mcp.TierAutoExecute:          agentsapi.AgentToolTierAutoExecute,
+		mcp.TierConfirmationRequired: agentsapi.AgentToolTierConfirmationRequired,
+		mcp.TierDynamic:              agentsapi.AgentToolTierDynamic,
 	}
 	for in, want := range cases {
 		if got := tierWire(in); got != want {

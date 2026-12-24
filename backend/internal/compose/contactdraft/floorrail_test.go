@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -31,7 +31,7 @@ func TestAFailedLaneIsAskedUnderTheComposersFloor(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a failed lane failed the draft: %v", err)
 	}
-	if by != crmcontracts.WrittenByDeterministic {
+	if by != commonapi.WrittenByDeterministic {
 		t.Fatalf("generated_by = %v, want the floor", by)
 	}
 	if len(lane.declared) == 0 {

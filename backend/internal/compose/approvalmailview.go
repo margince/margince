@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/notices"
@@ -85,7 +85,7 @@ func refreshApprovalNotice(
 // recipient, and the facts its single email adds. A commitment has its own;
 // any other approval says what its preview shows.
 func withApprovalWords(
-	ctx context.Context, pool *pgxpool.Pool, attempt notices.EmailAttempt, current crmcontracts.Approval, expires time.Time, use approvalNoticeUse,
+	ctx context.Context, pool *pgxpool.Pool, attempt notices.EmailAttempt, current commonapi.Approval, expires time.Time, use approvalNoticeUse,
 ) (notices.EmailAttempt, approvalMailFacts, bool, error) {
 	var facts approvalMailFacts
 	// A digest line is all its reader gets, so it keeps the values; the single
@@ -118,7 +118,7 @@ func withApprovalWords(
 // awaitsWiderSight is a preview the recipient cannot decide because its effect
 // touches records they cannot open. The card tells them who must decide it, and
 // so does the email, rather than leave the request unannounced.
-func awaitsWiderSight(preview *crmcontracts.ApprovalPreview) bool {
+func awaitsWiderSight(preview *commonapi.ApprovalPreview) bool {
 	return preview != nil && preview.State == approvals.PreviewNeedsWiderSight
 }
 
@@ -131,7 +131,7 @@ func mailNow(clock func() time.Time) time.Time {
 
 // digestOrSubjectLine is the joined summary for a digest line and the sentence
 // alone for the single email's subject.
-func digestOrSubjectLine(approval crmcontracts.Approval, use approvalNoticeUse) string {
+func digestOrSubjectLine(approval commonapi.Approval, use approvalNoticeUse) string {
 	if use == forSingleEmail {
 		return approvalSentence(approval)
 	}

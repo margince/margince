@@ -16,7 +16,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/ports/extraction"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -204,7 +204,7 @@ func (c *documentFieldsCase) sourceOn(ctx context.Context, completer aitasks.Com
 		return c.src, nil
 	}
 	engine := DocumentExtractor{brain: carrier, pdf: processPDFReader}
-	meta := crmcontracts.Attachment{Filename: c.src.Filename}
+	meta := commonapi.Attachment{Filename: c.src.Filename}
 	src, refused, err := engine.sourceOf(ctx, meta, c.src.Part.MIME, c.src.Part.Bytes, dealFactsQuestion())
 	switch {
 	case err != nil:

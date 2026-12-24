@@ -13,7 +13,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -21,7 +21,7 @@ func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
 	t.Parallel()
 	present := openapi_types.UUID(ids.NewV7())
 
-	if err := checkAssignmentIDs(crmcontracts.CreateRecordAssignmentRequest{
+	if err := checkAssignmentIDs(assignmentsapi.CreateRecordAssignmentRequest{
 		SubjectId: present,
 	}); err == nil {
 		t.Fatal("an omitted role_id was accepted; the zero UUID would reach the role lookup")
@@ -29,7 +29,7 @@ func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
 		assertNamesField(t, err, "role_id")
 	}
 
-	if err := checkAssignmentIDs(crmcontracts.CreateRecordAssignmentRequest{
+	if err := checkAssignmentIDs(assignmentsapi.CreateRecordAssignmentRequest{
 		RoleId: present,
 	}); err == nil {
 		t.Fatal("an omitted subject_id was accepted; the zero UUID would reach the subject lookup")
@@ -39,7 +39,7 @@ func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
 
 	// The admit case, without which the two refusals above would pass against a
 	// guard that refused every request.
-	if err := checkAssignmentIDs(crmcontracts.CreateRecordAssignmentRequest{
+	if err := checkAssignmentIDs(assignmentsapi.CreateRecordAssignmentRequest{
 		RoleId: present, SubjectId: present,
 	}); err != nil {
 		t.Fatalf("a complete request was refused: %v", err)
@@ -66,7 +66,7 @@ func assertNamesField(t *testing.T, err error, field string) {
 // A caller who forgot the kind was told the role cannot be held by a blank.
 func TestAnUndeclaredSubjectKindNamesItsOwnField(t *testing.T) {
 	t.Parallel()
-	for name, kind := range map[string]crmcontracts.AssignmentSubjectKind{
+	for name, kind := range map[string]assignmentsapi.AssignmentSubjectKind{
 		"absent":     "",
 		"unknown":    "group",
 		"wrong case": "USER",
@@ -90,8 +90,8 @@ func TestAnUndeclaredSubjectKindNamesItsOwnField(t *testing.T) {
 // than the field.
 func TestBothDeclaredSubjectKindsAreAdmitted(t *testing.T) {
 	t.Parallel()
-	for _, kind := range []crmcontracts.AssignmentSubjectKind{
-		crmcontracts.AssignmentSubjectKindUser, crmcontracts.AssignmentSubjectKindTeam,
+	for _, kind := range []assignmentsapi.AssignmentSubjectKind{
+		assignmentsapi.AssignmentSubjectKindUser, assignmentsapi.AssignmentSubjectKindTeam,
 	} {
 		if err := admitSubjectKind(kind); err != nil {
 			t.Errorf("kind %q refused with %v, and the contract declares it", kind, err)

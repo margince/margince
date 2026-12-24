@@ -9,7 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // What a lead is called decides two things at once: whether the promotion will
@@ -23,49 +23,49 @@ func TestLeadIdentityName(t *testing.T) {
 	}
 	for _, tc := range []struct {
 		name string
-		lead crmcontracts.Lead
+		lead commonapi.Lead
 		want string
 	}{
 		{
 			name: "a name is the name",
-			lead: crmcontracts.Lead{FullName: new("Vera Lindqvist")},
+			lead: commonapi.Lead{FullName: new("Vera Lindqvist")},
 			want: "Vera Lindqvist",
 		},
 		{
 			name: "the email names a lead that has no name of its own",
-			lead: crmcontracts.Lead{Email: email("vera@nordwind.example")},
+			lead: commonapi.Lead{Email: email("vera@nordwind.example")},
 			want: "vera@nordwind.example",
 		},
 		{
 			name: "a name wins over an email",
-			lead: crmcontracts.Lead{FullName: new("Vera Lindqvist"), Email: email("vera@nordwind.example")},
+			lead: commonapi.Lead{FullName: new("Vera Lindqvist"), Email: email("vera@nordwind.example")},
 			want: "Vera Lindqvist",
 		},
 		{
 			name: "a present-but-empty full_name is not a name",
-			lead: crmcontracts.Lead{FullName: new(""), Email: email("vera@nordwind.example")},
+			lead: commonapi.Lead{FullName: new(""), Email: email("vera@nordwind.example")},
 			want: "vera@nordwind.example",
 		},
 		{
 			name: "padding is not a name either",
-			lead: crmcontracts.Lead{FullName: new("   "), Email: email("vera@nordwind.example")},
+			lead: commonapi.Lead{FullName: new("   "), Email: email("vera@nordwind.example")},
 			want: "vera@nordwind.example",
 		},
 		{
 			name: "a name keeps no padding into the ladder",
-			lead: crmcontracts.Lead{FullName: new("  Vera Lindqvist  ")},
+			lead: commonapi.Lead{FullName: new("  Vera Lindqvist  ")},
 			want: "Vera Lindqvist",
 		},
 		{
 			name: "nothing names a lead with neither",
-			lead: crmcontracts.Lead{},
+			lead: commonapi.Lead{},
 			want: "",
 		},
 		{
 			// The case the promotion guard has to refuse: a full_name that
 			// exists, names nobody, and has no address standing behind it.
 			name: "an empty full_name and no email names nobody",
-			lead: crmcontracts.Lead{FullName: new("")},
+			lead: commonapi.Lead{FullName: new("")},
 			want: "",
 		},
 	} {

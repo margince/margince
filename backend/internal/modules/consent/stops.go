@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -21,16 +21,16 @@ import (
 
 // ListStops reads the live stops on a contact, each with the lift verdict this
 // caller would get from Lift.
-func (s *Store) ListStops(ctx context.Context, contactID ids.ContactID) ([]crmcontracts.ContactStop, error) {
+func (s *Store) ListStops(ctx context.Context, contactID ids.ContactID) ([]complianceapi.ContactStop, error) {
 	return s.stopsOfSubject(ctx, RecordInput{ContactID: contactID})
 }
 
 // ListLeadStops is ListStops for a lead.
-func (s *Store) ListLeadStops(ctx context.Context, leadID ids.LeadID) ([]crmcontracts.ContactStop, error) {
+func (s *Store) ListLeadStops(ctx context.Context, leadID ids.LeadID) ([]complianceapi.ContactStop, error) {
 	return s.stopsOfSubject(ctx, RecordInput{LeadID: leadID})
 }
 
-func (s *Store) stopsOfSubject(ctx context.Context, in RecordInput) ([]crmcontracts.ContactStop, error) {
+func (s *Store) stopsOfSubject(ctx context.Context, in RecordInput) ([]complianceapi.ContactStop, error) {
 	sub, err := consentSubject(in)
 	if err != nil {
 		return nil, err
@@ -40,7 +40,7 @@ func (s *Store) stopsOfSubject(ctx context.Context, in RecordInput) ([]crmcontra
 	}
 	caller := lifterOf(ctx)
 	asksLift := admitRestriction(ctx) == nil
-	var out []crmcontracts.ContactStop
+	var out []complianceapi.ContactStop
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.EnsureVisibleExisting(ctx, tx, sub.entityType, sub.id); err != nil {
 			return err
@@ -87,7 +87,7 @@ func (s *Store) stopsOfSubject(ctx context.Context, in RecordInput) ([]crmcontra
 		if err != nil {
 			return fmt.Errorf("consent: reading the subject's stops: %w", err)
 		}
-		out, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.ContactStop, error) {
+		out, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (complianceapi.ContactStop, error) {
 			return scanStop(row, stopReader{caller: caller, admitted: admitted, asksLift: admitted && asksLift})
 		})
 		if err != nil {
@@ -96,7 +96,7 @@ func (s *Store) stopsOfSubject(ctx context.Context, in RecordInput) ([]crmcontra
 		return nil
 	})
 	if out == nil {
-		out = []crmcontracts.ContactStop{}
+		out = []complianceapi.ContactStop{}
 	}
 	return out, err
 }
@@ -110,7 +110,7 @@ type stopReader struct {
 	asksLift bool
 }
 
-func scanStop(row pgx.CollectableRow, reader stopReader) (crmcontracts.ContactStop, error) {
+func scanStop(row pgx.CollectableRow, reader stopReader) (complianceapi.ContactStop, error) {
 	var (
 		id                             ids.UUID
 		kind, decided, source, through string
@@ -122,19 +122,19 @@ func scanStop(row pgx.CollectableRow, reader stopReader) (crmcontracts.ContactSt
 	if err := row.Scan(&id, &kind, &decided, &source, &recordedAt,
 		&address, &pinned, &purpose, &through, &name,
 		&notice.status, &notice.reason, &notice.queuedAt); err != nil {
-		return crmcontracts.ContactStop{}, err
+		return complianceapi.ContactStop{}, err
 	}
-	verdict := liftVerdict{blockedBy: crmcontracts.ContactStopLiftBlockedByPermission}
+	verdict := liftVerdict{blockedBy: complianceapi.ContactStopLiftBlockedByPermission}
 	if reader.admitted {
 		verdict = judgeLift(reader.caller, stopFacts{
 			kind: kind, decided: commsauthz.AuthorityLevel(decided),
 			through: commsauthz.RecordedThrough(through), pinned: pinned,
 		})
 	}
-	stop := crmcontracts.ContactStop{
+	stop := complianceapi.ContactStop{
 		Id:                  openapi_types.UUID(id),
 		Kind:                kind,
-		Authority:           crmcontracts.ContactStopAuthority(decided),
+		Authority:           complianceapi.ContactStopAuthority(decided),
 		PurposeKey:          purpose,
 		Address:             address,
 		Reason:              reasonFromSource(source),
@@ -163,18 +163,18 @@ type liftNoticeRow struct {
 
 // wire answers where the notice is. A stop still listed with a sent notice is
 // one whose lift the sweep has yet to apply.
-func (n liftNoticeRow) wire() *crmcontracts.RestrictionLiftNotice {
+func (n liftNoticeRow) wire() *complianceapi.RestrictionLiftNotice {
 	if n.status == nil || n.queuedAt == nil {
 		return nil
 	}
-	status := crmcontracts.RestrictionLiftNoticeStatusQueued
+	status := complianceapi.RestrictionLiftNoticeStatusQueued
 	switch *n.status {
 	case deliverySent:
-		status = crmcontracts.RestrictionLiftNoticeStatusSent
+		status = complianceapi.RestrictionLiftNoticeStatusSent
 	case deliveryParked:
-		status = crmcontracts.RestrictionLiftNoticeStatusFailed
+		status = complianceapi.RestrictionLiftNoticeStatusFailed
 	}
-	return &crmcontracts.RestrictionLiftNotice{Status: status, Reason: n.reason, QueuedAt: *n.queuedAt}
+	return &complianceapi.RestrictionLiftNotice{Status: status, Reason: n.reason, QueuedAt: *n.queuedAt}
 }
 
 // underway is a notice that waits or went out, which a second lift must not

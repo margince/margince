@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // Speaker is who wrote an activity, as a model reads it: a fixed kind and a
@@ -37,25 +37,25 @@ const maxQuotedSenderName = 64
 // "them" only when the page's contact is the author; "you" only when the
 // author is the reader. Anybody else is named with their kind. No author, no
 // speaker. Every model input folds its rows through this one function.
-func SpeakerFor(voice *crmcontracts.ActivityVoice) *Speaker {
+func SpeakerFor(voice *commonapi.ActivityVoice) *Speaker {
 	if voice == nil || voice.Author == nil {
 		return nil
 	}
 	author := voice.Author
 	// A sending system stays one even when a contact was minted for its address.
-	if author.Kind == crmcontracts.ActivityAuthorKindMachine {
+	if author.Kind == commonapi.ActivityAuthorKindMachine {
 		return &Speaker{Kind: speakerMachine, Name: senderName(author)}
 	}
-	if voice.ContactRole != nil && *voice.ContactRole == crmcontracts.ActivityVoiceContactRoleAuthor {
+	if voice.ContactRole != nil && *voice.ContactRole == commonapi.ActivityVoiceContactRoleAuthor {
 		return &Speaker{Kind: SpeakerThem}
 	}
 	if author.IsReader {
 		return &Speaker{Kind: SpeakerYou}
 	}
 	switch author.Kind {
-	case crmcontracts.ActivityAuthorKindColleague:
+	case commonapi.ActivityAuthorKindColleague:
 		return &Speaker{Kind: speakerColleague, Name: recordName(author)}
-	case crmcontracts.ActivityAuthorKindContactRecord:
+	case commonapi.ActivityAuthorKindContactRecord:
 		return &Speaker{Kind: speakerContact, Name: recordName(author)}
 	default:
 		return &Speaker{Kind: speakerUnresolved, Name: senderName(author)}
@@ -63,7 +63,7 @@ func SpeakerFor(voice *crmcontracts.ActivityVoice) *Speaker {
 }
 
 // recordName is a colleague's or contact's name as our own records hold it.
-func recordName(author *crmcontracts.ActivityAuthor) string {
+func recordName(author *commonapi.ActivityAuthor) string {
 	if author.DisplayName != nil && strings.TrimSpace(*author.DisplayName) != "" {
 		return strings.TrimSpace(*author.DisplayName)
 	}
@@ -72,7 +72,7 @@ func recordName(author *crmcontracts.ActivityAuthor) string {
 
 // senderName names an author no record vouches for: the address, else the
 // typed name, quoted and capped so it reads as data.
-func senderName(author *crmcontracts.ActivityAuthor) string {
+func senderName(author *commonapi.ActivityAuthor) string {
 	if author.Address != nil && strings.TrimSpace(*author.Address) != "" {
 		return strings.TrimSpace(*author.Address)
 	}

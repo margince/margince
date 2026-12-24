@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -104,15 +105,15 @@ func TurnBackColleagueCopyTx(ctx context.Context, tx pgx.Tx, stamp ColleagueStam
 		return false, err
 	}
 	auditID, err := storekit.AuditWithEvidence(ctx, tx, "update", "activity", stamp.ID,
-		map[string]any{fieldDirection: string(crmcontracts.ActivityDirectionOutbound), auditFieldCounterparty: wasCounterparty, auditFieldSentByColleague: stamp.Colleague},
-		map[string]any{fieldDirection: string(crmcontracts.ActivityDirectionInbound), auditFieldCounterparty: from, auditFieldSentByColleague: nil},
+		map[string]any{fieldDirection: string(commonapi.ActivityDirectionOutbound), auditFieldCounterparty: wasCounterparty, auditFieldSentByColleague: stamp.Colleague},
+		map[string]any{fieldDirection: string(commonapi.ActivityDirectionInbound), auditFieldCounterparty: from, auditFieldSentByColleague: nil},
 		map[string]any{"reopened_reminders": reopened})
 	if err != nil {
 		return false, err
 	}
-	became := crmcontracts.DirectionBecameInbound
-	if err := storekit.EmitEvent(ctx, tx, auditID, stamp.ID, crmcontracts.PublicEventActivityUpdated{
-		ChangedFields: crmcontracts.PublicEventActivityChangedFields{Direction: &became},
+	became := eventsapi.DirectionBecameInbound
+	if err := storekit.EmitEvent(ctx, tx, auditID, stamp.ID, eventsapi.PublicEventActivityUpdated{
+		ChangedFields: eventsapi.PublicEventActivityChangedFields{Direction: &became},
 	}); err != nil {
 		return false, err
 	}

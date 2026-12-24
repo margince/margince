@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 )
 
@@ -43,7 +43,7 @@ func TestContactCreationApprovalShowsEmployerEvidenceAndEffects(t *testing.T) {
 	e := integration.Setup(t)
 	e.GrantRole(t, e.Rep1, "rep")
 	payload := map[string]any{"record_type": "contact", "fields": map[string]any{"linkedin_url": integration.ContactProfile(), "full_name": "Dana Buyer", "company_name": "Orion Research"}}
-	proposal := crmcontracts.Approval{Status: "pending", Kind: "create_record", ProposedBy: "agent:proposal", OnBehalfOf: new(crmcontracts.Id(e.Rep1)), TargetEntityType: new("contact"), ProposedChange: &payload}
+	proposal := commonapi.Approval{Status: "pending", Kind: "create_record", ProposedBy: "agent:proposal", OnBehalfOf: new(commonapi.Id(e.Rep1)), TargetEntityType: new("contact"), ProposedChange: &payload}
 	preview, err := newApprovalPreviewReader(e.DB()).read(e.Admin(), proposal)
 	if err != nil {
 		t.Fatal(err)
@@ -77,7 +77,7 @@ func TestContactCreationApprovalBlocksAmbiguousEmployer(t *testing.T) {
 		}
 	}
 	payload := map[string]any{"record_type": "contact", "fields": map[string]any{"linkedin_url": integration.ContactProfile(), "full_name": "Dana Buyer", "company_name": "Ambiguous Works"}}
-	proposal := crmcontracts.Approval{Status: "pending", Kind: "create_record", ProposedBy: "agent:proposal", OnBehalfOf: new(crmcontracts.Id(e.Rep1)), TargetEntityType: new("contact"), ProposedChange: &payload}
+	proposal := commonapi.Approval{Status: "pending", Kind: "create_record", ProposedBy: "agent:proposal", OnBehalfOf: new(commonapi.Id(e.Rep1)), TargetEntityType: new("contact"), ProposedChange: &payload}
 	preview, err := newApprovalPreviewReader(e.DB()).read(e.Admin(), proposal)
 	if err != nil {
 		t.Fatal(err)

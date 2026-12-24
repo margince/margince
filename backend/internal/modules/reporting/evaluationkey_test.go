@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -22,12 +23,12 @@ func receiptEvaluation() Evaluation {
 	language := "en"
 	deal := ids.MustParse("0192f7a0-0000-7000-8000-000000000001")
 	return Evaluation{
-		Result: crmcontracts.ReportingEvaluation{
-			Context: crmcontracts.ReportingContext{FrameworkRevision: 1, Scope: crmcontracts.ReportingScope{Kind: "workspace"}, ProseLanguage: &language},
-			Metrics: []crmcontracts.ReportingMetric{{Id: "forecast_landing", Version: "1", Unit: "money", Value: &value, Target: &target, TargetRevision: &revision}},
-			Charts:  []crmcontracts.ReportingChart{{Metric: "forecast_landing", Kind: "forecast_support", Points: []crmcontracts.ReportingPoint{{Key: "forecast_won", Label: "Won", Value: &value}}}},
+		Result: commonapi.ReportingEvaluation{
+			Context: commonapi.ReportingContext{FrameworkRevision: 1, Scope: commonapi.ReportingScope{Kind: "workspace"}, ProseLanguage: &language},
+			Metrics: []commonapi.ReportingMetric{{Id: "forecast_landing", Version: "1", Unit: "money", Value: &value, Target: &target, TargetRevision: &revision}},
+			Charts:  []commonapi.ReportingChart{{Metric: "forecast_landing", Kind: "forecast_support", Points: []commonapi.ReportingPoint{{Key: "forecast_won", Label: "Won", Value: &value}}}},
 		},
-		Facts: []Fact{{Metric: "forecast_landing", ContextID: "forecast_won", SourceType: "deal", SourceID: deal, Money: &money, Row: crmcontracts.ReportingEvidenceRow{Key: deal.String(), Label: "Forecast contribution", Value: &value}}},
+		Facts: []Fact{{Metric: "forecast_landing", ContextID: "forecast_won", SourceType: "deal", SourceID: deal, Money: &money, Row: reportsapi.ReportingEvidenceRow{Key: deal.String(), Label: "Forecast contribution", Value: &value}}},
 	}
 }
 
@@ -46,7 +47,7 @@ func TestAReceiptChangesWithEveryFigureScopeTargetAndDefinition(t *testing.T) {
 		"contribution": func(e *Evaluation) { more := int64(1); e.Facts[0].Money = &more },
 		"scope": func(e *Evaluation) {
 			owner := openapi_types.UUID(ids.NewV7())
-			e.Result.Context.Scope = crmcontracts.ReportingScope{Kind: "owner", Id: &owner}
+			e.Result.Context.Scope = commonapi.ReportingScope{Kind: "owner", Id: &owner}
 		},
 		"target":            func(e *Evaluation) { other := float64(1); e.Result.Metrics[0].Target = &other },
 		"target revision":   func(e *Evaluation) { next := int64(2); e.Result.Metrics[0].TargetRevision = &next },
@@ -81,12 +82,12 @@ func TestAReceiptIgnoresTheOrderOfFactsPointsAndMembers(t *testing.T) {
 	second.SourceID, second.Row.Key = ids.MustParse("0192f7a0-0000-7000-8000-000000000002"), "0192f7a0-0000-7000-8000-000000000002"
 	ordered.Facts = append(ordered.Facts, second)
 	upside := float64(5)
-	ordered.Result.Charts[0].Points = append(ordered.Result.Charts[0].Points, crmcontracts.ReportingPoint{Key: "forecast_upside", Value: &upside})
+	ordered.Result.Charts[0].Points = append(ordered.Result.Charts[0].Points, commonapi.ReportingPoint{Key: "forecast_upside", Value: &upside})
 	ordered.Result.Context.MemberIds = []openapi_types.UUID{openapi_types.UUID(ids.NewV7()), openapi_types.UUID(ids.NewV7())}
 	reversed := ordered
 	reversed.Facts = []Fact{ordered.Facts[1], ordered.Facts[0]}
-	reversed.Result.Charts = []crmcontracts.ReportingChart{ordered.Result.Charts[0]}
-	reversed.Result.Charts[0].Points = []crmcontracts.ReportingPoint{ordered.Result.Charts[0].Points[1], ordered.Result.Charts[0].Points[0]}
+	reversed.Result.Charts = []commonapi.ReportingChart{ordered.Result.Charts[0]}
+	reversed.Result.Charts[0].Points = []commonapi.ReportingPoint{ordered.Result.Charts[0].Points[1], ordered.Result.Charts[0].Points[0]}
 	reversed.Result.Context.MemberIds = []openapi_types.UUID{ordered.Result.Context.MemberIds[1], ordered.Result.Context.MemberIds[0]}
 	if receiptKey(t, reversed) != receiptKey(t, ordered) {
 		t.Fatal("the same facts, points and members in another order changed the receipt")
@@ -119,8 +120,8 @@ func TestAReceiptOrdersFactsThatTieOnTheirIds(t *testing.T) {
 func TestAReceiptReadsANilListAsAnEmptyOne(t *testing.T) {
 	empty := receiptEvaluation()
 	empty.Result.Context.MemberIds = []openapi_types.UUID{}
-	empty.Result.Selection.Blocks = []crmcontracts.ReportingBlockKind{}
-	empty.Result.Charts[0].Points = []crmcontracts.ReportingPoint{}
+	empty.Result.Selection.Blocks = []commonapi.ReportingBlockKind{}
+	empty.Result.Charts[0].Points = []commonapi.ReportingPoint{}
 	none := receiptEvaluation()
 	none.Result.Context.MemberIds, none.Result.Selection.Blocks, none.Result.Charts[0].Points = nil, nil, nil
 	if receiptKey(t, none) != receiptKey(t, empty) {

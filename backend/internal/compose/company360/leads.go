@@ -4,7 +4,7 @@
 package company360
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 )
 
@@ -15,6 +15,6 @@ func (a *assembly) readLeads() error {
 	if err != nil {
 		return err
 	}
-	a.out.Leads = &crmcontracts.LeadListResponse{Data: data, Page: pageInfo(page)}
+	a.out.Leads = &commonapi.LeadListResponse{Data: data, Page: pageInfo(page)}
 	return nil
 }

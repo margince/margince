@@ -36,7 +36,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/erasureaccount"
@@ -142,19 +142,19 @@ func TestListDSRsNarrowsByStatus(t *testing.T) {
 	h := NewHandlers(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))
 	r := httptest.NewRequest(http.MethodGet, "/v1/data-subject-requests", nil).WithContext(e.ctx)
 
-	openStatus := crmcontracts.ListDataSubjectRequestsParamsStatusOpen
-	open := listDSRsOverHTTP(t, h, r, crmcontracts.ListDataSubjectRequestsParams{Status: &openStatus})
+	openStatus := complianceapi.ListDataSubjectRequestsParamsStatusOpen
+	open := listDSRsOverHTTP(t, h, r, complianceapi.ListDataSubjectRequestsParams{Status: &openStatus})
 	if len(open) != 1 || open[0].Id != openapi_types.UUID(stayOpen.ID) {
 		t.Fatalf("status=open must return exactly the open request, got %d rows", len(open))
 	}
 
-	fulfilledStatus := crmcontracts.ListDataSubjectRequestsParamsStatusFulfilled
-	fulfilled := listDSRsOverHTTP(t, h, r, crmcontracts.ListDataSubjectRequestsParams{Status: &fulfilledStatus})
+	fulfilledStatus := complianceapi.ListDataSubjectRequestsParamsStatusFulfilled
+	fulfilled := listDSRsOverHTTP(t, h, r, complianceapi.ListDataSubjectRequestsParams{Status: &fulfilledStatus})
 	if len(fulfilled) != 1 || fulfilled[0].Id != openapi_types.UUID(toClose.ID) {
 		t.Fatalf("status=fulfilled must return exactly the closed request, got %d rows", len(fulfilled))
 	}
 
-	all := listDSRsOverHTTP(t, h, r, crmcontracts.ListDataSubjectRequestsParams{})
+	all := listDSRsOverHTTP(t, h, r, complianceapi.ListDataSubjectRequestsParams{})
 	if len(all) != 2 {
 		t.Fatalf("an empty status must not filter: want 2 rows, got %d", len(all))
 	}
@@ -168,10 +168,10 @@ func TestListDataSubjectRequestsRejectsAnUnknownStatus(t *testing.T) {
 	e := setupDSR(t)
 	h := NewHandlers(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))
 	r := httptest.NewRequest(http.MethodGet, "/v1/data-subject-requests", nil).WithContext(e.ctx)
-	bogus := crmcontracts.ListDataSubjectRequestsParamsStatus("bogus")
+	bogus := complianceapi.ListDataSubjectRequestsParamsStatus("bogus")
 	w := httptest.NewRecorder()
 
-	h.ListDataSubjectRequests(w, r, crmcontracts.ListDataSubjectRequestsParams{Status: &bogus})
+	h.ListDataSubjectRequests(w, r, complianceapi.ListDataSubjectRequestsParams{Status: &bogus})
 
 	if w.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("a status outside the enum must be refused 422, got %d: %s", w.Code, w.Body)
@@ -208,7 +208,7 @@ func TestClosingWithAWhitespaceOnlyResolutionIsRefused(t *testing.T) {
 // listDSRsOverHTTP drives the handler (not the store) so a regression like
 // BE-1 — the handler parsing params.Status and never passing it to the
 // store — fails this test rather than passing silently.
-func listDSRsOverHTTP(t *testing.T, h Handlers, r *http.Request, params crmcontracts.ListDataSubjectRequestsParams) []crmcontracts.DataSubjectRequest {
+func listDSRsOverHTTP(t *testing.T, h Handlers, r *http.Request, params complianceapi.ListDataSubjectRequestsParams) []complianceapi.DataSubjectRequest {
 	t.Helper()
 	w := httptest.NewRecorder()
 	h.ListDataSubjectRequests(w, r, params)
@@ -216,7 +216,7 @@ func listDSRsOverHTTP(t *testing.T, h Handlers, r *http.Request, params crmcontr
 		t.Fatalf("listing over HTTP: got %d: %s", w.Code, w.Body)
 	}
 	var body struct {
-		Data []crmcontracts.DataSubjectRequest `json:"data"`
+		Data []complianceapi.DataSubjectRequest `json:"data"`
 	}
 	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
 		t.Fatalf("decoding response body: %v", err)

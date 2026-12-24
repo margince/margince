@@ -20,7 +20,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -68,7 +69,7 @@ func NewTraceHandlers(store *TraceStore, payloadCapture bool, senderPass Verdict
 
 // ListMyCaptureActivity answers for the caller's own connections.
 func (h TraceHandlers) ListMyCaptureActivity(w http.ResponseWriter, r *http.Request,
-	params crmcontracts.ListMyCaptureActivityParams,
+	params captureapi.ListMyCaptureActivityParams,
 ) {
 	h.answer(w, r, func() (TraceWindow, error) {
 		return h.store.ListMine(r.Context(), params.Cursor, params.Limit)
@@ -77,7 +78,7 @@ func (h TraceHandlers) ListMyCaptureActivity(w http.ResponseWriter, r *http.Requ
 
 // ListWorkspaceCaptureActivity answers for the workspace's shared channels.
 func (h TraceHandlers) ListWorkspaceCaptureActivity(w http.ResponseWriter, r *http.Request,
-	params crmcontracts.ListWorkspaceCaptureActivityParams,
+	params captureapi.ListWorkspaceCaptureActivityParams,
 ) {
 	h.answer(w, r, func() (TraceWindow, error) {
 		return h.store.ListWorkspace(r.Context(), params.Cursor, params.Limit)
@@ -133,15 +134,15 @@ func WriteTraceErr(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 // traceResponse maps the store's answer onto the contract's shape.
-func traceResponse(window TraceWindow, payloadCapture bool) crmcontracts.CaptureActivityResponse {
-	entries := make([]crmcontracts.CaptureTraceEntry, 0, len(window.Entries))
+func traceResponse(window TraceWindow, payloadCapture bool) captureapi.CaptureActivityResponse {
+	entries := make([]captureapi.CaptureTraceEntry, 0, len(window.Entries))
 	for _, row := range window.Entries {
 		entries = append(entries, traceEntryResponse(row))
 	}
-	return crmcontracts.CaptureActivityResponse{
+	return captureapi.CaptureActivityResponse{
 		Funnel:                traceFunnelResponse(window.Funnel),
 		Data:                  entries,
-		Page:                  crmcontracts.PageInfo{NextCursor: nullableString(window.Next)},
+		Page:                  commonapi.PageInfo{NextCursor: nullableString(window.Next)},
 		PayloadCaptureEnabled: payloadCapture,
 		WindowHours:           TraceWindowHours,
 	}
@@ -151,8 +152,8 @@ func traceResponse(window TraceWindow, payloadCapture bool) crmcontracts.Capture
 // threads answer carries the OTHER pass in the same shape, and two renderings
 // of one contract type is how the two screens come to phrase the same fact
 // differently.
-func VerdictClockResponse(clock VerdictClock) *crmcontracts.CaptureVerdictClock {
-	return &crmcontracts.CaptureVerdictClock{
+func VerdictClockResponse(clock VerdictClock) *captureapi.CaptureVerdictClock {
+	return &captureapi.CaptureVerdictClock{
 		EverySeconds: int(clock.Every / time.Second),
 		Running:      clock.Running,
 		Queued:       clock.Queued,
@@ -160,8 +161,8 @@ func VerdictClockResponse(clock VerdictClock) *crmcontracts.CaptureVerdictClock 
 	}
 }
 
-func traceFunnelResponse(funnel map[string]int) crmcontracts.CaptureActivityFunnel {
-	out := crmcontracts.CaptureActivityFunnel{}
+func traceFunnelResponse(funnel map[string]int) captureapi.CaptureActivityFunnel {
+	out := captureapi.CaptureActivityFunnel{}
 	for outcome, n := range funnel {
 		count := n
 		switch TraceOutcome(outcome) {
@@ -180,12 +181,12 @@ func traceFunnelResponse(funnel map[string]int) crmcontracts.CaptureActivityFunn
 	return out
 }
 
-func traceEntryResponse(row TraceRow) crmcontracts.CaptureTraceEntry {
-	entry := crmcontracts.CaptureTraceEntry{
+func traceEntryResponse(row TraceRow) captureapi.CaptureTraceEntry {
+	entry := captureapi.CaptureTraceEntry{
 		Id:           openapi_types.UUID(row.ID),
 		Connector:    row.Connector,
-		Outcome:      crmcontracts.CaptureTraceEntryOutcome(row.Outcome),
-		OutcomeNow:   crmcontracts.CaptureTraceEntryOutcomeNow(row.OutcomeNow),
+		Outcome:      captureapi.CaptureTraceEntryOutcome(row.Outcome),
+		OutcomeNow:   captureapi.CaptureTraceEntryOutcomeNow(row.OutcomeNow),
 		Reason:       nullableString(row.Reason),
 		ActivityId:   traceUUID(row.ActivityID),
 		Counterparty: nullableString(row.Counterparty),
@@ -193,16 +194,16 @@ func traceEntryResponse(row TraceRow) crmcontracts.CaptureTraceEntry {
 		OccurredAt:   row.OccurredAt,
 	}
 	if row.Filing != nil {
-		entry.Filing = &crmcontracts.CaptureTraceFiling{
+		entry.Filing = &captureapi.CaptureTraceFiling{
 			Actor:  row.Filing.Actor,
-			Hook:   (*crmcontracts.CaptureTraceFilingHook)(nullableString(row.Filing.Hook)),
-			Result: crmcontracts.CaptureTraceFilingResult(row.Filing.Result),
+			Hook:   (*captureapi.CaptureTraceFilingHook)(nullableString(row.Filing.Hook)),
+			Result: captureapi.CaptureTraceFilingResult(row.Filing.Result),
 			Reason: nullableString(row.Filing.Reason),
 		}
 	}
 	if row.Resolution != nil {
-		entry.Resolution = &crmcontracts.CaptureTraceResolution{
-			Status:     crmcontracts.CaptureTraceResolutionStatus(row.Resolution.Status),
+		entry.Resolution = &captureapi.CaptureTraceResolution{
+			Status:     captureapi.CaptureTraceResolutionStatus(row.Resolution.Status),
 			Kind:       nullableString(row.Resolution.Kind),
 			ResolvedAt: row.Resolution.ResolvedAt,
 		}

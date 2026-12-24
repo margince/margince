@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
@@ -17,18 +18,18 @@ import (
 // every door that takes them. No reader of the list can then pick another one.
 func TestEveryDoorRefusesTwoCountriesForOneRecipient(t *testing.T) {
 	de, at := "DE", "at"
-	twice := &[]crmcontracts.RecipientCountry{
+	twice := &[]commonapi.RecipientCountry{
 		{Address: "Anna@Example.test", Country: &de},
 		{Address: " anna@example.test", Country: &at},
 	}
 	to := []openapi_types.Email{"anna@example.test"}
 	doors := map[string]func() error{
 		"reply": func() error {
-			_, err := replySendInput(crmcontracts.SendEmailRequest{To: to, Subject: "S", Body: "B", RecipientCountries: twice})
+			_, err := replySendInput(activitiesapi.SendEmailRequest{To: to, Subject: "S", Body: "B", RecipientCountries: twice})
 			return err
 		},
 		"new conversation": func() error {
-			_, err := DecodeCompanyEmailRequest(crmcontracts.SendCompanyEmailRequest{To: to, Subject: "S", Body: "B", RecipientCountries: twice})
+			_, err := DecodeCompanyEmailRequest(activitiesapi.SendCompanyEmailRequest{To: to, Subject: "S", Body: "B", RecipientCountries: twice})
 			return err
 		},
 		"preview": func() error {
@@ -36,7 +37,7 @@ func TestEveryDoorRefusesTwoCountriesForOneRecipient(t *testing.T) {
 			return err
 		},
 		"draft": func() error {
-			_, err := mailDraftContentFrom(crmcontracts.MailDraftInput{RecipientCountries: twice})
+			_, err := mailDraftContentFrom(activitiesapi.MailDraftInput{RecipientCountries: twice})
 			return err
 		},
 	}
@@ -46,7 +47,7 @@ func TestEveryDoorRefusesTwoCountriesForOneRecipient(t *testing.T) {
 			t.Errorf("%s: two countries for one recipient → %v, want the field refused", name, err)
 		}
 	}
-	once, err := countryOverridesFrom(&[]crmcontracts.RecipientCountry{{Address: " Anna@Example.test", Country: &de}})
+	once, err := countryOverridesFrom(&[]commonapi.RecipientCountry{{Address: " Anna@Example.test", Country: &de}})
 	if err != nil || len(once) != 1 || once[0] != (commsauthz.CountryOverride{Address: "anna@example.test", Country: "de"}) {
 		t.Errorf("one statement decoded as %+v (%v), want it canonical", once, err)
 	}

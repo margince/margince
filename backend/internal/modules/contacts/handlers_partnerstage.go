@@ -9,7 +9,8 @@ package contacts
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	partnersapi "github.com/margince/margince/backend/internal/contracts/partners"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -25,8 +26,8 @@ func (h Handlers) ListPartnerStages(w http.ResponseWriter, r *http.Request) {
 }
 
 // CreatePartnerStage adds a stage.
-func (h Handlers) CreatePartnerStage(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreatePartnerStageParams) {
-	var req crmcontracts.CreatePartnerStageRequest
+func (h Handlers) CreatePartnerStage(w http.ResponseWriter, r *http.Request, _ partnersapi.CreatePartnerStageParams) {
+	var req partnersapi.CreatePartnerStageRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -47,8 +48,8 @@ func (h Handlers) CreatePartnerStage(w http.ResponseWriter, r *http.Request, _ c
 }
 
 // UpdatePartnerStage renames, reorders, re-means or retires a stage.
-func (h Handlers) UpdatePartnerStage(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdatePartnerStageParams) {
-	var req crmcontracts.UpdatePartnerStageRequest
+func (h Handlers) UpdatePartnerStage(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ partnersapi.UpdatePartnerStageParams) {
+	var req partnersapi.UpdatePartnerStageRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -62,7 +63,7 @@ func (h Handlers) UpdatePartnerStage(w http.ResponseWriter, r *http.Request, id 
 }
 
 // DeletePartnerStage removes a stage no partner carries.
-func (h Handlers) DeletePartnerStage(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) DeletePartnerStage(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.DeletePartnerStage(r.Context(), ids.UUID(id)); err != nil {
 		writeStoreErr(w, r, err)
 		return

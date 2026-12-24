@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/contactaddress"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -29,10 +29,10 @@ import (
 // imports a sibling, so each had spelled its own, and the spellings disagreed.
 const ReachableEmailOrder = contactaddress.ReachableOrder
 
-func attachContactEmails(rows pgx.Rows, idx map[openapi_types.UUID]*crmcontracts.Contact) error {
+func attachContactEmails(rows pgx.Rows, idx map[openapi_types.UUID]*commonapi.Contact) error {
 	for rows.Next() {
 		var contactID, emailID ids.UUID
-		var e crmcontracts.ContactEmail
+		var e commonapi.ContactEmail
 		var email string
 		if err := rows.Scan(&contactID, &emailID, &email, &e.EmailType, &e.IsPrimary, &e.Position, &e.Source, &e.CapturedBy); err != nil {
 			return err
@@ -41,7 +41,7 @@ func attachContactEmails(rows pgx.Rows, idx map[openapi_types.UUID]*crmcontracts
 		e.Email = openapi_types.Email(email)
 		p := idx[openapi_types.UUID(contactID)]
 		if p.Emails == nil {
-			p.Emails = &[]crmcontracts.ContactEmail{}
+			p.Emails = &[]commonapi.ContactEmail{}
 		}
 		// The FIRST row is the one they are reachable at, because the order
 		// above is the choosing rule. Nothing decides a second time.

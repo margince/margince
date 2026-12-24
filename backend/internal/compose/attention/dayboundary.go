@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 )
@@ -211,7 +211,7 @@ func dueGroup(deadlineAt, asOf, until time.Time, loc *time.Location) string {
 
 // pickedDay is how many calendar days the chosen date of a task lies from today
 // in loc. Only a task with a date and no time has one.
-func pickedDay(due *time.Time, hasTime bool, intent *crmcontracts.IntentTime, asOf time.Time, loc *time.Location) (int, bool) {
+func pickedDay(due *time.Time, hasTime bool, intent *commonapi.IntentTime, asOf time.Time, loc *time.Location) (int, bool) {
 	if due == nil || hasTime || intent == nil {
 		return 0, false
 	}

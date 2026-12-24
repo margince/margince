@@ -40,7 +40,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/installseam"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/customfields"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -276,7 +277,7 @@ func TestCreateContactTxRunsOnTheCallersOnlyConnection(t *testing.T) {
 	}
 	f.requireCatalogAnswers(t, "contact")
 
-	var created crmcontracts.Contact
+	var created commonapi.Contact
 	if err := database.WithTx(f.ctx, f.pool, func(tx pgx.Tx) error {
 		var err error
 		created, err = f.contacts.CreateContactTx(f.ctx, tx, contacts.CreateContactInput{
@@ -301,7 +302,7 @@ func TestCreateCompanyTxRunsOnTheCallersOnlyConnection(t *testing.T) {
 	}
 	f.requireCatalogAnswers(t, "company")
 
-	var created crmcontracts.Company
+	var created companiesapi.Company
 	if err := database.WithTx(f.ctx, f.pool, func(tx pgx.Tx) error {
 		var err error
 		created, err = f.contacts.CreateCompanyTx(f.ctx, tx, contacts.CreateCompanyInput{
@@ -327,7 +328,7 @@ func TestCreateLeadTxRunsOnTheCallersOnlyConnection(t *testing.T) {
 	f.requireCatalogAnswers(t, "lead")
 
 	email := "jean@bartik.test"
-	var created crmcontracts.Lead
+	var created commonapi.Lead
 	var fresh bool
 	if err := database.WithTx(f.ctx, f.pool, func(tx pgx.Tx) error {
 		var err error
@@ -355,7 +356,7 @@ func TestCreateDealTxRunsOnTheCallersOnlyConnection(t *testing.T) {
 	}
 	f.requireCatalogAnswers(t, "deal")
 
-	var created crmcontracts.Deal
+	var created commonapi.Deal
 	if err := database.WithTx(f.ctx, f.pool, func(tx pgx.Tx) error {
 		var err error
 		created, err = f.deals.CreateDealTx(f.ctx, tx, deals.CreateDealInput{

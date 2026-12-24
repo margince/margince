@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/emailview"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -19,7 +20,7 @@ import (
 func TestCustomerWorkIsUsefulWithoutAnAIFinding(t *testing.T) {
 	title := "Northstar needs the revised quote"
 	detail := "Buyer asked for the two-year option."
-	item := crmcontracts.WorklistItem{Title: &title, Detail: &detail}
+	item := briefapi.WorklistItem{Title: &title, Detail: &detail}
 	for _, language := range mailcopy.Languages() {
 		rendered := mailWorkText(item, mailcopy.For(string(language)), nil)
 		if !strings.Contains(rendered, title) || !strings.Contains(rendered, detail) {
@@ -29,22 +30,22 @@ func TestCustomerWorkIsUsefulWithoutAnAIFinding(t *testing.T) {
 }
 
 func TestAnUnnamedWorkItemCannotBecomeACountOnlyTeaser(t *testing.T) {
-	if got := mailWorkText(crmcontracts.WorklistItem{}, mailcopy.For("en"), nil); got != "" {
+	if got := mailWorkText(briefapi.WorklistItem{}, mailcopy.For("en"), nil); got != "" {
 		t.Fatalf("unnameable item = %q", got)
 	}
 }
 
 func TestMailActionsUseTheWorklistWireVocabulary(t *testing.T) {
 	words := mailcopy.For("en")
-	complete := crmcontracts.WorklistItemPrimaryActionComplete
+	complete := briefapi.WorklistItemPrimaryActionComplete
 	for _, test := range []struct {
-		item crmcontracts.WorklistItem
+		item briefapi.WorklistItem
 		want string
 	}{
-		{crmcontracts.WorklistItem{PrimaryAction: &complete}, words.MailTask},
-		{crmcontracts.WorklistItem{Actions: []crmcontracts.WorklistItemActions{crmcontracts.WorklistItemActionsReply}}, words.MailReply},
-		{crmcontracts.WorklistItem{Source: crmcontracts.WorklistItemSourceMeeting}, words.MailPrepare},
-		{crmcontracts.WorklistItem{Source: crmcontracts.WorklistItemSourceMeetingOutcome}, words.MailReview},
+		{briefapi.WorklistItem{PrimaryAction: &complete}, words.MailTask},
+		{briefapi.WorklistItem{Actions: []briefapi.WorklistItemActions{briefapi.WorklistItemActionsReply}}, words.MailReply},
+		{briefapi.WorklistItem{Source: briefapi.WorklistItemSourceMeeting}, words.MailPrepare},
+		{briefapi.WorklistItem{Source: briefapi.WorklistItemSourceMeetingOutcome}, words.MailReview},
 	} {
 		if got := mailWorkAction(test.item, words); got != test.want {
 			t.Errorf("action = %q, want %q", got, test.want)
@@ -56,12 +57,12 @@ func TestDateOnlyPromiseDoesNotInventOrShiftADeadlineTime(t *testing.T) {
 	zone := time.FixedZone("ICT", 7*60*60)
 	due := time.Date(2026, 10, 23, 23, 59, 59, 0, zone)
 	title := "Agree the renewal"
-	item := crmcontracts.WorklistItem{Source: crmcontracts.WorklistItemSourceWeeklyCommitment, Title: &title, DueAt: &due}
+	item := briefapi.WorklistItem{Source: briefapi.WorklistItemSourceWeeklyCommitment, Title: &title, DueAt: &due}
 	got := mailWorkText(item, mailcopy.For("de"), time.FixedZone("PDT", -7*60*60))
 	if !strings.Contains(got, "23.10.2026") || strings.Contains(got, "23:59") || strings.Contains(got, "UTC") {
 		t.Fatalf("date-only commitment changed: %s", got)
 	}
-	item.Source = crmcontracts.WorklistItemSourceTask
+	item.Source = briefapi.WorklistItemSourceTask
 	got = mailWorkText(item, mailcopy.For("de"), zone)
 	if !strings.Contains(got, "23:59") || !strings.Contains(got, "UTC+07:00") {
 		t.Fatalf("timed task lost its instant: %s", got)
@@ -69,11 +70,11 @@ func TestDateOnlyPromiseDoesNotInventOrShiftADeadlineTime(t *testing.T) {
 }
 
 func TestAnApprovalWithoutADecisionActionDoesNotAskForAttentionByMail(t *testing.T) {
-	item := crmcontracts.WorklistItem{Source: crmcontracts.WorklistItemSourceApproval, Title: new("Review the stage change")}
+	item := briefapi.WorklistItem{Source: briefapi.WorklistItemSourceApproval, Title: new("Review the stage change")}
 	if got := mailWorkText(item, mailcopy.For("en"), nil); got != "" {
 		t.Fatalf("unactionable approval mailed: %s", got)
 	}
-	item.Actions = []crmcontracts.WorklistItemActions{"decide"}
+	item.Actions = []briefapi.WorklistItemActions{"decide"}
 	if got := mailWorkText(item, mailcopy.For("en"), nil); got == "" {
 		t.Fatal("ready approval omitted")
 	}
@@ -81,7 +82,7 @@ func TestAnApprovalWithoutADecisionActionDoesNotAskForAttentionByMail(t *testing
 
 // mailWorkText is a work item in the plain alternative, or "" when the item
 // does not belong in mail.
-func mailWorkText(item crmcontracts.WorklistItem, words mailcopy.Copy, zone *time.Location) string {
+func mailWorkText(item briefapi.WorklistItem, words mailcopy.Copy, zone *time.Location) string {
 	row, ok := mailWorkItem(item, words, zone)
 	if !ok {
 		return ""
@@ -94,7 +95,7 @@ func mailWorkText(item crmcontracts.WorklistItem, words mailcopy.Copy, zone *tim
 func TestAWorkItemMarksItsCauseAndDeadlineWithStatusDots(t *testing.T) {
 	title, cause := "Reply to Ana Sommer", "Customer waiting"
 	due := time.Date(2026, 11, 4, 10, 0, 0, 0, time.UTC)
-	row, ok := mailWorkItem(crmcontracts.WorklistItem{Title: &title, CauseLabel: &cause, DueAt: &due}, mailcopy.For("en"), time.UTC)
+	row, ok := mailWorkItem(briefapi.WorklistItem{Title: &title, CauseLabel: &cause, DueAt: &due}, mailcopy.For("en"), time.UTC)
 	if !ok {
 		t.Fatal("a named item was dropped")
 	}
@@ -112,20 +113,20 @@ func TestEveryMailedWorkItemLinksIntoMargince(t *testing.T) {
 	const base = "https://crm.example.test"
 	activity := ids.NewV7()
 	deal := ids.NewV7()
-	subject := func(kind crmcontracts.AttentionSubjectType, id ids.UUID) *crmcontracts.AttentionSubject {
-		return &crmcontracts.AttentionSubject{Type: kind, Id: openapi_types.UUID(id)}
+	subject := func(kind commonapi.AttentionSubjectType, id ids.UUID) *commonapi.AttentionSubject {
+		return &commonapi.AttentionSubject{Type: kind, Id: openapi_types.UUID(id)}
 	}
 	for _, test := range []struct {
 		name string
-		item crmcontracts.WorklistItem
+		item briefapi.WorklistItem
 		want string
 	}{
-		{"a meeting outcome opens beside Home", crmcontracts.WorklistItem{Id: activity.String(), Source: crmcontracts.WorklistItemSourceMeetingOutcome, Subject: subject(crmcontracts.AttentionSubjectTypeActivity, activity)}, base + "/#/home?focus=meeting_outcome-" + activity.String()},
-		{"a meeting opens beside Home", crmcontracts.WorklistItem{Id: activity.String(), Source: crmcontracts.WorklistItemSourceMeeting, Subject: subject(crmcontracts.AttentionSubjectTypeDeal, deal)}, base + "/#/home?focus=meeting-" + activity.String()},
-		{"a task opens its own read", crmcontracts.WorklistItem{Id: activity.String(), Source: crmcontracts.WorklistItemSourceTask, Subject: subject(crmcontracts.AttentionSubjectTypeDeal, deal)}, base + "/#/home?task=" + activity.String()},
-		{"a deal row opens the deal", crmcontracts.WorklistItem{Id: "row", Source: crmcontracts.WorklistItemSourceDealAtRisk, Subject: subject(crmcontracts.AttentionSubjectTypeDeal, deal)}, base + "/#/deals/" + deal.String()},
-		{"a row without a record opens beside Home", crmcontracts.WorklistItem{Id: "row", Source: crmcontracts.WorklistItemSourceBounce}, base + "/#/home?focus=bounce-row"},
-		{"an approval without a record opens the approval", crmcontracts.WorklistItem{Id: activity.String(), Source: crmcontracts.WorklistItemSourceApproval}, base + "/#/home?approval=" + activity.String()},
+		{"a meeting outcome opens beside Home", briefapi.WorklistItem{Id: activity.String(), Source: briefapi.WorklistItemSourceMeetingOutcome, Subject: subject(commonapi.AttentionSubjectTypeActivity, activity)}, base + "/#/home?focus=meeting_outcome-" + activity.String()},
+		{"a meeting opens beside Home", briefapi.WorklistItem{Id: activity.String(), Source: briefapi.WorklistItemSourceMeeting, Subject: subject(commonapi.AttentionSubjectTypeDeal, deal)}, base + "/#/home?focus=meeting-" + activity.String()},
+		{"a task opens its own read", briefapi.WorklistItem{Id: activity.String(), Source: briefapi.WorklistItemSourceTask, Subject: subject(commonapi.AttentionSubjectTypeDeal, deal)}, base + "/#/home?task=" + activity.String()},
+		{"a deal row opens the deal", briefapi.WorklistItem{Id: "row", Source: briefapi.WorklistItemSourceDealAtRisk, Subject: subject(commonapi.AttentionSubjectTypeDeal, deal)}, base + "/#/deals/" + deal.String()},
+		{"a row without a record opens beside Home", briefapi.WorklistItem{Id: "row", Source: briefapi.WorklistItemSourceBounce}, base + "/#/home?focus=bounce-row"},
+		{"an approval without a record opens the approval", briefapi.WorklistItem{Id: activity.String(), Source: briefapi.WorklistItemSourceApproval}, base + "/#/home?approval=" + activity.String()},
 	} {
 		var body emailview.Content
 		body.Item(emailview.Item{Title: "Quickfix"})
@@ -138,13 +139,13 @@ func TestEveryMailedWorkItemLinksIntoMargince(t *testing.T) {
 
 func TestACompanyQuestionInMailAsksItsQuestionAndNamesTheSuggestion(t *testing.T) {
 	reason := "Their website was read, but it does not name a company."
-	item := crmcontracts.WorklistItem{
-		Id: "teamtool.example", Source: crmcontracts.WorklistItemSourceDomainQuestion,
+	item := briefapi.WorklistItem{
+		Id: "teamtool.example", Source: briefapi.WorklistItemSourceDomainQuestion,
 		Title: new("teamtool.example"), Detail: &reason,
-		DomainContext: &crmcontracts.DomainQuestionContext{
-			Contacts:         []crmcontracts.DomainQuestionContact{{Name: "Alex Example"}},
+		DomainContext: &commonapi.DomainQuestionContext{
+			Contacts:         []commonapi.DomainQuestionContact{{Name: "Alex Example"}},
 			ContactCount:     1,
-			SuggestedCompany: &crmcontracts.DomainQuestionSuggestion{Name: "Example Agency GmbH"},
+			SuggestedCompany: &commonapi.DomainQuestionSuggestion{Name: "Example Agency GmbH"},
 		},
 	}
 	got := mailWorkText(item, mailcopy.For("en"), nil)
@@ -153,7 +154,7 @@ func TestACompanyQuestionInMailAsksItsQuestionAndNamesTheSuggestion(t *testing.T
 			t.Fatalf("mail lacks %q:\n%s", want, got)
 		}
 	}
-	item.DomainContext = &crmcontracts.DomainQuestionContext{ContactCount: 1, HiddenSenders: true}
+	item.DomainContext = &commonapi.DomainQuestionContext{ContactCount: 1, HiddenSenders: true}
 	got = mailWorkText(item, mailcopy.For("de"), nil)
 	if !strings.Contains(got, "Zu welchem Unternehmen gehört teamtool.example?") || strings.Contains(got, "Vorgeschlagenes") {
 		t.Fatalf("a question with a hidden sender must ask about the domain and suggest nothing:\n%s", got)

@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
@@ -236,7 +236,7 @@ func documentFilename(target documentTarget) string {
 }
 
 // DownloadFinanceInvoicePdf implements GET /finance/invoices/{id}/pdf.
-func (h Handlers) DownloadFinanceInvoicePdf(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) DownloadFinanceInvoicePdf(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	document, err := h.store.InvoiceDocumentFor(r.Context(), ids.UUID(id))
 	if err != nil {
 		httperr.Write(w, r, err)

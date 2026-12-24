@@ -16,7 +16,7 @@ import (
 	"slices"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -105,7 +105,7 @@ func TestADraftedReplyIsHeadedByWhomItAnswersAndShownInTheReadersLanguage(t *tes
 		t.Fatalf("four replies to four contacts read as %d headlines: %v", len(headlines), headlines)
 	}
 	named := draftedReplyHeadline(english, "Jonas Becker", "Re: Pricing")
-	wantFields := []crmcontracts.ApprovalSummaryField{{Field: "intent", Value: "No next step planned"}, {Field: "subject", Value: "Re: Pricing"}}
+	wantFields := []commonapi.ApprovalSummaryField{{Field: "intent", Value: "No next step planned"}, {Field: "subject", Value: "Re: Pricing"}}
 	if named.parts.Sentence != "Reply to Jonas Becker ready to send" || !slices.Equal(named.parts.Fields, wantFields) {
 		t.Errorf("named reply reads %q with %v", named.parts.Sentence, named.parts.Fields)
 	}

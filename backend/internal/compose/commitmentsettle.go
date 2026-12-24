@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -75,13 +75,13 @@ func (t *CommitmentSettleTrigger) HandleEvent(ctx context.Context, env events.En
 	}), env.Trace.CorrelationID)
 	switch env.Type {
 	case eventActivityUpdated:
-		var payload crmcontracts.PublicEventActivityUpdated
+		var payload eventsapi.PublicEventActivityUpdated
 		if !readSettlePayload(ctx, t.log, env, &payload) || payload.ChangedFields.IsDone == nil || !*payload.ChangedFields.IsDone {
 			return nil
 		}
 		return t.settleClaimsOf(ctx, env.Actor, env.Entity.ID)
 	case eventClaimChanged:
-		var payload crmcontracts.PublicEventConversationClaimChanged
+		var payload eventsapi.PublicEventConversationClaimChanged
 		if !readSettlePayload(ctx, t.log, env, &payload) || (payload.Status != claimStatusDone && payload.Status != claimStatusDismissed) {
 			return nil
 		}
@@ -199,7 +199,7 @@ func originSeat(by events.Actor) (ids.UUID, bool) {
 
 // readSettlePayload decodes an envelope's payload. One that will not decode is
 // logged and skipped: redelivering it would fail the same way forever.
-func readSettlePayload[P crmcontracts.PublicEventActivityUpdated | crmcontracts.PublicEventConversationClaimChanged](
+func readSettlePayload[P eventsapi.PublicEventActivityUpdated | eventsapi.PublicEventConversationClaimChanged](
 	ctx context.Context, log *slog.Logger, env events.Envelope, into *P,
 ) bool {
 	if err := json.Unmarshal(env.Payload, into); err != nil {

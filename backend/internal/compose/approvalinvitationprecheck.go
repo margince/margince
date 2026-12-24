@@ -6,7 +6,7 @@ package compose
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -21,7 +21,7 @@ func agentInvitationPrecheck(db *database.DB) approvals.StagePrecheck {
 		if err != nil {
 			return err
 		}
-		request, err := commercialRequest[crmcontracts.MeetingInvitationRequest](approval)
+		request, err := commercialRequest[activitiesapi.MeetingInvitationRequest](approval)
 		if err != nil {
 			return err
 		}

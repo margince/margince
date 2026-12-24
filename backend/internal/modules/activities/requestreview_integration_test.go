@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -41,7 +41,7 @@ func TestAnotherReaderSeesCoverageWithoutReadingAPrivateReminder(t *testing.T) {
 	if !found || summary.RequestHasReminder == nil || !*summary.RequestHasReminder {
 		t.Fatal("visible source lost its coverage fact")
 	}
-	if summary.Move != crmcontracts.EmailSummaryMoveNeedsReply {
+	if summary.Move != commonapi.EmailSummaryMoveNeedsReply {
 		t.Fatal("assignment was mistaken for completion")
 	}
 	if _, _, err := store.LogActivity(reader, LogActivityInput{Kind: "task", RequestActivityID: &id, Source: "manual"}); !errors.Is(err, apperrors.ErrConflict) {
@@ -91,7 +91,7 @@ func TestConflictingNoiseLabelStaysReviewableWithoutAutomaticAssignment(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	if source.Summary.RequestHasReminder == nil || *source.Summary.RequestHasReminder || source.Summary.Move != crmcontracts.EmailSummaryMoveNone {
+	if source.Summary.RequestHasReminder == nil || *source.Summary.RequestHasReminder || source.Summary.Move != commonapi.EmailSummaryMoveNone {
 		t.Fatal("conflicting automatic judgments manufactured a reply obligation or reminder")
 	}
 	review, _, err := store.ListActivities(e.as(), ListActivitiesInput{RequestReviewAsOf: &at})
@@ -179,7 +179,7 @@ func TestAcceptanceKeepsTheClassifierVerdictAndHonorsTheTaskText(t *testing.T) {
 	if verdict != nil {
 		t.Fatal("acceptance rewrote the source classifier verdict")
 	}
-	if retained.EmailSummary == nil || retained.EmailSummary.Move != crmcontracts.EmailSummaryMoveNeedsReply {
+	if retained.EmailSummary == nil || retained.EmailSummary.Move != commonapi.EmailSummaryMoveNeedsReply {
 		t.Fatal("accepted request lost its obligation without a classifier verdict")
 	}
 }

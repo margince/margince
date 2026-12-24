@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -68,16 +68,16 @@ func eur(minor int64) CurrencyAmount { return CurrencyAmount{Minor: minor, Curre
 // same-scale pair could not tell the two readings apart.
 var fiveMillionYen = CurrencyAmount{Minor: 5_000_000, Currency: "JPY"}
 
-func withPricedDeal(amount CurrencyAmount) func(*crmcontracts.AttentionItem) {
-	return func(i *crmcontracts.AttentionItem) {
+func withPricedDeal(amount CurrencyAmount) func(*briefapi.AttentionItem) {
+	return func(i *briefapi.AttentionItem) {
 		minor, currency := amount.Minor, amount.Currency
-		i.Deal = &crmcontracts.AttentionDealFacts{AmountMinor: &minor, Currency: &currency}
+		i.Deal = &briefapi.AttentionDealFacts{AmountMinor: &minor, Currency: &currency}
 	}
 }
 
 // pricedWorklist runs the projection the way Worklist does once the day is
 // assembled: price first, then project through the same copy.
-func pricedWorklist(t *testing.T, fx BaseMoney, day crmcontracts.Attention) crmcontracts.Worklist {
+func pricedWorklist(t *testing.T, fx BaseMoney, day briefapi.Attention) briefapi.Worklist {
 	t.Helper()
 	reader := &Service{fx: fx}
 	money, err := reader.priceTheDay(t.Context(), day)
@@ -101,7 +101,7 @@ func pricedWorklist(t *testing.T, fx BaseMoney, day crmcontracts.Attention) crmc
 // deal cleared the bar and a LEVEL difference decided the leading pair, which
 // is a different rule proving itself.
 func TestTheOrderingComparesWhatDealsAreWorth(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		AtRisk: lane(
 			item("yen", "deal_at_risk", withPricedDeal(fiveMillionYen)),
@@ -124,7 +124,7 @@ func TestTheOrderingComparesWhatDealsAreWorth(t *testing.T) {
 	// The leading row explains itself against the second in the figures the
 	// ordering used, and names the currency they are genuinely in.
 	comparison := out.Queue[0].AboveNext
-	if comparison == nil || comparison.Comparator != crmcontracts.WorklistComparisonComparatorExpectedRevenue {
+	if comparison == nil || comparison.Comparator != briefapi.WorklistComparisonComparatorExpectedRevenue {
 		t.Fatalf("the leading deal explains itself with %+v, wanted expected_revenue", comparison)
 	}
 	if comparison.Mine == nil || comparison.Mine.Minor == nil || *comparison.Mine.Minor != 3_000_000 {
@@ -141,7 +141,7 @@ func TestTheOrderingComparesWhatDealsAreWorth(t *testing.T) {
 // The material bar is the median of CONVERTED figures, and the summary names
 // the currency it is stated in — the promise base_currency has carried unsent.
 func TestTheMaterialBarIsTakenFromConvertedFiguresAndNamesItsCurrency(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		AtRisk: lane(
 			item("yen", "deal_at_risk", withPricedDeal(fiveMillionYen)),
@@ -174,7 +174,7 @@ func TestTheMaterialBarIsTakenFromConvertedFiguresAndNamesItsCurrency(t *testing
 // A deal the estate holds no rate for ranks as unpriced: below every priced
 // deal, with no material verdict — never by its raw number in the wrong units.
 func TestADealWithNoStoredRateRanksAsUnpriced(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		AtRisk: lane(
 			item("no-rate", "deal_at_risk", withPricedDeal(CurrencyAmount{Minor: 9_000_000, Currency: "GBP"})),
@@ -207,7 +207,7 @@ func TestADealWithNoStoredRateRanksAsUnpriced(t *testing.T) {
 // Without the seam the figures are raw minor units in no one currency, and the
 // summary must not claim otherwise.
 func TestAnUnboundSeamNamesNoBaseCurrency(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		AtRisk: lane(
 			item("a", "deal_at_risk", withDeal(40_000)),
@@ -232,7 +232,7 @@ func TestAnUnboundSeamNamesNoBaseCurrency(t *testing.T) {
 // A conversion that cannot be read fails the read. Ranking on raw
 // cross-currency numbers is the defect, not a fallback.
 func TestAFailedConversionFailsThePricing(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:   rankInstant,
 		AtRisk: lane(item("d", "deal_at_risk", withPricedDeal(eur(100_000)))),
 	}
@@ -252,7 +252,7 @@ func TestAFailedConversionFailsThePricing(t *testing.T) {
 // — under a seam that was bound precisely to stop it. The deals are unpriced;
 // the day is still converted.
 func TestADayOfUnitlessDealsIsConvertedWithNothingPriced(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		AtRisk: lane(
 			item("big-integer", "deal_at_risk", withDeal(5_000_000)),
@@ -284,7 +284,7 @@ func TestADayOfUnitlessDealsIsConvertedWithNothingPriced(t *testing.T) {
 // answer to "what is this deal worth here" of exactly the kind this seam
 // exists to prevent.
 func TestTheDealFactsCarryTheConvertedExpectedRevenue(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:   rankInstant,
 		AtRisk: lane(item("yen", "deal_at_risk", withPricedDeal(fiveMillionYen))),
 	}
@@ -306,7 +306,7 @@ func TestTheDealFactsCarryTheConvertedExpectedRevenue(t *testing.T) {
 // field, over a misbehaving FX seam that priced a deal without naming what
 // currency the price is in. A number is not a smaller error than none.
 func TestAConvertedDealWithNoNamedBaseCarriesNoExpectedMinorBase(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:   rankInstant,
 		AtRisk: lane(item("yen", "deal_at_risk", withPricedDeal(fiveMillionYen))),
 	}
@@ -324,7 +324,7 @@ func TestAConvertedDealWithNoNamedBaseCarriesNoExpectedMinorBase(t *testing.T) {
 // reaches the reader as the row's ExpectedMinorBase or as the "material" /
 // "below_material" reason classifyRisk states over it.
 func TestAConvertedDealWithNoNamedBaseStatesNoMaterialVerdict(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:   rankInstant,
 		AtRisk: lane(item("yen", "deal_at_risk", withPricedDeal(fiveMillionYen))),
 	}
@@ -343,7 +343,7 @@ func TestAConvertedDealWithNoNamedBaseStatesNoMaterialVerdict(t *testing.T) {
 // "could not be priced", the same null a client already reads for an unpriced
 // deal's other money fields, not a second and different meaning of null.
 func TestAnUnpricedDealCarriesNoExpectedMinorBase(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:   rankInstant,
 		AtRisk: lane(item("no-rate", "deal_at_risk", withPricedDeal(CurrencyAmount{Minor: 9_000_000, Currency: "GBP"}))),
 	}
@@ -360,7 +360,7 @@ func TestAnUnpricedDealCarriesNoExpectedMinorBase(t *testing.T) {
 // amount must never be sent AS IF it were a base-currency figure — that would
 // silently misprice every currency but the base's own.
 func TestAnUnboundSeamCarriesNoExpectedMinorBase(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:   rankInstant,
 		AtRisk: lane(item("d", "deal_at_risk", withDeal(40_000))),
 	}
@@ -377,9 +377,9 @@ func TestAnUnboundSeamCarriesNoExpectedMinorBase(t *testing.T) {
 // "deals_at_risk" row in the sibling lane — the SAME category, since a brief
 // item is a drifting deal too.
 func TestTheBriefItemLaneAlsoCarriesTheConvertedExpectedRevenue(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		ThisMorning: []crmcontracts.AttentionItem{
+		ThisMorning: []briefapi.AttentionItem{
 			item("brief-yen", "brief_item", withCurrentIntervention(), withPricedDeal(fiveMillionYen)),
 		},
 	}
@@ -401,9 +401,9 @@ func TestTheBriefItemLaneAlsoCarriesTheConvertedExpectedRevenue(t *testing.T) {
 // it (readingsOf), so a brief item priced but never marked hasExpected would
 // silently vanish from a total the strip states as complete.
 func TestTheBriefItemLaneCountsTowardRevenueAtRisk(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
-		ThisMorning: []crmcontracts.AttentionItem{
+		ThisMorning: []briefapi.AttentionItem{
 			item("brief-yen", "brief_item", withCurrentIntervention(), withPricedDeal(fiveMillionYen)),
 		},
 	}
@@ -426,11 +426,11 @@ func TestTheBriefItemLaneCountsTowardRevenueAtRisk(t *testing.T) {
 // happens to appear in.
 func TestASharedDealCountsOnceTowardRevenueAtRiskAcrossBothLanes(t *testing.T) {
 	deal := ids.NewV7()
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		AtRisk: lane(item("risk-row", "deal_at_risk",
 			withPricedDeal(fiveMillionYen), withDealSubject(deal))),
-		ThisMorning: []crmcontracts.AttentionItem{
+		ThisMorning: []briefapi.AttentionItem{
 			item("brief-row-1", "brief_item", withCurrentIntervention(), withPricedDeal(fiveMillionYen), withDealSubject(deal)),
 			item("brief-row-2", "brief_item", withCurrentIntervention(), withPricedDeal(fiveMillionYen), withDealSubject(deal)),
 		},
@@ -451,10 +451,10 @@ func TestASharedDealCountsOnceTowardRevenueAtRiskAcrossBothLanes(t *testing.T) {
 // consequences, and this test names the one it has rather than leaving it
 // for an unrelated test to notice breaking.
 func TestAPricedBriefItemWinsTheMoneyTiebreakOverAPlainTask(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf:        rankInstant,
-		ThisMorning: []crmcontracts.AttentionItem{item("brief", "brief_item", withCurrentIntervention(), withPricedDeal(fiveMillionYen))},
-		Planned:     []crmcontracts.AttentionItem{item("task", "task")},
+		ThisMorning: []briefapi.AttentionItem{item("brief", "brief_item", withCurrentIntervention(), withPricedDeal(fiveMillionYen))},
+		Planned:     []briefapi.AttentionItem{item("task", "task")},
 	}
 	fx := stubFX{base: "EUR", answers: map[CurrencyAmount]int64{fiveMillionYen: 3_000_000}}
 
@@ -462,7 +462,7 @@ func TestAPricedBriefItemWinsTheMoneyTiebreakOverAPlainTask(t *testing.T) {
 
 	assertOrder(t, out.Queue, "brief", "task")
 	comparison := out.Queue[0].AboveNext
-	if comparison == nil || comparison.Comparator != crmcontracts.WorklistComparisonComparatorExpectedRevenue {
+	if comparison == nil || comparison.Comparator != briefapi.WorklistComparisonComparatorExpectedRevenue {
 		t.Fatalf("the brief item leads the task by %+v, wanted expected_revenue", comparison)
 	}
 }

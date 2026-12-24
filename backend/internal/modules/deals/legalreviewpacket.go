@@ -23,7 +23,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -141,7 +141,7 @@ func (s *Store) buildReviewPacket(
 
 // packetDealOf copies the deal's facts and names its stage. The company comes
 // off the masked read, so one the requester could not open is left out.
-func packetDealOf(ctx context.Context, tx pgx.Tx, d crmcontracts.Deal) (packetDeal, error) {
+func packetDealOf(ctx context.Context, tx pgx.Tx, d commonapi.Deal) (packetDeal, error) {
 	out := packetDeal{
 		ID: ids.UUID(d.Id), AmountMinor: d.AmountMinor,
 		CompanyID: (*ids.UUID)(d.CompanyId), OwnerID: (*ids.UUID)(d.OwnerId),
@@ -170,7 +170,7 @@ func packetDealOf(ctx context.Context, tx pgx.Tx, d crmcontracts.Deal) (packetDe
 // day. An open deal holds no base amount of its own, and the queue sorts
 // deals of every currency on one scale. Unpriceable is no value, never zero.
 func (s *Store) priceForQueue(
-	ctx context.Context, tx pgx.Tx, d crmcontracts.Deal,
+	ctx context.Context, tx pgx.Tx, d commonapi.Deal,
 ) (*int64, *string, error) {
 	if d.AmountMinor == nil || d.Currency == nil {
 		return nil, nil, nil

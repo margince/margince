@@ -47,7 +47,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/draftrules"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -290,7 +290,7 @@ func (d offerDrafter) gatherDealContext(ctx context.Context, dealID ids.DealID) 
 // reads themselves stay where the orchestrator makes every other read.
 //
 //promptvoice:exempt returns offer LINE ITEMS — a description, a quantity and a price each carrying the snippet they came from. The description is the customer's own wording for what they asked for, not ours to rephrase.
-func offerDraftRequest(dealContext []dealContextItem, catalog []crmcontracts.Product, lang, teamRules string) model.Request {
+func offerDraftRequest(dealContext []dealContextItem, catalog []offersapi.Product, lang, teamRules string) model.Request {
 	// The deal context is captured counterparty text — the customer wrote it —
 	// so the span it sits in has to be one the customer cannot close. Both
 	// blocks go inside the same span: separately wrapped, the seam between them
@@ -311,7 +311,7 @@ func offerDraftRequest(dealContext []dealContextItem, catalog []crmcontracts.Pro
 
 // draftCandidates asks the model for offer-line candidates over the
 // gathered context and the rate card the caller read for it.
-func (d offerDrafter) draftCandidates(ctx context.Context, dealContext []dealContextItem, catalog []crmcontracts.Product, language string) ([]offerLineCandidate, error) {
+func (d offerDrafter) draftCandidates(ctx context.Context, dealContext []dealContextItem, catalog []offersapi.Product, language string) ([]offerLineCandidate, error) {
 	teamRules, err := draftvoice.LoadTeamRules(ctx, d.rules, nil)
 	if err != nil {
 		return nil, err
@@ -332,7 +332,7 @@ func (d offerDrafter) draftCandidates(ctx context.Context, dealContext []dealCon
 
 // offerLanguage is the language the offer's lines are drafted in: the offer's
 // own, or the installation's base language for an offer that has none.
-func (d offerDrafter) offerLanguage(ctx context.Context, offer crmcontracts.Offer) string {
+func (d offerDrafter) offerLanguage(ctx context.Context, offer offersapi.Offer) string {
 	if offer.Language != nil && *offer.Language != "" {
 		return *offer.Language
 	}
@@ -343,7 +343,7 @@ func (d offerDrafter) offerLanguage(ctx context.Context, offer crmcontracts.Offe
 // as the reference data a candidate's product_id can cite. GetProduct below
 // re-verifies that same read before it trusts a match. Each product is named
 // in the offer's language, as a line added by hand is.
-func (d offerDrafter) rateCardCatalog(ctx context.Context, language string) ([]crmcontracts.Product, error) {
+func (d offerDrafter) rateCardCatalog(ctx context.Context, language string) ([]offersapi.Product, error) {
 	active := true
 	limit := offerDraftCatalogItems
 	products, _, err := d.deals.ListProducts(ctx, deals.ListProductsInput{Active: &active, Limit: &limit})
@@ -378,7 +378,7 @@ func renderContextBlock(items []dealContextItem, refs offerDraftRefs) string {
 	return b.String()
 }
 
-func renderCatalogBlock(products []crmcontracts.Product, refs offerDraftRefs) string {
+func renderCatalogBlock(products []offersapi.Product, refs offerDraftRefs) string {
 	if len(products) == 0 {
 		return "Rate card: (no active products)"
 	}
@@ -397,7 +397,7 @@ type offerDraftRefs struct {
 	products *promptref.Refs
 }
 
-func newOfferDraftRefs(dealContext []dealContextItem, catalog []crmcontracts.Product) offerDraftRefs {
+func newOfferDraftRefs(dealContext []dealContextItem, catalog []offersapi.Product) offerDraftRefs {
 	refs := offerDraftRefs{sources: promptref.New("s"), products: promptref.New("p")}
 	for _, item := range dealContext {
 		refs.sources.For(item.SourceID)

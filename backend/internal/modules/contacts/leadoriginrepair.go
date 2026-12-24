@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/originalstore"
@@ -119,7 +119,7 @@ func setBackfilledOrigin(ctx context.Context, tx pgx.Tx, id ids.UUID, key string
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventLeadUpdated{
+	return storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventLeadUpdated{
 		ChangedFields: map[string]any{eventKeyDelta: map[string]any{leadOriginField: key}},
 	})
 }

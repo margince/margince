@@ -9,7 +9,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -45,21 +46,21 @@ func TestTheLastConversationLineNamesTheVoiceNotTheTransport(t *testing.T) {
 // Through the production fold: a colleague's inbound mail on the contact's page
 // reaches the line as ours.
 func TestAColleaguesInboundMailFoldsIntoAnOurSideLastLine(t *testing.T) {
-	available := crmcontracts.ActivityContentStateAvailable
-	inbound := crmcontracts.ActivityDirectionInbound
-	view := crmcontracts.Contact360{
+	available := commonapi.ActivityContentStateAvailable
+	inbound := commonapi.ActivityDirectionInbound
+	view := contactsapi.Contact360{
 		Activities: &struct {
-			Data []crmcontracts.Activity `json:"data"`
-			Page crmcontracts.PageInfo   `json:"page"`
+			Data []commonapi.Activity `json:"data"`
+			Page commonapi.PageInfo   `json:"page"`
 		}{
-			Data: []crmcontracts.Activity{{
+			Data: []commonapi.Activity{{
 				Id:           openapi_types.UUID(ids.NewV7()),
-				Kind:         crmcontracts.ActivityKindEmail,
+				Kind:         commonapi.ActivityKindEmail,
 				Subject:      new("Prices"),
 				Direction:    &inbound,
 				ContentState: &available,
-				Voice: &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{
-					Kind: crmcontracts.ActivityAuthorKindColleague,
+				Voice: &commonapi.ActivityVoice{Author: &commonapi.ActivityAuthor{
+					Kind: commonapi.ActivityAuthorKindColleague,
 				}},
 			}},
 		},

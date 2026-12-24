@@ -11,7 +11,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -126,8 +126,8 @@ func TestAProductPriceNeedsItsCurrencyAndEveryOtherCellMustRead(t *testing.T) {
 }
 
 func TestAChangeToTheBillingModelRestatesItsInterval(t *testing.T) {
-	recurring, twelve := crmcontracts.ProductBillingModel("recurring"), crmcontracts.ProductBillingIntervalMonths(12)
-	stored := crmcontracts.Product{BillingModel: &recurring, BillingIntervalMonths: &twelve}
+	recurring, twelve := offersapi.ProductBillingModel("recurring"), offersapi.ProductBillingIntervalMonths(12)
+	stored := offersapi.Product{BillingModel: &recurring, BillingIntervalMonths: &twelve}
 	oneOff := productRecord{}.updateFrom(stored, map[string]string{ProductBillingModel: "one_time"}, nil)
 	if !oneOff.Classified || oneOff.BillingModel == nil || *oneOff.BillingModel != "one_time" || oneOff.BillingIntervalMonths != nil {
 		t.Errorf("a move to one-off = %+v, want the stored interval dropped", oneOff)
@@ -139,14 +139,14 @@ func TestAChangeToTheBillingModelRestatesItsInterval(t *testing.T) {
 	if untouched := (productRecord{}).updateFrom(stored, map[string]string{ProductName: "Renamed"}, nil); untouched.Classified {
 		t.Errorf("a rename = %+v, want the classification left alone", untouched)
 	}
-	oneTime := crmcontracts.ProductBillingModel("one_time")
-	oneOffStored := mustJSON(t, crmcontracts.Product{BillingModel: &oneTime})
+	oneTime := offersapi.ProductBillingModel("one_time")
+	oneOffStored := mustJSON(t, offersapi.Product{BillingModel: &oneTime})
 	if why := (productRecord{}).RefuseChange(oneOffStored, map[string]string{ProductBillingModel: "recurring"}, nil); why.Code != migration.ReasonValueRefused {
 		t.Errorf("a recurring price with no interval: reason = %q, want %q", why.Code, migration.ReasonValueRefused)
 	}
 }
 
-func mustJSON(t *testing.T, value crmcontracts.Product) []byte {
+func mustJSON(t *testing.T, value offersapi.Product) []byte {
 	t.Helper()
 	encoded, err := json.Marshal(value)
 	if err != nil {
@@ -162,7 +162,7 @@ func TestAProductRefusalIsReportedAsTheRowsOwnCell(t *testing.T) {
 		why.Code != migration.ReasonProductSKUHeld || why.Params["value"] != "SUP-1" {
 		t.Errorf("a held SKU = %v, %v, want product_sku_held naming the SKU", why, refused)
 	}
-	if why, refused := record.Refusal(deals.RefuseProductUpdate(crmcontracts.Product{}, deals.UpdateProductInput{UnitPriceMinor: new(int64(-5))}), fields); !refused ||
+	if why, refused := record.Refusal(deals.RefuseProductUpdate(offersapi.Product{}, deals.UpdateProductInput{UnitPriceMinor: new(int64(-5))}), fields); !refused ||
 		why.Code != migration.ReasonValueRefused || why.Params["value"] != "-5" {
 		t.Errorf("a price below zero = %v, %v, want value_refused naming the cell the file wrote", why, refused)
 	}
@@ -230,8 +230,8 @@ func TestEveryProjectAndProductTargetReachesTheStoresInput(t *testing.T) {
 		ProductUnitPrice: int64(100), ProductCurrency: "EUR", ProductDefaultTaxRate: 19.0, ProductBillingInterval: 12, ProductActive: true,
 	}
 	paid := productRecord{}.birthOf(productFields, productTyped)
-	recurring := crmcontracts.ProductBillingModel("recurring")
-	patch := productRecord{}.updateFrom(crmcontracts.Product{BillingModel: &recurring}, productFields, productTyped)
+	recurring := offersapi.ProductBillingModel("recurring")
+	patch := productRecord{}.updateFrom(offersapi.Product{BillingModel: &recurring}, productFields, productTyped)
 	createdProduct := map[string]bool{
 		ProductName: paid.Name != "", ProductSKU: paid.SKU != nil, targetDescribed: paid.Description != nil, ProductUnit: paid.Unit != nil,
 		ProductUnitPrice: paid.UnitPriceMinor != 0, ProductCurrency: paid.Currency != "", ProductDefaultTaxRate: paid.DefaultTaxRate != nil,

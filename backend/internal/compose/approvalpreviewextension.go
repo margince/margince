@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"sort"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
@@ -25,7 +25,7 @@ const maxArgumentPreviewBytes = 4096
 // every argument the approved call runs with. The approvals module shows the
 // approval only while the unit row exists. A unit row carries no version, so
 // the display reads nothing the approval lacks.
-func extensionPreview(approval crmcontracts.Approval, kind approvals.ExtensionKind, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func extensionPreview(approval commonapi.Approval, kind approvals.ExtensionKind, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	out.Version, out.State = 2, previewIncompleteState
 	if approval.TargetEntityId == nil || approval.TargetEntityType == nil || *approval.TargetEntityType != kind.TargetTable ||
 		approval.ProposedChange == nil || approval.Summary == nil {
@@ -37,7 +37,7 @@ func extensionPreview(approval crmcontracts.Approval, kind approvals.ExtensionKi
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	details := []crmcontracts.ApprovalPreviewDetail{previewDetail("summary", *approval.Summary)}
+	details := []commonapi.ApprovalPreviewDetail{previewDetail("summary", *approval.Summary)}
 	for _, name := range names {
 		text, isText := args[name].(string)
 		if !isText {

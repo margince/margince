@@ -18,7 +18,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -31,9 +32,9 @@ const assignmentTable = "record_assignment"
 // CreateAssignmentInput is the create call's arguments. The parent is a
 // (type, id) pair from the route; the store resolves it to the typed FK arm.
 type CreateAssignmentInput struct {
-	RecordType  crmcontracts.AssignmentRecordType
+	RecordType  assignmentsapi.AssignmentRecordType
 	RecordID    ids.UUID
-	SubjectKind crmcontracts.AssignmentSubjectKind
+	SubjectKind assignmentsapi.AssignmentSubjectKind
 	SubjectID   ids.UUID
 	RoleID      ids.UUID
 	// Source names what wrote the assignment; empty is a human in the UI. The
@@ -46,7 +47,7 @@ type CreateAssignmentInput struct {
 // never moves between records, because moving one is indistinguishable from
 // ending it here and starting it there, and the latter keeps the history.
 type UpdateAssignmentInput struct {
-	SubjectKind *crmcontracts.AssignmentSubjectKind
+	SubjectKind *assignmentsapi.AssignmentSubjectKind
 	SubjectID   *ids.UUID
 	RoleID      *ids.UUID
 }
@@ -54,8 +55,8 @@ type UpdateAssignmentInput struct {
 // CreateAssignment makes a colleague or team responsible for a record.
 func (s *Store) CreateAssignment(
 	ctx context.Context, in CreateAssignmentInput,
-) (crmcontracts.RecordAssignment, error) {
-	var out crmcontracts.RecordAssignment
+) (assignmentsapi.RecordAssignment, error) {
+	var out assignmentsapi.RecordAssignment
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = CreateAssignmentTx(ctx, tx, in)
@@ -67,13 +68,13 @@ func (s *Store) CreateAssignment(
 // CreateAssignmentTx is CreateAssignment inside a transaction the caller holds.
 func CreateAssignmentTx(
 	ctx context.Context, tx pgx.Tx, in CreateAssignmentInput,
-) (crmcontracts.RecordAssignment, error) {
+) (assignmentsapi.RecordAssignment, error) {
 	// captured_by comes from the authenticated principal, never from the request
 	// body: who staffed a record is a fact about the session, and a caller who
 	// could name someone else as the actor could forge that history.
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.RecordAssignment{}, err
+		return assignmentsapi.RecordAssignment{}, err
 	}
 	source := in.Source
 	if source == "" {
@@ -82,13 +83,13 @@ func CreateAssignmentTx(
 	// Authority first, and on the parent: a caller who cannot write the
 	// record learns nothing about it, not even whether it exists.
 	if err := ensureParentWritable(ctx, tx, in.RecordType, in.RecordID); err != nil {
-		return crmcontracts.RecordAssignment{}, err
+		return assignmentsapi.RecordAssignment{}, err
 	}
 	if err := ensureAssignableRole(ctx, tx, in.RoleID, in.RecordType, in.SubjectKind); err != nil {
-		return crmcontracts.RecordAssignment{}, err
+		return assignmentsapi.RecordAssignment{}, err
 	}
 	if err := ensureSubjectAssignable(ctx, tx, in.SubjectKind, in.SubjectID); err != nil {
-		return crmcontracts.RecordAssignment{}, err
+		return assignmentsapi.RecordAssignment{}, err
 	}
 	id := ids.NewV7()
 	company, deal, project := parentArms(in.RecordType, in.RecordID)
@@ -101,10 +102,10 @@ func CreateAssignmentTx(
 	if storekit.IsUniqueViolation(err) {
 		// The live-uniqueness index fired: this subject already holds this
 		// role on this record. It is already there.
-		return crmcontracts.RecordAssignment{}, apperrors.ErrConflict
+		return assignmentsapi.RecordAssignment{}, apperrors.ErrConflict
 	}
 	if err != nil {
-		return crmcontracts.RecordAssignment{}, fmt.Errorf("insert record assignment: %w", err)
+		return assignmentsapi.RecordAssignment{}, fmt.Errorf("insert record assignment: %w", err)
 	}
 	auditID, err := storekit.Audit(ctx, tx, "create", "record_assignment", id, nil,
 		map[string]any{
@@ -115,18 +116,18 @@ func CreateAssignmentTx(
 			"role_id":        in.RoleID.String(),
 		})
 	if err != nil {
-		return crmcontracts.RecordAssignment{}, err
+		return assignmentsapi.RecordAssignment{}, err
 	}
 	out, err := readAssignment(ctx, tx, id)
 	if err != nil {
-		return crmcontracts.RecordAssignment{}, err
+		return assignmentsapi.RecordAssignment{}, err
 	}
-	return out, storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.InternalEventRecordAssignmentCreated{})
+	return out, storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.InternalEventRecordAssignmentCreated{})
 }
 
 // UpdateAssignment hands a responsibility to someone else, or changes its role.
-func (s *Store) UpdateAssignment(ctx context.Context, id ids.UUID, in UpdateAssignmentInput) (crmcontracts.RecordAssignment, error) {
-	var out crmcontracts.RecordAssignment
+func (s *Store) UpdateAssignment(ctx context.Context, id ids.UUID, in UpdateAssignmentInput) (assignmentsapi.RecordAssignment, error) {
+	var out assignmentsapi.RecordAssignment
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		before, err := lockAssignment(ctx, tx, id)
 		if err != nil {
@@ -141,8 +142,8 @@ func (s *Store) UpdateAssignment(ctx context.Context, id ids.UUID, in UpdateAssi
 	return out, err
 }
 
-func updateAssignmentTx(ctx context.Context, tx pgx.Tx, before assignmentRow, in UpdateAssignmentInput) (crmcontracts.RecordAssignment, error) {
-	var out crmcontracts.RecordAssignment
+func updateAssignmentTx(ctx context.Context, tx pgx.Tx, before assignmentRow, in UpdateAssignmentInput) (assignmentsapi.RecordAssignment, error) {
+	var out assignmentsapi.RecordAssignment
 	var err error
 	// Authority follows the stored parent, so a supplied record cannot admit a different assignment.
 	kind, subject := before.SubjectKind, before.SubjectID
@@ -190,7 +191,7 @@ func updateAssignmentTx(ctx context.Context, tx pgx.Tx, before assignmentRow, in
 	if err != nil {
 		return out, err
 	}
-	return out, storekit.EmitEvent(ctx, tx, auditID, before.ID, crmcontracts.InternalEventRecordAssignmentUpdated{})
+	return out, storekit.EmitEvent(ctx, tx, auditID, before.ID, eventsapi.InternalEventRecordAssignmentUpdated{})
 }
 
 // ArchiveAssignment ends a responsibility, keeping it in history. There is no
@@ -221,16 +222,16 @@ func archiveAssignmentTx(ctx context.Context, tx pgx.Tx, before assignmentRow, e
 	if err != nil {
 		return err
 	}
-	return storekit.EmitEvent(ctx, tx, auditID, before.ID, crmcontracts.InternalEventRecordAssignmentArchived{})
+	return storekit.EmitEvent(ctx, tx, auditID, before.ID, eventsapi.InternalEventRecordAssignmentArchived{})
 }
 
 // parentArms turns the logical parent into the three typed FK columns, exactly
 // one of which is non-null.
-func parentArms(rt crmcontracts.AssignmentRecordType, id ids.UUID) (company, deal, project *ids.UUID) {
+func parentArms(rt assignmentsapi.AssignmentRecordType, id ids.UUID) (company, deal, project *ids.UUID) {
 	switch rt {
-	case crmcontracts.AssignmentRecordTypeCompany:
+	case assignmentsapi.AssignmentRecordTypeCompany:
 		return &id, nil, nil
-	case crmcontracts.AssignmentRecordTypeDeal:
+	case assignmentsapi.AssignmentRecordTypeDeal:
 		return nil, &id, nil
 	default:
 		return nil, nil, &id
@@ -238,8 +239,8 @@ func parentArms(rt crmcontracts.AssignmentRecordType, id ids.UUID) (company, dea
 }
 
 // subjectArms does the same for the assignee.
-func subjectArms(kind crmcontracts.AssignmentSubjectKind, id ids.UUID) (user, team *ids.UUID) {
-	if kind == crmcontracts.AssignmentSubjectKindTeam {
+func subjectArms(kind assignmentsapi.AssignmentSubjectKind, id ids.UUID) (user, team *ids.UUID) {
+	if kind == assignmentsapi.AssignmentSubjectKindTeam {
 		return nil, &id
 	}
 	return &id, nil
@@ -253,14 +254,14 @@ func subjectArms(kind crmcontracts.AssignmentSubjectKind, id ids.UUID) (user, te
 // withdrawn — true when it ran, false by the time it mattered.
 func ensureAssignableRole(
 	ctx context.Context, tx pgx.Tx,
-	roleID ids.UUID, rt crmcontracts.AssignmentRecordType, kind crmcontracts.AssignmentSubjectKind,
+	roleID ids.UUID, rt assignmentsapi.AssignmentRecordType, kind assignmentsapi.AssignmentSubjectKind,
 ) error {
 	return readAssignableRole(ctx, tx, roleID, rt, kind, true)
 }
 
 func readAssignableRole(
 	ctx context.Context, tx pgx.Tx,
-	roleID ids.UUID, rt crmcontracts.AssignmentRecordType, kind crmcontracts.AssignmentSubjectKind, lock bool,
+	roleID ids.UUID, rt assignmentsapi.AssignmentRecordType, kind assignmentsapi.AssignmentSubjectKind, lock bool,
 ) error {
 	if err := admitSubjectKind(kind); err != nil {
 		return err
@@ -303,7 +304,7 @@ func readAssignableRole(
 //
 // So a kind outside the vocabulary fell through to it and blamed `role_id`. An
 // absent kind read as a role that cannot be held by a blank.
-func admitSubjectKind(kind crmcontracts.AssignmentSubjectKind) error {
+func admitSubjectKind(kind assignmentsapi.AssignmentSubjectKind) error {
 	if kind == "" {
 		return &values.ParseError{
 			Field: fieldSubjectKind, Code: "required",

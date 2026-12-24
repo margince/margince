@@ -11,12 +11,12 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/draftcore"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
-func withBody(act crmcontracts.Activity, body string) crmcontracts.Activity {
+func withBody(act commonapi.Activity, body string) commonapi.Activity {
 	act.Body = &body
 	return act
 }
@@ -24,11 +24,11 @@ func withBody(act crmcontracts.Activity, body string) crmcontracts.Activity {
 // Where only our side has written, the follow-up still reads what we said.
 func TestOurOwnSentMailReachesAFollowUp(t *testing.T) {
 	at := func(hours int) time.Time { return draftedAt.Add(-time.Duration(hours) * time.Hour) }
-	note := logged(crmcontracts.ActivityKindNote, at(1), "unrelated: office move")
-	recent := FoldRecent([]crmcontracts.Activity{
+	note := logged(commonapi.ActivityKindNote, at(1), "unrelated: office move")
+	recent := FoldRecent([]commonapi.Activity{
 		note,
-		withBody(mail(crmcontracts.ActivityDirectionOutbound, at(48), "Pricing"), "Second ask: please confirm the 40 seats."),
-		withBody(mail(crmcontracts.ActivityDirectionOutbound, at(240), "Pricing"), "First ask: can we send a quote?"),
+		withBody(mail(commonapi.ActivityDirectionOutbound, at(48), "Pricing"), "Second ask: please confirm the 40 seats."),
+		withBody(mail(commonapi.ActivityDirectionOutbound, at(240), "Pricing"), "First ask: can we send a quote?"),
 	}, draftedAt, time.UTC)
 
 	if len(recent) != 3 {
@@ -47,9 +47,9 @@ func TestOurOwnSentMailReachesAFollowUp(t *testing.T) {
 
 func TestATurnIsBoundedTheSameWhoeverWroteIt(t *testing.T) {
 	long := strings.Repeat("word ", 400)
-	recent := FoldRecent([]crmcontracts.Activity{
-		withBody(mail(crmcontracts.ActivityDirectionOutbound, draftedAt.Add(-time.Hour), "Out"), long),
-		withBody(mail(crmcontracts.ActivityDirectionInbound, draftedAt.Add(-2*time.Hour), "In"), long),
+	recent := FoldRecent([]commonapi.Activity{
+		withBody(mail(commonapi.ActivityDirectionOutbound, draftedAt.Add(-time.Hour), "Out"), long),
+		withBody(mail(commonapi.ActivityDirectionInbound, draftedAt.Add(-2*time.Hour), "In"), long),
 	}, draftedAt, time.UTC)
 	if got, want := len([]rune(recent[0].Said)), len([]rune(recent[1].Snippet)); got != want || got > draftcore.TurnTextRunes {
 		t.Errorf("our mail is read at %d runes and theirs at %d, want one bound of %d", got, want, draftcore.TurnTextRunes)
@@ -60,8 +60,8 @@ func TestATurnIsBoundedTheSameWhoeverWroteIt(t *testing.T) {
 func TestANewMessageKeepsItsSubjectWithOutboundHistory(t *testing.T) {
 	at := func(hours int) time.Time { return draftedAt.Add(-time.Duration(hours) * time.Hour) }
 	view := viewWith(
-		mail(crmcontracts.ActivityDirectionOutbound, at(48), "Pricing for 40 seats"),
-		mail(crmcontracts.ActivityDirectionOutbound, at(240), "Pricing for 40 seats"),
+		mail(commonapi.ActivityDirectionOutbound, at(48), "Pricing for 40 seats"),
+		mail(commonapi.ActivityDirectionOutbound, at(240), "Pricing for 40 seats"),
 	)
 	in := FromView(view, Request{Envelope: envelopeAt(textlang.English, convstate.BandWeeks)})
 	const answer = `{"subject":"Quick follow-up","body":"Hello Jonas Becker,\n\nI wanted to check whether the 40 seats still work for you.\n\nCould you confirm by Friday?","reasoning":[]}`

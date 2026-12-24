@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -57,7 +57,7 @@ func TestReviewedLegacyActivationRequiresTheAuthorityItsActionUses(t *testing.T)
 			handler := dataTaskHandlers{pool: f.e.Pool, clock: func() time.Time { return f.now }}
 			wire := legacyRepairWire(operator, t, handler)
 			system, engine := probeEngine(t, f.e, &f.now, homeRepairDataTask(f.e.Pool, func() time.Time { return f.now }))
-			activation := crmcontracts.ActivateHomeRepairJSONBody{Version: 1, Review: wire}
+			activation := identityapi.ActivateHomeRepairJSONBody{Version: 1, Review: wire}
 			if wire.RequiresActionReview != nil && *wire.RequiresActionReview {
 				actions := []string{string(wire.Tasks[0].Action)}
 				activation.ReviewedActions = &actions
@@ -96,14 +96,14 @@ func TestReviewedLegacyActivationRequiresTheAuthorityItsActionUses(t *testing.T)
 	}
 }
 
-func legacyRepairWire(operator context.Context, t *testing.T, handler dataTaskHandlers) crmcontracts.HomeRepairReview {
+func legacyRepairWire(operator context.Context, t *testing.T, handler dataTaskHandlers) identityapi.HomeRepairReview {
 	t.Helper()
 	response := httptest.NewRecorder()
 	handler.PreviewHomeRepair(response, httptest.NewRequest(http.MethodPost, "/v1/admin/home-repair/preview", bytes.NewBufferString(`{"source":"task","limit":25}`)).WithContext(operator))
 	if response.Code != http.StatusOK {
 		t.Fatalf("preview %d: %s", response.Code, response.Body.String())
 	}
-	var wire crmcontracts.HomeRepairReview
+	var wire identityapi.HomeRepairReview
 	if err := json.Unmarshal(response.Body.Bytes(), &wire); err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +206,7 @@ func TestReviewedLegacyActivationRefusesActionsAnOlderClientDidNotAcknowledge(t 
 			}
 			task := homeRepairDataTask(f.e.Pool, func() time.Time { return f.now })
 			system, engine := probeEngine(t, f.e, &f.now, task)
-			activation := crmcontracts.ActivateHomeRepairJSONBody{Version: 1, Review: wire}
+			activation := identityapi.ActivateHomeRepairJSONBody{Version: 1, Review: wire}
 			switch mode {
 			case "partial acknowledgement":
 				activation.ReviewedActions = &[]string{string(wire.Tasks[0].Action)}

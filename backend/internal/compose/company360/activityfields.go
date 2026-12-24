@@ -7,7 +7,7 @@ import (
 	"context"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 )
 
@@ -55,6 +55,6 @@ func (a *assembly) readTimeline() error {
 	if err != nil {
 		return err
 	}
-	a.out.Activities = &crmcontracts.ActivityListResponse{Data: data, Page: pageInfo(page)}
+	a.out.Activities = &commonapi.ActivityListResponse{Data: data, Page: pageInfo(page)}
 	return nil
 }

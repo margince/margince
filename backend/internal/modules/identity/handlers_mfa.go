@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"net/url"
 
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
 )
@@ -66,7 +66,7 @@ func (h Handlers) GetMyMfa(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.MfaStatus{
+	httperr.WriteJSON(w, http.StatusOK, identityapi.MfaStatus{
 		Enrolled:          status.Enrolled,
 		Confirmed:         status.Confirmed,
 		RecoveryCodesLeft: status.RecoveryCodesLeft,
@@ -89,7 +89,7 @@ func (h Handlers) DisableMyMfa(w http.ResponseWriter, r *http.Request) {
 		httperr.Unauthorized(w, r, "not signed in")
 		return
 	}
-	var req crmcontracts.MfaDisableRequest
+	var req identityapi.MfaDisableRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -127,7 +127,7 @@ func (h Handlers) StartMyTotpEnrolment(w http.ResponseWriter, r *http.Request) {
 	}
 	// Shown once and never retrievable: keep it out of any shared cache.
 	w.Header().Set("Cache-Control", "no-store")
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.TotpEnrolment{
+	httperr.WriteJSON(w, http.StatusOK, identityapi.TotpEnrolment{
 		Secret:     secret,
 		OtpauthUri: otpauthURI(id.WorkspaceName, id.Email, secret),
 	})
@@ -139,7 +139,7 @@ func (h Handlers) StartMyTotpEnrolment(w http.ResponseWriter, r *http.Request) {
 // member's other sessions: those were opened before any factor guarded the
 // account, and the enrolment must not launder them into factor-backed ones.
 func (h Handlers) ConfirmMyTotp(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.TotpConfirmRequest
+	var req identityapi.TotpConfirmRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -176,7 +176,7 @@ func (h Handlers) ConfirmMyTotp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.RecoveryCodes{RecoveryCodes: recovery})
+	httperr.WriteJSON(w, http.StatusOK, identityapi.RecoveryCodes{RecoveryCodes: recovery})
 }
 
 // otpauthURI builds the RFC-KeyURI value an authenticator app scans. The issuer

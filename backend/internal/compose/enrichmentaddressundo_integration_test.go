@@ -14,7 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/magic"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -52,7 +52,7 @@ func judgeEnrichment(t *testing.T, e *integration.Env, ctx context.Context, seam
 	if err != nil {
 		t.Fatalf("judge the entry on the history page: %v", err)
 	}
-	var receipt map[ids.UUID]*crmcontracts.MagicUndo
+	var receipt map[ids.UUID]*commonapi.MagicUndo
 	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		var err error
 		receipt, err = magicUndoJudge{seam: seam}.JudgeUndoPage(ctx, tx,
@@ -130,7 +130,7 @@ func TestUndoingAnEnrichmentPutsBackTheProfileFieldItReplaced(t *testing.T) {
 	id := e.SeedCompany(t, "Twice Read GmbH", nil)
 	enrichAddress(t, e, id, enrichedAddress)
 	if _, err := e.Contacts.UpdateCompany(ctx, ids.From[ids.CompanyKind](id), contacts.UpdateCompanyInput{
-		Address: &crmcontracts.Address{},
+		Address: &commonapi.Address{},
 	}); err != nil {
 		t.Fatalf("clear the address by hand: %v", err)
 	}
@@ -152,7 +152,7 @@ func TestAnEnrichedAddressSomebodyChangedSinceIsNotUndone(t *testing.T) {
 		"the address columns": func(t *testing.T, e *integration.Env, id ids.UUID) {
 			city := "Elsewhere"
 			if _, err := e.Contacts.UpdateCompany(e.Admin(), ids.From[ids.CompanyKind](id), contacts.UpdateCompanyInput{
-				Address: &crmcontracts.Address{City: &city},
+				Address: &commonapi.Address{City: &city},
 			}); err != nil {
 				t.Fatalf("edit the address by hand: %v", err)
 			}
@@ -262,7 +262,7 @@ func TestEnrichedAddressesWalkBackInOrder(t *testing.T) {
 	empty := addressParts(t, e, id)
 	first := enrichAddress(t, e, id, enrichedAddress)
 	if _, err := e.Contacts.UpdateCompany(ctx, ids.From[ids.CompanyKind](id), contacts.UpdateCompanyInput{
-		Address: &crmcontracts.Address{},
+		Address: &commonapi.Address{},
 	}); err != nil {
 		t.Fatalf("clear the address by hand: %v", err)
 	}

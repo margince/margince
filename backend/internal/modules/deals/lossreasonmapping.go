@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -59,8 +59,8 @@ const mappableNoteSQL = `d.archived_at IS NULL AND d.status = 'lost' AND d.lost_
 // read that a mapping speaks for, undecided ones first. Each says how many
 // deals its decision would still change. Only a seat that
 // may decide a mapping may list them.
-func (s *Store) ListLegacyLossReasons(ctx context.Context, limit int) (crmcontracts.LegacyLossReasonListResponse, error) {
-	out := crmcontracts.LegacyLossReasonListResponse{Data: []crmcontracts.LegacyLossReason{}}
+func (s *Store) ListLegacyLossReasons(ctx context.Context, limit int) (dealsapi.LegacyLossReasonListResponse, error) {
+	out := dealsapi.LegacyLossReasonListResponse{Data: []dealsapi.LegacyLossReason{}}
 	if err := auth.Require(ctx, acquisitionVocabularyObject, principal.ActionUpdate); err != nil {
 		return out, err
 	}
@@ -107,8 +107,8 @@ func (s *Store) ListLegacyLossReasons(ctx context.Context, limit int) (crmcontra
 	return out, err
 }
 
-func scanLegacyLossReason(rows pgx.Rows) (crmcontracts.LegacyLossReason, int, error) {
-	var row crmcontracts.LegacyLossReason
+func scanLegacyLossReason(rows pgx.Rows) (dealsapi.LegacyLossReason, int, error) {
+	var row dealsapi.LegacyLossReason
 	var total int
 	var mappingID *ids.UUID
 	var reasonKey, decidedBy *string
@@ -119,7 +119,7 @@ func scanLegacyLossReason(rows pgx.Rows) (crmcontracts.LegacyLossReason, int, er
 		return row, 0, fmt.Errorf("scan legacy loss note: %w", err)
 	}
 	if mappingID != nil && reasonKey != nil && decidedBy != nil && decidedAt != nil && version != nil {
-		row.Mapping = &crmcontracts.LossReasonMapping{
+		row.Mapping = &dealsapi.LossReasonMapping{
 			Id: openapi_types.UUID(*mappingID), TextHash: row.TextHash, ReasonKey: *reasonKey,
 			DecidedBy: *decidedBy, DecidedAt: *decidedAt, Version: *version,
 		}
@@ -130,19 +130,19 @@ func scanLegacyLossReason(rows pgx.Rows) (crmcontracts.LegacyLossReason, int, er
 // DecideLegacyLossReason records which code one legacy note counts under, and
 // who decided it. No deal changes here: ApplyLossReasonMappingsTx carries the
 // decision to the deals once an administrator applies the mappings they saw.
-func (s *Store) DecideLegacyLossReason(ctx context.Context, noteKey, reasonKey string) (crmcontracts.LossReasonMapping, error) {
+func (s *Store) DecideLegacyLossReason(ctx context.Context, noteKey, reasonKey string) (dealsapi.LossReasonMapping, error) {
 	if err := auth.Require(ctx, acquisitionVocabularyObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.LossReasonMapping{}, err
+		return dealsapi.LossReasonMapping{}, err
 	}
 	if !noteKeyShape.MatchString(noteKey) {
-		return crmcontracts.LossReasonMapping{}, &values.ParseError{Field: "text_hash", Code: "invalid_hash", Message: "text_hash must be 32 lowercase hex digits"}
+		return dealsapi.LossReasonMapping{}, &values.ParseError{Field: "text_hash", Code: "invalid_hash", Message: "text_hash must be 32 lowercase hex digits"}
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.LossReasonMapping{}, err
+		return dealsapi.LossReasonMapping{}, err
 	}
 	key := strings.TrimSpace(reasonKey)
-	var out crmcontracts.LossReasonMapping
+	var out dealsapi.LossReasonMapping
 	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		if err := ensureChoosableLossReason(ctx, tx, reasonKeyField, key); err != nil {
 			return err
@@ -168,7 +168,7 @@ func (s *Store) DecideLegacyLossReason(ctx context.Context, noteKey, reasonKey s
 // decision on one note replaces the first; the audit row keeps the first.
 func writeLossMapping(
 	ctx context.Context, tx pgx.Tx, noteKey, key, by string,
-	before crmcontracts.LossReasonMapping, found bool,
+	before dealsapi.LossReasonMapping, found bool,
 ) error {
 	after := map[string]any{reasonKeyField: key, decidedByField: by}
 	if !found {
@@ -204,8 +204,8 @@ func writeLossMapping(
 	return announceLossReasonChange(ctx, tx, auditID, lossMappingTable, "update", id)
 }
 
-func readLossMappingByKey(ctx context.Context, tx pgx.Tx, noteKey string) (crmcontracts.LossReasonMapping, bool, error) {
-	var out crmcontracts.LossReasonMapping
+func readLossMappingByKey(ctx context.Context, tx pgx.Tx, noteKey string) (dealsapi.LossReasonMapping, bool, error) {
+	var out dealsapi.LossReasonMapping
 	var id ids.UUID
 	err := tx.QueryRow(ctx, `SELECT id, note_key, reason_key, decided_by, updated_at, version
 		FROM deal_loss_reason_mapping WHERE note_key = $1 FOR UPDATE`, noteKey).

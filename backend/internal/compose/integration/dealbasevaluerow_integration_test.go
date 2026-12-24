@@ -12,7 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/recordexport"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -30,7 +30,7 @@ func TestADealRowCarriesTheFigureTheValueSortOrderedItBy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	byName := map[string]crmcontracts.Deal{}
+	byName := map[string]commonapi.Deal{}
 	var previous int64 = 1<<63 - 1
 	for _, d := range rows {
 		byName[d.Name] = d

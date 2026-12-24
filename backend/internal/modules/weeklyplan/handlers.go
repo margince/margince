@@ -12,7 +12,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -36,7 +36,7 @@ func NewHandlers(store *Store, now func() time.Time) Handlers {
 }
 
 // GetCurrentWeeklyPlan answers the caller's plan for this week.
-func (h Handlers) GetCurrentWeeklyPlan(w http.ResponseWriter, r *http.Request, _ crmcontracts.GetCurrentWeeklyPlanParams) {
+func (h Handlers) GetCurrentWeeklyPlan(w http.ResponseWriter, r *http.Request, _ briefapi.GetCurrentWeeklyPlanParams) {
 	plan, err := h.store.Current(r.Context(), h.now())
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -57,7 +57,7 @@ func (h Handlers) StartWeeklyPlan(w http.ResponseWriter, r *http.Request) {
 
 // GetTeammateWeeklyPlan answers a named rep's plan, for their lead.
 func (h Handlers) GetTeammateWeeklyPlan(
-	w http.ResponseWriter, r *http.Request, ownerID openapi_types.UUID, _ crmcontracts.GetTeammateWeeklyPlanParams,
+	w http.ResponseWriter, r *http.Request, ownerID openapi_types.UUID, _ briefapi.GetTeammateWeeklyPlanParams,
 ) {
 	plan, err := h.store.PlanFor(r.Context(), ids.UUID(ownerID), h.now())
 	if err != nil {
@@ -69,7 +69,7 @@ func (h Handlers) GetTeammateWeeklyPlan(
 
 // AddWeeklyPlanCommitment writes one commitment onto the caller's own plan.
 func (h Handlers) AddWeeklyPlanCommitment(w http.ResponseWriter, r *http.Request) {
-	var body crmcontracts.NewWeeklyPlanCommitment
+	var body briefapi.NewWeeklyPlanCommitment
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -189,7 +189,7 @@ func parseEditLink(raw json.RawMessage) (string, ids.UUID, error) {
 	if string(raw) == jsonNull {
 		return "", ids.Nil, nil
 	}
-	var link crmcontracts.WeeklyPlanLink
+	var link briefapi.WeeklyPlanLink
 	if err := json.Unmarshal(raw, &link); err != nil {
 		return "", ids.Nil, &values.ParseError{
 			Field: "linked_record", Code: codeInvalid,
@@ -258,15 +258,15 @@ func (h Handlers) AnswerWeeklyPlanCommitment(
 }
 
 // planToWire puts one plan on the contract's shape.
-func planToWire(plan Plan) crmcontracts.WeeklyPlan {
-	commitments := make([]crmcontracts.WeeklyPlanCommitment, 0, len(plan.Commitments))
+func planToWire(plan Plan) briefapi.WeeklyPlan {
+	commitments := make([]briefapi.WeeklyPlanCommitment, 0, len(plan.Commitments))
 	for _, c := range plan.Commitments {
 		commitments = append(commitments, commitmentToWire(c))
 	}
-	out := crmcontracts.WeeklyPlan{
+	out := briefapi.WeeklyPlan{
 		Id:             openapi_types.UUID(plan.ID),
 		LocalWeekStart: openapi_types.Date{Time: plan.LocalWeekStart},
-		Status:         crmcontracts.WeeklyPlanStatus(plan.Status),
+		Status:         briefapi.WeeklyPlanStatus(plan.Status),
 		Commitments:    commitments,
 		Risks:          plan.Risks,
 		CapacityNote:   plan.CapacityNote,
@@ -274,7 +274,7 @@ func planToWire(plan Plan) crmcontracts.WeeklyPlan {
 	// Absent when no calendar reader is composed. Sending zeros instead would
 	// tell a rep their week is free on the strength of a missing integration.
 	if c := plan.Capacity; c != nil {
-		out.Capacity = &crmcontracts.WeeklyPlanCapacity{
+		out.Capacity = &briefapi.WeeklyPlanCapacity{
 			Meetings: c.Meetings, Tasks: c.Tasks,
 		}
 	}
@@ -286,11 +286,11 @@ func planToWire(plan Plan) crmcontracts.WeeklyPlan {
 // The prose fields are ABSENT rather than empty when nothing was said: a reader
 // cannot tell an empty string meaning "asked nothing" from one meaning "asked
 // and the text was lost", and only one of those is ever true here.
-func commitmentToWire(c Commitment) crmcontracts.WeeklyPlanCommitment {
-	out := crmcontracts.WeeklyPlanCommitment{
+func commitmentToWire(c Commitment) briefapi.WeeklyPlanCommitment {
+	out := briefapi.WeeklyPlanCommitment{
 		Id:              openapi_types.UUID(c.ID),
 		Label:           c.Label,
-		State:           crmcontracts.WeeklyPlanCommitmentState(c.State),
+		State:           briefapi.WeeklyPlanCommitmentState(c.State),
 		Position:        c.Position,
 		CompletedAt:     c.CompletedAt,
 		RespondedAt:     c.RespondedAt,
@@ -298,8 +298,8 @@ func commitmentToWire(c Commitment) crmcontracts.WeeklyPlanCommitment {
 		ManagerResponse: nullableText(c.ManagerResponse),
 	}
 	if c.LinkedRecordType != "" {
-		out.LinkedRecord = &crmcontracts.WeeklyPlanLink{
-			Type: crmcontracts.WeeklyPlanLinkType(c.LinkedRecordType),
+		out.LinkedRecord = &briefapi.WeeklyPlanLink{
+			Type: briefapi.WeeklyPlanLinkType(c.LinkedRecordType),
 			Id:   openapi_types.UUID(c.LinkedRecordID),
 		}
 	}

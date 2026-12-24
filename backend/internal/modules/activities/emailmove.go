@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/mailresend"
@@ -24,9 +24,9 @@ type EmailRowState struct {
 	RequestHasReminder bool
 	// OurReply is ourReplySQL on the row: nil unless we replied after the
 	// request and our reply is still the newest message on its thread.
-	OurReply *crmcontracts.RequestReply
+	OurReply *commonapi.RequestReply
 	Delivery DeliveryState
-	Move     crmcontracts.EmailSummaryMove
+	Move     commonapi.EmailSummaryMove
 }
 
 // EmailStatesFor reads obligation and delivery after the caller's content
@@ -126,10 +126,10 @@ func moveSQL(in moveBinding, kinds string) string {
 	return `CASE WHEN coalesce(` + owedSQL(in.asOf, neverRelaxed, neverRelaxed, neverRelaxed) + ` AND ` +
 		withinWaitingHorizonSQL(in.asOf, in.horizon) + `
      AND NOT EXISTS (` + ourReplySQL(in.asOf, "false", "false") + `), false)
-   THEN '` + string(crmcontracts.EmailSummaryMoveNeedsReply) + `'
+   THEN '` + string(commonapi.EmailSummaryMoveNeedsReply) + `'
    WHEN coalesce(` + awaitingTheirAnswerSQL(in.asOf, in.sentByReader, in.laterContent, kinds) + `, false)
-   THEN '` + string(crmcontracts.EmailSummaryMoveWaitingForThem) + `'
-   ELSE '` + string(crmcontracts.EmailSummaryMoveNone) + `' END`
+   THEN '` + string(commonapi.EmailSummaryMoveWaitingForThem) + `'
+   ELSE '` + string(commonapi.EmailSummaryMoveNone) + `' END`
 }
 
 // moveBinding is what moveSQL reads, already bound as parameters.
@@ -224,8 +224,8 @@ func MailsAwaitingNothing(ctx context.Context, tx pgx.Tx, mailIDs []ids.UUID, co
 // MailMovesFor reads the History badge's move for each mail among activityIDs.
 // A mail the reader may not read, or another kind, is absent, so its caller
 // decides whose move it is by its own rule.
-func MailMovesFor(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf time.Time) (map[ids.UUID]crmcontracts.EmailSummaryMove, error) {
-	out := make(map[ids.UUID]crmcontracts.EmailSummaryMove, len(activityIDs))
+func MailMovesFor(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf time.Time) (map[ids.UUID]commonapi.EmailSummaryMove, error) {
+	out := make(map[ids.UUID]commonapi.EmailSummaryMove, len(activityIDs))
 	if len(activityIDs) == 0 {
 		return out, nil
 	}
@@ -252,7 +252,7 @@ SELECT a.id, `+moveSQL(in, mailKinds)+` FROM activity a
 	defer rows.Close()
 	for rows.Next() {
 		var id ids.UUID
-		var move crmcontracts.EmailSummaryMove
+		var move commonapi.EmailSummaryMove
 		if err := rows.Scan(&id, &move); err != nil {
 			return nil, fmt.Errorf("activities: reading whose move each mail is: %w", err)
 		}

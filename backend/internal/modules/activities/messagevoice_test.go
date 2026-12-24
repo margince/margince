@@ -8,12 +8,12 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func voiceTestParty(address string, contact, seat *ids.UUID, name string) crmcontracts.EmailParty {
-	p := crmcontracts.EmailParty{Address: address}
+func voiceTestParty(address string, contact, seat *ids.UUID, name string) commonapi.EmailParty {
+	p := commonapi.EmailParty{Address: address}
 	if name != "" {
 		p.DisplayName = &name
 	}
@@ -31,24 +31,24 @@ func voiceTestParty(address string, contact, seat *ids.UUID, name string) crmcon
 func TestTheAuthorIsTheRecordedFromPartyNeverTheDirection(t *testing.T) {
 	t.Parallel()
 	contact, seat := ids.NewV7(), ids.NewV7()
-	mail := crmcontracts.Activity{Kind: crmcontracts.ActivityKindEmail}
-	sendingSystem := crmcontracts.ActivityAutomaticKindSendingSystem
-	notice := crmcontracts.Activity{Kind: crmcontracts.ActivityKindEmail, AutomaticKind: &sendingSystem}
+	mail := commonapi.Activity{Kind: commonapi.ActivityKindEmail}
+	sendingSystem := commonapi.ActivityAutomaticKindSendingSystem
+	notice := commonapi.Activity{Kind: commonapi.ActivityKindEmail, AutomaticKind: &sendingSystem}
 	cases := []struct {
 		name string
-		mail crmcontracts.Activity
-		from crmcontracts.EmailParty
-		want crmcontracts.ActivityAuthorKind
+		mail commonapi.Activity
+		from commonapi.EmailParty
+		want commonapi.ActivityAuthorKind
 	}{
-		{"a contact", mail, voiceTestParty("p@client.example", &contact, nil, "Pia"), crmcontracts.ActivityAuthorKindContactRecord},
-		{"a seat capture stamped", mail, voiceTestParty("sam@acme.example", nil, &seat, "Sam"), crmcontracts.ActivityAuthorKindColleague},
-		{"a sending system with a contact minted for it", notice, voiceTestParty("noreply@tool.example", &contact, nil, ""), crmcontracts.ActivityAuthorKindMachine},
-		{"an address nobody resolved", mail, voiceTestParty("x@else.example", nil, nil, ""), crmcontracts.ActivityAuthorKindUnresolved},
+		{"a contact", mail, voiceTestParty("p@client.example", &contact, nil, "Pia"), commonapi.ActivityAuthorKindContactRecord},
+		{"a seat capture stamped", mail, voiceTestParty("sam@acme.example", nil, &seat, "Sam"), commonapi.ActivityAuthorKindColleague},
+		{"a sending system with a contact minted for it", notice, voiceTestParty("noreply@tool.example", &contact, nil, ""), commonapi.ActivityAuthorKindMachine},
+		{"an address nobody resolved", mail, voiceTestParty("x@else.example", nil, nil, ""), commonapi.ActivityAuthorKindUnresolved},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			got := authorOf(c.mail, emailParties{from: []crmcontracts.EmailParty{c.from}})
+			got := authorOf(c.mail, emailParties{from: []commonapi.EmailParty{c.from}})
 			if got == nil || got.Kind != c.want {
 				t.Fatalf("author = %+v, want kind %q", got, c.want)
 			}
@@ -60,17 +60,17 @@ func TestTheAuthorIsTheRecordedFromPartyNeverTheDirection(t *testing.T) {
 // sender types From, and only capture holds the checks that prove it.
 func TestASeatsAddressWithoutTheStampIsNotAColleague(t *testing.T) {
 	t.Parallel()
-	mail := crmcontracts.Activity{Kind: crmcontracts.ActivityKindEmail}
-	got := authorOf(mail, emailParties{from: []crmcontracts.EmailParty{voiceTestParty("sam@acme.example", nil, nil, "")}})
-	if got == nil || got.Kind == crmcontracts.ActivityAuthorKindColleague {
+	mail := commonapi.Activity{Kind: commonapi.ActivityKindEmail}
+	got := authorOf(mail, emailParties{from: []commonapi.EmailParty{voiceTestParty("sam@acme.example", nil, nil, "")}})
+	if got == nil || got.Kind == commonapi.ActivityAuthorKindColleague {
 		t.Fatalf("author = %+v; an unstamped address was credited to a colleague", got)
 	}
 }
 
 func TestAMessageWithNoFromPartyHasNoAuthor(t *testing.T) {
 	t.Parallel()
-	inbound := crmcontracts.ActivityDirectionInbound
-	mail := crmcontracts.Activity{Kind: crmcontracts.ActivityKindEmail, Direction: &inbound}
+	inbound := commonapi.ActivityDirectionInbound
+	mail := commonapi.Activity{Kind: commonapi.ActivityKindEmail, Direction: &inbound}
 	if got := authorOf(mail, emailParties{}); got != nil {
 		t.Fatalf("author = %+v, want none: a direction names nobody", got)
 	}
@@ -79,17 +79,17 @@ func TestAMessageWithNoFromPartyHasNoAuthor(t *testing.T) {
 func TestANoteIsWrittenByTheSeatThatLoggedItOrTheImportedAuthor(t *testing.T) {
 	t.Parallel()
 	seat, name := ids.NewV7(), "Carla"
-	note := crmcontracts.Activity{Kind: crmcontracts.ActivityKindNote, Voice: writerSeatVoice(&seat, &name, nil)}
+	note := commonapi.Activity{Kind: commonapi.ActivityKindNote, Voice: writerSeatVoice(&seat, &name, nil)}
 	got := authorOf(note, emailParties{})
-	if got == nil || got.Kind != crmcontracts.ActivityAuthorKindColleague || got.DisplayName == nil || *got.DisplayName != "Carla" {
+	if got == nil || got.Kind != commonapi.ActivityAuthorKindColleague || got.DisplayName == nil || *got.DisplayName != "Carla" {
 		t.Fatalf("author = %+v, want the colleague Carla", got)
 	}
-	note.Author = &crmcontracts.SourceAuthor{DisplayName: "Old CRM user"}
+	note.Author = &commonapi.SourceAuthor{DisplayName: "Old CRM user"}
 	got = authorOf(note, emailParties{})
-	if got == nil || got.Kind != crmcontracts.ActivityAuthorKindUnresolved || *got.DisplayName != "Old CRM user" {
+	if got == nil || got.Kind != commonapi.ActivityAuthorKindUnresolved || *got.DisplayName != "Old CRM user" {
 		t.Fatalf("author = %+v, want the imported author", got)
 	}
-	if got := authorOf(crmcontracts.Activity{Kind: crmcontracts.ActivityKindNote}, emailParties{}); got != nil {
+	if got := authorOf(commonapi.Activity{Kind: commonapi.ActivityKindNote}, emailParties{}); got != nil {
 		t.Fatalf("author = %+v, want none: a row that records no writer names nobody", got)
 	}
 }
@@ -97,8 +97,8 @@ func TestANoteIsWrittenByTheSeatThatLoggedItOrTheImportedAuthor(t *testing.T) {
 func TestAMeetingIsWrittenByItsOrganizer(t *testing.T) {
 	t.Parallel()
 	host, organizer := ids.NewV7(), ids.NewV7()
-	meeting := crmcontracts.Activity{Kind: crmcontracts.ActivityKindMeeting, Voice: writerSeatVoice(&host, nil, nil)}
-	got := authorOf(meeting, emailParties{organizers: []crmcontracts.EmailParty{voiceTestParty("o@acme.example", nil, &organizer, "")}})
+	meeting := commonapi.Activity{Kind: commonapi.ActivityKindMeeting, Voice: writerSeatVoice(&host, nil, nil)}
+	got := authorOf(meeting, emailParties{organizers: []commonapi.EmailParty{voiceTestParty("o@acme.example", nil, &organizer, "")}})
 	if got == nil || got.UserId == nil || ids.UUID(*got.UserId) != organizer {
 		t.Fatalf("author = %+v, want the organizer", got)
 	}
@@ -113,17 +113,17 @@ func TestAMeetingIsWrittenByItsOrganizer(t *testing.T) {
 func TestAnInvitationIsWrittenByTheSeatCaptureRecorded(t *testing.T) {
 	t.Parallel()
 	seat := ids.NewV7()
-	invite := crmcontracts.Activity{Kind: crmcontracts.ActivityKindEmail, Voice: writerSeatVoice(&seat, nil, nil)}
-	got := authorOf(invite, emailParties{from: []crmcontracts.EmailParty{voiceTestParty("sam@acme.example", nil, nil, "")}})
-	if got == nil || got.Kind != crmcontracts.ActivityAuthorKindColleague || ids.UUID(*got.UserId) != seat {
+	invite := commonapi.Activity{Kind: commonapi.ActivityKindEmail, Voice: writerSeatVoice(&seat, nil, nil)}
+	got := authorOf(invite, emailParties{from: []commonapi.EmailParty{voiceTestParty("sam@acme.example", nil, nil, "")}})
+	if got == nil || got.Kind != commonapi.ActivityAuthorKindColleague || ids.UUID(*got.UserId) != seat {
 		t.Fatalf("author = %+v, want the recorded seat", got)
 	}
 }
 
 func TestAWithheldRowIsNotReadForAnAuthor(t *testing.T) {
 	t.Parallel()
-	withheld := crmcontracts.ActivityContentStateWithheld
-	if contentReadable(crmcontracts.Activity{ContentState: &withheld}) || !contentReadable(crmcontracts.Activity{}) {
+	withheld := commonapi.ActivityContentStateWithheld
+	if contentReadable(commonapi.Activity{ContentState: &withheld}) || !contentReadable(commonapi.Activity{}) {
 		t.Fatal("a withheld row must not be read for an author, and an available one must")
 	}
 }
@@ -132,14 +132,14 @@ func TestTheContactsPartIsItsStrongestVisibleRole(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
 		stored []string
-		want   crmcontracts.ActivityVoiceContactRole
+		want   commonapi.ActivityVoiceContactRole
 	}{
-		{[]string{"cc", "from"}, crmcontracts.ActivityVoiceContactRoleAuthor},
-		{[]string{"cc", "to"}, crmcontracts.ActivityVoiceContactRoleAddressee},
-		{[]string{"cc"}, crmcontracts.ActivityVoiceContactRoleCc},
-		{[]string{"attendee", "organizer"}, crmcontracts.ActivityVoiceContactRoleOrganizer},
-		{[]string{"attendee"}, crmcontracts.ActivityVoiceContactRoleAttendee},
-		{nil, crmcontracts.ActivityVoiceContactRoleOther},
+		{[]string{"cc", "from"}, commonapi.ActivityVoiceContactRoleAuthor},
+		{[]string{"cc", "to"}, commonapi.ActivityVoiceContactRoleAddressee},
+		{[]string{"cc"}, commonapi.ActivityVoiceContactRoleCc},
+		{[]string{"attendee", "organizer"}, commonapi.ActivityVoiceContactRoleOrganizer},
+		{[]string{"attendee"}, commonapi.ActivityVoiceContactRoleAttendee},
+		{nil, commonapi.ActivityVoiceContactRoleOther},
 	}
 	for _, c := range cases {
 		if got := contactRoleOf(c.stored); got != c.want {
@@ -150,13 +150,13 @@ func TestTheContactsPartIsItsStrongestVisibleRole(t *testing.T) {
 
 func TestOnlyTheAuthorOrAnAddresseeKeepsTheMove(t *testing.T) {
 	t.Parallel()
-	needs := crmcontracts.EmailSummaryMoveNeedsReply
-	for role, want := range map[crmcontracts.ActivityVoiceContactRole]crmcontracts.EmailSummaryMove{
-		crmcontracts.ActivityVoiceContactRoleAuthor:    needs,
-		crmcontracts.ActivityVoiceContactRoleAddressee: needs,
-		crmcontracts.ActivityVoiceContactRoleCc:        crmcontracts.EmailSummaryMoveNone,
-		crmcontracts.ActivityVoiceContactRoleAttendee:  crmcontracts.EmailSummaryMoveNone,
-		crmcontracts.ActivityVoiceContactRoleOther:     crmcontracts.EmailSummaryMoveNone,
+	needs := commonapi.EmailSummaryMoveNeedsReply
+	for role, want := range map[commonapi.ActivityVoiceContactRole]commonapi.EmailSummaryMove{
+		commonapi.ActivityVoiceContactRoleAuthor:    needs,
+		commonapi.ActivityVoiceContactRoleAddressee: needs,
+		commonapi.ActivityVoiceContactRoleCc:        commonapi.EmailSummaryMoveNone,
+		commonapi.ActivityVoiceContactRoleAttendee:  commonapi.EmailSummaryMoveNone,
+		commonapi.ActivityVoiceContactRoleOther:     commonapi.EmailSummaryMoveNone,
 	} {
 		if got := moveForContact(role, needs); got != want {
 			t.Errorf("moveForContact(%q) = %q, want %q", role, got, want)
@@ -169,8 +169,8 @@ func TestOnlyTheAuthorOrAnAddresseeKeepsTheMove(t *testing.T) {
 func TestAnIdentifiedFromPartyWinsOverItsBareHeaderAddress(t *testing.T) {
 	t.Parallel()
 	contact := ids.NewV7()
-	mail := crmcontracts.Activity{Kind: crmcontracts.ActivityKindEmail}
-	from := []crmcontracts.EmailParty{
+	mail := commonapi.Activity{Kind: commonapi.ActivityKindEmail}
+	from := []commonapi.EmailParty{
 		voiceTestParty("p@client.example", nil, nil, ""),
 		voiceTestParty("p@client.example", &contact, nil, "Pia"),
 	}

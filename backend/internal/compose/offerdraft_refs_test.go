@@ -10,7 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -19,7 +19,7 @@ import (
 // The model cites a context item and a product by the refs the prompt shows.
 // The orchestrator reads them back to ids and refuses a ref it never showed.
 func TestOfferDraftNamesRecordsByRefAndReadsThemBack(t *testing.T) {
-	product := crmcontracts.Product{
+	product := offersapi.Product{
 		Id: openapi_types.UUID(ids.NewV7()), Name: "Support Plan", UnitPriceMinor: 5000, Currency: "EUR",
 	}
 	source := "activity:" + ids.NewV7().String()
@@ -29,7 +29,7 @@ func TestOfferDraftNamesRecordsByRefAndReadsThemBack(t *testing.T) {
 		{"description":"Other","quantity":"1","evidence_snippet":"wants the support plan","source_id":"s2","product_id":"p2"}]}`}}
 
 	candidates, err := offerDrafter{brain: brain}.draftCandidates(
-		context.Background(), dealContext, []crmcontracts.Product{product}, string(textlang.English))
+		context.Background(), dealContext, []offersapi.Product{product}, string(textlang.English))
 	if err != nil {
 		t.Fatalf("draftCandidates: %v", err)
 	}

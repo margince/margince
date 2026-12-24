@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	approvalsapi "github.com/margince/margince/backend/internal/contracts/approvals"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -32,7 +33,7 @@ func muteableKinds() []string {
 }
 
 // ApprovalPreferences keeps personal choices separate from shared proposal status.
-func (s *Service) ApprovalPreferences(ctx context.Context) ([]crmcontracts.ApprovalPreference, error) {
+func (s *Service) ApprovalPreferences(ctx context.Context) ([]approvalsapi.ApprovalPreference, error) {
 	if err := auth.RequireHuman(ctx); err != nil {
 		return nil, err
 	}
@@ -40,7 +41,7 @@ func (s *Service) ApprovalPreferences(ctx context.Context) ([]crmcontracts.Appro
 	if !ok || p.UserID.IsZero() {
 		return nil, apperrors.ErrPermissionDenied
 	}
-	var out []crmcontracts.ApprovalPreference
+	var out []approvalsapi.ApprovalPreference
 	err := s.db.Tx(ctx, func(tx pgx.Tx) (err error) {
 		out, err = preferencesInTx(ctx, tx, p.UserID)
 		return err
@@ -48,7 +49,7 @@ func (s *Service) ApprovalPreferences(ctx context.Context) ([]crmcontracts.Appro
 	return out, err
 }
 
-func preferencesInTx(ctx context.Context, tx pgx.Tx, reader ids.UUID) ([]crmcontracts.ApprovalPreference, error) {
+func preferencesInTx(ctx context.Context, tx pgx.Tx, reader ids.UUID) ([]approvalsapi.ApprovalPreference, error) {
 	rows, err := tx.Query(ctx, `SELECT kind, muted FROM approval_preference WHERE user_id = @reader`, pgx.NamedArgs{preferenceReaderKey: reader})
 	if err != nil {
 		return nil, err
@@ -66,15 +67,15 @@ func preferencesInTx(ctx context.Context, tx pgx.Tx, reader ids.UUID) ([]crmcont
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	out := make([]crmcontracts.ApprovalPreference, 0, len(muteableKinds()))
+	out := make([]approvalsapi.ApprovalPreference, 0, len(muteableKinds()))
 	for _, kind := range muteableKinds() {
-		out = append(out, crmcontracts.ApprovalPreference{Kind: kind, Muted: stored[kind]})
+		out = append(out, approvalsapi.ApprovalPreference{Kind: kind, Muted: stored[kind]})
 	}
 	return out, nil
 }
 
 // SetApprovalPreference makes either preference change return automatic writes to manual review.
-func (s *Service) SetApprovalPreference(ctx context.Context, kind string, muted bool) ([]crmcontracts.ApprovalPreference, error) {
+func (s *Service) SetApprovalPreference(ctx context.Context, kind string, muted bool) ([]approvalsapi.ApprovalPreference, error) {
 	if err := auth.RequireHuman(ctx); err != nil {
 		return nil, err
 	}
@@ -85,7 +86,7 @@ func (s *Service) SetApprovalPreference(ctx context.Context, kind string, muted 
 	if !ok || p.UserID.IsZero() {
 		return nil, apperrors.ErrPermissionDenied
 	}
-	var out []crmcontracts.ApprovalPreference
+	var out []approvalsapi.ApprovalPreference
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		if err := lockPersonalPolicy(ctx, tx, p.UserID, kind); err != nil {
 			return err
@@ -111,7 +112,7 @@ func (s *Service) SetApprovalPreference(ctx context.Context, kind string, muted 
 		if err != nil {
 			return err
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, p.UserID, crmcontracts.PublicEventApprovalPreferenceChanged{Kind: kind}); err != nil {
+		if err := storekit.EmitEvent(ctx, tx, auditID, p.UserID, eventsapi.PublicEventApprovalPreferenceChanged{Kind: kind}); err != nil {
 			return err
 		}
 		out, err = preferencesInTx(ctx, tx, p.UserID)

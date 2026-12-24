@@ -24,7 +24,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -179,7 +179,7 @@ func TestANewContactsFirstAddressIsPrimary(t *testing.T) {
 }
 
 // primaryEmails lists the addresses marked primary.
-func primaryEmails(rows []crmcontracts.ContactEmail) []string {
+func primaryEmails(rows []commonapi.ContactEmail) []string {
 	var out []string
 	for _, row := range rows {
 		if row.IsPrimary {
@@ -378,7 +378,7 @@ func TestTwoPrimaryAddressesAreRefusedWhateverTheirTypes(t *testing.T) {
 
 // liveEmailRows reads the contact's address rows, which the wire type carries as
 // an optional slice.
-func liveEmailRows(p crmcontracts.Contact) []crmcontracts.ContactEmail {
+func liveEmailRows(p commonapi.Contact) []commonapi.ContactEmail {
 	if p.Emails == nil {
 		return nil
 	}

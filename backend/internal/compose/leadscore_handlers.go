@@ -18,7 +18,8 @@ import (
 	"context"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -31,7 +32,7 @@ const explainScoreHistoryLimit = 50
 
 // ExplainLeadScore implements GET /leads/{id}/score.
 func (h receiptHandlers) ExplainLeadScore(
-	w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.ExplainLeadScoreParams,
+	w http.ResponseWriter, r *http.Request, id commonapi.Id, params leadsapi.ExplainLeadScoreParams,
 ) {
 	out, err := h.contacts.ExplainLeadScore(
 		r.Context(), ids.From[ids.LeadKind](ids.UUID(id)), explainInputFrom(params))
@@ -52,7 +53,7 @@ func (h receiptHandlers) ExplainLeadScore(
 // A limit outside the bounds falls back to the page size rather than failing
 // the read. The dial is a preference, and a reader who asks for more pages than
 // the series holds is asking for the series.
-func explainInputFrom(params crmcontracts.ExplainLeadScoreParams) contacts.ExplainLeadScoreInput {
+func explainInputFrom(params leadsapi.ExplainLeadScoreParams) contacts.ExplainLeadScoreInput {
 	in := contacts.ExplainLeadScoreInput{Limit: explainScoreHistoryLimit}
 	if params.History != nil {
 		in.History = *params.History
@@ -72,12 +73,12 @@ func explainInputFrom(params crmcontracts.ExplainLeadScoreParams) contacts.Expla
 // counts, matching the strength read. A page that silently degraded to
 // unopenable numbers is the defect this field removes, wearing a 200.
 func (h receiptHandlers) namedScore(
-	ctx context.Context, wire crmcontracts.LeadScoreExplanation,
-) (crmcontracts.LeadScoreExplanation, error) {
+	ctx context.Context, wire leadsapi.LeadScoreExplanation,
+) (leadsapi.LeadScoreExplanation, error) {
 	// Pointers into the response, so naming writes back where the reader
 	// looks. The entries are addressed in place for the same reason.
-	factors := make([]*crmcontracts.LeadScoreFactor, 0)
-	collect := func(entry *crmcontracts.LeadScoreEntry) {
+	factors := make([]*leadsapi.LeadScoreFactor, 0)
+	collect := func(entry *leadsapi.LeadScoreEntry) {
 		if entry == nil || entry.Factors == nil {
 			return
 		}
@@ -106,7 +107,7 @@ func (h receiptHandlers) namedScore(
 	}
 	named, err := namedActivityGroupsFor(ctx, h.pool, groups)
 	if err != nil {
-		return crmcontracts.LeadScoreExplanation{}, err
+		return leadsapi.LeadScoreExplanation{}, err
 	}
 	for i, factor := range factors {
 		// A factor with no sources is left absent rather than given an empty

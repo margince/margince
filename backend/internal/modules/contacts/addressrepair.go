@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -103,7 +103,7 @@ func repairUnsplitCompanyAddress(ctx context.Context, tx pgx.Tx, id ids.CompanyI
 // unsplitProposal reads a company's unsplit address and its split. Nobody
 // reviews this split, so it takes the stricter rule. A stored country the text
 // contradicts is never replaced, so that address stays whole.
-func unsplitProposal(ctx context.Context, tx pgx.Tx, id ids.CompanyID) (current, split crmcontracts.Address, ok bool, err error) {
+func unsplitProposal(ctx context.Context, tx pgx.Tx, id ids.CompanyID) (current, split commonapi.Address, ok bool, err error) {
 	var line1 string
 	err = tx.QueryRow(ctx, unsplitCompanyAddress, id).Scan(&line1, &current.Country)
 	if errors.Is(err, pgx.ErrNoRows) {

@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 )
@@ -149,14 +149,14 @@ func relationshipUpdatedPayload(ctx context.Context, anchorObject string, change
 	case anchorDeal:
 		// The stakeholder edge an import writes is the import's own deal change,
 		// so it carries the same marker the deal's own events do.
-		updated := crmcontracts.PublicEventDealUpdated{ChangedFields: changedFields}
+		updated := eventsapi.PublicEventDealUpdated{ChangedFields: changedFields}
 		updated.Imported, updated.ImportRunId = storekit.ImportMark(ctx)
 		return updated
 	case projectObjectName:
-		return crmcontracts.PublicEventProjectUpdated{ChangedFields: changedFields}
+		return eventsapi.PublicEventProjectUpdated{ChangedFields: changedFields}
 	case anchorContact:
-		return crmcontracts.PublicEventContactUpdated{ChangedFields: changedFields}
+		return eventsapi.PublicEventContactUpdated{ChangedFields: changedFields}
 	default: // company
-		return crmcontracts.PublicEventCompanyUpdated{ChangedFields: changedFields}
+		return eventsapi.PublicEventCompanyUpdated{ChangedFields: changedFields}
 	}
 }

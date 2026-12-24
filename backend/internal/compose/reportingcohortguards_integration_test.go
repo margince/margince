@@ -14,7 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -34,13 +35,13 @@ func TestStageCohortWithoutAPipelineIsRefusedBeforeAnyEntryIsRead(t *testing.T) 
 	f.env.seedID(t, `INSERT INTO pipeline (id, name, is_default, position) VALUES ($1, 'Partners', false, 1)`)
 	at := f.at.Add(time.Hour)
 	service := newReportingService(f.env.Pool, func() time.Time { return at })
-	selection := f.selection(crmcontracts.ReportingScope{Kind: "workspace"}, crmcontracts.ReportingWindow{StartAt: start, EndAt: f.at})
+	selection := f.selection(commonapi.ReportingScope{Kind: "workspace"}, commonapi.ReportingWindow{StartAt: start, EndAt: f.at})
 	selection.PipelineId = nil
 
 	result := f.evaluateAs(reportingActor(f.env), t, service, selection)
 
 	metric := result.Metrics[0]
-	if metric.Coverage.Status != crmcontracts.ReportingStatusChoosePipeline || metric.Coverage.EligibleCount != nil || len(result.Charts[0].Points) != 0 {
+	if metric.Coverage.Status != commonapi.ReportingStatusChoosePipeline || metric.Coverage.EligibleCount != nil || len(result.Charts[0].Points) != 0 {
 		t.Fatalf("stage conversion over two live pipelines: %+v with %d points, want choose_pipeline and nothing read", metric.Coverage, len(result.Charts[0].Points))
 	}
 }
@@ -56,13 +57,13 @@ func TestStageCohortWithoutAPipelineReadsTheOnlyLivePipeline(t *testing.T) {
 	}
 	at := f.at.Add(time.Hour)
 	service := newReportingService(f.env.Pool, func() time.Time { return at })
-	selection := f.selection(crmcontracts.ReportingScope{Kind: "workspace"}, crmcontracts.ReportingWindow{StartAt: start, EndAt: f.at})
+	selection := f.selection(commonapi.ReportingScope{Kind: "workspace"}, commonapi.ReportingWindow{StartAt: start, EndAt: f.at})
 	selection.PipelineId = nil
 
 	result := f.evaluateAs(reportingActor(f.env), t, service, selection)
 
 	first := cohortRows(t, result)[f.stage(0).String()]
-	if status := result.Metrics[0].Coverage.Status; status != crmcontracts.ReportingStatusOk || first.observations != 5 || first.outcomes[cohortAdvanced] != 5 {
+	if status := result.Metrics[0].Coverage.Status; status != commonapi.ReportingStatusOk || first.observations != 5 || first.outcomes[cohortAdvanced] != 5 {
 		t.Fatalf("stage conversion over the only live pipeline: status %s, first stage %+v, want ok with all 5 deals read as advanced", status, first)
 	}
 }
@@ -79,7 +80,7 @@ func TestStageCohortKeepsADealWhoseAmountTheReaderMayNotSee(t *testing.T) {
 	}
 	at := f.at.Add(time.Hour)
 	service := newReportingService(f.env.Pool, func() time.Time { return at })
-	selection := f.selection(crmcontracts.ReportingScope{Kind: "workspace"}, crmcontracts.ReportingWindow{StartAt: start, EndAt: f.at})
+	selection := f.selection(commonapi.ReportingScope{Kind: "workspace"}, commonapi.ReportingWindow{StartAt: start, EndAt: f.at})
 	maskedOn := func(fields ...string) context.Context {
 		ctx := reportingActor(f.env)
 		actor, _ := principal.Actor(ctx)
@@ -123,7 +124,7 @@ func TestStageCohortOrdersMovesThatShareAnInstantByTheOrderTheyWereWritten(t *te
 	}
 	at := f.at.Add(time.Hour)
 	service := newReportingService(f.env.Pool, func() time.Time { return at })
-	rows := cohortRows(t, f.evaluate(t, service, crmcontracts.ReportingScope{Kind: "workspace"}, crmcontracts.ReportingWindow{StartAt: start, EndAt: at}))
+	rows := cohortRows(t, f.evaluate(t, service, commonapi.ReportingScope{Kind: "workspace"}, commonapi.ReportingWindow{StartAt: start, EndAt: at}))
 
 	first, second := rows[f.stage(0).String()], rows[f.stage(1).String()]
 	if first.outcomes[cohortAdvanced] != 6 || second.outcomes[cohortRegressed] != 6 || second.outcomes[cohortUnresolved] != 0 {
@@ -173,11 +174,11 @@ func TestBothCohortsAreWithheldWhenOneColleagueMakesUpAGroup(t *testing.T) {
 	at := clocktest.Now(t).Add(time.Minute)
 	service := newReportingService(f.env.Pool, func() time.Time { return at })
 
-	stages := f.evaluateAs(ctx, t, service, f.selection(crmcontracts.ReportingScope{Kind: "workspace"}, crmcontracts.ReportingWindow{StartAt: start, EndAt: f.at}))
-	leadInterval := crmcontracts.ReportingWindow{StartAt: leadFrom, EndAt: at}
-	leads := f.evaluateAs(ctx, t, service, crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "custom", Interval: &leadInterval, TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{reportingLeadCohortOutcomes}, Blocks: []crmcontracts.ReportingBlockKind{reportingLeadCohort}})
+	stages := f.evaluateAs(ctx, t, service, f.selection(commonapi.ReportingScope{Kind: "workspace"}, commonapi.ReportingWindow{StartAt: start, EndAt: f.at}))
+	leadInterval := commonapi.ReportingWindow{StartAt: leadFrom, EndAt: at}
+	leads := f.evaluateAs(ctx, t, service, commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "custom", Interval: &leadInterval, TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{reportingLeadCohortOutcomes}, Blocks: []commonapi.ReportingBlockKind{reportingLeadCohort}})
 
-	for name, result := range map[string]crmcontracts.ReportingEvaluation{"stage": stages, "lead": leads} {
+	for name, result := range map[string]commonapi.ReportingEvaluation{"stage": stages, "lead": leads} {
 		coverage := result.Metrics[0].Coverage
 		if !coverage.Withheld || coverage.Status != reportingUnavailable || result.Metrics[0].Value != nil {
 			t.Errorf("%s cohort with one colleague behind a group: %+v, want it withheld", name, coverage)
@@ -212,8 +213,8 @@ func TestLeadCohortOfAPastIntervalReadsOnlyItsArrivals(t *testing.T) {
 	}
 	at := clocktest.Now(t).Add(time.Minute)
 	service := newReportingService(e.Pool, func() time.Time { return at })
-	interval := crmcontracts.ReportingWindow{StartAt: past.Add(-time.Hour), EndAt: past.Add(time.Hour)}
-	result, err := service.Evaluate(ctx, crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{reportingLeadCohortOutcomes}, Blocks: []crmcontracts.ReportingBlockKind{reportingLeadCohort}})
+	interval := commonapi.ReportingWindow{StartAt: past.Add(-time.Hour), EndAt: past.Add(time.Hour)}
+	result, err := service.Evaluate(ctx, commonapi.ReportingSelection{Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "custom", Interval: &interval, TargetBasis: "month", CloseWindow: "all_open", Metrics: []commonapi.ReportingMetricID{reportingLeadCohortOutcomes}, Blocks: []commonapi.ReportingBlockKind{reportingLeadCohort}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -233,7 +234,7 @@ func TestASavedReportWithholdsACohortWhoseDefinitionChangedSinceItWasSaved(t *te
 	at := f.at.Add(time.Hour)
 	service := newReportingService(f.env.Pool, func() time.Time { return at })
 	human := reportingActor(f.env)
-	report, err := service.CreateReport(human, crmcontracts.ReportingReportInput{Name: "Stage conversion", Audience: "private", Selection: f.selection(crmcontracts.ReportingScope{Kind: "workspace"}, crmcontracts.ReportingWindow{StartAt: start, EndAt: f.at})})
+	report, err := service.CreateReport(human, reportsapi.ReportingReportInput{Name: "Stage conversion", Audience: "private", Selection: f.selection(commonapi.ReportingScope{Kind: "workspace"}, commonapi.ReportingWindow{StartAt: start, EndAt: f.at})})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -244,7 +245,7 @@ func TestASavedReportWithholdsACohortWhoseDefinitionChangedSinceItWasSaved(t *te
 	if recorded != "1" {
 		t.Fatalf("the saved revision recorded stage_conversion version %q, want 1", recorded)
 	}
-	if fresh, err := service.EvaluateReport(human, ids.UUID(report.Id), nil); err != nil || fresh.Metrics[0].Coverage.Status == crmcontracts.ReportingStatusUnsupported {
+	if fresh, err := service.EvaluateReport(human, ids.UUID(report.Id), nil); err != nil || fresh.Metrics[0].Coverage.Status == commonapi.ReportingStatusUnsupported {
 		t.Fatalf("a report read under the definition it was saved with: %+v, %v", fresh.Metrics, err)
 	}
 	// A revision saved under an earlier definition.
@@ -258,7 +259,7 @@ func TestASavedReportWithholdsACohortWhoseDefinitionChangedSinceItWasSaved(t *te
 	}
 
 	metric := result.Metrics[0]
-	if metric.Coverage.Status != crmcontracts.ReportingStatusUnsupported || metric.Coverage.Reason == nil || !strings.Contains(*metric.Coverage.Reason, "changed") || metric.Value != nil || len(result.Charts[0].Points) != 0 {
+	if metric.Coverage.Status != commonapi.ReportingStatusUnsupported || metric.Coverage.Reason == nil || !strings.Contains(*metric.Coverage.Reason, "changed") || metric.Value != nil || len(result.Charts[0].Points) != 0 {
 		t.Fatalf("a revision saved under another definition read %+v with %d points, want it withheld with the reason", metric, len(result.Charts[0].Points))
 	}
 }

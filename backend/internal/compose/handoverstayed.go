@@ -7,14 +7,15 @@ import (
 	"context"
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // capStayedRecords bounds the list after the read filter, so the count of
 // further records never includes one the caller may not read.
-func capStayedRecords(named []crmcontracts.UserHandoverStayed) ([]crmcontracts.UserHandoverStayed, int) {
+func capStayedRecords(named []identityapi.UserHandoverStayed) ([]identityapi.UserHandoverStayed, int) {
 	if len(named) <= maxStayedRecords {
 		return named, 0
 	}
@@ -28,7 +29,7 @@ func handoverReplayRestore(names attentionNames) replayRestore {
 		if route != handoverRoute {
 			return body, nil
 		}
-		var stored crmcontracts.UserHandoverResult
+		var stored identityapi.UserHandoverResult
 		if err := json.Unmarshal([]byte(body), &stored); err != nil {
 			return "", apperrors.ErrNotFound
 		}
@@ -47,12 +48,12 @@ const maxStayedRecords = 50
 
 // nameStayedRecords fills each record's name and drops one the caller's grants
 // cannot name. Row scope was applied where the records were read.
-func nameStayedRecords(ctx context.Context, names attentionNames, stayed []crmcontracts.UserHandoverStayed) ([]crmcontracts.UserHandoverStayed, error) {
-	byType := map[crmcontracts.UserHandoverStayedRecordType][]ids.UUID{}
+func nameStayedRecords(ctx context.Context, names attentionNames, stayed []identityapi.UserHandoverStayed) ([]identityapi.UserHandoverStayed, error) {
+	byType := map[identityapi.UserHandoverStayedRecordType][]ids.UUID{}
 	for _, entry := range stayed {
 		byType[entry.RecordType] = append(byType[entry.RecordType], ids.UUID(entry.RecordId))
 	}
-	labels := map[crmcontracts.UserHandoverStayedRecordType]map[ids.UUID]string{}
+	labels := map[identityapi.UserHandoverStayedRecordType]map[ids.UUID]string{}
 	for kind, want := range byType {
 		found, err := names.Labels(ctx, string(kind), want)
 		if err != nil {
@@ -60,7 +61,7 @@ func nameStayedRecords(ctx context.Context, names attentionNames, stayed []crmco
 		}
 		labels[kind] = found
 	}
-	named := make([]crmcontracts.UserHandoverStayed, 0, len(stayed))
+	named := make([]identityapi.UserHandoverStayed, 0, len(stayed))
 	for _, entry := range stayed {
 		if name := labels[entry.RecordType][ids.UUID(entry.RecordId)]; name != "" {
 			entry.Name = name
@@ -71,13 +72,13 @@ func nameStayedRecords(ctx context.Context, names attentionNames, stayed []crmco
 }
 
 // stayedReasonOf turns a refused owner change into the reason the dialog shows.
-func stayedReasonOf(skip crmcontracts.BulkSkip) (crmcontracts.UserHandoverStayedReason, *string) {
+func stayedReasonOf(skip bulkapi.BulkSkip) (identityapi.UserHandoverStayedReason, *string) {
 	switch skip.Reason {
-	case crmcontracts.BulkSkipReasonNotWritable:
-		return crmcontracts.UserHandoverStayedReasonCallerCannotEdit, nil
-	case crmcontracts.BulkSkipReasonRefused:
-		return crmcontracts.UserHandoverStayedReasonOther, skip.Message
+	case bulkapi.BulkSkipReasonNotWritable:
+		return identityapi.UserHandoverStayedReasonCallerCannotEdit, nil
+	case bulkapi.BulkSkipReasonRefused:
+		return identityapi.UserHandoverStayedReasonOther, skip.Message
 	default:
-		return crmcontracts.UserHandoverStayedReasonOther, nil
+		return identityapi.UserHandoverStayedReasonOther, nil
 	}
 }

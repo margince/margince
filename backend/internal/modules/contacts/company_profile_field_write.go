@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -140,9 +140,9 @@ type ProfileFieldWriteInput struct {
 // why the confirm verb does not share the behaviour.
 func (s *Store) UpdateCompanyProfileField(
 	ctx context.Context, companyID ids.CompanyID, field string, in ProfileFieldWriteInput,
-) (crmcontracts.CompanyProfileField, error) {
+) (companiesapi.CompanyProfileField, error) {
 	if in.Value == nil {
-		return crmcontracts.CompanyProfileField{}, fmt.Errorf(
+		return companiesapi.CompanyProfileField{}, fmt.Errorf(
 			"a correction carries a value; use the confirm operation to agree without changing one: %w",
 			apperrors.ErrConflict)
 	}
@@ -153,7 +153,7 @@ func (s *Store) UpdateCompanyProfileField(
 // agreed. No value moves; the field goes from extracted to confirmed.
 func (s *Store) ConfirmCompanyProfileField(
 	ctx context.Context, companyID ids.CompanyID, field string, in ProfileFieldWriteInput,
-) (crmcontracts.CompanyProfileField, error) {
+) (companiesapi.CompanyProfileField, error) {
 	in.Value = nil
 	return s.writeProfileField(ctx, companyID, field, in)
 }
@@ -165,8 +165,8 @@ func (s *Store) ConfirmCompanyProfileField(
 // Held by: TestBothProfileFieldVerbsWriteThroughTheOnePath (backend/internal/modules/contacts/profilefieldonepath_test.go)
 func (s *Store) writeProfileField(
 	ctx context.Context, companyID ids.CompanyID, field string, in ProfileFieldWriteInput,
-) (crmcontracts.CompanyProfileField, error) {
-	w := evidenceWrite[crmcontracts.CompanyProfileField]{
+) (companiesapi.CompanyProfileField, error) {
+	w := evidenceWrite[companiesapi.CompanyProfileField]{
 		entity:     "company_profile_field",
 		archived:   storekit.NoArchiveColumn,
 		changedKey: field,
@@ -176,7 +176,7 @@ func (s *Store) writeProfileField(
 			return locateProfileFieldRowForWrite(ctx, tx, companyID, field, in.Value)
 		},
 		readLocked: readProfileFieldRowLocked,
-		readAfter: func(ctx context.Context, tx pgx.Tx) (crmcontracts.CompanyProfileField, error) {
+		readAfter: func(ctx context.Context, tx pgx.Tx) (companiesapi.CompanyProfileField, error) {
 			return readProfileFieldWire(ctx, tx, companyID, field)
 		},
 	}
@@ -455,9 +455,9 @@ func readProfileFieldRowLocked(ctx context.Context, tx pgx.Tx, id ids.UUID) (evi
 
 func readProfileFieldWire(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, field string,
-) (crmcontracts.CompanyProfileField, error) {
+) (companiesapi.CompanyProfileField, error) {
 	var (
-		pf           crmcontracts.CompanyProfileField
+		pf           companiesapi.CompanyProfileField
 		rowID        ids.UUID
 		fieldV, srcV string
 	)
@@ -485,7 +485,7 @@ func readProfileFieldWire(
 	// and a response without it forces a second list read to find the id.
 	id := openapi_types.UUID(rowID)
 	pf.Id = &id
-	pf.Field = crmcontracts.CompanyProfileFieldField(fieldV)
-	pf.Source = crmcontracts.CompanyProfileFieldSource(srcV)
+	pf.Field = companiesapi.CompanyProfileFieldField(fieldV)
+	pf.Source = companiesapi.CompanyProfileFieldSource(srcV)
 	return pf, nil
 }

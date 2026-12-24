@@ -10,7 +10,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -125,7 +126,7 @@ func (h Handlers) UploadAttachment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	entityType := r.FormValue("entity_type")
-	if !crmcontracts.AttachmentEntityType(entityType).Valid() {
+	if !commonapi.AttachmentEntityType(entityType).Valid() {
 		httperr.Write(w, r, httperr.Validation("entity_type", "invalid_enum",
 			entityTypeRefusal))
 		return
@@ -201,7 +202,7 @@ func (h Handlers) UploadAttachment(w http.ResponseWriter, r *http.Request) {
 }
 
 // ListAttachments returns one entity's attachment metadata (cursor-paginated).
-func (h Handlers) ListAttachments(w http.ResponseWriter, r *http.Request, params crmcontracts.ListAttachmentsParams) {
+func (h Handlers) ListAttachments(w http.ResponseWriter, r *http.Request, params attachmentsapi.ListAttachmentsParams) {
 	var cursor *string
 	if params.Cursor != nil {
 		c := string(*params.Cursor)
@@ -218,12 +219,12 @@ func (h Handlers) ListAttachments(w http.ResponseWriter, r *http.Request, params
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.AttachmentListResponse{Data: atts, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, attachmentsapi.AttachmentListResponse{Data: atts, Page: pageInfo(page)})
 }
 
 // DownloadAttachment streams an attachment's bytes; Content-Disposition
 // names the file so a browser saves it rather than rendering it inline.
-func (h Handlers) DownloadAttachment(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) DownloadAttachment(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	meta, rc, err := h.store.OpenAttachment(r.Context(), ids.UUID(id))
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -245,7 +246,7 @@ func (h Handlers) DownloadAttachment(w http.ResponseWriter, r *http.Request, id 
 
 // DeleteAttachment soft-archives an attachment (its object is purged by the
 // erasure/retention path, not here).
-func (h Handlers) DeleteAttachment(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) DeleteAttachment(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.ArchiveAttachment(r.Context(), ids.UUID(id)); err != nil {
 		writeStoreErr(w, r, err)
 		return
@@ -257,7 +258,7 @@ func (h Handlers) DeleteAttachment(w http.ResponseWriter, r *http.Request, id cr
 // scoped through its own primary parent, so a file on a record the caller
 // cannot read contributes neither a row nor a count (DOC-WIRE-1).
 func (h Handlers) ListCompanyDocuments(w http.ResponseWriter, r *http.Request,
-	id crmcontracts.Id, params crmcontracts.ListCompanyDocumentsParams,
+	id commonapi.Id, params attachmentsapi.ListCompanyDocumentsParams,
 ) {
 	in := DocumentFilters{
 		PinnedOnly: params.PinnedOnly != nil && *params.PinnedOnly,
@@ -288,13 +289,13 @@ func (h Handlers) ListCompanyDocuments(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK,
-		crmcontracts.AttachmentListResponse{Data: docs, Page: pageInfo(page)})
+		attachmentsapi.AttachmentListResponse{Data: docs, Page: pageInfo(page)})
 }
 
 // UpdateAttachmentMetadata sets what a document means: its category, its display
 // title, its lifecycle state, its pin and what it replaces (DOC-WIRE-2).
-func (h Handlers) UpdateAttachmentMetadata(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.UpdateAttachmentMetadataRequest
+func (h Handlers) UpdateAttachmentMetadata(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req attachmentsapi.UpdateAttachmentMetadataRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -333,8 +334,8 @@ func (h Handlers) UpdateAttachmentMetadata(w http.ResponseWriter, r *http.Reques
 }
 
 // FileAttachmentOnContract files an existing document as paper for a contract.
-func (h Handlers) FileAttachmentOnContract(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.FileAttachmentOnContractRequest
+func (h Handlers) FileAttachmentOnContract(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req attachmentsapi.FileAttachmentOnContractRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -347,7 +348,7 @@ func (h Handlers) FileAttachmentOnContract(w http.ResponseWriter, r *http.Reques
 }
 
 // DetachAttachmentFromContract takes a document off its contract.
-func (h Handlers) DetachAttachmentFromContract(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) DetachAttachmentFromContract(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	h.writeContractFiling(w, r, ids.UUID(id), nil)
 }
 
@@ -362,7 +363,7 @@ func (h Handlers) writeContractFiling(w http.ResponseWriter, r *http.Request, id
 
 // AddAttachmentLink lists a web link with a record's files.
 func (h Handlers) AddAttachmentLink(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.AddAttachmentLinkRequest
+	var req attachmentsapi.AddAttachmentLinkRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

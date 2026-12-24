@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -192,7 +193,7 @@ func (c schedulingCalendar) InviteeAddress(ctx context.Context, host ids.UserID,
 		return "", ids.Nil, err
 	}
 	store := contacts.NewStore(InstallationDB(c.pool))
-	if entityType == string(crmcontracts.ActivityLinkEntityTypeLead) {
+	if entityType == string(commonapi.ActivityLinkEntityTypeLead) {
 		lead, err := store.GetLead(hostCtx, ids.From[ids.LeadKind](id), storekit.LiveOnly)
 		if err != nil {
 			return "", ids.Nil, err
@@ -224,9 +225,9 @@ func (c schedulingCalendar) InviteeAddress(ctx context.Context, host ids.UserID,
 
 // Blocker says why the host's calendar cannot take bookings. It reads the
 // connection's granted scopes and the host's authority, and calls no provider.
-func (c schedulingCalendar) Blocker(ctx context.Context, host ids.UserID, provider string) (crmcontracts.SchedulingProfileBlocker, error) {
+func (c schedulingCalendar) Blocker(ctx context.Context, host ids.UserID, provider string) (activitiesapi.SchedulingProfileBlocker, error) {
 	blocker, err := c.grantBlocker(ctx, host, provider)
-	if err != nil || blocker != crmcontracts.SchedulingProfileBlockerNone {
+	if err != nil || blocker != activitiesapi.SchedulingProfileBlockerNone {
 		return blocker, err
 	}
 	return blockerOfCheck(c.Check(ctx, host, provider))
@@ -234,33 +235,33 @@ func (c schedulingCalendar) Blocker(ctx context.Context, host ids.UserID, provid
 
 // blockerOfCheck reads a refused check as a page that cannot take bookings.
 // Any other failure says nothing about the page.
-func blockerOfCheck(err error) (crmcontracts.SchedulingProfileBlocker, error) {
+func blockerOfCheck(err error) (activitiesapi.SchedulingProfileBlocker, error) {
 	if errors.Is(err, connector.ErrAuthRejected) || errors.Is(err, apperrors.ErrPermissionDenied) {
-		return crmcontracts.SchedulingProfileBlockerCalendarUnavailable, nil
+		return activitiesapi.SchedulingProfileBlockerCalendarUnavailable, nil
 	}
 	if err != nil {
 		return "", err
 	}
-	return crmcontracts.SchedulingProfileBlockerNone, nil
+	return activitiesapi.SchedulingProfileBlockerNone, nil
 }
 
 // grantBlocker is the part of Blocker the stored connection answers alone:
 // whether a live connection exists and whether it may write events.
-func (c schedulingCalendar) grantBlocker(ctx context.Context, host ids.UserID, provider string) (crmcontracts.SchedulingProfileBlocker, error) {
+func (c schedulingCalendar) grantBlocker(ctx context.Context, host ids.UserID, provider string) (activitiesapi.SchedulingProfileBlocker, error) {
 	if c.registry == nil {
-		return crmcontracts.SchedulingProfileBlockerCalendarUnavailable, nil
+		return activitiesapi.SchedulingProfileBlockerCalendarUnavailable, nil
 	}
 	scopes, err := c.registry.GrantedScopesFor(ctx, host, provider)
 	if errors.Is(err, capture.ErrNoConnection) {
-		return crmcontracts.SchedulingProfileBlockerCalendarUnavailable, nil
+		return activitiesapi.SchedulingProfileBlockerCalendarUnavailable, nil
 	}
 	if err != nil {
 		return "", err
 	}
 	if !capture.CalendarWriteGranted(provider, scopes) {
-		return crmcontracts.SchedulingProfileBlockerCalendarReadOnly, nil
+		return activitiesapi.SchedulingProfileBlockerCalendarReadOnly, nil
 	}
-	return crmcontracts.SchedulingProfileBlockerNone, nil
+	return activitiesapi.SchedulingProfileBlockerNone, nil
 }
 
 // ReconnectedSince reads the connection's grant time; no provider call.

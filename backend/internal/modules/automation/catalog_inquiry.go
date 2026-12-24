@@ -6,12 +6,13 @@ package automation
 import (
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	automationsapi "github.com/margince/margince/backend/internal/contracts/automations"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func inquiryCatalogEntry() CatalogEntry {
 	return CatalogEntry{
-		Group: crmcontracts.AutomationCatalogEntryGroupInquiries,
+		Group: automationsapi.AutomationCatalogEntryGroupInquiries,
 		Key:   inquiryRecipeName, Name: "Handle website inquiries",
 		Description: "Route accepted website inquiries and give a colleague one task to answer each request.",
 		Trigger:     eventActivityCaptured, Action: string(ActionTypeCreateTask),
@@ -37,7 +38,7 @@ func inquiryPolicySchema() map[string]any {
 		schemaKeyRequired: []string{"form_id", paramMode, paramRouting, paramCoordinatorID, paramTaskTitle, paramDueInDays, paramTaskTimezone},
 		schemaKeyProperties: map[string]any{
 			"form_id": uuid(), paramCoordinatorID: uuid(),
-			paramMode:            map[string]any{schemaKeyType: schemaTypeString, schemaKeyEnum: []crmcontracts.WebsiteInquiryMode{crmcontracts.WebsiteInquiryModeOneColleague, crmcontracts.WebsiteInquiryModeRotate, crmcontracts.WebsiteInquiryModeCoordinator}},
+			paramMode:            map[string]any{schemaKeyType: schemaTypeString, schemaKeyEnum: []commonapi.WebsiteInquiryMode{commonapi.WebsiteInquiryModeOneColleague, commonapi.WebsiteInquiryModeRotate, commonapi.WebsiteInquiryModeCoordinator}},
 			paramRouting:         leadRoutingSchema(),
 			paramTaskTitle:       map[string]any{schemaKeyType: schemaTypeString, schemaKeyMinLength: 1, schemaKeyMaxLength: 200},
 			paramDueInDays:       intParamProperty(1, 30, "Calendar days after receipt before the task is due."),

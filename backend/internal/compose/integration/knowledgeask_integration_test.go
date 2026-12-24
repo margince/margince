@@ -23,7 +23,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/modules/knowledge"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -102,7 +102,7 @@ func (ae *askEnv) ask(t *testing.T, question string) (knowledge.Readiness, []kno
 	return state, passages
 }
 
-func wantOutcome(t *testing.T, got knowledge.Readiness, want crmcontracts.KnowledgeAnswerOutcome) {
+func wantOutcome(t *testing.T, got knowledge.Readiness, want knowledgeapi.KnowledgeAnswerOutcome) {
 	t.Helper()
 	if got.Outcome != want {
 		t.Fatalf("outcome = %q, want %q", got.Outcome, want)
@@ -119,7 +119,7 @@ func TestACorpusWithADocumentStillIngestingIsNotReady(t *testing.T) {
 	ae.upload(t, "second.md", "text/markdown", prose(1))
 
 	state, passages := ae.ask(t, "how is a message filed")
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotReady)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotReady)
 	if len(passages) != 0 {
 		t.Fatalf("a not_ready corpus returned %d passages", len(passages))
 	}
@@ -132,7 +132,7 @@ func TestACorpusWithNoDocumentsAtAllIsNotReady(t *testing.T) {
 	if err != nil {
 		t.Fatalf("retrieve: %v", err)
 	}
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotReady)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotReady)
 	if len(passages) != 0 {
 		t.Fatalf("an empty corpus returned %d passages", len(passages))
 	}
@@ -150,7 +150,7 @@ func TestAFailedDocumentDoesNotHoldTheCorpusNotReady(t *testing.T) {
 
 	ae.embedder.vectors["how is a message filed"] = []float32{1, 0, 0, 0}
 	state, passages := ae.ask(t, "how is a message filed")
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered)
 	if len(passages) == 0 {
 		t.Fatal("a failed sibling document made the corpus unanswerable")
 	}
@@ -165,7 +165,7 @@ func TestVectorsUnderASupersededIdentityReadAsNotReady(t *testing.T) {
 	ae.embedder.identity = "fake/other@4"
 
 	state, passages := ae.ask(t, "how is a message filed")
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotReady)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotReady)
 	if len(passages) != 0 {
 		t.Fatalf("a superseded-binding corpus returned %d passages", len(passages))
 	}
@@ -180,7 +180,7 @@ func TestNoEmbedLaneBoundIsRetrievalUnavailable(t *testing.T) {
 	callsBefore := ae.embedder.calls
 
 	state, passages := ae.ask(t, "how is a message filed")
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeRetrievalUnavailable)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeRetrievalUnavailable)
 	if len(passages) != 0 {
 		t.Fatalf("an unbound installation returned %d passages", len(passages))
 	}
@@ -202,7 +202,7 @@ func TestAQuestionBelowTheFloorIsNotCoveredWithoutAModelCall(t *testing.T) {
 	callsBefore := ae.embedder.calls
 
 	state, passages := ae.ask(t, "what is the capital of France")
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered)
 	if len(passages) != 0 {
 		t.Fatalf("a sub-floor question returned %d passages", len(passages))
 	}
@@ -221,7 +221,7 @@ func TestAQuestionJustAboveTheFloorRetrievesPassages(t *testing.T) {
 	ae.embedder.vectors["how is a message filed"] = []float32{0.8, 0.6, 0, 0}
 
 	state, passages := ae.ask(t, "how is a message filed")
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered)
 	if len(passages) != 1 {
 		t.Fatalf("retrieved %d passages, want 1", len(passages))
 	}
@@ -248,14 +248,14 @@ func TestACorpusOverrideBelowTheBindingFloorLetsThroughWhatTheBindingRefuses(t *
 	// cos 0.6: under gemini's measured 0.65.
 	ae.embedder.vectors["how is a message filed"] = []float32{0.6, 0.8, 0, 0}
 	state, _ := ae.ask(t, "how is a message filed")
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered)
 
 	floor := 0.5
 	if _, err := ae.store.EditCorpus(ae.ctx, ae.corpus, knowledge.UpdateCorpus{MinSimilarity: &floor}); err != nil {
 		t.Fatalf("lower the floor: %v", err)
 	}
 	state, passages := ae.ask(t, "how is a message filed")
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered)
 	if len(passages) != 1 {
 		t.Fatalf("an override of %v retrieved %d passages, want 1", floor, len(passages))
 	}
@@ -271,7 +271,7 @@ func TestABindingWithNoSeparatingFloorRefusesNothingOnCosine(t *testing.T) {
 	}
 	ae.embedder.vectors["what is the capital of France"] = []float32{0, 1, 0, 0}
 	state, _ := ae.ask(t, "what is the capital of France")
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered)
 }
 
 func TestRaisingTheFloorTurnsTheSameQuestionIntoARefusal(t *testing.T) {
@@ -279,14 +279,14 @@ func TestRaisingTheFloorTurnsTheSameQuestionIntoARefusal(t *testing.T) {
 	ae := newAskEnv(t)
 	ae.embedder.vectors["how is a message filed"] = []float32{0.8, 0.6, 0, 0}
 	state, _ := ae.ask(t, "how is a message filed")
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered)
 
 	floor := 0.9
 	if _, err := ae.store.EditCorpus(ae.ctx, ae.corpus, knowledge.UpdateCorpus{MinSimilarity: &floor}); err != nil {
 		t.Fatalf("raise the floor: %v", err)
 	}
 	state, passages := ae.ask(t, "how is a message filed")
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered)
 	if len(passages) != 0 {
 		t.Fatalf("a raised floor still returned %d passages", len(passages))
 	}
@@ -310,7 +310,7 @@ func TestAnArchivedDocumentsChunksAreNeverRetrieved(t *testing.T) {
 		t.Fatalf("an archived document's passages were retrieved: %d", len(passages))
 	}
 	// And the corpus says it holds nothing rather than blaming the question.
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotReady)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotReady)
 }
 
 // A corpus being re-embedded says so. not_ready without the distinction invites
@@ -322,7 +322,7 @@ func TestACorpusBeingReindexedIsNotReady(t *testing.T) {
 	ae.env.WsExec(t, `UPDATE knowledge_corpus SET reindexing = true WHERE id = $1`, ae.corpus)
 
 	state, _ := ae.ask(t, "how is a message filed")
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotReady)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotReady)
 	if state.Corpus.TopicStatement == "" {
 		t.Fatal("the refusal carries no topic statement to quote back")
 	}
@@ -336,7 +336,7 @@ func TestAnEmptyQuestionIsNotCoveredWithoutEmbeddingAnything(t *testing.T) {
 	callsBefore := ae.embedder.calls
 
 	state, passages := ae.ask(t, "   \n  ")
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered)
 	if len(passages) != 0 {
 		t.Fatalf("an empty question returned %d passages", len(passages))
 	}
@@ -354,7 +354,7 @@ func TestAZeroQuestionVectorIsNotCoveredRatherThanRanked(t *testing.T) {
 	ae.embedder.vectors["???"] = []float32{0, 0, 0, 0}
 
 	state, passages := ae.ask(t, "???")
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeNotCovered)
 	if len(passages) != 0 {
 		t.Fatalf("a zero question vector ranked %d passages", len(passages))
 	}
@@ -395,7 +395,7 @@ func TestARepMayAskACorpus(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a rep must be able to ask a corpus: %v", err)
 	}
-	wantOutcome(t, state, crmcontracts.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered)
+	wantOutcome(t, state, knowledgeapi.KnowledgeAnswerOutcomeKnowledgeAnswerOutcomeAnswered)
 	if len(passages) == 0 {
 		t.Fatal("a rep's ask retrieved nothing")
 	}

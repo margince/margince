@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
@@ -23,17 +23,17 @@ import (
 )
 
 // ApplyEmploymentImport reconciles retained provider evidence in one contact transaction.
-func (s *Store) ApplyEmploymentImport(ctx context.Context, contact ids.ContactID, req crmcontracts.EmploymentImportRequest) (crmcontracts.EmploymentImportReport, error) {
+func (s *Store) ApplyEmploymentImport(ctx context.Context, contact ids.ContactID, req contactsapi.EmploymentImportRequest) (contactsapi.EmploymentImportReport, error) {
 	action, err := employmentImportAction(req)
 	if err != nil {
-		return crmcontracts.EmploymentImportReport{}, err
+		return contactsapi.EmploymentImportReport{}, err
 	}
 	for _, grant := range []struct {
 		object string
 		action principal.Action
 	}{{contactEntity, principal.ActionUpdate}, {tableRelationship, principal.ActionCreate}} {
 		if err := auth.Require(ctx, grant.object, grant.action); err != nil {
-			return crmcontracts.EmploymentImportReport{}, err
+			return contactsapi.EmploymentImportReport{}, err
 		}
 	}
 	var changed bool
@@ -70,11 +70,11 @@ func (s *Store) ApplyEmploymentImport(ctx context.Context, contact ids.ContactID
 		return nil
 	})
 	if err != nil {
-		return crmcontracts.EmploymentImportReport{}, err
+		return contactsapi.EmploymentImportReport{}, err
 	}
 	report, err := s.PreviewEmploymentImport(ctx, contact)
 	if err != nil {
-		return crmcontracts.EmploymentImportReport{}, err
+		return contactsapi.EmploymentImportReport{}, err
 	}
 	report.Changed = &changed
 	return report, nil
@@ -105,7 +105,7 @@ func employmentLinkedRefusal(relationship ids.UUID) error {
 		"End that relationship with employment_status=former and ended_at, or archive it.", relationship)}
 }
 
-func (s *Store) applyEmploymentEpisode(ctx context.Context, tx pgx.Tx, contact ids.ContactID, e employmentEvidence, req crmcontracts.EmploymentImportRequest, action string) error {
+func (s *Store) applyEmploymentEpisode(ctx context.Context, tx pgx.Tx, contact ids.ContactID, e employmentEvidence, req contactsapi.EmploymentImportRequest, action string) error {
 	prior, err := employmentImportItem(ctx, tx, contact, e)
 	if err != nil {
 		return err
@@ -144,7 +144,7 @@ func (s *Store) applyEmploymentEpisode(ctx context.Context, tx pgx.Tx, contact i
 	return recordEmploymentOutcome(ctx, tx, contact, e, state, company, relationship)
 }
 
-func (s *Store) resolveEmploymentCompany(ctx context.Context, tx pgx.Tx, e employmentEvidence, req crmcontracts.EmploymentImportRequest, action string) (*ids.CompanyID, error) {
+func (s *Store) resolveEmploymentCompany(ctx context.Context, tx pgx.Tx, e employmentEvidence, req contactsapi.EmploymentImportRequest, action string) (*ids.CompanyID, error) {
 	if action == employmentResolve && req.CompanyId != nil {
 		company := ids.From[ids.CompanyKind](ids.UUID(*req.CompanyId))
 		if err := auth.EnsureLinkTarget(ctx, tx, companyEntity, company.UUID); err != nil {
@@ -212,7 +212,7 @@ func (s *Store) matchEmploymentCompany(ctx context.Context, tx pgx.Tx, e employm
 	return &id, nil
 }
 
-func (s *Store) applyEmploymentEvidence(ctx context.Context, tx pgx.Tx, contact ids.ContactID, episodes []employmentEvidence, req crmcontracts.EmploymentImportRequest, action string) error {
+func (s *Store) applyEmploymentEvidence(ctx context.Context, tx pgx.Tx, contact ids.ContactID, episodes []employmentEvidence, req contactsapi.EmploymentImportRequest, action string) error {
 	activeCurrent := currentEmploymentKeys(episodes)
 	var today time.Time
 	if err := tx.QueryRow(ctx, `SELECT `+occurredday.TodaySQL("now()")).Scan(&today); err != nil {
@@ -261,7 +261,7 @@ func (s *Store) applyEmploymentEvidence(ctx context.Context, tx pgx.Tx, contact 
 	return fileEmployerTwins(ctx, tx, contact, connectorCapturedBy(provider))
 }
 
-func employmentGroup(episodes []employmentEvidence, req crmcontracts.EmploymentImportRequest, action string) string {
+func employmentGroup(episodes []employmentEvidence, req contactsapi.EmploymentImportRequest, action string) string {
 	group := ""
 	if action == employmentResolve && req.ResolveGroup != nil && *req.ResolveGroup {
 		for _, e := range episodes {
@@ -273,7 +273,7 @@ func employmentGroup(episodes []employmentEvidence, req crmcontracts.EmploymentI
 	return group
 }
 
-func employmentImportAction(req crmcontracts.EmploymentImportRequest) (string, error) {
+func employmentImportAction(req contactsapi.EmploymentImportRequest) (string, error) {
 	if err := refuseUnknownEmploymentStatus(req.EmploymentStatus); err != nil {
 		return "", err
 	}
@@ -293,7 +293,7 @@ func employmentImportAction(req crmcontracts.EmploymentImportRequest) (string, e
 	return action, nil
 }
 
-func retainEmploymentLink(ctx context.Context, tx pgx.Tx, contact ids.ContactID, e employmentEvidence, req crmcontracts.EmploymentImportRequest, action string, prior crmcontracts.EmploymentImportItem) error {
+func retainEmploymentLink(ctx context.Context, tx pgx.Tx, contact ids.ContactID, e employmentEvidence, req contactsapi.EmploymentImportRequest, action string, prior contactsapi.EmploymentImportItem) error {
 	if e.superseded && prior.RelationshipId != nil {
 		if err := retireSupersededEmployment(ctx, tx, ids.UUID(*prior.RelationshipId), e.provider); err != nil {
 			return err

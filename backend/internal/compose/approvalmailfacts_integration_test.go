@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -23,7 +23,7 @@ import (
 
 // stageMailedRequest captures a colleague's mailed promise and stages it
 // unsure, so it is proposed to them, and returns the request as they read it.
-func stageMailedRequest(t *testing.T) (*integration.Env, crmcontracts.Approval) {
+func stageMailedRequest(t *testing.T) (*integration.Env, commonapi.Approval) {
 	t.Helper()
 	e, _ := seedMailedPromise(t, "active")
 	e.WsExec(t, `UPDATE app_user SET display_name = 'Lena Fischer' WHERE id = $1`, e.Rep2)

@@ -16,7 +16,7 @@ package approvals
 import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 )
 
@@ -32,10 +32,10 @@ type decidedEcho struct {
 var kindDecidedEvents = map[string]decidedEcho{
 	"coldstart": {
 		approved: func(approvalID, decidedBy openapi_types.UUID) events.Payload {
-			return crmcontracts.PublicEventColdstartAccepted{ApprovalId: approvalID, DecidedBy: decidedBy}
+			return eventsapi.PublicEventColdstartAccepted{ApprovalId: approvalID, DecidedBy: decidedBy}
 		},
 		rejected: func(approvalID, decidedBy openapi_types.UUID) events.Payload {
-			return crmcontracts.PublicEventColdstartRejected{ApprovalId: approvalID, DecidedBy: decidedBy}
+			return eventsapi.PublicEventColdstartRejected{ApprovalId: approvalID, DecidedBy: decidedBy}
 		},
 	},
 }

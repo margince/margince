@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -19,12 +19,12 @@ import (
 // calendarAsked records what list_records asked the calendar seam, and answers
 // with a fixed reader calendar, or with none owed when answer is empty.
 type calendarAsked struct {
-	answer crmcontracts.ReaderCalendar
+	answer commonapi.ReaderCalendar
 	scope  datasource.ActivityListScope
 	asked  bool
 }
 
-func (c *calendarAsked) seam(_ context.Context, scope datasource.ActivityListScope) (crmcontracts.ReaderCalendar, bool, error) {
+func (c *calendarAsked) seam(_ context.Context, scope datasource.ActivityListScope) (commonapi.ReaderCalendar, bool, error) {
 	c.asked, c.scope = true, scope
 	return c.answer, c.answer != "", nil
 }
@@ -56,11 +56,11 @@ func calendarCaveated(env Envelope) bool {
 // claim an empty diary would earn.
 func TestAMeetingListWithNoCalendarSaysItIsNotTheDiary(t *testing.T) {
 	for _, tc := range []struct {
-		calendar crmcontracts.ReaderCalendar
+		calendar commonapi.ReaderCalendar
 		code     string
 	}{
-		{crmcontracts.ReaderCalendarNotConnected, warningNoCalendarConnected},
-		{crmcontracts.ReaderCalendarUnreadable, warningCalendarUnreadable},
+		{commonapi.ReaderCalendarNotConnected, warningNoCalendarConnected},
+		{commonapi.ReaderCalendarUnreadable, warningCalendarUnreadable},
 	} {
 		t.Run(string(tc.calendar), func(t *testing.T) {
 			calendar := &calendarAsked{answer: tc.calendar}
@@ -90,9 +90,9 @@ func TestAMeetingListWithNoCalendarSaysItIsNotTheDiary(t *testing.T) {
 // A connected calendar feeds the list, so an empty day is a real answer with no
 // caveat. A list the seam owes nothing for carries no field.
 func TestAMeetingListFedByTheCalendarOrNotADiaryCarriesNoCaveat(t *testing.T) {
-	connected := &calendarAsked{answer: crmcontracts.ReaderCalendarConnected}
+	connected := &calendarAsked{answer: commonapi.ReaderCalendarConnected}
 	env, out := listWithCalendar(t, connected, `{"record_type":"activity","filters":{"kind":"meeting"}}`)
-	if out.Calendar == nil || *out.Calendar != crmcontracts.ReaderCalendarConnected {
+	if out.Calendar == nil || *out.Calendar != commonapi.ReaderCalendarConnected {
 		t.Errorf("calendar = %v, want connected", out.Calendar)
 	}
 	if calendarCaveated(env) || !env.Freshness.Authoritative {
@@ -109,7 +109,7 @@ func TestAMeetingListFedByTheCalendarOrNotADiaryCarriesNoCaveat(t *testing.T) {
 		t.Errorf("an email list carries a calendar answer: %v, warnings %v", out.Calendar, env.Warnings)
 	}
 
-	contacts := &calendarAsked{answer: crmcontracts.ReaderCalendarNotConnected}
+	contacts := &calendarAsked{answer: commonapi.ReaderCalendarNotConnected}
 	if _, out = listWithCalendar(t, contacts, `{"record_type":"contact"}`); contacts.asked || out.Calendar != nil {
 		t.Errorf("a contact list asked the calendar seam (%v) or carries its answer: %v", contacts.asked, out.Calendar)
 	}

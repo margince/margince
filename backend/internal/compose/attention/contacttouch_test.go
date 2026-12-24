@@ -13,7 +13,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -28,11 +29,11 @@ func (s *stubContactTouch) read(_ context.Context, want RowRequest) (RowFacts, e
 	return RowFacts{Contacts: s.moments}, s.err
 }
 
-func contactRow(contact ids.UUID, label *string) crmcontracts.WorklistItem {
-	return crmcontracts.WorklistItem{
+func contactRow(contact ids.UUID, label *string) briefapi.WorklistItem {
+	return briefapi.WorklistItem{
 		Id:      ids.NewV7().String(),
 		Source:  "task",
-		Contact: &crmcontracts.WorklistContactFacts{Id: openapi_types.UUID(contact), Label: label},
+		Contact: &briefapi.WorklistContactFacts{Id: openapi_types.UUID(contact), Label: label},
 	}
 }
 
@@ -62,21 +63,21 @@ func TestAWaitingRowNamesItsSenderBesideTheDealItIsFiledUnder(t *testing.T) {
 func TestALaneItemNamesTheContactItIsAbout(t *testing.T) {
 	contact := ids.NewV7()
 	name := "Sonya Beck"
-	about := crmcontracts.AttentionItem{Subject: &crmcontracts.AttentionSubject{
+	about := briefapi.AttentionItem{Subject: &commonapi.AttentionSubject{
 		Type: subjectContact, Id: openapi_types.UUID(contact), Label: &name,
 	}}
 	if got := contactOf(about); got == nil || ids.UUID(got.Id) != contact || got.Label == nil || *got.Label != name {
 		t.Fatalf("a row about %s carries %+v", name, got)
 	}
 	attendee := openapi_types.UUID(contact)
-	meeting := crmcontracts.AttentionItem{
-		Subject:     &crmcontracts.AttentionSubject{Type: "activity", Id: openapi_types.UUID(ids.NewV7())},
+	meeting := briefapi.AttentionItem{
+		Subject:     &commonapi.AttentionSubject{Type: "activity", Id: openapi_types.UUID(ids.NewV7())},
 		WithContact: &attendee,
 	}
 	if got := contactOf(meeting); got == nil || ids.UUID(got.Id) != contact {
 		t.Fatalf("a meeting with %s carries %+v", contact, got)
 	}
-	deal := crmcontracts.AttentionItem{Subject: &crmcontracts.AttentionSubject{Type: subjectDeal, Id: openapi_types.UUID(ids.NewV7())}}
+	deal := briefapi.AttentionItem{Subject: &commonapi.AttentionSubject{Type: subjectDeal, Id: openapi_types.UUID(ids.NewV7())}}
 	if got := contactOf(deal); got != nil {
 		t.Fatalf("a deal row names %+v, wanted nobody", got)
 	}
@@ -91,7 +92,7 @@ func TestTheRowsSayWhenEachSideLastWrote(t *testing.T) {
 		sonya: {LastInbound: &theyWrote},
 	}}
 	svc := (&Service{}).WithRowBatch(touch.read)
-	rows := []crmcontracts.WorklistItem{
+	rows := []briefapi.WorklistItem{
 		contactRow(sonya, nil), contactRow(sonya, nil), contactRow(hidden, nil),
 		{Id: "deal", Source: "deal_at_risk"},
 	}
@@ -118,7 +119,7 @@ func TestTheRowsSayWhenEachSideLastWrote(t *testing.T) {
 // every row keeps its contact and none claims a date.
 func TestWithheldActivityLeavesTheMomentsNotTheRows(t *testing.T) {
 	svc := (&Service{}).WithRowBatch((&stubContactTouch{}).read)
-	rows := []crmcontracts.WorklistItem{contactRow(ids.NewV7(), nil)}
+	rows := []briefapi.WorklistItem{contactRow(ids.NewV7(), nil)}
 	if err := svc.nameRows(context.Background(), rows, nil); err != nil {
 		t.Fatalf("a refusal failed the page: %v", err)
 	}
@@ -140,7 +141,7 @@ func TestUnnamedContactsAreNamedOnceUnderTheReadersGrants(t *testing.T) {
 	already := "Named By The Lane"
 	names := &stubNames{labels: map[ids.UUID]string{sonya: "Sonya Beck"}}
 	svc := &Service{names: names}
-	rows := []crmcontracts.WorklistItem{
+	rows := []briefapi.WorklistItem{
 		contactRow(sonya, nil), contactRow(sonya, nil), contactRow(hidden, nil), contactRow(named, &already),
 	}
 
@@ -165,7 +166,7 @@ func TestUnnamedContactsAreNamedOnceUnderTheReadersGrants(t *testing.T) {
 // Unbound, the pass changes nothing: rows name their contact and no moments,
 // which is the shape every row had before the seam.
 func TestAnUnboundReaderLeavesTheContactsAsTheLaneNamedThem(t *testing.T) {
-	rows := []crmcontracts.WorklistItem{contactRow(ids.NewV7(), nil)}
+	rows := []briefapi.WorklistItem{contactRow(ids.NewV7(), nil)}
 	if err := (&Service{}).nameRows(context.Background(), rows, nil); err != nil {
 		t.Fatalf("an unbound pass failed: %v", err)
 	}

@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -378,7 +378,7 @@ func auditLinkedInMatch(ctx context.Context, tx pgx.Tx, connectionID, ownerID, c
 	// the same member the statement was predicated on rather than a second
 	// read's answer.
 	if err := storekit.EmitEvent(ctx, tx, auditID, ownerID,
-		crmcontracts.PublicEventLinkedinMatchDecided{
+		eventsapi.PublicEventLinkedinMatchDecided{
 			ProfileUrlWritten: wroteURL, TitleWritten: &wrote.fields.title, EmployerWritten: &wrote.fields.employer,
 		}); err != nil {
 		return err
@@ -401,7 +401,7 @@ func auditLinkedInHandleGained(ctx context.Context, tx pgx.Tx, contactID ids.UUI
 		return err
 	}
 	return storekit.EmitEvent(ctx, tx, contactAudit, contactID,
-		crmcontracts.PublicEventContactUpdated{
+		eventsapi.PublicEventContactUpdated{
 			ChangedFields: map[string]any{auditKeySocial: []string{SocialLinkedIn}},
 		})
 }

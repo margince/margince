@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -59,13 +59,13 @@ func teamRequestStandingTx(ctx context.Context, tx pgx.Tx, page ids.UUID, member
 		return standing, fmt.Errorf("activities: reading a colleague's booking link request: %w", err)
 	}
 	members := teamMembers(stored.SchedulingProfile)
-	at := slices.IndexFunc(members, func(m crmcontracts.SchedulingTeamMember) bool { return memberUser(m) == member })
+	at := slices.IndexFunc(members, func(m activitiesapi.SchedulingTeamMember) bool { return memberUser(m) == member })
 	if at < 0 {
 		return standing, nil
 	}
 	state := memberState(members[at])
 	standing.Request.HostName, standing.Request.Title = schedulingDisplayName(name), stored.shownTitle()
-	standing.Pending = state == crmcontracts.SchedulingTeamMemberStatePending
+	standing.Pending = state == activitiesapi.SchedulingTeamMemberStatePending
 	words := strings.Join([]string{page.String(), string(state), standing.Request.HostName, standing.Request.Title}, "\x00")
 	standing.Fingerprint = int64(maphash.String(teamRequestSeed, words) >> 1)
 	return standing, nil

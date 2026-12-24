@@ -6,7 +6,7 @@ package contacts
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -40,37 +40,37 @@ func TestACasePairNeedsALiveOwnerForWhatSurvives(t *testing.T) {
 		name     string
 		c        contactCase
 		writable []int
-		want     crmcontracts.ContactCaseMergeMode
+		want     contactsapi.ContactCaseMergeMode
 	}{
 		{
 			name:     "the colleague's record has a live owner",
 			c:        caseOf([]*ids.UUID{&mine, &theirs}, []bool{true, true}),
 			writable: []int{0},
-			want:     crmcontracts.ContactCaseMergeModePair,
+			want:     contactsapi.ContactCaseMergeModePair,
 		},
 		{
 			name:     "the record that must survive is unowned",
 			c:        caseOf([]*ids.UUID{&mine, nil}, []bool{true, false}),
 			writable: []int{0},
-			want:     crmcontracts.ContactCaseMergeModeNone,
+			want:     contactsapi.ContactCaseMergeModeNone,
 		},
 		{
 			name:     "the record that must survive has no live owner",
 			c:        caseOf([]*ids.UUID{&mine, &theirs}, []bool{true, false}),
 			writable: []int{0},
-			want:     crmcontracts.ContactCaseMergeModeNone,
+			want:     contactsapi.ContactCaseMergeModeNone,
 		},
 		{
 			name:     "either may survive and neither has a live owner",
 			c:        caseOf([]*ids.UUID{&theirs, &mine, &mine}, []bool{false, false, false}),
 			writable: []int{1, 2},
-			want:     crmcontracts.ContactCaseMergeModeNone,
+			want:     contactsapi.ContactCaseMergeModeNone,
 		},
 		{
 			name:     "either may survive and one has a live owner",
 			c:        caseOf([]*ids.UUID{&theirs, &mine, &mine}, []bool{false, false, true}),
 			writable: []int{1, 2},
-			want:     crmcontracts.ContactCaseMergeModePair,
+			want:     contactsapi.ContactCaseMergeModePair,
 		},
 	}
 	for _, tc := range cases {

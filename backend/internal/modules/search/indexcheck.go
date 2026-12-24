@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -65,7 +65,7 @@ func (s *Store) finishIndexCheck(ctx context.Context, identity string, started t
 // PassIfIndexChecked marks the System health source as passing when a recent
 // full check covers the index as configured now. Otherwise it leaves the source
 // as it is. A check older than the marker's last move describes an earlier index.
-func (s *Store) PassIfIndexChecked(ctx context.Context, configuredIdentity string, source *crmcontracts.HealthSource) error {
+func (s *Store) PassIfIndexChecked(ctx context.Context, configuredIdentity string, source *identityapi.HealthSource) error {
 	if err := auth.Require(ctx, "embedding_reindex", principal.ActionRead); err != nil {
 		return err
 	}
@@ -83,8 +83,8 @@ func (s *Store) PassIfIndexChecked(ctx context.Context, configuredIdentity strin
 	if err != nil {
 		return fmt.Errorf("search: reading the index check: %w", err)
 	}
-	source.Availability = crmcontracts.HealthSourceAvailabilityAvailable
-	source.Condition = crmcontracts.HealthSourceConditionClear
+	source.Availability = identityapi.HealthSourceAvailabilityAvailable
+	source.Condition = identityapi.HealthSourceConditionClear
 	source.Code, source.ObservedAt = "search_checked", &checked
 	return nil
 }

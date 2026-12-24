@@ -17,7 +17,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -65,15 +65,15 @@ func (f laneFake) Complete(_ context.Context, req model.Request) (model.Response
 func extractFixturePages() []crawlPage {
 	return []crawlPage{
 		{
-			URL: seedURL, Kind: crmcontracts.SiteReadPageKindHome,
+			URL: seedURL, Kind: companiesapi.SiteReadPageKindHome,
 			Text: "Acme ships robots since 1998 and partners with SuperPLC across Europe for industrial automation lines.",
 		},
 		{
-			URL: seedURL + "/impressum", Kind: crmcontracts.SiteReadPageKindImpressum,
+			URL: seedURL + "/impressum", Kind: companiesapi.SiteReadPageKindImpressum,
 			Text: "Impressum. Acme Robotics GmbH, Werkstr. 1, 70435 Stuttgart. Vertreten durch die Geschaeftsfuehrung.",
 		},
 		{
-			URL: seedURL + "/services", Kind: crmcontracts.SiteReadPageKindServices,
+			URL: seedURL + "/services", Kind: companiesapi.SiteReadPageKindServices,
 			Text: "Cloud Cost Audit\nA line-by-line review of cloud spend identifying waste across compute and storage.",
 		},
 	}
@@ -258,7 +258,7 @@ func TestCrawlAndExtractStreamsDeterministicallyAndProfilesTheWholeCrawl(t *test
 		wantOrder := map[string]int{}
 		rank := 0
 		for _, page := range crawl.Pages {
-			if page.Kind == crmcontracts.SiteReadPageKindServices {
+			if page.Kind == companiesapi.SiteReadPageKindServices {
 				wantOrder[page.URL] = rank
 				rank++
 			}

@@ -13,7 +13,7 @@ import (
 	"net/http"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // replayWorld presses a closing outcome once and answers its key and body.
@@ -22,7 +22,7 @@ type replayWorld struct {
 	lead string
 	body AnyMap
 	key  string
-	out  crmcontracts.CallOutcomeResult
+	out  briefapi.CallOutcomeResult
 }
 
 func newReplayWorld(t *testing.T, opensDeal bool) replayWorld {

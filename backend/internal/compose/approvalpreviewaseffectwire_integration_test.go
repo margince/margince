@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -102,11 +102,11 @@ func TestAnAgentsBuildCountsEveryRecordItReads(t *testing.T) {
 	}
 	viewer := newApprovalPreviewReader(s.e.DB())
 	rep2 := storedMemberSeat(t, s.e, s.e.Rep2)
-	open, err := viewer.viewerOpensPreview(rep2, crmcontracts.Approval{}, &crmcontracts.ApprovalPreview{}, touched)
+	open, err := viewer.viewerOpensPreview(rep2, commonapi.Approval{}, &commonapi.ApprovalPreview{}, touched)
 	if err != nil || open {
 		t.Fatalf("a record only the agent read passes the sight check: open=%v err=%v", open, err)
 	}
-	open, err = viewer.viewerOpensPreview(storedMemberSeat(t, s.e, s.e.Rep1), crmcontracts.Approval{}, &crmcontracts.ApprovalPreview{}, touched)
+	open, err = viewer.viewerOpensPreview(storedMemberSeat(t, s.e, s.e.Rep1), commonapi.Approval{}, &commonapi.ApprovalPreview{}, touched)
 	if err != nil || !open {
 		t.Fatalf("the record's owner fails the sight check: open=%v err=%v", open, err)
 	}

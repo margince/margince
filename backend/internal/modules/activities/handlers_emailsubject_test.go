@@ -9,7 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -21,10 +22,10 @@ func TestASendWithoutASubjectOrBodyKeyIsRefusedBeforeItIsStaged(t *testing.T) {
 		send  func(http.ResponseWriter, *http.Request)
 	}{
 		"reply": {send: func(w http.ResponseWriter, r *http.Request) {
-			h.SendEmail(w, r, crmcontracts.Id(ids.NewV7()), crmcontracts.SendEmailParams{})
+			h.SendEmail(w, r, commonapi.Id(ids.NewV7()), activitiesapi.SendEmailParams{})
 		}},
 		"company": {extra: links, send: func(w http.ResponseWriter, r *http.Request) {
-			h.SendCompanyEmail(w, r, crmcontracts.SendCompanyEmailParams{})
+			h.SendCompanyEmail(w, r, activitiesapi.SendCompanyEmailParams{})
 		}},
 	}
 	missing := map[string]string{

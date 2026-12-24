@@ -10,7 +10,7 @@ import (
 	"context"
 	"errors"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -24,7 +24,7 @@ const MaxAlsoTo = 24
 // CoRecipients reads a further contact under the caller's own row scope. One
 // the caller may not read answers apperrors.ErrNotFound.
 type CoRecipients interface {
-	GetContact(ctx context.Context, id ids.ContactID, archived storekit.ArchivedFilter) (crmcontracts.Contact, error)
+	GetContact(ctx context.Context, id ids.ContactID, archived storekit.ArchivedFilter) (commonapi.Contact, error)
 }
 
 // CoRecipientIn is one further reader of the message. The model gets the name

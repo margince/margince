@@ -6,7 +6,7 @@ package activities
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/greetingregister"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -20,7 +20,7 @@ import (
 //
 // covers names the addresses that are ours by domain. The register then comes
 // from the contact the reply is delivered to. Nil treats nobody as ours.
-func (s *Store) FloorDraft(ctx context.Context, anchor ids.UUID, activity crmcontracts.Activity, chosen textlang.Lang, covers func(address string) bool) (subject, body string, lang textlang.Lang) {
+func (s *Store) FloorDraft(ctx context.Context, anchor ids.UUID, activity commonapi.Activity, chosen textlang.Lang, covers func(address string) bool) (subject, body string, lang textlang.Lang) {
 	id := ids.From[ids.ActivityKind](anchor)
 	recipient := s.floorRecipient(ctx, id, covers)
 	first, last := recipient.GreetingNames()

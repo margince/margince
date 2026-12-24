@@ -15,7 +15,8 @@ import (
 	"context"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -53,9 +54,9 @@ type PacketTask struct {
 	DueAt      *time.Time `json:"due_at,omitempty"`
 	// DueHasTime and DueIntent keep the chosen clock a task was frozen with. A
 	// pack frozen before they were stored carries neither and reads as an instant.
-	DueHasTime bool                     `json:"due_has_time,omitempty"`
-	DueIntent  *crmcontracts.IntentTime `json:"due_intent,omitempty"`
-	Subject    *string                  `json:"-"`
+	DueHasTime bool                  `json:"due_has_time,omitempty"`
+	DueIntent  *commonapi.IntentTime `json:"due_intent,omitempty"`
+	Subject    *string               `json:"-"`
 }
 
 // LegalReviewRecords reads the records around a deal for a pack. Every call
@@ -168,37 +169,37 @@ func packetActivityIDs(p reviewPacket) []ids.UUID {
 // recordsWire renders the frozen records for a reader who may read the deal.
 // A record the reader cannot open is left out, and a pack that predates the
 // sections leaves them absent.
-func recordsWire(p reviewPacket, sight recordSight, out *crmcontracts.LegalReviewPacket) {
+func recordsWire(p reviewPacket, sight recordSight, out *dealsapi.LegalReviewPacket) {
 	if p.Contracts == nil {
 		// A pack asked for before these sections existed has none of the keys.
 		return
 	}
-	contracts := make([]crmcontracts.LegalReviewPacketContract, 0, len(p.Contracts))
+	contracts := make([]dealsapi.LegalReviewPacketContract, 0, len(p.Contracts))
 	for _, c := range p.Contracts {
 		title, ok := sight.contracts[c.ContractID]
 		if !ok {
 			continue
 		}
-		contracts = append(contracts, crmcontracts.LegalReviewPacketContract{
-			Id: openapiUUID(c.ContractID), Title: title, ContractNumber: c.ContractNumber, Status: crmcontracts.LegalReviewPacketContractStatus(c.Status),
+		contracts = append(contracts, dealsapi.LegalReviewPacketContract{
+			Id: openapiUUID(c.ContractID), Title: title, ContractNumber: c.ContractNumber, Status: dealsapi.LegalReviewPacketContractStatus(c.Status),
 			StartsOn: WireDate(c.StartsOn), EndsOn: WireDate(c.EndsOn), RenewalOn: WireDate(c.RenewalOn),
 			CancellationNoticeOn: WireDate(c.CancellationNoticeOn),
 			NoticePeriodDays:     c.NoticePeriodDays, AutoRenew: c.AutoRenew,
 		})
 	}
-	touches := make([]crmcontracts.LegalReviewPacketTouch, 0, len(p.Touches))
+	touches := make([]dealsapi.LegalReviewPacketTouch, 0, len(p.Touches))
 	for _, t := range p.Touches {
 		if subject, ok := sight.activity[t.ActivityID]; ok {
-			touches = append(touches, crmcontracts.LegalReviewPacketTouch{
-				ActivityId: openapiUUID(t.ActivityID), Kind: crmcontracts.LegalReviewPacketTouchKind(t.Kind), OccurredAt: t.OccurredAt,
+			touches = append(touches, dealsapi.LegalReviewPacketTouch{
+				ActivityId: openapiUUID(t.ActivityID), Kind: dealsapi.LegalReviewPacketTouchKind(t.Kind), OccurredAt: t.OccurredAt,
 				OccurredPrecision: touchPrecision(t.OccurredPrecision), Subject: subject,
 			})
 		}
 	}
-	tasks := make([]crmcontracts.LegalReviewPacketTask, 0, len(p.Tasks))
+	tasks := make([]dealsapi.LegalReviewPacketTask, 0, len(p.Tasks))
 	for _, t := range p.Tasks {
 		if subject, ok := sight.activity[t.ActivityID]; ok {
-			task := crmcontracts.LegalReviewPacketTask{
+			task := dealsapi.LegalReviewPacketTask{
 				ActivityId: openapiUUID(t.ActivityID), Subject: subject, DueAt: t.DueAt, DueIntent: t.DueIntent,
 			}
 			if t.DueAt != nil && (t.DueHasTime || t.DueIntent != nil) {
@@ -210,9 +211,9 @@ func recordsWire(p reviewPacket, sight recordSight, out *crmcontracts.LegalRevie
 	out.Contracts, out.Touches, out.Tasks = &contracts, &touches, &tasks
 }
 
-func touchPrecision(stored string) crmcontracts.OccurredPrecision {
-	if stored == string(crmcontracts.OccurredPrecisionOccurredPrecisionDay) {
-		return crmcontracts.OccurredPrecisionOccurredPrecisionDay
+func touchPrecision(stored string) commonapi.OccurredPrecision {
+	if stored == string(commonapi.OccurredPrecisionOccurredPrecisionDay) {
+		return commonapi.OccurredPrecisionOccurredPrecisionDay
 	}
-	return crmcontracts.OccurredPrecisionOccurredPrecisionInstant
+	return commonapi.OccurredPrecisionOccurredPrecisionInstant
 }

@@ -16,7 +16,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -63,13 +64,13 @@ func (f reportFixture) lead(t *testing.T, name string) ids.UUID {
 // such a row got stored before the door refused it.
 func (f reportFixture) file(t *testing.T, lead ids.UUID, sourceID, from string, sourceSystem *string) ids.UUID {
 	t.Helper()
-	req := crmcontracts.CreateActivityRequest{
+	req := activitiesapi.CreateActivityRequest{
 		Kind: "email", Source: "manual", SourceSystem: sourceSystem, SourceId: &sourceID,
 		Direction: directionPtr("inbound"), Subject: &sourceID,
 		Links: &[]struct {
-			EntityId   openapi_types.UUID                                `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
-			EntityType crmcontracts.CreateActivityRequestLinksEntityType `json:"entity_type"`
-		}{{EntityId: openapi_types.UUID(lead), EntityType: crmcontracts.CreateActivityRequestLinksEntityTypeLead}},
+			EntityId   openapi_types.UUID                                 `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
+			EntityType activitiesapi.CreateActivityRequestLinksEntityType `json:"entity_type"`
+		}{{EntityId: openapi_types.UUID(lead), EntityType: activitiesapi.CreateActivityRequestLinksEntityTypeLead}},
 	}
 	in, err := activities.LogActivityInputFromImporter(req)
 	if err != nil {
@@ -97,8 +98,8 @@ func participantsPtr(from, to string) *struct {
 	}{From: &from, To: &[]string{to}}
 }
 
-func directionPtr(d string) *crmcontracts.CreateActivityRequestDirection {
-	out := crmcontracts.CreateActivityRequestDirection(d)
+func directionPtr(d string) *activitiesapi.CreateActivityRequestDirection {
+	out := activitiesapi.CreateActivityRequestDirection(d)
 	return &out
 }
 
@@ -317,15 +318,15 @@ func TestAnImportedBounceNoticeIsRefusedAtTheWriteDoorAndLeavesTheLeadAlone(t *t
 	f := newReportFixture(t)
 	lead := f.lead(t, "door@client.test")
 	_, baseline := f.state(t, lead)
-	post := func(from, id string) (int, crmcontracts.Activity) {
-		return postActivity(f.ctx, t, f.e, crmcontracts.CreateActivityRequest{
+	post := func(from, id string) (int, commonapi.Activity) {
+		return postActivity(f.ctx, t, f.e, activitiesapi.CreateActivityRequest{
 			Kind: "email", Source: "manual", SourceSystem: new("mirror:hubspot"), SourceId: &id,
 			Direction:    directionPtr("inbound"),
 			Participants: participantsPtr(from, "us@own.test"),
 			Links: &[]struct {
-				EntityId   openapi_types.UUID                                `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
-				EntityType crmcontracts.CreateActivityRequestLinksEntityType `json:"entity_type"`
-			}{{EntityId: openapi_types.UUID(lead), EntityType: crmcontracts.CreateActivityRequestLinksEntityTypeLead}},
+				EntityId   openapi_types.UUID                                 `json:"entity_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled EntityId
+				EntityType activitiesapi.CreateActivityRequestLinksEntityType `json:"entity_type"`
+			}{{EntityId: openapi_types.UUID(lead), EntityType: activitiesapi.CreateActivityRequestLinksEntityTypeLead}},
 		})
 	}
 	if got, _ := post("MAILER-DAEMON@client.test", "bounce-door"); got != http.StatusUnprocessableEntity {
