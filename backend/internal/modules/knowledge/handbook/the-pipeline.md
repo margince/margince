@@ -263,7 +263,7 @@ passed, which is a different thing and stays in view.
 
 The **Going cold** mark on the deal page shows after 30 days with no activity. A wait until date still to come, or a meeting booked for later, hides it as it hides the stalled mark. The overnight list of deals at risk leaves such a deal out too, unless something else is wrong with it.
 
-Mail with a contact on the deal also keeps the deal off stalled, quiet and going cold. So does a call that reached them or a meeting that took place. This holds even when it sits on that contact but on no deal, as when they are on two open deals. Mail limited to its participants does not count here, and nor does a row marked **Not about this deal**. When the row sits only on the contact, the deal's own last activity date stays where it was.
+Mail with a contact on the deal also keeps the deal off stalled, quiet and going cold. So does a call that reached them or a meeting that took place. This holds even when it sits on that contact but on no deal, as when they are on two open deals. Mail limited to its participants does not count here. Nor does a row marked **Not about this deal**, or one the AI check was not sure belongs to this deal. When the row sits only on the contact, the deal's own last activity date stays where it was.
 
 There is a second, shorter time: **19 days** with no activity makes a deal
 *quiet*. The morning screens notice that well before the deal reaches the 60
