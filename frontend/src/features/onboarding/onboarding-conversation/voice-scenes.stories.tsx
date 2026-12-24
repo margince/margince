@@ -15,6 +15,7 @@ import {
   VoiceSpeakerScene,
 } from "./voice-scenes";
 import { VoiceBuildScene } from "./voice-scenes.build";
+import "./conversation.css";
 
 // The voice act's four work surfaces, one scene at a time: collect the writing,
 // say who is speaking, watch the model learn it, read what it learned.

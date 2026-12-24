@@ -2,14 +2,18 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { StoryProviders } from "../../testing/story-utils";
 import {
   type CompanyDraft,
   type CompanyFieldName,
   EMPTY_DRAFT,
+  MAX_SELECTED_FACTS,
 } from "./onboarding";
 import { CompanyStep } from "./onboarding-company-form";
+import { draftWithLegalEntity } from "./onboarding-conversation/company-proposal";
 import "./onboarding.css";
 
 // The reviewable company form: the field groups at the house rhythm, the
@@ -167,4 +171,180 @@ export const GroundedInAReadDark: Story = {
 export const Phone: Story = {
   tags: ["uat-phone"],
   render: form(grounded, read(FACTS)),
+};
+
+type LegalEntity = components["schemas"]["CompanySiteReadLegalEntity"];
+
+// The first two share a registered name and stand on two pages, so only the
+// address and the numbers tell them apart.
+const ENTITIES: LegalEntity[] = [
+  {
+    name: "Brandt Automotive GmbH",
+    registered_address: "Werkstraße 14, 70565 Stuttgart",
+    register_number: "HRB 21 447 Stuttgart",
+    vat_number: "DE 811 204 337",
+    source_url: "https://brandt-automotive.example/impressum",
+  },
+  {
+    name: "Brandt Automotive GmbH",
+    registered_address: "Hafenkai 3, 20457 Hamburg",
+    register_number: "HRB 98 120 Hamburg",
+    source_url: "https://brandt-automotive.example/hamburg/impressum",
+  },
+  {
+    name: "Brandt Nutzfahrzeugkomponentenvertriebsgesellschaft mbH & Co. KG",
+    registered_address:
+      "Industriegebiet Untertürkheim-Obertürkheim, Gebäude 14b, 70327 Stuttgart",
+    source_url: "https://brandt-automotive.example/impressum",
+  },
+];
+
+/** The form with both pickers lent the state the review act owns. */
+function LiveForm({
+  site,
+  draft: initial,
+  selected,
+  locale,
+}: Readonly<{
+  site: CompanySiteRead;
+  draft: CompanyDraft;
+  selected: readonly string[];
+  locale?: "de";
+}>) {
+  const [draft, setDraft] = useState(initial);
+  const [keys, setKeys] = useState([...selected]);
+  return (
+    <StoryProviders locale={locale}>
+      <CompanyStep
+        draft={draft}
+        setField={() => {}}
+        onPickEntity={(entity) => setDraft(draftWithLegalEntity(draft, entity))}
+        read={site}
+        missingRequired={[]}
+        selectedFactKeys={keys}
+        setSelectedFactKeys={setKeys}
+        onFieldBlur={() => {}}
+      />
+    </StoryProviders>
+  );
+}
+
+const severalEntities: CompanySiteRead = {
+  ...read([]),
+  legal_entities: ENTITIES,
+};
+
+/** A notice that names three companies: the question comes first, and no plate
+ *  is picked until the reader picks one. */
+export const LegalEntityUnanswered: Story = {
+  render: () => (
+    <LiveForm site={severalEntities} draft={EMPTY_DRAFT} selected={[]} />
+  ),
+};
+
+/** The same question answered: one plate stands picked, though a second one
+ *  carries the same registered name. */
+export const LegalEntityPicked: Story = {
+  render: () => (
+    <LiveForm site={severalEntities} draft={grounded} selected={[]} />
+  ),
+};
+export const LegalEntityPickedDark: Story = {
+  ...LegalEntityPicked,
+  globals: { theme: "dark" },
+};
+
+/** Three plates in German at 390px: the longest name wraps inside its plate. */
+export const LegalEntityPhone: Story = {
+  tags: ["uat-phone"],
+  render: () => (
+    <LiveForm
+      site={severalEntities}
+      draft={grounded}
+      selected={[]}
+      locale="de"
+    />
+  ),
+};
+
+const LONG_FACTS: readonly CompanySiteReadFact[] = [
+  ...FACTS,
+  {
+    category: "offering",
+    field: "service",
+    value_key: "offering:service:donau",
+    value:
+      "Nutzfahrzeugkomponenteninstandhaltungsdienstleistungsrahmenvertrag für Zulieferbetriebe",
+    evidence_snippet:
+      "Mehr dazu unter https://brandt-automotive.example/leistungen/nutzfahrzeugkomponenteninstandhaltung-und-ersatzteilversorgung.",
+    evidence_url: "https://brandt-automotive.example/leistungen",
+    confidence: 0.82,
+  },
+];
+
+const openFacts: Story["play"] = async ({ canvasElement }) => {
+  // state: the fact list opens only on its summary, so no arg reaches it
+  const canvas = within(canvasElement);
+  await userEvent.click(
+    await canvas.findByText(/Other facts found|Weitere gefundene Fakten/, {
+      selector: "summary *",
+    }),
+  );
+};
+
+/** The fact list opened: each plate names the kind of fact, the fact and the
+ *  words it was read from. */
+export const FactsOpen: Story = {
+  render: () => (
+    <LiveForm
+      site={read(LONG_FACTS)}
+      draft={grounded}
+      selected={["company:founded_year:1998"]}
+    />
+  ),
+  play: openFacts,
+};
+export const FactsOpenDark: Story = {
+  ...FactsOpen,
+  globals: { theme: "dark" },
+};
+export const FactsOpenPhone: Story = {
+  tags: ["uat-phone"],
+  render: () => (
+    <LiveForm
+      site={read(LONG_FACTS)}
+      draft={grounded}
+      selected={["company:founded_year:1998"]}
+      locale="de"
+    />
+  ),
+  play: openFacts,
+};
+
+const OVER_THE_CAP: readonly CompanySiteReadFact[] = Array.from(
+  { length: MAX_SELECTED_FACTS + 2 },
+  (_, index) => ({
+    category: "market",
+    field: "named_customer",
+    value_key: `market:named_customer:${index}`,
+    value: `Assembly plant ${index + 1}`,
+    evidence_snippet: `Reference customer, plant ${index + 1}.`,
+    evidence_url: "https://brandt-automotive.example/references",
+    confidence: 0.9,
+  }),
+);
+
+/** The most facts a company can keep: the notice says so, and the unpicked
+ *  plates at the end are refused until one is dropped. */
+export const FactsAtTheCap: Story = {
+  render: () => (
+    <LiveForm
+      site={read(OVER_THE_CAP)}
+      draft={grounded}
+      selected={OVER_THE_CAP.slice(0, MAX_SELECTED_FACTS).map(
+        (fact) => fact.value_key,
+      )}
+    />
+  ),
+  play: openFacts,
 };

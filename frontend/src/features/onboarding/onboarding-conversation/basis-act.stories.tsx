@@ -14,6 +14,7 @@ import { initialConversationState } from "./conversation-machine";
 import type { ConversationState } from "./conversation-types";
 // The app loads the scene's sheet with the conversation; the story draws the
 // section as the app does.
+import "../onboarding.css";
 import "./conversation.css";
 
 // The basis step: base currency and reporting timezone, prefilled from the

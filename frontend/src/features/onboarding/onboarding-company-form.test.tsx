@@ -5,13 +5,15 @@
 import "@testing-library/jest-dom/vitest";
 
 import { cleanup, render as rtlRender, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
+import userEvent from "@testing-library/user-event";
+import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider, translate } from "../../i18n";
 import type { CompanyDraft } from "./onboarding";
-import { EMPTY_DRAFT } from "./onboarding";
+import { EMPTY_DRAFT, MAX_SELECTED_FACTS } from "./onboarding";
 import { CompanyStep } from "./onboarding-company-form";
+import { draftWithLegalEntity } from "./onboarding-conversation/company-proposal";
 
 type CompanySiteRead = components["schemas"]["CompanySiteRead"];
 
@@ -123,5 +125,224 @@ describe("the origin line", () => {
   ])("counts the pages the read was grounded in (%i)", (pages, sentence) => {
     renderForm("Gradion Co., Ltd.", siteRead(pages));
     expect(screen.getByText(sentence, { exact: true })).toBeInTheDocument();
+  });
+});
+
+type CompanySiteReadFact = components["schemas"]["CompanySiteReadFact"];
+type CompanySiteReadLegalEntity =
+  components["schemas"]["CompanySiteReadLegalEntity"];
+
+/** The form with its two pickers wired the way the review act wires them. */
+function LiveForm({
+  read,
+  initialDraft = EMPTY_DRAFT,
+  initialKeys = [],
+  onKeys = () => {},
+}: Readonly<{
+  read: CompanySiteRead;
+  initialDraft?: CompanyDraft;
+  initialKeys?: readonly string[];
+  onKeys?: (keys: string[]) => void;
+}>) {
+  const [draft, setDraft] = useState(initialDraft);
+  const [keys, setKeys] = useState([...initialKeys]);
+  return (
+    <CompanyStep
+      draft={draft}
+      setField={vi.fn()}
+      onPickEntity={(entity) => setDraft(draftWithLegalEntity(draft, entity))}
+      read={read}
+      missingRequired={[]}
+      selectedFactKeys={keys}
+      setSelectedFactKeys={(next) => {
+        setKeys(next);
+        onKeys(next);
+      }}
+      onFieldBlur={vi.fn()}
+    />
+  );
+}
+
+function fact(
+  field: CompanySiteReadFact["field"],
+  key: string,
+  value: string,
+): CompanySiteReadFact {
+  return {
+    category: "offering",
+    field,
+    value_key: key,
+    value,
+    evidence_snippet: `The page says: ${value}.`,
+    evidence_url: "https://gradion.test/about",
+    confidence: 0.9,
+  };
+}
+
+describe("the fact picker", () => {
+  // The list opens from its summary; `hidden` reads it shut, so each test is
+  // about the plates alone.
+  const plate = (name: RegExp) =>
+    screen.getByRole("checkbox", { name, hidden: true });
+
+  it("reads the kind, the fact and its evidence as one answer in one group", () => {
+    render(
+      <LiveForm
+        read={{
+          ...siteRead(1),
+          facts: [fact("service", "retrofit", "Line retrofits")],
+        }}
+      />,
+    );
+
+    const box = plate(/service.*Line retrofits.*The page says: Line retrofits/);
+    expect(box).not.toBeChecked();
+    expect(
+      screen.getByRole("group", {
+        name: translate("en", "ob.factsTitle"),
+        hidden: true,
+      }),
+    ).toContainElement(box);
+  });
+
+  it("appends a pick and keeps the keys this read does not hold", async () => {
+    const user = userEvent.setup();
+    const onKeys = vi.fn();
+    render(
+      <LiveForm
+        read={{
+          ...siteRead(1),
+          facts: [
+            fact("service", "retrofit", "Line retrofits"),
+            fact("product", "robot", "Weld robots"),
+          ],
+        }}
+        initialKeys={["from-an-earlier-read", "robot"]}
+        onKeys={onKeys}
+      />,
+    );
+
+    await user.click(plate(/Line retrofits/));
+    expect(onKeys).toHaveBeenLastCalledWith([
+      "from-an-earlier-read",
+      "robot",
+      "retrofit",
+    ]);
+
+    await user.click(plate(/Weld robots/));
+    expect(onKeys).toHaveBeenLastCalledWith([
+      "from-an-earlier-read",
+      "retrofit",
+    ]);
+  });
+
+  it("refuses the unpicked facts at the cap, says why, and frees them again", async () => {
+    const user = userEvent.setup();
+    const facts = Array.from({ length: MAX_SELECTED_FACTS + 1 }, (_, index) =>
+      fact("named_customer", `plant-${index}`, `Plant no. ${index};`),
+    );
+    const capNotice = translate("en", "ob.facts.capReached", {
+      max: String(MAX_SELECTED_FACTS),
+    });
+    render(
+      <LiveForm
+        read={{ ...siteRead(1), facts }}
+        initialKeys={facts
+          .slice(0, MAX_SELECTED_FACTS)
+          .map((one) => one.value_key)}
+      />,
+    );
+
+    const unpicked = plate(new RegExp(`Plant no\\. ${MAX_SELECTED_FACTS};`));
+    const picked = plate(/Plant no\. 0;/);
+    expect(unpicked).toBeDisabled();
+    expect(picked).toBeEnabled();
+    expect(screen.getByText(capNotice)).toBeInTheDocument();
+
+    await user.click(picked);
+    expect(unpicked).toBeEnabled();
+    expect(screen.queryByText(capNotice)).not.toBeInTheDocument();
+  });
+});
+
+describe("the legal entity picker", () => {
+  const STUTTGART: CompanySiteReadLegalEntity = {
+    name: "Brandt GmbH",
+    registered_address: "Werkstraße 14, Stuttgart",
+    register_number: "HRB 21 447",
+    vat_number: "DE 811 204 337",
+    source_url: "https://brandt.test/impressum",
+  };
+  const HAMBURG: CompanySiteReadLegalEntity = {
+    name: "Brandt GmbH",
+    registered_address: "Hafenkai 3, Hamburg",
+    register_number: "HRB 98 120",
+    source_url: "https://brandt.test/hamburg/impressum",
+  };
+  const BREMEN: CompanySiteReadLegalEntity = {
+    ...HAMBURG,
+    registered_address: "Am Wall 1, Bremen",
+  };
+  const picker = (...entities: CompanySiteReadLegalEntity[]) =>
+    render(
+      <LiveForm read={{ ...siteRead(1), legal_entities: entities }} />,
+    );
+
+  it("asks one question with nothing picked, and explains it on each answer", () => {
+    picker(STUTTGART, HAMBURG);
+
+    const question = screen.getByRole("group", {
+      name: translate("en", "ob.legalTitle"),
+    });
+    const radios = screen.getAllByRole("radio");
+    expect(radios).toHaveLength(2);
+    for (const radio of radios) {
+      expect(question).toContainElement(radio);
+      expect(radio).not.toBeChecked();
+      expect(radio).toHaveAccessibleDescription(
+        translate("en", "ob.legalSub"),
+      );
+    }
+    expect(
+      screen.getByRole("radio", {
+        name: /Brandt GmbH.*Werkstraße 14, Stuttgart.*HRB 21 447.*DE 811 204 337/,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["the first of a shared name", "Werkstraße 14, Stuttgart"],
+    ["a second page's", "Hafenkai 3, Hamburg"],
+    ["the same page's other address", "Am Wall 1, Bremen"],
+  ])("picks %s entity and no other", async (_, address) => {
+    const user = userEvent.setup();
+    picker(STUTTGART, HAMBURG, BREMEN);
+
+    const wanted = screen.getByRole("radio", { name: new RegExp(address) });
+    await user.click(wanted);
+
+    expect(wanted).toBeChecked();
+    expect(
+      screen.getByLabelText(translate("en", "ob.field.registered_address"), {
+        exact: false,
+      }),
+    ).toHaveValue(address);
+  });
+
+  it("shows a resumed pick on its own plate, not on one sharing its name", () => {
+    render(
+      <LiveForm
+        read={{ ...siteRead(1), legal_entities: [STUTTGART, HAMBURG] }}
+        initialDraft={draftWithLegalEntity(EMPTY_DRAFT, STUTTGART)}
+      />,
+    );
+
+    expect(screen.getByRole("radio", { name: /Werkstraße 14/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /Hafenkai 3/ })).not.toBeChecked();
+  });
+
+  it("asks nothing when the notice names one entity", () => {
+    picker(STUTTGART);
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
   });
 });

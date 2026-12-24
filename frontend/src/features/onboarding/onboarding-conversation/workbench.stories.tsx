@@ -14,6 +14,8 @@ import { configuredAiProfile } from "../onboarding.stories.fixtures";
 import { initialConversationState } from "./conversation-machine";
 import type { ConversationState } from "./conversation-types";
 import { ConversationWorkbench, WorkbenchEntranceScope } from "./workbench";
+import "../onboarding.css";
+import "./conversation.css";
 
 // The shell all four conversation acts render inside: brand line, orb, rail of
 // steps, the runtime footer, and the board. Everything on it comes from two
