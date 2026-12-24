@@ -99,18 +99,19 @@ func (s *Sink) consumeOwnMessage(ctx context.Context, binding connector.ChatBind
 	return member, err
 }
 
-// noteHintOwedTx flags the asked batches of one colleague on one account, whose
-// hint has not been sent, as owed their one hint.
-func noteHintOwedTx(ctx context.Context, tx pgx.Tx, member, connection ids.UUID) error {
-	if _, err := tx.Exec(ctx, `
+// noteHintOwedTx flags the asked batches of one colleague on one account as owed
+// their one hint. It reports false when every batch had its hint already.
+func noteHintOwedTx(ctx context.Context, tx pgx.Tx, member, connection ids.UUID) (bool, error) {
+	tag, err := tx.Exec(ctx, `
 		UPDATE raw_capture r SET ask_hint_due_at = now()
 		  FROM activity a
 		 WHERE a.raw_capture_id = r.id AND r.held_by = $1 AND r.held_connection IS NOT DISTINCT FROM $2
 		   AND (r.ask_sent_at IS NOT NULL OR r.ask_claimed_at IS NOT NULL) AND r.ask_hinted_at IS NULL AND `+pendingforward.Predicate("a"),
-		member, nullable(connection)); err != nil {
-		return fmt.Errorf("capture: noting that a hint is owed: %w", err)
+		member, nullable(connection))
+	if err != nil {
+		return false, fmt.Errorf("capture: noting that a hint is owed: %w", err)
 	}
-	return nil
+	return tag.RowsAffected() > 0, nil
 }
 
 // namesColleague says the customer an answer names is a verified member of the
@@ -126,13 +127,13 @@ func (s *Sink) namesColleague(ctx context.Context, identity connector.ChannelIde
 }
 
 // refuseColleagueAnswer uses up an answer that names a colleague. The batch
-// stays held and the sender is owed one hint.
-func (s *Sink) refuseColleagueAnswer(ctx context.Context, member, connection, reply ids.UUID) error {
+// stays held.
+func (s *Sink) refuseColleagueAnswer(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID) error {
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		if err := noteHintOwedTx(ctx, tx, member, connection); err != nil {
+		if err := noteUnusableAnswerTx(ctx, tx, binding, msg, member); err != nil {
 			return err
 		}
-		return deleteReply(ctx, tx, reply)
+		return deleteReply(ctx, tx, msg.StoredOriginal)
 	})
 }
 
@@ -232,7 +233,7 @@ func (s *Sink) consumeAnswer(ctx context.Context, binding connector.ChatBinding,
 	target, quotesAsked, ambiguous := answeredBatch(asked, quoted, msg.ReplyToID)
 	switch {
 	case ambiguous:
-		return true, s.askWhichBatch(ctx, member, binding.Connection, msg.StoredOriginal)
+		return true, s.askWhichBatch(ctx, binding, msg, member)
 	case len(target) == 0:
 		return s.consumeLateAnswer(ctx, binding, msg, member, asked, quotesAsked)
 	}
@@ -241,7 +242,7 @@ func (s *Sink) consumeAnswer(ctx context.Context, binding connector.ChatBinding,
 		return false, err
 	}
 	if colleague {
-		return true, s.refuseColleagueAnswer(ctx, member, binding.Connection, msg.StoredOriginal)
+		return true, s.refuseColleagueAnswer(ctx, binding, msg, member)
 	}
 	return true, s.fileAnswered(ctx, binding, msg, member, target, identity, name)
 }
@@ -264,7 +265,7 @@ func (s *Sink) consumeLateAnswer(ctx context.Context, binding connector.ChatBind
 			return nil
 		}
 		settled := quotedOrNewest(asked, clarifyMessageKey(binding.Provider, chatKeys(binding, msg).ThreadKey, msg.ReplyToID), msg.ReplyToID)
-		if err := noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeSettled, forward: settled.activity}); err != nil {
+		if _, err := noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeSettled, forward: settled.activity}); err != nil {
 			return err
 		}
 		return deleteReply(ctx, tx, msg.StoredOriginal)
@@ -370,16 +371,23 @@ func pendingOf(asked []askedMessage, batch ids.UUID) []askedMessage {
 // askWhichBatch notes that the member is owed one question that lists the
 // batches waiting for them, and uses up their answer. The question goes out
 // from the sweep, not from the webhook.
-func (s *Sink) askWhichBatch(ctx context.Context, member, connection, reply ids.UUID) error {
+func (s *Sink) askWhichBatch(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID) error {
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
+		noted, err := noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticePick})
+		if err != nil {
+			return err
+		}
+		if !noted {
+			return deleteReply(ctx, tx, msg.StoredOriginal)
+		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE raw_capture r SET ask_followup_at = coalesce(r.ask_followup_at, now())
 			  FROM activity a
 			 WHERE a.raw_capture_id = r.id AND r.held_by = $1 AND r.held_connection IS NOT DISTINCT FROM $2
-			   AND (r.ask_sent_at IS NOT NULL OR r.ask_claimed_at IS NOT NULL) AND `+pendingforward.Predicate("a"), member, nullable(connection)); err != nil {
+			   AND (r.ask_sent_at IS NOT NULL OR r.ask_claimed_at IS NOT NULL) AND `+pendingforward.Predicate("a"), member, nullable(binding.Connection)); err != nil {
 			return fmt.Errorf("capture: noting that a follow-up question is owed: %w", err)
 		}
-		return deleteReply(ctx, tx, reply)
+		return deleteReply(ctx, tx, msg.StoredOriginal)
 	})
 }
 

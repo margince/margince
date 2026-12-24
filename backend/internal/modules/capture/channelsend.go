@@ -313,9 +313,8 @@ func (r *Registry) RecheckBusinessReply(ctx context.Context, user ids.UserID, ne
 	return err
 }
 
-// businessReplyLink is the link reply goes out through. The link must be live,
-// user must read the account, the customer's reply window must be open, and the
-// chat must not have become a colleague's own.
+// businessReplyLink is the link reply goes out through. It asks again what the
+// staging check asked, since any of it may have changed while the reply waited.
 func (r *Registry) businessReplyLink(ctx context.Context, user ids.UserID, network string, seat ids.UUID, reply ids.ActivityID) (string, ids.UUID, error) {
 	linkProvider, ok := businessReplyLinks[network]
 	if !ok {

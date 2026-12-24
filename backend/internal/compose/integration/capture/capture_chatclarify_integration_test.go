@@ -900,7 +900,7 @@ func TestAHeldForwardThatWentAwayWhileTheAnswerWasFilingIsLeftAlone(t *testing.T
 	})
 }
 
-func TestAnAnswerThatNamesAColleagueIsRefusedWithOneHintAndNothingIsFiled(t *testing.T) {
+func TestAnAnswerThatNamesAColleagueGetsOneHintThenTheGuideAndNothingIsFiled(t *testing.T) {
 	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		other := newClarifyOther(t, c)
@@ -927,8 +927,13 @@ func TestAnAnswerThatNamesAColleagueIsRefusedWithOneHintAndNothingIsFiled(t *tes
 			c.sweep()
 		}
 		sent := c.n.provider2.messages()
-		if len(sent) != 2 || !strings.Contains(sent[1].text, "not a colleague's") {
-			t.Fatalf("messages sent = %+v, want the question and one hint that names colleagues", sent)
+		if len(sent) != 1+len(answers) || !strings.Contains(sent[1].text, "not a colleague's") {
+			t.Fatalf("messages sent = %+v, want the question, one hint that names colleagues and an answer to each later one", sent)
+		}
+		for _, later := range sent[2:] {
+			if later.text != guideText {
+				t.Fatalf("a later answer that names a colleague got %q, want the guide", later.text)
+			}
 		}
 		if !c.held(a) {
 			t.Fatal("the forward was filed on a colleague")

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
 
@@ -151,7 +152,8 @@ func followUpQuestion(locale string, items []pickItem) string {
 	return strings.Join(lines, "\n")
 }
 
+// excerptOf drops line breaks and direction marks, which would reword the rest of
+// the message for its reader.
 func excerptOf(body string) string {
-	body = strings.Join(strings.Fields(body), " ")
-	return textcut.RunesMarked(body, maxExcerptRunes, "…")
+	return textcut.RunesMarked(draftfloor.NameLine(body), maxExcerptRunes, "…")
 }

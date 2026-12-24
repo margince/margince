@@ -1,12 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// Package chatclarify runs one workspace's pass over the messages colleagues
-// forwarded to a company chat account without naming the author. It forms the
-// batches, asks each colleague who wrote them, and sends the follow-ups and the
-// answer each message of theirs is owed. What is sent, and to whom, is decided in
-// the capture module; this package supplies the networks' senders, the clock and
-// the names a member may read.
+// Package chatclarify runs one pass over what company chat accounts owe their
+// members. It gives capture the networks' senders, the clock and readable names.
 package chatclarify
 
 import (

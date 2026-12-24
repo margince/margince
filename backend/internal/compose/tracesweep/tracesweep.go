@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // Package tracesweep runs one workspace's capture retention tick: it deletes
-// the trace rows past their window and destroys the held forwards past theirs.
+// the trace rows past their window and destroys the held forwards past theirs,
+// with the answers members got about them.
 package tracesweep
 
 import (
@@ -23,11 +24,14 @@ type Destroyer interface {
 	DestroyExpiredForwards(ctx context.Context, subject capture.PurgeSubject) error
 }
 
-// ExpireForwards selects the held forwards past their window and hands them to the
-// executor, which is what every selected purge goes through.
+// ExpireForwards deletes the old answers to members and hands the held forwards past
+// their window to the executor, which is what every selected purge goes through.
 func ExpireForwards(ctx context.Context, pool *pgxpool.Pool, purge Destroyer) error {
 	var subject capture.PurgeSubject
 	if err := database.WithTx(ctx, pool, func(tx pgx.Tx) (err error) {
+		if err := capture.DeleteOldChatNoticesTx(ctx, tx); err != nil {
+			return err
+		}
 		subject, err = capture.SelectExpiredForwardsTx(ctx, tx)
 		return err
 	}); err != nil {

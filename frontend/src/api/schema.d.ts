@@ -8290,9 +8290,10 @@ export interface paths {
          *     team sends it: an assistant drafts and is refused with `business_reply_needs_human`. The
          *     other refusals, all 422 before anything is staged, are `business_reply_not_reader`,
          *     `business_reply_account_offline`, `business_reply_no_reply_right` and
-         *     `business_reply_window_closed`; the row's `business_reply` names the same reason. A
-         *     retained forward, filed under the key it had before its account was linked, is only
-         *     read here and is refused with `conversation_capture_only`.
+         *     `business_reply_window_closed`; the row's `business_reply` names the same reason. Two
+         *     conversations take no reply from anyone and are refused with `conversation_capture_only`:
+         *     a message a colleague forwarded, and a chat whose other side is a colleague's own
+         *     confirmed account. Their rows carry no `business_reply`. The customer is not in that chat.
          *
          *     Consent gate is **default-deny per purpose** (ADR-0011, data-model §3.4), exactly as
          *     for mail: the send is suppressed (409, `code: consent_not_granted`) unless an active,
@@ -34458,7 +34459,7 @@ export interface components {
              *     `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
              *     `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
              *     `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete`, `reply_window_closed`,
-             *     `recipient_refused`, `recipient_not_allowed` or `unknown`. More codes may come; a client shows a neutral
+             *     `chat_with_colleague`, `recipient_refused`, `recipient_not_allowed` or `unknown`. More codes may come; a client shows a neutral
              *     sentence for one it does not know. Null unless the state is `parked` or `bounced`.
              */
             reason_code?: string | null;

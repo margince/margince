@@ -18,7 +18,7 @@ func TestOnlyTheDeploymentFactsPark(t *testing.T) {
 		{capture.ErrNoConnection, comms.ErrNoMailbox},
 		{capture.ErrConnectorCannotSend, comms.ErrCannotSend},
 		{&capture.SharedReplyUnsupportedError{}, comms.ErrCannotSend},
-		{&connector.CaptureOnlyConversationError{Provider: "whatsapp"}, comms.ErrCannotSend},
+		{&connector.CaptureOnlyConversationError{Provider: "whatsapp"}, comms.ErrColleaguesChat},
 		{capture.ErrBusinessReplyWindowClosed, comms.ErrReplyWindowClosed},
 		{capture.ErrConnectorNotConfigured, comms.ErrProviderNotConfigured},
 		{capture.ErrSharedReplyRefused, comms.ErrNotMailboxReader},

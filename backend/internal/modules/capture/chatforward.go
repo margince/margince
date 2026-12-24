@@ -79,7 +79,8 @@ func (s *Sink) RedeemChatCode(ctx context.Context, binding connector.ChatBinding
 // before confirms nothing, and that colleague is the one who gets the answer.
 func (s *Sink) noteCodeTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID) error {
 	if !member.IsZero() {
-		return noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeConfirmed})
+		_, err := noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeConfirmed})
+		return err
 	}
 	if s.members == nil {
 		return nil
@@ -88,7 +89,8 @@ func (s *Sink) noteCodeTx(ctx context.Context, tx pgx.Tx, binding connector.Chat
 	if err != nil {
 		return err
 	}
-	return noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: holder, kind: noticeGuide})
+	_, err = noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: holder, kind: noticeGuide})
+	return err
 }
 
 // memberAccounts is what a sink knows of members' chat accounts. A nil members

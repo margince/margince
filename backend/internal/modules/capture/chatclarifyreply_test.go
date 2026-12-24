@@ -111,9 +111,9 @@ func TestEveryAnswerIsWordedInTheMembersLanguageAndNamesTheContactOnlyWhenGiven(
 			t.Errorf("%s has no copy for a code, a set of forwards or a message that filed nothing", locale)
 		}
 		for _, kind := range []chatNoticeKind{noticeFiled, noticeSettled} {
-			named, plain := filedText(words, kind, "Anna\nWeber"), filedText(words, kind, " ")
+			named, plain := filedText(words, kind, "Anna\n\u202eWe\u0007ber\u2066"), filedText(words, kind, " \u202e")
 			if !strings.Contains(named, "Anna Weber") {
-				t.Errorf("%s %s = %q, want the contact's name on one line", locale, kind, named)
+				t.Errorf("%s %s = %q, want the contact's name on one line without hidden characters", locale, kind, named)
 			}
 			if plain == "" || strings.Contains(plain, "%") || strings.Contains(plain, "Anna") {
 				t.Errorf("%s %s without a name = %q", locale, kind, plain)

@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -22,7 +23,6 @@ import (
 // noticeScanLimit bounds the answers one sweep sends. The rest waits a minute.
 const noticeScanLimit = 500
 
-// dueNotice is one answer owed, as noteNoticeTx recorded it.
 type dueNotice struct {
 	id, member ids.UUID
 	connection *ids.UUID
@@ -39,14 +39,10 @@ func (n dueNotice) account() ids.UUID {
 	return *n.connection
 }
 
-// sendNotices answers each member on each account, and forgets the answers no
-// echo or quote can still name.
+// sendNotices answers each member on each account.
 func (a *ChatAsker) sendNotices(ctx context.Context) error {
 	var due []dueNotice
 	if err := a.DB.Tx(ctx, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `DELETE FROM capture_chat_notice WHERE created_at < now() - make_interval(secs => $1)`, pendingforward.Window.Seconds()); err != nil {
-			return fmt.Errorf("capture: deleting old answers to members: %w", err)
-		}
 		rows, err := tx.Query(ctx, `SELECT id, member_id, connection_id, channel_provider, kind, activity_id, written_at
 			FROM capture_chat_notice WHERE claimed_at IS NULL ORDER BY id LIMIT $1`, noticeScanLimit)
 		if err != nil {
@@ -56,7 +52,10 @@ func (a *ChatAsker) sendNotices(ctx context.Context) error {
 			err = row.Scan(&n.id, &n.member, &n.connection, &n.provider, &n.kind, &n.forward, &n.wrote)
 			return n, err
 		})
-		return err
+		if err != nil {
+			return fmt.Errorf("capture: reading the answers owed to members: %w", err)
+		}
+		return nil
 	}); err != nil {
 		return err
 	}
@@ -167,14 +166,17 @@ func (a *ChatAsker) sendNotice(ctx context.Context, to dueNotice, account Member
 	if receipt.ProviderMessageID == "" {
 		return nil
 	}
-	return a.DB.Tx(ctx, func(tx pgx.Tx) error {
+	if err := a.DB.Tx(ctx, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `UPDATE capture_chat_notice SET message_id = $2 WHERE id = ANY($1)`, notices, chatMessageID(to.provider, receipt.ProviderMessageID))
 		return err
-	})
+	}); err != nil {
+		return fmt.Errorf("capture: keeping the id of an answer to a member: %w", err)
+	}
+	return nil
 }
 
-// noticeText words one answer. A set that is filed nowhere any more gets the word
-// on how to file a message, since it may have expired.
+// noticeText words one answer. A message or set that is filed nowhere by now gets
+// the guide, whatever was true when the answer was noted.
 func (a *ChatAsker) noticeText(ctx context.Context, locale string, n dueNotice) (string, error) {
 	words := wordsFor(locale)
 	switch n.kind {
@@ -187,12 +189,12 @@ func (a *ChatAsker) noticeText(ctx context.Context, locale string, n dueNotice) 
 	if err != nil {
 		return "", err
 	}
-	if !filed && n.kind == noticeSettled {
+	if !filed {
 		return words.guide, nil
 	}
 	name := ""
 	if !contact.IsZero() && a.Names != nil {
-		if name, _, err = a.Names.NameFor(ctx, n.member, contact); err != nil {
+		if name, err = a.Names.NameFor(ctx, n.member, contact); err != nil {
 			return "", fmt.Errorf("capture: reading the name a member's messages are filed on: %w", err)
 		}
 	}
@@ -235,15 +237,11 @@ func (a *ChatAsker) sendAcks(ctx context.Context) error {
 		open, err = unbatchedRunsTx(ctx, tx)
 		return err
 	}); err != nil {
-		return err
+		return fmt.Errorf("capture: reading the forwards to acknowledge: %w", err)
 	}
 	var failed error
 	for _, run := range open {
-		acked := false
-		for _, h := range run {
-			acked = acked || h.acked
-		}
-		if !acked {
+		if !slices.ContainsFunc(run, func(h heldForward) bool { return h.acked }) {
 			failed = errors.Join(failed, a.sendAck(ctx, run))
 		}
 	}
@@ -266,20 +264,16 @@ func (a *ChatAsker) sendAck(ctx context.Context, run []heldForward) error {
 			 WHERE a.raw_capture_id = r.id AND r.id = ANY($1) AND r.ask_batch_id IS NULL AND r.ask_acked_at IS NULL AND `+pendingforward.Predicate("a"), raws)
 		claimed = tag.RowsAffected()
 		return err
-	}); err != nil || claimed == 0 {
-		return err
+	}); err != nil {
+		return fmt.Errorf("capture: claiming the word that forwards arrived: %w", err)
+	}
+	if claimed == 0 {
+		return nil
 	}
 	receipt, err := a.send(ctx, last.provider, last.group.connection, account, wordsFor(account.Locale).received, "ack:"+raws[0].String(), 0)
 	if err != nil {
 		a.Log.WarnContext(ctx, "capture: the word that forwards arrived was not delivered", "err", err)
 		return nil
 	}
-	if receipt.ProviderMessageID == "" {
-		return nil
-	}
-	return a.DB.Tx(ctx, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE raw_capture SET ask_message_ids = array_append(ask_message_ids, $2) WHERE id = ANY($1)`,
-			raws, clarifyMessageKey(last.provider, last.thread, receipt.ProviderMessageID))
-		return err
-	})
+	return a.rememberSent(ctx, raws, last.provider, last.thread, receipt)
 }

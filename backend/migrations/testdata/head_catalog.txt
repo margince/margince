@@ -2658,7 +2658,7 @@ public.capture_chat_notice.capture_chat_notice_chat_hash_check CHECK ((octet_len
 public.capture_chat_notice.capture_chat_notice_connection_id_event_hash_key UNIQUE NULLS NOT DISTINCT (connection_id, event_hash)
 public.capture_chat_notice.capture_chat_notice_connection_id_fkey FOREIGN KEY (connection_id) REFERENCES channel_connection(id) ON DELETE CASCADE
 public.capture_chat_notice.capture_chat_notice_event_hash_check CHECK ((octet_length(event_hash) = 32))
-public.capture_chat_notice.capture_chat_notice_kind_check CHECK ((kind = ANY (ARRAY['confirmed'::text, 'filed'::text, 'settled'::text, 'guide'::text])))
+public.capture_chat_notice.capture_chat_notice_kind_check CHECK ((kind = ANY (ARRAY['confirmed'::text, 'filed'::text, 'settled'::text, 'guide'::text, 'pick'::text])))
 public.capture_chat_notice.capture_chat_notice_member_id_fkey FOREIGN KEY (member_id) REFERENCES app_user(id) ON DELETE CASCADE
 public.capture_chat_notice.capture_chat_notice_pkey PRIMARY KEY (id)
 public.capture_chat_notice.channel_provider text NOT NULL gen=- def=-

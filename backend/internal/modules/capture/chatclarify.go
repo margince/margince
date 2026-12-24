@@ -160,10 +160,8 @@ func rawsOf(run []heldForward) []ids.UUID {
 	return raws
 }
 
-// FormClarifyBatchesTx gives every settled run of unbatched held forwards its
-// batch id. A run settles when ClarifyBatchWindow has passed since its newest
-// forward. The database clock decides, so no worker's clock does. It reports how
-// many batches it formed.
+// FormClarifyBatchesTx gives every settled run its batch id, and reports how many.
+// The database clock settles a run, so workers with other clocks agree.
 func FormClarifyBatchesTx(ctx context.Context, tx pgx.Tx) (int, error) {
 	runs, err := unbatchedRunsTx(ctx, tx)
 	if err != nil {

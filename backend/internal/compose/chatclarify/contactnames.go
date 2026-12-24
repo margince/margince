@@ -23,21 +23,20 @@ type contactNames struct {
 	rbac identity.RbacObjects
 }
 
-// NameFor answers false when the member has left, may not read the contact, or
-// the contact is gone.
-func (n contactNames) NameFor(ctx context.Context, member, contact ids.UUID) (string, bool, error) {
+// NameFor is empty when the member has left, may not read the contact, or the
+// contact is gone.
+func (n contactNames) NameFor(ctx context.Context, member, contact ids.UUID) (string, error) {
 	var reader principal.Principal
 	var live bool
 	if err := n.db.Tx(ctx, func(tx pgx.Tx) (err error) {
 		reader, live, err = identity.MemberPrincipalTx(ctx, tx, n.rbac, member)
 		return err
 	}); err != nil || !live {
-		return "", false, err
+		return "", err
 	}
 	labels, err := contacts.NewStore(n.db).ContactLabels(principal.WithActor(ctx, reader), []ids.UUID{contact})
 	if errors.Is(err, apperrors.ErrPermissionDenied) {
-		return "", false, nil
+		return "", nil
 	}
-	name, readable := labels[contact]
-	return name, readable, err
+	return labels[contact], err
 }

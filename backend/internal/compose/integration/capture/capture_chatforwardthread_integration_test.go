@@ -73,8 +73,7 @@ func TestAnAnsweredForwardIsItsOwnConversationAndOffersNoReplyToTheForwarder(t *
 	})
 }
 
-// A forward filed by hand, or before forwards got conversations of their own,
-// still carries the key of the colleague's chat.
+// A filed forward may still carry the key of the colleague's chat.
 func TestASecondAnswerIsRecognisedWhateverConversationTheFiledForwardIsOn(t *testing.T) {
 	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {

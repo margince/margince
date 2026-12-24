@@ -45,10 +45,10 @@ type MemberAccounts interface {
 	AccountOf(ctx context.Context, tx pgx.Tx, provider string, member ids.UUID) (MemberAccount, bool, error)
 }
 
-// ContactNames answers the name of a contact as one member may read it now, and
-// false when that member may not.
+// ContactNames answers the name of a contact as one member may read it now, empty
+// when that member may not.
 type ContactNames interface {
-	NameFor(ctx context.Context, member, contact ids.UUID) (string, bool, error)
+	NameFor(ctx context.Context, member, contact ids.UUID) (string, error)
 }
 
 // ChatAsker asks colleagues who wrote the messages they forwarded, and tells them
@@ -268,14 +268,23 @@ func (a *ChatAsker) sendFollowUp(ctx context.Context, f *followUp) error {
 		a.Log.WarnContext(ctx, "capture: the follow-up question about forwards was not delivered", "err", err)
 		return nil
 	}
+	return a.rememberSent(ctx, f.raws, f.provider, f.thread, receipt)
+}
+
+// rememberSent keeps the id of a message about forwards, so its echo is never
+// filed and an answer that quotes it finds the set. Not every network names one.
+func (a *ChatAsker) rememberSent(ctx context.Context, raws []ids.UUID, provider, thread string, receipt connector.SendReceipt) error {
 	if receipt.ProviderMessageID == "" {
 		return nil
 	}
-	return a.DB.Tx(ctx, func(tx pgx.Tx) error {
+	if err := a.DB.Tx(ctx, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `UPDATE raw_capture SET ask_message_ids = array_append(ask_message_ids, $2) WHERE id = ANY($1)`,
-			f.raws, clarifyMessageKey(f.provider, f.thread, receipt.ProviderMessageID))
+			raws, clarifyMessageKey(provider, thread, receipt.ProviderMessageID))
 		return err
-	})
+	}); err != nil {
+		return fmt.Errorf("capture: keeping the id of a message about forwards: %w", err)
+	}
+	return nil
 }
 
 // followUpsOwedTx reads the held forwards flagged for a follow-up, grouped by

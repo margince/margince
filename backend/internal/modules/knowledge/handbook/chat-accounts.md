@@ -39,7 +39,7 @@ If you have passed on several sets and answer without replying to a question, Ma
 
 On WhatsApp and Telegram, a confirmed colleague's own messages are not customer messages. Replies to that colleague from the provider app are excluded on all three networks. Margince deletes the stored copy when it is no code, forward or answer.
 
-If you file the messages by hand in Margince first, the set is closed. A later reply to its question changes nothing, and the account tells you that the set was already filed.
+If you file the messages by hand in Margince first, the set is closed. A later contact card or phone number for its question changes nothing, and the account tells you that the set was already filed.
 
 A message you forwarded offers no reply in Margince, because a reply there would reach you and not the customer. Write to the customer in their own chat.
 
@@ -53,19 +53,27 @@ Once your account is confirmed, the company account answers what you send it. Th
 | You send | You get |
 |---|---|
 | Your confirmation code | A note that you can forward customer messages now |
-| One set of customer messages | One note for the set, saying that the question comes next |
+| Customer messages whose writer the network does not name | One note for the set, saying that the question comes next |
+| A Telegram forward that names the customer | "Filed on" and the name of the contact |
+| A Telegram forward from a colleague | How to file a message |
+| A contact card or words of your own before the question comes | Only the note about the set. Wait for the question and reply to it with the card |
 | A contact card or phone number that files the set | "Filed on" and the name of the contact |
 | A second reply to the same question, or a reply after you filed the set by hand | A note that it was already filed, and how to change it |
 | Words of your own while no question waits | How to file a message |
-| Words that are no answer while a question waits | One short reminder for the set |
+| Words that are no answer, or a colleague's card, while a question waits | One short reminder for the set |
+| Another colleague's card after that reminder | How to file a message |
 
-If the question comes before the note about a new set, you get the question only. If several of your messages need the same answer, you get it once. The account tells you how to file a message at most three times in an hour.
+If the question comes before the note about a new set, you get the question only. Messages you send close together that need the same answer get it once.
 
-The account names a contact only if you may read that contact in Margince. If not, it says that the messages are filed and leaves the name out. To change where a message is filed, open it in Margince and choose **File under another record…**.
+Some answers come at most three times each in an hour. They are how to file a message, the note that a set was already filed, and the list of sets.
 
-On Zalo, words of your own count as a customer message. You get the note about a new set, and then the question.
+The account names a contact only if you may read that contact in Margince. If you may not, or the messages are not on one contact, it says they are filed and names nobody.
 
-An account that no member confirmed gets no answer. No answer comes when the network no longer lets the company account write to you.
+To change where a message is filed, find it in **History**. Open **More actions** on it and choose **File under another record…**.
+
+On Zalo, words of your own count as a customer message, unless you reply to a message from the company account. You get the note about a new set, and then the question.
+
+An account that no member confirmed gets no answer. No answer comes after those 24 or 48 hours have passed.
 Also called: no reply from the company number, forwarded message was ignored.
 
 ### Can someone else confirm my account?

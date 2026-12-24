@@ -11,12 +11,12 @@ import (
 )
 
 // CaptureOnlyConversationError refuses a reply into a conversation that is only
-// read here, such as a forward or a colleague's own chat. Staff answer it
-// in the provider's app. It maps to 422 and stages nothing.
+// read here, such as a forward or a colleague's own chat. A reply in that chat
+// would reach the colleague.
 type CaptureOnlyConversationError struct{ Provider string }
 
 func (e *CaptureOnlyConversationError) Error() string {
-	return "this " + e.Provider + " conversation is read-only here: it belongs to a linked business account, so reply in the " +
+	return "this " + e.Provider + " conversation is read-only here; write to the customer in their own chat in the " +
 		e.Provider + " app"
 }
 
@@ -170,9 +170,8 @@ func RepliesIntoBusinessChat(provider, threadKey string) bool {
 	return ok && BusinessReplyWindow(provider) > 0
 }
 
-// ForwardThreadKey is the conversation a colleague's forward is filed under. It
-// is the message's own, so a reply on it never reaches the chat it came through.
-// A thread that is the forward's own already comes back as it is.
+// ForwardThreadKey is a filed forward's own conversation, so a reply on it never
+// reaches the chat it came through. A key that is one already is kept.
 func ForwardThreadKey(provider, chatThread, sourceID string) string {
 	if strings.HasSuffix(chatThread, sourceID) {
 		return chatThread

@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
 )
 
 // assertColleaguesChatTakesNoReply confirms the chat's account as a member's,
@@ -99,6 +100,9 @@ func (c *telegramEnv) assertStagedReplyIsParked(t *testing.T, reply string, conf
 	awaitJobKind(t, sub, compose.SendEmailArgs{}.Kind())
 	if status := c.scalar(t, `SELECT status FROM comms_outbound WHERE activity_id = $1`, reply); status != "parked" {
 		t.Errorf("a reply to a chat that became a colleague's own is %q, want parked", status)
+	}
+	if reason := c.scalar(t, `SELECT coalesce(reason, '') FROM comms_outbound WHERE activity_id = $1`, reply); deliveryreason.Code(reason) != deliveryreason.ChatWithColleague {
+		t.Errorf("the reply parked with %q, want the reason that names a colleague's chat", reason)
 	}
 	if n := sent(); n != 0 {
 		t.Errorf("%d messages reached the network, want none", n)

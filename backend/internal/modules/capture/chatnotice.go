@@ -10,6 +10,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -30,14 +31,18 @@ const (
 	noticeSettled chatNoticeKind = "settled"
 	// noticeGuide: the message did nothing, so the member is told how to file one.
 	noticeGuide chatNoticeKind = "guide"
+	// noticePick: the answer named none of several sets. The follow-up lists them.
+	noticePick chatNoticeKind = "pick"
 )
 
-// A member's app may answer the guide by itself, and WhatsApp marks no such
-// message. So one member on one account is owed at most guideLimit in guideWindow.
+// An app may reply to these by itself, and WhatsApp marks no such message. So a
+// member on one account is owed at most repeatLimit of each kind in repeatWindow.
 const (
-	guideLimit  = 3
-	guideWindow = time.Hour
+	repeatLimit  = 3
+	repeatWindow = time.Hour
 )
+
+var repeatableNotices = []chatNoticeKind{noticeGuide, noticeSettled, noticePick}
 
 // owedNotice is the answer one message earned. forward is the message it is
 // about, zero for one that names no record.
@@ -48,30 +53,34 @@ type owedNotice struct {
 }
 
 // noteNoticeTx records the answer owed for msg, once however often it arrives. An
-// automatic message is owed none, or two such accounts would answer each other.
-func noteNoticeTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, msg connector.ChatMessage, owed owedNotice) error {
+// automatic message is owed none. It reports whether an answer was recorded.
+func noteNoticeTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, msg connector.ChatMessage, owed owedNotice) (bool, error) {
 	if owed.member.IsZero() || msg.SentAutomatically || msg.Direction != connector.DirectionInbound || binding.Ownership != connector.ChatOwnedByWorkspace {
-		return nil
+		return false, nil
 	}
 	keys := chatKeys(binding, msg)
-	if _, err := tx.Exec(ctx, `
-		INSERT INTO capture_chat_notice (member_id, connection_id, channel_provider, kind, activity_id, chat_hash, event_hash, written_at)
-		SELECT @member::uuid, @connection::uuid, @provider::text, @kind::text, @forward::uuid, @chat::bytea, @event::bytea, @written::timestamptz
-		 WHERE @kind::text <> @guide::text OR @guide_limit > (SELECT count(*) FROM capture_chat_notice told
-		       WHERE told.member_id = @member AND told.connection_id IS NOT DISTINCT FROM @connection AND told.kind = @guide
-		         AND told.created_at > now() - make_interval(secs => @guide_window))
+	// A pick is claimed at once: the follow-up carries it, never the notice sweep.
+	tag, err := tx.Exec(ctx, `
+		INSERT INTO capture_chat_notice (member_id, connection_id, channel_provider, kind, activity_id, chat_hash, event_hash, written_at, claimed_at)
+		SELECT @member::uuid, @connection::uuid, @provider::text, @kind::text, @forward::uuid, @chat::bytea, @event::bytea, @written::timestamptz,
+		       CASE WHEN @kind::text = @pick::text THEN now() END
+		 WHERE NOT @repeatable::boolean OR @repeat_limit > (SELECT count(*) FROM capture_chat_notice told
+		       WHERE told.member_id = @member AND told.connection_id IS NOT DISTINCT FROM @connection AND told.kind = @kind
+		         AND told.created_at > now() - make_interval(secs => @repeat_window))
 		ON CONFLICT (connection_id, event_hash) DO NOTHING`, pgx.StrictNamedArgs{
 		"member": owed.member, sqlArgConnection: nullable(binding.Connection), "provider": binding.Provider, "kind": owed.kind,
 		"forward": nullable(owed.forward), "chat": hashChatKey(keys.ThreadKey), "event": hashChatKey(binding.Provider + ":" + keys.SourceID),
-		"written": msg.OccurredAt, "guide": noticeGuide, "guide_limit": guideLimit, "guide_window": guideWindow.Seconds(),
-	}); err != nil {
-		return fmt.Errorf("capture: noting the answer a member is owed: %w", err)
+		"written": msg.OccurredAt, "pick": noticePick, "repeatable": slices.Contains(repeatableNotices, owed.kind),
+		"repeat_limit": repeatLimit, "repeat_window": repeatWindow.Seconds(),
+	})
+	if err != nil {
+		return false, fmt.Errorf("capture: noting the answer a member is owed: %w", err)
 	}
-	return nil
+	return tag.RowsAffected() > 0, nil
 }
 
-// hashChatKey stands for a chat or message key, which holds the member's own
-// account number, where only equality is asked.
+// hashChatKey stands for a chat or message key where only equality is asked. The
+// key holds the member's own account number, so its hash is still personal data.
 func hashChatKey(key string) []byte {
 	sum := sha256.Sum256([]byte(key))
 	return sum[:]
@@ -89,37 +98,55 @@ func isNoticeTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, m
 	return notice, nil
 }
 
-// answerOwnTextTx decides what a member's own words get: one hint when a question
-// waits for their answer, or else a word on how to file a message.
+// answerOwnTextTx decides what a member's own words get. A waiting question gets
+// its hint. Before the question the forward is answered, so the words are not.
 func answerOwnTextTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID) error {
-	var waits bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
-		 WHERE r.held_by = $1 AND r.held_connection IS NOT DISTINCT FROM $2
-		   AND (r.ask_sent_at IS NOT NULL OR r.ask_claimed_at IS NOT NULL) AND `+pendingforward.Predicate("a")+`)`,
-		member, nullable(binding.Connection)).Scan(&waits); err != nil {
-		return fmt.Errorf("capture: asking whether a question waits for its answer: %w", err)
+	var holds, asked bool
+	if err := tx.QueryRow(ctx, `SELECT count(*) > 0, coalesce(bool_or(r.ask_sent_at IS NOT NULL OR r.ask_claimed_at IS NOT NULL), false)
+		  FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
+		 WHERE r.held_by = $1 AND r.held_connection IS NOT DISTINCT FROM $2 AND `+pendingforward.Predicate("a"),
+		member, nullable(binding.Connection)).Scan(&holds, &asked); err != nil {
+		return fmt.Errorf("capture: asking which forwards of a member wait: %w", err)
 	}
-	if waits {
-		return noteHintOwedTx(ctx, tx, member, binding.Connection)
+	if asked {
+		_, err := noteHintOwedTx(ctx, tx, member, binding.Connection)
+		return err
 	}
-	return noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeGuide})
+	if holds {
+		return nil
+	}
+	_, err := noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeGuide})
+	return err
+}
+
+// noteUnusableAnswerTx answers a card or number no record may be made for: with
+// the set's one hint, and with the guide once that hint is spent.
+func noteUnusableAnswerTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID) error {
+	hinted, err := noteHintOwedTx(ctx, tx, member, binding.Connection)
+	if err != nil || hinted {
+		return err
+	}
+	_, err = noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeGuide})
+	return err
 }
 
 // noteAnswerTx records what became of an answer meant for batch. One that names
-// someone no record may be made for leaves ensured unfiled, and gets the hint.
+// someone no record may be made for leaves ensured unfiled.
 func noteAnswerTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID, batch []askedMessage, ensured []ids.UUID) error {
-	if len(ensured) == 0 {
-		return noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeSettled, forward: batch[0].activity})
+	owed := owedNotice{member: member, kind: noticeSettled, forward: batch[0].activity}
+	if len(ensured) > 0 {
+		var filed *ids.UUID
+		if err := tx.QueryRow(ctx, `SELECT (SELECT l.activity_id FROM activity_link l WHERE l.activity_id = ANY($1) ORDER BY l.activity_id LIMIT 1)`,
+			ensured).Scan(&filed); err != nil {
+			return fmt.Errorf("capture: reading whether an answer filed its messages: %w", err)
+		}
+		if filed == nil {
+			return noteUnusableAnswerTx(ctx, tx, binding, msg, member)
+		}
+		owed.kind, owed.forward = noticeFiled, *filed
 	}
-	var filed *ids.UUID
-	if err := tx.QueryRow(ctx, `SELECT (SELECT l.activity_id FROM activity_link l WHERE l.activity_id = ANY($1) ORDER BY l.activity_id LIMIT 1)`,
-		ensured).Scan(&filed); err != nil {
-		return fmt.Errorf("capture: reading whether an answer filed its messages: %w", err)
-	}
-	if filed == nil {
-		return noteHintOwedTx(ctx, tx, member, binding.Connection)
-	}
-	return noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeFiled, forward: *filed})
+	_, err := noteNoticeTx(ctx, tx, binding, msg, owed)
+	return err
 }
 
 // forwardNoticer is implemented by a Sink that answers a member's forward that no
@@ -135,5 +162,8 @@ func (s *Sink) NoteForward(ctx context.Context, binding connector.ChatBinding, m
 	if held {
 		owed = owedNotice{member: member, kind: noticeGuide}
 	}
-	return s.db.Tx(ctx, func(tx pgx.Tx) error { return noteNoticeTx(ctx, tx, binding, msg, owed) })
+	return s.db.Tx(ctx, func(tx pgx.Tx) error {
+		_, err := noteNoticeTx(ctx, tx, binding, msg, owed)
+		return err
+	})
 }

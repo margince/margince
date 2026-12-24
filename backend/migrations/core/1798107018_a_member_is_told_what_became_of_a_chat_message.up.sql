@@ -1,11 +1,7 @@
--- One answer a company chat account owes a member for a message they sent it.
--- The message and the chat are hashes, because their keys hold the member's own
--- account number. No text and no contact name is stored.
---
---   activity_id   a forward the answer is about.
---   written_at    when the member wrote: the provider's reply window starts there.
---   claimed_at    written before the send, so no answer goes out twice.
---   message_id    the provider's id of the answer, so its echo is never filed.
+-- An answer a company chat account owes a member. No message text or contact name
+-- is stored. The hashed keys are only compared. They come from the member's own
+-- account number, so they stay personal data and the rows go after 7 days.
+-- claimed_at is written before the send, so no answer goes out twice.
 SET LOCAL lock_timeout = '2s';
 
 CREATE TABLE capture_chat_notice (
@@ -13,7 +9,7 @@ CREATE TABLE capture_chat_notice (
     member_id uuid NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
     connection_id uuid REFERENCES channel_connection(id) ON DELETE CASCADE,
     channel_provider text NOT NULL,
-    kind text NOT NULL CHECK (kind IN ('confirmed', 'filed', 'settled', 'guide')),
+    kind text NOT NULL CHECK (kind IN ('confirmed', 'filed', 'settled', 'guide', 'pick')),
     activity_id uuid REFERENCES activity(id) ON DELETE SET NULL,
     chat_hash bytea NOT NULL CHECK (octet_length(chat_hash) = 32),
     event_hash bytea NOT NULL CHECK (octet_length(event_hash) = 32),

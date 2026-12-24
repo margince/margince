@@ -21,9 +21,10 @@ func Translate(err error) error {
 	switch {
 	case errors.Is(err, capture.ErrNoConnection):
 		return fmt.Errorf("%w: %w", comms.ErrNoMailbox, err)
-	case errors.Is(err, capture.ErrConnectorCannotSend), errors.As(err, new(*capture.SharedReplyUnsupportedError)),
-		errors.As(err, new(*connector.CaptureOnlyConversationError)):
+	case errors.Is(err, capture.ErrConnectorCannotSend), errors.As(err, new(*capture.SharedReplyUnsupportedError)):
 		return fmt.Errorf("%w: %w", comms.ErrCannotSend, err)
+	case errors.As(err, new(*connector.CaptureOnlyConversationError)):
+		return fmt.Errorf("%w: %w", comms.ErrColleaguesChat, err)
 	case errors.Is(err, capture.ErrBusinessReplyWindowClosed):
 		return fmt.Errorf("%w: %w", comms.ErrReplyWindowClosed, err)
 	case errors.Is(err, capture.ErrConnectorNotConfigured):

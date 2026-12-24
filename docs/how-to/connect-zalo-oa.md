@@ -280,6 +280,11 @@ OA's customer-service quota, and Margince sends it only within 48 hours after th
 forward in a later batch does not reopen an earlier batch's window. Outside that window, or with no quota left, the
 batch stays held until it expires.
 
+The OA also sends a note about each new batch and a short answer to a member's code or reply. These messages use the
+same endpoint and the same quota. One goes out only within 48 hours after the member's message. A member
+gets the how-to answer, the "already filed" note and the list of waiting batches at most three times each in an hour.
+An answer that Zalo refuses is not sent again.
+
 Zalo's webhook does not mark forwards. Unquoted submissions from a verified colleague are therefore held for an
 author through the shared forwarding path. This chat is a submission channel for that colleague. A quoted answer
 or contact card goes through the clarification handler first. A usable card must identify the customer's account;

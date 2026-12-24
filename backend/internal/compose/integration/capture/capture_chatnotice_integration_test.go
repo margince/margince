@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"slices"
 	"testing"
@@ -18,11 +19,13 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/chatmembers"
+	"github.com/margince/margince/backend/internal/compose/tracesweep"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/pendingforward"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -140,7 +143,7 @@ func TestAnAcceptedCodeIsConfirmedOnceInTheChatItCameFrom(t *testing.T) {
 	})
 }
 
-func TestACodeSentFromAnotherMembersAccountConfirmsNothingAndSaysSoToNobody(t *testing.T) {
+func TestACodeSentFromAnotherMembersAccountConfirmsNothingAndItsAccountHolderGetsTheGuide(t *testing.T) {
 	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		c.sendCode("code", c.codeFor(c.e.Rep3))
@@ -304,12 +307,110 @@ func TestTheGuideIsGivenThreeTimesInAnHourAndAgainAfterIt(t *testing.T) {
 // failsOnce is a name read that fails the first time.
 type failsOnce struct{ failed bool }
 
-func (f *failsOnce) NameFor(context.Context, ids.UUID, ids.UUID) (string, bool, error) {
+func (f *failsOnce) NameFor(context.Context, ids.UUID, ids.UUID) (string, error) {
 	if !f.failed {
 		f.failed = true
-		return "", false, errors.New("the name could not be read")
+		return "", errors.New("the name could not be read")
 	}
-	return "Anna Weber", true, nil
+	return "Anna Weber", nil
+}
+
+func TestASecondAnswerIsToldThreeTimesInAnHourThatItsSetWasFiled(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.asked("f1")
+		c.used("r1", c.n.askID(1), "[contacts]", c.n.card)
+		want := []string{c.n.questionText, "Filed on Anna Weber."}
+		c.sweep()
+		for n := range 5 {
+			c.used(fmt.Sprintf("late%d", n), "", "[contacts]", c.n.card)
+			c.sweep()
+		}
+		told := settledText("Anna Weber")
+		want = append(want, told, told, told)
+		c.requireSent(want...)
+		wsExec(t, c.e, `UPDATE capture_chat_notice SET created_at = created_at - interval '61 minutes'`)
+		c.used("later", "", "[contacts]", c.n.card)
+		c.sweep()
+		c.requireSent(append(want, told)...)
+	})
+}
+
+func TestAnAnswerThatNamesNoSetIsAskedAboutThreeTimesInAnHour(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		first, second := c.asked("f1"), c.asked("f2")
+		for n := range 5 {
+			c.used(fmt.Sprintf("r%d", n), "", "[contacts]", c.n.card)
+			c.sweep()
+		}
+		if n := len(c.n.provider2.messages()); n != 5 {
+			t.Fatalf("messages sent = %d, want two questions and three lists of the waiting sets", n)
+		}
+		if !c.held(first) || !c.held(second) {
+			t.Fatal("an answer that names no set filed one")
+		}
+		wsExec(t, c.e, `UPDATE capture_chat_notice SET created_at = created_at - interval '61 minutes'`)
+		c.used("later", "", "[contacts]", c.n.card)
+		c.sweep()
+		if n := len(c.n.provider2.messages()); n != 6 {
+			t.Fatalf("messages sent = %d after an hour, want one more list", n)
+		}
+	})
+}
+
+// A card or words that arrive before the question file nothing and get no guide.
+// The member hears of the question that comes next, which the card may answer again.
+func TestAMessageBeforeTheQuestionIsUsedUpAndOnlyTheForwardIsAnswered(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		a := c.forward("f1", "price?")
+		c.used("card", "", "[contacts]", c.n.card)
+		if c.n.provider != "zalo_oa" {
+			c.used("words", "", "this is from Anna", nil)
+		}
+		c.sweep()
+		c.requireSent(receivedText)
+		if !c.held(a) {
+			t.Fatal("a card sent before the question filed the forward")
+		}
+		if n := wsCount(t, c.e, `SELECT count(*) FROM raw_capture WHERE source_id = ANY($1)`, []string{c.n.name + "-card", c.n.name + "-words"}); n != 0 {
+			t.Fatalf("%d messages sent before the question kept their originals, want none", n)
+		}
+		c.settle(a)
+		c.sweep()
+		c.used("again", c.n.askID(2), "[contacts]", c.n.card)
+		c.sweep()
+		c.requireSent(receivedText, c.n.questionText, "Filed on Anna Weber.")
+	})
+}
+
+func TestASetWhoseFilingWasTakenBackBeforeTheAnswerWentOutClaimsNoSuccess(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		a := c.asked("f1")
+		c.used("r1", c.n.askID(1), "[contacts]", c.n.card)
+		wsExec(t, c.e, `DELETE FROM activity_link WHERE activity_id = $1`, a)
+		c.sweep()
+		c.requireSent(c.n.questionText, guideText)
+	})
+}
+
+func TestOldAnswersAreDeletedWithTheHeldForwardsPastTheirWindow(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.sendCode("old", c.codeFor(c.e.Rep3))
+		c.sweep()
+		wsExec(t, c.e, `UPDATE capture_chat_notice SET created_at = now() - $1::interval`, (pendingforward.Window + time.Hour).String())
+		c.sendCode("fresh", c.codeFor(c.e.Rep3))
+		purger := compose.NewCapturePurger(c.e.Pool, compose.NewRetentionServiceFor(compose.InstallationDB(c.e.Pool), nil, slog.Default()))
+		if err := tracesweep.ExpireForwards(principal.SystemActing(workspaceConnectorCtx(), "system:test-forward-expiry"), c.e.Pool, purger); err != nil {
+			t.Fatal(err)
+		}
+		if n := wsCount(t, c.e, `SELECT count(*) FROM capture_chat_notice`); n != 1 {
+			t.Fatalf("%d answers kept, want only the fresh one", n)
+		}
+	}, "whatsapp")
 }
 
 func TestAnAnswerWhoseNameCouldNotBeReadGoesOutWithTheNextSweep(t *testing.T) {
