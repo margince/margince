@@ -427,11 +427,14 @@ const reviewedDay: HomeDeals = {
       ...dailyDay.deals.slice(1, 4).map((row) => ({
         obligation: `deal:${row.id}`,
         action: "act" as const,
+        headline: row.name,
         why: row.sentence?.text ?? row.name,
       })),
     ],
   },
 };
+
+export const ReviewedFrontPage: Story = { args: { day: reviewedDay } };
 
 /** The review's other recommendations, after the one the lead names. */
 export const UpNextList: Story = {

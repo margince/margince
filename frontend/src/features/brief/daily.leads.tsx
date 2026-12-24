@@ -4,7 +4,7 @@
 import { ArrowRight } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { LeadDealReview } from "../../components/leaddealreview";
-import { LeadArrival } from "../../components/leadinquiry";
+import { LeadArrival, LeadInquiry } from "../../components/leadinquiry";
 import { LeadSpam } from "../../components/leadspam";
 import { AppLink } from "../../design-system/applink";
 import { SurfaceState } from "../../design-system/surfacestate";
@@ -112,7 +112,10 @@ function LeadCardWords({
  * what it is instead of a reply score that no reply earned. A lead nobody owns
  * carries its two choices instead: open it, or hand it to a colleague.
  */
-function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
+function LeadCard({
+  row,
+  front,
+}: Readonly<{ row: HomeLeadRow; front: boolean }>) {
   const t = useT();
   const tone = leadAssessment(row, t)?.tone;
   // A card that is no button itself gives the score a stop of its own.
@@ -149,6 +152,15 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
             }
           />
         </button>
+      )}
+      {row.last_inbound_id && (
+        <LeadInquiry
+          key={row.last_inbound_id}
+          id={row.last_inbound_id}
+          expanded={
+            front && missingAssessment(row) && row.state === "reply_due"
+          }
+        />
       )}
       <LeadSpam id={row.id} />
       {!row.unassigned && row.suggest_deal && (
@@ -208,7 +220,16 @@ function quietCards(
   const ordered =
     folded?.entries ?? prospects.filter((p) => p.assessment_reason?.trim());
   if (full) return ordered;
-  return quiet ? ordered.slice(0, LEADS_ON_FRONT) : [];
+  if (!quiet) return [];
+  const sales = ordered.filter((row) => !nonBuyer(row));
+  return (
+    sales.some(
+      (row) =>
+        row.lead_intent === "buyer" || row.lead_engagement === "commercial",
+    )
+      ? sales
+      : ordered
+  ).slice(0, LEADS_ON_FRONT);
 }
 
 const previewLabels = {
@@ -352,6 +373,48 @@ function QuietLeads({
   );
 }
 
+function frontLeads(rows: readonly HomeLeadRow[]) {
+  // Keep assigned work even when the enquiry itself is outside sales.
+  return rows
+    .filter((row) => row.unassigned || row.next_attempt || !nonBuyer(row))
+    .slice(0, LEADS_ON_FRONT);
+}
+
+function leadCards(
+  data: HomeDeals | undefined,
+  rows: readonly HomeLeadRow[],
+  full: boolean,
+  currency: ReturnType<typeof useSectionView>["currency"],
+) {
+  const shown = full ? rows : frontLeads(rows);
+  const folded = data?.leads.folded;
+  const dormant = data?.leads.dormant_count ?? 0;
+  const quiet =
+    !shown.length && currency !== "failed" && currency !== "loading";
+  const waiting = data?.leads.waiting;
+  const none = !(
+    folded ||
+    dormant ||
+    waiting?.length ||
+    data?.leads.prospects?.length
+  );
+  const prospects = data?.leads.prospects ?? [];
+  const cards = quietCards(folded, prospects, full, quiet);
+  const outsideOnly = rows.length > 0 && !shown.length;
+  const showActive =
+    !outsideOnly && (currency !== "confirmed_empty" || !cards.length);
+  return {
+    shown,
+    folded,
+    waiting,
+    none,
+    prospects,
+    cards,
+    outsideOnly,
+    showActive,
+  };
+}
+
 /**
  * Leads: on the front page the first three as cards, on the Leads page every
  * lead Home lists, then the ones that owe nothing today.
@@ -368,18 +431,17 @@ export function DailyLeads({
   const t = useT();
   const titleId = useId();
   const rows = leadsInHomeOrder(data?.leads.rows ?? []);
-  const shown = full ? rows : rows.slice(0, LEADS_ON_FRONT);
   const view = useSectionView(data?.sections.leads, rows.length, read);
-  const folded = data?.leads.folded;
-  const dormant = data?.leads.dormant_count ?? 0;
-  const quiet =
-    !rows.length && view.currency !== "failed" && view.currency !== "loading";
-  const waiting = data?.leads.waiting;
-  const none =
-    !folded &&
-    dormant === 0 &&
-    !waiting?.length &&
-    !data?.leads.prospects?.length;
+  const {
+    shown,
+    folded,
+    waiting,
+    none,
+    prospects,
+    cards,
+    outsideOnly,
+    showActive,
+  } = leadCards(data, rows, full, view.currency);
   if (view.currency === "confirmed_empty" && none && full)
     return (
       <DailyStrip
@@ -388,8 +450,6 @@ export function DailyLeads({
         action={<DailyAdd kind="lead" />}
       />
     );
-  const prospects = data?.leads.prospects ?? [];
-  const cards = quietCards(folded, prospects, full, quiet);
   if (
     !full &&
     !cards.length &&
@@ -432,7 +492,7 @@ export function DailyLeads({
           )
         }
       />
-      {(view.currency !== "confirmed_empty" || !cards.length) && (
+      {showActive && (
         <SurfaceState
           state={view.state}
           emptyLabel={view.emptyLabel}
@@ -441,10 +501,13 @@ export function DailyLeads({
         >
           <ul className="daily-lead-cards">
             {shown.map((row) => (
-              <LeadCard key={row.id} row={row} />
+              <LeadCard key={row.id} row={row} front={!full} />
             ))}
           </ul>
         </SurfaceState>
+      )}
+      {outsideOnly && !cards.length && (
+        <p className="daily-foot">{t("daily.review.outsideSales")}</p>
       )}
       {waiting && <WaitingLines waiting={waiting} />}
       <QuietLeads

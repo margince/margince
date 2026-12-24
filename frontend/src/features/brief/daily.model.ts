@@ -162,7 +162,14 @@ function parseObligation(obligation: string) {
 function wordsOf(why: string, headline: string | undefined) {
   const title = headline?.trim();
   if (!title) return { title: why, more: "" };
-  const more = why.startsWith(title) ? why.slice(title.length).trim() : why;
+  // A lead explanation can end with the same next step as its headline.
+  const more =
+    why.startsWith(title) &&
+    (!why[title.length] || /\s/.test(why.charAt(title.length)))
+      ? why.slice(title.length).trim()
+      : why.endsWith(` ${title}`)
+        ? why.slice(0, -title.length).trim()
+        : why;
   return { title, more };
 }
 
@@ -222,10 +229,39 @@ function urgentTasks(
   return tasks;
 }
 
+export function reviewSummary(
+  advice: DailyAdvice,
+  t: Translator,
+  plural: PluralTranslator,
+  locale: Locale,
+) {
+  if (advice.state !== "reviewed" || !advice.first) return "";
+  const picks = [advice.first, ...advice.upNext];
+  const actions = picks.filter((rec) => rec.action === "act").length;
+  const checks = picks.length - actions;
+  return [
+    t("daily.review.title"),
+    actions &&
+      plural("daily.review.actions", actions, {
+        count: formatNumber(actions, locale),
+      }),
+    checks &&
+      plural("daily.review.checks", checks, {
+        count: formatNumber(checks, locale),
+      }),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export type NextRow = Pick<
   Recommendation,
   "kind" | "id" | "obligation" | "title" | "entry" | "deal" | "lead" | "item"
-> & { worklist?: boolean };
+> &
+  (
+    | (Pick<Recommendation, "more" | "action"> & { worklist?: false })
+    | { worklist: true; more?: never; action?: never }
+  );
 
 export function nextRows(
   front: DailyFront,
@@ -382,7 +418,10 @@ export function entrySentence(
   if (entry.kind === "lead") {
     const typed =
       entry.lead.state === "attempt_due" && !!entry.lead.next_attempt?.subject;
-    return { text: leadSentence(entry.lead, t), voice: !typed };
+    return {
+      text: leadSentence(entry.lead, t),
+      voice: !typed && !!entry.lead.assessment_reason?.trim(),
+    };
   }
   return undefined;
 }

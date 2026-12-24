@@ -28,8 +28,7 @@ function contextOf(rec: NextRow): string | undefined {
 const LONG_TITLE = 60;
 
 /**
- * One more recommendation as its clickable headline. A deadline stays only
- * once it has passed; the rest of the context shows when it is opened.
+ * The reason stays with its headline even when there is no matching Worklist row.
  */
 function UpNextRow({
   rec,
@@ -37,9 +36,12 @@ function UpNextRow({
 }: Readonly<{ rec: NextRow; when: ReturnType<typeof useEntryWhen> }>) {
   const t = useT();
   const due = rec.entry ? when(rec.entry) : undefined;
-  const context = [rec.worklist && t("nav.worklist"), contextOf(rec)]
-    .filter(Boolean)
-    .join(" · ");
+  const label = rec.worklist
+    ? t("nav.worklist")
+    : rec.action === "act"
+      ? t("daily.review.act")
+      : t("daily.review.check");
+  const context = [label, contextOf(rec)].filter(Boolean).join(" · ");
   const title = (
     <>
       <span
@@ -50,6 +52,11 @@ function UpNextRow({
       >
         {rec.title}
       </span>
+      {rec.more && (
+        <span className="daily-next-reason t-voice" data-voice>
+          {rec.more}
+        </span>
+      )}
       {(context || due?.text) && (
         <span className="daily-entry-meta">
           <span>{context}</span>
@@ -117,7 +124,7 @@ function UpNextLink({
 
 /**
  * The other recommendations, in the review's order; hidden when there are
- * none. Five show when the column has room and the titles are short, three
+ * none. Five short headlines fit without reasons in a wide column, three
  * otherwise, and "Show N more" opens the rest in place.
  */
 export function UpNext({ recs }: Readonly<{ recs: readonly NextRow[] }>) {
@@ -128,7 +135,9 @@ export function UpNext({ recs }: Readonly<{ recs: readonly NextRow[] }>) {
   const titleId = useId();
   const listId = useId();
   const [open, setOpen] = useState(false);
-  const long = recs.slice(0, 5).some((rec) => rec.title.length > LONG_TITLE);
+  const long = recs
+    .slice(0, 5)
+    .some((rec) => rec.more || rec.title.length > LONG_TITLE);
   const limit = long ? 3 : 5;
   const more = (at: "wide" | "narrow", hidden: number) =>
     hidden > 0 && (

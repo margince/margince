@@ -38,6 +38,49 @@ function homeWith(...rows: ReturnType<typeof leadRow>[]) {
   return withLeads(homeDeals([dealRow("d1", "act_now")]), rows);
 }
 
+it("reserves the front page for sales enquiries and keeps the vendor on Leads", async () => {
+  const rows = [
+    leadRow("pitch", {
+      rank: 1,
+      lead_intent: "vendor",
+      assessment_reason: "They sell training.",
+    }),
+    leadRow("one", { rank: 2 }),
+    leadRow("two", { rank: 3 }),
+    leadRow("buyer", {
+      rank: 4,
+      lead_intent: "buyer",
+      assessment_reason: "They asked for a quote.",
+    }),
+  ];
+  stubApi({ "GET /home/deals": () => jsonResponse(homeWith(...rows)) });
+  render(<BriefScreen />);
+  expect(await screen.findByText(/They asked for a quote/)).toBeVisible();
+  expect(screen.queryByText("Lead pitch")).toBeNull();
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: en["daily.leads.seeAll"] }));
+  expect(await screen.findByText("Lead pitch")).toBeVisible();
+});
+
+it("shows the original enquiry before the first assessment", async () => {
+  const id = "01a00000-aaaa-7000-8000-000000000039";
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(homeWith(leadRow("new", { last_inbound_id: id }))),
+    [`GET /activities/${id}`]: () =>
+      jsonResponse({
+        id,
+        kind: "email",
+        subject: "Request for a proposal",
+        body: "Can you quote for six sites?",
+      }),
+  });
+  render(<BriefScreen />);
+  expect(await screen.findByText(en["daily.review.unassessed"])).toBeVisible();
+  expect(await screen.findByText(/Can you quote for six sites/)).toBeVisible();
+});
+
 it("shows a late first reply as overdue and a running one as time left", async () => {
   stubApi({
     "GET /home/deals": () =>

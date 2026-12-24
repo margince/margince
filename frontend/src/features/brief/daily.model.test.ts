@@ -13,7 +13,12 @@ import {
   dailyQuiet,
   dailyUnreviewed,
 } from "../../testing/daily.fixtures";
-import { dealRow, homeDeals, leadRow } from "../../testing/home.fixtures";
+import {
+  dealRow,
+  homeDeals,
+  leadRow,
+  withLeads,
+} from "../../testing/home.fixtures";
 import {
   dailyFront,
   dealSaid,
@@ -311,6 +316,20 @@ describe("the front page's recommendations", () => {
     if (advice.state !== "reviewed") throw new Error("expected a review");
     expect(advice.first?.title).toBe("Review the offer.");
     expect(advice.first?.more).toBe("The buyer asked for dates.");
+  });
+
+  it("keeps the evidence when a lead repeats its headline as the last step", () => {
+    const title = "Send the quote.";
+    const evidence = "The buyer confirmed the quantity.";
+    const data = withLeads(
+      morning([
+        { ...act(`lead:${id(2)}`, `${evidence} ${title}`), headline: title },
+      ]),
+      [leadRow(id(2))],
+    );
+    const { advice } = frontOf(data);
+    if (advice.state !== "reviewed") throw new Error("expected a review");
+    expect(advice.first?.more).toBe(evidence);
   });
 
   it("ignores an obligation that is not a record kind and id", () => {

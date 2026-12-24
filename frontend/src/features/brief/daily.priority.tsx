@@ -37,6 +37,7 @@ import {
   nextRows,
   quietWords,
   type Recommendation,
+  reviewSummary,
 } from "./daily.model";
 import { UpNext } from "./daily.upnext";
 import { HOME_DAY_TIMING } from "./elementtiming";
@@ -202,7 +203,7 @@ function LeadStory({
         </div>
         <Heading
           size="large"
-          as="h2"
+          as="h3"
           id={titleId}
           className="daily-lead-title t-voice-headline"
           data-voice
@@ -369,6 +370,7 @@ export function DailyPriority({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const t = useT();
+  const plural = usePlural();
   const { advice } = front;
   const first = advice.state === "reviewed" ? advice.first : undefined;
   useEffect(() => {
@@ -384,6 +386,11 @@ export function DailyPriority({
   return (
     <div className="daily-front" data-single={upNext.length === 0 || undefined}>
       <div className="daily-front-lead">
+        {first && (
+          <Heading size="small" as="h2" className="daily-review-summary">
+            {reviewSummary(advice, t, plural, locale)}
+          </Heading>
+        )}
         {first ? (
           <LeadStory
             rec={first}

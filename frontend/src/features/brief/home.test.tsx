@@ -563,7 +563,7 @@ it("links the first action to its record without turning a progress event into a
   expect(
     story.getByRole("link", { name: "Ines Brandt" }).getAttribute("href"),
   ).toContain(id);
-  expect(story.getByRole("heading", { level: 2 }).textContent).toContain(why);
+  expect(story.getByRole("heading", { level: 3 }).textContent).toContain(why);
   expect(
     story.getByRole("button", { name: en["daily.priority.enquiry"] }),
   ).toBeTruthy();
@@ -680,7 +680,8 @@ it("opens the sent message from Home by keyboard, and closes back to its trigger
               {
                 obligation: `activity:${id}`,
                 action: "check",
-                why: "Check with Sam.",
+                headline: "Check with Sam.",
+                why: "Sam requested a shipping date yesterday.",
               },
             ],
           },
@@ -701,7 +702,12 @@ it("opens the sent message from Home by keyboard, and closes back to its trigger
     1,
   );
   expect(story.queryByText(en["trust.agentUnnamed"])).toBeNull();
-  // The second recommendation waits under Up next.
+  expect(screen.getByText("AI review · 1 action · 1 check")).toBeTruthy();
+  expect(
+    within(screen.getByRole("region", { name: en["daily.upNext"] })).getByText(
+      "Sam requested a shipping date yesterday.",
+    ),
+  ).toBeTruthy();
   expect(
     within(screen.getByRole("region", { name: en["daily.upNext"] })).getByText(
       "Check with Sam.",
@@ -725,7 +731,11 @@ it("keeps the dated exchange without filling a quiet deal with prose", async () 
   });
   answer(homeDeals([row]));
   renderHome();
-  const card = await dealWithDetails("Deal q");
+  const deal = (await screen.findByText("Deal q")).closest<HTMLElement>(
+    ".daily-deal",
+  );
+  if (!deal) throw new Error("Missing deal");
+  const card = within(deal);
   expect(card.getByText(/Exchange with Sam Example/)).toBeTruthy();
   expect(card.queryByText(/The sentence for/)).toBeNull();
 });

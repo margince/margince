@@ -28311,6 +28311,17 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.clear.title": "Dein Tag ist frei.",
   "daily.clear.note": "Gerade braucht nichts deine Aufmerksamkeit.",
   "daily.clear.calendar": "Heute keine externen Termine.",
+  "daily.review.title": "KI-Einschätzung",
+  "daily.review.actions_one": "{count} Aufgabe",
+  "daily.review.actions_other": "{count} Aufgaben",
+  "daily.review.checks_one": "{count} Prüfung",
+  "daily.review.checks_other": "{count} Prüfungen",
+  "daily.review.act": "Handeln",
+  "daily.review.check": "Prüfen",
+  "daily.review.unassessed":
+    "Noch keine Einschätzung. Die erste Antwort auf diese Anfrage steht aus.",
+  "daily.review.outsideSales":
+    "Anfragen außerhalb des Vertriebs stehen unter Leads.",
   "daily.upNext": "Als Nächstes",
   "daily.lead.stage": "Phase",
   "daily.lead.value": "Wert",

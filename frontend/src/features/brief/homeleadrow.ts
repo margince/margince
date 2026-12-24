@@ -86,6 +86,8 @@ export function leadSentence(row: HomeLeadRow, t: Translator): string {
   }
   if (row.state === "attempt_due" && !row.next_attempt)
     return t("lead.assessment.reviewWhy");
+  if (row.state === "reply_due" && missingAssessment(row))
+    return t("daily.review.unassessed");
   return t(`home.lead.sentence.${row.state}` as MessageKey);
 }
 
