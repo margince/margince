@@ -210,7 +210,7 @@ func (*ownerMailCase) EvaluateDecision(decision.Answer) aitasks.Outcome {
 func (c *ownerMailCase) EvaluateGroup(resp decision.Response) aitasks.Outcome {
 	pass := c.pass
 	v, err := pass.readDecision(c.stage, c.request, resp, c.parts)
-	v.Work = maileval.PreferredWork(v.Work, v.Action, v.Protection, pass.preference)
+	v.Work = maileval.PreferredWork(v.Work, v.Action, pass.preference, c.snapshot.Evidence.PartialMail())
 	return c.grade(v, err, pass.clause)
 }
 

@@ -57,7 +57,9 @@ type OwnerVote struct {
 // OwnerEvidence describes one private projection. Context adds document and
 // conversation evidence for work and sensitivity, never an assignment.
 type OwnerEvidence struct {
-	Partial, VerifiedNotice              bool
+	Partial, VerifiedNotice bool
+	// MayInclude marks a reader rule that could count this mail as work.
+	MayInclude                           bool
 	Readable, LocalWork, LocalAssignment bool
 	Role, Direction                      string
 	Flags                                Signals
@@ -70,12 +72,14 @@ type Ranking struct {
 	Work, Protection, ActionCandidate string
 }
 
-// PreferredWork runs after routing so a preference cannot change the calls or suppress an action check.
-func PreferredWork(work, action, protection, preference string) string {
+// PreferredWork runs after routing so a preference cannot suppress an action check.
+// An exclusion needs the whole mail and no open action. Sensitivity does not
+// block it: the result ranks one reader's own mail and grants no access.
+func PreferredWork(work, action, preference string, partial bool) string {
 	if preference == labelYes {
 		return labelYes
 	}
-	if preference == "no" && action == "no" && protection == "no" && work == labelYes {
+	if preference == "no" && action == "no" && !partial {
 		return "no"
 	}
 	return work
