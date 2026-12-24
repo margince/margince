@@ -340,7 +340,7 @@ func (s *Store) updateRelationshipInTx(
 	}
 	if out.Kind == employmentKind && out.ContactID != nil &&
 		(in.IsCurrentPrimary != nil || in.EndedAt != nil || in.EmploymentStatus != nil || in.ClearEmploymentStatus) {
-		return out, fileEmployerTwins(ctx, tx, *out.ContactID, capturedBy)
+		return out, fileEmployerTwins(ctx, tx, *out.ContactID, capturedBy, s.consumerMailMatcher)
 	}
 	return out, nil
 }

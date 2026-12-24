@@ -56,7 +56,8 @@ type EnsureChannelRequest struct {
 	LinkOnly            bool
 	ReviewNameCollision bool
 	// RequireHeld files the message only while it is still a held forward, which
-	// the ensure checks under the activity's lock.
+	// the ensure checks under the activity's lock. The filed forward leaves the
+	// member's chat for a conversation of its own.
 	RequireHeld bool
 }
 

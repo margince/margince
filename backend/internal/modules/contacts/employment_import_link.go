@@ -61,7 +61,7 @@ func (s *Store) linkEmploymentEpisode(ctx context.Context, tx pgx.Tx, contact id
 		Role: &e.Role, IsCurrentPrimary: primaryChoice, StartedAt: started, EndedAt: ended, EmploymentStatus: &e.Status,
 		StartedPrecision: employmentPrecision(e.Started), EndedPrecision: employmentPrecision(e.Ended), Source: e.provider,
 		Evidence: map[string]any{auditKeyProvider: e.provider, employmentRunField: e.runID, "episode_key": e.key},
-	}, capturedBy)
+	}, capturedBy, s.consumerMailMatcher)
 	if err != nil {
 		return nil, "", err
 	}

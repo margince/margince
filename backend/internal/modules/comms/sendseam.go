@@ -210,6 +210,11 @@ func replyWindowClosedReason(provider string) string {
 	return fmt.Sprintf("the customer's %s reply window closed before the reply went out; reply again once the customer writes", provider)
 }
 
+// colleaguesChatReason is what a reply records when no customer is in its chat.
+func colleaguesChatReason(provider string) string {
+	return fmt.Sprintf("this %s chat is a colleague's own, so the reply was not sent; write to the customer in their own chat", provider)
+}
+
 // recipientRefusalReason words a provider's definite refusal of one recipient.
 // A refused send parks with it. A sent message reported failed later bounces
 // with it, so both say the same thing about the same refusal.

@@ -45,6 +45,7 @@ var copyKeptReferences = map[string]string{
 	"activity_participant_replay.activity_id":                keptByRetirement,
 	"attachment.owner_activity_id":                           keptByRetirement,
 	"capture_import.activity_id":                             keptByRetirement,
+	"capture_chat_notice.activity_id":                        keptAsProvenance,
 	"capture_party_source.activity_id":                       keptByRetirement,
 	"capture_party_source_replay.activity_id":                keptByRetirement,
 	"capture_pending_counterparty.activity_id":               keptByRetirement,

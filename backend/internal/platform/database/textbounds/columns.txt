@@ -301,6 +301,9 @@ public.capture_backfill.last_error_class document
 public.capture_backfill.status document
 public.capture_backfill_creation.kind document
 public.capture_backfill_creation.subject exempt progress stores the imported domain identity rather than a short label
+public.capture_chat_notice.channel_provider document
+public.capture_chat_notice.kind label
+public.capture_chat_notice.message_id document
 public.capture_connection.account_label label
 public.capture_connection.credential_ref document
 public.capture_connection.history_baseline_set_by document

@@ -88,7 +88,7 @@ func (s *Store) RelinkActivity(ctx context.Context, id ids.ActivityID, in Relink
 		return commonapi.Activity{}, err
 	}
 	var out commonapi.Activity
-	err = s.tx(ctx, func(tx pgx.Tx) error {
+	err = s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
 		wrote, held, err := relinkAdmittedRow(ctx, tx, id, in, column)
 		if err != nil {
 			return err
@@ -214,6 +214,10 @@ func relinkActivityRow(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in Rel
 		}
 	}
 	if err := settleDisplaced(ctx, tx, id, in, displaced); err != nil {
+		return false, held, err
+	}
+	// Before the link, which is what ends the hold this reads.
+	if err := SeparateForwardTx(ctx, tx, id); err != nil {
 		return false, held, err
 	}
 	tag, err := tx.Exec(ctx, storekit.SQLf(`
@@ -361,7 +365,8 @@ func (s *Store) RelinkActivities(ctx context.Context, activityIDs []ids.UUID, in
 		return RelinkBatchResult{}, err
 	}
 	var out RelinkBatchResult
-	err = s.tx(ctx, func(tx pgx.Tx) error {
+	err = s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
+		out = RelinkBatchResult{}
 		project, err := lockDealRelink(ctx, tx, in)
 		if err != nil {
 			return err
