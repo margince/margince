@@ -19,7 +19,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/retentionscope"
 )
 
 // NoiseMessage is one message the redaction sweep found due, with the position
@@ -108,9 +107,8 @@ func (s *PendingStore) ClaimNoiseMailForRedactionTx(
 // the statutory floor's two arguments after those already in args.
 //
 // The protections are the ones the purge selectors apply, through the same
-// fragments. withheldReason covers a hold, the floor and an open request.
-// HeldThroughAnyLink covers a hold on a linked record. importersOfActivity
-// covers a colleague's copy.
+// fragments. withheldReason covers a legal hold, the floor and an open request.
+// importersOfActivity covers a colleague's copy.
 func noiseMailDestroyable(window time.Duration, floor StatutoryFloor, args []any) (string, []any) {
 	shielded, args := floor.column(len(args), args)
 	return `a.restricted_at IS NULL
@@ -123,7 +121,6 @@ func noiseMailDestroyable(window time.Duration, floor StatutoryFloor, args []any
 		        OR EXISTS (
 		          SELECT 1 FROM raw_capture r
 		           WHERE r.source_system = a.source_system AND r.source_id = a.source_id))
-		   AND NOT ` + retentionscope.HeldThroughAnyLink("a.id") + `
 		   AND (` + withheldReason(shielded, floor.shieldedAs()) + `) = ''
 		   AND ` + importersOfActivity + ` <= 1`, args
 }

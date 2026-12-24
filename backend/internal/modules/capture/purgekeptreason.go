@@ -13,7 +13,10 @@ package capture
 // statutory window expires on a date, an open request closes when it is
 // finished.
 
-import "github.com/margince/margince/backend/internal/shared/kernel/ids"
+import (
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/retentionscope"
+)
 
 // Purge reasons, as the selectors report them: the vocabulary the three
 // selectors write and the collector reads back.
@@ -58,13 +61,15 @@ func (s *PurgeSubject) noteWithheld(reason string, id ids.UUID) {
 // shieldedAs is the reason the shield's own arm reports — the floor names it,
 // because only the floor knows whether it measured anything.
 //
+// A legal hold on any linked record is a hold, as a restriction is.
+//
 // Every arm, with no way to ask for fewer: which purge is running says nothing
 // about what the installation owes somebody outside it, and the wider arms are the
 // ones that were missing it — a workspace purge destroys every seat's copy at once
 // and the personal sweep destroys on a timer with nobody confirming.
 func withheldReason(shielded, shieldedAs string) string {
 	return `CASE
-		WHEN a.restricted_at IS NOT NULL THEN '` + withheldByHold + `'
+		WHEN a.restricted_at IS NOT NULL OR ` + retentionscope.HeldThroughAnyLink("a.id") + ` THEN '` + withheldByHold + `'
 		WHEN (` + shielded + `) THEN '` + shieldedAs + `'
 		WHEN (` + underAnOpenRequest + `) THEN '` + withheldByRequest + `'
 		ELSE '' END`
