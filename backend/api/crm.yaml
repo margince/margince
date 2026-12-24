@@ -9977,6 +9977,7 @@ paths:
             `copies`. Off by default, so an export or sync client still reads every row. With
             `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer
             whose meeting is on the same page set is folded onto that meeting's `invitation`.
+            Hidden mail is never folded onto a meeting.
         - name: include_hidden
           x-agent-hidden: true
           in: query
@@ -68868,6 +68869,8 @@ components:
             The other copies this row stands for, each readable by the caller through
             `GET /activities/{id}`. Set exactly when `copies` is. Copies join only when they
             agree on Message-ID, sender, subject, body, direction and the second they occurred.
+            A hidden copy and a visible one never join. On a row with `mail_hidden`, that read
+            answers 404 for every copy until the thread is restored.
         mail_hidden:
           type: boolean
           readOnly: true

@@ -376,7 +376,8 @@ func (s *activityScan) record(ctx context.Context) crmcontracts.Activity {
 	}
 	bulk := s.bulkMailAttested
 	a.BulkMailAttested = &bulk
-	// A withheld row a write answers with can be hidden too, and only a listed row is marked.
+	// Only a list asked with hidden mail serves a hidden row's content. A write
+	// that answers with one withholds it, so the row stays unmarked.
 	if s.contentAvailable && s.mailHidden {
 		a.MailHidden = new(true)
 	}

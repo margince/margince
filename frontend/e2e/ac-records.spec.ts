@@ -663,8 +663,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       ),
     });
     await expect(badge).toBeVisible();
-    // Under 700px every row's verbs are in view, so only a wide list, with the
-    // pointer and the focus elsewhere, shows that this one never leaves.
+    // Under 700px every row's verbs are in view. A wide list shows them on hover
+    // or focus alone, so both are kept off this row.
     await page.mouse.move(0, 0);
     const row = page.locator("li").filter({ has: restore });
     await expect(row.and(page.locator(":hover, :focus-within"))).toHaveCount(0);

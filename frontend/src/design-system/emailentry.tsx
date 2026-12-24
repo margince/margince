@@ -244,8 +244,8 @@ function rowFields(summary: EmailSummary, t: ReturnType<typeof useT>) {
  * `hidden`: the thread is hidden as not relevant, so its timeline gives the row
  * no opener. The row draws the Hidden badge in place of its status.
  *
- * Naming the reason is the point. A surface that forgot to pass an opener would
- * otherwise draw a full preview that does nothing.
+ * A surface names the reason, or a forgotten opener would draw a full preview
+ * that does nothing.
  */
 type NoOpenReason = "noDetail" | "noReader" | "withheld" | "hidden";
 
