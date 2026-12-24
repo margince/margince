@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { api } from "../../api/client";
 import { Button, Card, EmptyState, Skeleton } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
@@ -77,6 +77,23 @@ export function explainPublicError(
   return problemMessageOf(error, t);
 }
 
+// Seeds (and re-seeds) the draft from the server's latest body: on first
+// load, after a successful save, and after the refetch a partial-save
+// recovery triggers. Never from the optimistic draft that prompted a save.
+function useSeededDraft(
+  body: Readonly<{ purposes: PurposeView[] }> | undefined,
+) {
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [seededFrom, setSeededFrom] = useState<typeof body>(undefined);
+  if (body !== seededFrom) {
+    setSeededFrom(body);
+    if (body) {
+      setDraft(initialDraft(body.purposes));
+    }
+  }
+  return [draft, setDraft] as const;
+}
+
 function PreferenceCenterBody({ token }: Readonly<{ token: string }>) {
   const t = useT();
   const queryClient = useQueryClient();
@@ -119,7 +136,7 @@ function PreferenceCenterBody({ token }: Readonly<{ token: string }>) {
     [t],
   );
 
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [draft, setDraft] = useSeededDraft(center.data);
   const [partialSave, setPartialSave] = useState(false);
   // The purposes whose subscribe is waiting on a link the subject has still to
   // click, from the save that asked for them. Held as names rather than a
@@ -140,15 +157,6 @@ function PreferenceCenterBody({ token }: Readonly<{ token: string }>) {
   // so this just switches the banner's copy from "here's undo" to "you're
   // about to re-subscribe — save to confirm".
   const [undoStaged, setUndoStaged] = useState(false);
-
-  // Seeds (and re-seeds) the draft from the server's latest body — on first
-  // load, after a successful save, and after the refetch a partial-save
-  // recovery triggers. Never from the optimistic draft that prompted a save.
-  useEffect(() => {
-    if (center.data) {
-      setDraft(initialDraft(center.data.purposes));
-    }
-  }, [center.data]);
 
   // The draft arrives as the mutation's variable rather than through this
   // closure. react-query re-arms a mutation's options in a passive effect, so a

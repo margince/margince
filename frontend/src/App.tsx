@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { hashKey, useQueryClient } from "@tanstack/react-query";
 import {
   Suspense,
   useEffect,
@@ -52,7 +52,12 @@ import { useHomeReviewDefault } from "./lib/overnight-grant";
 import { SPA_RELEASE } from "./lib/release";
 import { routePattern } from "./lib/routepattern";
 import { type Screen, takeHashCredential, watchAddress } from "./lib/router";
-import { AuthProbeError, consumeAuthExitNotice, useMe } from "./lib/session";
+import {
+  AuthProbeError,
+  consumeAuthExitNotice,
+  sessionOptions,
+  useMe,
+} from "./lib/session";
 import { sessionRefused, sessionSeenNow } from "./lib/session.read";
 import {
   removeStored,
@@ -167,20 +172,43 @@ function ResetEntry({
   );
 }
 
+// Set as each refusal of the probe lands, not in render: reading the mark a
+// chosen sign-out leaves also spends it.
+function useSignInNotice(): AuthNotice {
+  const queryClient = useQueryClient();
+  const [notice, setNotice] = useState<AuthNotice>(null);
+  useEffect(() => {
+    const probe = hashKey(sessionOptions.queryKey);
+    const known = queryClient.getQueryState(sessionOptions.queryKey);
+    let hadSession = known?.data !== undefined && !sessionRefused(known.error);
+    return queryClient.getQueryCache().subscribe(({ type, query }) => {
+      if (type !== "updated" || query.queryHash !== probe) return;
+      if (sessionRefused(query.state.error)) {
+        const exit = consumeAuthExitNotice();
+        const ended = hadSession ? "session-expired" : null;
+        hadSession = false;
+        setNotice((shown) => exit ?? ended ?? shown);
+      } else if (query.state.data !== undefined) {
+        hadSession = true;
+      }
+    });
+  }, [queryClient]);
+  return notice;
+}
+
 // Watched, so a sign-out here or in another tab ends Home's early reads at once.
 const watchSessionSeen = (changed: () => void) =>
   watchStored(STORAGE_KEYS.sessionSeen, changed);
 
-// Marks whether this browser has a session, and answers whether the probe was
-// refused. A refused refetch keeps the last data beside its error.
-function noteSessionSeen(data: unknown, error: unknown): boolean {
-  const refused = sessionRefused(error);
-  if (refused) {
+// Marks whether this browser has a session. The refusal is tested first: a
+// refused refetch keeps the last data beside its error.
+function noteSessionSeen(data: unknown, error: unknown): void {
+  if (sessionRefused(error)) {
     removeStored(STORAGE_KEYS.sessionSeen);
-  } else if (data && !error) {
-    writeStored(STORAGE_KEYS.sessionSeen, "1");
+    return;
   }
-  return refused;
+  if (data) markJourney("session");
+  if (data && !error) writeStored(STORAGE_KEYS.sessionSeen, "1");
 }
 
 type HomeReadState = Readonly<{
@@ -255,11 +283,7 @@ function AuthedApp({
 }: Readonly<{ route: ReturnType<typeof useRoute> }>) {
   const me = useMe();
   const disabled = useHiddenCoreFeatures();
-  // A 401 after a previously live session is an expiry (or a deliberate
-  // sign-out, which useLogout marks); a 401 on first load is just "not
-  // signed in" and carries no notice.
-  const hadSession = useRef(false);
-  const [notice, setNotice] = useState<AuthNotice>(null);
+  const notice = useSignInNotice();
   useOverlaysEndWithSession(me);
   // The signed-in user's own language, handed up to the provider that sits
   // above this component. It cannot ask for `/me` itself, and this is the first
@@ -269,24 +293,7 @@ function AuthedApp({
   // A user with no stored zone gets the browser's as a first guess. They
   // change it under Settings → Account.
   useBrowserZoneOnFirstSignIn(me.data);
-  useEffect(() => {
-    // The refusal is tested first: a refused re-read still holds the old data.
-    if (noteSessionSeen(me.data, me.error)) {
-      const exit = consumeAuthExitNotice();
-      if (exit) {
-        setNotice(exit);
-      } else if (hadSession.current) {
-        setNotice("session-expired");
-      }
-      hadSession.current = false;
-      return;
-    }
-    if (me.data) {
-      hadSession.current = true;
-      setNotice(null);
-      markJourney("session");
-    }
-  }, [me.data, me.error]);
+  useEffect(() => noteSessionSeen(me.data, me.error), [me.data, me.error]);
 
   // Probed only once the session is known good: an unauthenticated /company
   // would 401 and say nothing about onboarding.

@@ -17,7 +17,8 @@ import {
   type RouteMap,
   StoryProviders,
 } from "../../testing/story-utils";
-import { Employers } from "./contactemployers";
+import { AddEmploymentModal } from "./addemploymentmodal";
+import { Employers, useEmploymentActions } from "./contactemployers";
 
 // The picker debounces its search on a timer, so the clock is the test's.
 beforeEach(() => {
@@ -170,4 +171,42 @@ it("drops a past end date when the role turns current, and keeps a coming one", 
     "value",
     "2999-03",
   );
+});
+
+// The rows refetch behind the open dialog, so the default the box starts on can
+// move while the reader fills it in.
+it("moves an untouched primary box with the contact's jobs, and never the reader's answer", async () => {
+  installFetchStub({ "GET /me": meRoute({ contact: ["read", "update"] }) });
+  function Dialog({ hasCurrentEmployment }: { hasCurrentEmployment: boolean }) {
+    const { create } = useEmploymentActions("p-1");
+    return (
+      <AddEmploymentModal
+        open
+        onClose={() => {}}
+        contactId="p-1"
+        create={create}
+        excludedCompanyIds={[]}
+        hasCurrentEmployment={hasCurrentEmployment}
+      />
+    );
+  }
+  const dialog = (hasCurrentEmployment: boolean) => (
+    <StoryProviders>
+      <Dialog hasCurrentEmployment={hasCurrentEmployment} />
+    </StoryProviders>
+  );
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const { rerender } = render(dialog(true));
+  const box = await screen.findByRole<HTMLInputElement>("checkbox", {
+    name: en["contact.rail.isPrimaryEmployer"],
+  });
+  expect(box.checked).toBe(false);
+  rerender(dialog(false));
+  expect(box.checked).toBe(true);
+
+  await user.click(box);
+  await user.click(box);
+  rerender(dialog(true));
+
+  expect(box.checked).toBe(true);
 });

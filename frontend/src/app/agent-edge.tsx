@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { readHue } from "../design-system/margince-core-color";
 import { usePrefersReducedMotion } from "../design-system/motion";
 import type { EdgeHues } from "./agent-edge-gl";
@@ -54,38 +54,24 @@ import "./agent-edge.css";
 export function AgentEdge() {
   const { reading, register } = useAgentEdge();
   const wanted = useEdgeLightShown();
-  // The edge outlives the reading that lit it, by exactly as long as it takes to
-  // go out. Unmounting on `reading` alone cut the light dead the instant the work
-  // finished, and a light that vanishes reads as something breaking; the shader
-  // owns the dimming (its own level uniform), so what this holds is only the
-  // canvas it dims on.
-  const [lingering, setLingering] = useState(false);
-  useEffect(() => {
-    if (reading) {
-      setLingering(true);
-    }
-  }, [reading]);
-  // Switching the light off is not the work finishing: there is nothing left on
-  // screen to fade, and nothing mounted to report going dark. A linger held
-  // across the switch would mount a canvas over an idle window the moment the
-  // reader turned it back on.
-  useEffect(() => {
-    if (!wanted) {
-      setLingering(false);
-    }
-  }, [wanted]);
-  // Below the hooks, which a render this component draws nothing in still has
-  // to make in the same order.
+  // Held past the reading, so the shader has a canvas to fade the light out on.
+  // Not held once the reader switches the light off: turning it back on would
+  // mount a canvas over an idle window.
+  const [shown, setShown] = useState(false);
+  const shows = wanted && (reading || shown);
+  if (shows !== shown) {
+    setShown(shows);
+  }
   if (!wanted) {
     return null;
   }
   return (
     <div className="agentedge" aria-hidden="true">
-      {(reading || lingering) && (
+      {shown && (
         <LitEdge
           lit={reading}
           register={register}
-          onDark={() => setLingering(false)}
+          onDark={() => setShown(false)}
         />
       )}
     </div>
@@ -127,20 +113,15 @@ function LitEdge({
   const loop = useRef<EdgeLoop | null>(null);
   const [live, setLive] = useState(false);
   const reduced = usePrefersReducedMotion();
-  // Read through a ref so a caller's new closure does not restart the loop:
-  // rebuilding the GL program on every render of the parent would throw away the
-  // light this component exists to keep. Declared here because the effect below
-  // reads it, and a const is not hoisted.
-  const onDarkRef = useRef(onDark);
-  onDarkRef.current = onDark;
-  // `lit` is read by the effect that BUILDS the loop, and that effect must not
-  // rebuild when `lit` changes: rebuilding the GL program is the one thing this
-  // component exists to avoid. A ref is how the builder sees the current value
-  // without taking it as a dependency.
-  const litRef = useRef(lit);
-  litRef.current = lit;
-  const registerRef = useRef(register);
-  registerRef.current = register;
+  // Effect events, because the effect that builds the loop must not run again
+  // for a new `lit`, `register` or `onDark`: a rebuilt GL program loses the light.
+  const wentDark = useEffectEvent(onDark);
+  const showCurrent = useEffectEvent((started: EdgeLoop) => {
+    // The first lit frame must use the current register.
+    started.setRegister(register);
+    // A preference change during a fade must not relight the replacement.
+    started.setLit(lit);
+  });
 
   useEffect(() => {
     const element = canvas.current;
@@ -177,13 +158,10 @@ function LitEdge({
             loop.current = null;
             setLive(false);
           },
-          onDark: () => onDarkRef.current(),
+          onDark: () => wentDark(),
         });
         loop.current = started;
-        // The first lit frame must use the current register.
-        started?.setRegister(registerRef.current);
-        // A preference change during a fade must not relight the replacement.
-        started?.setLit(litRef.current);
+        if (started) showCurrent(started);
         setLive(started !== null);
         release = () => {
           started?.stop();
@@ -224,7 +202,7 @@ function LitEdge({
     // was just lost. Holding the rim would leave it on screen after the work
     // stopped, so report at once and let the caller unmount.
     if (!lit) {
-      onDarkRef.current();
+      wentDark();
     }
   }, [lit, live]);
 

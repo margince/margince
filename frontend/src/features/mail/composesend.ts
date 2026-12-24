@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "../../api/client";
 import { type IntentKeys, intentKeys } from "../../api/idempotencykey";
 import type { components } from "../../api/schema";
@@ -326,11 +326,9 @@ export function useComposeSend({
       noMailbox,
   );
   const [attempted, setAttempted] = useState(false);
-  useEffect(() => {
-    if (!open) {
-      setAttempted(false);
-    }
-  }, [open]);
+  if (!open && attempted) {
+    setAttempted(false);
+  }
   const flagged: ReadonlySet<MissingField> = attempted
     ? new Set(missing)
     : NOTHING_FLAGGED;
@@ -391,4 +389,4 @@ export function useComposeSend({
   };
 }
 
-export type ComposeSend = ReturnType<typeof useComposeSend>;
+export type ComposeSend = Omit<ReturnType<typeof useComposeSend>, "fieldsRef">;

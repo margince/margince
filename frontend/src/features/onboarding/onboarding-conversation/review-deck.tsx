@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Badge, Button, Field } from "../../../design-system/atoms";
 import { formatNumber } from "../../../format/format";
 import { type Locale, useLocale, usePlural, useT } from "../../../i18n";
@@ -76,6 +76,24 @@ export function deckCards(
   }));
 }
 
+// A field keeps its place: its first typed character drops it from `cards`, and
+// the deck must not move on mid-word. Settled fields ahead of the cursor leave,
+// because the site read's prefill lands after the deck opens.
+function askingOrder(
+  order: readonly CompanyFieldName[],
+  cards: readonly DeckCard[],
+  at: number,
+): readonly CompanyFieldName[] {
+  const outstanding = new Set(cards.map((entry) => entry.field));
+  const next = new Set([
+    ...order.filter((field, index) => index <= at || outstanding.has(field)),
+    ...outstanding,
+  ]);
+  const unmoved =
+    next.size === order.length && order.every((field) => next.has(field));
+  return unmoved ? order : [...next];
+}
+
 export function ReviewDeck({
   cards,
   cardOf,
@@ -146,53 +164,22 @@ export function ReviewDeck({
   const plural = usePlural();
   const { locale } = useLocale();
   const [at, setAt] = useState(0);
-  // The order the deck asks in: a field's place is fixed the first time it
-  // appears, and the queue is only ever shortened AHEAD of the cursor.
-  //
-  // `cards` is derived from what is still outstanding, so a field drops out of
-  // it the moment its first character lands. A cursor that indexed THAT array
-  // moved the deck on mid-word: the reader typed one letter, the row stopped
-  // being outstanding, the array closed up, and the next question slid in
-  // under the caret. The place in the queue is a field, and the field's
-  // content is read live so what is typed still shows.
-  const order = useRef<CompanyFieldName[]>([]);
-  // AHEAD of the cursor, and only there, a settled field leaves.
-  //
-  // The deck opens on the proposal, and the site read prefills the draft on a
-  // query of its own that lands afterwards — so for one commit almost every
-  // field is outstanding, and a queue that never shortened kept all of them.
-  // The reader was then walked through nineteen cards to answer two, seventeen
-  // of them already filled in by a read they were never asked about. That is
-  // the wall this deck exists to replace, arrived at one card at a time.
-  //
-  // Behind the cursor and under it, nothing leaves. Those are cards the reader
-  // has already been shown, and dropping one would renumber the card in front
-  // of them mid-answer — which is the same defect the field-keyed cursor above
-  // exists to prevent, one level up.
-  const outstanding = new Set(cards.map((entry) => entry.field));
-  order.current = order.current.filter(
-    (field, index) => index <= at || outstanding.has(field),
-  );
-  for (const entry of cards) {
-    if (!order.current.includes(entry.field)) {
-      order.current.push(entry.field);
-    }
+  const [heldOrder, setHeldOrder] = useState<readonly CompanyFieldName[]>([]);
+  const order = askingOrder(heldOrder, cards, at);
+  if (order !== heldOrder) {
+    setHeldOrder(order);
   }
-  // Runs once on mount for a deck opened straight onto a field ("Settle it"
-  // switches the artifact mode back to the deck AND sets this in the same
-  // render, so the deck that mounts already carries it) and again whenever
-  // the caller names a DIFFERENT field — never on every render, or a reader
-  // who has since moved the cursor themselves would be dragged back to it.
-  useEffect(() => {
-    if (goTo === undefined) {
-      return;
-    }
-    const index = order.current.indexOf(goTo);
+  // The jump runs once per distinct `goTo`, on the first render included, and
+  // never again: a reader who has since moved the cursor must keep it.
+  const [jumpedTo, setJumpedTo] = useState<CompanyFieldName>();
+  if (goTo !== jumpedTo) {
+    setJumpedTo(goTo);
+    const index = goTo === undefined ? -1 : order.indexOf(goTo);
     if (index >= 0) {
       setAt(index);
     }
-  }, [goTo]);
-  const asking = order.current[at];
+  }
+  const asking = order[at];
   // Past the end is the honest state once every card is met, not a clamp back
   // onto the last one: the deck is finished and says so.
   const card = asking === undefined ? undefined : cardOf(asking);
@@ -236,7 +223,7 @@ export function ReviewDeck({
         </div>
         <DeckFoot
           left={0}
-          total={order.current.length}
+          total={order.length}
           settled={settled}
           locale={locale}
         />
@@ -252,16 +239,16 @@ export function ReviewDeck({
           {/* The cards still to come, as edges behind the live one. They carry no
             content and are not read out: a reader is told how many are left in
             words by the tray, and the stack is what makes that number felt. */}
-          {order.current.length - at > 1 && (
+          {order.length - at > 1 && (
             <span className="rdeck-peek" aria-hidden="true" />
           )}
-          {order.current.length - at > 2 && (
+          {order.length - at > 2 && (
             <span className="rdeck-peek rdeck-peek-far" aria-hidden="true" />
           )}
           <DeckCardFace
             card={card}
             index={at}
-            total={order.current.length}
+            total={order.length}
             locale={locale}
             onField={onField}
             onNext={() => setAt((n) => n + 1)}
@@ -271,7 +258,7 @@ export function ReviewDeck({
       </div>
       <DeckFoot
         left={cards.length}
-        total={order.current.length}
+        total={order.length}
         settled={settled}
         locale={locale}
       />

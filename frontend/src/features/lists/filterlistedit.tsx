@@ -135,7 +135,7 @@ function ListFilter({
   const tabWords = useTabWords()(tab);
   const vocabulary = useFilterVocabulary(resource);
   const words = usePlainWords({ resource, dispatch });
-  const focus = useRowsFocus();
+  const { rows, focusRows } = useRowsFocus();
   const editable = mayEditFilter(list);
   const complete = isComplete(draft.tree);
   const changed = wireSignature(draft.tree) !== wireSignature(tree);
@@ -150,7 +150,7 @@ function ListFilter({
         kind: "list",
         changed,
         onDiscard: () => {
-          focus.focusRows();
+          focusRows();
           dispatch({ type: "reset", tree });
         },
         saveTo: (
@@ -189,7 +189,7 @@ function ListFilter({
       {editable && <EditingListNotice list={list} />}
       <Panel title={t("filters.builderTitle")} footer={foot}>
         <PanelBody>
-          <div ref={focus.rows}>
+          <div ref={rows}>
             <FilterEditor
               draft={draft}
               dispatch={dispatch}

@@ -242,20 +242,24 @@ function AudienceSwitch({
   const [picked, setPicked] = useState<Audience>();
   const [saveTried, setSaveTried] = useState(false);
   const save = useRef<HTMLButtonElement>(null);
+  const [settled, setSettled] = useState(0);
   const answer = picked ?? current;
+  if (picked !== undefined && picked === current && !pending) {
+    setPicked(undefined);
+    setSettled((count) => count + 1);
+  }
   // The pick is the stored answer once a Save lands and the record is read
   // back. Save then has nothing to save and is refused, and a refused button
   // drops the focus it held, so the answer's own radio takes it; the panel
   // stays open on the sentence it now says.
   useEffect(() => {
-    if (picked === undefined || picked !== current || pending) {
+    if (settled === 0) {
       return;
     }
     save.current?.parentElement
-      ?.querySelector<HTMLInputElement>(`input[value="${picked}"]`)
+      ?.querySelector<HTMLInputElement>("input:checked")
       ?.focus();
-    setPicked(undefined);
-  }, [pending, picked, current]);
+  }, [settled]);
   return (
     <>
       <ChoiceList<Audience>
