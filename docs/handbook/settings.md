@@ -33,7 +33,8 @@ You see only the pages your permissions open. **About Margince** is open to ever
 - Choose how each kind of notification reaches you, and whether the morning brief and weekly review come by email: **Notifications**.
 - Connect your AI tool, such as Claude or ChatGPT, or create an API key for a script: **AI assistants**.
 - Connect your mailbox or calendar, or import from LinkedIn: **Connections**.
-- Keep a sender out of capture, hide later mail from a sender or a domain, release a held thread, or see why an email did not come in: **Connections**, on the **Activity** tab.
+- Keep a sender out of capture, release a held thread, or see why an email did not come in: **Connections**, on the **Activity** tab.
+- Hide later mail from a sender or a domain: **Hide rules**, on the same tab.
 See [Your own settings](your-own-settings.md) for each one step by step.
 
 ### Which settings page do I need for colleagues and the company?
