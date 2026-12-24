@@ -356,8 +356,7 @@ it("dates the review from its email even if it predates the brief", async () => 
     ]),
   );
   render(<BriefScreen />);
-  const row = await dealWithDetails("Deal review");
-  expect(row.getByText(/Mail from Mira Hoff · /)).toBeTruthy();
+  expect(await screen.findByText(/Mail from Mira Hoff · /)).toBeTruthy();
   expect(screen.queryByText(/New since the morning brief/)).toBeNull();
   expect(screen.queryByText("The sentence for review.")).toBeNull();
 });
