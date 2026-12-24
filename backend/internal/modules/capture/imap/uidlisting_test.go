@@ -537,8 +537,6 @@ func TestNothingNewLeavesTheWatermark(t *testing.T) {
 	}
 }
 
-// A pull cancelled before its first command names the cancellation, as one
-// cancelled inside a command does.
 func TestAPullCancelledBeforeItsFirstCommandNamesTheCancellation(t *testing.T) {
 	addr, _, _ := backlogServer(t, 30, true)
 	for name, connect := range map[string]func(cancel context.CancelFunc) *Connector{
