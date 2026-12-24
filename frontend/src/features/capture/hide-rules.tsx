@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import {
@@ -24,12 +25,17 @@ import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { blankRequired } from "../../lib/problem";
-import { useRowHandoff, useUndoableRemoval } from "../../lib/undoableremoval";
+import {
+  neighbourVerb,
+  useRowHandoff,
+  useUndoableRemoval,
+} from "../../lib/undoableremoval";
 import { hideRuleMessage } from "./capturevalue";
 import {
   HIDE_RULE_MAX,
   type HideRule,
   type HideRuleBody,
+  hideRulesFull,
   useAddHideRule,
   useHideRules,
   useRemoveHideRule,
@@ -73,17 +79,9 @@ function RuleList({ rules }: Readonly<{ rules: readonly HideRule[] }>) {
   const mayWrite = useCanWrite("activity", "update");
   const max = formatNumber(HIDE_RULE_MAX, locale);
   const [adding, setAdding] = useState(false);
+  const queryClient = useQueryClient();
   const addVerb = useRef<HTMLButtonElement>(null);
   const refusalId = useId();
-  const toasts = useUndoableRemoval<HideRuleBody>({
-    removed: t("hideRules.removed"),
-    restored: t("hideRules.restored"),
-    restoreRefused: (error) => hideRuleMessage(error, undefined, t, max),
-  });
-  const restore = useAddHideRule(toasts.restored);
-  const remove = useRemoveHideRule(
-    toasts.removed((rule) => restore.mutate(rule)),
-  );
   const full = rules.length >= HIDE_RULE_MAX;
   // One sentence says why a verb is refused, and every refused verb names it.
   let addNote = t("hideRules.addDescription");
@@ -111,14 +109,25 @@ function RuleList({ rules }: Readonly<{ rules: readonly HideRule[] }>) {
             key={rule.id}
             rule={rule}
             refusal={mayWrite ? undefined : refusalId}
-            pending={remove.isPending && remove.variables?.id === rule.id}
+            max={max}
             landing={() => addVerb.current}
-            onRemove={() => remove.mutate(rule)}
           />
         ))}
       </SettingList>
       {rules.length === 0 && <EmptyState>{t("hideRules.empty")}</EmptyState>}
-      {adding && <AddRuleDialog max={max} onClose={() => setAdding(false)} />}
+      {adding && (
+        <AddRuleDialog
+          max={max}
+          onClose={() => setAdding(false)}
+          // The rule that fills the list disables the button in the same
+          // commit as the close, so the list is asked and not the button.
+          returnFocusTo={() =>
+            hideRulesFull(queryClient)
+              ? neighbourVerb(addVerb.current)
+              : addVerb.current
+          }
+        />
+      )}
     </>
   );
 }
@@ -126,18 +135,25 @@ function RuleList({ rules }: Readonly<{ rules: readonly HideRule[] }>) {
 function RuleRow({
   rule,
   refusal,
-  pending,
+  max,
   landing,
-  onRemove,
 }: Readonly<{
   rule: HideRule;
   refusal: string | undefined;
-  pending: boolean;
+  max: string;
   landing: () => HTMLElement | null;
-  onRemove: () => void;
 }>) {
   const t = useT();
   const verbs = useRowHandoff(landing);
+  const toasts = useUndoableRemoval<HideRuleBody>({
+    removed: t("hideRules.removed"),
+    restored: t("hideRules.restored"),
+    restoreRefused: (error) => hideRuleMessage(error, undefined, t, max),
+  });
+  const restore = useAddHideRule(toasts.restored);
+  const remove = useRemoveHideRule(
+    toasts.removed((rule) => restore.mutate(rule)),
+  );
   return (
     <SettingRow
       label={rule.value}
@@ -146,11 +162,11 @@ function RuleRow({
         <span className="cell-actions" ref={verbs}>
           <IconAction
             variant="ghost"
-            pending={pending}
+            pending={remove.isPending}
             reasonId={refusal}
             label={t("hideRules.remove", { value: rule.value })}
             icon={<Trash2 aria-hidden />}
-            onClick={onRemove}
+            onClick={() => remove.mutate(rule)}
           />
         </span>
       }
@@ -162,7 +178,12 @@ function RuleRow({
 function AddRuleDialog({
   max,
   onClose,
-}: Readonly<{ max: string; onClose: () => void }>) {
+  returnFocusTo,
+}: Readonly<{
+  max: string;
+  onClose: () => void;
+  returnFocusTo: () => HTMLElement | null;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const add = useAddHideRule();
@@ -180,6 +201,7 @@ function AddRuleDialog({
       open
       onClose={onClose}
       closeDisabled={add.isPending}
+      returnFocusTo={returnFocusTo}
       labelledBy={headingId}
       intent="form"
     >

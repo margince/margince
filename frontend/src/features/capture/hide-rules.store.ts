@@ -3,7 +3,12 @@
 
 // A seat's standing hide rules: the list, and the writes that change it.
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { useToast } from "../../design-system/toast";
@@ -24,6 +29,12 @@ export function useHideRules() {
     queryKey: HIDE_RULES_KEY,
     queryFn: async () => unwrap(await api.GET("/capture/hide-rules")).data,
   });
+}
+
+/** Whether the list as last read holds as many rules as a seat may keep. */
+export function hideRulesFull(queryClient: QueryClient): boolean {
+  const rules = queryClient.getQueryData<HideRule[]>(HIDE_RULES_KEY);
+  return (rules?.length ?? 0) >= HIDE_RULE_MAX;
 }
 
 // Without an outcome it is the dialog's add. With one it is an Undo putting a

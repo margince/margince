@@ -266,6 +266,35 @@ describe("the standing hide rules", () => {
     });
   });
 
+  it("keeps each removal pending on its own row", async () => {
+    openRules([SENDER, DOMAIN], {
+      routes: {
+        "DELETE /capture/hide-rules/r1": () => new Promise<Response>(() => {}),
+        "DELETE /capture/hide-rules/r2": () => new Promise<Response>(() => {}),
+      },
+    });
+    const who = user();
+    const first = await readyVerb(removeName(SENDER));
+    const second = await readyVerb(removeName(DOMAIN));
+    await who.click(first);
+    await who.click(second);
+
+    await waitFor(() => expect(second).toHaveAttribute("aria-busy", "true"));
+    expect(first).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("moves focus to a rule when the add fills the list", async () => {
+    openRules(FULL.slice(1));
+    await addRule(user(), SENDER.value);
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: removeName(FULL[1]) }),
+      ).toHaveFocus(),
+    );
+  });
+
   it("reads the list again when a rule was already gone", async () => {
     let gone = false;
     openRules([SENDER], {
