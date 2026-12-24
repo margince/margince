@@ -387,7 +387,7 @@ const (
 	// Raised by 47 so the mail certification case reads a fixture through the stored-mail projection and a signature phone link no longer withholds a message.
 	// Raised by 29 to carry the Premium decision model and each task's decision tier on the routing wire.
 	// Raised by 250 for the reply re-classification of reviewed mail. Raised by 107 for the mail chain run in certification. Raised by 15 for the deal topic site name, the boot call that registers a unit's site overrides and the override in the digest. Raised by 11 to skip a hidden thread. Raised by 9 for the repair queue and current reply checks. Raised by 23 so the mail fixture can state a recorded direction and an unknown role, and a failed decision call voids a route run. Raised by 36 for mail review questions and the check for a shared request.
-	// Raised by the attention label re-run, the estimate and by 669 for the reviewed deal re-run, its configuration seam and its review wire. Raised by 34 so a follow-up closes with the customer promise it chases and asks This may be done after later mail.
+	// Raised by the attention label re-run, the estimate and by 669 for the reviewed deal re-run, its configuration seam and its review wire. Raised by 34 so a follow-up closes with the customer promise it chases and asks This may be done after later mail. Raised by 152 for the import lines of the per-tag contract packages.
 	composeRootProductionLines = 241_300
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
@@ -557,7 +557,7 @@ const (
 	// Raised by 123 for the narrowed classification review cases. Raised by 13 for the signature phone link test.
 	// Raised by 105 for the decision tier fields of the routing round trip and mail's review tier in the watcher. It also carries the Default to Premium model upgrade.
 	// Raised by 357 for the reply re-classification of reviewed mail. Raised by 94 for the mail route tests. Raised by 53 for the checks on the stored deal topic answer schema and on the digest following an override. Raised by 31 for repair visibility, queue and citation tests. Raised by 14 for the route test of a failed decision call. Raised by 13 to verify a review request survives a second question.
-	// Raised by the estimate cases and by 492 for the reviewed deal re-run cases, with and without a database. Raised by 148 for the cases of a follow-up that closes with the customer promise it chases.
+	// Raised by the estimate cases and by 492 for the reviewed deal re-run cases, with and without a database. Raised by 148 for the cases of a follow-up that closes with the customer promise it chases. Raised by 182 for the import lines of the per-tag contract packages.
 	composeRootTestLines = 376_489
 )
 

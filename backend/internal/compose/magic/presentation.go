@@ -13,6 +13,7 @@ package magic
 
 import (
 	"maps"
+	"path"
 	"reflect"
 	"slices"
 	"strings"
@@ -84,11 +85,13 @@ func derivePresentedFields() map[string]map[string]fieldReading {
 }
 
 var (
-	dateType        = reflect.TypeFor[openapi_types.Date]()
-	instant         = reflect.TypeFor[time.Time]()
-	uuidType        = reflect.TypeFor[openapi_types.UUID]()
-	plainText       = reflect.TypeFor[string]()
-	contractPackage = reflect.TypeFor[commonapi.MagicFieldChange]().PkgPath()
+	dateType  = reflect.TypeFor[openapi_types.Date]()
+	instant   = reflect.TypeFor[time.Time]()
+	uuidType  = reflect.TypeFor[openapi_types.UUID]()
+	plainText = reflect.TypeFor[string]()
+	// contractTree holds one package per tag, and an enum lives in the tag
+	// that uses it, so any package under it counts as the contract.
+	contractTree = path.Dir(reflect.TypeFor[commonapi.MagicFieldChange]().PkgPath()) + "/"
 )
 
 // timeReadings are the two calendar types a request property can carry.
@@ -117,7 +120,7 @@ func readingOfType(name string, t reflect.Type) fieldReading {
 		return fieldReading{kind: commonapi.MagicFieldChangeTypeBoolean}
 	case t.Kind() >= reflect.Int && t.Kind() <= reflect.Int64:
 		return fieldReading{kind: commonapi.MagicFieldChangeTypeNumber}
-	case t.Kind() == reflect.String && t != plainText && t.PkgPath() == contractPackage:
+	case t.Kind() == reflect.String && t != plainText && strings.HasPrefix(t.PkgPath(), contractTree):
 		return fieldReading{kind: commonapi.MagicFieldChangeTypeEnum}
 	case t.Kind() == reflect.String:
 		return fieldReading{kind: commonapi.MagicFieldChangeTypeText}
