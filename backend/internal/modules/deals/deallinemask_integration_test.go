@@ -273,6 +273,10 @@ func TestReplacingProductsAnswersUnderTheMoneyMask(t *testing.T) {
 	e := setupReviewEnv(t)
 	dealID, _, _ := twoStagePipeline(t, e.configEnv)
 	bananas := seedPricedProduct(t, e, "Bananas", 200, "EUR")
+	// An allocation stores its amount only on a deal that has a currency.
+	if _, err := e.owner.Exec(t.Context(), `UPDATE deal SET amount_minor = 500000, currency = 'EUR' WHERE id = $1`, dealID); err != nil {
+		t.Fatal(err)
+	}
 	amount := int64(100)
 	set := []crmcontracts.DealProductInput{{ProductId: openapi_types.UUID(bananas.UUID), AmountMinor: &amount}}
 	replace := func(ctx context.Context) crmcontracts.DealProduct {

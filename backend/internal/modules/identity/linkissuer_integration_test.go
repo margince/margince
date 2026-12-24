@@ -6,6 +6,7 @@
 package identity
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -22,6 +23,11 @@ func TestASetPasswordLinkDiesWithItsIssuersAuthorityOverTheTarget(t *testing.T) 
 		t.Helper()
 		issuer = e.seat(t, "issuer-"+handle, issuerRole)
 		target = e.seat(t, "target-"+handle, "rep")
+		// An issuer is a member who has signed in, not one still invited.
+		if _, err := e.owner.Exec(context.Background(),
+			`UPDATE app_user SET status = 'active' WHERE id = $1`, issuer.UserID); err != nil {
+			t.Fatal(err)
+		}
 		raw, _, err := e.svc.IssuePasswordLink(e.wsCtx(issuer), issuer, target.UserID)
 		if err != nil {
 			t.Fatalf("issuing the link: %v", err)

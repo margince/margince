@@ -36,6 +36,11 @@ func (d *Deliverer) rowsForOwners(ctx context.Context, wire crmcontracts.PublicE
 	var failed error
 	for _, c := range cands {
 		own, err := d.bodyForOwner(ctx, wire, body, c.ownerID)
+		// An owner who stopped being a member gets nothing, and no redelivery
+		// could change that.
+		if errors.Is(err, apperrors.ErrNotFound) {
+			continue
+		}
 		if err != nil {
 			failed = errors.Join(failed, fmt.Errorf("owner %s: %w", c.ownerID, err))
 			continue

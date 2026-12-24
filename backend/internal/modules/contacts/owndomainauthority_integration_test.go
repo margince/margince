@@ -79,13 +79,15 @@ func TestAnsweringADomainQuestionWithTheOwnCompanyTakesCaptureSettings(t *testin
 	if _, err := e.store.ResolveDomainTriage(e.as(), verdict); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("the verdict answered %v, want ErrPermissionDenied", err)
 	}
-	if got := e.liveDomainsOf(e.as(), t, anchor); got["customer.test"] {
-		t.Fatalf("own domains = %v, want customer.test refused", got)
+	refused := e.liveDomainsOf(e.as(), t, anchor)
+	if _, added := refused["customer.test"]; added {
+		t.Fatalf("own domains = %v, want customer.test refused", refused)
 	}
 	if _, err := e.store.ResolveDomainTriage(e.asAdmin(), verdict); err != nil {
 		t.Fatalf("a capture_settings holder was refused: %v", err)
 	}
-	if got := e.liveDomainsOf(e.as(), t, anchor); !got["customer.test"] {
+	got := e.liveDomainsOf(e.as(), t, anchor)
+	if _, added := got["customer.test"]; !added {
 		t.Fatalf("own domains = %v, want customer.test adopted", got)
 	}
 }

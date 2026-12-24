@@ -791,6 +791,10 @@ func TestTheGroupRoleMapHandsOutOnlyRolesItsWriterMayAssign(t *testing.T) {
 		"authentication_policy": {Read: true, Update: true},
 	})
 	admin := withAdminRole(delegate, t)
+	if _, err := e.Owner.Exec(context.Background(),
+		`INSERT INTO role (key, name, is_system, permissions) VALUES ('admin', 'Admin', true, '{}') ON CONFLICT DO NOTHING`); err != nil {
+		t.Fatal(err)
+	}
 
 	toAdmin := map[string]string{"crm-users": "admin"}
 	if _, err := store.UpdateInstallation(delegate, identity.InstallationPatch{OidcGroupRoleMap: &toAdmin}); !errors.Is(err, apperrors.ErrPermissionDenied) {

@@ -41,6 +41,11 @@ func (s *InstallationSettingsStore) refuseUnassignableGroupRolesTx(ctx context.C
 		if stored[group] == roleKey || !isSystemRoleKey(roleKey) {
 			continue
 		}
+		// Asked before the role is read, so a writer without the sign-in policy
+		// grant learns nothing about which roles exist.
+		if err := auth.Require(ctx, authenticationPolicyObject, principal.ActionUpdate); err != nil {
+			return err
+		}
 		if _, err := roleForAssignment(ctx, tx, actor, roleKey, nil); err != nil {
 			return err
 		}

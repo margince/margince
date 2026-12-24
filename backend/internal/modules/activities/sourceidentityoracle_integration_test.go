@@ -145,6 +145,8 @@ func TestFilingAKnownMessageElsewhereNeedsAuthorityToChangeIt(t *testing.T) {
 			e.exec(t, `INSERT INTO company (id, display_name, owner_id, source, captured_by)
 				VALUES ($1, 'Target', $2, 'manual', 'human:seed')`, company, seat)
 			actor, _ := principal.Actor(seatCtx(e, seat))
+			// Changing the first message takes a seat that writes.
+			actor.SeatType = principal.SeatFull
 			actor.Permissions.Objects = map[string]principal.ObjectGrant{
 				"activity": {Read: true, Create: true, Update: mayUpdate},
 				"company":  {Read: true, Update: true},

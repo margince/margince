@@ -80,7 +80,8 @@ func TestNativeOneOffFilingKeepsTheSelectedScopeAndRefusesChangedSources(t *test
 		t.Fatal(err)
 	}
 	e.exec(t, `UPDATE channel_connection SET provider='slack',channel_id='T_ONE',address=NULL WHERE id=$1`, connection)
-	e.exec(t, `UPDATE chat_link SET provider='slack',channel_slug='C_ONE',root_id=$2,read_disabled=true WHERE id=$1`, e.link, root)
+	// Linked before the messages were posted, so they fall inside the read window.
+	e.exec(t, `UPDATE chat_link SET provider='slack',channel_slug='C_ONE',root_id=$2,read_disabled=true,created_at=$3 WHERE id=$1`, e.link, root, linkedAt)
 	now := linkedAt.Add(48 * time.Hour)
 	bot := pacedSlackFixture(t, routedSlackHTTP{server.Client(), base}, "synthetic", "T_ONE", "U_BOT", &now)
 	sessions := nativeRootSessions{chatlinks.Session{Provider: "slack", ConnectionID: connection, TeamID: "T_ONE", Chat: bot}}
