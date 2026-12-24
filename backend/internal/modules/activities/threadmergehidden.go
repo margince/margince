@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // A restore is audited per thread, on one of its messages, so it covers all mail
@@ -27,10 +28,12 @@ var hideJoinedMailSQL = `UPDATE activity n SET hidden_at = h.hidden_at, hidden_b
 	 WHERE n.thread_key = h.key AND n.kind = 'email' AND n.archived_at IS NULL AND n.hidden_at IS NULL
 	   AND n.created_at <> now() AND (h.restored_at IS NULL OR n.created_at > h.restored_at)
 	   AND ` + mailOwnerSQL("n", "@seat") + `
+	   AND NOT EXISTS (SELECT 1 FROM activity p WHERE p.thread_key = ANY(@keys::text[]) AND p.created_at <> now()
+	                      AND ` + provenance.MailKeepsThreadShownSQL("p", mailOwnerSQL("p", "@seat")) + `)
 	RETURNING n.thread_key, n.id`
 
-// HideJoinedMailTx hides the seat's stored mail that joins a thread it hid. It
-// runs before the merge, while the thread keys still tell the sides apart.
+// HideJoinedMailTx hides the seat's stored mail that joins a thread it hid, unless
+// a thread still shows protected mail. It needs the keys from before the merge.
 func HideJoinedMailTx(ctx context.Context, tx pgx.Tx, seat ids.UUID, keys []string, into string) error {
 	first, count, err := scanChanged(ctx, tx, hideJoinedMailSQL, []any{pgx.NamedArgs{"keys": keys, "seat": seat}})
 	if err != nil {

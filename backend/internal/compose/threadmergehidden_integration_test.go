@@ -247,16 +247,7 @@ func fileMail(t *testing.T, e *integration.Env, messageID string) {
 	}
 }
 
-func wantThreads(t *testing.T, e *integration.Env, want map[string]string) {
-	t.Helper()
-	for messageID, thread := range want {
-		if got := threadKeyOfMessage(t, e, messageID); got != thread {
-			t.Errorf("%s is in thread %s, want %s", messageID, got, thread)
-		}
-	}
-}
-
-func TestAHiddenThreadNeverMergesWithOneThatShowsProtectedMail(t *testing.T) {
+func TestAMergeWithVisibleProtectedMailHidesNothing(t *testing.T) {
 	t.Parallel()
 	const boss, after = "boss@counterparty.example", "after@counterparty.example"
 	for name, protect := range map[string]func(*testing.T, *integration.Env){
@@ -279,49 +270,58 @@ func TestAHiddenThreadNeverMergesWithOneThatShowsProtectedMail(t *testing.T) {
 			captureThreadMail(t, e, e.Rep1, subjectMail("Re: Angebot", addr, after, "Fri, 05 Jun 2026 08:00:00 +0000",
 				joinLater, joinBridge, joinLater))
 
-			wantThreads(t, e, map[string]string{joinAnswer: joinOpener, joinBridge: joinOpener, joinLater: joinBridge, after: joinBridge})
-			wantHidden(t, e, map[string]bool{joinOpener: true, joinAnswer: true, joinBridge: true, joinLater: false, after: false})
+			wantOneThread(t, e, joinAnswer, joinBridge, joinLater, after)
+			wantHidden(t, e, map[string]bool{joinOpener: true, joinAnswer: true, joinBridge: false, joinLater: false, after: false})
 		})
 	}
 }
 
-func TestAThreadAStandingRuleHidStaysApartFromAFiledOne(t *testing.T) {
+func TestMailAStandingRuleHidLeavesTheRepliesBesideFiledMailShown(t *testing.T) {
 	t.Parallel()
-	const after = "after@counterparty.example"
+	const boss, after = "boss@counterparty.example", "after@counterparty.example"
 	e := integration.Setup(t)
 	addr := seatAddress(t, e, e.Rep1)
-	captureThreadMail(t, e, e.Rep1, laterMail(addr))
-	fileMail(t, e, joinLater)
 	if _, err := capture.NewHideRuleStore(e.DB()).Add(hiderCtx(e, e.Rep1), capture.HideRuleSender, holdCustomer); err != nil {
 		t.Fatal(err)
 	}
-	angebotThread(t, e)
-	wantHidden(t, e, map[string]bool{joinOpener: true, joinAnswer: true})
+	captureThreadMail(t, e, e.Rep1, mailFrom(boss, addr, joinOpener, "Mon, 01 Jun 2026 08:00:00 +0000", ""))
+	captureThreadMail(t, e, e.Rep1, subjectMail("Re: Angebot", addr, joinAnswer, "Tue, 02 Jun 2026 08:00:00 +0000", joinOpener, joinOpener))
+	fileMail(t, e, joinOpener)
+	wantHidden(t, e, map[string]bool{joinOpener: false, joinAnswer: true})
 
-	captureThreadMail(t, e, e.Rep1, bridgeMail(addr))
-	captureThreadMail(t, e, e.Rep1, subjectMail("Re: Angebot", addr, after, "Fri, 05 Jun 2026 08:00:00 +0000",
-		joinLater, joinBridge, joinLater))
+	captureThreadMail(t, e, e.Rep1, mailFrom(boss, addr, after, "Wed, 03 Jun 2026 08:00:00 +0000", joinAnswer, joinOpener, joinAnswer))
 
-	wantThreads(t, e, map[string]string{joinAnswer: joinOpener, joinLater: joinBridge, after: joinBridge})
-	wantHidden(t, e, map[string]bool{joinOpener: true, joinAnswer: true, joinLater: false, after: false})
+	wantOneThread(t, e, joinAnswer, after)
+	wantHidden(t, e, map[string]bool{joinOpener: false, joinAnswer: true, after: false})
 }
 
-func TestPlainThreadsJoinTheProtectedSideOfARefusedMerge(t *testing.T) {
+func TestAReplyToAThreadHiddenByHandIsHiddenAlthoughItsMailIsProtected(t *testing.T) {
 	t.Parallel()
-	const third, thirdRoot = "third@counterparty.example", "unseen@counterparty.example"
-	e := integration.Setup(t)
-	addr := angebotThread(t, e)
-	captureThreadMail(t, e, e.Rep1, laterMail(addr))
-	captureThreadMail(t, e, e.Rep1, subjectMail("Re: Angebot", addr, third, "Fri, 05 Jun 2026 08:00:00 +0000",
-		joinBridge, thirdRoot, joinBridge))
-	wantThreads(t, e, map[string]string{joinLater: joinBridge, third: thirdRoot})
-	fileMail(t, e, joinLater)
-	hideThreadOf(t, e, e.Rep1, joinOpener)
+	for name, steps := range map[string][]func(*testing.T, *integration.Env){
+		"filed, then hidden": {
+			func(t *testing.T, e *integration.Env) { fileMail(t, e, joinOpener) },
+			func(t *testing.T, e *integration.Env) { hideThreadOf(t, e, e.Rep1, joinOpener) },
+		},
+		"hidden, then its sender marked as business": {
+			func(t *testing.T, e *integration.Env) { hideThreadOf(t, e, e.Rep1, joinOpener) },
+			func(t *testing.T, e *integration.Env) {
+				setDecision(t, e, e.Rep1, holdCustomer, capture.OverrideBusiness)
+			},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			e := integration.Setup(t)
+			addr := angebotThread(t, e)
+			for _, step := range steps {
+				step(t, e)
+			}
 
-	captureThreadMail(t, e, e.Rep1, bridgeMail(addr))
+			captureThreadMail(t, e, e.Rep1, bridgeMail(addr))
 
-	wantThreads(t, e, map[string]string{joinBridge: joinOpener, third: joinBridge, joinLater: joinBridge})
-	wantHidden(t, e, map[string]bool{joinOpener: true, third: false, joinLater: false})
+			wantHidden(t, e, map[string]bool{joinOpener: true, joinAnswer: true, joinBridge: true})
+		})
+	}
 }
 
 func TestTwoHiddenThreadsMergeAlthoughOneWasFiled(t *testing.T) {
@@ -339,12 +339,11 @@ func TestTwoHiddenThreadsMergeAlthoughOneWasFiled(t *testing.T) {
 	wantHidden(t, e, map[string]bool{joinOpener: true, joinBridge: true, joinLater: true})
 }
 
-// holdThreadOf records the owner's own hold on the thread, as the ledger keeps it.
-func holdThreadOf(t *testing.T, e *integration.Env, messageID string) {
+func decideThreadOf(t *testing.T, e *integration.Env, messageID string, share bool) {
 	t.Helper()
-	e.WsExec(t, `INSERT INTO capture_thread_verdict (thread_key, user_id, status, resolved_at) VALUES ($1, $2, 'held_by_owner', now())
-		ON CONFLICT (thread_key, user_id) DO UPDATE SET status = 'held_by_owner', resolved_at = now(), next_attempt_at = NULL`,
-		threadKeyOfMessage(t, e, messageID), e.Rep1)
+	if _, err := NewThreadAudienceSetter(e.Pool).Decide(hiderCtx(e, e.Rep1), threadKeyOfMessage(t, e, messageID), share); err != nil {
+		t.Fatalf("deciding the thread of %s: %v", messageID, err)
+	}
 }
 
 func heldVerdict(t *testing.T, e *integration.Env, messageID string) bool {
@@ -353,92 +352,35 @@ func heldVerdict(t *testing.T, e *integration.Env, messageID string) bool {
 		threadKeyOfMessage(t, e, messageID), e.Rep1) == 1
 }
 
-func TestAMailBetweenAHiddenAndAProtectedThreadStaysShownWithTheNextReply(t *testing.T) {
+func TestAShareOfTheMergedConversationStandsForTheNextReply(t *testing.T) {
 	t.Parallel()
-	const root, hidden, filed, next = "root@counterparty.example", "hidden@counterparty.example", "filed@counterparty.example", "next@counterparty.example"
 	for _, posture := range []string{"shared", "classified"} {
-		for _, held := range []bool{false, true} {
-			t.Run(fmt.Sprintf("%s mailbox, held %v", posture, held), func(t *testing.T) {
-				t.Parallel()
-				e := integration.Setup(t)
-				addr := seatAddress(t, e, e.Rep1)
-				e.WsExec(t, `UPDATE capture_connection SET mail_posture = $2 WHERE user_id = $1`, e.Rep1, posture)
-				seedContactWithEmail(t, e, "Pat Counterparty", holdCustomer)
-				captureThreadMail(t, e, e.Rep1, subjectMail("Re: Angebot", addr, hidden, "Tue, 02 Jun 2026 08:00:00 +0000", root, "a@counterparty.example"))
-				captureThreadMail(t, e, e.Rep1, subjectMail("Re: Angebot", addr, filed, "Wed, 03 Jun 2026 08:00:00 +0000", root, "b@counterparty.example"))
-				fileMail(t, e, filed)
-				hideThreadOf(t, e, e.Rep1, hidden)
-				if held {
-					holdThreadOf(t, e, hidden)
-				}
-
-				captureThreadMail(t, e, e.Rep1, subjectMail("Angebot", addr, root, "Mon, 01 Jun 2026 08:00:00 +0000", ""))
-				captureThreadMail(t, e, e.Rep1, subjectMail("Re: Angebot", addr, next, "Fri, 05 Jun 2026 08:00:00 +0000", filed, root, hidden, filed))
-
-				wantThreads(t, e, map[string]string{root: root, filed: root, next: root, hidden: "a@counterparty.example"})
-				wantHidden(t, e, map[string]bool{root: false, filed: false, next: false, hidden: true})
-				if got := heldVerdict(t, e, root); got != held {
-					t.Errorf("the thread of the mail between them is held = %v, want %v", got, held)
-				}
-				wantClosed := held || posture == "classified"
-				if got := e.WsCount(t, `SELECT count(*) FROM activity WHERE source_id = ANY($1) AND audience = 'participants'`, []string{root, next}) == 2; got != wantClosed {
-					t.Errorf("the mails between the threads are closed = %v, want %v", got, wantClosed)
-				}
-			})
-		}
-	}
-}
-
-func TestAReplayKeepsAThreadItsOwnerSharedAfterARefusedMerge(t *testing.T) {
-	t.Parallel()
-	c := newLinkCase(t, linkMailbox(t), []string{linkHidden, linkFiled}, linkOwnThread)
-	c.capture(t, true)
-	if !heldVerdict(t, c.e, c.mail) {
-		t.Fatal("the hold did not reach the linking mail")
-	}
-	c.e.WsExec(t, `UPDATE capture_thread_verdict SET status = 'shared_by_owner' WHERE thread_key = $1`, threadKeyOfMessage(t, c.e, c.mail))
-
-	c.capture(t, true)
-
-	if heldVerdict(t, c.e, c.mail) {
-		t.Error("a replay held again the thread its owner shared")
-	}
-}
-
-func TestAMailProtectedBetweenTheTwoReadingsStillGetsTheHold(t *testing.T) {
-	t.Parallel()
-	const boss = "boss@counterparty.example"
-	e := linkMailbox(t)
-	seedContactWithEmail(t, e, "Boss", boss)
-	c := newLinkCase(t, e, []string{linkHidden}, linkOwnThread)
-	addr := seatAddress(t, e, e.Rep1)
-	raw := mailFrom(boss, addr, c.mail, "09 Jun 2026 08:00:00 +0000", "unseen@counterparty.example", "unseen@counterparty.example", c.threads[0])
-	parsed, err := mailmap.Parse(raw, addr)
-	if err != nil {
-		t.Fatal(err)
-	}
-	joiner, readings := threadJoiner(), 0
-	sentBySeat := joiner.SentBySeat
-	joiner.SentBySeat = func(ctx context.Context, tx pgx.Tx, seat ids.UUID, candidates []ids.ActivityID) ([]ids.ActivityID, error) {
-		if readings++; readings == 2 {
-			if _, err := tx.Exec(ctx, `INSERT INTO capture_sender_override (user_id, address, decision) VALUES ($1, $2, 'business')`, seat, boss); err != nil {
-				return nil, err
+		t.Run(posture, func(t *testing.T) {
+			t.Parallel()
+			e := linkMailbox(t)
+			e.WsExec(t, `UPDATE capture_connection SET mail_posture = $2 WHERE user_id = $1`, e.Rep1, posture)
+			c := newLinkCase(t, e, []string{linkHidden, linkFiled}, linkOwnThread)
+			c.capture(t, true)
+			if threadReadableBy(t, e, e.Rep2, c.threads[1]) {
+				t.Fatal("a colleague reads the conversation its owner holds")
 			}
-		}
-		return sentBySeat(ctx, tx, seat, candidates)
-	}
+			decideThreadOf(t, e, c.mail, true)
 
-	if _, err := newCaptureSink(e.Pool, CaptureConfig{}).WithThreadJoin(joiner).Upsert(
-		threadConnectorCtx(e, e.Rep1), parsed.ToRecord("gmail", raw)); err != nil {
-		t.Fatal(err)
-	}
+			next := c.reply(t)
 
-	if readings != 2 {
-		t.Fatalf("the links were read %d times, want 2", readings)
-	}
-	wantHidden(t, e, map[string]bool{c.threads[0]: true, c.mail: false})
-	if !heldVerdict(t, e, c.mail) {
-		t.Error("the mail lost the hold of the thread it answers")
+			if heldVerdict(t, e, next) {
+				t.Error("the shared conversation is held again")
+			}
+			open := []string{c.threads[1], c.mail}
+			if posture == "shared" {
+				open = append(open, next) // A classified mailbox asks about the reply first.
+			}
+			for _, messageID := range open {
+				if !threadReadableBy(t, e, e.Rep2, messageID) {
+					t.Errorf("a colleague cannot read %s of the shared conversation", messageID)
+				}
+			}
+		})
 	}
 }
 
@@ -482,7 +424,7 @@ func newLinkCase(t *testing.T, e *integration.Env, kinds []string, place string)
 			fileMail(t, e, id)
 		}
 	}
-	holdThreadOf(t, e, c.threads[0])
+	decideThreadOf(t, e, c.threads[0], false)
 	return c
 }
 
@@ -500,6 +442,14 @@ func (c linkCase) capture(t *testing.T, links bool) {
 	}
 	captureThreadMail(t, c.e, c.e.Rep1, subjectMail("Re: Angebot", seatAddress(t, c.e, c.e.Rep1), c.mail,
 		"09 Jun 2026 08:00:00 +0000", parent, references...))
+}
+
+func (c linkCase) reply(t *testing.T) string {
+	t.Helper()
+	next := "next-" + c.mail
+	captureThreadMail(t, c.e, c.e.Rep1, subjectMail("Re: Angebot", seatAddress(t, c.e, c.e.Rep1), next, "10 Jun 2026 08:00:00 +0000",
+		c.mail, append(slices.Clone(c.threads), c.mail)...))
+	return next
 }
 
 func kindCombinations(threads int) [][]string {
@@ -534,42 +484,29 @@ func TestALinkingMailHidesNothingBesideProtectedMailAndKeepsAHold(t *testing.T) 
 
 					c.capture(t, true)
 
-					c.wantInvariants(t, kinds)
+					c.wantOneConversation(t, kinds, c.reply(t))
 				})
 			}
 		})
 	}
 }
 
-func (c linkCase) wantInvariants(t *testing.T, kinds []string) {
+// wantOneConversation checks what every combination owes: one held thread, and
+// hidden mail that spreads only where no protected mail is visible.
+func (c linkCase) wantOneConversation(t *testing.T, kinds []string, next string) {
 	t.Helper()
-	protected, anyHidden := slices.Contains(kinds, linkFiled), slices.Contains(kinds, linkHidden)
-	inHidden := c.place == linkFirstThread && kinds[0] == linkHidden
-	want := map[string]bool{c.mail: anyHidden && !protected || inHidden}
-	shown, apart := []string{}, []string{}
+	spreads := slices.Contains(kinds, linkHidden) && !slices.Contains(kinds, linkFiled)
+	want := map[string]bool{c.mail: spreads, next: spreads}
 	for i, id := range c.threads {
-		want[id] = kinds[i] == linkHidden || anyHidden && !protected
-		if protected && kinds[i] == linkHidden {
-			apart = append(apart, id)
-		} else {
-			shown = append(shown, id)
-		}
-	}
-	if !inHidden || !protected {
-		shown = append(shown, c.mail)
+		want[id] = kinds[i] == linkHidden || spreads
 	}
 	wantHidden(t, c.e, want)
-	for _, id := range shown {
-		if a, b := threadKeyOfMessage(t, c.e, id), threadKeyOfMessage(t, c.e, shown[0]); a != b {
+	for id := range want {
+		if a, b := threadKeyOfMessage(t, c.e, id), threadKeyOfMessage(t, c.e, c.mail); a != b {
 			t.Errorf("%s is in thread %s, apart from %s", id, a, b)
 		}
 	}
-	for _, id := range apart {
-		if got := threadKeyOfMessage(t, c.e, id); got != id {
-			t.Errorf("the hidden thread %s moved to %s", id, got)
-		}
-	}
-	if !heldVerdict(t, c.e, c.mail) || c.e.WsCount(t, `SELECT count(*) FROM activity WHERE source_id = $1 AND audience = 'participants'`, c.mail) != 1 {
-		t.Error("the mail is more open than the held thread it answers")
+	if !heldVerdict(t, c.e, c.mail) || c.e.WsCount(t, `SELECT count(*) FROM activity WHERE source_id = ANY($1) AND audience = 'participants'`, []string{c.mail, next}) != 2 {
+		t.Error("the conversation is more open than the held thread that joined it")
 	}
 }

@@ -10,7 +10,9 @@ You can undo hiding. Restoring a thread brings it back as it was.
 
 Open the email and choose **Hide as not relevant**. The thread leaves the lists at once, and a message offers **Undo** for a few seconds. Only the owner of the mailbox the mail came through, or an admin who may change data tasks, can hide a thread. A later message on a hidden thread in the same mailbox is hidden too.
 
-A new message can show that two threads are one conversation. If one of them is hidden, your mail in the other is hidden too. Mail that was in a thread when you or a colleague restored it stays visible. A hidden thread stays apart when another thread has visible mail that a colleague filed. The same holds when a colleague marked the sender as business. The other threads then stay visible.
+A new message can show that two threads are one conversation. If one of them is hidden, your mail in the other is hidden too. Mail that was in a thread when you or a colleague restored it stays visible.
+
+Visible mail that a colleague filed, or whose sender a colleague marked as business, stops this. Then nothing more is hidden, and later replies stay visible.
 
 ## Bring a thread back
 

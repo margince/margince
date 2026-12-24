@@ -122,27 +122,19 @@ func (s *Sink) mergeLinkedThreads(
 	ctx context.Context, tx pgx.Tx, seat ids.UUID, id ids.ActivityID, neighbours []ids.ActivityID, created bool,
 ) error {
 	// Most messages already belong to one component and require no rewrite.
-	linked, err := s.keysToMerge(ctx, tx, seat, id, neighbours, created)
-	if err != nil {
+	keys, err := s.keysToMerge(ctx, tx, seat, id, neighbours, created)
+	if err != nil || len(keys) < 2 {
 		return err
 	}
-	if locked := linked.merge; len(locked) > 1 {
-		if err := storekit.LockThreadKeysTx(ctx, tx, locked...); err != nil {
-			return err
-		}
-		if linked, err = s.keysToMerge(ctx, tx, seat, id, neighbours, created); err != nil {
-			return err
-		}
-		if len(linked.merge) > 1 && !slices.Equal(locked, linked.merge) {
-			return storekit.RetryThreadTransaction(ctx, tx)
-		}
-	}
-	if err := shareRefusedHoldTx(ctx, tx, linked, created); err != nil {
+	if err := storekit.LockThreadKeysTx(ctx, tx, keys...); err != nil {
 		return err
 	}
-	keys := linked.merge
-	if len(keys) < 2 {
-		return nil
+	lockedKeys := keys
+	if keys, err = s.keysToMerge(ctx, tx, seat, id, neighbours, created); err != nil || len(keys) < 2 {
+		return err
+	}
+	if !slices.Equal(lockedKeys, keys) {
+		return storekit.RetryThreadTransaction(ctx, tx)
 	}
 	into, err := s.threadJoin.Earliest(ctx, tx, keys)
 	if err != nil || into == "" {
@@ -164,13 +156,13 @@ func (s *Sink) mergeLinkedThreads(
 
 // keysToMerge answers the thread keys this email joins, sorted. These are the
 // keys of the neighbours the seat holds, and the email's own key when the rules
-// in joinThread let it count. Hidden threads stay apart from protected ones.
+// in joinThread let it count.
 func (s *Sink) keysToMerge(
 	ctx context.Context, tx pgx.Tx, seat ids.UUID, id ids.ActivityID, neighbours []ids.ActivityID, created bool,
-) (linkedThreads, error) {
+) ([]string, error) {
 	own, sole, live, err := ownThreadKeyTx(ctx, tx, id)
 	if err != nil {
-		return linkedThreads{}, err
+		return nil, err
 	}
 	// An archived message joins nothing. Capture itself archives mail (the
 	// counterparty verdict does), and a later backfill or sync that meets the
@@ -178,27 +170,24 @@ func (s *Sink) keysToMerge(
 	// the row is neither revived nor duplicated, and it does not bridge the
 	// threads of the live messages it links.
 	if !live {
-		return linkedThreads{}, nil
+		return nil, nil
 	}
 	var sent []ids.ActivityID
 	if s.threadJoin.SentBySeat != nil {
 		sent, err = s.threadJoin.SentBySeat(ctx, tx, seat, neighbours)
 		if err != nil {
-			return linkedThreads{}, err
+			return nil, err
 		}
 	}
 	keys, err := heldNeighbourKeysTx(ctx, tx, seat, id, neighbours, sent)
 	if err != nil {
-		return linkedThreads{}, err
+		return nil, err
 	}
 	if own != "" && (!created || sole) && !slices.Contains(keys, own) {
 		keys = append(keys, own)
 		slices.Sort(keys)
 	}
-	if keys, err = s.seatClaimsThreadKeysTx(ctx, tx, seat, keys); err != nil {
-		return linkedThreads{}, err
-	}
-	return keepHiddenApartTx(ctx, tx, keys)
+	return s.seatClaimsThreadKeysTx(ctx, tx, seat, keys)
 }
 
 // seatHoldsTx answers whether this seat's own mailbox delivered the message:

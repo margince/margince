@@ -17,3 +17,16 @@ func MailBusinessSenderSQL(alias string) string {
 	return `EXISTS (SELECT 1 FROM capture_sender_override o
 	    WHERE o.address = ` + alias + `.counterparty_email AND o.decision = 'business')`
 }
+
+// MailProtectedSQL is the test that a sender or domain hide, a standing rule
+// and a thread merge leave an email alone.
+func MailProtectedSQL(alias string) string {
+	return `(` + MailFiledSQL(alias) + ` OR ` + MailBusinessSenderSQL(alias) + `)`
+}
+
+// MailKeepsThreadShownSQL is protected mail of one importer that is still
+// visible. A hide by hand reaches all of its mail, so a thread it hid has none.
+func MailKeepsThreadShownSQL(alias, importedSQL string) string {
+	return alias + `.kind = 'email' AND ` + alias + `.archived_at IS NULL AND ` + alias + `.hidden_at IS NULL
+	   AND ` + importedSQL + ` AND ` + MailProtectedSQL(alias)
+}

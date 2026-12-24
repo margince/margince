@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // hiddenSiblingSQL is the hidden message a reply may copy its state from, for
@@ -18,17 +19,24 @@ import (
 // what it imported, whoever hid it, because an admin hides shared mail.
 func hiddenSiblingSQL(shared bool) string {
 	if shared {
-		return `EXISTS (SELECT 1 FROM capture_import ci
-	                WHERE ci.activity_id = s.id AND ci.connection_id = $2 AND ci.user_id IS NULL)`
+		return importedMailSQL("s", shared)
 	}
-	return `(s.hidden_by = $2 OR EXISTS (SELECT 1 FROM capture_import ci
-	                WHERE ci.activity_id = s.id AND ci.user_id = $2))`
+	return `(s.hidden_by = $2 OR ` + importedMailSQL("s", shared) + `)`
 }
 
-// inheritHiddenThread hides a captured email that joins a thread this seat or
-// shared mailbox hid. A reply then cannot bring the conversation back into the
-// team's view or the AI. A created message needs its final thread key first. It
-// copies no hider. Any fault fails the capture, so none commits a visible reply.
+// importedMailSQL is "the importer named by $2 imported this mail".
+func importedMailSQL(alias string, shared bool) string {
+	importer := `ci.user_id = $2`
+	if shared {
+		importer = `ci.connection_id = $2 AND ci.user_id IS NULL`
+	}
+	return `EXISTS (SELECT 1 FROM capture_import ci WHERE ci.activity_id = ` + alias + `.id AND ` + importer + `)`
+}
+
+// inheritHiddenThread hides a captured email that joins a thread this importer
+// hid, unless the thread still shows protected mail of theirs. A created message
+// needs its final thread key first. It copies no hider. Any fault fails the
+// capture, so none commits a visible reply.
 func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, created bool) error {
 	importer := actorUserID(ctx)
 	connection, shared := sharedMailboxOf(ctx)
@@ -54,7 +62,9 @@ func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, crea
 	           AND s.id <> $1 AND s.kind = 'email' AND s.hidden_at IS NOT NULL
 	           AND `+hiddenSiblingSQL(shared)+`
 	         ORDER BY s.hidden_at LIMIT 1) h
-	 WHERE n.id = $1 AND n.kind = 'email' AND n.archived_at IS NULL AND n.hidden_at IS NULL`+gate,
+	 WHERE n.id = $1 AND n.kind = 'email' AND n.archived_at IS NULL AND n.hidden_at IS NULL
+	   AND NOT EXISTS (SELECT 1 FROM activity p WHERE p.thread_key = n.thread_key AND p.id <> n.id
+	                      AND `+provenance.MailKeepsThreadShownSQL("p", importedMailSQL("p", shared))+`)`+gate,
 		id, importer)
 	if err != nil {
 		return err

@@ -75,3 +75,32 @@ func TestAColleaguesHiddenMailHidesNothingOfThisSeat(t *testing.T) {
 		t.Error("a hide of mail this seat neither hid nor imported reached the seat's own mail")
 	}
 }
+
+func TestALoggedReplyStaysShownBesideTheSeatsVisibleProtectedMail(t *testing.T) {
+	t.Parallel()
+	for name, protected := range map[string]bool{"protected mail is visible": true, "no mail is protected": false} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			e := setupFacts(t)
+			ctx := e.hider()
+			hidden := e.seedInThread(t, capturedRow{kind: "email"}, "logged", e.user)
+			e.exec(t, `UPDATE activity SET hidden_at = now(), hidden_by = $2 WHERE id = $1`, hidden, e.user)
+			visible := e.seedInThread(t, capturedRow{kind: "email"}, "logged", e.user)
+			if protected {
+				e.exec(t, `UPDATE activity SET counterparty_email = 'boss@customer.example' WHERE id = $1`, visible)
+				e.exec(t, `INSERT INTO capture_sender_override (user_id, address, decision) VALUES ($1, 'boss@customer.example', 'business')`, e.user)
+			}
+			reply := e.seedInThread(t, capturedRow{kind: "email"}, "logged")
+
+			if err := e.store.tx(ctx, func(tx pgx.Tx) error {
+				return inheritHiddenThread(ctx, tx, ids.ActivityID{UUID: reply}, LogActivityInput{Kind: "email", ThreadKey: "logged"})
+			}); err != nil {
+				t.Fatal(err)
+			}
+
+			if got, _ := e.hiddenAt(t, reply); got == protected {
+				t.Errorf("the logged reply is hidden = %v, want %v", got, !protected)
+			}
+		})
+	}
+}

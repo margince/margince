@@ -412,7 +412,7 @@ func mailUpdateSQL(ctx context.Context, restore bool, keys []string, protect mai
 	unprotected := ``
 	if protect == protectSkip {
 		unprotected = ` AND NOT EXISTS (SELECT 1 FROM activity p WHERE p.thread_key = a.thread_key AND p.kind = 'email'
-		  AND p.archived_at IS NULL AND (` + mailFiledSQL("p") + ` OR ` + mailBusinessSQL("p") + `))`
+		  AND p.archived_at IS NULL AND ` + provenance.MailProtectedSQL("p") + `)`
 	}
 	update := `UPDATE activity a SET ` + set + `
 	  WHERE a.kind = 'email' AND a.archived_at IS NULL AND a.thread_key = ANY($` + itoa(arg(keys)) + `) AND (` + state + `)` + unprotected + `
@@ -460,7 +460,9 @@ func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in L
 	         WHERE s.thread_key = $2 AND s.kind = 'email' AND s.hidden_at IS NOT NULL
 	           AND (s.hidden_by = $3 OR `+mailOwnerSQL("s", "$3")+`)
 	         ORDER BY s.hidden_at LIMIT 1) h
-	 WHERE n.id = $1 AND n.archived_at IS NULL`, id, in.ThreadKey, actor.UserID)
+	 WHERE n.id = $1 AND n.archived_at IS NULL
+	   AND NOT EXISTS (SELECT 1 FROM activity p WHERE p.thread_key = $2 AND p.id <> $1
+	                      AND `+provenance.MailKeepsThreadShownSQL("p", mailOwnerSQL("p", "$3"))+`)`, id, in.ThreadKey, actor.UserID)
 	if err != nil {
 		return err
 	}
