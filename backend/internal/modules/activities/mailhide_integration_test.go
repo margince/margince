@@ -7,13 +7,17 @@ package activities
 
 import (
 	"context"
+	"reflect"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 func (e *factsEnv) hider() context.Context {
@@ -134,5 +138,188 @@ func TestARestrictedMessageOnAHiddenThreadIsNeitherListedNorRestored(t *testing.
 	}
 	if _, err := e.store.RestoreMailThread(ctx, "hide-t4"); err == nil {
 		t.Fatal("the owner restored a restricted message")
+	}
+}
+
+// A list that adds hidden mail marks each hidden message, and a restored one
+// loses its mark.
+func TestAListWithHiddenMailMarksOnlyTheHiddenMessages(t *testing.T) {
+	t.Parallel()
+	e := setupFacts(t)
+	ctx := e.hider()
+	hidden := e.seed(t, capturedRow{kind: "email"})
+	e.exec(t, `UPDATE activity SET thread_key = 'hide-t5' WHERE id = $1`, hidden)
+	e.ownedBy(t, hidden, e.user)
+	visible := e.seed(t, capturedRow{kind: "email"})
+	e.exec(t, `UPDATE activity SET thread_key = 'hide-t6' WHERE id = $1`, visible)
+
+	if _, err := e.store.HideMailThread(ctx, "hide-t5", "newsletter"); err != nil {
+		t.Fatalf("the owner hiding the thread: %v", err)
+	}
+	marks := e.hiddenMarks(ctx, t)
+	if mark, listed := marks[hidden]; !listed || mark == nil || !*mark {
+		t.Errorf("hidden message listed=%v mail_hidden=%v, want listed and true", listed, mark)
+	}
+	if mark, listed := marks[visible]; !listed || mark != nil {
+		t.Errorf("visible message listed=%v mail_hidden=%v, want listed and absent", listed, mark)
+	}
+
+	if _, err := e.store.RestoreMailThread(ctx, "hide-t5"); err != nil {
+		t.Fatalf("the owner restoring: %v", err)
+	}
+	if mark, listed := e.hiddenMarks(ctx, t)[hidden]; !listed || mark != nil {
+		t.Errorf("restored message listed=%v mail_hidden=%v, want listed and absent", listed, mark)
+	}
+}
+
+// hiddenMarks is mail_hidden for each message on a list asked with hidden mail.
+func (e *factsEnv) hiddenMarks(ctx context.Context, t *testing.T) map[ids.UUID]*bool {
+	t.Helper()
+	rows, _, err := e.store.ListActivities(ctx, ListActivitiesInput{IncludeHidden: true})
+	if err != nil {
+		t.Fatalf("listing with hidden mail: %v", err)
+	}
+	marks := make(map[ids.UUID]*bool, len(rows))
+	for _, row := range rows {
+		marks[ids.UUID(row.Id)] = row.MailHidden
+	}
+	return marks
+}
+
+// copyOf files one mailbox's copy of a mail. Copies with one message id fold
+// on a collapsed list when they share now, and age says which was filed first.
+func (e *factsEnv) copyOf(t *testing.T, now time.Time, message, seat, thread string, age time.Duration) ids.UUID {
+	t.Helper()
+	id := e.seed(t, capturedRow{kind: "email"})
+	source := message + "@customer.test"
+	if seat != "" {
+		source += connector.MailSeatMarker + seat
+	}
+	e.exec(t, `UPDATE activity SET source_system = 'email', source_id = $2, thread_key = $3, subject = $4, body = 'Hello',
+		       direction = 'inbound', counterparty_email = 'buyer@customer.test', occurred_at = $5, created_at = $6
+		 WHERE id = $1`, id, source, thread, message, now.Add(-24*time.Hour), now.Add(-age))
+	return id
+}
+
+// A mail hidden in one mailbox and visible in another is two rows, whichever
+// copy was filed first. Copies in the same state still fold into one.
+func TestAHiddenCopyNeverSharesARowWithAVisibleOne(t *testing.T) {
+	t.Parallel()
+	e := setupFacts(t)
+	ctx := e.hider()
+	now, mine := clocktest.Now(t), e.user.String()
+	hiddenFirst := e.copyOf(t, now, "hidden-first", mine, "fold-1", time.Hour)
+	visibleSecond := e.copyOf(t, now, "hidden-first", "", "fold-1", time.Minute)
+	hiddenSecond := e.copyOf(t, now, "hidden-second", "", "fold-2", time.Minute)
+	visibleFirst := e.copyOf(t, now, "hidden-second", "a-colleague", "fold-2", time.Hour)
+	bothHidden := e.copyOf(t, now, "both-hidden", mine, "fold-3", time.Hour)
+	alsoHidden := e.copyOf(t, now, "both-hidden", "", "fold-3", time.Minute)
+	bothVisible := e.copyOf(t, now, "both-visible", mine, "fold-4", time.Hour)
+	alsoVisible := e.copyOf(t, now, "both-visible", "", "fold-4", time.Minute)
+	for _, id := range []ids.UUID{hiddenFirst, hiddenSecond, bothHidden, alsoHidden} {
+		e.ownedBy(t, id, e.user)
+	}
+	for _, thread := range []string{"fold-1", "fold-2", "fold-3"} {
+		if _, err := e.store.HideMailThread(ctx, thread, "newsletter"); err != nil {
+			t.Fatalf("hiding %s: %v", thread, err)
+		}
+	}
+
+	type shown struct {
+		hidden bool
+		others []ids.UUID
+	}
+	want := map[ids.UUID]shown{
+		hiddenFirst: {hidden: true}, visibleSecond: {},
+		hiddenSecond: {hidden: true}, visibleFirst: {},
+		bothHidden:  {hidden: true, others: []ids.UUID{alsoHidden}},
+		bothVisible: {others: []ids.UUID{alsoVisible}},
+	}
+	// Under a bound of four of the eight copies the read widens to every candidate.
+	for name, bounds := range map[string][]int{"default bound": nil, "a bound that must widen": {4, 0}} {
+		rows, _, err := e.store.ListActivities(ctx, ListActivitiesInput{CollapseSeatCopies: true, IncludeHidden: true, foldBounds: bounds})
+		if err != nil {
+			t.Fatalf("%s: listing: %v", name, err)
+		}
+		got := map[ids.UUID]shown{}
+		for _, row := range rows {
+			one := shown{hidden: row.MailHidden != nil && *row.MailHidden}
+			for _, id := range derefUUIDs(row.CopyIds) {
+				one.others = append(one.others, ids.UUID(id))
+			}
+			got[ids.UUID(row.Id)] = one
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: rows = %v, want %v", name, got, want)
+		}
+	}
+}
+
+// A page boundary between a hidden copy and a visible one shows each once.
+func TestPagingShowsAHiddenCopyAndAVisibleOneOnceEach(t *testing.T) {
+	t.Parallel()
+	e := setupFacts(t)
+	ctx := e.hider()
+	now := clocktest.Now(t)
+	hidden := e.copyOf(t, now, "paged", e.user.String(), "fold-5", time.Hour)
+	visible := e.copyOf(t, now, "paged", "", "fold-5", time.Minute)
+	e.ownedBy(t, hidden, e.user)
+	if _, err := e.store.HideMailThread(ctx, "fold-5", ""); err != nil {
+		t.Fatal(err)
+	}
+	seen := map[ids.UUID]int{}
+	in := ListActivitiesInput{CollapseSeatCopies: true, IncludeHidden: true, Limit: new(1)}
+	for range 3 {
+		rows, page, err := e.store.ListActivities(ctx, in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, row := range rows {
+			seen[ids.UUID(row.Id)]++
+		}
+		if !page.HasMore {
+			break
+		}
+		in.Cursor = &page.NextCursor
+	}
+	if want := map[ids.UUID]int{hidden: 1, visible: 1}; !reflect.DeepEqual(seen, want) {
+		t.Errorf("the walk showed %v, want %v", seen, want)
+	}
+}
+
+// Hidden invitation mail keeps its own row beside the meeting it belongs to,
+// or the thread could not be restored there. The visible mail still folds.
+func TestHiddenInvitationMailIsNotFoldedOntoItsMeeting(t *testing.T) {
+	t.Parallel()
+	e := setupLoad(t)
+	h := e.invitedHistory(t)
+	e.exec(t, `UPDATE activity SET thread_key = 'invite-1', source_system = 'email' WHERE id = $1`, h.received)
+	e.exec(t, `INSERT INTO capture_import (activity_id, user_id, posture_at_import) VALUES ($1, $2, 'shared')`, h.received, e.rep)
+	reader, ok := principal.Actor(e.followUpReader())
+	if !ok {
+		t.Fatal("the fixture has no reader")
+	}
+	reader.SeatType = principal.SeatFull
+	reader.Permissions.Objects["activity"] = principal.ObjectGrant{Read: true, Update: true}
+	ctx := principal.WithActor(e.followUpReader(), reader)
+	store := handledStore(e)
+	if _, err := store.HideMailThread(ctx, "invite-1", ""); err != nil {
+		t.Fatal(err)
+	}
+	rows, _, err := store.ListActivities(ctx, ListActivitiesInput{
+		EntityType: new("contact"), EntityID: &h.contact, CollapseSeatCopies: true, IncludeHidden: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	marked := map[ids.UUID]bool{}
+	for _, row := range rows {
+		marked[ids.UUID(row.Id)] = row.MailHidden != nil && *row.MailHidden
+	}
+	if hidden, listed := marked[h.received]; !listed || !hidden {
+		t.Errorf("hidden invitation listed=%v mail_hidden=%v, want both", listed, hidden)
+	}
+	if _, listed := marked[h.sent]; listed {
+		t.Error("the visible invitation is its own row beside its meeting")
 	}
 }

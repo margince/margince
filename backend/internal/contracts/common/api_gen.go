@@ -7713,7 +7713,7 @@ type Activity struct {
 	// Copies How many colleagues' mailboxes hold a copy of this email that the caller may read, this one included. Set only on a timeline that shows one row per email (the 360 pages, or `collapse_copies=true`); absent when there is one copy. `links` is the union over those copies.
 	Copies *int `json:"copies,omitempty" minimum:"2"`
 
-	// CopyIds The other copies this row stands for, each readable by the caller through `GET /activities/{id}`. Set exactly when `copies` is. Copies join only when they agree on Message-ID, sender, subject, body, direction and the second they occurred.
+	// CopyIds The other copies this row stands for, each readable by the caller through `GET /activities/{id}`. Set exactly when `copies` is. Copies join only when they agree on Message-ID, sender, subject, body, direction and the second they occurred. A hidden copy and a visible one never join. On a row with `mail_hidden`, that read answers 404 for every copy until the thread is restored.
 	CopyIds   *[]openapi_types.UUID `json:"copy_ids,omitempty"`
 	CreatedAt time.Time             `json:"created_at"`
 
@@ -7791,6 +7791,9 @@ type Activity struct {
 
 	// Links Every record this activity is filed under that the caller may read; a link to a record they cannot read is left out. One activity may link to several, a contact and a deal say. Every read that returns an activity answers the same links: the list, one activity, and a contact's 360.
 	Links *[]ActivityLink `json:"links,omitempty"`
+
+	// MailHidden True on an email hidden as not relevant. Set only on a list asked with `include_hidden`; absent otherwise.
+	MailHidden *bool `json:"mail_hidden,omitempty"`
 
 	// MailboxImported Whether an import brought this in; the per-message audience write refuses it.
 	MailboxImported *bool `json:"mailbox_imported,omitempty"`
@@ -8328,6 +8331,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 			return fmt.Errorf("error reading 'links': %w", err)
 		}
 		delete(object, "links")
+	}
+
+	if raw, found := object["mail_hidden"]; found {
+		err = json.Unmarshal(raw, &a.MailHidden)
+		if err != nil {
+			return fmt.Errorf("error reading 'mail_hidden': %w", err)
+		}
+		delete(object, "mail_hidden")
 	}
 
 	if raw, found := object["mailbox_imported"]; found {
@@ -8950,6 +8961,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["links"], err = json.Marshal(a.Links)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'links': %w", err)
+		}
+	}
+
+	if a.MailHidden != nil {
+		object["mail_hidden"], err = json.Marshal(a.MailHidden)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'mail_hidden': %w", err)
 		}
 	}
 
