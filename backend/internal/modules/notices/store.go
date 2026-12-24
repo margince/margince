@@ -370,7 +370,7 @@ func (s *Store) unreadPage(ctx context.Context, limit int, workOnly bool) ([]Not
 			return err
 		}
 		var links bookingLinks
-		var leads websiteLeadLines
+		var leads leadLines
 		for i := range unread {
 			links.add(&unread[i])
 			leads.add(&unread[i])

@@ -155,7 +155,7 @@ func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Tim
 	if scope != "" {
 		where = "(" + scope + ")"
 	}
-	pool := homeLeadPool{policy: policy, mayTake: auth.Allows(ctx, leadEntity, principal.ActionUpdate), onTeam: onTeam, scope: where}
+	pool := homeLeadPool{policy: policy, isBackup: policy.backup == reader.String(), mayTake: auth.Allows(ctx, leadEntity, principal.ActionUpdate), onTeam: onTeam, scope: where}
 	if !includeDormant {
 		where += " AND NOT (" + dormantLeadSQL(ctx, arg) + ")"
 	}
@@ -186,7 +186,7 @@ func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Tim
 			COALESCE(NULLIF(btrim(full_name), ''), NULLIF(company_name, ''), email, ''), NULLIF(company_name, ''),
 			NULLIF(btrim(title), ''), status, score, evidence.reason, evidence.engaged, score_override_reason, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
 			COALESCE(email, '') <> '', COALESCE(phone, '') <> '', COALESCE(phone, ''),
-			` + leadOwesAReplySQL + `, routed_at, first_response_at,
+			` + leadOwesAReplySQL + `, ` + policy.clockSQL() + `, first_response_at,
 			` + leadAssessmentSQL(ctx, true, arg) + `,
 			` + leadTaskSummarySQL(work) + `,
 			ARRAY(SELECT ce.contact_id FROM contact_email ce
@@ -262,8 +262,9 @@ func withholdHomeLeadFields(ctx context.Context, tx pgx.Tx, leads []HomeLead) er
 
 // homeLeadPool decides which open leads a reader is offered. $1 is the reader.
 type homeLeadPool struct {
-	policy  leadSLAPolicy
-	mayTake bool
+	policy leadSLAPolicy
+	// isBackup holds for the colleague who also hears of leads nobody has.
+	isBackup, mayTake bool
 	// onTeam holds for a reader on the SDR team, scope is the reader's row scope.
 	onTeam, scope string
 }
@@ -273,34 +274,38 @@ const OpenHomeLeadSQL = `archived_at IS NULL AND merged_into_id IS NULL AND stat
 
 // where is the open lead the reader owns. For a reader who may take one, it is
 // also the unassigned lead that owes a reply. A member of a website form's team
-// gets the ones it hands out, also when one we answered writes in again. A reader
-// on the SDR team gets any overdue one. That arm keeps the oldest homeLeadRows
-// among the leads the reader may see.
+// gets the ones it hands out, also when one we answered writes in again. The
+// backup gets those left past their deadline, and a reader on the SDR team any
+// overdue one. That arm keeps the oldest homeLeadRows among the leads the reader
+// may see.
 func (p homeLeadPool) where(ctx context.Context, arg func(any) int) string {
 	const open = OpenHomeLeadSQL
 	if !p.mayTake {
 		return `(` + open + ` AND owner_id = $1)`
 	}
-	const start = "COALESCE(routed_at, created_at)"
-	offered := `(` + leadOwesAReplySQL + ` OR ` + leadWroteAgainSQL(ctx, arg) + `) AND ` + auth.OfferedWebsiteLeadSQL(leadEntity, "$1")
+	offered := auth.OfferedWebsiteLeadSQL(leadEntity, "$1")
+	if p.isBackup {
+		offered += " OR " + auth.WaitingForBackupSQL(leadEntity)
+	}
+	offered = `(` + leadOwesAReplySQL + ` OR ` + leadWroteAgainSQL(ctx, arg) + `) AND (` + offered + `)`
 	if p.policy.enabled {
-		offered += fmt.Sprintf(` OR (`+leadOwesAReplySQL+` AND `+start+` + $%d * interval '1 minute' < $%d AND `+p.onTeam+`)`,
-			arg(p.policy.targetMinutes()), arg(p.policy.asOf))
+		offered += ` OR (` + leadOwesAReplySQL + ` AND ` + p.policy.waitedSQL(p.policy.target, p.policy.asOf, arg) + ` AND ` + p.onTeam + `)`
 	}
 	return `(` + open + ` AND (owner_id = $1 OR (owner_id IS NULL AND id IN (SELECT id FROM lead WHERE ` + open +
-		` AND owner_id IS NULL AND ` + p.scope + ` AND (` + offered + `) ORDER BY ` + start +
+		` AND owner_id IS NULL AND ` + p.scope + ` AND (` + offered + `) ORDER BY ` + leadArrivedAtSQL +
 		fmt.Sprintf(`, id LIMIT %d))))`, homeLeadRows)
 }
 
 func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader textlang.Lang, page *LeadCardWindow) (HomeLead, error) {
 	var l HomeLead
 	var assessment leadAssessment
-	var routedAt, firstResponseAt *time.Time
+	var clock leadClock
+	var firstResponseAt *time.Time
 	var openTasks, folded, dormant int
 	var nextTask []byte
 	var dueAt *time.Time
 	if err := rows.Scan(&l.ID, &l.Version, &l.Name, &l.Company, &l.Title, &l.Status, &l.Score, &l.ScoreReason, &l.HasEngagement, &l.ScoreOverrideReason, &l.OwnerID, &l.Source, &l.Origin, &l.CreatedAt,
-		&l.HasEmail, &l.HasPhone, &l.Phone, &l.OwesReply, &routedAt, &firstResponseAt, assessment.scan(),
+		&l.HasEmail, &l.HasPhone, &l.Phone, &l.OwesReply, &clock.arrived, &clock.handlers, &firstResponseAt, assessment.scan(),
 		pgtype.CompositeFields{&openTasks, &nextTask, &dueAt}, &l.ContactIDs, &folded, &dormant); err != nil {
 		return l, err
 	}
@@ -321,7 +326,7 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 	l.FirstResponseAt = firstResponseAt
 	l.LastInboundPrecision = assessment.inboundPrecision
 	if l.OwesReply {
-		l.Deadline, l.SLAState = leadSLAFields(now, policy, routedAt, l.CreatedAt, firstResponseAt, nil)
+		l.Deadline, l.SLAState = leadSLAFields(now, policy, clock, firstResponseAt, nil)
 	}
 	task, subject, err := decodeNextTask(nextTask, reader)
 	if err != nil {

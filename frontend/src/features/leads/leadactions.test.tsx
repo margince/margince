@@ -137,6 +137,7 @@ function stubLead(
         return jsonResponse({
           first_response_enabled: true,
           first_response_target_minutes: 240,
+          first_response_business_hours: false,
         });
       }
       if (request.url.endsWith("/lead-signal-catalog")) {

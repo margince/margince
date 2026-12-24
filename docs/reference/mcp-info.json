@@ -21926,6 +21926,9 @@
           "action": "update_lead_settings",
           "body": {
             "properties": {
+              "first_response_business_hours": {
+                "type": "boolean"
+              },
               "first_response_enabled": {
                 "type": "boolean"
               },

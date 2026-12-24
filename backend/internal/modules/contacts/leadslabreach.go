@@ -81,20 +81,22 @@ func (s *Store) ScanLeadSLA(ctx context.Context, now time.Time) ([]SLABreach, er
 
 // markBreaches marks each lead whose deadline under policy passed unanswered.
 func markBreaches(ctx context.Context, tx pgx.Tx, policy leadSLAPolicy, now time.Time) ([]SLABreach, error) {
-	rows, err := tx.Query(ctx, `
-		SELECT id, owner_id, COALESCE(routed_at, created_at) + $1 * interval '1 minute',
+	args := []any{leadsource.PassiveDiscoverySources()}
+	arg := func(value any) int { args = append(args, value); return len(args) }
+	query := `
+		SELECT id, owner_id, ` + policy.clockSQL() + `,
 		       COALESCE(NULLIF(btrim(full_name), ''), email::text, '')
 		FROM lead
-		WHERE `+leadOwesAReplySQL+` AND sla_breached_at IS NULL
-		  AND (source_system IS NULL OR source_system <> ALL($3))
-		  AND COALESCE(routed_at, created_at) + $1 * interval '1 minute' < $2
+		WHERE ` + leadOwesAReplySQL + ` AND sla_breached_at IS NULL
+		  AND (source_system IS NULL OR source_system <> ALL($1))
+		  AND ` + policy.waitedSQL(policy.target, now, arg) + `
 		ORDER BY created_at
-		FOR UPDATE SKIP LOCKED`,
-		policy.targetMinutes(), now, leadsource.PassiveDiscoverySources())
+		FOR UPDATE SKIP LOCKED`
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("select breached leads: %w", err)
 	}
-	candidates, err := collectBreaches(rows)
+	candidates, err := collectBreaches(rows, policy)
 	if err != nil {
 		return nil, err
 	}
@@ -174,14 +176,16 @@ func dayAnswerCandidates(ctx context.Context, tx pgx.Tx, now time.Time, after id
 	return pgx.CollectRows(rows, pgx.RowTo[ids.LeadID])
 }
 
-func collectBreaches(rows pgx.Rows) ([]SLABreach, error) {
+func collectBreaches(rows pgx.Rows, policy leadSLAPolicy) ([]SLABreach, error) {
 	defer rows.Close()
 	var out []SLABreach
 	for rows.Next() {
 		var b SLABreach
-		if err := rows.Scan(&b.LeadID, &b.OwnerID, &b.Deadline, &b.Name); err != nil {
+		var clock leadClock
+		if err := rows.Scan(&b.LeadID, &b.OwnerID, &clock.arrived, &clock.handlers, &b.Name); err != nil {
 			return nil, err
 		}
+		b.Deadline = policy.spentAt(clock, policy.target)
 		out = append(out, b)
 	}
 	return out, rows.Err()
@@ -196,6 +200,73 @@ func SeatAnswersBreach(ctx context.Context, tx pgx.Tx, seat ids.UUID) (bool, err
 		return false, nil
 	}
 	return err == nil, err
+}
+
+// lateDiscovery is how long past its deadline a lead may be when the scan finds
+// it and its reminder is still news.
+const lateDiscovery = 24 * time.Hour
+
+// BreachFoundLate says the scan found a lead long after its deadline, as when a
+// target is switched on over old leads.
+func BreachFoundLate(ctx context.Context, tx pgx.Tx, lead ids.LeadID, deadline time.Time) (bool, error) {
+	var late bool
+	err := tx.QueryRow(ctx, `SELECT COALESCE(sla_breached_at > $2, false) FROM lead WHERE id = $1`, lead, deadline.Add(lateDiscovery)).Scan(&late)
+	if err != nil {
+		return false, fmt.Errorf("read when a lead was found late: %w", err)
+	}
+	return late, nil
+}
+
+// HoldLateLead finds the lead that a breach is about and keeps it as it is until
+// commit. A lead merged away since the scan is the one it was merged into. False
+// means nobody owes it a first reply any more.
+func HoldLateLead(ctx context.Context, tx pgx.Tx, lead ids.LeadID, now time.Time) (ids.LeadID, bool, error) {
+	if err := auth.Require(ctx, leadEntity, principal.ActionUpdate); err != nil {
+		return lead, false, err
+	}
+	// A merge that commits while this waits for the lock retires the lead it
+	// found. The survivor is one hop away, so a second look finds it.
+	for range 2 {
+		var into ids.LeadID
+		err := tx.QueryRow(ctx, `SELECT COALESCE(merged_into_id, id) FROM lead WHERE id = $1`, lead).Scan(&into)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return lead, false, nil
+		}
+		if err != nil {
+			return lead, false, fmt.Errorf("find the lead a breach is about: %w", err)
+		}
+		_, err = storekit.LockRow(ctx, tx, leadEntity, into.UUID, storekit.LiveOnly)
+		if errors.Is(err, apperrors.ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return lead, false, err
+		}
+		if err := auth.EnsureWritableLive(ctx, tx, leadEntity, into.UUID); err != nil {
+			return lead, false, err
+		}
+		waits, err := OwesFirstReply(ctx, tx, into, now)
+		return into, waits, err
+	}
+	return lead, false, nil
+}
+
+// OwesFirstReply says a lead still waits for its first reply at now. It reads the
+// lead's activities too, because the stamp follows a reply by a moment.
+func OwesFirstReply(ctx context.Context, tx pgx.Tx, lead ids.LeadID, now time.Time) (bool, error) {
+	if err := auth.Require(ctx, leadEntity, principal.ActionRead); err != nil {
+		return false, err
+	}
+	var open bool
+	err := tx.QueryRow(ctx, `SELECT `+openUnansweredLead+` FROM lead WHERE id = $1`, lead).Scan(&open)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !open) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("read whether a lead waits for its first reply: %w", err)
+	}
+	answered, err := answeredBy(ctx, tx, lead, now)
+	return answered == nil, err
 }
 
 func (b SLABreach) ownerAnswers(ctx context.Context, tx pgx.Tx) (bool, error) {
