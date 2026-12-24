@@ -39,6 +39,36 @@ const editionOf = (data: HomeDeals, stale = false) =>
   );
 
 describe("pressEdition", () => {
+  it("prints the same counts and supporting reason for the second choice", () => {
+    const first = "01a00000-aaaa-7000-8000-000000000001";
+    const next = "01a00000-aaaa-7000-8000-000000000002";
+    const edition = editionOf(
+      homeDeals([dealRow(first, "act_now"), dealRow(next, "review")], [], {
+        review: {
+          coverage: "complete",
+          first: `deal:${first}`,
+          decisions: [
+            {
+              obligation: `deal:${first}`,
+              action: "act",
+              why: "Send the signed order.",
+            },
+            {
+              obligation: `deal:${next}`,
+              action: "check",
+              headline: "Confirm the delivery date.",
+              why: "The site closes on Friday.",
+            },
+          ],
+        },
+      }),
+    );
+    expect(edition.dek).toContain("AI review · 1 action · 1 check");
+    expect(edition.columns[0]?.rows[0]?.[1]).toContain(
+      "The site closes on Friday.",
+    );
+  });
+
   it("prints a masked amount as nothing at all", () => {
     const edition = editionOf(
       homeDeals([

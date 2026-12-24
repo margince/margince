@@ -450,6 +450,13 @@
   font: var(--fontDailyMeta);
 }
 
+.heading[data-size].daily-review-summary {
+  margin: var(--space-1) 0 var(--space-2);
+}
+.daily-next-reason {
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
 .daily-next {
   min-inline-size: 0;
   container: daily-next / inline-size;
