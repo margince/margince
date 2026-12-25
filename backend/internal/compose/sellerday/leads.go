@@ -164,10 +164,17 @@ func LeadOrderTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time)
 	return attention.LeadOrder(leads, day.local, &priorities.Review), nil
 }
 
+type leadEvidenceKey struct{}
+
+// WithoutLeadAdvice keeps a review's own output out of the records it reads and replays.
+func WithoutLeadAdvice(ctx context.Context) context.Context {
+	return context.WithValue(ctx, leadEvidenceKey{}, true)
+}
+
 // LeadReviewTx uses the same reader, grant and access checks as Home.
 func LeadReviewTx(ctx context.Context, tx pgx.Tx, leads []commonapi.Lead) error {
 	actor, ok := principal.Actor(ctx)
-	if !ok || !slices.ContainsFunc(leads, func(l commonapi.Lead) bool {
+	if !ok || ctx.Value(leadEvidenceKey{}) != nil || !slices.ContainsFunc(leads, func(l commonapi.Lead) bool {
 		return canShowLeadAdvice(&l, actor.UserID.String())
 	}) {
 		return nil

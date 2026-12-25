@@ -411,12 +411,6 @@ func (r *Review) Observation(args, raw json.RawMessage) string {
 	if r.records != nil && json.Unmarshal(args, &request) == nil {
 		if ref, ok := r.records.RefOf(request.ID); ok {
 			digest := sha256.Sum256(fmt.Appendf(nil, "%s\x00%s", args, stableObservation(raw)))
-			// A tool can reveal evidence outside a lead's bounded timeline.
-			for id := range r.leadEvidence {
-				if r.facts[id].Names(request.ID) {
-					delete(r.leadEvidence, id)
-				}
-			}
 			r.Reads = append(r.Reads, ReadProof{Ref: ref, Kind: request.Kind, Digest: fmt.Sprintf("%x", digest)})
 		}
 	}

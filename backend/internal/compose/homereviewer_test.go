@@ -194,14 +194,14 @@ func TestHomeReplaysARecordVisibleOnlyInAReusedLead(t *testing.T) {
 	const read = `{"tool":"read_record","args":{"id":"r2","record_type":"lead"}}`
 	const both = `{"final":{"first":"f3","decisions":[{"id":"f3","action":"act","why":"Confirm the buyer deadline."},{"id":"f4","action":"skip","why":"Unrelated offer."},{"id":"f1","action":"act","why":"Deliver the signed order today."},{"id":"f2","action":"routine","why":"Review the independent draft."}]}}`
 	first, err := runHome(t, now, in, read, both)
-	if err != nil || len(first.Reads) != 1 || len(first.LeadEvidence) != 1 {
+	if err != nil || len(first.Reads) != 1 || len(first.LeadEvidence) != 2 {
 		t.Fatalf("single read of lead: %+v %v", first, err)
 	}
 	in.Prior = &first
 	in.Revision = "task changed"
 	in.Facts[1].Summary = "Review revised draft"
-	updated, err := runHome(t, now.Add(time.Minute), in, leadReview)
-	if err != nil || len(updated.LeadEvidence) != 2 || !slices.Equal(updated.Reads, first.Reads) {
+	updated, err := runHome(t, now.Add(time.Minute), in, orderReview)
+	if err != nil || len(updated.LeadEvidence) != 2 || !slices.Contains(updated.Decisions, first.Decisions[0]) || !slices.Equal(updated.Reads, first.Reads) {
 		t.Fatalf("inherited proof: %+v %v", updated, err)
 	}
 	in.Prior = &updated
@@ -345,6 +345,36 @@ func TestHomeProofReplayAcrossTheQuietLeadWindow(t *testing.T) {
 		changed[0].Digest = strings.Repeat("0", 64)
 		if verify(changed) {
 			t.Fatal("accepted changed response")
+		}
+	}
+}
+
+func TestHomeReusesAnOpenedLeadOnlyWhileTheRecordStillMatches(t *testing.T) {
+	t.Parallel()
+	now, in := reviewMorning()
+	in.Facts = []homereview.Fact{{ID: "scope", Kind: "lead", Record: "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d01", Summary: "Buyer needs a scope estimate."}}
+	const read = `{"tool":"read_record","args":{"id":"r1","record_type":"lead"}}`
+	const answer = `{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Confirm the buyer deadline."}]}}`
+	first, err := runHome(t, now, in, read, answer)
+	if err != nil || len(first.Reads) != 1 || first.First != "scope" {
+		t.Fatalf("initial review: %+v %v", first, err)
+	}
+	tomorrow := now.AddDate(0, 0, 1)
+	in.Day, in.Revision, in.Prior = tomorrow.Format(time.DateOnly), "next day", &first
+	reused, err := runHome(t, tomorrow, in)
+	if err != nil || reused.First != first.First || !slices.Equal(reused.Reads, first.Reads) || !slices.Equal(reused.Decisions, first.Decisions) || !in.CanPublish(reused) {
+		t.Fatalf("unchanged evidence needed a model reply: %+v %v", reused, err)
+	}
+	in.Prior = &reused
+	in.Revision = "record rechecked"
+	for _, result := range []json.RawMessage{nil, json.RawMessage(`{"title":"Revised order"}`)} {
+		tools := agentLoopToolSurface{answers: []agentLoopToolAnswer{{Tool: "read_record", Result: result}}}
+		next := 0
+		brain := agentLoopReplay{next: &next, replies: []string{`{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Verify the latest request."}]}}`}}
+		svc := RunnerService{home: runner.New(tools, brain)}
+		fresh, err := svc.reviewHome(t.Context(), tomorrow.Add(time.Minute), in)
+		if err != nil || next != 1 || fresh.Inherited || len(fresh.Reads) != 0 || len(fresh.Decisions) != 1 || fresh.Decisions[0].Why != "Verify the latest request." {
+			t.Fatalf("unverified evidence survived: %+v %v", fresh, err)
 		}
 	}
 }

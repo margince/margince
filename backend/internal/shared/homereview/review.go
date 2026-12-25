@@ -77,12 +77,6 @@ type Entry struct {
 	Open bool `json:"open,omitempty"`
 }
 
-// Names reports whether the fact or its history is about a record.
-func (f Fact) Names(record string) bool {
-	return record != "" && (f.Record == record || strings.Contains(f.Summary, record) ||
-		slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Record == record }))
-}
-
 // Decision links advice to a source without granting authority to act.
 type Decision struct {
 	PriorityOnly bool   `json:"priority_only,omitempty"`
