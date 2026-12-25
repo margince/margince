@@ -11,6 +11,7 @@ package capture
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
@@ -38,6 +39,8 @@ type ChatCounterparty struct {
 	LinkOnly    bool
 	// Hold files the message held, as a seat's own hold does.
 	Hold bool
+	// LabelIDs are ids of existing labels, as the hook gave them.
+	LabelIDs []string
 }
 
 // ChatHooks is the one hook point. A nil function is no hook, and a hook that
@@ -68,7 +71,7 @@ func (s *Sink) adjustChatCounterparty(ctx context.Context, rec connector.Normali
 		Provider: req.Identity.Provider, Channel: rec.ThreadKey, Sender: req.DisplayName,
 		Text: s.openChatText(ctx, rec, ref, req.Identity),
 	}
-	out, changes := h.Counterparty(ctx, view, ChatCounterparty{DisplayName: req.DisplayName, LinkOnly: req.LinkOnly})
+	out, changes := h.Counterparty(ctx, view, ChatCounterparty{DisplayName: req.DisplayName, LinkOnly: req.LinkOnly, LabelIDs: idStrings(req.LabelIDs)})
 	for _, c := range changes {
 		slog.Info("capture: an extension hook answered for a chat message",
 			"unit", c.Unit, "hook", c.Hook, "reason", c.Reason, "declared", c.Declared, "result", c.Result)
@@ -80,7 +83,31 @@ func (s *Sink) adjustChatCounterparty(ctx context.Context, rec connector.Normali
 	if name := strings.TrimSpace(out.DisplayName); name != "" {
 		req.DisplayName = name
 	}
+	// A held message files no label: the contact is shared, and a label could reflect the held content.
+	if !out.Hold {
+		req.LabelIDs = parseLabelIDs(out.LabelIDs)
+	}
 	return req, out.Hold, changes
+}
+
+func idStrings(in []ids.UUID) []string {
+	out := make([]string, 0, len(in))
+	for _, id := range in {
+		out = append(out, id.String())
+	}
+	return out
+}
+
+// parseLabelIDs keeps the well-formed ids, at most extension.ChatLabelLimit.
+// Whether a label exists is checked when it is filed, not here.
+func parseLabelIDs(raw []string) []ids.UUID {
+	var out []ids.UUID
+	for _, s := range raw {
+		if id, err := ids.Parse(s); err == nil && len(out) < extension.ChatLabelLimit {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 // chatTextSQL reads the stored, already redacted body of a message that is open
@@ -142,6 +169,8 @@ const (
 	EffectRenamed  = "renamed"
 	EffectLinkOnly = "link_only"
 	EffectHeld     = "held"
+	// EffectLabeled is a labels-only answer. Settings > Capture shows none yet.
+	EffectLabeled = "labeled"
 )
 
 // chatApplied is what core did with a hook's answer. A rename is stored only on
@@ -155,6 +184,9 @@ type chatApplied struct{ named, held bool }
 // ignored.
 func chatFilingOf(changes []HookChange, applied chatApplied) *Filing {
 	var pick *HookChange
+	changes = slices.DeleteFunc(slices.Clone(changes), func(c HookChange) bool {
+		return c.Result == HookChanged && c.Effect == EffectLabeled
+	})
 	rank := func(c HookChange) int {
 		return map[HookResult]int{HookFailed: 3, HookIgnored: 2, HookChanged: 1}[c.Result]
 	}
