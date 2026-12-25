@@ -269,11 +269,11 @@ func (r *dealReview) pendingCard(t *testing.T) ids.ApprovalID {
 func TestAStageCardMovesTheDealOnlyWhenTheOwnerApproves(t *testing.T) {
 	t.Parallel()
 	r := setupDealReview(t)
-	later, err := r.Deals.CreateStage(r.Admin(), deals.CreateStageInput{PipelineID: r.pipeline, Name: "Negotiation", Position: 9, Semantic: string(deals.SemanticOpen)})
+	later, err := r.Deals.CreateStage(r.Admin(), deals.CreateStageInput{PipelineID: r.pipeline, Name: "Verbal yes", Position: 9, Semantic: string(deals.SemanticOpen)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	plan := reviewedDealPlan{Proposed: []dealProposal{{Correction: deals.VerdictStageMoveCorrection, Value: "Negotiation", ToStageID: ids.UUID(later.Id).String()}}}
+	plan := reviewedDealPlan{Proposed: []dealProposal{{Correction: deals.VerdictStageMoveCorrection, Value: "Verbal yes", ToStageID: ids.UUID(later.Id).String()}}}
 	switched := map[string]bool{deals.VerdictStageMoveCorrection: true}
 	if r.putCards(t, plan, map[string]bool{}) {
 		t.Fatal("a stage move the owner's switch does not leave on was put")
