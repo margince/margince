@@ -48,6 +48,9 @@ class Seed:
             folder.mkdir(parents=True, exist_ok=True)
             self.save("edition", [locale, self.day.isoformat(), me["user"]["id"]])
 
+    def owner(self, seat):
+        return self.keys["edition"][2] if seat == "admin" else self.keys[f"seat{seat}"]
+
     def request(self, path, body=None, method=None, version=None, optional=False):
         headers = self.headers.copy()
         if version is not None:
@@ -154,7 +157,7 @@ class Seed:
             body = dict(
                 name=d["name"],
                 company_id=k["account" + str(d["account"])],
-                owner_id=k["seat" + str(d["owner"])],
+                owner_id=self.owner(d["owner"]),
                 pipeline_id=pipe["id"],
                 stage_id=stages["Proposal" if terminal else d["stage"]],
                 currency="EUR",
@@ -188,7 +191,7 @@ class Seed:
                 full_name=l["full_name"],
                 email=l["email"],
                 company_name=data["accounts"][l["account"]]["display_name"],
-                owner_id=self.keys["seat" + str(l["owner"])],
+                owner_id=self.owner(l["owner"]),
                 source="import" if group == "dormant" else "api",
                 status=status,
                 origin=l["origin"],
@@ -234,7 +237,7 @@ class Seed:
             )
             stamp = timestamp(data, event).isoformat()
             if kind == "task":
-                body.update(due_at=stamp, assignee_id=self.keys["seat" + str(n % 8)])
+                body.update(due_at=stamp, assignee_id=self.owner(event.get("assignee", n % 8)))
             else:
                 body.update(occurred_at=stamp)
             if kind in ("call", "message", "email"):

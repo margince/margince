@@ -18,7 +18,7 @@ const keys = Object.fromEntries(
 assert.deepEqual(keys.edition.slice(0, 2), [edition.locale, edition.day]);
 const browser = await chromium.launch();
 try {
-	for (const seat of [0, 10]) {
+	for (const seat of ["admin", 0, 10]) {
 		const page = await browser.newPage({
 			viewport: { width: 1650, height: 880 },
 		});
@@ -28,7 +28,7 @@ try {
 		const login = await api.post(app + "/v1/auth/login", {
 			maxRedirects: 0,
 			data: {
-				email: edition.seats[seat].email,
+				email: seat === "admin" ? "admin@demo.test" : edition.seats[seat].email,
 				password: process.env.ADMIN_PASSWORD || "demo-password-123",
 			},
 		});
@@ -38,7 +38,10 @@ try {
 			assert.equal(response.status(), 200, path);
 			return response.json();
 		}
-		assert.equal((await read("me")).user.id, keys["seat" + seat]);
+		assert.equal(
+			(await read("me")).user.id,
+			seat === "admin" ? keys.edition[2] : keys["seat" + seat],
+		);
 		const visit = async (route, text) => {
 			await page.goto(app + "/#/" + route);
 			await page
@@ -55,8 +58,24 @@ try {
 				fullPage: true,
 			});
 		};
-		await visit("home", edition.deals[seat === 0 ? 0 : 32].name);
-		if (seat === 0) {
+		await visit(
+			"home",
+			edition.deals[seat === "admin" ? 34 : seat === 0 ? 0 : 32].name,
+		);
+		if (seat === "admin") {
+			for (const deal of edition.deals.filter((d) => d.owner === "admin")) {
+				await page.getByText(deal.name, { exact: true }).first().waitFor();
+			}
+			await page
+				.getByText(edition.leads[8].full_name, { exact: false })
+				.first()
+				.waitFor();
+			await page.getByRole("heading", { name: /Noa/ }).first().waitFor();
+			await page.screenshot({
+				path: join(dir, "admin-home.png"),
+				fullPage: true,
+			});
+		} else if (seat === 0) {
 			await visit("leads", edition.leads[0].full_name);
 			assert.equal((await read("leads/" + keys.lead0)).origin, "website");
 			assert.equal(
@@ -116,6 +135,7 @@ try {
 			verifiedAt: new Date().toISOString(),
 			locale: edition.locale,
 			checked: [
+				"default administrator Home with quote task, deals and lead",
 				"seller Home",
 				"website lead",
 				"dormant lead",

@@ -69,7 +69,26 @@ def history(data, *, replay=False):
         yield activity("email", 8 + i, i, -83 if quiet else -2, story["message"], quiet, story["title"])
         if quiet:
             yield activity("meeting", i // 5, i, -98, story["document"], subject=tr(SUBJECTS["meeting"]))
+    promises = {
+        2: (
+            "Send Noa the annual subscription quote|Noa das Jahresangebot schicken|Gửi báo giá thuê bao năm cho Noa",
+            "Noa needs the price for 25 seats before tomorrow’s call. Include the annual total of €9,500.|Noa braucht vor dem morgigen Gespräch den Preis für 25 Plätze. Den Jahrespreis von 9.500 € angeben.|Noa cần giá cho 25 người dùng trước cuộc gọi ngày mai. Ghi rõ tổng phí năm là 9.500 €.",
+        ),
+        3: (
+            "Confirm the interview dates with Luca|Interviewtermine mit Luca bestätigen|Xác nhận lịch phỏng vấn với Luca",
+            "Ask Luca which two engineers can join the first interviews.|Luca fragen, welche zwei Ingenieure bei den ersten Gesprächen dabei sein können.|Hỏi Luca hai kỹ sư nào có thể tham gia vòng phỏng vấn đầu tiên.",
+        ),
+        4: (
+            "Send Lena the pilot scope|Lena den Pilotumfang schicken|Gửi phạm vi thử nghiệm cho Lena",
+            "List the credit checks included in the pilot and mark the exclusions.|Enthaltene Bonitätsprüfungen und Ausnahmen im Pilotprojekt aufführen.|Liệt kê các bước kiểm tra tín dụng trong thử nghiệm và các ngoại lệ.",
+        ),
+    }
     for i in range(8):
+        if i in promises:
+            subject, body = promises[i]
+            task = activity("task", i, 40 + i, i - 2, tr(body), subject=tr(subject))
+            yield dict(task, assignee="admin")
+            continue
         yield activity(
             "task",
             i,

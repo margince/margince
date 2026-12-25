@@ -161,7 +161,7 @@ def build(locale, day):
                 stage=stage,
                 amount_minor=amount * 100,
                 currency="EUR",
-                owner=10 if n in (32, 33) else 0 if n in (0, 3, 75) else 1 + n % 7,
+                owner="admin" if 34 <= n <= 37 else 10 if n in (32, 33) else 0 if n in (0, 3, 75) else 1 + n % 7,
                 name=accounts[i]["display_name"]
                 + " · "
                 + product(i)
@@ -203,7 +203,7 @@ def build(locale, day):
                 else None,
                 email=f"lead{n}@{accounts[i]['domain']}",
                 created=at(-120 - n % 490 if n >= 520 else 0),
-                owner=0 if n < 5 else 1 + n % 7,
+                owner="admin" if n in (8, 9, 10, 26, 71, 131) else 0 if n < 5 else 1 + n % 7,
             )
         )
     seats = [

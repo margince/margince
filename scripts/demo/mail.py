@@ -37,7 +37,9 @@ def addresses(data, event):
     if 8 <= n < 48 and i % 5 == 0:
         owner = data["leads"][i // 5]["owner"]
     # The first eight messages form one inbox, including a colleague’s paused deal.
-    seller = data["seats"][10 if n < 8 else owner]["email"]
+    if n < 8:
+        owner = 10
+    seller = "admin@demo.test" if owner == "admin" else data["seats"][owner]["email"]
     return (seller, buyer) if event["outbound"] else (buyer, seller)
 
 

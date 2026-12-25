@@ -113,6 +113,21 @@ class Editions(unittest.TestCase):
                     ["2026-10-10", "2026-09-25"], [a["day"] for a in rows if a["account"] == i]
                 )
 
+    def test_default_home(self):
+        for locale in LOCALES:
+            data = build(locale, date(2027, 1, 1))
+            deals = [d for d in data["deals"] if d["owner"] == "admin"]
+            self.assertEqual(4, len(deals))
+            self.assertEqual(5450000, sum(d["amount_minor"] for d in deals))
+            self.assertEqual(6, sum(l["owner"] == "admin" for l in data["leads"]))
+            today = [
+                e for e in history(data)
+                if e.get("assignee") == "admin" and e["day"] == data["day"]
+            ]
+            self.assertEqual(1, len(today))
+            self.assertEqual(deals[0]["account"], today[0]["account"])
+            self.assertIn(data["contacts"][today[0]["account"]]["full_name"].split()[0], today[0]["subject"])
+
     def test_anchor(self):
         for day in [date(2027, 12, 31), date(2028, 2, 22), date(2028, 3, 25)]:
             data = build("en", day)
