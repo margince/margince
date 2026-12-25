@@ -5490,6 +5490,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "approval.kind.closeDealLost": "Deal als verloren schließen",
   "approval.kind.promote_lead": "Lead qualifizieren",
   "approval.kind.close_date_correction": "Abschlussdatum korrigieren",
+  "approval.kind.deal_change_proposal": "Betrag oder Phase ändern",
   "approval.kind.deal_follow_up": "Follow-up zum Deal erstellen",
   "approval.kind.archive_record": "Datensatz archivieren",
   "approval.kind.merge_records": "Datensätze zusammenführen",
@@ -14171,6 +14172,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Blendet künftige E-Mails von allen Adressen dieser Domain aus.",
   "hideRules.notAdded": "Regel nicht hinzugefügt",
   "hideRules.inPlace": "Regel für „{name}“ ist aktiv",
+  "hideRules.senderAction": "Künftige E-Mails dieser Adresse ausblenden",
+  "hideRules.senderInPlace":
+    "Regel für „{name}“ ist aktiv. Dieser Thread bleibt sichtbar.",
   "hideRules.remove": "Regel für {value} entfernen",
   "hideRules.removed":
     "Regel entfernt. Die von ihr ausgeblendeten Threads bleiben ausgeblendet.",
@@ -23700,6 +23704,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Postfachverbindung kann keine E-Mails senden. Verbinde in den Einstellungen ein Postfach, das es kann.",
   "deliveryReason.replyWindowClosed":
     "Das Antwortfenster des Kunden hat sich geschlossen, bevor diese Antwort ankommen konnte. Antworte erneut, sobald der Kunde wieder schreibt.",
+  "deliveryReason.chatWithColleague":
+    "Dieser Chat ist mit einem Teammitglied, deshalb wurde die Antwort nicht gesendet. Schreibe dem Kunden in seinem eigenen Chat.",
   "deliveryReason.recipientRefused":
     "Der Anbieter hat die Zustellung abgelehnt, und erneutes Senden ändert daran nichts. Prüfe die Adresse oder Nummer des Kontakts, oder erreiche den Kontakt auf anderem Weg.",
   "deliveryReason.recipientNotAllowed":

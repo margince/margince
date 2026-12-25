@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { MessageKey } from "../../i18n/en";
-import { problemFieldErrorsOf, problemMessageOf } from "../../lib/problem";
+import type { MessageKey } from "../i18n/en";
+import { problemFieldErrorsOf, problemMessageOf } from "./problem";
 
 const VALUE_FIELDS: ReadonlySet<string> = new Set(["value", "domain"]);
 const VALUE_REFUSAL_CODES: ReadonlySet<string> = new Set([

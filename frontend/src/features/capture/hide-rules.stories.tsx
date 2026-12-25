@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { HIDE_RULE_MAX, type HideRule } from "../../lib/hiderules";
 import {
   installFetchStub,
   jsonResponse,
@@ -9,7 +10,6 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { HideRules } from "./hide-rules";
-import { HIDE_RULE_MAX, type HideRule } from "./hide-rules.store";
 
 // The seat's standing rules: each hides later mail from a sender or a domain.
 

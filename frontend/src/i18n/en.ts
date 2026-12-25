@@ -5399,6 +5399,7 @@ export const en = {
   "approval.kind.closeDealWon": "Close deal as won",
   "approval.kind.closeDealLost": "Close deal as lost",
   "approval.kind.close_date_correction": "Correct close date",
+  "approval.kind.deal_change_proposal": "Change amount or stage",
   "approval.kind.deal_follow_up": "Add deal follow-up",
   "approval.kind.promote_lead": "Qualify lead",
   "approval.kind.archive_record": "Archive record",
@@ -14017,6 +14018,9 @@ export const en = {
   "hideRules.domainHint": "Hides later mail from every address of this domain.",
   "hideRules.notAdded": "Rule not added",
   "hideRules.inPlace": "Rule in place for “{name}”",
+  "hideRules.senderAction": "Hide later mail from this sender",
+  "hideRules.senderInPlace":
+    "Rule in place for “{name}”. This thread stays visible.",
   "hideRules.remove": "Remove rule for {value}",
   "hideRules.removed": "Rule removed. Threads it hid stay hidden.",
   "hideRules.restored": "Rule added again",
@@ -23340,6 +23344,8 @@ export const en = {
     "This mailbox connection cannot send mail. Connect a mailbox that can in your settings.",
   "deliveryReason.replyWindowClosed":
     "The customer’s reply window closed before this reply could reach them. Reply again once the customer writes.",
+  "deliveryReason.chatWithColleague":
+    "This chat is with a colleague, so the reply was not sent. Write to the customer in their own chat.",
   "deliveryReason.recipientRefused":
     "The provider refused to deliver to this recipient, and sending again will not change that. Check their address or number, or reach them another way.",
   "deliveryReason.recipientNotAllowed":
