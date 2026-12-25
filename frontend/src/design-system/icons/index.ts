@@ -90,7 +90,6 @@ export { icon as Hand } from "./glyphs/raise-hand.gen";
 export { icon as Handshake } from "./glyphs/handshake.gen";
 export { icon as Hash } from "./glyphs/hash.gen";
 export { icon as Heading2 } from "./glyphs/heading-2.gen";
-export { icon as HeartHandshake } from "./glyphs/donate.gen";
 export { icon as HeartPulse } from "./glyphs/heart-pulse.gen";
 export { icon as History } from "./glyphs/history.gen";
 export { icon as Home } from "./glyphs/home.gen";

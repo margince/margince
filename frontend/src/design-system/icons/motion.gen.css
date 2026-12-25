@@ -518,16 +518,6 @@
 .icon-disconnect-5 {
   --icon-move: icon-disconnect-k calc(var(--dur-icon) * 0.6522) var(--ease-icon-pop) calc(var(--dur-icon) * 0.3478) backwards;
 }
-.icon-donate-1 {
-  transform-box: view-box;
-  transform-origin: 13px 10.3px;
-  --icon-move: icon-donate-h var(--dur-icon) var(--ease-in-out);
-}
-.icon-donate-2 {
-  transform-box: view-box;
-  transform-origin: 3px 20px;
-  --icon-move: icon-donate-p var(--dur-icon) var(--ease-in-out);
-}
 .icon-done-1 {
   --icon-dash: 1;
   --icon-move: icon-half var(--dur-icon) var(--ease-in-out);
@@ -2999,52 +2989,6 @@
 @keyframes icon-disconnect-k {
   from {
     transform: scale(0) translateX(2px);
-  }
-}
-@keyframes icon-donate-h {
-  0% {
-    animation-timing-function: var(--ease-icon-settle);
-  }
-  14% {
-    transform: translateY(1.6px) scale(1.08,.85);
-    animation-timing-function: var(--ease-icon-leave);
-  }
-  36% {
-    transform: translateY(-2.4px) rotate(-16deg) scale(.9,1);
-    animation-timing-function: var(--ease-icon-leave);
-  }
-  54% {
-    transform: translateY(1.4px) rotate(0deg) scale(1.12,.8);
-    animation-timing-function: var(--ease-icon-settle);
-  }
-  70% {
-    transform: translateY(-.6px) scale(.97,1.05);
-  }
-  86% {
-    transform: none;
-  }
-}
-@keyframes icon-donate-p {
-  0% {
-    animation-timing-function: var(--ease-icon-settle);
-  }
-  12% {
-    transform: translateY(1px) rotate(3deg);
-    animation-timing-function: var(--ease-icon-leave);
-  }
-  28% {
-    transform: translateY(-1px) rotate(-4deg);
-  }
-  42% {
-    transform: translateY(-.6px) rotate(-3deg);
-    animation-timing-function: var(--ease-icon-leave);
-  }
-  56% {
-    transform: translateY(1.2px) rotate(4deg);
-    animation-timing-function: var(--ease-icon-settle);
-  }
-  76% {
-    transform: none;
   }
 }
 @keyframes icon-door-d {
@@ -5570,7 +5514,7 @@
 }
 @keyframes icon-settings-g {
   from {
-    transform: rotate(-1turn);
+    transform: rotate(-90deg);
   }
 }
 @keyframes icon-shake {

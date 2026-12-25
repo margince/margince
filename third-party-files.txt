@@ -62,7 +62,6 @@ frontend/src/design-system/icons/pixilui/delete.svg | @pixilui/icons 1.0.0 | MIT
 frontend/src/design-system/icons/pixilui/dictate.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
 frontend/src/design-system/icons/pixilui/disclosure.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
 frontend/src/design-system/icons/pixilui/disconnect.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
-frontend/src/design-system/icons/pixilui/donate.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
 frontend/src/design-system/icons/pixilui/done.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
 frontend/src/design-system/icons/pixilui/door.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
 frontend/src/design-system/icons/pixilui/download.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
@@ -156,7 +155,7 @@ frontend/src/design-system/icons/pixilui/scroll-paper.svg | @pixilui/icons 1.0.0
 frontend/src/design-system/icons/pixilui/search.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
 frontend/src/design-system/icons/pixilui/send-to.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
 frontend/src/design-system/icons/pixilui/server.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
-frontend/src/design-system/icons/pixilui/settings.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/settings.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
 frontend/src/design-system/icons/pixilui/share.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
 frontend/src/design-system/icons/pixilui/shield-off.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
 frontend/src/design-system/icons/pixilui/shield-question.svg | @pixilui/icons 1.0.0, guardrail redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
