@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 // What a rule matches: one sender address, or every address of one domain.
@@ -70,7 +71,7 @@ func foldHideRule(scope, raw string) (string, error) {
 		if !ok {
 			return "", &InvalidHideRuleError{Field: fieldValue, Reason: "give one email address"}
 		}
-		return folded, nil
+		return foldedSenderAddress(folded), nil
 	case HideRuleDomain:
 		domain := strings.TrimPrefix(strings.TrimSpace(raw), "@")
 		// ParseDomain only judges the value; it drops a leading www, which ingest keeps.
@@ -129,7 +130,7 @@ func (s *HideRuleStore) Add(ctx context.Context, scope, value string) (HideRule,
 		}
 		// An unchanged retry answers the rule it made, even at the cap.
 		err = tx.QueryRow(ctx, `SELECT id, scope, value, created_at FROM capture_hide_rule
-		  WHERE user_id = $1 AND scope = $2 AND value = $3`, seat, scope, folded).
+		  WHERE user_id = $1 AND scope = $2 AND value IN ($3, $4)`, seat, scope, folded, legacyHideRuleValue(scope, value)).
 			Scan(&out.ID, &out.Scope, &out.Value, &out.CreatedAt)
 		if err == nil {
 			return nil
@@ -215,7 +216,7 @@ func auditHideRule(ctx context.Context, tx pgx.Tx, change string, rule ids.UUID,
 // hideRuleMatchSQL is the rule of the importing seat $2 that names the sender
 // $3 or the folded domain $4 of a message. The newest of two matches wins.
 const hideRuleMatchSQL = `SELECT r.id, r.scope FROM capture_hide_rule r WHERE r.user_id = $2
-	  AND ((r.scope = 'sender' AND r.value = $3) OR (r.scope = 'domain' AND r.value = $4))
+	  AND ((r.scope = 'sender' AND (r.value = $3 OR r.value = $5)) OR (r.scope = 'domain' AND r.value = $4))
 	ORDER BY r.created_at DESC, r.id LIMIT 1`
 
 // hideRuleProtectedSQL is a message or thread a colleague filed, or whose
@@ -233,6 +234,91 @@ func foldedSenderDomain(address string) string {
 		return *folded
 	}
 	return ""
+}
+
+// legacyHideRuleValue is the spelling a sender rule had before its domain was
+// folded, so asking again for a rule saved then answers that rule.
+func legacyHideRuleValue(scope, raw string) string {
+	if scope != HideRuleSender {
+		return ""
+	}
+	legacy, _ := parseSingleAddress(correspondence.Fold(raw))
+	return legacy
+}
+
+// foldedSenderAddress spells the domain part of an address as a domain rule
+// does. A sender rule then meets mail whichever spelling of the domain it used.
+func foldedSenderAddress(address string) string {
+	at := strings.LastIndex(address, "@")
+	domain := foldedSenderDomain(address)
+	if at < 0 || domain == "" {
+		return address
+	}
+	return address[:at+1] + domain
+}
+
+// liftRuleHideForNewImporter shows a mail that only a standing rule hid once
+// another mailbox imports it. The rule is one seat's choice about its own
+// mailbox. The row is shared, so the rule must not hide the colleague's copy.
+// It stays hidden when a colleague hid another message of its thread by hand.
+// The caller then applies the new importer's own rules.
+func liftRuleHideForNewImporter(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (bool, error) {
+	importer, shared := currentImporter(ctx)
+	if importer == ids.Nil {
+		return false, nil
+	}
+	tag, err := tx.Exec(ctx, `UPDATE activity n SET hidden_at = NULL
+	  WHERE n.id = $1 AND n.hidden_at IS NOT NULL AND `+provenance.MailHiddenByRuleSQL("n")+`
+	    AND NOT EXISTS (SELECT 1 FROM capture_import ci WHERE ci.activity_id = n.id AND `+importerSQL(shared)+`)
+	    AND NOT EXISTS (SELECT 1 FROM activity t WHERE t.thread_key = n.thread_key AND t.id <> n.id
+	                      AND t.kind = 'email' AND t.hidden_at IS NOT NULL AND NOT `+provenance.MailHiddenByRuleSQL("t")+`)`,
+		id, importer)
+	if err != nil || tag.RowsAffected() == 0 {
+		return false, err
+	}
+	_, err = storekit.AuditEventWithEvidence(ctx, tx, "restore", "activity", id.UUID,
+		map[string]any{"hidden": false}, map[string]any{fieldReason: "second_mailbox"})
+	return err == nil, err
+}
+
+// shownAfterRuleLift answers visibility of the incumbent a replay resolved onto.
+// A hide that only a standing rule set is lifted for a new importer. That
+// importer must hold the same message and be one the import row will record.
+func (s *Sink) shownAfterRuleLift(
+	ctx context.Context, tx pgx.Tx, id ids.ActivityID, fields ActivityFields, rec connector.NormalizedRecord,
+) error {
+	err := auth.EnsureActivityVisible(ctx, tx, id.UUID)
+	if !errors.Is(err, apperrors.ErrNotFound) {
+		return err
+	}
+	proven, err := replayClaimIsProvenTx(ctx, tx, id, fields, rec.Parts)
+	if err != nil || !proven {
+		return apperrors.ErrNotFound
+	}
+	if delivered, err := seatDeliveredTx(ctx, tx, id, rec, false); err != nil || !delivered {
+		return apperrors.ErrNotFound
+	}
+	// A savepoint keeps a lift that still leaves the row unreadable from standing.
+	sp, err := tx.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	lifted, err := liftRuleHideForNewImporter(ctx, sp, id)
+	if err == nil && lifted {
+		if err = auth.EnsureActivityVisible(ctx, sp, id.UUID); err == nil {
+			err = applyHideRules(ctx, sp, id)
+		}
+	}
+	if err != nil || !lifted {
+		if rbErr := sp.Rollback(ctx); rbErr != nil {
+			return rbErr
+		}
+		if err == nil || errors.Is(err, apperrors.ErrNotFound) {
+			return apperrors.ErrNotFound
+		}
+		return err
+	}
+	return sp.Commit(ctx)
 }
 
 // applyHideRules hides a newly captured inbound email that one of the
@@ -260,7 +346,7 @@ func applyHideRules(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
 	err = tx.QueryRow(ctx, `UPDATE activity n SET hidden_at = now(), hidden_by = NULL
 	  FROM (`+hideRuleMatchSQL+`) m
 	  WHERE n.id = $1 AND n.hidden_at IS NULL AND NOT `+hideRuleProtectedSQL+`
-	  RETURNING m.id, m.scope`, id, seat, *sender, foldedSenderDomain(*sender)).Scan(&rule, &scope)
+	  RETURNING m.id, m.scope`, id, seat, *sender, foldedSenderDomain(*sender), foldedSenderAddress(*sender)).Scan(&rule, &scope)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}

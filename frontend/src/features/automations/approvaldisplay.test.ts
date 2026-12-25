@@ -436,3 +436,26 @@ it("keeps the business reason beside a typed lifecycle preview", () => {
   expect(JSON.stringify(fields)).not.toContain("raw-old");
   expect(JSON.stringify(fields)).not.toContain("raw-new");
 });
+
+describe("the deal change proposal card", () => {
+  it("leads with the reading's reason and offers nothing to retype", () => {
+    const fields = resolveDisplay(
+      "deal_change_proposal",
+      {
+        deal_id: "01a03781-9083-7565-8d65-5939ec0f3e70",
+        change: "amount",
+        amount_minor: 5,
+        basis: "The buyer quoted it",
+      },
+      t,
+      (value) => value,
+    );
+    expect(fields.map((entry) => [entry.field, entry.lead])).toEqual([
+      ["basis", true],
+    ]);
+    expect(DISPLAY_FIELDS.deal_change_proposal).toHaveLength(1);
+    expect(KIND_LABEL.deal_change_proposal).toBe(
+      "approval.kind.deal_change_proposal",
+    );
+  });
+});

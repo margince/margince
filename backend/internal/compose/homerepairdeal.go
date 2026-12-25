@@ -32,8 +32,8 @@ import (
 // A reviewed deal re-run asks the deal verdict again for the open deals the
 // acting member's own imported mail is filed on, each deal once. It applies a
 // close date or probability only where the stored value is untouched machine
-// output. Amount and stage changes are shown and never written: the nightly
-// reading decides them under the owner's own switches.
+// output. Amount and stage changes become approval cards for the owner, and
+// only for corrections the owner's switches leave on.
 
 const repairCorrectDeal homeRepairAction = "apply_deal_corrections"
 
@@ -66,10 +66,16 @@ type dealPlanChange struct {
 	NewestCitedAt time.Time `json:"newest_cited_at"`
 }
 
-// dealProposal is a change the review shows and does not write.
+// dealProposal is an amount or stage change the review shows and activation
+// puts to the owner as an approval card; it is never written directly.
 type dealProposal struct {
-	Correction string `json:"correction"`
-	Value      string `json:"value"`
+	Correction  string `json:"correction"`
+	Value       string `json:"value"`
+	Basis       string `json:"basis,omitempty"`
+	AmountMinor *int64 `json:"amount_minor,omitempty"`
+	// Currency is set only when the deal has none.
+	Currency  string `json:"currency,omitempty"`
+	ToStageID string `json:"to_stage_id,omitempty"`
 }
 
 // dealReviewFacts is what a deal's stored state allows, read in one transaction.
@@ -136,7 +142,7 @@ func homeRepairDealRef(id ids.UUID, f dealReviewFacts, o dealOutcome) homeRepair
 	case len(plan.Changes) > 0:
 		item.Action, item.Reason = repairCorrectDeal, reasonDealCorrections
 	case len(plan.Proposed) > 0:
-		item.Reason = reasonDealOwnerOnly
+		item.Action, item.Reason = repairCorrectDeal, reasonDealOwnerOnly
 	case protected:
 		item.Reason = reasonDealProtected
 	default:
@@ -168,14 +174,34 @@ func planChangeOf(change deals.VerdictChange) dealPlanChange {
 }
 
 func proposalOf(change deals.VerdictChange, seen deals.VerdictValues) dealProposal {
+	basis, _ := change.Evidence["basis"].(string)
 	if change.Correction == deals.VerdictStageMoveCorrection {
-		return dealProposal{Correction: change.Correction, Value: fmt.Sprint(change.Evidence["to_stage"])}
+		return dealProposal{Correction: change.Correction, Value: fmt.Sprint(change.Evidence["to_stage"]), Basis: basis, ToStageID: change.ToStageID.String()}
 	}
 	currency := change.Currency
 	if seen.Currency != nil {
 		currency = *seen.Currency
 	}
-	return dealProposal{Correction: change.Correction, Value: values.MajorUnits(change.AmountMinor, currency) + " " + currency}
+	amount := change.AmountMinor
+	return dealProposal{Correction: change.Correction, Value: values.MajorUnits(amount, currency) + " " + currency, Basis: basis, AmountMinor: &amount, Currency: change.Currency}
+}
+
+// changeFor rebuilds the approval payload this proposal stands for.
+func (p dealProposal) changeFor(deal ids.UUID) (deals.DealChangeProposal, error) {
+	change := deals.DealChangeProposal{DealID: deal, Basis: p.Basis}
+	if p.Correction == deals.VerdictStageMoveCorrection {
+		stage, err := ids.Parse(p.ToStageID)
+		if err != nil {
+			return change, apperrors.ErrInvalidArgument
+		}
+		change.Change, change.ToStageID = deals.DealChangeStage, &stage
+		return change, nil
+	}
+	if p.AmountMinor == nil {
+		return change, apperrors.ErrInvalidArgument
+	}
+	change.Change, change.AmountMinor, change.Currency = deals.DealChangeAmount, p.AmountMinor, p.Currency
+	return change, nil
 }
 
 // verdictChange rebuilds the change the verdict writer takes.

@@ -9,13 +9,17 @@ import (
 	"context"
 	"encoding/json"
 	"maps"
+	"strconv"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/dealchange"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -73,7 +77,7 @@ func (r *dealReview) activate(t *testing.T, review datatask.ReviewRequest) error
 	return err
 }
 
-func TestAReviewedDealRerunWritesTheCloseDateAndProbabilityAndOnlyShowsTheAmount(t *testing.T) {
+func TestAReviewedDealRerunWritesTheCloseDateAndProbabilityAndProposesTheAmount(t *testing.T) {
 	t.Parallel()
 	r := setupDealReview(t)
 	review, tasks := r.preview(t, r.Rep1)
@@ -85,7 +89,7 @@ func TestAReviewedDealRerunWritesTheCloseDateAndProbabilityAndOnlyShowsTheAmount
 		applies[string(c.Correction)] = c.Applies
 	}
 	if !applies["deal_close_date"] || !applies["deal_probability"] || applies["deal_amount"] {
-		t.Fatalf("corrections %v: the money must only be shown", applies)
+		t.Fatalf("corrections %v: the money must wait for the owner", applies)
 	}
 	if got := r.field(t, "expected_close_date"); got != "" {
 		t.Fatalf("a preview wrote the close date %q", got)
@@ -102,12 +106,26 @@ func TestAReviewedDealRerunWritesTheCloseDateAndProbabilityAndOnlyShowsTheAmount
 	if got := r.field(t, "amount_minor"); got != "4000000" {
 		t.Fatalf("amount %s: the review must not write money", got)
 	}
+	var proposal deals.DealChangeProposal
+	card := r.WsScalar(t, `SELECT id::text FROM approval WHERE kind = $1 AND target_entity_id = $2 AND status = 'pending'`, deals.DealChangeProposalKind, r.deal)
+	raw := r.WsScalar(t, `SELECT proposed_change::text FROM approval WHERE id = $1`, card)
+	if err := json.Unmarshal([]byte(raw), &proposal); err != nil || proposal.Change != deals.DealChangeAmount || proposal.AmountMinor == nil {
+		t.Fatalf("the amount card %q: %v", raw, err)
+	}
+	svc := approvals.NewService(r.DB()).WithEffectActor(NewApprovalEffectActor(r.DB()))
+	dealchange.Register(svc, deals.NewStore(r.DB(), DealsInstallation()))
+	if _, err := svc.Decide(r.operator, ids.From[ids.ApprovalKind](ids.MustParse(card)), true, nil); err != nil {
+		t.Fatalf("approving the amount card: %v", err)
+	}
+	if got := r.field(t, "amount_minor"); got != strconv.FormatInt(*proposal.AmountMinor, 10) {
+		t.Fatalf("amount %s after approval, want %d", got, *proposal.AmountMinor)
+	}
 }
 
-// writesNothing reports that no planned correction would be written; money and stage are only shown.
+// writesNothing reports that no planned correction would be written; money and stage only wait for the owner.
 func writesNothing(tasks []homeRepairTaskRef) bool {
 	for _, task := range tasks {
-		if task.Action == repairCorrectDeal {
+		if task.Action == repairCorrectDeal && task.Reason != reasonDealOwnerOnly {
 			return false
 		}
 		if shown := dealCorrectionsWire(task); shown != nil {
@@ -217,5 +235,121 @@ func TestAReviewedDealRerunWritesNothingToADealThatLeftTheOwnersOpenHands(t *tes
 				t.Fatalf("a deal that was %s received the close date %q", name, got)
 			}
 		})
+	}
+}
+
+// putCards stages the plan's proposals for the fixture deal as its owner's agent.
+func (r *dealReview) putCards(t *testing.T, plan reviewedDealPlan, switched map[string]bool) bool {
+	t.Helper()
+	var staged bool
+	err := database.WithTx(r.operator, r.Pool, func(tx pgx.Tx) error {
+		var err error
+		staged, err = stageDealProposals(r.operator, tx, r.pass, r.Rep1, r.deal, plan, switched)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return staged
+}
+
+func (r *dealReview) cardService() *approvals.Service {
+	svc := NewApprovalsService(r.DB())
+	dealchange.Register(svc, deals.NewStore(r.DB(), DealsInstallation()))
+	return svc
+}
+
+func (r *dealReview) pendingCard(t *testing.T) ids.ApprovalID {
+	t.Helper()
+	return ids.From[ids.ApprovalKind](ids.MustParse(r.WsScalar(t,
+		`SELECT id::text FROM approval WHERE kind = $1 AND target_entity_id = $2 AND status = 'pending' ORDER BY created_at DESC LIMIT 1`,
+		deals.DealChangeProposalKind, r.deal)))
+}
+
+func TestAStageCardMovesTheDealOnlyWhenTheOwnerApproves(t *testing.T) {
+	t.Parallel()
+	r := setupDealReview(t)
+	later, err := r.Deals.CreateStage(r.Admin(), deals.CreateStageInput{PipelineID: r.pipeline, Name: "Verbal yes", Position: 9, Semantic: string(deals.SemanticOpen)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := reviewedDealPlan{Proposed: []dealProposal{{Correction: deals.VerdictStageMoveCorrection, Value: "Verbal yes", ToStageID: ids.UUID(later.Id).String()}}}
+	switched := map[string]bool{deals.VerdictStageMoveCorrection: true}
+	if r.putCards(t, plan, map[string]bool{}) {
+		t.Fatal("a stage move the owner's switch does not leave on was put")
+	}
+	if !r.putCards(t, plan, switched) {
+		t.Fatal("no card was put for the stage move")
+	}
+	if got := r.field(t, "stage_id"); got != r.stage.String() {
+		t.Fatalf("raising the card moved the deal to %s", got)
+	}
+	if _, err := r.cardService().Decide(r.operator, r.pendingCard(t), true, nil); err != nil {
+		t.Fatalf("approving the stage card: %v", err)
+	}
+	if got := r.field(t, "stage_id"); got != ids.UUID(later.Id).String() {
+		t.Fatalf("stage %s after approval, want %s", got, ids.UUID(later.Id))
+	}
+}
+
+func TestADeclinedAmountIsNotAskedAgainButAnotherCurrencyIs(t *testing.T) {
+	t.Parallel()
+	r := setupDealReview(t)
+	amount := int64(1200)
+	card := func(currency string) reviewedDealPlan {
+		return reviewedDealPlan{Proposed: []dealProposal{{Correction: deals.VerdictAmountCorrection, Value: "12.00", AmountMinor: &amount, Currency: currency, Basis: "The buyer quoted it"}}}
+	}
+	switched := map[string]bool{deals.VerdictAmountCorrection: true}
+	if !r.putCards(t, card("EUR"), switched) {
+		t.Fatal("no card was put for the amount")
+	}
+	if _, err := r.cardService().Decide(r.operator, r.pendingCard(t), false, nil); err != nil {
+		t.Fatalf("declining the amount card: %v", err)
+	}
+	if r.putCards(t, card("EUR"), switched) {
+		t.Fatal("a declined amount was asked again")
+	}
+	if !r.putCards(t, card("USD"), switched) {
+		t.Fatal("the same number in another currency was treated as the declined change")
+	}
+	if got := r.field(t, "amount_minor"); got != "4000000" {
+		t.Fatalf("amount %s: a declined or waiting card wrote money", got)
+	}
+}
+
+func TestAStageCardForADealAlreadyOnThatStageMovesNothing(t *testing.T) {
+	t.Parallel()
+	r := setupDealReview(t)
+	later, err := r.Deals.CreateStage(r.Admin(), deals.CreateStageInput{PipelineID: r.pipeline, Name: "Verbal yes", Position: 9, Semantic: string(deals.SemanticOpen)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := reviewedDealPlan{Proposed: []dealProposal{{Correction: deals.VerdictStageMoveCorrection, Value: "Verbal yes", ToStageID: ids.UUID(later.Id).String()}}}
+	if !r.putCards(t, plan, map[string]bool{deals.VerdictStageMoveCorrection: true}) {
+		t.Fatal("no card was put for the stage move")
+	}
+	// A hand edit that leaves the version alone still makes the move a no-op.
+	r.WsExec(t, `UPDATE deal SET stage_id = $2 WHERE id = $1`, r.deal, ids.UUID(later.Id))
+	if _, err := r.cardService().Decide(r.operator, r.pendingCard(t), true, nil); err == nil {
+		t.Log("the card was decided; the deal must stay where it is")
+	}
+	if got := r.field(t, "stage_id"); got != ids.UUID(later.Id).String() {
+		t.Fatalf("stage %s, want the stage the member chose", got)
+	}
+}
+
+func TestAnAmountCardNamingTheCurrencyWritesBoth(t *testing.T) {
+	t.Parallel()
+	r := setupDealReview(t)
+	amount := int64(1200)
+	plan := reviewedDealPlan{Proposed: []dealProposal{{Correction: deals.VerdictAmountCorrection, Value: "12.00 EUR", AmountMinor: &amount, Currency: "EUR"}}}
+	if !r.putCards(t, plan, map[string]bool{deals.VerdictAmountCorrection: true}) {
+		t.Fatal("no card was put for the amount")
+	}
+	if _, err := r.cardService().Decide(r.operator, r.pendingCard(t), true, nil); err != nil {
+		t.Fatalf("approving the amount card: %v", err)
+	}
+	if got := r.field(t, "amount_minor"); got != "1200" {
+		t.Fatalf("amount %s after approval, want 1200", got)
 	}
 }
