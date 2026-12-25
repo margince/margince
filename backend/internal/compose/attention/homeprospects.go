@@ -4,12 +4,57 @@
 package attention
 
 import (
+	"cmp"
+	"slices"
 	"time"
 
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 )
+
+func quietEntry(lead *contacts.HomeLead, d briefapi.HomeDecision, now time.Time) homeLeadEntry {
+	return homeLeadEntry{lead: lead, decision: d, preview: quietLeadPriority(*lead, d, now), engaged: lead.CurrentEngagement(now)}
+}
+
+const sharedThreadPriority = 1
+
+// A shared thread comes after buyer messages and promises. It adds no work.
+func quietLeadPriority(lead contacts.HomeLead, d briefapi.HomeDecision, now time.Time) int {
+	switch {
+	case outsideSales(d.LeadIntent), contacts.LeadNotice(commonapi.LeadAssessmentStatus(lead.AssessmentStatus)):
+		return 0
+	case lead.RecentEnquiry(now) && (lead.LastOutboundAt == nil || lead.LastInboundAt.After(*lead.LastOutboundAt)):
+		return 4
+	case lead.NextTaskDueAt != nil, lead.NextTaskSubject != nil, lead.UpcomingMeeting != nil:
+		return 3
+	case lead.RecentEnquiry(now):
+		return 2
+	case lead.SharedEmailAt != nil && d.Action != briefapi.HomeDecisionActionSkip:
+		return sharedThreadPriority
+	}
+	return 0
+}
+
+func compareFoldedLeads(a, b homeLeadEntry) int {
+	if a.preview != b.preview {
+		return cmp.Compare(b.preview, a.preview)
+	}
+	if a.lead.SharedEmailAt != nil && b.lead.SharedEmailAt != nil && a.preview == sharedThreadPriority {
+		if c := b.lead.SharedEmailAt.Compare(*a.lead.SharedEmailAt); c != 0 {
+			return c
+		}
+	}
+	if a.preview > 0 {
+		if c := cmp.Or(compareTimes(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt), newestFirst(a.lead.LastInboundAt, b.lead.LastInboundAt)); c != 0 {
+			return c
+		}
+	}
+	return cmp.Or(quietPriority(a)-quietPriority(b), cmp.Compare(b.lead.Score, a.lead.Score),
+		colleagueLeadRank(a.decision)-colleagueLeadRank(b.decision),
+		newestFirst(a.lead.LastActivityAt, b.lead.LastActivityAt),
+		b.lead.CreatedAt.Compare(a.lead.CreatedAt), slices.Compare(a.lead.ID[:], b.lead.ID[:]))
+}
 
 func quietPriority(entry homeLeadEntry) int {
 	d := entry.decision
