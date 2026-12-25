@@ -135,6 +135,7 @@ func applyHomeRepairDeal(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, exp
 	case err != nil:
 		// The direct write has committed on its own, so the cards wait for the nightly reading.
 		slog.WarnContext(ctx, "deal cards were not staged after the direct write", "deal", expected.ID, "error", err)
+		return true, nil
 	case wrote || staged:
 		return true, nil
 	}
@@ -192,13 +193,13 @@ func stageDealProposals(
 	if len(wanted) == 0 {
 		return false, nil
 	}
-	asOwner, err := agentForTx(pass.users, owner, marginceActorID)(ctx, tx)
-	if err != nil {
-		return false, err
-	}
 	savepoint, err := tx.Begin(ctx)
 	if err != nil {
 		return false, err
+	}
+	asOwner, err := agentForTx(pass.users, owner, marginceActorID)(ctx, savepoint)
+	if err != nil {
+		return false, errors.Join(err, savepoint.Rollback(ctx))
 	}
 	staged := false
 	svc := NewApprovalsService(InstallationDB(pass.pool))

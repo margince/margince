@@ -168,3 +168,18 @@ func TestTheDealChangeCardPreviewsTheFieldItWrites(t *testing.T) {
 		t.Fatalf("stage=%v err=%v", stage, err)
 	}
 }
+
+func TestAProposalTheAcceptCouldNotApplyIsRefused(t *testing.T) {
+	deal := ids.NewV7()
+	if _, err := (dealProposal{Correction: deals.VerdictStageMoveCorrection, ToStageID: "not an id"}).changeFor(deal); err == nil {
+		t.Error("a stage proposal without a readable stage was accepted")
+	}
+	if _, err := (dealProposal{Correction: deals.VerdictAmountCorrection}).changeFor(deal); err == nil {
+		t.Error("an amount proposal without an amount was accepted")
+	}
+	amount := int64(5)
+	change, err := (dealProposal{Correction: deals.VerdictAmountCorrection, AmountMinor: &amount, Currency: "EUR"}).changeFor(deal)
+	if err != nil || change.Change != deals.DealChangeAmount || change.Currency != "EUR" || *change.AmountMinor != 5 {
+		t.Errorf("change=%+v err=%v", change, err)
+	}
+}

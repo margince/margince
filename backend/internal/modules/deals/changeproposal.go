@@ -48,6 +48,9 @@ func (p DealChangeProposal) Identity() map[string]any {
 	identity := map[string]any{"deal_id": p.DealID.String(), "change": p.Change}
 	if p.AmountMinor != nil {
 		identity["amount_asked"] = strconv.FormatInt(*p.AmountMinor, 10)
+		if p.Currency != "" {
+			identity["currency"] = p.Currency
+		}
 	}
 	if p.ToStageID != nil {
 		identity["to_stage_id"] = p.ToStageID.String()

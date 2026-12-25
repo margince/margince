@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -234,5 +235,84 @@ func TestAReviewedDealRerunWritesNothingToADealThatLeftTheOwnersOpenHands(t *tes
 				t.Fatalf("a deal that was %s received the close date %q", name, got)
 			}
 		})
+	}
+}
+
+// putCards stages the plan's proposals for the fixture deal as its owner's agent.
+func (r *dealReview) putCards(t *testing.T, plan reviewedDealPlan, switched map[string]bool) bool {
+	t.Helper()
+	var staged bool
+	err := database.WithTx(r.operator, r.Pool, func(tx pgx.Tx) error {
+		var err error
+		staged, err = stageDealProposals(r.operator, tx, r.pass, r.Rep1, r.deal, plan, switched)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return staged
+}
+
+func (r *dealReview) cardService() *approvals.Service {
+	svc := NewApprovalsService(r.DB())
+	dealchange.Register(svc, deals.NewStore(r.DB(), DealsInstallation()))
+	return svc
+}
+
+func (r *dealReview) pendingCard(t *testing.T) ids.ApprovalID {
+	t.Helper()
+	return ids.From[ids.ApprovalKind](ids.MustParse(r.WsScalar(t,
+		`SELECT id::text FROM approval WHERE kind = $1 AND target_entity_id = $2 AND status = 'pending' ORDER BY created_at DESC LIMIT 1`,
+		deals.DealChangeProposalKind, r.deal)))
+}
+
+func TestAStageCardMovesTheDealOnlyWhenTheOwnerApproves(t *testing.T) {
+	t.Parallel()
+	r := setupDealReview(t)
+	later, err := r.Deals.CreateStage(r.Admin(), deals.CreateStageInput{PipelineID: r.pipeline, Name: "Negotiation", Position: 9, Semantic: string(deals.SemanticOpen)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := reviewedDealPlan{Proposed: []dealProposal{{Correction: deals.VerdictStageMoveCorrection, Value: "Negotiation", ToStageID: ids.UUID(later.Id).String()}}}
+	switched := map[string]bool{deals.VerdictStageMoveCorrection: true}
+	if r.putCards(t, plan, map[string]bool{}) {
+		t.Fatal("a stage move the owner's switch does not leave on was put")
+	}
+	if !r.putCards(t, plan, switched) {
+		t.Fatal("no card was put for the stage move")
+	}
+	if got := r.field(t, "stage_id"); got != r.stage.String() {
+		t.Fatalf("raising the card moved the deal to %s", got)
+	}
+	if _, err := r.cardService().Decide(r.operator, r.pendingCard(t), true, nil); err != nil {
+		t.Fatalf("approving the stage card: %v", err)
+	}
+	if got := r.field(t, "stage_id"); got != ids.UUID(later.Id).String() {
+		t.Fatalf("stage %s after approval, want %s", got, ids.UUID(later.Id))
+	}
+}
+
+func TestADeclinedAmountIsNotAskedAgainButAnotherCurrencyIs(t *testing.T) {
+	t.Parallel()
+	r := setupDealReview(t)
+	amount := int64(1200)
+	card := func(currency string) reviewedDealPlan {
+		return reviewedDealPlan{Proposed: []dealProposal{{Correction: deals.VerdictAmountCorrection, Value: "12.00", AmountMinor: &amount, Currency: currency, Basis: "The buyer quoted it"}}}
+	}
+	switched := map[string]bool{deals.VerdictAmountCorrection: true}
+	if !r.putCards(t, card("EUR"), switched) {
+		t.Fatal("no card was put for the amount")
+	}
+	if _, err := r.cardService().Decide(r.operator, r.pendingCard(t), false, nil); err != nil {
+		t.Fatalf("declining the amount card: %v", err)
+	}
+	if r.putCards(t, card("EUR"), switched) {
+		t.Fatal("a declined amount was asked again")
+	}
+	if !r.putCards(t, card("USD"), switched) {
+		t.Fatal("the same number in another currency was treated as the declined change")
+	}
+	if got := r.field(t, "amount_minor"); got != "4000000" {
+		t.Fatalf("amount %s: a declined or waiting card wrote money", got)
 	}
 }
