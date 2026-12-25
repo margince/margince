@@ -397,9 +397,9 @@ function QueuePanel({
 }
 
 export function HomeDrawer({
-  title,
+  children,
   body,
-}: Readonly<{ title: ReactNode; body: RefObject<HTMLDivElement | null> }>) {
+}: Readonly<{ children: ReactNode; body: RefObject<HTMLDivElement | null> }>) {
   const [params] = useUrlParams();
   const view = drawerViewOf(params);
   const read = useDrawerRead();
@@ -414,7 +414,7 @@ export function HomeDrawer({
   return (
     <>
       <DrawerHead className="home-drawer-head">
-        {title}
+        {children}
         <HomeDrawerTabs read={read} view={view} />
       </DrawerHead>
       <DrawerBody className="home-drawer-host" ref={body}>

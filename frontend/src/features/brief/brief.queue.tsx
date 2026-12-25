@@ -71,8 +71,9 @@ const DeferredDay = lazy<DayProps>(async () => ({
 // Preserve the same component through an opening, even if the import finishes mid-render.
 function DayQueue(props: DayProps) {
   const [ready] = useState(() => warmedDrawer);
+  const loading = <DrawerHead>{props.children}</DrawerHead>;
   return (
-    <Suspense fallback={<DrawerHead>{props.title}</DrawerHead>}>
+    <Suspense fallback={loading}>
       {ready ? (
         <CompleteLocale>
           <ready.HomeDrawer {...props} />
@@ -199,11 +200,6 @@ export function BriefQueue() {
     setSpan(next);
     writeStored(STORAGE_KEYS.worklistDrawerWide, next === "window" ? "1" : "0");
   };
-  const title = (
-    <Heading size="large" id={titleId} className="t-h2 modal-title">
-      {t("brief.queue.title")}
-    </Heading>
-  );
   const leaveCall = useLeaveCall();
   return (
     <Modal
@@ -218,11 +214,17 @@ export function BriefQueue() {
       onSpanChange={changeSpan}
     >
       {isOwnDay(params) ? (
-        <DayQueue title={title} body={body} />
+        <DayQueue body={body}>
+          <Heading size="large" id={titleId} className="t-h2 modal-title">
+            {t("brief.queue.title")}
+          </Heading>
+        </DayQueue>
       ) : (
         <>
           <DrawerHead>
-            {title}
+            <Heading size="large" id={titleId} className="t-h2 modal-title">
+              {t("brief.queue.title")}
+            </Heading>
             <p className="t-caption">{t("brief.queue.lead")}</p>
           </DrawerHead>
           <DrawerBody className="brief-queue-body" ref={body}>

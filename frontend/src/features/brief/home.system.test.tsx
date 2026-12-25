@@ -153,7 +153,7 @@ it("keeps the System tab for a read that did not answer in full", async () => {
     issues: [],
     state: { state: "partial", failed_sources: ["mail"] },
   });
-  render(<HomeDrawer title={en["brief.queue.title"]} body={createRef()} />);
+  render(<HomeDrawer body={createRef()}>{en["brief.queue.title"]}</HomeDrawer>);
   expect(await screen.findByRole("button", { name: /^System/ })).toBeTruthy();
 });
 
