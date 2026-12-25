@@ -257,7 +257,7 @@ func (noBriefing) Queue(context.Context, time.Time) ([]BriefEntry, bool, time.Ti
 // GET /worklist are untouched.
 func (s *Service) forOtherWork() Service {
 	whole := *s
-	whole.homeAllRows, whole.homeSystemRows = true, true
+	whole.homeAllRows = true
 	whole.briefing = noBriefing{}
 	whole.atRisk = nil
 	whole.decay = nil

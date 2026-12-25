@@ -25,8 +25,8 @@ func promiseDue(item briefapi.WorklistItem, now time.Time) bool {
 }
 
 // Keeping the classes independent of the other row makes the comparison transitive.
-func (r ranked) priorityClass() int {
-	return workPriority(r.item, urgency{imminent: r.imminentPromise, buyer: r.confirmedBuyer})
+func (r *ranked) priorityClass() int {
+	return workPriority(&r.item, urgency{imminent: r.imminentPromise, buyer: r.confirmedBuyer})
 }
 
 const (
@@ -40,8 +40,8 @@ const (
 
 type urgency struct{ imminent, buyer bool }
 
-func workPriority(item briefapi.WorklistItem, reason urgency) int {
-	if item.Level == levelPinned || item.Level == levelWaiting && (hasReason(item, "legal_deadline") || item.Source == briefapi.WorklistItemSourceMeeting) {
+func workPriority(item *briefapi.WorklistItem, reason urgency) int {
+	if item.Level == levelPinned || item.Level == levelWaiting && (hasReason(*item, "legal_deadline") || item.Source == briefapi.WorklistItemSourceMeeting) {
 		return protectedWork
 	}
 	if reason.imminent {
@@ -77,7 +77,7 @@ func (bands *priorityGroups) collectWork(home briefapi.HomeDeals) map[string]boo
 		if reason.buyer {
 			requests[item.Id] = true
 		}
-		band := workPriority(item, reason)
+		band := workPriority(&item, reason)
 		bands[band] = append(bands[band], key)
 	}
 	return requests

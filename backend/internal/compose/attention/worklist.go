@@ -253,9 +253,11 @@ func (s *Service) worklistFrom(
 	rows = markChangedSinceBrief(rows, s.briefCutoff)
 	// Queue filters do not hide Focus candidates. Explicitly chosen reconnections
 	// are admitted beside ordinary current work.
-	focusRows := dropDone(foldRoutineDecisionsBounded(rows, bounded),
-		s.marked, day.AsOf)
-	focus := focusOf(focusRows, considered, day.AsOf, readerOf(ctx))
+	var focus briefapi.WorklistFocus
+	if !s.homeAllRows {
+		focusRows := dropDone(foldRoutineDecisionsBounded(rows, bounded), s.marked, day.AsOf)
+		focus = focusOf(focusRows, considered, day.AsOf, readerOf(ctx))
+	}
 	// Ordinary pins order the queue without changing Focus eligibility.
 	rows = applyPins(rows, s.pinned)
 	// The fold, skipped for a narrowing that IS opening the group — foldAndRepin's
@@ -335,6 +337,9 @@ func (s *Service) worklistFrom(
 	// again here would be a second answer to one question, and the page's copy
 	// would be the one a reader sees while the filter used the other.
 	ordered := renderInOrder(stampAsOf(shown, day.AsOf), readerOf(ctx))
+	if s.homeAllRows {
+		return briefapi.Worklist{AsOf: day.AsOf, Queue: ordered, SourcesUnavailable: missing}
+	}
 	bands := bandsOf(ordered)
 	counts := withTotals(countsOf(considered, shown, bounded), considered, bounded, s.exactSources(day, scope, considered), missing, scoped)
 	out := briefapi.Worklist{

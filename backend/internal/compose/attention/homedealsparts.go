@@ -24,8 +24,6 @@ type homeParts struct {
 	// homeAllRows answers every ranked row, with no page and no cursor, for the
 	// read that sorts the day into Home's sections.
 	homeAllRows bool
-	// homeSystemRows keeps the System health rows no reader owns, for Home's System tab.
-	homeSystemRows bool
 	// homeDeals reads the deal rows of GET /home/deals. Nil answers that section as failed.
 	homeDeals HomeDealSource
 	// homeLeads reads the lead rows of GET /home/deals. Nil answers that section as failed.

@@ -47,7 +47,7 @@ func pageFrom(
 // run of it, so the identities it holds were minted from a ranking rather than
 // from whatever the lanes returned.
 func sortByRank(rows []ranked) {
-	sort.SliceStable(rows, func(i, j int) bool { return less(rows[i], rows[j]) })
+	sort.SliceStable(rows, func(i, j int) bool { return less(&rows[i], &rows[j]) })
 	// Preserve the positions of other work and the urgency bands. Comparing
 	// lead positions inside less would make a mixed order non-transitive.
 	var slots []int
@@ -64,7 +64,7 @@ func sortByRank(rows []ranked) {
 		leads[i] = rows[slot]
 	}
 	slices.SortFunc(leads, func(a, b ranked) int {
-		return cmp.Or(cmp.Compare(bandRank(bandOfRow(a)), bandRank(bandOfRow(b))), cmp.Compare(a.leadPosition, b.leadPosition))
+		return cmp.Or(cmp.Compare(bandRank(bandOfRow(&a)), bandRank(bandOfRow(&b))), cmp.Compare(a.leadPosition, b.leadPosition))
 	})
 	for i, slot := range slots {
 		rows[slot] = leads[i]

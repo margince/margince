@@ -31,11 +31,11 @@ func TestADueReminderSortsAboveAWaitingCustomerAndSaysWhy(t *testing.T) {
 	if got := rows[0].item.Because[0].Kind; got != briefapi.WorklistReasonKindReminderDue {
 		t.Errorf("the reminded task leads with the reason %q, want reminder_due", got)
 	}
-	if got := compare(rows[0], rows[1]).Comparator; got != briefapi.WorklistComparisonComparatorReminder {
+	if got := compare(&rows[0], &rows[1]).Comparator; got != briefapi.WorklistComparisonComparatorReminder {
 		t.Errorf("the row above the waiting customer names %q, want reminder", got)
 	}
-	if bandOfRow(rows[0]) != bandNow {
-		t.Errorf("the reminded task sits under %q, want the first band", bandOfRow(rows[0]))
+	if bandOfRow(&rows[0]) != bandNow {
+		t.Errorf("the reminded task sits under %q, want the first band", bandOfRow(&rows[0]))
 	}
 }
 
