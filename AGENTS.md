@@ -118,6 +118,12 @@ for now or already has an owner. No label means no one has looked at it yet, so 
 without labels tells the next reader something false. All the labels:
 [docs/reference/issue-labels.md](docs/reference/issue-labels.md).
 
+## Demonstrable changes
+
+For a user-visible change, extend the fictional examples in `scripts/demo/` or name the existing
+check that still proves it in the PR. Explain when no example applies. Run `make demo-check`.
+Use generated identities and reserved domains. Keep expected results separate from observations.
+
 ## Build and test
 
 CI is the merge gate. `make check` is its local copy, scoped to your change; `CHECK_FULL=1` runs all.

@@ -1,0 +1,64 @@
+# Rehearse with fictional records
+
+Run `make demo-check` for the offline checks. Set `DEMO_BASE` to a local Git ref to
+compare with a different branch. The impact report suggests groups to exercise and
+flags shared or unfamiliar areas for manual review. The report cannot detect a
+changed buying decision inside an existing feature.
+
+For the guide alone run `make demo-guide` after installing frontend dependencies
+and Playwright Chromium. Open `.tmp/demo/en/index.html`, `.tmp/demo/de/index.html`
+or `.tmp/demo/vi/index.html`. The static guide has no links to a running app.
+Use Python 3.9 or later with time zone data.
+
+## Load a clean local edition
+
+Use a separate worktree with the default local development services. Leave
+provider credentials, external mail, calendar and enrichment connections unset.
+Use the development composition with offline accounting. Never attach a personal
+mailbox. See [the development commands](../../docs/reference/make-targets.md).
+
+```sh
+export DEV_SLUG=fictional-demo-de-first
+make dev
+make demo-seed
+make demo-verify
+```
+
+Choose en, de or vi in the slug and a new suffix for each clean build. Keep
+the worker running for the ledger. The loader uses the local API, records
+returned identifiers and refuses an occupied stack without its checkpoint.
+The only direct write sets historical import times on the fictional cohort.
+The printed directory holds the guide, evidence and verification screenshots.
+Keep these files local. Login sessions and database backups do not belong in Git.
+
+Sign in with the normal development password as `seat0@lattice.example` to
+inspect the quiet proposal and its two contacts. Open the card and transcript
+in the guide. The third contact stays absent until the exercise. Use
+`seat10@lattice.example` to inspect the two forecast deals and the offer.
+Use a separate browser profile for each stack because cookies span ports.
+The last seat starts at setup.
+
+A clean build uses the edition's local date. German uses Berlin. English and
+Vietnamese use Ho Chi Minh City. A resumed load requires the same local date
+and administrator identity. On a failed write, check the last record before
+retrying. A server can commit a write even when the connection drops before
+the checkpoint. For an ambiguous write, start a new stack. Stop a finished
+stack with `make dev-stop` under the same slug.
+
+## Reading the evidence
+
+The guide distinguishes the input record and the expected outcome. An ID opens
+a starting point. Some exercises require further actions, permissions, policy
+or an integration. Only the checks in `verified.json` were exercised by the
+browser run. Additional tasks created by product automation are excluded from
+the imported task count. Accounting includes credit notes.
+
+The development AI supplies canned responses. Imported activity history alone
+does not exercise mailbox capture, prediction quality, calendar delivery or
+an assistant client. Test those separately before presenting them. Do not
+describe an expected result as a live model decision.
+
+Add each example to `checks.txt` with its ID, starting record key and three
+translations separated by vertical bars. Extend the inputs, expected outcomes
+and tests in the same change. Keep new identities synthetic, use reserved
+addresses and derive all dates from the edition day. Never use copied mail.

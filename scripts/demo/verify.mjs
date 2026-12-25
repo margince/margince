@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+const { chromium } = createRequire(
+	new URL("../../frontend/package.json", import.meta.url),
+)("@playwright/test");
+const [dir, port] = process.argv.slice(2);
+assert.match(port, /^\d+$/);
+const app = "http://localhost:" + port;
+const edition = JSON.parse(await readFile(join(dir, "edition.json"), "utf8"));
+const keys = Object.fromEntries(
+	(await readFile(join(dir, "records.jsonl"), "utf8"))
+		.trim()
+		.split("\n")
+		.map((line) => JSON.parse(line)),
+);
+assert.deepEqual(keys.edition.slice(0, 2), [edition.locale, edition.day]);
+const browser = await chromium.launch();
+try {
+	for (const seat of [0, 10]) {
+		const page = await browser.newPage();
+		const api = page.request;
+		const ready = await api.get(app + "/readyz", { maxRedirects: 0 });
+		assert.match(await ready.text(), /^ai: fake$/m);
+		const login = await api.post(app + "/v1/auth/login", {
+			maxRedirects: 0,
+			data: {
+				email: edition.seats[seat].email,
+				password: process.env.ADMIN_PASSWORD || "demo-password-123",
+			},
+		});
+		assert.equal(login.status(), 200);
+		async function read(path) {
+			const response = await api.get(app + "/v1/" + path, { maxRedirects: 0 });
+			assert.equal(response.status(), 200, path);
+			return response.json();
+		}
+		assert.equal((await read("me")).user.id, keys["seat" + seat]);
+		const visit = async (route, text) => {
+			await page.goto(app + "/#/" + route);
+			await page
+				.locator("body")
+				.getByText(text, { exact: false })
+				.first()
+				.waitFor({ timeout: 30000 });
+			assert.equal(
+				await page.locator("html").getAttribute("lang"),
+				edition.locale,
+			);
+			await page.screenshot({
+				path: join(dir, seat + "-" + route.split("/")[0] + ".png"),
+				fullPage: true,
+			});
+		};
+		await visit("home", edition.deals[seat === 0 ? 0 : 32].name);
+		if (seat === 0) {
+			await visit("leads", edition.leads[0].full_name);
+			assert.equal(
+				(await read("leads/" + keys.lead600)).assessment_status,
+				"dormant",
+			);
+			await visit("deals/" + keys.deal0, edition.deals[0].name);
+		} else {
+			let weighted = 0,
+				open = 0;
+			for (const n of [32, 33]) {
+				const deal = await read("deals/" + keys["deal" + n]);
+				assert.equal(deal.owner_id, keys.seat10);
+				assert.equal(deal.expected_close_date, edition.deals[n].close);
+				assert.equal(deal.status, "open");
+				weighted += (deal.amount_minor * deal.win_probability) / 100;
+				open += deal.amount_minor;
+			}
+			assert.equal(open, 10000000);
+			assert.equal(weighted, 5800000);
+			const offer = (await read("deals/" + keys.deal32 + "/offers")).data.find(
+				(o) => o.id === keys.offer32,
+			);
+			assert.equal(offer.language, edition.locale);
+			assert.equal(offer.gross_minor, 4000000);
+			await visit("deals/" + keys.deal32, edition.deals[32].name);
+		}
+		await api.post(app + "/v1/auth/logout", { data: {} });
+		await page.close();
+	}
+	await writeFile(
+		join(dir, "verified.json"),
+		JSON.stringify({
+			day: edition.day,
+			locale: edition.locale,
+			checked: [
+				"seller Home",
+				"website lead",
+				"dormant lead",
+				"quiet proposal",
+				"forecast Home",
+				"weighted value",
+				"offer total",
+			],
+		}),
+	);
+} finally {
+	await browser.close();
+}

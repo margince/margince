@@ -212,12 +212,45 @@ rotate_admin_password_via_detour() {
   echo "  OK: $ADMIN_EMAIL owns its own password (rotated via detour: the chosen password equals the operator-supplied one)"
 }
 
+if [[ "${1:-}" == --edition ]]; then
+  root="$(git rev-parse --show-toplevel)"
+  [[ "${DEV_SLUG:-}" =~ ^fictional-demo-(en|de|vi)-[a-z0-9-]+$ ]] || fail "use a fresh fictional-demo-<language>-<suffix> stack"
+  language="${BASH_REMATCH[1]}"
+  [[ "$API_BASE" == "$(dev_app_base_url)" && "$API_BASE" =~ ^http://localhost:[0-9]+$ ]] || fail "expected the recorded local app"
+  [[ "$(dev_recorded_stack DB)" == "margince_dev_$DEV_SLUG" ]] || fail "unexpected database"
+  pid="$(dev_recorded_stack BACKEND_PID)"
+  [[ "$(lsof -a -p "$pid" -d cwd -Fn | sed -n 's/^n//p')" == "$root" ]] || fail "wrong worktree"
+  port="$(dev_recorded_stack API_PORT)"
+  [[ "$port" =~ ^[0-9]+$ && "$(lsof -nP -a -p "$pid" -iTCP:"$port" -sTCP:LISTEN -t)" == "$pid" ]] || fail "wrong API port"
+  curl -fsS "http://127.0.0.1:$port/readyz" | grep -qx 'ai: fake' || fail "offline AI required"
+  API_BASE="http://localhost:$port"
+fi
+
 echo "== seed-dev: API reachability =="
 dev_require_app "$API_BASE" || exit 1
 echo "  OK: $API_BASE is up"
 
 echo "== seed-dev: demo installation =="
 sign_in_as_admin
+
+if [[ "${1:-}" == --edition ]]; then
+  dir="$(dev_state_dir "$DEV_SLUG")/edition"
+  [[ -z "${OWNER_DSN:-}" && -z "${APP_DSN:-}" ]] || fail "use default development storage"
+  export ADMIN_PASSWORD
+  printf '%s\n' "$SESSION" "$ADMIN_PASSWORD" | python3 -B "$root/scripts/demo/load.py" "$port" "$language" "$dir" "$(dev_recorded_stack FE_PORT)"
+  bash "$root/scripts/dev-psql.sh" 15432 "$(dev_recorded_stack DB)" -v anchor="$(cat "$dir/anchor")" < "$root/scripts/demo/history.sql"
+  # Linking a customer can start a partial sync before all seven are linked.
+  for attempt in 1 2 3 4; do
+    count="$(bash "$root/scripts/dev-psql.sh" 15432 "$(dev_recorded_stack DB)" -Atc 'SELECT count(*) FROM finance_invoice')"
+    [[ "$count" == 280 ]] && break
+    [[ "$attempt" != 4 ]] || fail "expected 280 ledger entries, found $count"
+    [[ "$(api POST /finance/source/sync)" =~ ^2 ]] || fail "could not queue the ledger sync"
+    sleep 5
+  done
+  bash "$root/scripts/demo/verify.sh"
+  echo "Open $dir/index.html"
+  exit 0
+fi
 
 # `make seed-dev` runs this last, after seed-dev.sql has linked the demo
 # customers: the first finance pass mirrors only linked customers, so it is

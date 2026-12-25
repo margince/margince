@@ -1,0 +1,91 @@
+"""Check the contract a presenter can depend on before loading a database."""
+
+import json
+import tempfile
+import unittest
+from collections import Counter
+from datetime import date, timedelta
+from pathlib import Path
+
+from edition import LOCALES, build
+from export import export
+from guide import guide
+from history import history
+
+
+class Editions(unittest.TestCase):
+    def test_rehearsals(self):
+        groups = dict(H=15, L=17, R=16, E=32, M=8, D=23, P=14, O=9, F=10, Q=11, X=10, A=22, T=13)
+        ids = [f"{group}{n:02}" for group, size in groups.items() for n in range(1, size + 1)]
+        for locale in LOCALES:
+            with self.subTest(locale=locale), tempfile.TemporaryDirectory() as temp:
+                folder = Path(temp)
+                export(locale, date(2028, 2, 29), folder)
+                checks = json.loads((folder / "checks.json").read_text())
+                self.assertEqual(ids, [item["id"] for item in checks])
+                self.assertTrue(all(c["check"] and c["evidence"] for c in checks))
+                data = json.loads((folder / "edition.json").read_text())
+                self.assertEqual(40, len(set(s["id"] for s in data["stories"])))
+                self.assertEqual(40, len(set(c["email"] for c in data["cards"])))
+                self.assertTrue(all("2028-03-08" in c["transcript"] for c in data["cards"]))
+                with self.assertRaisesRegex(ValueError, "H01 lacks email0"):
+                    guide(data, folder, 8081, {})
+
+    def test_population(self):
+        for locale in LOCALES:
+            data = build(locale, date(2027, 1, 1))
+            self.assertEqual(
+                [350, 1050, 800, 250, 25, 15],
+                [len(data[k]) for k in ("accounts", "contacts", "leads", "deals", "products", "seats")],
+            )
+            people = data["contacts"] + data["leads"] + data["seats"]
+            self.assertEqual(len(people), len({c["email"] for c in people}))
+            self.assertTrue(all(c["email"].endswith(".example") for c in people))
+            self.assertEqual(
+                Counter(
+                    new=25,
+                    engaged=45,
+                    waiting=60,
+                    outbound=120,
+                    converted=150,
+                    disqualified=120,
+                    dormant=280,
+                ),
+                Counter(l["group"] for l in data["leads"]),
+            )
+            self.assertEqual(
+                Counter(Qualified=20, Discovery=18, Proposal=22, Negotiation=15, Won=105, Lost=70),
+                Counter(d["stage"] for d in data["deals"]),
+            )
+            self.assertEqual(
+                [4000000, 6000000], [d["amount_minor"] for d in data["deals"] if d["owner"] == 10]
+            )
+            price = [p["unit_price_minor"] for p in data["products"]]
+            self.assertEqual(4000000, 2 * price[0] + price[16])
+            rows = list(history(data))
+            self.assertEqual(
+                Counter(email=6000, message=800, meeting=450, call=250, task=700, note=600),
+                Counter(a["kind"] for a in rows),
+            )
+            self.assertEqual(len(rows), len({(a["kind"], a["index"]) for a in rows}))
+            self.assertEqual(8, len(data["inbox"]))
+            for i in range(1, 40, 5):
+                self.assertEqual(2, sum(c["account"] == i for c in data["contacts"]))
+                self.assertEqual(
+                    ["2026-10-10", "2026-09-25"], [a["day"] for a in rows if a["account"] == i]
+                )
+
+    def test_anchor(self):
+        for day in [date(2027, 12, 31), date(2028, 2, 22), date(2028, 3, 25)]:
+            data = build("en", day)
+            self.assertEqual(str(day + timedelta(days=8)), data["deals"][32]["close"])
+            self.assertEqual(str(day + timedelta(days=21)), data["deals"][0]["close"])
+            self.assertIn(str(day + timedelta(days=4)), data["inbox"][6])
+            self.assertEqual(data, build("en", day))
+            self.assertTrue(
+                all(a["day"] <= data["day"] for a in history(data) if a["kind"] not in ("meeting", "task"))
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,88 @@
+"""Activity evidence for the daily edition and its background accounts."""
+
+from datetime import date, timedelta
+
+from edition import LOCALES
+
+COUNTS = {"email": 6000, "message": 800, "meeting": 450, "call": 250, "task": 700, "note": 600}
+
+SUBJECTS = {
+    "meeting": "Review scope|Umfang besprechen|Thảo luận phạm vi",
+    "email": "Delivery schedule|Lieferplan|Lịch giao hàng",
+    "message": "Site access|Zutritt|Quyền vào cơ sở",
+    "task": "Confirm delivery|Lieferung bestätigen|Xác nhận giao hàng",
+    "call": "Review the trial|Test besprechen|Trao đổi thử nghiệm",
+    "note": "Procurement review|Einkaufsprüfung|Đánh giá mua hàng",
+}
+
+EXCHANGES = [
+    (
+        "Can we split delivery between our sites?|Können Sie an beide Standorte liefern?|Có thể giao hàng đến hai cơ sở không?",
+        "Yes. Please send the addresses.|Ja. Bitte schicken Sie die Adressen.|Được. Xin gửi địa chỉ.",
+    ),
+    (
+        "Our team needs a list of prerequisites.|Unser Team braucht die Voraussetzungen.|Nhóm cần danh sách yêu cầu.",
+        "We need site access for two engineers.|Zwei Techniker benötigen Zutritt.|Hai kỹ sư cần quyền vào cơ sở.",
+    ),
+    (
+        "Please separate the support costs.|Bitte den Support getrennt ausweisen.|Xin tách chi phí hỗ trợ.",
+        "Support appears on the last line.|Support steht in der letzten Zeile.|Chi phí hỗ trợ ở dòng cuối.",
+    ),
+    (
+        "Could we start with one team?|Können wir mit einem Team starten?|Ta có thể bắt đầu với một nhóm không?",
+        "Yes, the second team can join later.|Ja, das zweite Team kann später folgen.|Được, nhóm thứ hai có thể tham gia sau.",
+    ),
+]
+
+
+def history(data):
+    day = date.fromisoformat(data["day"])
+
+    def at(days):
+        return (day + timedelta(days=days)).isoformat()
+
+    def tr(s):
+        return s.split("|")[LOCALES.index(data["locale"])]
+
+    def activity(kind, n, account, days, body, outbound=False, subject=None):
+        return dict(
+            kind=kind,
+            index=n,
+            account=account,
+            subject=subject or tr(SUBJECTS[kind]),
+            body=body,
+            day=at(days),
+            outbound=outbound,
+        )
+
+    for i, body in enumerate(data["inbox"]):
+        yield activity("email", i, [40, 58, 59, 60, 61, 62, 4, 40][i], -1, body, i == 7)
+    for i, story in enumerate(data["stories"]):
+        quiet = i % 5 == 1
+        yield activity("email", 8 + i, i, -83 if quiet else -2, story["message"], quiet, story["title"])
+        if quiet:
+            yield activity("meeting", i // 5, i, -98, story["document"], subject=tr(SUBJECTS["meeting"]))
+    for i in range(8):
+        yield activity(
+            "task",
+            i,
+            40 + i,
+            i % 4,
+            tr("Confirm the drawing dimensions.|Zeichnungsmaße bestätigen.|Xác nhận kích thước bản vẽ."),
+        )
+    for kind, count in COUNTS.items():
+        start = {"email": 48, "meeting": 8, "task": 8}.get(kind, 0)
+        for n in range(start, count):
+            pair = n // 2
+            account = 90 + pair % 260
+            age = 4 + (pair * 17 + pair // 260 * 11) % 712
+            if kind == "meeting" and n < 12:
+                account, age = 42 + n - 8, -(n - 7)
+            body = tr(EXCHANGES[(pair + pair // 260) % len(EXCHANGES)][n % 2])
+            if kind == "task":
+                body = tr("Check the delivery address.|Lieferadresse prüfen.|Kiểm tra địa chỉ giao hàng.")
+            if kind == "meeting" and n < 92:
+                body = tr(
+                    "Buyer: Can we start the trial?\nSeller: I will send the plan on {day}.|Kunde: Können wir den Test starten?\nVertrieb: Ich sende den Plan am {day}.|Khách: Ta thử nghiệm được chưa?\nBán hàng: Tôi sẽ gửi kế hoạch vào {day}."
+                ).format(day=at(-age + 2))
+            yield activity(kind, n, account, -age, body, n % 2 == 1)

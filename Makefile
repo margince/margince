@@ -32,7 +32,7 @@ endif
 # The deterministic script gates `check-root-gates` fans out. One list, one
 # consumer — see the comment on check-root-gates for why they are not that
 # target's prerequisites.
-ROOT_SCRIPT_GATES := check-craft-doc test-dev-isolation test-dev-dsn test-dev-env-local test-dev-tunnel test-api-entrypoint \
+ROOT_SCRIPT_GATES := demo-check check-craft-doc test-dev-isolation test-dev-dsn test-dev-env-local test-dev-tunnel test-api-entrypoint \
   test-dev-cleanup test-disk-headroom test-dev-ready test-composed-units test-compose-recreate-guard \
   test-golangci-guard test-scheduled-report test-clock-drift-host test-renovate-liveness test-pace-workflow test-ci-verdict test-ci-integration-proven test-ci-gates-passed-before test-ci-test-budget test-ci-scope-touched test-merge-verdict \
   test-review-coverage test-home-budget-compare test-repeat-changed-tests \
@@ -256,6 +256,21 @@ endif
 # dry run of `make check` from inside a lane (make-target-parity) points this
 # folder somewhere else, so it does not write over the logs of the real run.
 CHECK_LANE_LOGS ?= .tmp/check-lanes
+
+.PHONY: demo-check demo-seed demo-guide demo-verify
+demo-check:
+	@python3 -B scripts/demo/test_edition.py
+	@python3 -B scripts/demo/impact.py
+
+demo-seed:
+	@bash scripts/seed-dev.sh --edition
+
+demo-guide: demo-check
+	@python3 -B scripts/demo/export.py .tmp/demo "$$(date +%F)"
+	@for lang in en de vi; do node scripts/demo/assets.mjs .tmp/demo/$$lang || exit 1; done
+
+demo-verify:
+	@bash scripts/demo/verify.sh
 
 ## check — the full merge gate: both halves, plus the craft bar CI's
 ## craftsmanship job holds. The writers run first, then five lanes, as many at
