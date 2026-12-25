@@ -7,7 +7,6 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { INQUIRY_FIRST_SOURCE } from "../../components/websiteinquiry.fixtures";
-import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import {
@@ -238,7 +237,7 @@ it("lists leads below deals and puts a first reply before a dated callback in th
       }),
     ],
   );
-  const queue = buildQueue(day, Date.now(), "en", browserZone());
+  const queue = buildQueue(day);
   expect(queue.map((entry) => entry.key)).toEqual(["lead:a", "deal:d1"]);
 });
 
@@ -316,11 +315,9 @@ it("keeps dormant leads out of the work count and links to the seller's list", a
   expect(screen.getByText(en["lead.assessment.automatic"])).toBeTruthy();
   expect(screen.getByText("The buyer is away until Monday.")).toBeTruthy();
   expect(screen.queryByText(/overdue by/)).toBeNull();
-  expect(
-    buildQueue(day, Date.now(), "en", browserZone()).filter(
-      (entry) => entry.kind === "lead",
-    ),
-  ).toHaveLength(1);
+  expect(buildQueue(day).filter((entry) => entry.kind === "lead")).toHaveLength(
+    1,
+  );
 });
 
 it("offers the buyer's qualification preview only with deal rights and a usable address", async () => {
@@ -441,7 +438,7 @@ it("keeps the real deadline in Today and the newest inquiry first on the Leads t
       reply: { sla_deadline_at: deadline, state: "breached" },
     }),
   ]);
-  const queue = buildQueue(day, 0, "en", browserZone());
+  const queue = buildQueue(day);
   expect(queue[0]).toMatchObject({ key: "lead:urgent", at: deadline });
   const tab = rowsOf("leads", {
     queue,

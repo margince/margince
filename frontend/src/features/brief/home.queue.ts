@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
-import type { Locale } from "../../i18n";
 import { readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { dueToday } from "../../lib/homerows";
@@ -75,18 +74,25 @@ export function activeDecisions(review: HomeDeals["review"]) {
 export const dealDeferred = (deal: HomeDealRow) =>
   deal.pause_ends_at || (deal.state === "scheduled" && !deal.private_check);
 
-export function dealReviewAction(
-  deal: HomeDealRow,
-  active: ReturnType<typeof activeDecisions>,
-) {
-  if (dealDeferred(deal)) return undefined;
-  if (deal.private_check) return "check";
-  const task = deal.action?.task_id;
-  return active.find(
-    (d) =>
-      d.obligation === `deal:${deal.id}` ||
-      (task && d.obligation === `activity:${task}`),
-  )?.action;
+function priorityRank(order: readonly { obligation: string }[]) {
+  const positions = new Map<string, number>();
+  order.forEach(({ obligation }, index) => {
+    if (!positions.has(obligation)) positions.set(obligation, index);
+  });
+  return (key: string) => positions.get(key) ?? Infinity;
+}
+
+// A task and its deal can both have advice. The earlier decision wins.
+export function dealActions(active: ReturnType<typeof activeDecisions>) {
+  const rank = priorityRank(active);
+  return (deal: HomeDealRow) => {
+    if (dealDeferred(deal)) return;
+    if (deal.private_check) return "check";
+    const task = deal.action?.task_id;
+    const own = rank(`deal:${deal.id}`);
+    const at = task ? Math.min(own, rank(`activity:${task}`)) : own;
+    return active[at]?.action;
+  };
 }
 
 function dealEntries(
@@ -94,10 +100,11 @@ function dealEntries(
   active: ReturnType<typeof activeDecisions>,
 ) {
   const deals: QueueEntry[] = [];
+  const actionFor = dealActions(active);
   for (const deal of [...rows].sort((a, b) => a.rank - b.rank)) {
     if (dealDeferred(deal)) continue;
     const key = `deal:${deal.id}`;
-    const action = dealReviewAction(deal, active);
+    const action = actionFor(deal);
     // An internal check needs no permission to contact the buyer.
     if (
       action !== "check" &&
@@ -115,18 +122,10 @@ function dealEntries(
   return deals;
 }
 
-export function buildQueue(
-  data: HomeDeals | undefined,
-  _now: number,
-  _locale: Locale,
-  _zone: string,
-): QueueEntry[] {
+export function buildQueue(data: HomeDeals | undefined): QueueEntry[] {
   if (!data) return [];
   const active = activeDecisions(data.review);
-  const ranks = new Map<string, number>();
-  for (const { obligation } of data.priority_order ?? active) {
-    if (!ranks.has(obligation)) ranks.set(obligation, ranks.size);
-  }
+  const position = priorityRank(data.priority_order ?? active);
   const deals = dealEntries(data.deals, active);
   const leads: QueueEntry[] = leadsInHomeOrder(data.leads.rows).map((lead) => ({
     key: `lead:${lead.id}`,
@@ -144,7 +143,7 @@ export function buildQueue(
     }));
   const entries = groupWork([...deals, ...leads, ...others]);
   const rank = (entry: QueueEntry) =>
-    Math.min(...queueKeys(entry).map((key) => ranks.get(key) ?? Infinity));
+    Math.min(...queueKeys(entry).map(position));
   return byDeadline(entries).sort((a, b) => rank(a) - rank(b));
 }
 

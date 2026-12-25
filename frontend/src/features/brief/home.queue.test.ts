@@ -3,7 +3,6 @@
 
 import { expect, it } from "vitest";
 import { stable } from "../../format/collate";
-import { browserZone } from "../../format/timezone";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import {
   buildQueue,
@@ -26,9 +25,7 @@ it("moves the reviewed task ahead without losing a second task on the same day",
       },
     },
   );
-  const ids = buildQueue(home, 0, "en", browserZone()).map(
-    (entry) => entry.key,
-  );
+  const ids = buildQueue(home).map((entry) => entry.key);
   expect(ids[0]).toBe("task:c");
   expect(ids.sort(stable)).toEqual(["deal:a", "task:b", "task:c"]);
 });
@@ -47,9 +44,10 @@ it.each([
       ],
     },
   });
-  expect(
-    buildQueue(home, 0, "en", browserZone()).map((entry) => entry.key),
-  ).toEqual([`${source}:m`, "task:m"]);
+  expect(buildQueue(home).map((entry) => entry.key)).toEqual([
+    `${source}:m`,
+    "task:m",
+  ]);
 });
 
 it("opens a task filed on a deal once and leaves the other task available", () => {
@@ -62,11 +60,11 @@ it("opens a task filed on a deal once and leaves the other task available", () =
     [row],
     [{ ...task, due_at: "2026-12-23T10:00:00Z", due_group: "later" }],
   );
-  const queue = buildQueue(later, 0, "en", browserZone());
+  const queue = buildQueue(later);
   expect(queue.map((entry) => entry.key)).toEqual(["deal:deal"]);
   expect(nextCommitment(later, queue, 0)).toBeUndefined();
   const day = homeDeals([row], [task, taskRow("other", "Confirm dates")]);
-  expect(buildQueue(day, 0, "en", browserZone()).map((e) => e.key)).toEqual([
+  expect(buildQueue(day).map((e) => e.key)).toEqual([
     "deal:deal",
     "task:other",
   ]);
@@ -81,7 +79,7 @@ it.each(["waiting", "scheduled"] as const)(
       counts_for_today: true,
       action: undefined,
     });
-    expect(buildQueue(homeDeals([row]), 0, "en", browserZone())).toMatchObject([
+    expect(buildQueue(homeDeals([row]))).toMatchObject([
       { key: "deal:a", reviewAction: "check" },
     ]);
   },
@@ -100,7 +98,7 @@ it("respects a pause even when the previous review proposed a check", () => {
       ],
     },
   });
-  expect(buildQueue(day, 0, "en", browserZone())).toEqual([]);
+  expect(buildQueue(day)).toEqual([]);
 });
 
 it("keeps contact optional for a promise and out of a private check", () => {
@@ -156,9 +154,6 @@ it("keeps the first valid deadline, every address and the latest task version", 
       [row],
       [task, { ...task, version: 3, due_at: "2026-12-11T03:00:00Z" }],
     ),
-    0,
-    "en",
-    browserZone(),
   );
   expect(queue).toMatchObject([
     { key: "deal:deal", at: task.due_at, task: { version: 4 } },
@@ -182,10 +177,41 @@ it("never takes mutation rights from a task assigned to someone else", () => {
       label: { verb: "Update task" },
     },
   });
-  const queue = buildQueue(homeDeals([row], [task]), 0, "en", browserZone());
+  const queue = buildQueue(homeDeals([row], [task]));
   expect(queue.map((entry) => entry.key)).toEqual(["deal:deal", "task:job"]);
   expect(queue[0]).not.toHaveProperty("task");
   expect(queue.find((entry) => namesEntry(entry, "activity:job"))?.key).toBe(
     "task:job",
   );
 });
+
+it.each([
+  ["deal:a", "act"],
+  ["activity:b", "check"],
+])(
+  "uses the published first pick %s for a deal and its task",
+  (first, expected) => {
+    const row = dealRow("a", "act_now", {
+      counts_for_today: true,
+      action: { kind: "open_task", task_id: "b", label: { verb: "Open" } },
+    });
+    const data = homeDeals([row], [taskRow("b", "Check the quote")], {
+      review: {
+        coverage: "complete",
+        first,
+        decisions: [
+          { obligation: "deal:a", action: "act", why: "Send the quote." },
+          {
+            obligation: "activity:b",
+            action: "check",
+            why: "Confirm the price.",
+          },
+        ],
+      },
+    });
+    expect(buildQueue(data)).toMatchObject([
+      { key: "deal:a", reviewAction: expected },
+      ...(expected === "check" ? [{ key: "task:b" }] : []),
+    ]);
+  },
+);

@@ -4,14 +4,13 @@
 import { useMemo } from "react";
 import { calendarDay } from "../../format/calendarday";
 import { useNow } from "../../format/now";
-import { useLocale } from "../../i18n";
 import { readersOwn } from "../../lib/homedealrow";
 import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
 import { dailyFront } from "./daily.model";
 import { focusRound, type Round, useRoundStart } from "./daily.round";
 import { everySourceAnswered } from "./home.model";
-import { buildQueue, isDecision, type QueueEntry } from "./home.queue";
+import { isDecision, type QueueEntry } from "./home.queue";
 
 export type DrawerView =
   | "focus"
@@ -50,14 +49,9 @@ export function drawerDeals(
 
 function useDailyRead() {
   const query = useHomeDeals();
-  const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
   const data = query.data;
-  const queue = useMemo(
-    () => buildQueue(data, now, locale, zone),
-    [data, now, locale, zone],
-  );
   // A cache patch moves dataUpdatedAt, so the age comes from the server's own read time.
   const staleSince =
     query.isRefetchError && data ? Date.parse(data.as_of) : undefined;
@@ -67,10 +61,8 @@ function useDailyRead() {
   const day = publication ? `${date}/${publication}` : date;
   const start = useRoundStart(day);
   const stale = staleSince !== undefined;
-  const front = useMemo(
-    () => dailyFront(data, queue, stale),
-    [data, queue, stale],
-  );
+  const front = useMemo(() => dailyFront(data, stale), [data, stale]);
+  const { queue } = front;
   const complete = !!data && !stale && everySourceAnswered(data.sections);
   return {
     data,

@@ -17,26 +17,21 @@ import { dailyFront } from "./daily.model";
 import { pressEdition } from "./daily.press.edition";
 import { pdfOf } from "./daily.press.pdf";
 import { drawEdition } from "./daily.press.sheet";
-import { buildQueue } from "./home.queue";
 
 const t: Translator = (key, params) => translate("en", key, params);
 const plural: PluralTranslator = (key, count, params) =>
   translatePlural("en", key, count, params);
 
 const editionOf = (data: HomeDeals, stale = false) =>
-  pressEdition(
-    data,
-    dailyFront(data, buildQueue(data, 0, "en", browserZone()), stale),
-    {
-      t,
-      plural,
-      locale: "en",
-      zone: browserZone(),
-      now: 0,
-      date: "Monday, 31 August 2026",
-      edition: "Your edition",
-    },
-  );
+  pressEdition(data, dailyFront(data, stale), {
+    t,
+    plural,
+    locale: "en",
+    zone: browserZone(),
+    now: 0,
+    date: "Monday, 31 August 2026",
+    edition: "Your edition",
+  });
 
 describe("pressEdition", () => {
   it("prints the same counts and supporting reason for the second choice", () => {

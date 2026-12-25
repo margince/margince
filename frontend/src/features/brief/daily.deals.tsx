@@ -39,7 +39,7 @@ import { pipelineValue } from "./daily.pipeline";
 import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import { HomeForecast } from "./home.forecast";
-import { activeDecisions, dealReviewAction } from "./home.queue";
+import { activeDecisions, dealActions } from "./home.queue";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
 
@@ -70,7 +70,7 @@ function dealCopy(row: HomeDealRow, words: RowWords) {
  * and which rows the reader has opened.
  */
 type RowKit = Readonly<{
-  active: ReturnType<typeof activeDecisions>;
+  actionFor: ReturnType<typeof dealActions>;
   words: RowWords;
   facts: ReadonlyMap<string, ReturnType<typeof dealCopy>>;
   opened: ReadonlySet<string>;
@@ -91,7 +91,7 @@ function DealSide({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
           <HomeForecast row={row} compact />
         </span>
       )}
-      <DealGo row={row} check={dealReviewAction(row, kit.active) === "check"} />
+      <DealGo row={row} check={kit.actionFor(row) === "check"} />
     </div>
   );
 }
@@ -181,10 +181,7 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
     >
       <div className="daily-deal-main">
         <Heading size="small" as="h4" className="daily-deal-name">
-          <DealName
-            row={row}
-            check={dealReviewAction(row, kit.active) === "check"}
-          />
+          <DealName row={row} check={kit.actionFor(row) === "check"} />
         </Heading>
         <DealCompany row={row} />
         <p className="daily-deal-who">
@@ -278,7 +275,7 @@ function DealGroup({
  * opens every row with more to say, or closes every row, whatever each was.
  */
 function useRowKit(
-  active: ReturnType<typeof activeDecisions>,
+  actionFor: ReturnType<typeof dealActions>,
   rows: readonly HomeDealRow[],
   linked: string | undefined,
 ) {
@@ -299,7 +296,7 @@ function useRowKit(
     if (!next.delete(id)) next.add(id);
     setOpened(next);
   };
-  const kit: RowKit = { active, words, facts, opened, toggle, linked };
+  const kit: RowKit = { actionFor, words, facts, opened, toggle, linked };
   return {
     kit,
     anyFacts: expandable.length > 0,
@@ -371,7 +368,7 @@ export function DailyDeals({
     background,
   );
   const { kit, anyFacts, allOpen, toggleAll } = useRowKit(
-    activeDecisions(data?.review),
+    dealActions(activeDecisions(data?.review)),
     [...shownMine, ...shownOthers],
     linked,
   );

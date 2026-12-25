@@ -16,7 +16,6 @@ import { type PressEdition, pressEdition } from "./daily.press.edition";
 import { FEED_MS, paperFeed } from "./daily.press.feed";
 import { pdfOf } from "./daily.press.pdf";
 import { drawEdition, pressLook } from "./daily.press.sheet";
-import { buildQueue } from "./home.queue";
 
 type Press =
   | Readonly<{ phase: "printing" }>
@@ -123,10 +122,9 @@ export function DailyPress({
   const now = useNow(60_000);
   const titleId = useId();
   const print = () => {
-    const queue = buildQueue(data, now, locale, zone);
     return {
       day: calendarDay(new Date(now), zone),
-      edition: pressEdition(data, dailyFront(data, queue, stale), {
+      edition: pressEdition(data, dailyFront(data, stale), {
         t,
         plural,
         locale,

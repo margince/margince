@@ -41,7 +41,6 @@ import { DailyMoved, DailyWin } from "./daily.win";
 import { DailyWordmark } from "./daily.wordmark";
 import { useSectionView } from "./home.currency";
 import { HomeMeetings } from "./home.meetings";
-import { buildQueue } from "./home.queue";
 import { HomeSections } from "./home.sections";
 import "./daily.css";
 
@@ -170,14 +169,10 @@ function FrontPage({
   doneForYou: ReactNode;
   onOpenMeeting: (activityId: string) => void;
 }>) {
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
-  const queue = useMemo(
-    () => buildQueue(data, now, locale, zone),
-    [data, now, locale, zone],
+  const front = useMemo(
+    () => dailyFront(data, read.refreshFailed),
+    [data, read.refreshFailed],
   );
-  const front = dailyFront(data, queue, read.refreshFailed);
   const aside = (
     <>
       {idle && doneForYou}
@@ -188,7 +183,7 @@ function FrontPage({
   const quiet =
     data &&
     (!data.plan || data.plan.mode === "quiet") &&
-    isClearDay(data, front, queue.length, read.refreshFailed);
+    isClearDay(data, front, read.refreshFailed);
   return (
     <HomeSections
       parts={{

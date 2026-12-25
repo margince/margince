@@ -4,7 +4,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { INQUIRY_FIRST_SOURCE } from "../../components/websiteinquiry.fixtures";
-import { browserZone } from "../../format/timezone";
 import type { HomeDeals } from "../../lib/homedeals";
 import {
   dailyDay,
@@ -44,7 +43,6 @@ import { DailyWordmark } from "./daily.wordmark";
 import { FoldedLine } from "./home.leads";
 import { rowKey } from "./home.otherdue";
 import { OtherRow } from "./home.otherwork";
-import { buildQueue } from "./home.queue";
 
 // Home's morning as the Daily edition: the nameplate, today's meetings, the
 // newest milestone, the lead and Up next, then deals, leads and other work.
@@ -260,19 +258,13 @@ export const NoActionDue: Story = {
 };
 
 const read = { pending: false, refreshFailed: false, onRetry: () => {} };
-const queue = buildQueue(
-  dailyDay,
-  Date.parse(dailyDay.as_of),
-  "en",
-  browserZone(),
-);
 
 export const PartialRefresh: Story = {
   render: ({ day }) => (
     <div className="daily">
       <DailyPriority
         data={day}
-        front={dailyFront(day, queue, true)}
+        front={dailyFront(day, true)}
         pending={false}
         stale
       />
@@ -398,7 +390,7 @@ export const DayPeekPhone: Story = { ...DayPeek, tags: ["uat-phone"] };
 
 function InterruptedRound() {
   const when = useEntryWhen();
-  const { advice } = dailyFront(dailyDay, queue);
+  const { advice, queue } = dailyFront(dailyDay);
   return (
     <div className="daily">
       <DailyRoundHead
@@ -499,7 +491,7 @@ export const ReviewedFrontPageDark: Story = {
 /** The review's other recommendations, after the one the lead names. */
 export const UpNextList: Story = {
   render: () => {
-    const { advice } = dailyFront(reviewedDay, queue);
+    const { advice } = dailyFront(reviewedDay);
     return (
       <div className="daily">
         {advice.state === "reviewed" && <UpNext recs={advice.upNext} />}
@@ -509,7 +501,7 @@ export const UpNextList: Story = {
 };
 
 function foldedPicks() {
-  const { advice } = dailyFront(reviewedDay, queue);
+  const { advice } = dailyFront(reviewedDay);
   const recs = advice.state === "reviewed" ? advice.upNext : [];
   return [
     ...recs,

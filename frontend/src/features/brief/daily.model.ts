@@ -20,6 +20,7 @@ import { reviewWords } from "./daily.review";
 import { everySourceAnswered } from "./home.model";
 import {
   activeDecisions,
+  buildQueue,
   currentRows,
   dealDeferred,
   housekeeping,
@@ -87,6 +88,7 @@ export type DailyAdvice =
     }>;
 
 export type DailyFront = Readonly<{
+  queue: readonly QueueEntry[];
   advice: DailyAdvice;
   urgent: readonly { entry: QueueEntry; item: WorklistItem }[];
   /** The keys a new Focus round begins with: recommended rows, then the queue's order. */
@@ -341,10 +343,10 @@ function displayReview(data: HomeDeals | undefined): Review | undefined {
 
 export function dailyFront(
   data: HomeDeals | undefined,
-  queue: readonly QueueEntry[],
   /** The last refresh failed, so the answer on screen may be old. */
   stale = false,
 ): DailyFront {
+  const queue = buildQueue(data);
   const review = displayReview(data);
   const advice: DailyAdvice =
     !data || !review ? { state: "none" } : adviceOf(data, review, queue, stale);
@@ -358,6 +360,7 @@ export function dailyFront(
   );
   if (advice.state === "pending") picked.add(advice.next?.key);
   return {
+    queue,
     advice,
     urgent: data?.priority_order ? [] : urgentTasks(queue, picked),
     round: queue
@@ -405,10 +408,14 @@ function adviceIsQuiet(advice: DailyAdvice): boolean {
 export function isClearDay(
   data: HomeDeals | undefined,
   front: DailyFront,
-  work: number,
   stale: boolean,
 ): boolean {
-  if (!data || stale || work > 0 || !everySourceAnswered(data.sections))
+  if (
+    !data ||
+    stale ||
+    front.queue.length > 0 ||
+    !everySourceAnswered(data.sections)
+  )
     return false;
   const { leads, system } = data;
   return (

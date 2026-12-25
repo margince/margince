@@ -34,6 +34,7 @@ function frontWith(rec: Recommendation): DailyFront {
     },
     urgent: [],
     round: [],
+    queue: [],
   };
 }
 
@@ -104,7 +105,7 @@ it("keeps a verified task on the front page even outside every list", () => {
   render(
     <DailyPriority
       data={data}
-      front={dailyFront(data, [])}
+      front={dailyFront(data)}
       stale={false}
       pending={false}
     />,
@@ -122,7 +123,7 @@ it("keeps a working plan during the first read without inventing a review", () =
   render(
     <DailyPriority
       data={undefined}
-      front={dailyFront(undefined, [])}
+      front={dailyFront(undefined)}
       stale={false}
       pending
     />,
@@ -147,7 +148,7 @@ it("dates the last review separately from the working steps", () => {
   render(
     <DailyPriority
       data={data}
-      front={dailyFront(data, [])}
+      front={dailyFront(data)}
       stale={false}
       pending={false}
     />,
