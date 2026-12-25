@@ -12,10 +12,10 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { RestrictedRecordsCard } from "../../features/settings/restrictedrecords";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
-import { RestrictedRecordsCard } from "./restrictedrecords";
 import { RequestsPanel } from "./settings.privacy";
 
 // The Held lane shows what a statutory obligation holds, by transaction and

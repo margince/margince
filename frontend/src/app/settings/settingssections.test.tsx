@@ -6,6 +6,19 @@ import { composeStories } from "@storybook/react-vite";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { COMPANY_CONTEXT_SECTIONS } from "../../features/settings/companycontextsections";
+import {
+  COMPANY_CONTEXT_OFF,
+  EVERY_GRANT,
+} from "../../features/settings/settingspages.fixtures";
+import {
+  SETTINGS_COLUMNS,
+  SUBPAGE_SECTIONS,
+  settingsSectionKeys,
+} from "../../features/settings/settingssections";
+import { settingsTabLabel } from "../../features/settings/settingstabs";
+import { healthSourceLabels } from "../../features/settings/systemhealth.copy";
+import { healthReport } from "../../features/settings/systemhealth.fixtures";
 import { stable } from "../../format/collate";
 import { translate } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -20,18 +33,8 @@ import { catalogContext } from "../../lib/settingsreach";
 import { settingsHref } from "../../lib/settingsrouting";
 import { healthSectionForSource } from "../../lib/systemhealthlinks";
 import { meFixture } from "../../testing/mefixture";
-import { COMPANY_CONTEXT_SECTIONS } from "./companycontextsections";
 import { SETTINGS_PAGE_VIEWS } from "./settings";
 import * as stories from "./settings.stories";
-import { COMPANY_CONTEXT_OFF, EVERY_GRANT } from "./settingspages.fixtures";
-import {
-  SETTINGS_COLUMNS,
-  SUBPAGE_SECTIONS,
-  settingsSectionKeys,
-} from "./settingssections";
-import { settingsTabLabel } from "./settingstabs";
-import { healthSourceLabels } from "./systemhealth.copy";
-import { healthReport } from "./systemhealth.fixtures";
 
 const t = (key: MessageKey) => translate("en", key);
 

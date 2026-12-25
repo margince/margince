@@ -2,7 +2,7 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PageTitle } from "../../app/shell";
+import { useSettingsSection } from "../../features/settings/settingsnav";
 import { translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import * as router from "../../lib/router";
@@ -16,8 +16,8 @@ import {
   settingsNavBackend,
 } from "../../testing/settings.testkit";
 import { navGroupNames } from "../../testing/shellharness";
+import { PageTitle } from "../shell";
 import { SettingsScreen } from "./settings";
-import { useSettingsSection } from "./settingsnav";
 
 // What the settings chrome draws around a page: the rail’s own shape, the
 // scope a page publishes to the shell, and the rail’s search box.

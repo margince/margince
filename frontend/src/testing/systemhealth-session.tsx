@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Suspense } from "react";
+import { SettingsScreen, settingsAddress } from "../app/settings/settings";
 import { Heading } from "../design-system/heading";
-import { SettingsScreen, settingsAddress } from "../features/settings/settings";
 import { WorklistScreen } from "../features/worklist/worklist";
 import { useT } from "../i18n";
 import { useRoute } from "../lib/router";

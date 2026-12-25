@@ -7,16 +7,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { en as englishCopy } from "../../i18n/en";
-import { navigate, parseHash, useRoute } from "../../lib/router";
-import {
-  IMPORT_RUN_SUBPAGE,
-  settingsHref,
-  settingsRouteTarget,
-} from "../../lib/settingsrouting";
-import { meFixture, READS_RECORDS } from "../../testing/mefixture";
-import { tabContent } from "../settings/settings";
-import { ImportCard } from "./import";
+import { ImportCard } from "../../features/import/import";
 import {
   dryRun,
   jsonResponse,
@@ -25,7 +16,16 @@ import {
   renderAtImport,
   run,
   stubRoutes,
-} from "./import.testkit";
+} from "../../features/import/import.testkit";
+import { en as englishCopy } from "../../i18n/en";
+import { navigate, parseHash, useRoute } from "../../lib/router";
+import {
+  IMPORT_RUN_SUBPAGE,
+  settingsHref,
+  settingsRouteTarget,
+} from "../../lib/settingsrouting";
+import { meFixture, READS_RECORDS } from "../../testing/mefixture";
+import { tabContent } from "./settings";
 
 // The settings screen hands the card the segment the shell is showing.
 function RoutedImport() {

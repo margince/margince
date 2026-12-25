@@ -11,7 +11,7 @@ import {
   StoryProviders,
   stubWithSession,
 } from "../../testing/story-utils";
-import { RequestsPanel } from "../settings/settings.privacy";
+import { RequestsPanel } from "./settings.privacy";
 
 // The DSR inbox: the open form, a request worked in its drawer, and fulfilling
 // an erasure. A legal-hold 409 never carries a retention date; nor does a story.

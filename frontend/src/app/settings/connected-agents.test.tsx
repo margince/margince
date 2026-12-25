@@ -10,10 +10,10 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ConnectedAgentsCard } from "../../features/automations/connected-agents";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
-import { SettingsScreen, settingsAddress } from "../settings/settings";
-import { ConnectedAgentsCard } from "./connected-agents";
+import { SettingsScreen, settingsAddress } from "./settings";
 
 // The split GET /passports feeds: a passport the human minted belongs to the
 // passports card, a connection's credential to this one. `connection` decides,

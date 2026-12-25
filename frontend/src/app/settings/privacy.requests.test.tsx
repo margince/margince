@@ -17,18 +17,21 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pickOption } from "../../design-system/select-testing";
-import { LocaleProvider, useT } from "../../i18n";
-import { en } from "../../i18n/en";
-import { RequestsPanel } from "../settings/settings.privacy";
-import { answerText } from "./privacy.answer";
-import { type DataSubjectRequest, DsrDetail } from "./privacy.requests";
+import { answerText } from "../../features/privacy/privacy.answer";
+import {
+  type DataSubjectRequest,
+  DsrDetail,
+} from "../../features/privacy/privacy.requests";
 import {
   HIDDEN,
   json,
   NAMED,
   type Patched,
   stub,
-} from "./privacy.requests.testkit";
+} from "../../features/privacy/privacy.requests.testkit";
+import { LocaleProvider, useT } from "../../i18n";
+import { en } from "../../i18n/en";
+import { RequestsPanel } from "./settings.privacy";
 
 function render(ui: ReactNode = <RequestsPanel />) {
   const client = new QueryClient({

@@ -208,6 +208,7 @@ src/features/onboarding/onboarding-conversation/review-deck.tsx 1
 src/features/onboarding/onboarding-ignition.tsx 1
 src/features/privacy/consent.tsx 2
 src/features/privacy/noticecases.tsx 2
+src/features/privacy/preferencerow.tsx 1
 src/features/privacy/privacy.corrections.tsx 2
 src/features/privacy/privacy.purposes.tsx 1
 src/features/privacy/retention.tsx 2
@@ -240,7 +241,6 @@ src/features/settings/grantmatrix.tsx 1
 src/features/settings/installation-configuration.tsx 1
 src/features/settings/jobhealth.tsx 2
 src/features/settings/legalentities.tsx 2
-src/features/settings/preferencerow.tsx 1
 src/features/settings/public-origin.tsx 1
 src/features/settings/rate-catalogue-refresh.tsx 1
 src/features/settings/roles-drawer.tsx 3

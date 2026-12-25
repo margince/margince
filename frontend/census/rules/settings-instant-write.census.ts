@@ -171,10 +171,12 @@ const WAIVED: ReadonlyMap<
   ],
 ]);
 
+const SETTINGS_DIRS = ["src/app/settings/", "src/features/settings/"];
+
 const judged = (file: CensusFile) =>
   file.area === "src" &&
   file.source !== undefined &&
-  file.rel.startsWith("src/features/settings/") &&
+  SETTINGS_DIRS.some((dir) => file.rel.startsWith(dir)) &&
   file.rel.endsWith(".tsx") &&
   !/\.(test|stories)\.tsx$/.test(file.rel);
 
