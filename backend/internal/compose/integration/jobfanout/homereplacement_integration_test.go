@@ -23,12 +23,14 @@ import (
 
 func TestHomeReviewRetriesAnUnclearRequestOncePerRevision(t *testing.T) {
 	t.Parallel()
-	t.Run("resolved", func(t *testing.T) { reviewUnclearRequest(t, true, false) })
-	t.Run("independent advice", func(t *testing.T) { reviewUnclearRequest(t, true, true) })
-	t.Run("still unclear", func(t *testing.T) { reviewUnclearRequest(t, false, false) })
+	t.Run("resolved", reviewRetry{resolve: true}.run)
+	t.Run("independent advice", reviewRetry{resolve: true, independent: true}.run)
+	t.Run("still unclear", reviewRetry{}.run)
 }
 
-func reviewUnclearRequest(t *testing.T, resolve, independent bool) {
+type reviewRetry struct{ resolve, independent bool }
+
+func (scenario reviewRetry) run(t *testing.T) {
 	re := setupRunner(t)
 	setReviewHours(t, re)
 	owner := re.sessionUser(t)
@@ -55,7 +57,7 @@ func reviewUnclearRequest(t *testing.T, resolve, independent bool) {
 		return result
 	}
 	var retained []homereview.Decision
-	if independent {
+	if scenario.independent {
 		now = now.Add(-24 * time.Hour)
 		vendor := re.created(t, "/v1/leads", integration.AnyMap{"owner_id": owner.String(), "source": "manual", "email": "vendor@offer.test", "full_name": "Dale Turner"})
 		note := re.created(t, "/v1/activities", integration.AnyMap{
@@ -113,7 +115,7 @@ func reviewUnclearRequest(t *testing.T, resolve, independent bool) {
 	resolved := strings.Replace(answer, "unclear", "prospect", 1)
 	checkResolved := func(result homereview.Result) {
 		t.Helper()
-		if !result.At.Equal(now) || result.ReplacementAttempted || result.Inherited != independent || len(result.Reads) != 0 {
+		if !result.At.Equal(now) || result.ReplacementAttempted || result.Inherited != scenario.independent || len(result.Reads) != 0 {
 			t.Fatalf("unexpected retry state at %v, inherited %t, reads %d", result.At, result.Inherited, len(result.Reads))
 		}
 		if len(result.Decisions) != 3+len(retained) || !slices.Equal(retained, result.Decisions[3:]) {
@@ -123,7 +125,7 @@ func reviewUnclearRequest(t *testing.T, resolve, independent bool) {
 			t.Fatalf("missing resolution: %+v", result.Decisions)
 		}
 	}
-	if resolve {
+	if scenario.resolve {
 		calls := len(re.brain.Calls())
 		checkResolved(refresh(time.Hour, resolved))
 		if delta := len(re.brain.Calls()) - calls; delta != 1 {
