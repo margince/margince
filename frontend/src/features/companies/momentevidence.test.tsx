@@ -100,6 +100,7 @@ describe("the sources under a moment's reason", () => {
 
     expect(ownTask).toBeTruthy();
     expect(renamed).toBe(ownTask);
+    expect(plain).toBeTruthy();
     expect(plain).not.toBe(ownTask);
   });
 });
