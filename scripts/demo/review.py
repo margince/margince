@@ -8,6 +8,7 @@ from pathlib import Path
 
 from edition import LOCALES
 from history import history
+from mail import EXPECTED, addresses
 
 
 def answers(data):
@@ -22,8 +23,8 @@ def answers(data):
     tasks = {e["index"]: e for e in history(data) if e["kind"] == "task"}
     rows = []
 
-    def add(kind, match, why, action="routine"):
-        rows.append(dict(kind=kind, match=match, why=why, action=action))
+    def add(kind, match, why, action="routine", sender=""):
+        rows.append(dict(kind=kind, match=match, why=why, action=action, sender=sender))
 
     def task(n, action="routine", reason=None):
         t = tasks[n]
@@ -66,6 +67,22 @@ def answers(data):
         add("lead",data["leads"][t["lead"]]["full_name"],t["body"])
     add("task", tr("Follow up with the new lead|Beim neuen Lead nachfassen|Liên hệ lại với lead mới"),
         tr("Use the original inquiry for the quote and support option. Avoid a second introduction.|Angebot und Support direkt in der Anfrage beantworten. Keine zweite Vorstellung schicken.|Trả lời báo giá và hỗ trợ trong yêu cầu gốc. Không gửi thêm thư giới thiệu."))
+    # The same correspondence can also arrive as a separate inbox fact.
+    for event in history(data):
+        n = event["index"]
+        if event["kind"] != "email" or event["outbound"] or n in (3, 4, 5):
+            continue
+        if n >= len(data["inbox"]) + len(data["stories"]):
+            break
+        sender, _ = addresses(data, event)
+        if n < len(data["inbox"]):
+            reason = tr(EXPECTED[n])
+        else:
+            story = data["stories"][n - len(data["inbox"])]
+            reason = story["action"]
+            if story["id"].endswith(".wait"):
+                reason = tr(briefs[3])
+        add("email", event["subject"], reason, sender=sender)
     return rows
 
 

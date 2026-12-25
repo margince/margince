@@ -113,22 +113,22 @@ try {
 			await drawer
 				.getByText(/9 left today|9 noch offen heute|Còn 9 việc hôm nay/)
 				.waitFor();
-			for (const name of [
-				"Edda",
-				"Milo",
-				"Sina",
-				"Kai",
-				"Mira",
-				"Toni",
-				"Noa",
-				"Luca",
-				"Lena",
-			]) {
-				await drawer
-					.getByRole("button", { name: new RegExp(name) })
+			// A linked deal can name the company in the list and the buyer in its task.
+			const buyers = new Set(["Edda", "Milo", "Sina", "Kai", "Mira", "Toni", "Noa", "Luca", "Lena"]);
+			const buttons = drawer.getByRole("list").first().getByRole("button");
+			await expect(buttons).toHaveCount(buyers.size);
+			for (const button of await buttons.all()) {
+				await button.click();
+				const buyer = await drawer.locator(".home-focus")
+					.getByRole("heading", { name: new RegExp([...buyers].join("|")) })
 					.first()
-					.waitFor({ timeout: 5000 });
+					.innerText({ timeout: 10000 });
+				const found = [...buyers].find((name) => buyer.includes(name));
+				assert.ok(found, buyer);
+				buyers.delete(found);
 			}
+			assert.equal(buyers.size, 0);
+			await buttons.first().click();
 			await page.screenshot({ path: join(dir, "admin-worklist.png") });
 		} else if (seat === 0) {
 			await visit("leads", edition.leads[0].full_name);

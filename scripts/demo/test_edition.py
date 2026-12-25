@@ -141,7 +141,11 @@ class Editions(unittest.TestCase):
             self.assertIn("Ada", rows[1]["why"])
             self.assertIn("2028-02-29", rows[2]["why"])
             self.assertTrue(all(row["why"] and len(row["why"]) <= 240 for row in rows))
-            self.assertEqual(len(rows), len({(r["kind"], r["match"]) for r in rows}))
+            self.assertEqual(len(rows), len({(r["kind"], r["match"], r.get("sender")) for r in rows}))
+            mail = [r for r in rows if r["kind"] == "email"]
+            self.assertEqual(36, len(mail))
+            self.assertTrue(all(r["action"] == "routine" and r["sender"] for r in mail))
+            self.assertEqual(8, sum("2028-03-02" in r["why"] for r in mail))
             deals = {row["match"] for row in rows if row["kind"] == "deal"}
             for d in data["deals"]:
                 if d["stage"] not in ("Won", "Lost") and (d["owner"] in ("admin", 0, 10) or d["account"] % 8 == 0):

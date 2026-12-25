@@ -28,8 +28,21 @@ import (
 )
 
 type example struct {
-	Kind, Match, Why, Action string
+	Kind, Match, Why, Action, Sender string
 }
+
+func (e example) matches(f homereview.Fact) bool {
+	if f.Kind != e.Kind {
+		return false
+	}
+	if e.Sender == "" {
+		return strings.HasPrefix(f.Summary, e.Match)
+	}
+	// A linked contact adds a display name around the same mailbox.
+	return strings.HasSuffix(f.Summary, " "+e.Sender+": "+e.Match) ||
+		strings.HasSuffix(f.Summary, "<"+e.Sender+">: "+e.Match)
+}
+
 type editionClient struct {
 	*ai.FakeClient
 	examples []example
@@ -49,7 +62,7 @@ func (c *editionClient) Complete(ctx context.Context, req model.Request) (model.
 		seen := map[string]bool{}
 		for _, e := range c.examples {
 			for _, f := range input.Facts {
-				if f.Kind != e.Kind || !strings.HasPrefix(f.Summary, e.Match) || seen[f.ID] {
+				if seen[f.ID] || !e.matches(f) {
 					continue
 				}
 				ranked = append(ranked, homereview.Decision{ID: f.ID, Action: e.Action, Why: e.Why})
