@@ -71,8 +71,8 @@ func TestActivityLogInputRefusesTheMailIdentity(t *testing.T) {
 func TestActivityLogInputRefusesACaptureIdentity(t *testing.T) {
 	for _, system := range []string{"telegram", "whatsapp", "zalo_oa", "gcal", "graphcal", "ext:unit:chat"} {
 		reserved := system
-		req := crmcontracts.CreateActivityRequest{Source: "manual", Kind: "note", SourceSystem: &reserved, SourceId: new("1:2:3")}
-		for door, mapped := range map[string]func(crmcontracts.CreateActivityRequest) (LogActivityInput, error){
+		req := activitiesapi.CreateActivityRequest{Source: "manual", Kind: "note", SourceSystem: &reserved, SourceId: new("1:2:3")}
+		for door, mapped := range map[string]func(activitiesapi.CreateActivityRequest) (LogActivityInput, error){
 			"client": LogActivityInputFrom, "importer": LogActivityInputFromImporter,
 		} {
 			_, err := mapped(req)

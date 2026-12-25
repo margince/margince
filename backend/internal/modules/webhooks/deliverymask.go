@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/fieldmask"
@@ -31,7 +31,7 @@ const (
 // rowsForOwners renders one delivery row per candidate, each body withholding
 // what that owner's field masks hide on the record. A candidate whose masks
 // cannot be read gets no row, and the error asks the bus to redeliver.
-func (d *Deliverer) rowsForOwners(ctx context.Context, wire crmcontracts.PublicEventEnvelope, body []byte, cands []subCandidate) ([]enqueueRow, error) {
+func (d *Deliverer) rowsForOwners(ctx context.Context, wire eventsapi.PublicEventEnvelope, body []byte, cands []subCandidate) ([]enqueueRow, error) {
 	var rows []enqueueRow
 	var failed error
 	for _, c := range cands {
@@ -53,7 +53,7 @@ func (d *Deliverer) rowsForOwners(ctx context.Context, wire crmcontracts.PublicE
 // bodyForOwner answers body, or a copy without the keys of the event data that
 // reading the record would withhold from this owner. Only a deal and its offers
 // carry maskable values.
-func (d *Deliverer) bodyForOwner(ctx context.Context, wire crmcontracts.PublicEventEnvelope, body []byte, ownerID ids.UUID) ([]byte, error) {
+func (d *Deliverer) bodyForOwner(ctx context.Context, wire eventsapi.PublicEventEnvelope, body []byte, ownerID ids.UUID) ([]byte, error) {
 	subject := wire.Entity.Type
 	if subject != dealSubject && subject != offerSubject {
 		return body, nil

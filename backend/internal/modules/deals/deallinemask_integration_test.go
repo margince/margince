@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -278,8 +279,8 @@ func TestReplacingProductsAnswersUnderTheMoneyMask(t *testing.T) {
 		t.Fatal(err)
 	}
 	amount := int64(100)
-	set := []crmcontracts.DealProductInput{{ProductId: openapi_types.UUID(bananas.UUID), AmountMinor: &amount}}
-	replace := func(ctx context.Context) crmcontracts.DealProduct {
+	set := []dealsapi.DealProductInput{{ProductId: openapi_types.UUID(bananas.UUID), AmountMinor: &amount}}
+	replace := func(ctx context.Context) dealsapi.DealProduct {
 		t.Helper()
 		ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 		held, err := e.store.ListDealProducts(ctx, dealID)

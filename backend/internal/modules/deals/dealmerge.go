@@ -126,7 +126,7 @@ func (s *Store) mergeDealTx(ctx context.Context, tx pgx.Tx, sourceID, targetID i
 	}
 	src, tgt, err := recordmerge.Pair(ctx, tx, dealTable, sourceID, targetID, ifVersion, readDealMergeState)
 	if held, ok := errors.AsType[*recordmerge.HeldSourceError](err); ok {
-		return crmcontracts.Deal{}, &MergeRefusedError{Code: mergeRefusedHold, Message: held.Error()}
+		return commonapi.Deal{}, &MergeRefusedError{Code: mergeRefusedHold, Message: held.Error()}
 	}
 	if err != nil {
 		return commonapi.Deal{}, err

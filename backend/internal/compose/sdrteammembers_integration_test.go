@@ -546,11 +546,11 @@ func TestSdrWaitingHandoffsRefuseARowSetOneColleagueMakesUp(t *testing.T) {
 	e := f.e
 	f.submitAs(t, f.second, "Second SDR's")
 	h := newSdrSummaryHandlers(InstallationDB(e.Pool), func() time.Time { return f.now })
-	kind := crmcontracts.ListSdrWaitingHandoffsParamsScopeKindTeam
+	kind := reportsapi.ListSdrWaitingHandoffsParamsScopeKindTeam
 	read := func() *httptest.ResponseRecorder {
 		w := httptest.NewRecorder()
 		h.ListSdrWaitingHandoffs(w, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(f.as(e.Rep1)),
-			crmcontracts.ListSdrWaitingHandoffsParams{ScopeKind: &kind, ScopeId: (*openapi_types.UUID)(&e.Team1)})
+			reportsapi.ListSdrWaitingHandoffsParams{ScopeKind: &kind, ScopeId: (*openapi_types.UUID)(&e.Team1)})
 		return w
 	}
 	if w := read(); w.Code != http.StatusOK {

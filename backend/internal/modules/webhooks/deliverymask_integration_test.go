@@ -15,7 +15,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/authz"
@@ -44,9 +44,9 @@ func TestADeliveryBodyHidesTheMoneyItsOwnerMayNotRead(t *testing.T) {
 	t.Parallel()
 	e := setupContractVis(t)
 	e.seedDealAndContract(t)
-	wire := crmcontracts.PublicEventEnvelope{
+	wire := eventsapi.PublicEventEnvelope{
 		Type:   "deal.stage_changed",
-		Entity: crmcontracts.PublicEventEntityRef{Type: "deal", Id: openapi_types.UUID(e.deal)},
+		Entity: eventsapi.PublicEventEntityRef{Type: "deal", Id: openapi_types.UUID(e.deal)},
 		Data:   json.RawMessage(`{"amount_minor_at_change":9007199254740993,"currency_at_change":"EUR","to_status":"open"}`),
 	}
 	body, err := json.Marshal(wire)
