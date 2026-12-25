@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/maileval"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/ports/decision"
@@ -63,11 +64,12 @@ type mailStage struct{ Provider, Model string }
 // The offline grader consumes saved answers only. It never needs a provider
 // client, a second prompt format, or an export of the message.
 type mailReplay struct {
-	run     *ai.MailRun
-	cheap   mailStage
-	floor   float64
-	answer  decision.Response
-	reviews []model.Response
+	preference string
+	run        *ai.MailRun
+	cheap      mailStage
+	floor      float64
+	answer     decision.Response
+	reviews    []model.Response
 }
 
 var recordedQuestions = map[string]decision.Question{
@@ -125,7 +127,7 @@ func (r *mailReplay) assess(s activities.MailSnapshot, now time.Time) mailResult
 			return uncertainMail(reason)
 		}
 		if reason == mailAccepted {
-			return decideMailWork(s, vote, now)
+			return decideMailWork(s, r.guidedVote(vote, e.PartialMail()), now)
 		}
 		if reason == mailUncertain {
 			if name == mailStrongStage {
@@ -139,6 +141,23 @@ func (r *mailReplay) assess(s activities.MailSnapshot, now time.Time) mailResult
 		}
 		retryStage = name
 	}
+}
+
+func (r *mailReplay) guidedVote(vote mailVote, partial bool) mailVote {
+	if r.preference == "" || len(vote.Acts) > 0 || vote.Choice == mailRequest || vote.Choice == mailPromise {
+		return vote
+	}
+	work := mailActionNo
+	if vote.Choice == ownerWorkLabel {
+		work = mailActionYes
+	}
+	if choice := maileval.PreferredWork(work, mailActionNo, r.preference, partial); choice != work {
+		vote.Choice = mailNoise
+		if choice == mailActionYes {
+			vote.Choice = ownerWorkLabel
+		}
+	}
+	return vote
 }
 
 // An inconclusive actor check cannot erase independently established work.
@@ -220,7 +239,7 @@ func decideMailWork(s activities.MailSnapshot, v mailVote, now time.Time) mailRe
 		if work != ownerWorkLabel {
 			return uncertainMail(mailIncomplete)
 		}
-		if len(v.Acts) == 0 || !s.Evidence.CanVerifyAct() {
+		if !s.Evidence.MeetingNotes() && (len(v.Acts) == 0 || !s.Evidence.CanVerifyAct()) {
 			d.Suggestions.Unresolved = 1
 			return mailResult{Assessment: d, Stop: mailAccepted}
 		}

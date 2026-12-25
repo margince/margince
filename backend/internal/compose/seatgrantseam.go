@@ -24,14 +24,21 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// seatReadsLeads answers whether one seat's grants admit reading a lead.
+// seatWorksLeads answers whether one seat's grants admit opening and
+// changing a lead, which a colleague needs to hand one on.
 //
 // The caller's own authority is NOT this seam's question: the surface offering
 // the nomination gates that, and this reads the nominee's grants and nothing
 // else. It runs inside the caller's transaction so the answer and the write it
 // gates commit together.
-func seatReadsLeads(_ *pgxpool.Pool) contacts.SeatReadsLeads {
+func seatWorksLeads(_ *pgxpool.Pool) contacts.SeatWorksLeads {
 	return func(ctx context.Context, tx pgx.Tx, seat ids.UUID) (bool, error) {
-		return identity.SeatAllows(ctx, tx, installedRbacObjects(), ids.From[ids.UserKind](seat), "lead", principal.ActionRead)
+		for _, action := range []principal.Action{principal.ActionRead, principal.ActionUpdate} {
+			allowed, err := identity.SeatAllows(ctx, tx, installedRbacObjects(), ids.From[ids.UserKind](seat), entityLead, action)
+			if err != nil || !allowed {
+				return false, err
+			}
+		}
+		return true, nil
 	}
 }

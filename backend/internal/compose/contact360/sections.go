@@ -15,7 +15,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
@@ -31,7 +32,7 @@ import (
 // contributing activity ids the reader cannot see on the page.
 func (s *Service) strengthSection(
 	ctx context.Context, tx pgx.Tx, contactID ids.ContactID,
-	now time.Time, within *ids.ProjectID, out *crmcontracts.Contact360,
+	now time.Time, within *ids.ProjectID, out *contactsapi.Contact360,
 ) error {
 	rs, err := s.contacts.ContactStrengthTx(ctx, tx, contactID, now, within)
 	if err != nil {
@@ -53,9 +54,9 @@ func (s *Service) strengthSection(
 // The quiet count starts from the touch the last-touch section prints.
 func (s *Service) relationshipChangesSection(
 	ctx context.Context, tx pgx.Tx, contactID ids.ContactID,
-	now time.Time, opts AssembleOptions, out *crmcontracts.Contact360,
+	now time.Time, opts AssembleOptions, touch func() (LastTouch, error), out *contactsapi.Contact360,
 ) error {
-	touched, err := LastTouchFor(ctx, tx, []ids.ContactID{contactID}, opts)
+	touched, err := touch()
 	if err != nil {
 		return err
 	}
@@ -64,14 +65,14 @@ func (s *Service) relationshipChangesSection(
 		return err
 	}
 	changes, err := s.contacts.ContactRelationshipChangesTx(
-		ctx, tx, contactID, now, opts.ProjectID, touched[contactID].Touches(), zone)
+		ctx, tx, contactID, now, opts.ProjectID, touched.Touches(), zone)
 	if err != nil {
 		return err
 	}
-	wire := make([]crmcontracts.ContactRelationshipChange, 0, len(changes))
+	wire := make([]contactsapi.ContactRelationshipChange, 0, len(changes))
 	for _, c := range changes {
-		item := crmcontracts.ContactRelationshipChange{
-			Kind: crmcontracts.ContactRelationshipChangeKind(c.Kind),
+		item := contactsapi.ContactRelationshipChange{
+			Kind: contactsapi.ContactRelationshipChangeKind(c.Kind),
 			At:   c.At,
 		}
 		// Days and the two bands are per-kind, so each is set only where it
@@ -82,8 +83,8 @@ func (s *Service) relationshipChangesSection(
 			item.Days = &days
 		}
 		if c.FromBucket != "" {
-			from := crmcontracts.ContactRelationshipChangeFromBucket(c.FromBucket)
-			to := crmcontracts.ContactRelationshipChangeToBucket(c.ToBucket)
+			from := contactsapi.ContactRelationshipChangeFromBucket(c.FromBucket)
+			to := contactsapi.ContactRelationshipChangeToBucket(c.ToBucket)
 			item.FromBucket, item.ToBucket = &from, &to
 		}
 		wire = append(wire, item)
@@ -95,7 +96,7 @@ func (s *Service) relationshipChangesSection(
 // employmentsSection lists this contact's employment edges, current primary
 // first — the header's "who they work for" and the career ribbon's history
 // come from the same rows, so a former employer is never overwritten.
-func (s *Service) employmentsSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, out *crmcontracts.Contact360) error {
+func (s *Service) employmentsSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, out *contactsapi.Contact360) error {
 	if err := requireRead(ctx, "relationship"); err != nil {
 		return err
 	}
@@ -107,12 +108,12 @@ func (s *Service) employmentsSection(ctx context.Context, tx pgx.Tx, contactID i
 	if err != nil {
 		return err
 	}
-	data := make([]crmcontracts.Contact360Employment, 0, len(rows))
+	data := make([]contactsapi.Contact360Employment, 0, len(rows))
 	for _, r := range rows {
 		if r.CompanyID == nil {
 			continue // an employment edge with no employer names nothing
 		}
-		e := crmcontracts.Contact360Employment{
+		e := contactsapi.Contact360Employment{
 			RelationshipId:   openapi_types.UUID(r.ID),
 			Version:          &r.Version,
 			CompanyId:        openapi_types.UUID(r.CompanyID.UUID),
@@ -120,9 +121,9 @@ func (s *Service) employmentsSection(ctx context.Context, tx pgx.Tx, contactID i
 			Role:             r.Role,
 			StartedAt:        r.StartedAt,
 			EndedAt:          r.EndedAt,
-			EmploymentStatus: employmentEnum[crmcontracts.Contact360EmploymentEmploymentStatus](r.EmploymentStatus),
-			StartedPrecision: employmentEnum[crmcontracts.Contact360EmploymentStartedPrecision](r.StartedPrecision),
-			EndedPrecision:   employmentEnum[crmcontracts.Contact360EmploymentEndedPrecision](r.EndedPrecision),
+			EmploymentStatus: employmentEnum[contactsapi.Contact360EmploymentEmploymentStatus](r.EmploymentStatus),
+			StartedPrecision: employmentEnum[contactsapi.Contact360EmploymentStartedPrecision](r.StartedPrecision),
+			EndedPrecision:   employmentEnum[contactsapi.Contact360EmploymentEndedPrecision](r.EndedPrecision),
 		}
 		name, err := s.companyName(ctx, tx, *r.CompanyID)
 		if err != nil {
@@ -143,13 +144,13 @@ func (s *Service) employmentsSection(ctx context.Context, tx pgx.Tx, contactID i
 		}
 	}
 	out.Employments = &struct {
-		Data []crmcontracts.Contact360Employment `json:"data"`
-		Page crmcontracts.PageInfo               `json:"page"`
+		Data []contactsapi.Contact360Employment `json:"data"`
+		Page commonapi.PageInfo                 `json:"page"`
 		// The store's own answer, not len(rows) >= cap: ListRelationshipsTx
 		// over-fetches by one to know this exactly, and guessing it would
 		// report has_more on a contact holding exactly 25 employments and send
 		// the client to a page that does not exist.
-	}{Data: data, Page: crmcontracts.PageInfo{HasMore: page.HasMore}}
+	}{Data: data, Page: commonapi.PageInfo{HasMore: page.HasMore}}
 	if page.NextCursor != "" {
 		out.Employments.Page.NextCursor = &page.NextCursor
 	}
@@ -198,7 +199,7 @@ func (s *Service) companyName(ctx context.Context, tx pgx.Tx, companyID ids.Comp
 
 // dealRolesSection lists the stakeholder seats this contact holds. The role
 // is what the edge records; it is never inferred from a job title.
-func (s *Service) dealRolesSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, out *crmcontracts.Contact360) error {
+func (s *Service) dealRolesSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, out *contactsapi.Contact360) error {
 	if err := requireRead(ctx, "relationship"); err != nil {
 		return err
 	}
@@ -229,12 +230,12 @@ func (s *Service) dealRolesSection(ctx context.Context, tx pgx.Tx, contactID ids
 		return err
 	}
 	defer rows.Close()
-	data := make([]crmcontracts.Contact360DealRole, 0, sectionCap)
+	data := make([]contactsapi.Contact360DealRole, 0, sectionCap)
 	for rows.Next() {
-		var dr crmcontracts.Contact360DealRole
+		var dr contactsapi.Contact360DealRole
 		var relID, dealID ids.UUID
 		var role *string
-		var status crmcontracts.Contact360DealRoleDealStatus
+		var status contactsapi.Contact360DealRoleDealStatus
 		var current bool
 		if err := rows.Scan(&relID, &dealID, &role, &dr.DealTitle, &dr.DealStage, &status, &current); err != nil {
 			return err
@@ -256,9 +257,9 @@ func (s *Service) dealRolesSection(ctx context.Context, tx pgx.Tx, contactID ids
 		data = data[:sectionCap]
 	}
 	out.DealRoles = &struct {
-		Data []crmcontracts.Contact360DealRole `json:"data"`
-		Page crmcontracts.PageInfo             `json:"page"`
-	}{Data: data, Page: crmcontracts.PageInfo{HasMore: hasMore}}
+		Data []contactsapi.Contact360DealRole `json:"data"`
+		Page commonapi.PageInfo               `json:"page"`
+	}{Data: data, Page: commonapi.PageInfo{HasMore: hasMore}}
 	return nil
 }
 

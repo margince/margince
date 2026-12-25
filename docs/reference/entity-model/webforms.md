@@ -6,18 +6,20 @@ The 2 tables owned by `webforms`, as the migrations build them. [Back to the ent
 
 ## web_form
 
-27 columns · primary key `(id)` · referenced by 1 foreign key
+29 columns · primary key `(id)` · referenced by 1 foreign key
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `id` | `uuid`, default `uuidv7()` | yes | Primary key. |
 | `allowed_origins` | `text[]`, default `'{}'::text[]` | yes | The websites a `browser` form takes posts from, as origins (`https://example.com`). |
-| `claim_team_id` | `uuid` |  | The team that claims this form's new leads. |
+| `claim_team_id` | `uuid` |  | The team that hands out this form's new leads. |
+| `claimant_ids` | `uuid[]`, default `'{}'::uuid[]` | yes | The colleagues who hand out this form's new leads, in the order they were named. |
 | `consent_policy_version` | `text` |  |  |
 | `consent_required` | `boolean`, default `false` | yes | A submission without `consent` ticked is refused with 422. |
 | `consent_wording` | `text` |  | The consent wording the form shows, written on each lead's timeline as evidence. |
 | `field_map` | `jsonb`, default `'{}'::jsonb` | yes | The sender's field names mapped to lead fields, for names the defaults do not already read. |
 | `form_key` | `text` | yes | The last segment of the intake address. |
+| `handed_out_until` | `timestamp with time zone` |  |  |
 | `handling_automation_id` | `uuid` |  | Reviewed inquiry policy. |
 | `handling_cutover_at` | `timestamp with time zone` |  | When the handling reference last changed; completed submissions retain their original handling. |
 | `lead_origin` | `text` |  | The `/lead-origins` key every lead from this form carries. |
@@ -56,7 +58,7 @@ The 2 tables owned by `webforms`, as the migrations build them. [Back to the ent
 - `web_form_form_key_key`: `UNIQUE (form_key)`
 - `web_form_key_shape`: `CHECK ((form_key ~ '^[A-Za-z0-9_-]{16,64}$'))`
 - `web_form_name_present`: `CHECK ((length(btrim(name)) > 0))`
-- `web_form_one_destination`: `CHECK ((num_nonnulls(owner_id, claim_team_id) <= 1))`
+- `web_form_one_destination_of_three`: `CHECK ((num_nonnulls(owner_id, claim_team_id, NULLIF(claimant_ids, '{}'::uuid[])) <= 1))`
 - `web_form_privacy_notice_bounded`: `CHECK (((privacy_notice IS NULL) OR (length(privacy_notice) <= 500)))`
 - `web_form_privacy_notice_url_https`: `CHECK (((privacy_notice_url IS NULL) OR ((privacy_notice_url ~* '^https://[^/?#:@][^/?#@]*([/?#]|$)') AND (length(privacy_notice_url) <= 2000))))`
 - `web_form_redirect_https`: `CHECK (((redirect_url IS NULL) OR (redirect_url ~ '^https://')))`
@@ -80,6 +82,7 @@ The 2 tables owned by `webforms`, as the migrations build them. [Back to the ent
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"name": 120, "state": 20000, "sender": 20000, "form_key": 20000, "secret_ref": 20000, "captured_by": 20000, "lead_origin": 20000, "redirect_url": 20000, "privacy_notice": 500, "allowed_origins": 20000, "consent_wording": 2000, "success_message": 500, "consent_policy_version": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"allowed_origins":20000,"captured_by":20000,"consent_policy_version":20000,"consent_wording":2000,"form_key":20000,"lead_origin":20000,"name":120,"privacy_notice":500,"redirect_url":20000,"secret_ref":20000,"sender":20000,"state":20000,"success_message":500}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"name": 120, "state": 20000, "sender": 20000, "form_key": 20000, "secret_ref": 20000, "captured_by": 20000, "lead_origin": 20000, "redirect_url": 20000, "privacy_notice": 500, "allowed_origins": 20000, "consent_wording": 2000, "success_message": 500, "consent_policy_version": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"allowed_origins":20000,"captured_by":20000,"consent_policy_version":20000,"consent_wording":2000,"form_key":20000,"lead_origin":20000,"name":120,"privacy_notice":500,"redirect_url":20000,"secret_ref":20000,"sender":20000,"state":20000,"success_message":500}')`
 - `trg_web_form_updated`: `BEFORE UPDATE FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()`
+- `web_form_claimant_ids_retirement_guard`: `BEFORE INSERT OR UPDATE FOR EACH ROW WHEN (((new.claimant_ids IS NOT NULL) AND ((new.archived_at IS NULL) AND (new.state = 'active')))) EXECUTE FUNCTION refuse_retired_members_work('claimant_ids')`
 - `web_form_owner_id_retirement_guard`: `BEFORE INSERT OR UPDATE FOR EACH ROW WHEN (((new.owner_id IS NOT NULL) AND ((new.archived_at IS NULL) AND (new.state = 'active')))) EXECUTE FUNCTION refuse_retired_member_work('owner_id')`
 
 ## web_form_last_post

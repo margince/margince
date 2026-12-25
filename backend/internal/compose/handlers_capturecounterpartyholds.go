@@ -12,7 +12,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -33,8 +34,8 @@ func (h captureCounterpartyHoldHandlers) ListCaptureCounterpartyHolds(w http.Res
 		httperr.Write(w, r, err)
 		return
 	}
-	out := crmcontracts.CaptureCounterpartyHoldListResponse{
-		Data: make([]crmcontracts.CaptureCounterpartyHold, 0, len(holds)),
+	out := captureapi.CaptureCounterpartyHoldListResponse{
+		Data: make([]captureapi.CaptureCounterpartyHold, 0, len(holds)),
 	}
 	for _, hold := range holds {
 		out.Data = append(out.Data, toContractCounterpartyHold(hold))
@@ -43,7 +44,7 @@ func (h captureCounterpartyHoldHandlers) ListCaptureCounterpartyHolds(w http.Res
 }
 
 func (h captureCounterpartyHoldHandlers) CreateCaptureCounterpartyHold(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.CreateCaptureCounterpartyHoldRequest
+	var req captureapi.CreateCaptureCounterpartyHoldRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -61,12 +62,12 @@ func (h captureCounterpartyHoldHandlers) ShareCaptureCounterpartyHoldHistory(w h
 		httperr.Write(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ShareCaptureHoldHistoryResponse{
+	httperr.WriteJSON(w, http.StatusOK, captureapi.ShareCaptureHoldHistoryResponse{
 		Released: released,
 	})
 }
 
-func (h captureCounterpartyHoldHandlers) DeleteCaptureCounterpartyHold(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h captureCounterpartyHoldHandlers) DeleteCaptureCounterpartyHold(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.Remove(r.Context(), ids.UUID(id)); err != nil {
 		httperr.Write(w, r, err)
 		return
@@ -75,12 +76,12 @@ func (h captureCounterpartyHoldHandlers) DeleteCaptureCounterpartyHold(w http.Re
 }
 
 // toContractCounterpartyHold maps a stored hold onto the wire shape.
-func toContractCounterpartyHold(h capture.CounterpartyHold) crmcontracts.CaptureCounterpartyHold {
+func toContractCounterpartyHold(h capture.CounterpartyHold) captureapi.CaptureCounterpartyHold {
 	id := openapi_types.UUID(h.ID)
 	created := h.CreatedAt
-	return crmcontracts.CaptureCounterpartyHold{
+	return captureapi.CaptureCounterpartyHold{
 		Id:        &id,
-		Kind:      crmcontracts.CaptureCounterpartyHoldKind(h.Kind),
+		Kind:      captureapi.CaptureCounterpartyHoldKind(h.Kind),
 		Value:     h.Value,
 		CreatedAt: &created,
 	}

@@ -104,6 +104,7 @@ function stubLeadScreenFetch(
         return jsonResponse({
           first_response_enabled: false,
           first_response_target_minutes: 240,
+          first_response_business_hours: false,
         });
       }
       return await responder(url, request.method, request);

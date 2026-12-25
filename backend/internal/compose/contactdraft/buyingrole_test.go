@@ -6,7 +6,7 @@ package contactdraft
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 )
 
 // The draft prompt gets the recipient's buying role only when it is built in.
@@ -17,7 +17,7 @@ func TestTheDraftPromptCarriesOnlyABuiltInBuyingRole(t *testing.T) {
 	} {
 		var in Input
 		role := stored
-		foldCommercial(&in, crmcontracts.Contact360{Commercial: &crmcontracts.Contact360Commercial{Role: &role}})
+		foldCommercial(&in, contactsapi.Contact360{Commercial: &contactsapi.Contact360Commercial{Role: &role}})
 		if in.Recipient.BuyingRole != want {
 			t.Errorf("%q: buying role = %q, want %q", stored, in.Recipient.BuyingRole, want)
 		}

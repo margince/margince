@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
+import { expect, within } from "storybook/test";
 import { Panel } from "../../design-system/panel";
 import { useLocale, useT } from "../../i18n";
 import { openAnalyticsSection } from "../../lib/analytics.address";
@@ -144,6 +145,36 @@ export const NarratedWeek: Story = {
   render: panel(
     weekly(() => jsonResponse(narratedWeek), [WEEK_START, PRIOR_WEEK_START]),
   ),
+};
+
+// Four tiles in the work column of a 1280px window, where the German change on
+// last week is longer than a tile is wide.
+export const NarrowGermanWeek: Story = {
+  render: () => {
+    installFetchStub(
+      weekly(() => jsonResponse(narratedWeek), [WEEK_START, PRIOR_WEEK_START]),
+    );
+    return (
+      <StoryProviders locale="de">
+        <div style={{ inlineSize: "586px" }}>
+          <WeeklySection />
+        </div>
+      </StoryProviders>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    // browser: layout, the change on last week wraps inside its own tile
+    const strip = await within(canvasElement).findByTestId("weekly-strip");
+    const badges = [...strip.querySelectorAll(".badge")];
+    await expect(badges).toHaveLength(4);
+    for (const badge of badges) {
+      const tile = badge.closest(".brief-report-tile");
+      if (!tile) throw new Error("the change stands outside a tile");
+      await expect(badge.getBoundingClientRect().right).toBeLessThanOrEqual(
+        tile.getBoundingClientRect().right,
+      );
+    }
+  },
 };
 
 // The same week in the dark theme, where `--ai` over `--aiLight` is the

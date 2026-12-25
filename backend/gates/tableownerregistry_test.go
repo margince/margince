@@ -337,6 +337,8 @@ var tableOwners = map[string]string{
 	"capture_backfill_creation":        "internal/modules/capture",
 	"workspace_email_domain":           "internal/modules/capture",
 	"capture_sender_override":          "internal/modules/capture",
+	"capture_hide_rule":                "internal/modules/capture",
+	"capture_chat_notice":              "internal/modules/capture",
 	"capture_exclusion":                "internal/modules/capture",
 	"capture_owner_identity":           "internal/modules/capture",
 	"capture_alias_sighting":           "internal/modules/capture",
@@ -402,18 +404,19 @@ var tableOwners = map[string]string{
 	"embed_store_binding": "internal/modules/search",
 	// ai (voice DNA: the derived profile artifact + corpus manifest;
 	// the tracing spine: per-call metadata + opt-in captured payload)
-	"ai_usage":              "internal/modules/ai",
-	"voice_profile":         "internal/modules/ai",
-	"voice_corpus_source":   "internal/modules/ai",
-	"voice_build":           "internal/modules/ai",
-	"voice_profile_version": "internal/modules/ai",
-	"voice_profile_delta":   "internal/modules/ai",
-	"voice_learning_signal": "internal/modules/ai",
-	"ai_call":               "internal/modules/ai",
-	"ai_call_payload":       "internal/modules/ai",
-	"ai_call_config":        "internal/modules/ai",
-	"ai_feedback":           "internal/modules/ai",
-	"ai_model_rate":         "internal/modules/ai",
+	"ai_usage":               "internal/modules/ai",
+	"voice_profile":          "internal/modules/ai",
+	"voice_corpus_source":    "internal/modules/ai",
+	"voice_build":            "internal/modules/ai",
+	"voice_profile_version":  "internal/modules/ai",
+	"voice_profile_delta":    "internal/modules/ai",
+	"voice_learning_signal":  "internal/modules/ai",
+	"ai_call":                "internal/modules/ai",
+	"ai_call_payload":        "internal/modules/ai",
+	"home_review_validation": "internal/modules/ai",
+	"ai_call_config":         "internal/modules/ai",
+	"ai_feedback":            "internal/modules/ai",
+	"ai_model_rate":          "internal/modules/ai",
 	// agents (incl. the runner subpackage)
 	"agent_run":  "internal/modules/agents",
 	"runner_job": "internal/modules/agents",
@@ -424,7 +427,9 @@ var tableOwners = map[string]string{
 	// The AI-activity projection. Derived read-model state written by exactly
 	// one consumer, so it carries no audit or outbox row of its own — the
 	// events that FEED it carry the write shape at their own writers.
-	"ai_task_run": "internal/modules/aiactivity",
+	"ai_task_instruction":      "internal/modules/ai",
+	"ai_workspace_instruction": "internal/modules/ai",
+	"ai_task_run":              "internal/modules/aiactivity",
 	// automation (the deterministic trigger-and-action catalog)
 	"workflow_run":            "internal/modules/automation",
 	"notice":                  "internal/modules/notices",
@@ -642,6 +647,7 @@ var tableOwners = map[string]string{
 	// One counter per seller, raised by triggers; no Go code writes it.
 	"home_day_version":          "internal/compose",
 	"home_day_version_everyone": "internal/compose",
+	"home_priority_order":       "internal/compose/sellerday",
 	"home_review":               "internal/compose/sellerday",
 	"home_review_pending_mail":  "internal/compose/sellerday",
 }

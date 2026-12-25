@@ -25,7 +25,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/correspondence"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/suggestionlanes"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -89,7 +90,7 @@ func TestAStuckWaitingLaneIsNamedUnavailableAndTheRestOfTheDayStillLoads(t *test
 
 	var named bool
 	for _, missing := range page.SourcesUnavailable {
-		if string(missing.Source) == "customer_waiting" && missing.Reason == crmcontracts.WorklistSourceUnavailableReasonFailed {
+		if string(missing.Source) == "customer_waiting" && missing.Reason == briefapi.WorklistSourceUnavailableReasonFailed {
 			named = true
 		}
 	}
@@ -111,7 +112,7 @@ type stuckSuggestions struct {
 
 func (s stuckSuggestions) OpenSuggestions(
 	ctx context.Context, owners *storekit.OwnerSet, limit int,
-) ([]crmcontracts.DealSuggestion, bool, error) {
+) ([]dealsapi.DealSuggestion, bool, error) {
 	err := database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `SELECT pg_sleep(30)`)
 		return err
@@ -153,7 +154,7 @@ func TestAStuckSuggestionReadIsNamedUnavailableAndTheRestOfTheDayStillLoads(t *t
 
 	var named bool
 	for _, missing := range page.SourcesUnavailable {
-		if missing.Source == "deal_suggestion" && missing.Reason == crmcontracts.WorklistSourceUnavailableReasonFailed {
+		if missing.Source == "deal_suggestion" && missing.Reason == briefapi.WorklistSourceUnavailableReasonFailed {
 			named = true
 		}
 	}

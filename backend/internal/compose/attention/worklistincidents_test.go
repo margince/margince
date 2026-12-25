@@ -15,7 +15,7 @@ import (
 	"fmt"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -23,11 +23,11 @@ import (
 // Repeating it eight times is aggregation failure rather than urgency — the
 // concept's words, and the real workspace holds 163 failures of one AI task.
 func TestAlikeSystemFailuresAreOneIncident(t *testing.T) {
-	failures := []crmcontracts.AttentionItem{}
+	failures := []briefapi.AttentionItem{}
 	for i := range 8 {
 		failures = append(failures, aiFailure(i, "site_triage"))
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, AiWorkHealth: &failures}
+	day := briefapi.Attention{AsOf: rankInstant, AiWorkHealth: &failures}
 
 	got := rankAll(foldRoutineDecisions(classifyDay(day, rankInstant, dayMoney{})))
 
@@ -45,13 +45,13 @@ func TestAlikeSystemFailuresAreOneIncident(t *testing.T) {
 // Two causes are two incidents. Grouping by source alone would tell a reader
 // two things are broken and name neither.
 func TestTwoBrokenThingsAreTwoIncidents(t *testing.T) {
-	failures := []crmcontracts.AttentionItem{}
+	failures := []briefapi.AttentionItem{}
 	for i := range 4 {
 		for _, task := range []string{"site_triage", "signal_extract"} {
 			failures = append(failures, aiFailure(i*2+len(task)%2, task))
 		}
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, AiWorkHealth: &failures}
+	day := briefapi.Attention{AsOf: rankInstant, AiWorkHealth: &failures}
 
 	got := rankAll(foldRoutineDecisions(classifyDay(day, rankInstant, dayMoney{})))
 
@@ -73,11 +73,11 @@ func TestTwoBrokenThingsAreTwoIncidents(t *testing.T) {
 // the page is suspect, so it keeps its own band rather than being filed with
 // the routine tidying.
 func TestAnIncidentIsNotFiledAsRoutineTidying(t *testing.T) {
-	failures := []crmcontracts.AttentionItem{}
+	failures := []briefapi.AttentionItem{}
 	for i := range 4 {
 		failures = append(failures, item("m"+string(rune('a'+i)), "capture_health", withKind("reauth_required")))
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, CaptureHealth: &failures}
+	day := briefapi.Attention{AsOf: rankInstant, CaptureHealth: &failures}
 
 	got := rankAll(foldRoutineDecisions(classifyDay(day, rankInstant, dayMoney{})))
 
@@ -93,11 +93,11 @@ func TestAnIncidentIsNotFiledAsRoutineTidying(t *testing.T) {
 // bounces are three customers who did not get their message, and folding them
 // by the provider's reason would hide two of them.
 func TestBouncesAreNeverFoldedIntoAnIncident(t *testing.T) {
-	bounces := []crmcontracts.AttentionItem{}
+	bounces := []briefapi.AttentionItem{}
 	for i := range 4 {
 		bounces = append(bounces, item("b"+string(rune('a'+i)), "bounce", withKind("hard")))
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, Bounces: &bounces}
+	day := briefapi.Attention{AsOf: rankInstant, Bounces: &bounces}
 
 	got := rankAll(foldRoutineDecisions(classifyDay(day, rankInstant, dayMoney{})))
 
@@ -110,14 +110,14 @@ func TestBouncesAreNeverFoldedIntoAnIncident(t *testing.T) {
 // its own summary, written per run, so grouping on it would draw a hundred and
 // sixty-three incidents for one broken task — the workspace's real number.
 func TestAIFailuresGroupByWhatRanNotByEachRunsOwnWords(t *testing.T) {
-	failures := []crmcontracts.AttentionItem{}
+	failures := []briefapi.AttentionItem{}
 	for i := range 5 {
 		row := aiFailure(i, "site_triage")
 		summary := "reading acme" + string(rune('a'+i)) + ".com failed"
 		row.Title = &summary
 		failures = append(failures, row)
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, AiWorkHealth: &failures}
+	day := briefapi.Attention{AsOf: rankInstant, AiWorkHealth: &failures}
 
 	got := rankAll(foldRoutineDecisions(classifyDay(day, rankInstant, dayMoney{})))
 
@@ -132,7 +132,7 @@ func TestAIFailuresGroupByWhatRanNotByEachRunsOwnWords(t *testing.T) {
 // Two broken mailboxes are two things to reconnect. A heading that says
 // "disconnected" once sends the reader to fix one and silently loses the other.
 func TestTwoBrokenMailboxesAreTwoIncidents(t *testing.T) {
-	rows := []crmcontracts.AttentionItem{}
+	rows := []briefapi.AttentionItem{}
 	for _, mailbox := range []string{"sales@acme.test", "lena@acme.test"} {
 		for i := range 4 {
 			row := item(mailbox+string(rune('a'+i)), "capture_health", withKind("disconnected"))
@@ -141,7 +141,7 @@ func TestTwoBrokenMailboxesAreTwoIncidents(t *testing.T) {
 			rows = append(rows, row)
 		}
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, CaptureHealth: &rows}
+	day := briefapi.Attention{AsOf: rankInstant, CaptureHealth: &rows}
 
 	got := rankAll(foldRoutineDecisions(classifyDay(day, rankInstant, dayMoney{})))
 
@@ -154,21 +154,21 @@ func TestTwoBrokenMailboxesAreTwoIncidents(t *testing.T) {
 // the condition word alone merges two unrelated failures under one heading
 // that names neither.
 func TestTwoSourcesSharingAConditionWordAreNotOneIncident(t *testing.T) {
-	capture := []crmcontracts.AttentionItem{}
+	capture := []briefapi.AttentionItem{}
 	for i := range 3 {
 		row := item("c"+string(rune('a'+i)), "capture_health", withKind("sync_failing"))
 		cause := "capture_health:sync_failing:sales@acme.test"
 		row.CauseRef = &cause
 		capture = append(capture, row)
 	}
-	ai := []crmcontracts.AttentionItem{}
+	ai := []briefapi.AttentionItem{}
 	for i := range 3 {
 		row := item("a"+string(rune('a'+i)), "ai_work_health", withKind("sync_failing"))
 		cause := "ai_work_health:sync_failing"
 		row.CauseRef = &cause
 		ai = append(ai, row)
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, CaptureHealth: &capture, AiWorkHealth: &ai}
+	day := briefapi.Attention{AsOf: rankInstant, CaptureHealth: &capture, AiWorkHealth: &ai}
 
 	got := rankAll(foldRoutineDecisions(classifyDay(day, rankInstant, dayMoney{})))
 
@@ -180,11 +180,11 @@ func TestTwoSourcesSharingAConditionWordAreNotOneIncident(t *testing.T) {
 // A row that names no condition never groups. An ungrouped row is one row too
 // many; a wrongly grouped one hides a failure the reader never learns about.
 func TestASystemRowWithNoNamedConditionNeverGroups(t *testing.T) {
-	rows := []crmcontracts.AttentionItem{}
+	rows := []briefapi.AttentionItem{}
 	for i := range 5 {
 		rows = append(rows, item("s"+string(rune('a'+i)), "capture_health", withKind("disconnected")))
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, CaptureHealth: &rows}
+	day := briefapi.Attention{AsOf: rankInstant, CaptureHealth: &rows}
 
 	got := rankAll(foldRoutineDecisions(classifyDay(day, rankInstant, dayMoney{})))
 
@@ -196,7 +196,7 @@ func TestASystemRowWithNoNamedConditionNeverGroups(t *testing.T) {
 // aiFailure builds a troubled-AI row through the PRODUCTION renderer, so a test
 // about grouping is a test about how the product derives the grouping key. A
 // test that hand-set the marker would pass while the renderer set nothing.
-func aiFailure(seq int, taskKind string) crmcontracts.AttentionItem {
+func aiFailure(seq int, taskKind string) briefapi.AttentionItem {
 	return aiWorkItem(TroubledRun{
 		ID:         ids.MustParse(fmt.Sprintf("01a05500-0000-7000-8000-0000000%05x", seq)),
 		Kind:       taskKind,
@@ -218,7 +218,7 @@ func aiFailure(seq int, taskKind string) crmcontracts.AttentionItem {
 // "automation_run:<uuid>".
 func TestAnIncidentGroupIsDrawnFromTheRulesNameNotItsIdentity(t *testing.T) {
 	automationID := ids.New[ids.AutomationKind]()
-	failures := []crmcontracts.AttentionItem{}
+	failures := []briefapi.AttentionItem{}
 	for i := range 6 {
 		failures = append(failures, automationItem(TroubledAutomationRun{
 			ID:           ids.MustParse(fmt.Sprintf("01a05500-0000-7000-8000-0000000%05x", i)),
@@ -229,7 +229,7 @@ func TestAnIncidentGroupIsDrawnFromTheRulesNameNotItsIdentity(t *testing.T) {
 			OccurredAt:   rankInstant,
 		}))
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, AutomationHealth: &failures}
+	day := briefapi.Attention{AsOf: rankInstant, AutomationHealth: &failures}
 
 	got := rankAll(foldRoutineDecisions(classifyDay(day, rankInstant, dayMoney{})))
 
@@ -298,7 +298,7 @@ func TestRowsBoundForDifferentScreensDoNotFold(t *testing.T) {
 // ONE condition for every caller, because that is what makes the rows foldable:
 // the fold groups on the cause, so a test about what happens WITHIN a group
 // needs its rows to reach one.
-func systemRowWithCause(source crmcontracts.AttentionItemSource, id string) ranked {
+func systemRowWithCause(source briefapi.AttentionItemSource, id string) ranked {
 	cause := "sync_failing"
 	at := item(fmt.Sprintf("%s-%s", source, id), source)
 	at.CauseRef = &cause
@@ -353,17 +353,17 @@ func TestAGroupTakesItsScreenFromItsMembers(t *testing.T) {
 // One reader holds one connection per provider, so an incident folds providers
 // sharing an account label and medium. It names them by that label alone.
 func TestAFoldedCaptureIncidentIsNamedByItsAccountAndMedium(t *testing.T) {
-	connection := func(provider string, calendar bool) crmcontracts.AttentionItem {
+	connection := func(provider string, calendar bool) briefapi.AttentionItem {
 		return captureItem(CaptureConcern{
 			ConnectionID: ids.NewV7(), Kind: "reauth_required",
 			Provider: provider, AccountLabel: "sales@acme.test", Calendar: calendar,
 		})
 	}
-	rows := []crmcontracts.AttentionItem{
+	rows := []briefapi.AttentionItem{
 		connection("gmail", false), connection("imap", false), connection("graph", false),
 		connection("gcal", true), connection("graphcal", true), connection("caldav", true),
 	}
-	day := crmcontracts.Attention{AsOf: rankInstant, CaptureHealth: &rows}
+	day := briefapi.Attention{AsOf: rankInstant, CaptureHealth: &rows}
 	got := rankAll(foldRoutineDecisions(classifyDay(day, rankInstant, dayMoney{})))
 
 	if len(got) != 2 {

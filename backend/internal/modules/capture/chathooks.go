@@ -11,7 +11,9 @@ package capture
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -37,6 +39,8 @@ type ChatCounterparty struct {
 	LinkOnly    bool
 	// Hold files the message held, as a seat's own hold does.
 	Hold bool
+	// LabelIDs are ids of existing labels, as the hook gave them.
+	LabelIDs []string
 }
 
 // ChatHooks is the one hook point. A nil function is no hook, and a hook that
@@ -56,30 +60,54 @@ func (s *Sink) WithChatHooks(h ChatHooks) *Sink {
 // adjustChatCounterparty runs the hook over the request core is about to make.
 // Changes accepted before a later hook failed stay, and none clears LinkOnly.
 // hold is true when a hook asked to hold the message; it also forces LinkOnly,
-// so a held message never creates a contact.
-func (s *Sink) adjustChatCounterparty(ctx context.Context, rec connector.NormalizedRecord, ref ids.UUID, req EnsureChannelRequest) (_ EnsureChannelRequest, hold bool) {
+// so a held message never creates a contact. The changes are for the caller to
+// record once it knows what took effect.
+func (s *Sink) adjustChatCounterparty(ctx context.Context, rec connector.NormalizedRecord, ref ids.UUID, req EnsureChannelRequest) (_ EnsureChannelRequest, hold bool, _ []HookChange) {
 	h := s.chatHooks
 	if h.Counterparty == nil || h.Active == nil || !h.Active() {
-		return req, false
+		return req, false, nil
 	}
 	view := ChatView{
 		Provider: req.Identity.Provider, Channel: rec.ThreadKey, Sender: req.DisplayName,
 		Text: s.openChatText(ctx, rec, ref, req.Identity),
 	}
-	out, changes := h.Counterparty(ctx, view, ChatCounterparty{DisplayName: req.DisplayName, LinkOnly: req.LinkOnly})
+	out, changes := h.Counterparty(ctx, view, ChatCounterparty{DisplayName: req.DisplayName, LinkOnly: req.LinkOnly, LabelIDs: idStrings(req.LabelIDs)})
 	for _, c := range changes {
 		slog.Info("capture: an extension hook answered for a chat message",
 			"unit", c.Unit, "hook", c.Hook, "reason", c.Reason, "declared", c.Declared, "result", c.Result)
 	}
-	s.recordChatFiling(ctx, ref, changes)
 	if len(hookChanges(changes)) == 0 {
-		return req, false
+		return req, false, changes
 	}
 	req.LinkOnly = req.LinkOnly || out.LinkOnly || out.Hold
 	if name := strings.TrimSpace(out.DisplayName); name != "" {
 		req.DisplayName = name
 	}
-	return req, out.Hold
+	// A held message files no label: the contact is shared, and a label could reflect the held content.
+	if !out.Hold {
+		req.LabelIDs = parseLabelIDs(out.LabelIDs)
+	}
+	return req, out.Hold, changes
+}
+
+func idStrings(in []ids.UUID) []string {
+	out := make([]string, 0, len(in))
+	for _, id := range in {
+		out = append(out, id.String())
+	}
+	return out
+}
+
+// parseLabelIDs keeps the well-formed ids, at most extension.ChatLabelLimit.
+// Whether a label exists is checked when it is filed, not here.
+func parseLabelIDs(raw []string) []ids.UUID {
+	var out []ids.UUID
+	for _, s := range raw {
+		if id, err := ids.Parse(s); err == nil && len(out) < extension.ChatLabelLimit {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 // chatTextSQL reads the stored, already redacted body of a message that is open
@@ -130,6 +158,9 @@ func (s *Sink) openChatText(ctx context.Context, rec connector.NormalizedRecord,
 	return text
 }
 
+// chatFilingWrite bounds the trace write that settles a chat hook answer.
+const chatFilingWrite = 5 * time.Second
+
 // hookCounterparty names the chat counterparty hook in a recorded change.
 const hookCounterparty = "counterparty"
 
@@ -138,14 +169,24 @@ const (
 	EffectRenamed  = "renamed"
 	EffectLinkOnly = "link_only"
 	EffectHeld     = "held"
+	// EffectLabeled is a labels-only answer. Settings > Capture shows none yet.
+	EffectLabeled = "labeled"
 )
+
+// chatApplied is what core did with a hook's answer. A rename is stored only on
+// a contact the message created, and a hold needs a seat that imported it.
+type chatApplied struct{ named, held bool }
 
 // chatFilingOf is the answer Settings > Capture shows for a chat message. A
 // failed hook outranks a refused answer, and a refused answer outranks a change.
 // Only a declared reason is kept: an undeclared one is the hook's own text and
-// may quote the message.
-func chatFilingOf(changes []HookChange) *Filing {
+// may quote the message. A rename or hold that did not take effect shows as
+// ignored.
+func chatFilingOf(changes []HookChange, applied chatApplied) *Filing {
 	var pick *HookChange
+	changes = slices.DeleteFunc(slices.Clone(changes), func(c HookChange) bool {
+		return c.Result == HookChanged && c.Effect == EffectLabeled
+	})
 	rank := func(c HookChange) int {
 		return map[HookResult]int{HookFailed: 3, HookIgnored: 2, HookChanged: 1}[c.Result]
 	}
@@ -165,6 +206,9 @@ func chatFilingOf(changes []HookChange) *Filing {
 		return f
 	}
 	f.Result = orElse(pick.Effect, EffectRenamed)
+	if (f.Result == EffectRenamed && !applied.named) || (f.Result == EffectHeld && !applied.held) {
+		f.Result = string(HookIgnored)
+	}
 	return f
 }
 
@@ -172,11 +216,14 @@ func chatFilingOf(changes []HookChange) *Filing {
 // Capture can show it. A message with no trace row, because the day's window
 // passed or capture traces are off, has nothing to update. A fault is logged
 // and never fails the capture.
-func (s *Sink) recordChatFiling(ctx context.Context, activity ids.UUID, changes []HookChange) {
-	filing := chatFilingOf(changes)
+func (s *Sink) recordChatFiling(ctx context.Context, activity ids.UUID, changes []HookChange, applied chatApplied) {
+	filing := chatFilingOf(changes, applied)
 	if filing == nil || s.db == nil {
 		return
 	}
+	// The write comes after the ensure, so it must outlive a caller context the ensure spent.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), chatFilingWrite)
+	defer cancel()
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `UPDATE capture_trace SET filing = $2 WHERE activity_id = $1`, activity, filing)
 		return err

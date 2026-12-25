@@ -17,7 +17,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -127,7 +128,7 @@ func TestLoggedDealFilingDistinguishesNoDealARequiredChoiceAndExplicitNone(t *te
 					t.Fatal(err)
 				}
 			}
-			ref := crmcontracts.ActivityDealFiling{RecordType: "contact", RecordId: crmcontracts.Id(w.contact.UUID)}
+			ref := activitiesapi.ActivityDealFiling{RecordType: "contact", RecordId: commonapi.Id(w.contact.UUID)}
 			options, err := w.store.DealFilingOptions(w.Admin(), ref)
 			if err != nil {
 				t.Fatal(err)
@@ -160,7 +161,7 @@ func TestLoggedDealFilingPreservesTheChosenDealAmongSeveral(t *testing.T) {
 	t.Parallel()
 	w := newLoggedDealWorld(t, 2)
 	in := w.call(time.Date(2026, 1, 10, 9, 0, 0, 0, time.UTC))
-	in.DealFiling = &crmcontracts.ActivityDealFiling{RecordType: "company", RecordId: crmcontracts.Id(w.company.UUID)}
+	in.DealFiling = &activitiesapi.ActivityDealFiling{RecordType: "company", RecordId: commonapi.Id(w.company.UUID)}
 	in.Links = append(in.Links, activities.ActivityLinkInput{EntityType: "deal", EntityID: w.deals[1]})
 	logged, _, err := w.store.LogActivity(w.Admin(), in)
 	if err != nil {
@@ -208,7 +209,7 @@ func TestLoggedDealFilingThroughTheHTTPFormAndWriteRoutes(t *testing.T) {
 		"stage_id": stages.Open, "company_id": e.companyID, "source": "manual",
 	})
 	for _, source := range []struct{ kind, id string }{{"contact", e.contactID}, {"company", e.companyID}} {
-		var options crmcontracts.ActivityDealFilingOptions
+		var options activitiesapi.ActivityDealFilingOptions
 		if status := e.Call(t, "GET", "/v1/activities/deal-filing?record_type="+source.kind+"&record_id="+source.id, nil, nil, &options); status != http.StatusOK {
 			t.Fatalf("read %s filing options: %d", source.kind, status)
 		}
@@ -217,7 +218,7 @@ func TestLoggedDealFilingThroughTheHTTPFormAndWriteRoutes(t *testing.T) {
 		}
 	}
 	at := time.Date(2026, 1, 10, 9, 0, 0, 0, time.UTC)
-	var logged crmcontracts.Activity
+	var logged commonapi.Activity
 	if status := e.Call(t, "POST", "/v1/activities", AnyMap{
 		"kind": "call", "body": "Discussed the renewal", "call_outcome": "reached", "occurred_at": at,
 		"source": "manual", "links": []AnyMap{{"entity_type": "contact", "entity_id": e.contactID}},
@@ -255,7 +256,7 @@ func TestDealFilingOffersOnlyDealsTheCallerMayFileOn(t *testing.T) {
 			perms := principal.Permissions{RowScope: principal.RowScopeAll, RoleKeys: []string{"rep"}, Objects: map[string]principal.ObjectGrant{
 				"activity": {Create: true, Read: true}, "contact": {Read: true}, "company": {Read: true}, "deal": {Read: true, Update: true}, "relationship": {Read: true},
 			}}
-			ref := crmcontracts.ActivityDealFiling{RecordType: "contact", RecordId: crmcontracts.Id(w.contact.UUID)}
+			ref := activitiesapi.ActivityDealFiling{RecordType: "contact", RecordId: commonapi.Id(w.contact.UUID)}
 			ctx := w.As(w.Rep1, []ids.UUID{w.Team1}, perms)
 			out, err := w.store.DealFilingOptions(ctx, ref)
 			if err != nil {
@@ -289,7 +290,7 @@ func TestDealFilingRefusesAnUnrelatedCompanyContext(t *testing.T) {
 	w := newLoggedDealWorld(t, 1)
 	other := w.SeedCompany(t, "Unrelated account", &w.AdminUser)
 	in := w.call(time.Date(2026, 1, 10, 9, 0, 0, 0, time.UTC))
-	in.DealFiling = &crmcontracts.ActivityDealFiling{RecordType: "company", RecordId: crmcontracts.Id(other)}
+	in.DealFiling = &activitiesapi.ActivityDealFiling{RecordType: "company", RecordId: commonapi.Id(other)}
 	_, _, err := w.store.LogActivity(w.Admin(), in)
 	fault, ok := errors.AsType[*httperr.DetailedError](err)
 	if !ok {
@@ -323,8 +324,8 @@ func TestDealFilingRefusesAChosenDealOfAnotherCompany(t *testing.T) {
 	w := newLoggedDealWorld(t, 2)
 	w.WsExec(t, `UPDATE deal SET company_id = $2 WHERE id = $1`, w.deals[1], w.SeedCompany(t, "Unrelated account", &w.AdminUser))
 	in := w.call(time.Date(2026, 1, 10, 9, 0, 0, 0, time.UTC))
-	in.DealFiling = &crmcontracts.ActivityDealFiling{
-		RecordType: "contact", RecordId: crmcontracts.Id(w.contact.UUID), DealId: new(crmcontracts.Id(w.deals[1])),
+	in.DealFiling = &activitiesapi.ActivityDealFiling{
+		RecordType: "contact", RecordId: commonapi.Id(w.contact.UUID), DealId: new(commonapi.Id(w.deals[1])),
 	}
 	w.requireFilingFault(w.Admin(), t, in, "unrelated_deal")
 }
@@ -336,7 +337,7 @@ func TestDealFilingRefusesAMeetingNotHeld(t *testing.T) {
 	at := time.Date(2026, 1, 10, 9, 0, 0, 0, time.UTC)
 	in := w.call(at)
 	in.Kind, in.CallOutcome, in.MeetingStatus = "meeting", nil, new("booked")
-	in.DealFiling = &crmcontracts.ActivityDealFiling{RecordType: "contact", RecordId: crmcontracts.Id(w.contact.UUID)}
+	in.DealFiling = &activitiesapi.ActivityDealFiling{RecordType: "contact", RecordId: commonapi.Id(w.contact.UUID)}
 	w.requireFilingFault(w.Admin(), t, in, "meeting_not_held")
 }
 
@@ -355,7 +356,7 @@ func TestAnImportedCallIsFiledOnlyWhenAFilingIsNamed(t *testing.T) {
 	}
 	named := w.call(time.Date(2026, 1, 11, 9, 0, 0, 0, time.UTC))
 	named.SourceSystem, named.SourceID = new("mirror:csv"), new("row-2")
-	named.DealFiling = &crmcontracts.ActivityDealFiling{RecordType: "contact", RecordId: crmcontracts.Id(w.contact.UUID)}
+	named.DealFiling = &activitiesapi.ActivityDealFiling{RecordType: "contact", RecordId: commonapi.Id(w.contact.UUID)}
 	filed, _, err := w.store.LogActivity(w.Admin(), named)
 	if err != nil {
 		t.Fatal(err)
@@ -398,9 +399,9 @@ func TestRecordingAnExistingMeetingFilesTheSameActivityOnItsDeal(t *testing.T) {
 			if got := w.WsCount(t, `SELECT count(*) FROM activity_link WHERE activity_id = $1 AND entity_type = 'deal'`, booked.Id); got != 0 {
 				t.Fatal("a booking was filed before its outcome")
 			}
-			ref := &crmcontracts.ActivityDealFiling{RecordType: "contact", RecordId: crmcontracts.Id(w.contact.UUID)}
+			ref := &activitiesapi.ActivityDealFiling{RecordType: "contact", RecordId: commonapi.Id(w.contact.UUID)}
 			if count == 2 {
-				ref.DealId = new(crmcontracts.Id(w.deals[1]))
+				ref.DealId = new(commonapi.Id(w.deals[1]))
 			}
 			out, err := w.store.UpdateActivity(w.Admin(), ids.From[ids.ActivityKind](ids.UUID(booked.Id)), activities.UpdateActivityInput{
 				MeetingStatus: new("held"), IfVersion: (*int64)(booked.Version), DealFiling: ref,
@@ -467,7 +468,7 @@ func TestACompanyCallMayIncludeAContactFromAnotherCompany(t *testing.T) {
 	}
 	in := w.call(time.Date(2026, 1, 10, 9, 0, 0, 0, time.UTC))
 	in.Links = append(in.Links, activities.ActivityLinkInput{EntityType: "contact", EntityID: guest.UUID})
-	in.DealFiling = &crmcontracts.ActivityDealFiling{RecordType: "company", RecordId: crmcontracts.Id(w.company.UUID)}
+	in.DealFiling = &activitiesapi.ActivityDealFiling{RecordType: "company", RecordId: commonapi.Id(w.company.UUID)}
 	logged, _, err := w.store.LogActivity(w.Admin(), in)
 	if err != nil {
 		t.Fatal(err)
@@ -494,7 +495,7 @@ func TestConcurrentMeetingOutcomesFileBothMeetingsOnTheSameDeal(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	var meetings []crmcontracts.Activity
+	var meetings []commonapi.Activity
 	for i, contact := range []ids.ContactID{w.contact, colleague} {
 		in := w.call(time.Date(2026, 1, 10, 9+i, 0, 0, 0, time.UTC))
 		in.Kind, in.CallOutcome, in.MeetingStatus = "meeting", nil, new("booked")

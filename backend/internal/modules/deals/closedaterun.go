@@ -206,7 +206,7 @@ func (c *CloseDateCorrector) nextMembers(
 	// from this result.
 	rows, err := tx.Query(ctx, `
 		SELECT m.deal_id,
-		       d.id, d.name, d.created_at, d.last_activity_at, `+PauseEndsSQL("d")+`, `+MeetingAheadSQL("d")+`,
+		       d.id, d.name, d.created_at, d.last_activity_at, `+PauseEndsSQL("d")+`, `+MeetingAheadSQL("d")+`, `+SeatTouchSQL("d", "now()")+`,
 		       d.expected_close_date, d.close_date_provisional, d.win_probability_override, d.win_probability_set_by,
 		       d.pipeline_id, d.owner_id, s.win_probability, d.stage_id,
 		       (SELECT count(*) FROM stage s2
@@ -237,7 +237,7 @@ func (c *CloseDateCorrector) nextMembers(
 		var winProbability, remainingOpen *int
 		var stageID *ids.UUID
 		if err := rows.Scan(&m.dealID,
-			&dealID, &name, &createdAt, &cand.lastActivityAt, &cand.waitUntil, &cand.meetingAhead,
+			&dealID, &name, &createdAt, &cand.lastActivityAt, &cand.waitUntil, &cand.meetingAhead, &cand.seatTouch,
 			&cand.expectedClose, &provisional, &cand.override, &cand.overrideBy,
 			&pipelineID, &cand.ownerID, &winProbability, &stageID, &remainingOpen); err != nil {
 			return nil, nil, err

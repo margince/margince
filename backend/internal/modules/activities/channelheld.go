@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -168,17 +168,17 @@ func (s *Store) prepareHeldChannel(
 // no transaction open, then claimed and staged in one.
 func (s *Store) resumeHeldChannel(
 	ctx context.Context, id ids.UUID, held claimedSend, gate ConsentGate, stager DeliveryStager,
-) (crmcontracts.Activity, error) {
+) (commonapi.Activity, error) {
 	if err := refuseAnotherSeatsHold(ctx, held); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	message, channel, err := s.prepareHeldChannel(ctx, id, held, gate, stager)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	var sent crmcontracts.Activity
-	err = s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
-		sent = crmcontracts.Activity{}
+	var sent commonapi.Activity
+	err = s.txQueuedForThread(ctx, message.anchorID, func(tx pgx.Tx) error {
+		sent = commonapi.Activity{}
 		claimed, found, err := s.claimHeldForResume(ctx, tx, id)
 		if err != nil {
 			return err
@@ -201,7 +201,7 @@ func (s *Store) resumeHeldChannel(
 		return s.closeReview(ctx, tx, id, ReviewOutcomeSent)
 	})
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	return sent, nil
 }
@@ -229,10 +229,10 @@ func channelContextChanged(ctx context.Context, tx pgx.Tx, claimed claimedSend) 
 // the fire's transaction.
 func (s *Store) fireChannelTx(
 	ctx context.Context, tx pgx.Tx, id ids.UUID, claimed claimedSend, gate ConsentGate, stager DeliveryStager,
-) (crmcontracts.Activity, error) {
+) (commonapi.Activity, error) {
 	message, channel, err := s.prepareHeldChannel(ctx, id, claimed, gate, stager)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	return s.stageChannelReplyTx(ctx, tx, message, channel)
 }

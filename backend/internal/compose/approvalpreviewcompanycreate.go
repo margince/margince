@@ -7,15 +7,16 @@ import (
 	"context"
 	"maps"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/customfields"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func companyCreationRequest(approval crmcontracts.Approval) (contacts.CreateCompanyInput, error) {
-	req, tool, err := creationRequest[crmcontracts.CreateCompanyRequest](approval, string(recordTypeCompany))
+func companyCreationRequest(approval commonapi.Approval) (contacts.CreateCompanyInput, error) {
+	req, tool, err := creationRequest[companiesapi.CreateCompanyRequest](approval, string(recordTypeCompany))
 	if err != nil {
 		return contacts.CreateCompanyInput{}, err
 	}
@@ -25,7 +26,7 @@ func companyCreationRequest(approval crmcontracts.Approval) (contacts.CreateComp
 	return contacts.CompanyCreationInput(req)
 }
 
-func (r approvalPreviewReader) companyCreationPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) companyCreationPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	in, err := companyCreationRequest(approval)
 	if previewUnavailable(err) {
 		return out, nil
@@ -33,8 +34,8 @@ func (r approvalPreviewReader) companyCreationPreview(ctx context.Context, appro
 	if err != nil {
 		return nil, err
 	}
-	return r.creationPreviewDetails(ctx, approval, out, func(creator principal.Principal) ([]crmcontracts.ApprovalPreviewDetail, []string, error) {
-		store := contacts.NewStore(r.db).WithFieldCatalog(customfields.NewService(r.db.Pool(), nil))
+	return r.creationPreviewDetails(ctx, approval, out, func(creator principal.Principal) ([]commonapi.ApprovalPreviewDetail, []string, error) {
+		store := newContactsStore(r.db).WithFieldCatalog(customfields.NewService(r.db.Pool(), nil))
 		plan, err := store.PreviewCompanyCreationForActor(ctx, in, creator)
 		if err != nil {
 			return nil, nil, err
@@ -43,7 +44,7 @@ func (r approvalPreviewReader) companyCreationPreview(ctx context.Context, appro
 	})
 }
 
-func (r approvalPreviewReader) companyCreationDetails(ctx context.Context, plan contacts.CompanyCreationPreview) ([]crmcontracts.ApprovalPreviewDetail, []string, error) {
+func (r approvalPreviewReader) companyCreationDetails(ctx context.Context, plan contacts.CompanyCreationPreview) ([]commonapi.ApprovalPreviewDetail, []string, error) {
 	in := plan.Input
 	industry, description := contacts.CompanyIndustryColumns(in.Industry, in.Description)
 	fields := map[string]any{
@@ -78,7 +79,7 @@ func (r approvalPreviewReader) companyCreationDetails(ctx context.Context, plan 
 		if err != nil {
 			return nil, nil, err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: previewCreationDuplicate, Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: previewCreationDuplicate, Value: value})
 		effects = append(effects, "queue_duplicate_review")
 	}
 	return details, effects, nil

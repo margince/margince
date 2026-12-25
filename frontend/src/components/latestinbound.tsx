@@ -14,6 +14,7 @@ import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
 import { ErrorLine } from "../design-system/errorline";
 import type { FocusEvidence, FocusStep } from "../design-system/focuscard";
+import { ReadTimeout } from "../design-system/querystates";
 import { type Translator, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { taskWriteKeys } from "../lib/activitykeys";
@@ -95,8 +96,15 @@ export function JustInScope({
   children,
   ...value
 }: JustInScopeValue & Readonly<{ children: ReactNode }>) {
+  const query = useQuery({
+    ...latestInboundQuery(value.entityType, value.entityId),
+    enabled: false,
+  });
   return (
-    <JustInContext.Provider value={value}>{children}</JustInContext.Provider>
+    <JustInContext.Provider value={value}>
+      <ReadTimeout query={query} />
+      {children}
+    </JustInContext.Provider>
   );
 }
 

@@ -24,7 +24,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -45,16 +46,16 @@ const entityTypeCompany = "company"
 //
 // An agent carries its user's id, so this spends that user's unread marker. Only
 // an agent on a passport may, and its tool tells it to ask first.
-func (s *Service) Acknowledge(ctx context.Context, companyID ids.CompanyID) (crmcontracts.RecordViewAck, error) {
+func (s *Service) Acknowledge(ctx context.Context, companyID ids.CompanyID) (commonapi.RecordViewAck, error) {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.RecordViewAck{}, err
+		return commonapi.RecordViewAck{}, err
 	}
 	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
-		return crmcontracts.RecordViewAck{}, err
+		return commonapi.RecordViewAck{}, err
 	}
 	userID, err := actingUser(ctx)
 	if err != nil {
-		return crmcontracts.RecordViewAck{}, err
+		return commonapi.RecordViewAck{}, err
 	}
 	now := s.now().UTC()
 	var stored time.Time
@@ -68,10 +69,10 @@ func (s *Service) Acknowledge(ctx context.Context, companyID ids.CompanyID) (crm
 		return err
 	})
 	if err != nil {
-		return crmcontracts.RecordViewAck{}, err
+		return commonapi.RecordViewAck{}, err
 	}
-	return crmcontracts.RecordViewAck{
-		EntityType:   crmcontracts.RecordViewAckEntityTypeCompany,
+	return commonapi.RecordViewAck{
+		EntityType:   commonapi.RecordViewAckEntityTypeCompany,
 		EntityId:     openapi_types.UUID(companyID.UUID),
 		LastViewedAt: stored,
 	}, nil
@@ -125,8 +126,8 @@ func RecordVisit(
 // A caller with no stored baseline is on their first visit; the counts run
 // over the account's whole history rather than over nothing, because "0
 // new" on a record you have never opened is the wrong answer.
-func (s *Service) sinceLastVisit(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, a *assembly) (crmcontracts.Company360SinceLastVisit, error) {
-	var out crmcontracts.Company360SinceLastVisit
+func (s *Service) sinceLastVisit(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, a *assembly) (companiesapi.Company360SinceLastVisit, error) {
+	var out companiesapi.Company360SinceLastVisit
 	since, visited, err := s.baselineFor(ctx, tx, companyID)
 	if err != nil {
 		return out, err
@@ -138,7 +139,7 @@ func (s *Service) sinceLastVisit(ctx context.Context, tx pgx.Tx, companyID ids.C
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos, sincePos := arg(companyID), arg(since)
-	activityScope, err := auth.ActivityDiscoverClause(ctx, "a", arg)
+	activityScope, err := activities.CompanyActivityDiscoverClause(ctx, tx, companyID, arg)
 	if err != nil {
 		return out, err
 	}

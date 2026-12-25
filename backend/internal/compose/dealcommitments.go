@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -49,7 +50,7 @@ func newDealCommitmentHandlers(pool *pgxpool.Pool, now func() time.Time) dealCom
 }
 
 // GetDealCommitments implements GET /deals/{id}/commitments.
-func (h dealCommitmentHandlers) GetDealCommitments(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h dealCommitmentHandlers) GetDealCommitments(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	out, err := h.read(r.Context(), ids.From[ids.DealKind](ids.UUID(id)))
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -59,8 +60,8 @@ func (h dealCommitmentHandlers) GetDealCommitments(w http.ResponseWriter, r *htt
 }
 
 // read answers for one deal: the promises read out of messages filed under it.
-func (h dealCommitmentHandlers) read(ctx context.Context, dealID ids.DealID) (crmcontracts.DealCommitments, error) {
-	out := crmcontracts.DealCommitments{Data: []crmcontracts.DealCommitment{}, Complete: true}
+func (h dealCommitmentHandlers) read(ctx context.Context, dealID ids.DealID) (dealsapi.DealCommitments, error) {
+	out := dealsapi.DealCommitments{Data: []dealsapi.DealCommitment{}, Complete: true}
 	deal, err := h.deals.GetDeal(ctx, dealID, storekit.IncludeArchived)
 	if err != nil {
 		return out, err
@@ -80,7 +81,7 @@ func (h dealCommitmentHandlers) read(ctx context.Context, dealID ids.DealID) (cr
 		rows, out.HasMore = rows[:dealCommitmentsLimit], true
 	}
 	for _, row := range rows {
-		out.Data = append(out.Data, crmcontracts.DealCommitment{
+		out.Data = append(out.Data, dealsapi.DealCommitment{
 			Id:                openapi_types.UUID(row.ID),
 			ContactId:         openapi_types.UUID(row.ContactID.UUID),
 			ContactName:       row.ContactName,
@@ -90,7 +91,7 @@ func (h dealCommitmentHandlers) read(ctx context.Context, dealID ids.DealID) (cr
 			SourceKind:        row.SourceKind,
 			DueAt:             row.DueAt,
 			OccurredAt:        row.OccurredAt,
-			OccurredPrecision: crmcontracts.OccurredPrecision(row.Precision),
+			OccurredPrecision: commonapi.OccurredPrecision(row.Precision),
 			Overdue:           deadline.Passed(row.DueAt, now),
 			DiffersFromDeal:   differingPrice(row.SourceQuote, deal),
 		})
@@ -101,7 +102,7 @@ func (h dealCommitmentHandlers) read(ctx context.Context, dealID ids.DealID) (cr
 // differingPrice is the total the customer's own words state when it is not
 // the deal's value. It reads the verbatim quote, never the model's summary,
 // and a deal whose value the reader cannot see is compared with nothing.
-func differingPrice(quote string, deal crmcontracts.Deal) *crmcontracts.StatedAmount {
+func differingPrice(quote string, deal commonapi.Deal) *dealsapi.StatedAmount {
 	if deal.AmountMinor == nil || deal.Currency == nil {
 		return nil
 	}
@@ -109,5 +110,5 @@ func differingPrice(quote string, deal crmcontracts.Deal) *crmcontracts.StatedAm
 	if !ok {
 		return nil
 	}
-	return &crmcontracts.StatedAmount{AmountMinor: stated, Currency: *deal.Currency}
+	return &dealsapi.StatedAmount{AmountMinor: stated, Currency: *deal.Currency}
 }

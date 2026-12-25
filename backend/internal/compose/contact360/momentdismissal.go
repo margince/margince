@@ -23,7 +23,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -32,8 +33,8 @@ import (
 )
 
 // DismissContactMoment implements POST /contacts/{id}/moment/dismiss.
-func (h Handlers) DismissContactMoment(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var body crmcontracts.DismissContactMomentRequest
+func (h Handlers) DismissContactMoment(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var body contactsapi.DismissContactMomentRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -58,14 +59,14 @@ func (h Handlers) DismissContactMoment(w http.ResponseWriter, r *http.Request, i
 }
 
 // RestoreContactMoment implements DELETE /contacts/{id}/moment/dismiss.
-func (h Handlers) RestoreContactMoment(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.RestoreContactMomentParams) {
+func (h Handlers) RestoreContactMoment(w http.ResponseWriter, r *http.Request, id commonapi.Id, params contactsapi.RestoreContactMomentParams) {
 	if params.ClaimKey == "" || params.EvidenceFingerprint == "" {
 		httperr.Write(w, r, httperr.Validation("claim_key", "required",
 			"name the moment to show again, with the fingerprint it was dismissed with"))
 		return
 	}
 	err := h.svc.RestoreMoment(r.Context(), ids.From[ids.ContactKind](ids.UUID(id)),
-		crmcontracts.DismissContactMomentRequest(params))
+		contactsapi.DismissContactMomentRequest(params))
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
@@ -79,7 +80,7 @@ func (h Handlers) RestoreContactMoment(w http.ResponseWriter, r *http.Request, i
 // The user, or their agent at their word, sets the moment aside. Acknowledge
 // stays human-only: a read is not a word, and it would mark a card seen that
 // the human never saw.
-func (s *Service) DismissMoment(ctx context.Context, contactID ids.ContactID, in crmcontracts.DismissContactMomentRequest) error {
+func (s *Service) DismissMoment(ctx context.Context, contactID ids.ContactID, in contactsapi.DismissContactMomentRequest) error {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
 		return err
 	}
@@ -115,7 +116,7 @@ func (s *Service) DismissMoment(ctx context.Context, contactID ids.ContactID, in
 // "Not now". It asks the same gates the dismissal asks, so the readers who may
 // set a moment aside are the ones who may undo it. It clears only the
 // dismissal of this evidence, so an old toast's Undo leaves a newer one alone.
-func (s *Service) RestoreMoment(ctx context.Context, contactID ids.ContactID, dismissed crmcontracts.DismissContactMomentRequest) error {
+func (s *Service) RestoreMoment(ctx context.Context, contactID ids.ContactID, dismissed contactsapi.DismissContactMomentRequest) error {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
 		return err
 	}

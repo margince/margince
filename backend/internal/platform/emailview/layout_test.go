@@ -137,3 +137,18 @@ func TestDarkReadersGetTheDarkShadow(t *testing.T) {
 		t.Fatal("the card's shadow keeps its light value in dark mode")
 	}
 }
+
+func TestASecondChoiceStandsBesideTheMessagesButton(t *testing.T) {
+	var body Content
+	body.Paragraph("A new lead.")
+	body.Action("Open lead", "https://example.test/#lead")
+	body.SecondaryAction("Assign to a colleague", "https://example.test/#assign")
+	main, _ := renderBlocks(body.Blocks, "")
+	row := regexp.MustCompile(`<div><div style="display:inline-block[^>]*><table.*c-textOnAccentControl"[^>]*>Open lead</a></td></tr></table></div><div style="display:inline-block[^>]*><table.*>Assign to a colleague</a></td></tr></table></div></div>`)
+	if !row.MatchString(main) {
+		t.Fatalf("the two choices do not share one row, the first of them filled:\n%s", main)
+	}
+	if strings.Count(main, `" class="c-textOnAccentControl"`) != 1 {
+		t.Fatal("a message has one filled button")
+	}
+}

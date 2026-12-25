@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -114,7 +115,7 @@ func (in *Intake) landPost(ctx context.Context, a Arrival) (Receipt, error) {
 	if err := checkEnquiry(f, e); err != nil {
 		return receipt, err
 	}
-	err = in.lander.Land(ctx, Landing{
+	err = in.land(ctx, f, Landing{
 		FormID: f.ID, FormName: f.Name, SourceKey: sourceKey(f.ID, key),
 		LeadOrigin: f.LeadOrigin, OwnerID: f.OwnerID, ProductID: f.ProductID, Enquiry: e,
 		HandlingAutomationID: f.HandlingAutomationID,
@@ -124,6 +125,29 @@ func (in *Intake) landPost(ctx context.Context, a Arrival) (Receipt, error) {
 		in.store.notePost(ctx, f.ID)
 	}
 	return receipt, err
+}
+
+// land lands the post for the form's owner, or for nobody once that owner's role
+// no longer lets them work a lead. The role holds until the lead is written.
+func (in *Intake) land(ctx context.Context, f Form, landing Landing) error {
+	if f.OwnerID == nil || in.store.mayClaim == nil {
+		return in.lander.Land(ctx, landing)
+	}
+	return database.WithWriteTx(ctx, in.store.db.Pool(), func(bound context.Context) error {
+		if err := in.store.db.Tx(bound, func(tx pgx.Tx) error {
+			if err := auth.LockAssigneeRoles(bound, tx); err != nil {
+				return err
+			}
+			unable, err := in.store.ownerLacksRights(bound, tx, *f.OwnerID)
+			if unable {
+				landing.OwnerID = nil
+			}
+			return err
+		}); err != nil {
+			return err
+		}
+		return in.lander.Land(bound, landing)
+	})
 }
 
 func formReceipt(form Form, origin string) Receipt {

@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useState } from "react";
+import {
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ifMatch, requireVersion } from "../../api/version";
@@ -25,7 +30,12 @@ import { CONTRACT_STATUS_LABEL } from "../../lib/contractstatus";
 import { useHealthScope } from "../../lib/healthscope";
 import { labelFor } from "../../lib/labelfor";
 import { unwrap } from "../../lib/problem";
-import { type ContractDraft, draftProblem, pricedIn } from "./contractform";
+import {
+  type ContractDraft,
+  draftProblem,
+  pricedIn,
+  useOpenedContract,
+} from "./contractform";
 import { renewContract } from "./contractrenewal";
 import { renewDraftOf } from "./contracttermsbody";
 import {
@@ -80,8 +90,19 @@ function dealsForCompany(companyId: string, readerScope: string) {
   };
 }
 
+// Run after a refusal too: a reader told that the agreement changed reopens it
+// on the row as it now stands.
+function refreshContracts(queryClient: QueryClient, contract: Contract) {
+  queryClient.invalidateQueries({
+    queryKey: ["companyContracts", contract.company_id],
+  });
+  queryClient.invalidateQueries({
+    queryKey: ["company360", contract.company_id],
+  });
+}
+
 export function ContractRenewModal({
-  contract,
+  contract: live,
   open,
   onClose,
 }: Readonly<{
@@ -93,10 +114,14 @@ export function ContractRenewModal({
   const titleId = useId();
   const formId = useId();
   const queryClient = useQueryClient();
-  const [draft, setDraft] = useState<ContractDraft>(renewDraftOf(contract));
+  const [draft, setDraft] = useState<ContractDraft>(renewDraftOf(live));
   // Never seeded from the predecessor — see renewalBody's comment: the
   // successor's deal is a fresh answer, not a carried-over one.
   const [dealId, setDealId] = useState("");
+  const contract = useOpenedContract(live, open, (opened) => {
+    setDraft(renewDraftOf(opened));
+    setDealId("");
+  });
   const {
     base: baseCurrency,
     currency: contractCurrency,
@@ -114,16 +139,6 @@ export function ContractRenewModal({
     enabled: open && anchor != null && readerScope !== undefined,
   });
 
-  // Re-seed when a different row's renewal opens, or the form keeps the
-  // previous agreement's title and basis.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: contract.id decides whether to reseed; the object itself would reseed on every refetch of the same row, discarding an in-progress edit.
-  useEffect(() => {
-    if (open) {
-      setDraft(renewDraftOf(contract));
-      setDealId("");
-    }
-  }, [open, contract.id]);
-
   const renew = useMutation({
     mutationFn: async (submitted: {
       predecessor: Contract;
@@ -131,15 +146,8 @@ export function ContractRenewModal({
       dealId: string;
     }) =>
       renewContract(submitted.predecessor, submitted.draft, submitted.dealId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["companyContracts", contract.company_id],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["company360", contract.company_id],
-      });
-      onClose();
-    },
+    onSettled: (_answer, _error, { predecessor }) =>
+      refreshContracts(queryClient, predecessor),
   });
 
   const invalid = draftProblem(draft);
@@ -178,7 +186,7 @@ export function ContractRenewModal({
                   draft: pricedIn(draft, baseCurrency),
                   dealId,
                 },
-                { onError: terms.showRefusal },
+                { onSuccess: onClose, onError: terms.showRefusal },
               );
             }
           }}
@@ -262,7 +270,7 @@ async function changeContractStatus(
 }
 
 export function ContractStatusModal({
-  contract,
+  contract: live,
   open,
   onClose,
 }: Readonly<{
@@ -273,35 +281,27 @@ export function ContractStatusModal({
   const t = useT();
   const titleId = useId();
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState<ContractStatus>(
-    contract.status ?? "draft",
+  const [status, setStatus] = useState<ContractStatus>(live.status ?? "draft");
+  const contract = useOpenedContract(live, open, (opened) =>
+    setStatus(opened.status ?? "draft"),
   );
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: contract.id decides whether to reseed; the object itself would reseed on every refetch of the same row, discarding an in-progress edit.
-  useEffect(() => {
-    if (open) {
-      setStatus(contract.status ?? "draft");
-    }
-  }, [open, contract.id]);
 
   const assert = useMutation({
     mutationFn: async (submitted: {
       contract: Contract;
       status: ContractStatus;
     }) => changeContractStatus(submitted.contract, submitted.status),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["companyContracts", contract.company_id],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["company360", contract.company_id],
-      });
-      onClose();
-    },
+    onSettled: (_answer, _error, submitted) =>
+      refreshContracts(queryClient, submitted.contract),
   });
 
+  const close = () => {
+    assert.reset();
+    onClose();
+  };
+
   return (
-    <Modal open={open} onClose={onClose} labelledBy={titleId} intent="form">
+    <Modal open={open} onClose={close} labelledBy={titleId} intent="form">
       <Heading size="large" id={titleId} className="modal-title">
         {t("contracts.statusChange.title")}
       </Heading>
@@ -336,7 +336,7 @@ export function ContractStatusModal({
         <ErrorLine error={assert.error} />
       </div>
       <div className="actions">
-        <DialogCancel onClose={onClose}>{t("create.cancel")}</DialogCancel>
+        <DialogCancel onClose={close}>{t("create.cancel")}</DialogCancel>
         {/* recordAssignment (patch.go) records a SET regardless of whether
             the new value equals the old one, so a same-status submit would
             still bump the row's version and write an audit row + a from==to
@@ -349,7 +349,9 @@ export function ContractStatusModal({
               : undefined
           }
           pending={assert.isPending}
-          onClick={() => assert.mutate({ contract, status })}
+          onClick={() =>
+            assert.mutate({ contract, status }, { onSuccess: onClose })
+          }
         >
           {t("contracts.statusChange.submit")}
         </Button>
@@ -381,7 +383,7 @@ async function cancelContract(
 }
 
 export function ContractCancelModal({
-  contract,
+  contract: live,
   open,
   onClose,
 }: Readonly<{
@@ -394,14 +396,10 @@ export function ContractCancelModal({
   const queryClient = useQueryClient();
   const [noticeOn, setNoticeOn] = useState("");
   const [effectiveOn, setEffectiveOn] = useState("");
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: contract.id decides whether to reseed; the object itself would reseed on every refetch of the same row, discarding an in-progress edit.
-  useEffect(() => {
-    if (open) {
-      setNoticeOn(contract.cancellation_notice_on ?? "");
-      setEffectiveOn(contract.cancellation_effective_on ?? "");
-    }
-  }, [open, contract.id]);
+  const contract = useOpenedContract(live, open, (opened) => {
+    setNoticeOn(opened.cancellation_notice_on ?? "");
+    setEffectiveOn(opened.cancellation_effective_on ?? "");
+  });
 
   const cancel = useMutation({
     mutationFn: async (submitted: {
@@ -414,15 +412,8 @@ export function ContractCancelModal({
         submitted.noticeOn,
         submitted.effectiveOn,
       ),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["companyContracts", contract.company_id],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["company360", contract.company_id],
-      });
-      onClose();
-    },
+    onSettled: (_answer, _error, submitted) =>
+      refreshContracts(queryClient, submitted.contract),
   });
 
   // Mirrors the two CHECK constraints contractCheckError names
@@ -438,8 +429,13 @@ export function ContractCancelModal({
           ? "contracts.cancel.errTermEnd"
           : null;
 
+  const close = () => {
+    cancel.reset();
+    onClose();
+  };
+
   return (
-    <Modal open={open} onClose={onClose} labelledBy={titleId} intent="form">
+    <Modal open={open} onClose={close} labelledBy={titleId} intent="form">
       <Heading size="large" id={titleId} className="modal-title">
         {t("contracts.cancel.title")}
       </Heading>
@@ -470,14 +466,17 @@ export function ContractCancelModal({
         <ErrorLine error={cancel.error} />
       </div>
       <div className="actions">
-        <DialogCancel onClose={onClose}>{t("create.cancel")}</DialogCancel>
+        <DialogCancel onClose={close}>{t("create.cancel")}</DialogCancel>
         <Button
           variant="danger"
           reason={invalid ? t(invalid) : undefined}
           pending={cancel.isPending}
           onClick={(event) => {
             if (!refuseUnreadableField(event.currentTarget)) {
-              cancel.mutate({ contract, noticeOn, effectiveOn });
+              cancel.mutate(
+                { contract, noticeOn, effectiveOn },
+                { onSuccess: onClose },
+              );
             }
           }}
         >

@@ -22,7 +22,7 @@ import (
 	"strings"
 	"unicode"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
@@ -41,11 +41,11 @@ type pageMenu struct {
 // menuForKind routes a page kind to its menu; ok=false means the page
 // makes NO call (boilerplate and unclassified pages state few facts and
 // their calls would dominate cost, not quality).
-func menuForKind(kind crmcontracts.SiteReadPageKind) (pageMenu, bool) {
+func menuForKind(kind companiesapi.SiteReadPageKind) (pageMenu, bool) {
 	company := contacts.CompanyFactFields[companyWord]
 	offeringAndMarket := factFields("offering", "market")
 	switch kind {
-	case crmcontracts.SiteReadPageKindImpressum:
+	case companiesapi.SiteReadPageKindImpressum:
 		// The imprint carries the contacts lane because German law puts the
 		// board on it: §5 TMG requires a company to name its
 		// Vertretungsberechtigte, so adesso.de/impressum prints five board
@@ -57,11 +57,11 @@ func menuForKind(kind crmcontracts.SiteReadPageKind) (pageMenu, bool) {
 		// The testimonial risk that shaped the About lane does not exist
 		// here: an imprint quotes no customers.
 		return pageMenu{factFields: company, entities: true, contacts: true}, true
-	case crmcontracts.SiteReadPageKindContact:
+	case companiesapi.SiteReadPageKindContact:
 		return pageMenu{factFields: company}, true
-	case crmcontracts.SiteReadPageKindServices, crmcontracts.SiteReadPageKindProducts:
+	case companiesapi.SiteReadPageKindServices, companiesapi.SiteReadPageKindProducts:
 		return pageMenu{factFields: append(offeringAndMarket, contacts.FactTechnology)}, true
-	case crmcontracts.SiteReadPageKindHome, crmcontracts.SiteReadPageKindAbout:
+	case companiesapi.SiteReadPageKindHome, companiesapi.SiteReadPageKindAbout:
 		// These pages keep the contacts lane: an about page's founders and
 		// named staff are exactly the contacts worth having. What they must
 		// not yield is the testimonial wall, and the published-email floor
@@ -83,7 +83,7 @@ func menuForKind(kind crmcontracts.SiteReadPageKind) (pageMenu, bool) {
 		// too — a home page footer carries both as often as a contact page.
 		// location comes with the category and is no longer appended by hand.
 		return pageMenu{factFields: factFields(companyWord, "offering", "market", "signal"), contacts: true}, true
-	case crmcontracts.SiteReadPageKindTeam:
+	case companiesapi.SiteReadPageKindTeam:
 		return pageMenu{contacts: true}, true
 	default:
 		return pageMenu{}, false
@@ -154,7 +154,7 @@ func pageFactsShapeValid(text string) error {
 // pageFactsResult is one page's gate-surviving findings.
 type pageFactsResult struct {
 	url      string
-	kind     crmcontracts.SiteReadPageKind
+	kind     companiesapi.SiteReadPageKind
 	facts    []contacts.DeepReadFact
 	contacts []siteContact
 	entities []corpusLegalEntity
@@ -184,7 +184,7 @@ const pageFactsExcerptRunes = profileExcerptBudgetRunes
 // embed adapter's window report carries, for the same reason — a truncation
 // nobody is told about is indistinguishable downstream from a complete read.
 func pageFactsExcerpt(page crawlPage) (excerptPages, int) {
-	if page.Kind == crmcontracts.SiteReadPageKindImpressum {
+	if page.Kind == companiesapi.SiteReadPageKindImpressum {
 		page.Text = legalSectionText(page)
 	}
 	runes := []rune(page.Text)

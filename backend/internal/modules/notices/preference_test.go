@@ -20,7 +20,7 @@ import (
 	"strconv"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	noticesapi "github.com/margince/margince/backend/internal/contracts/notices"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -35,16 +35,16 @@ func TestClassForPlacesEveryKindAProducerRaises(t *testing.T) {
 		class string
 	}{
 		{"automation", classAutomation},
-		{"lead_sla", classLeadSLA},
+		{"lead_sla", ClassLeadSLA},
 		{"capture_backlog_stalled", classCapture},
 		{"vcard_staging_failed", classSystem},
 		{KindApprovalPending, ClassApprovalPending},
 		{"meeting_team_request", ClassApprovalPending},
 		{"project_health_ai", classProjectHealth},
-		{string(crmcontracts.NoticeKindCoachReplyAging), classCoach},
-		{string(crmcontracts.NoticeKindCoachDealNeedsNextStep), classCoach},
-		{string(crmcontracts.NoticeKindCoachReviewBacklog), classCoach},
-		{string(crmcontracts.NoticeKindCoachGeneral), classCoach},
+		{string(noticesapi.NoticeKindCoachReplyAging), classCoach},
+		{string(noticesapi.NoticeKindCoachDealNeedsNextStep), classCoach},
+		{string(noticesapi.NoticeKindCoachReviewBacklog), classCoach},
+		{string(noticesapi.NoticeKindCoachGeneral), classCoach},
 	} {
 		t.Run(tc.kind, func(t *testing.T) {
 			t.Parallel()
@@ -120,7 +120,7 @@ func TestEveryCoachKindTheContractPublishesIsClassified(t *testing.T) {
 // matching it, so reading the constants is reading the contract one hop away.
 func publishedCoachKinds(t *testing.T) []string {
 	t.Helper()
-	const generated = "../../contracts/api_gen.go"
+	const generated = "../../contracts/notices/api_gen.go"
 	file, err := parser.ParseFile(token.NewFileSet(), generated, nil, 0)
 	if err != nil {
 		t.Fatalf("reading the generated contract: %v", err)
@@ -237,7 +237,7 @@ func callsInOrder(t *testing.T, file, fn string) []string {
 	return calls
 }
 
-func TestOnlyApprovalsBookingsAndWebsiteLeadsLeaveTheProductByDefault(t *testing.T) {
+func TestOnlyApprovalsBookingsAndWaitingLeadsLeaveTheProductByDefault(t *testing.T) {
 	t.Parallel()
 	if got := DefaultDelivery(ClassApprovalPending); got != DeliveryEmail {
 		t.Fatalf("an unchosen approval defaults to %q — the one notice that blocks a colleague has to leave the screen", got)
@@ -248,8 +248,11 @@ func TestOnlyApprovalsBookingsAndWebsiteLeadsLeaveTheProductByDefault(t *testing
 	if got := DefaultDelivery(ClassWebsiteLead); got != DeliveryEmail {
 		t.Fatalf("an unchosen website lead defaults to %q, want mail: a customer is waiting for a first reply", got)
 	}
+	if got := DefaultDelivery(ClassLeadSLA); got != DeliveryEmail {
+		t.Fatalf("an unchosen lead reminder defaults to %q, want mail: the customer still waits past the deadline", got)
+	}
 	for _, class := range noticeClasses {
-		if class == ClassApprovalPending || class == ClassMeetingBooking || class == ClassWebsiteLead {
+		if class == ClassApprovalPending || class == ClassMeetingBooking || class == ClassWebsiteLead || class == ClassLeadSLA {
 			continue
 		}
 		if got := DefaultDelivery(class); got != DeliveryInApp {
@@ -306,7 +309,7 @@ func TestOnlyClassesWithASendingLegTakeImmediateMail(t *testing.T) {
 	t.Parallel()
 	for _, class := range noticeClasses {
 		err := checkPreference(class, DeliveryEmail)
-		if class == ClassApprovalPending || class == ClassWebsiteLead || class == ClassMeetingBooking {
+		if class == ClassApprovalPending || class == ClassWebsiteLead || class == ClassLeadSLA || class == ClassMeetingBooking {
 			if err != nil {
 				t.Errorf("a class with a sending leg refuses email: %v", err)
 			}

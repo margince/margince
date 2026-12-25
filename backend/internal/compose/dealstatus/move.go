@@ -21,7 +21,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealrole"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -61,7 +62,7 @@ const meetingHorizon = 14 * 24 * time.Hour
 
 // decideMove keeps operational obligations separate from sales progression.
 // Closing a deal ends pipeline advice, not meetings, tasks or customer requests.
-func decideMove(f facts) crmcontracts.DealStatusCardMove {
+func decideMove(f facts) dealsapi.DealStatusCardMove {
 	mv := nextMove(f)
 	mv.Basis = requestMoveBasis(f, mv)
 	mv.MailCoverage = f.mailCoverage
@@ -79,7 +80,7 @@ func decideMove(f facts) crmcontracts.DealStatusCardMove {
 	return stamped(mv)
 }
 
-func nextMove(f facts) crmcontracts.DealStatusCardMove {
+func nextMove(f facts) dealsapi.DealStatusCardMove {
 	said := statusCopyFor(cmp.Or(f.say, f.lang))
 	if meeting, ok := upcomingMeeting(f); ok && focusAllows(f, SourceMeeting) {
 		activityID := openapi_types.UUID(meeting.ID)
@@ -104,12 +105,12 @@ func nextMove(f facts) crmcontracts.DealStatusCardMove {
 	if request, current, ok := requestForMove(f); ok && focusAllows(f, SourceRequest) {
 		return requestMove(said, f, request, current)
 	}
-	if f.deal.Status != crmcontracts.DealStatusOpen {
-		return crmcontracts.DealStatusCardMove{
+	if f.deal.Status != commonapi.DealStatusOpen {
+		return dealsapi.DealStatusCardMove{
 			Action:   ActionNone,
 			Reason:   fmt.Sprintf(said.Say(statusWords.Closed), said.dealStatus(string(f.deal.Status))),
-			ReasonBy: new(crmcontracts.WrittenByDeterministic),
-			Evidence: []crmcontracts.DealNextBestActionEvidence{},
+			ReasonBy: new(commonapi.WrittenByDeterministic),
+			Evidence: []dealsapi.DealNextBestActionEvidence{},
 		}
 	}
 	// A meeting past the horizon, asked BEFORE the opening move. It is too far
@@ -127,7 +128,7 @@ func nextMove(f facts) crmcontracts.DealStatusCardMove {
 
 // farMeetingMove is what to say about a meeting nobody needs to prepare for
 // yet: it exists, it is the next step, and there is nothing owed before it.
-func farMeetingMove(f facts) crmcontracts.DealStatusCardMove {
+func farMeetingMove(f facts) dealsapi.DealStatusCardMove {
 	said := statusCopyFor(cmp.Or(f.say, f.lang))
 	meeting := *f.nextMeeting
 	subject := meeting.Subject
@@ -150,7 +151,7 @@ func farMeetingMove(f facts) crmcontracts.DealStatusCardMove {
 // card names them. That is also what the contact page's own rung has always
 // said about the same deal, and the two disagreeing on one morning is what sent
 // this work here: kernel/nextstep is now the one predicate both ask.
-func quietDealMove(f facts) crmcontracts.DealStatusCardMove {
+func quietDealMove(f facts) dealsapi.DealStatusCardMove {
 	said := statusCopyFor(cmp.Or(f.say, f.lang))
 	// A review the product already filed is opened, never doubled.
 	if review, ok := openReview(f); ok {
@@ -181,7 +182,7 @@ func quietDealMove(f facts) crmcontracts.DealStatusCardMove {
 // this product has. Nothing in the move vocabulary opens a scheduler, and a
 // button that said it books a meeting and did something else would be worse
 // than one that files a task saying so.
-func meetingRequest(f facts, seat Seat) crmcontracts.DealStatusCardMove {
+func meetingRequest(f facts, seat Seat) dealsapi.DealStatusCardMove {
 	said := statusCopyFor(cmp.Or(f.say, f.lang))
 	links := []map[string]any{{argEntityType: linkDeal, argEntityID: f.deal.Id}}
 	// The contact is linked only where this reader may file against them.
@@ -223,7 +224,7 @@ func meetingRequest(f facts, seat Seat) crmcontracts.DealStatusCardMove {
 // meetingSubject is what the filed task will be called, in the words the reader
 // would have typed: a contact where the card may name one, the role where it
 // may not — and then the deal, so the task still says what it is about.
-func (said statusCopy) meetingSubject(seat Seat, deal crmcontracts.Deal) string {
+func (said statusCopy) meetingSubject(seat Seat, deal commonapi.Deal) string {
 	if seat.Name != "" {
 		return fmt.Sprintf(said.Say(statusWords.BookNamed), seat.Name)
 	}
@@ -278,14 +279,14 @@ var openingRoles = []string{roleChampion, roleEconomicBuyer, roleDecisionMaker, 
 // order. The last is the one worth stating — an unrecognized role is not a
 // reason to write to somebody, and picking arbitrarily would put a stranger's
 // name in an instruction.
-func firstOutreach(f facts) (crmcontracts.DealStatusCardMove, bool) {
+func firstOutreach(f facts) (dealsapi.DealStatusCardMove, bool) {
 	said := statusCopyFor(cmp.Or(f.say, f.lang))
 	if _, contacted := lastContact(f); contacted {
-		return crmcontracts.DealStatusCardMove{}, false
+		return dealsapi.DealStatusCardMove{}, false
 	}
 	seat, ok := bestSeat(f.seats)
 	if !ok {
-		return crmcontracts.DealStatusCardMove{}, false
+		return dealsapi.DealStatusCardMove{}, false
 	}
 	// The stakeholder lives only in the reason, so the digest names them: "open
 	// with Alice" set aside must not hide "open with Bob".
@@ -312,7 +313,7 @@ func (said statusCopy) roleWord(role string) string {
 	return dealrole.Label(role, string(said.Lang()))
 }
 
-func move(action, reason string, args map[string]any, evidence ...crmcontracts.DealNextBestActionEvidence) crmcontracts.DealStatusCardMove {
+func move(action, reason string, args map[string]any, evidence ...dealsapi.DealNextBestActionEvidence) dealsapi.DealStatusCardMove {
 	// An empty object for a verb that takes no operand, never a nil map. The
 	// contract types `arguments` as an object, and a nil map behind a non-nil
 	// pointer serializes as `"arguments": null` — off-contract, and a client
@@ -320,13 +321,13 @@ func move(action, reason string, args map[string]any, evidence ...crmcontracts.D
 	if args == nil {
 		args = map[string]any{}
 	}
-	out := crmcontracts.DealStatusCardMove{
-		Action: action, Reason: reason, ReasonBy: new(crmcontracts.WrittenByDeterministic), Arguments: &args,
+	out := dealsapi.DealStatusCardMove{
+		Action: action, Reason: reason, ReasonBy: new(commonapi.WrittenByDeterministic), Arguments: &args,
 	}
 	if action == ActionNone {
 		out.Arguments = nil
 	}
-	out.Evidence = append([]crmcontracts.DealNextBestActionEvidence{}, evidence...)
+	out.Evidence = append([]dealsapi.DealNextBestActionEvidence{}, evidence...)
 	return out
 }
 
@@ -351,10 +352,10 @@ func upcomingMeeting(f facts) (activities.BookedMeeting, bool) {
 // lastContact is the newest exchange that has already happened. The timeline's
 // first rows can be scheduled meetings, which are plans and not contact. A
 // canceled or no-show meeting and automatic mail are no contact either.
-func lastContact(f facts) (crmcontracts.Activity, bool) {
+func lastContact(f facts) (commonapi.Activity, bool) {
 	if f.contactChecked {
 		if f.lastExchange == nil {
-			return crmcontracts.Activity{}, false
+			return commonapi.Activity{}, false
 		}
 		return *f.lastExchange, true
 	}
@@ -377,7 +378,7 @@ func lastContact(f facts) (crmcontracts.Activity, bool) {
 			return a, true
 		}
 	}
-	return crmcontracts.Activity{}, false
+	return commonapi.Activity{}, false
 }
 
 func nextStepReason(f facts) string {
@@ -393,17 +394,17 @@ func nextStepReason(f facts) string {
 		said.since(f.now, activitywhen.MomentOf(last), f.loc))
 }
 
-func lastContactEvidence(f facts) []crmcontracts.DealNextBestActionEvidence {
+func lastContactEvidence(f facts) []dealsapi.DealNextBestActionEvidence {
 	said := statusCopyFor(cmp.Or(f.say, f.lang))
 	last, ok := lastContact(f)
 	if !ok {
 		return nil
 	}
-	return []crmcontracts.DealNextBestActionEvidence{evidenceOf(last, fmt.Sprintf(said.Say(statusWords.LastEvidence), said.subjectOf(last)))}
+	return []dealsapi.DealNextBestActionEvidence{evidenceOf(last, fmt.Sprintf(said.Say(statusWords.LastEvidence), said.subjectOf(last)))}
 }
 
 // Missing source timestamps remain absent on the wire.
-func evidenceOf(a crmcontracts.Activity, text string) crmcontracts.DealNextBestActionEvidence {
+func evidenceOf(a commonapi.Activity, text string) dealsapi.DealNextBestActionEvidence {
 	id := a.Id
 	out := untimed(&id, text)
 	if !a.OccurredAt.IsZero() {
@@ -415,28 +416,28 @@ func evidenceOf(a crmcontracts.Activity, text string) crmcontracts.DealNextBestA
 
 // untimed cites a record by id alone. The wire reads a row with no time as an
 // instant.
-func untimed(id *openapi_types.UUID, text string) crmcontracts.DealNextBestActionEvidence {
-	return crmcontracts.DealNextBestActionEvidence{
-		ActivityId: id, Text: text, OccurredPrecision: crmcontracts.OccurredPrecisionOccurredPrecisionInstant,
+func untimed(id *openapi_types.UUID, text string) dealsapi.DealNextBestActionEvidence {
+	return dealsapi.DealNextBestActionEvidence{
+		ActivityId: id, Text: text, OccurredPrecision: commonapi.OccurredPrecisionOccurredPrecisionInstant,
 	}
 }
 
 // subjectOf names a row for a reader. A withheld row is named by its kind:
 // the reader may know contact happened without reading what was said.
-func (said statusCopy) subjectOf(a crmcontracts.Activity) string {
+func (said statusCopy) subjectOf(a commonapi.Activity) string {
 	if withheld(a) || a.Subject == nil || *a.Subject == "" {
 		switch a.Kind {
-		case crmcontracts.ActivityKindCall:
+		case commonapi.ActivityKindCall:
 			return said.Say(statusWords.Call)
-		case crmcontracts.ActivityKindEmail:
+		case commonapi.ActivityKindEmail:
 			return said.Say(statusWords.Email)
-		case crmcontracts.ActivityKindMeeting:
+		case commonapi.ActivityKindMeeting:
 			return said.Say(statusWords.Meeting)
-		case crmcontracts.ActivityKindMessage:
+		case commonapi.ActivityKindMessage:
 			return said.Say(statusWords.Message)
-		case crmcontracts.ActivityKindNote:
+		case commonapi.ActivityKindNote:
 			return said.Say(statusWords.Note)
-		case crmcontracts.ActivityKindTask:
+		case commonapi.ActivityKindTask:
 			return said.Say(statusWords.Task)
 		default:
 			return string(a.Kind)

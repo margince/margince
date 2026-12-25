@@ -28,10 +28,11 @@ import (
 	"github.com/margince/margince/backend/internal/compose/magic"
 	"github.com/margince/margince/backend/internal/compose/managermove"
 	"github.com/margince/margince/backend/internal/compose/quietrelationships"
+	"github.com/margince/margince/backend/internal/compose/rowfacts"
 	"github.com/margince/margince/backend/internal/compose/suggestionlanes"
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
 	"github.com/margince/margince/backend/internal/compose/workmeetings"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/aiactivity"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -55,7 +56,7 @@ type attentionApprovals struct{ svc *approvals.Service }
 
 // ListWire's page is complete when the inbox has no row after it. The page and
 // CountPending judge the same filters, scope, decidability and expiry.
-func (a attentionApprovals) ListWire(ctx context.Context, in attention.ApprovalQuery) ([]crmcontracts.Approval, bool, error) {
+func (a attentionApprovals) ListWire(ctx context.Context, in attention.ApprovalQuery) ([]commonapi.Approval, bool, error) {
 	rows, page, err := a.svc.ListWire(ctx, approvalListInput(in))
 	return rows, !page.HasMore, err
 }
@@ -74,20 +75,20 @@ func (a attentionApprovals) CountPending(ctx context.Context, in attention.Appro
 // inbox keyset. A later page is decided by the same read as the first.
 func (a attentionApprovals) ApprovalsAfter(
 	ctx context.Context, in attention.ApprovalQuery, after string,
-) ([]attention.Positioned[crmcontracts.Approval], bool, error) {
+) ([]attention.Positioned[commonapi.Approval], bool, error) {
 	query := approvalListInput(in)
 	query.Cursor = after
 	rows, page, err := a.svc.ListWire(ctx, query)
 	if err != nil {
 		return nil, false, err
 	}
-	staged := make([]attention.Positioned[crmcontracts.Approval], len(rows))
+	staged := make([]attention.Positioned[commonapi.Approval], len(rows))
 	for i, row := range rows {
 		position, err := approvals.PositionAfter(row)
 		if err != nil {
 			return nil, false, err
 		}
-		staged[i] = attention.Positioned[crmcontracts.Approval]{Row: row, After: position}
+		staged[i] = attention.Positioned[commonapi.Approval]{Row: row, After: position}
 	}
 	return staged, page.HasMore, nil
 }
@@ -99,7 +100,7 @@ func (a attentionApprovals) PendingInScope(ctx context.Context, in attention.App
 // subjectOfActivity is the line a task shows. An activity always carries one
 // for a task — the create path refuses a blank subject — so the fallback is
 // for a row that predates that rule rather than a routine case.
-func subjectOfActivity(row crmcontracts.Activity) string {
+func subjectOfActivity(row commonapi.Activity) string {
 	if row.Subject != nil && *row.Subject != "" {
 		return *row.Subject
 	}
@@ -110,12 +111,12 @@ func subjectOfActivity(row crmcontracts.Activity) string {
 // first. A task raised for a lead is ABOUT that lead even when the same row
 // also names the company it came from, so the lead is what the reader wants to
 // open. A rank absent here is a record kind this surface does not route to.
-var linkPriority = map[crmcontracts.ActivityLinkEntityType]int{
-	entityLead: 1,
-	entityDeal: 2,
-	crmcontracts.ActivityLinkEntityTypeProject: 3,
-	entityContact: 4,
-	entityCompany: 5,
+var linkPriority = map[commonapi.ActivityLinkEntityType]int{
+	entityLead:                              1,
+	entityDeal:                              2,
+	commonapi.ActivityLinkEntityTypeProject: 3,
+	entityContact:                           4,
+	entityCompany:                           5,
 }
 
 // primaryLink picks the one record a task row points at.
@@ -127,7 +128,7 @@ var linkPriority = map[crmcontracts.ActivityLinkEntityType]int{
 //
 // The links this reads are already row-scope filtered by the activities read,
 // so a record the reader may not see never becomes a destination here.
-func primaryLink(row crmcontracts.Activity) (string, ids.UUID) {
+func primaryLink(row commonapi.Activity) (string, ids.UUID) {
 	if row.Links == nil {
 		return "", ids.UUID{}
 	}
@@ -267,10 +268,8 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 		WithDealSuggestions(dealSuggestions).WithDealSuggestionBacklog(dealSuggestions).
 		WithTagSuggestions(tagSuggestions).WithTagSuggestionBacklog(tagSuggestions).
 		WithDealFacts(attentionDealFacts{store: deals.NewStore(db, DealsInstallation())}).
-		WithContactTouch(attentionContactTouch{pool: pool}).
-		WithCompanyTouch(attentionCompanyTouch{pool: pool, now: now}).
+		WithRowBatch(rowfacts.Reader(pool, now)).
 		WithContactEmployers(leadStore).
-		WithMeetingOrganizers(activities.NewStore(db)).WithMeetingRooms(activities.NewStore(db)).
 		// Cached cards keep queue reads from starting model work.
 		WithDealMoves(attentionDealMoves{cards: newDealMovesStatusService(pool, now)}).
 		WithDealStandings(attentionDealStandings{cards: newDealStatusService(pool, now)}).

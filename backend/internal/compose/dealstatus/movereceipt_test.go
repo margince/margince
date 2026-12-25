@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestRecommendationChecksPreserveAHumanDismissal(t *testing.T) {
-	f := facts{deal: crmcontracts.Deal{Name: "Platform renewal", Status: crmcontracts.DealStatusOpen}, now: testNow, loc: time.UTC, lang: "en"}
+	f := facts{deal: commonapi.Deal{Name: "Platform renewal", Status: commonapi.DealStatusOpen}, now: testNow, loc: time.UTC, lang: "en"}
 	original := decideMove(f)
 	checked, err := assessMove(f, original)
 	if err != nil {
@@ -43,10 +43,10 @@ func TestRecommendationChecksPreserveAHumanDismissal(t *testing.T) {
 }
 
 func TestAnActivityRevisionChangesTheRecommendationBasis(t *testing.T) {
-	version := crmcontracts.RowVersion(1)
+	version := commonapi.RowVersion(1)
 	f := facts{
-		deal: crmcontracts.Deal{Status: crmcontracts.DealStatusOpen}, now: testNow, loc: time.UTC,
-		currentRequests: []crmcontracts.Activity{{Kind: crmcontracts.ActivityKindEmail, Version: &version}},
+		deal: commonapi.Deal{Status: commonapi.DealStatusOpen}, now: testNow, loc: time.UTC,
+		currentRequests: []commonapi.Activity{{Kind: commonapi.ActivityKindEmail, Version: &version}},
 	}
 	before, err := assessMove(f, decideMove(f))
 	if err != nil {
@@ -63,13 +63,13 @@ func TestAnActivityRevisionChangesTheRecommendationBasis(t *testing.T) {
 }
 
 func TestTheChosenReadableRequestRevisionChangesTheBasis(t *testing.T) {
-	withheld := crmcontracts.ActivityContentStateWithheld
-	first, chosen := crmcontracts.RowVersion(1), crmcontracts.RowVersion(2)
+	withheld := commonapi.ActivityContentStateWithheld
+	first, chosen := commonapi.RowVersion(1), commonapi.RowVersion(2)
 	for _, current := range []bool{true, false} {
 		f := facts{deal: openDeal(), now: testNow, loc: time.UTC}
-		rows := []crmcontracts.Activity{
-			{Kind: crmcontracts.ActivityKindEmail, ContentState: &withheld, Version: &first},
-			{Kind: crmcontracts.ActivityKindEmail, Version: &chosen},
+		rows := []commonapi.Activity{
+			{Kind: commonapi.ActivityKindEmail, ContentState: &withheld, Version: &first},
+			{Kind: commonapi.ActivityKindEmail, Version: &chosen},
 		}
 		if current {
 			f.currentRequests = rows
@@ -92,12 +92,12 @@ func TestTheChosenReadableRequestRevisionChangesTheBasis(t *testing.T) {
 }
 
 func TestPrivateCaptureObservationsDoNotChangeTheAcceptanceBasis(t *testing.T) {
-	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, mailCoverage: &crmcontracts.MailCaptureCoverage{State: crmcontracts.MailCaptureCoverageStateUnknown}}
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, mailCoverage: &commonapi.MailCaptureCoverage{State: commonapi.MailCaptureCoverageStateUnknown}}
 	before, err := assessMove(f, decideMove(f))
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.mailCoverage = &crmcontracts.MailCaptureCoverage{State: crmcontracts.MailCaptureCoverageStateUnavailable, EvaluatedAt: testNow.Add(time.Hour)}
+	f.mailCoverage = &commonapi.MailCaptureCoverage{State: commonapi.MailCaptureCoverageStateUnavailable, EvaluatedAt: testNow.Add(time.Hour)}
 	after, err := assessMove(f, decideMove(f))
 	if err != nil {
 		t.Fatal(err)

@@ -11,7 +11,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 )
 
 // factsCitingOneRow is a deal whose timeline holds the row every test below
@@ -19,10 +20,10 @@ import (
 // proves nothing: every section comes back empty whatever the filter kept.
 func factsCitingOneRow(t *testing.T) (facts, string) {
 	t.Helper()
-	row := act(crmcontracts.ActivityKindEmail, testNow.AddDate(0, 0, -3))
+	row := act(commonapi.ActivityKindEmail, testNow.AddDate(0, 0, -3))
 	return facts{
 		deal: openDeal(), now: testNow, loc: time.UTC,
-		timeline: []crmcontracts.Activity{row},
+		timeline: []commonapi.Activity{row},
 	}, row.Id.String()
 }
 
@@ -114,11 +115,11 @@ func TestTheModelWritesTheReasonAndNeverTheVerb(t *testing.T) {
 	// A reader clicking the button must reach what the RULES chose. The model
 	// supplies the sentence around it and nothing else.
 	f, id := factsCitingOneRow(t)
-	rules := crmcontracts.DealStatusCardMove{
+	rules := dealsapi.DealStatusCardMove{
 		Action:    ActionDraftEmail,
 		Reason:    "the rules' reason",
 		Arguments: &map[string]any{"activity_id": id},
-		Evidence: []crmcontracts.DealNextBestActionEvidence{
+		Evidence: []dealsapi.DealNextBestActionEvidence{
 			{Text: "Unanswered: something"},
 		},
 	}
@@ -146,7 +147,7 @@ func TestTheModelWritesTheReasonAndNeverTheVerb(t *testing.T) {
 	if card.Next.Reason != "the model's reason" {
 		t.Fatalf("reason = %q, want the model's words", card.Next.Reason)
 	}
-	if by := card.Next.ReasonBy; by == nil || *by != crmcontracts.WrittenByModel {
+	if by := card.Next.ReasonBy; by == nil || *by != commonapi.WrittenByModel {
 		t.Fatalf("reason_by = %v, want the model", by)
 	}
 }
@@ -156,10 +157,10 @@ func TestARulesReasonOnAModelCardStaysTheRules(t *testing.T) {
 	rules := move(ActionDraftEmail, "the rules' reason", nil)
 	written := WrittenStatus{Story: []WrittenLine{{Text: "It went out.", Evidence: []string{id}}}}
 	card := foldWritten(composeDeterministic(f, rules), written, f, rules)
-	if card.GeneratedBy != crmcontracts.WrittenByModel || card.Next == nil {
+	if card.GeneratedBy != commonapi.WrittenByModel || card.Next == nil {
 		t.Fatalf("fixture is no model card with a move: %+v", card)
 	}
-	if by := card.Next.ReasonBy; by == nil || *by != crmcontracts.WrittenByDeterministic {
+	if by := card.Next.ReasonBy; by == nil || *by != commonapi.WrittenByDeterministic {
 		t.Fatalf("reason_by = %v, want the rules", by)
 	}
 }
@@ -167,15 +168,15 @@ func TestARulesReasonOnAModelCardStaysTheRules(t *testing.T) {
 func TestAFoldedCardSaysTheModelWroteIt(t *testing.T) {
 	f, id := factsCitingOneRow(t)
 	floor := composeDeterministic(f, moveNone())
-	if floor.GeneratedBy != crmcontracts.WrittenByDeterministic {
+	if floor.GeneratedBy != commonapi.WrittenByDeterministic {
 		t.Fatalf("the floor says %q wrote it", floor.GeneratedBy)
 	}
 	written := WrittenStatus{Story: []WrittenLine{{Text: "It went out.", Evidence: []string{id}}}}
-	if got := foldWritten(floor, written, f, moveNone()).GeneratedBy; got != crmcontracts.WrittenByModel {
+	if got := foldWritten(floor, written, f, moveNone()).GeneratedBy; got != commonapi.WrittenByModel {
 		t.Fatalf("a model-written card says %q wrote it", got)
 	}
 }
 
-func moveNone() crmcontracts.DealStatusCardMove {
-	return crmcontracts.DealStatusCardMove{Action: ActionNone, Reason: "nothing to do"}
+func moveNone() dealsapi.DealStatusCardMove {
+	return dealsapi.DealStatusCardMove{Action: ActionNone, Reason: "nothing to do"}
 }

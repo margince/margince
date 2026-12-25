@@ -10,13 +10,13 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 func TestClassifyBriefItemStampsItsDeadline(t *testing.T) {
 	closes := rankInstant.Add(-24 * time.Hour)
 	overdue := true
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:      "brief-1",
 		Source:  "brief_item",
 		DueAt:   &closes,
@@ -51,7 +51,7 @@ func TestClassifyBriefItemTrustsTheDealsCalendarOverdueVerdictOverAnInstantCompa
 	// deal-figures read, says it is due today and not yet late.
 	closesToday := time.Date(rankInstant.Year(), rankInstant.Month(), rankInstant.Day(), 0, 0, 0, 0, time.UTC)
 	notOverdue := false
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:      "brief-due-today",
 		Source:  "brief_item",
 		DueAt:   &closesToday,
@@ -76,7 +76,7 @@ func TestClassifyBriefItemTrustsTheDealsCalendarOverdueVerdictOverAnInstantCompa
 // already carries that, from the SAME deadlineAt this stamps.
 func TestClassifyBriefItemNamesTheCloseDateLikeItsRiskLaneSibling(t *testing.T) {
 	closes := rankInstant.Add(90 * 24 * time.Hour)
-	item := crmcontracts.AttentionItem{
+	item := briefapi.AttentionItem{
 		Id:     "brief-2",
 		Source: "brief_item",
 		DueAt:  &closes,
@@ -101,7 +101,7 @@ func TestClassifyBriefItemNamesTheCloseDateLikeItsRiskLaneSibling(t *testing.T) 
 	}
 }
 
-func hasReasonKind(reasons []crmcontracts.WorklistReason, kind crmcontracts.WorklistReasonKind) bool {
+func hasReasonKind(reasons []briefapi.WorklistReason, kind briefapi.WorklistReasonKind) bool {
 	for _, r := range reasons {
 		if r.Kind == kind {
 			return true
@@ -124,7 +124,7 @@ func hasReasonKind(reasons []crmcontracts.WorklistReason, kind crmcontracts.Work
 func TestABriefItemsConsequenceComesFromItsSignal(t *testing.T) {
 	cases := []struct {
 		signal string
-		want   crmcontracts.WorklistItemConsequence
+		want   briefapi.WorklistItemConsequence
 	}{
 		{"closing_soon", "deal_slips_past_close"},
 		{"stalled", "deal_drifts"},
@@ -155,7 +155,7 @@ func TestABriefItemsConsequenceComesFromItsSignal(t *testing.T) {
 func TestAnOverdueCloseIsNeverDescribedAsComingSoon(t *testing.T) {
 	overdue := true
 	date := rankInstant.Add(-30 * 24 * time.Hour)
-	item := crmcontracts.AttentionItem{Source: "brief_item", DueAt: &date, Overdue: &overdue}
+	item := briefapi.AttentionItem{Source: "brief_item", DueAt: &date, Overdue: &overdue}
 	for _, row := range []ranked{classifyBriefItem(item, rankInstant, dayMoney{}), classifyRisk(item, rankInstant, materialBar{}, dayMoney{})} {
 		if hasReasonKind(row.item.Because, "closing_soon") {
 			t.Fatalf("an overdue close was described as upcoming: %+v", row.item.Because)

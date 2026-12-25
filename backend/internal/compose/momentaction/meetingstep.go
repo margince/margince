@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -63,47 +63,47 @@ var meetingWords = struct {
 // MeetingPrepStep draws the card for a meeting the reader attends. ruleVersion
 // is the calling page's own stamp, so a page that changes a rule marks every
 // card it drew before.
-func MeetingPrepStep(said langcopy.Spoken, ruleVersion string, meeting activities.BookedMeeting) crmcontracts.ContactMoment {
+func MeetingPrepStep(said langcopy.Spoken, ruleVersion string, meeting activities.BookedMeeting) commonapi.ContactMoment {
 	label := meeting.Subject
 	if label == "" {
 		label = said.Say(meetingWords.Meeting)
 	}
 	id := openapi_types.UUID(meeting.ID)
 	startsAt := meeting.StartsAt
-	precision := crmcontracts.OccurredPrecision(meeting.Precision)
-	evidence := []crmcontracts.ContactMomentEvidence{{
-		Type:              crmcontracts.ContactMomentEvidenceTypeActivity,
+	precision := commonapi.OccurredPrecision(meeting.Precision)
+	evidence := []commonapi.ContactMomentEvidence{{
+		Type:              commonapi.ContactMomentEvidenceTypeActivity,
 		Id:                &id,
 		Label:             label,
 		ObservedAt:        &startsAt,
 		ObservedPrecision: &precision,
 	}}
-	return crmcontracts.ContactMoment{
+	return commonapi.ContactMoment{
 		ClaimKey:            "moment:meeting_prep",
-		Rule:                crmcontracts.ContactMomentRuleMeetingPrep,
+		Rule:                commonapi.ContactMomentRuleMeetingPrep,
 		RuleVersion:         &ruleVersion,
 		EvidenceFingerprint: owedwork.Fingerprint([]owedwork.Mark{{Kind: string(evidence[0].Type), ID: id.String(), At: &startsAt}}),
 		Headline:            fmt.Sprintf(said.Say(meetingWords.Prepare), label),
 		WhyNow:              said.Say(meetingWords.PrepareWhy),
-		Confidence:          crmcontracts.ContactMomentConfidenceObservedFact,
+		Confidence:          commonapi.ContactMomentConfidenceObservedFact,
 		Evidence:            evidence,
 		FreshnessAt:         &startsAt,
-		RecommendedAction: crmcontracts.ContactMomentAction{
-			Kind:  crmcontracts.ContactMomentActionKindOpenMeetingBrief,
+		RecommendedAction: commonapi.ContactMomentAction{
+			Kind:  commonapi.ContactMomentActionKindOpenMeetingBrief,
 			Label: said.Say(meetingWords.Brief),
-			State: crmcontracts.ContactMomentActionStateAvailable,
-			Destination: &crmcontracts.ContactMomentDestination{
-				Surface:    crmcontracts.ContactMomentDestinationSurfaceMeetingBrief,
-				EntityType: new(crmcontracts.ContactMomentDestinationEntityTypeActivity),
+			State: commonapi.ContactMomentActionStateAvailable,
+			Destination: &commonapi.ContactMomentDestination{
+				Surface:    commonapi.ContactMomentDestinationSurfaceMeetingBrief,
+				EntityType: new(commonapi.ContactMomentDestinationEntityTypeActivity),
 				EntityId:   &id,
 			},
 		},
-		SecondaryActions: &[]crmcontracts.ContactMomentAction{{
-			Kind:  crmcontracts.ContactMomentActionKindDraftReply,
+		SecondaryActions: &[]commonapi.ContactMomentAction{{
+			Kind:  commonapi.ContactMomentActionKindDraftReply,
 			Label: said.Say(meetingWords.Agenda),
-			State: crmcontracts.ContactMomentActionStateWillConfirm,
-			Destination: &crmcontracts.ContactMomentDestination{
-				Surface: crmcontracts.ContactMomentDestinationSurfaceComposer,
+			State: commonapi.ContactMomentActionStateWillConfirm,
+			Destination: &commonapi.ContactMomentDestination{
+				Surface: commonapi.ContactMomentDestinationSurfaceComposer,
 				Prefill: new(map[string]string{PrefillIntent: agendaIntent}),
 			},
 		}},
@@ -116,8 +116,8 @@ func MeetingPrepStep(said langcopy.Spoken, ruleVersion string, meeting activitie
 // so a caller applies this first and skips ColleagueWork when it answers true.
 func ColleagueMeeting(
 	ctx context.Context, tx pgx.Tx, said langcopy.Spoken, zone *time.Location, now time.Time,
-	meeting activities.CardMeeting, record crmcontracts.ContactMomentDestinationEntityType,
-	recordID openapi_types.UUID, moment *crmcontracts.ContactMoment,
+	meeting activities.CardMeeting, record commonapi.ContactMomentDestinationEntityType,
+	recordID openapi_types.UUID, moment *commonapi.ContactMoment,
 ) (bool, error) {
 	if len(meeting.Colleagues) == 0 {
 		return false, nil
@@ -139,12 +139,12 @@ func ColleagueMeeting(
 		moment.Headline = fmt.Sprintf(said.Say(meetingWords.Named), name, when)
 	}
 	moment.WhyNow = said.Say(meetingWords.NotYours)
-	moment.RecommendedAction = crmcontracts.ContactMomentAction{
-		Kind:  crmcontracts.ContactMomentActionKindOpenRecord,
+	moment.RecommendedAction = commonapi.ContactMomentAction{
+		Kind:  commonapi.ContactMomentActionKindOpenRecord,
 		Label: said.Say(meetingWords.OpenMeetings),
-		State: crmcontracts.ContactMomentActionStateAvailable,
-		Destination: &crmcontracts.ContactMomentDestination{
-			Surface:    crmcontracts.ContactMomentDestinationSurfaceMeetingList,
+		State: commonapi.ContactMomentActionStateAvailable,
+		Destination: &commonapi.ContactMomentDestination{
+			Surface:    commonapi.ContactMomentDestinationSurfaceMeetingList,
 			EntityType: &record,
 			EntityId:   &recordID,
 		},

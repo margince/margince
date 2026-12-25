@@ -12,7 +12,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -20,14 +20,14 @@ import (
 
 func TestADraftSaveReadsEveryChoiceIntoThePatch(t *testing.T) {
 	tag := ids.NewV7()
-	req := crmcontracts.UpdateImportRunRequest{
-		Object:       new(crmcontracts.ImportObjectContact),
-		OnDuplicate:  new(crmcontracts.ImportOnDuplicateSkip),
-		OnBrokenLink: new(crmcontracts.ImportOnBrokenLinkDropLink),
-		DraftStep:    new(crmcontracts.ImportDraftStepMap),
+	req := importapi.UpdateImportRunRequest{
+		Object:       new(importapi.ImportObjectContact),
+		OnDuplicate:  new(importapi.ImportOnDuplicateSkip),
+		OnBrokenLink: new(importapi.ImportOnBrokenLinkDropLink),
+		DraftStep:    new(importapi.ImportDraftStepMap),
 		SourceName:   new("  hubspot export "),
-		Parts: &[]crmcontracts.ImportPartRequest{{
-			File: "contacts.csv", Object: crmcontracts.ImportObjectContact,
+		Parts: &[]importapi.ImportPartRequest{{
+			File: "contacts.csv", Object: importapi.ImportObjectContact,
 			Mapping: map[string]string{"Email": "email"}, SourceKey: new("Record ID"),
 		}},
 		ContextTagId: new(openapi_types.UUID(tag)),
@@ -64,11 +64,11 @@ func samePart(a, b migration.PartMapping) bool {
 }
 
 func TestADraftSaveTellsAnAbsentTagFromAnExplicitNull(t *testing.T) {
-	absent, err := draftPatchFrom(crmcontracts.UpdateImportRunRequest{}, false)
+	absent, err := draftPatchFrom(importapi.UpdateImportRunRequest{}, false)
 	if err != nil || absent.ContextTag != nil {
 		t.Errorf("a save without context_tag_id patched the tag to %v (err %v), want it left alone", absent.ContextTag, err)
 	}
-	cleared, err := draftPatchFrom(crmcontracts.UpdateImportRunRequest{}, true)
+	cleared, err := draftPatchFrom(importapi.UpdateImportRunRequest{}, true)
 	if err != nil || cleared.ContextTag == nil || *cleared.ContextTag != "" {
 		t.Errorf("an explicit null context_tag_id patched %v (err %v), want the tag cleared", cleared.ContextTag, err)
 	}
@@ -77,18 +77,18 @@ func TestADraftSaveTellsAnAbsentTagFromAnExplicitNull(t *testing.T) {
 func TestADraftSaveRefusesAChoiceOutsideItsValues(t *testing.T) {
 	cases := []struct {
 		name      string
-		req       crmcontracts.UpdateImportRunRequest
+		req       importapi.UpdateImportRunRequest
 		wantField string
 	}{
-		{"object", crmcontracts.UpdateImportRunRequest{Object: new(crmcontracts.ImportObject("invoice"))}, "object"},
-		{"on duplicate", crmcontracts.UpdateImportRunRequest{OnDuplicate: new(crmcontracts.ImportOnDuplicate("merge"))}, "on_duplicate"},
-		{"on broken link", crmcontracts.UpdateImportRunRequest{OnBrokenLink: new(crmcontracts.ImportOnBrokenLink("keep"))}, "on_broken_link"},
-		{"draft step", crmcontracts.UpdateImportRunRequest{DraftStep: new(crmcontracts.ImportDraftStep("review"))}, "draft_step"},
-		{"source name", crmcontracts.UpdateImportRunRequest{SourceName: new("crm/export")}, "source_name"},
-		{"part object", crmcontracts.UpdateImportRunRequest{Parts: &[]crmcontracts.ImportPartRequest{{
-			File: "invoices.csv", Object: crmcontracts.ImportObject("invoice"),
+		{"object", importapi.UpdateImportRunRequest{Object: new(importapi.ImportObject("invoice"))}, "object"},
+		{"on duplicate", importapi.UpdateImportRunRequest{OnDuplicate: new(importapi.ImportOnDuplicate("merge"))}, "on_duplicate"},
+		{"on broken link", importapi.UpdateImportRunRequest{OnBrokenLink: new(importapi.ImportOnBrokenLink("keep"))}, "on_broken_link"},
+		{"draft step", importapi.UpdateImportRunRequest{DraftStep: new(importapi.ImportDraftStep("review"))}, "draft_step"},
+		{"source name", importapi.UpdateImportRunRequest{SourceName: new("crm/export")}, "source_name"},
+		{"part object", importapi.UpdateImportRunRequest{Parts: &[]importapi.ImportPartRequest{{
+			File: "invoices.csv", Object: importapi.ImportObject("invoice"),
 		}}}, "object"},
-		{"zero tag", crmcontracts.UpdateImportRunRequest{ContextTagId: new(openapi_types.UUID{})}, "context_tag_id"},
+		{"zero tag", importapi.UpdateImportRunRequest{ContextTagId: new(openapi_types.UUID{})}, "context_tag_id"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -115,14 +115,14 @@ func TestASavedBundleDraftIsTestedAsTheRequestItWasSavedFrom(t *testing.T) {
 		ContextTag: tag.String(),
 	}}
 	req := requestOfRun(run)
-	if req.SourceRef != run.SourceRef || req.Connector != crmcontracts.CreateImportRunRequestConnectorCsv {
+	if req.SourceRef != run.SourceRef || req.Connector != importapi.CreateImportRunRequestConnectorCsv {
 		t.Errorf("request = source %q connector %q, want %q csv", req.SourceRef, req.Connector, run.SourceRef)
 	}
 	if req.Parts == nil || len(*req.Parts) != 2 || req.Object != nil {
 		t.Fatalf("a bundle draft spelled parts %v and object %v, want two parts and no object", req.Parts, req.Object)
 	}
 	first, second := (*req.Parts)[0], (*req.Parts)[1]
-	if first.Object != crmcontracts.ImportObjectCompany || first.SourceKey == nil || *first.SourceKey != "Company ID" {
+	if first.Object != importapi.ImportObjectCompany || first.SourceKey == nil || *first.SourceKey != "Company ID" {
 		t.Errorf("first part = %+v, want the company file keyed on Company ID", first)
 	}
 	if second.SourceKey != nil {
@@ -131,8 +131,8 @@ func TestASavedBundleDraftIsTestedAsTheRequestItWasSavedFrom(t *testing.T) {
 	if req.SourceName == nil || *req.SourceName != "hubspot" || req.FileName == nil || *req.FileName != "export.zip" {
 		t.Errorf("source name %v and file name %v, want hubspot and export.zip", req.SourceName, req.FileName)
 	}
-	if req.OnDuplicate == nil || *req.OnDuplicate != crmcontracts.ImportOnDuplicateSkip ||
-		req.OnBrokenLink == nil || *req.OnBrokenLink != crmcontracts.ImportOnBrokenLinkDropLink {
+	if req.OnDuplicate == nil || *req.OnDuplicate != importapi.ImportOnDuplicateSkip ||
+		req.OnBrokenLink == nil || *req.OnBrokenLink != importapi.ImportOnBrokenLinkDropLink {
 		t.Errorf("policies = %v / %v, want skip / drop_link", req.OnDuplicate, req.OnBrokenLink)
 	}
 	if req.ContextTagId == nil || req.ContextTagId.String() != tag.String() {
@@ -145,7 +145,7 @@ func TestASingleFileDraftIsTestedAsOneObjectWithItsMapping(t *testing.T) {
 		Object: "contact", Fields: map[string]string{"Email": "email"}, SourceKey: "Id", ContextTag: "not-a-uuid",
 	}}
 	req := requestOfRun(run)
-	if req.Parts != nil || req.Object == nil || *req.Object != crmcontracts.ImportObjectContact {
+	if req.Parts != nil || req.Object == nil || *req.Object != importapi.ImportObjectContact {
 		t.Fatalf("a single-file draft spelled parts %v object %v, want the contact object alone", req.Parts, req.Object)
 	}
 	if req.Mapping == nil || (*req.Mapping)["Email"] != "email" || req.SourceKey == nil || *req.SourceKey != "Id" {
@@ -160,7 +160,7 @@ func TestASingleFileDraftIsTestedAsOneObjectWithItsMapping(t *testing.T) {
 }
 
 func TestADraftShowsItsProfileOnlyWhileAChoiceCanBeMade(t *testing.T) {
-	stored, err := json.Marshal(crmcontracts.ImportSourceProfile{FileName: new("contacts.csv")})
+	stored, err := json.Marshal(importapi.ImportSourceProfile{FileName: new("contacts.csv")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestADraftShowsItsProfileOnlyWhileAChoiceCanBeMade(t *testing.T) {
 	if out.Profile == nil || out.Profile.RunId != openapi_types.UUID(draft.ID) {
 		t.Fatalf("a pending draft answered profile %+v, want the stored one naming the run", out.Profile)
 	}
-	if out.Version != 3 || out.DraftStep == nil || *out.DraftStep != crmcontracts.ImportDraftStepMap {
+	if out.Version != 3 || out.DraftStep == nil || *out.DraftStep != importapi.ImportDraftStepMap {
 		t.Errorf("version %d step %v, want 3 and map", out.Version, out.DraftStep)
 	}
 	if out.SupersededBy == nil || out.SupersededBy.String() != successor.String() {

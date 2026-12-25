@@ -9,7 +9,7 @@ package compose
 import (
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/schema"
 )
 
@@ -54,7 +54,7 @@ var companyConversationKinds = []string{
 func companyReadChangeFields() []string {
 	fields := make([]string, 0, len(extractionFieldNames))
 	for _, name := range extractionFieldNames {
-		if crmcontracts.CompanySiteReadSuggestedChangeField(name).Valid() {
+		if companiesapi.CompanySiteReadSuggestedChangeField(name).Valid() {
 			fields = append(fields, name)
 		}
 	}

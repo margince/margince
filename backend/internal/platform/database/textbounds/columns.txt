@@ -81,6 +81,7 @@ public.activity_participant.response document
 public.activity_participant.role document
 public.activity_participant_replay.outcome document
 public.activity_mail_assessment.evidence_digest document
+public.activity_mail_assessment.layers exempt a closed list of layer names, held by a CHECK
 public.activity_mail_assessment.model_contract document
 public.activity_mail_assessment.policy document
 public.activity_mail_assessment.reason document
@@ -134,6 +135,9 @@ public.ai_call.error_sentinel document
 public.ai_call.extension line
 public.ai_call.kind document
 public.ai_call.model_id document
+public.ai_call.override_hash line
+public.ai_call.override_reason note
+public.ai_call.override_unit line
 public.ai_call.provider document
 public.ai_call.served_identity_source document
 public.ai_call.served_model document
@@ -157,6 +161,8 @@ public.ai_model_rate.lane document
 public.ai_model_rate.model_id document
 public.ai_model_rate.provider document
 public.ai_model_rate.source document
+public.ai_task_instruction.instruction note
+public.ai_task_instruction.task label
 public.ai_task_run.actor_scope document
 public.ai_task_run.ai_task document
 public.ai_task_run.degrade_reason note
@@ -170,6 +176,8 @@ public.ai_task_run.subject_type document
 public.ai_task_run.summary line
 public.ai_usage.task document
 public.ai_usage.tier document
+public.ai_workspace_instruction.instruction note
+public.ai_workspace_instruction.task label
 public.analytics_share.captured_by document
 public.analytics_share.kind document
 public.analytics_share.scope_kind document
@@ -293,6 +301,9 @@ public.capture_backfill.last_error_class document
 public.capture_backfill.status document
 public.capture_backfill_creation.kind document
 public.capture_backfill_creation.subject exempt progress stores the imported domain identity rather than a short label
+public.capture_chat_notice.channel_provider document
+public.capture_chat_notice.kind label
+public.capture_chat_notice.message_id document
 public.capture_connection.account_label label
 public.capture_connection.credential_ref document
 public.capture_connection.history_baseline_set_by document
@@ -311,6 +322,9 @@ public.capture_exclusion.scope document
 public.capture_exclusion.value document checked: a mail address or domain
 public.capture_freemail_domain.domain document
 public.capture_freemail_domain.kind document
+public.capture_hide_rule.captured_by document
+public.capture_hide_rule.scope label
+public.capture_hide_rule.value document checked: a sender address or mail domain, held to 320 characters by a CHECK on the table
 public.capture_import.delivered_by document
 public.capture_import.mail_review_digest document
 public.capture_import.posture_at_import document

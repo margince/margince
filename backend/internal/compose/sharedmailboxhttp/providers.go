@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/gmail"
 	"github.com/margince/margince/backend/internal/modules/capture/graph"
@@ -18,7 +18,7 @@ import (
 )
 
 // graphBundle seals the Entra app a graph connect names. ConnectShared probes it.
-func graphBundle(w http.ResponseWriter, r *http.Request, address string, in *crmcontracts.SharedGraphCredentials) (connector.Auth, bool) {
+func graphBundle(w http.ResponseWriter, r *http.Request, address string, in *connectorsapi.SharedGraphCredentials) (connector.Auth, bool) {
 	if in == nil || blank(in.TenantId) || blank(in.ClientId) || blank(in.ClientSecret) {
 		writeCredentialsRequired(w, r, "graph_credentials_required", "graph", "tenant_id, client_id and client_secret")
 		return nil, false
@@ -37,7 +37,7 @@ func graphBundle(w http.ResponseWriter, r *http.Request, address string, in *crm
 // gmailBundle seals the service-account key a gmail connect names. The
 // address is refused first when it is outside the own domains, so a foreign
 // mailbox never reaches Google.
-func (h Handlers) gmailBundle(w http.ResponseWriter, r *http.Request, address string, in *crmcontracts.SharedGmailCredentials) (connector.Auth, bool) {
+func (h Handlers) gmailBundle(w http.ResponseWriter, r *http.Request, address string, in *connectorsapi.SharedGmailCredentials) (connector.Auth, bool) {
 	if in == nil || blank(in.ServiceAccountKey) {
 		writeCredentialsRequired(w, r, "gmail_credentials_required", "gmail", "service_account_key")
 		return nil, false

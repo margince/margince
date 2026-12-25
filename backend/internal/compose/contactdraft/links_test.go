@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -49,7 +49,7 @@ func linkInput() Input {
 	return in
 }
 
-func writeWith(t *testing.T, in Input, answers ...string) (Draft, crmcontracts.WrittenBy, *scriptedLane) {
+func writeWith(t *testing.T, in Input, answers ...string) (Draft, commonapi.WrittenBy, *scriptedLane) {
 	t.Helper()
 	lane := &scriptedLane{answers: answers}
 	draft, by, err := Write(context.Background(), lane, in, draftvoice.Context{})
@@ -63,7 +63,7 @@ func TestTheSendersBookingLinkReachesTheModelAndIsServed(t *testing.T) {
 	in := linkInput()
 	in.Envelope.BookingLink = sendersBookingLink
 	draft, by, lane := writeWith(t, in, answerWith(sendersBookingLink))
-	if by != crmcontracts.WrittenByModel || !strings.Contains(draft.Body, sendersBookingLink) {
+	if by != commonapi.WrittenByModel || !strings.Contains(draft.Body, sendersBookingLink) {
 		t.Fatalf("by %v, body %q: the booking link was not served", by, draft.Body)
 	}
 	if !strings.Contains(lane.requests[0].Messages[0].Content, sendersBookingLink) {
@@ -78,7 +78,7 @@ func TestAnInventedLinkIsRetriedOnceThenReplacedByTheFloor(t *testing.T) {
 	in := linkInput()
 	in.Envelope.BookingLink = sendersBookingLink
 	draft, by, lane := writeWith(t, in, answerWith(madeUpLink), answerWith(madeUpLink))
-	if by != crmcontracts.WrittenByDeterministic {
+	if by != commonapi.WrittenByDeterministic {
 		t.Fatalf("an invented link was served as a model draft: %q", draft.Body)
 	}
 	if strings.Contains(draft.Body, "http") {
@@ -93,14 +93,14 @@ func TestAnInventedLinkTheRetryRemovesIsNotServed(t *testing.T) {
 	in := linkInput()
 	in.Envelope.BookingLink = sendersBookingLink
 	draft, by, _ := writeWith(t, in, answerWith(madeUpLink), answerWith(sendersBookingLink))
-	if by != crmcontracts.WrittenByModel || strings.Contains(draft.Body, madeUpLink) {
+	if by != commonapi.WrittenByModel || strings.Contains(draft.Body, madeUpLink) {
 		t.Fatalf("by %v, body %q", by, draft.Body)
 	}
 }
 
 func TestASenderWithNoBookingLinkGetsNoLink(t *testing.T) {
 	_, by, _ := writeWith(t, linkInput(), answerWith(sendersBookingLink), answerWith(sendersBookingLink))
-	if by != crmcontracts.WrittenByDeterministic {
+	if by != commonapi.WrittenByDeterministic {
 		t.Fatal("a booking link was served to a sender who has none")
 	}
 }
@@ -109,7 +109,7 @@ func TestALinkInTheSendersInstructionIsKept(t *testing.T) {
 	in := linkInput()
 	in.Intent = "send them the agenda at " + madeUpLink
 	draft, by, _ := writeWith(t, in, answerWith(madeUpLink))
-	if by != crmcontracts.WrittenByModel || !strings.Contains(draft.Body, madeUpLink) {
+	if by != commonapi.WrittenByModel || !strings.Contains(draft.Body, madeUpLink) {
 		t.Fatalf("by %v, body %q: the sender's own link was refused", by, draft.Body)
 	}
 }
@@ -119,7 +119,7 @@ func TestALinkOnlyInIncomingMailIsRefused(t *testing.T) {
 	in.Recent = []ActIn{{ID: "a1", Kind: "email", Inbound: true, Snippet: "book me here " + madeUpLink}}
 	in.Recent = append(in.Recent, ActIn{ID: "a2", Kind: "note", Record: "pasted: " + madeUpLink})
 	_, by, _ := writeWith(t, in, answerWith(madeUpLink), answerWith(madeUpLink))
-	if by != crmcontracts.WrittenByDeterministic {
+	if by != commonapi.WrittenByDeterministic {
 		t.Fatal("a link a stranger's mail carried was placed in our message")
 	}
 }
@@ -128,16 +128,16 @@ func TestALinkInAnEarlierMessageWeSentIsKept(t *testing.T) {
 	in := linkInput()
 	in.Recent = []ActIn{{ID: "a1", Kind: "email", Said: "Here is the agenda " + madeUpLink}}
 	_, by, _ := writeWith(t, in, answerWith(madeUpLink))
-	if by != crmcontracts.WrittenByModel {
+	if by != commonapi.WrittenByModel {
 		t.Fatal("a link our own earlier message carried was refused")
 	}
 }
 
 func TestALinkInTheOutboundMailBeingFollowedUpIsKept(t *testing.T) {
 	body := "Here is the agenda " + madeUpLink
-	direction := crmcontracts.ActivityDirectionOutbound
-	about := foldAbout(crmcontracts.Activity{
-		Kind: crmcontracts.ActivityKindEmail, Direction: &direction, Body: &body,
+	direction := commonapi.ActivityDirectionOutbound
+	about := foldAbout(commonapi.Activity{
+		Kind: commonapi.ActivityKindEmail, Direction: &direction, Body: &body,
 		OccurredAt: time.Date(2026, 3, 1, 9, 0, 0, 0, time.UTC),
 	}, time.Date(2026, 3, 2, 9, 0, 0, 0, time.UTC), time.UTC)
 	in := linkInput()
@@ -149,8 +149,8 @@ func TestALinkInTheOutboundMailBeingFollowedUpIsKept(t *testing.T) {
 
 func TestALinkInANoteTheDraftFollowsUpIsNotSupplied(t *testing.T) {
 	body := "pasted " + madeUpLink
-	about := foldAbout(crmcontracts.Activity{
-		Kind: crmcontracts.ActivityKindNote, Body: &body,
+	about := foldAbout(commonapi.Activity{
+		Kind: commonapi.ActivityKindNote, Body: &body,
 		OccurredAt: time.Date(2026, 3, 1, 9, 0, 0, 0, time.UTC),
 	}, time.Date(2026, 3, 2, 9, 0, 0, 0, time.UTC), time.UTC)
 	in := linkInput()

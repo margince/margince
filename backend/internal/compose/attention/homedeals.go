@@ -12,9 +12,12 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"slices"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -23,9 +26,10 @@ import (
 // HomeDealsRead is what the deal source answers: the finished rows in the
 // order Home lists them, the header values, and the optional parts that failed.
 type HomeDealsRead struct {
-	Review   *crmcontracts.HomeReview
-	Progress *[]crmcontracts.HomeMilestone
-	Rows     []crmcontracts.HomeDealRow
+	NoPublication bool
+	Review        *briefapi.HomeReview
+	Progress      *[]briefapi.HomeMilestone
+	Rows          []commonapi.HomeDealRow
 	// Currency is the base currency TotalMinor is stated in.
 	Currency string
 	// TotalMinor sums the amounts the reader may see, each in the base currency.
@@ -40,14 +44,14 @@ type HomeDealsRead struct {
 	// Failed names the optional sources that did not answer. Rows are still whole.
 	Failed []string
 	// WorkNext is up to three deals to work next. Empty when a buyer signal is left.
-	WorkNext []crmcontracts.HomeWorkNext
+	WorkNext []briefapi.HomeWorkNext
 }
 
 // HomeDealSource reads the deal rows of one reader.
 type HomeDealSource interface {
 	HomeDeals(ctx context.Context) (HomeDealsRead, error)
 	// HomeRows reads the row of each named deal the reader may read.
-	HomeRows(ctx context.Context, dealIDs []ids.UUID) ([]crmcontracts.HomeDealRow, error)
+	HomeRows(ctx context.Context, dealIDs []ids.UUID) ([]commonapi.HomeDealRow, error)
 }
 
 // HomeVersionSource answers the version of everything the reader's Home reads,
@@ -69,7 +73,9 @@ func (h Handlers) GetHomeDeals(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	if versioned {
+	// A failed priority read marks the deal section partial. A role can
+	// permanently lack another list without making the plan unreadable.
+	if versioned && out.Sections.Deals.State == briefapi.HomeSectionStateStateLoaded {
 		httperr.WriteJSONVersioned(w, version, out)
 		return
 	}
@@ -92,11 +98,11 @@ func (s *Service) homeVersion(ctx context.Context) (string, bool) {
 }
 
 // HomeDeals reads the first paint of Home.
-func (s *Service) HomeDeals(ctx context.Context) (crmcontracts.HomeDeals, error) {
+func (s *Service) HomeDeals(ctx context.Context) (briefapi.HomeDeals, error) {
 	if err := auth.RequireMember(ctx); err != nil {
-		return crmcontracts.HomeDeals{}, err
+		return briefapi.HomeDeals{}, err
 	}
-	var out crmcontracts.HomeDeals
+	var out briefapi.HomeDeals
 	err := s.inSnapshot(ctx, ReadHomeDeals, func(ctx context.Context) error {
 		var err error
 		out, err = s.homeDealsIn(ctx)
@@ -108,36 +114,37 @@ func (s *Service) HomeDeals(ctx context.Context) (crmcontracts.HomeDeals, error)
 	return out, err
 }
 
-func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, error) {
+func (s *Service) homeDealsIn(ctx context.Context) (briefapi.HomeDeals, error) {
 	asOf := s.now().UTC()
 	// The reader's own day, as their own list measures it.
 	loc, err := s.forReader().location(ctx)
 	if err != nil {
-		return crmcontracts.HomeDeals{}, err
+		return briefapi.HomeDeals{}, err
 	}
 	dealsRead, dealsErr := s.readHomeDeals(ctx)
 	if dealsErr != nil {
 		slog.WarnContext(ctx, "the Home deal rows failed", "error", dealsErr)
 	}
-	owned := map[ids.UUID]bool{}
-	represented := map[string]bool{}
-	var shownContacts []ids.UUID
-	for _, row := range dealsRead.Rows {
-		owned[ids.UUID(row.Id)] = true
-		if row.CountsForToday && row.Action != nil && row.Action.TaskId != nil {
-			represented[row.Action.TaskId.String()] = true
-		}
-		if row.Contact != nil {
-			shownContacts = append(shownContacts, ids.UUID(row.Contact.Id))
-		}
+	if dealsErr != nil || slices.Contains(dealsRead.Failed, "review") {
+		dealsRead.Review = s.independentReview(ctx)
 	}
-	leadRows, leadsErr := s.readHomeLeads(ctx, shownContacts)
+	owned, represented, shownContacts := homeDealRowsCover(dealsRead.Rows)
+	page := contacts.LeadCardWindow{ShownContacts: shownContacts}
+	for id := range leadDecisions(dealsRead.Review) {
+		page.Reviewed = append(page.Reviewed, id)
+	}
+	leadRows, leadsErr := s.readHomeLeads(ctx, &page)
 	if leadsErr != nil {
 		slog.WarnContext(ctx, "the Home lead rows failed", "error", leadsErr)
 	}
 	leads := homeLeadSection(leadRows, homeLeadDay{represented: represented, asOf: asOf, loc: loc, brief: dealsRead.BriefGeneratedAt, review: dealsRead.Review})
+	if leadsErr == nil {
+		addHiddenLeadCounts(&leads, page)
+	}
 	day, dayErr := s.readHomeDay(ctx)
-	s.addReviewedOffers(ctx, &day, dealsRead.Review, asOf, loc)
+	if s.addReviewedOffers(ctx, &day, dealsRead.Review, asOf, loc) && !slices.Contains(dealsRead.Failed, "review") {
+		dealsRead.Failed = append(dealsRead.Failed, "review")
+	}
 	carryReviewMoves(dealsRead.Rows, day.Queue)
 	other, meetings, systemRows := sortHomeDay(day.Queue, owned, represented)
 	ReviewedRanks(dealsRead.Review).orderWork(other)
@@ -152,10 +159,10 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 	systemFailed := failedSystemSources(day, workspaceFailed)
 	system.State = sectionOf(len(system.Issues), dayErr, systemFailed, false)
 	counts := homeCounts(dealsRead.Rows, other, len(system.Issues), len(leads.Rows), asOf, loc)
-	out := crmcontracts.HomeDeals{
+	out := briefapi.HomeDeals{
 		AsOf: asOf, Review: dealsRead.Review, Progress: dealsRead.Progress,
 		BriefGeneratedAt: dealsRead.BriefGeneratedAt,
-		Header: crmcontracts.HomeDealsHeader{
+		Header: briefapi.HomeDealsHeader{
 			OpenDeals: len(dealsRead.Rows), AmountTotalMinor: dealsRead.TotalMinor,
 			Currency: dealsRead.Currency, MaskedAmountsLeftOut: dealsRead.MaskedLeftOut, UnpricedDeals: dealsRead.Unpriced,
 		},
@@ -168,13 +175,33 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 	}
 	workNext := nonNil(dealsRead.WorkNext)
 	out.WorkNext = &workNext
-	out.Sections = crmcontracts.HomeDealsSections{
+	out.Sections = briefapi.HomeDealsSections{
 		Deals:     sectionOf(len(dealsRead.Rows), dealsErr, dealsRead.Failed, false),
 		Leads:     sectionOf(len(leads.Rows), leadsErr, nil, false),
 		OtherWork: sectionOf(len(other), dayErr, unavailableNames(day), hasLaterWork(day.Queue, asOf, loc)),
 		Meetings:  sectionOf(len(meetings), dayErr, nil, false),
 	}
+	out.Plan = s.homePlan(ctx, &out, leadRows, dealsRead.NoPublication && dealsErr == nil && !slices.Contains(dealsRead.Failed, "review"))
+	slog.DebugContext(ctx, "Home plan assembled", "mode", out.Plan.Mode, "items", len(out.Plan.Items))
 	return out, nil
+}
+
+// homeDealRowsCover reads what the deal rows already show: the deals, the tasks
+// they put on today, and the contacts they name.
+func homeDealRowsCover(rows []commonapi.HomeDealRow) (map[ids.UUID]bool, map[string]bool, []ids.UUID) {
+	owned := map[ids.UUID]bool{}
+	represented := map[string]bool{}
+	var shownContacts []ids.UUID
+	for _, row := range rows {
+		owned[ids.UUID(row.Id)] = true
+		if row.CountsForToday && row.Action != nil && row.Action.TaskId != nil {
+			represented[row.Action.TaskId.String()] = true
+		}
+		if row.Contact != nil {
+			shownContacts = append(shownContacts, ids.UUID(row.Contact.Id))
+		}
+	}
+	return owned, represented, shownContacts
 }
 
 // readHomeDeals asks the deal source, as a lane the page can lose.
@@ -197,10 +224,10 @@ func (s *Service) readHomeDeals(ctx context.Context) (HomeDealsRead, error) {
 
 // readHomeDay reads the reader's ranked day without a page, as a lane the page
 // can lose. The deal rows are not in it, so a failed lane here never empties them.
-func (s *Service) readHomeDay(ctx context.Context) (crmcontracts.Worklist, error) {
+func (s *Service) readHomeDay(ctx context.Context) (briefapi.Worklist, error) {
 	defer timeStage(ctx, "home_other_work")()
 	whole := s.forOtherWork()
-	var day crmcontracts.Worklist
+	var day briefapi.Worklist
 	err := s.degradable(ctx, "home_day", 4*laneBudget, func(ctx context.Context) error {
 		var err error
 		day, err = whole.worklistIn(ctx, scopeMine, "", ids.UUID{}, worklistMaxPage, "")
@@ -238,8 +265,8 @@ func (s *Service) forOtherWork() Service {
 
 // A represented task disappears from Other work. Its deal needs the
 // same current decision even when the morning review has not run.
-func carryReviewMoves(deals []crmcontracts.HomeDealRow, queue []crmcontracts.WorklistItem) {
-	byTask := map[string]*crmcontracts.HomeDealAction{}
+func carryReviewMoves(deals []commonapi.HomeDealRow, queue []briefapi.WorklistItem) {
+	byTask := map[string]*commonapi.HomeDealAction{}
 	for _, row := range deals {
 		if MayCarryConversation(row) {
 			byTask[row.Action.TaskId.String()] = row.Action
@@ -255,6 +282,21 @@ func carryReviewMoves(deals []crmcontracts.HomeDealRow, queue []crmcontracts.Wor
 }
 
 // MayCarryConversation keeps an internal check or a delivery problem from becoming a buyer reply.
-func MayCarryConversation(row crmcontracts.HomeDealRow) bool {
+func MayCarryConversation(row commonapi.HomeDealRow) bool {
 	return row.Action != nil && row.Action.TaskId != nil && (row.PrivateCheck == nil || !*row.PrivateCheck) && row.PauseEndsAt == nil && row.Source.DeliveryIssue == nil
+}
+
+func addHiddenLeadCounts(leads *briefapi.HomeLeads, page contacts.LeadCardWindow) {
+	if page.Folded > 0 {
+		if leads.Folded == nil {
+			leads.Folded = &briefapi.HomeLeadsFolded{}
+		}
+		leads.Folded.Count += page.Folded
+	}
+	if page.Dormant > 0 {
+		if leads.DormantCount == nil {
+			leads.DormantCount = new(int)
+		}
+		*leads.DormantCount += page.Dormant
+	}
 }

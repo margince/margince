@@ -103,6 +103,7 @@ type ToastMessage = Readonly<{
   /** Kept until something dismisses it. */
   sticky: boolean;
   action: ToastAction | null;
+  until: ToastOptions["until"];
   /** It took the place of the message on screen, rather than waiting its turn. */
   replacedShown: boolean;
 }>;
@@ -122,6 +123,11 @@ export type ToastOptions = Readonly<{
   tone?: ToastTone;
   /** The verb the message carries. Lengthens its life, and gives it a way out. */
   action?: ToastAction;
+  /**
+   * Watches for what makes the message untrue, and calls `withdraw` then. What
+   * it returns stops the watch, and runs however the message leaves.
+   */
+  until?: (withdraw: () => void) => () => void;
 }>;
 
 export type Toast = Readonly<{
@@ -192,6 +198,7 @@ export function ToastProvider({ children }: Readonly<{ children: ReactNode }>) {
         tone: options?.tone ?? "success",
         sticky: options?.sticky ?? action?.kind === "open",
         action,
+        until: options?.until,
         replacedShown: false,
       };
       // A write that outlived its session still holds that session's controls.
@@ -208,11 +215,31 @@ export function ToastProvider({ children }: Readonly<{ children: ReactNode }>) {
     <ToastControlsContext.Provider value={controls}>
       <ToastSessionContext.Provider value={endSession}>
         <ToastQueueContext.Provider value={queue}>
+          {queue.map(
+            ({ id, until }) =>
+              until && (
+                <Watch key={id} id={id} until={until} dismiss={dismiss} />
+              ),
+          )}
           {children}
         </ToastQueueContext.Provider>
       </ToastSessionContext.Provider>
     </ToastControlsContext.Provider>
   );
+}
+
+/** Holds one message's `until` for as long as the message is in the queue. */
+function Watch({
+  id,
+  until,
+  dismiss,
+}: Readonly<{
+  id: ToastId;
+  until: NonNullable<ToastOptions["until"]>;
+  dismiss: Toast["dismiss"];
+}>) {
+  useEffect(() => until(() => dismiss(id)), [id, until, dismiss]);
+  return null;
 }
 
 function enqueue(
@@ -325,12 +352,11 @@ export function ToastRegion() {
   // effect that could not see that ran once against a node that did not exist
   // yet and never again.
   const [region, setRegion] = useState<HTMLDivElement | null>(null);
-  // An unmounted region hears no pointerleave or blur, so leaving resets both.
+  // An unmounted region hears no pointerleave.
   const attachRegion = useCallback((node: HTMLDivElement | null) => {
     setRegion(node);
     if (node === null) {
       setPointerInside(false);
-      setFocusInside(false);
     }
   }, []);
   // Each message rises above a layer opened since the last one, such as a
@@ -360,6 +386,8 @@ export function ToastRegion() {
     if (output === null) {
       return;
     }
+    // StrictMode attaches again after focus has arrived.
+    setFocusInside(output.contains(document.activeElement));
     return () => {
       refocus.current = focusedControl(output);
     };
@@ -375,7 +403,6 @@ export function ToastRegion() {
     if (control !== null && replacedShown) {
       refocusTarget(region, control)?.focus();
     }
-    setFocusInside(region.contains(document.activeElement));
   }, [shownId, replacedShown, region]);
 
   // Escape belongs to the REGION, not its buttons. The message body can carry a

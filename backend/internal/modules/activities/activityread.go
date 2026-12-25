@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -32,11 +32,11 @@ import (
 //
 // Row scope and the held-row exclusion both live in readActivity, so every
 // caller on this path gets them whether it opens the transaction or not.
-func (s *Store) GetActivity(ctx context.Context, id ids.ActivityID, archived storekit.ArchivedFilter) (crmcontracts.Activity, error) {
+func (s *Store) GetActivity(ctx context.Context, id ids.ActivityID, archived storekit.ArchivedFilter) (commonapi.Activity, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	var out crmcontracts.Activity
+	var out commonapi.Activity
 	err := s.tx(ctx, func(tx pgx.Tx) (err error) {
 		out, err = readActivityAt(ctx, tx, id, archived, s.now())
 		if err != nil {
@@ -52,9 +52,9 @@ func (s *Store) GetActivity(ctx context.Context, id ids.ActivityID, archived sto
 
 // GetActivityTx is GetActivity inside a caller-opened transaction, with the
 // catalog answer threaded in.
-func (s *Store) GetActivityTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived storekit.ArchivedFilter, active CustomColumns) (crmcontracts.Activity, error) {
+func (s *Store) GetActivityTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived storekit.ArchivedFilter, active CustomColumns) (commonapi.Activity, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	out, err := readActivityAt(ctx, tx, id, archived, s.now())
 	if err != nil {
@@ -117,7 +117,7 @@ var requestPriorityOrder = " ORDER BY coalesce(" + storekit.AsksUsClause("a") + 
 //
 // Held by TestTheContact360TimelineCursorContinuesIntoTheActivityList, which
 // walks a real 360 and then the real list with what it handed out.
-func TimelineCursor(ctx context.Context, last crmcontracts.Activity) (string, error) {
+func TimelineCursor(ctx context.Context, last commonapi.Activity) (string, error) {
 	spec := defaultTimelineSort
 	// No binder: this vocabulary is plain columns, and a sort that rendered an
 	// expression would need one (ParseListSort says so where it refuses).
@@ -165,7 +165,7 @@ var errRequestReviewWithCursor = errors.New("activities: a recency cursor cannot
 
 // ListActivities is the timeline read: newest first, optionally scoped to
 // one entity through activity_link (the indexed 360-view join).
-func (s *Store) ListActivities(ctx context.Context, in ListActivitiesInput) ([]crmcontracts.Activity, storekit.Page, error) {
+func (s *Store) ListActivities(ctx context.Context, in ListActivitiesInput) ([]commonapi.Activity, storekit.Page, error) {
 	if in.AsOf == nil {
 		in.AsOf = new(s.now())
 	}
@@ -173,7 +173,7 @@ func (s *Store) ListActivities(ctx context.Context, in ListActivitiesInput) ([]c
 		return nil, storekit.Page{}, err
 	}
 	asReminderQueue(ctx, &in)
-	var activities []crmcontracts.Activity
+	var activities []commonapi.Activity
 	var page storekit.Page
 	err := s.tx(ctx, func(tx pgx.Tx) (err error) {
 		if in.Columns, err = s.activityColumnsIn(ctx, tx); err != nil {
@@ -190,7 +190,7 @@ func (s *Store) ListActivities(ctx context.Context, in ListActivitiesInput) ([]c
 // another stops between any two rows and resumes there.
 func (s *Store) ListActivitiesPositioned(
 	ctx context.Context, in ListActivitiesInput,
-) ([]crmcontracts.Activity, []string, storekit.Page, error) {
+) ([]commonapi.Activity, []string, storekit.Page, error) {
 	positions := []string{}
 	in.positions = &positions
 	rows, page, err := s.ListActivities(ctx, in)
@@ -199,7 +199,7 @@ func (s *Store) ListActivitiesPositioned(
 
 // ListActivitiesIn is ListActivities inside a caller-opened transaction. in.Columns
 // is the caller's to fill, from a catalog it reads on that transaction.
-func (s *Store) ListActivitiesIn(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) (activities []crmcontracts.Activity, page storekit.Page, err error) {
+func (s *Store) ListActivitiesIn(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) (activities []commonapi.Activity, page storekit.Page, err error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
@@ -207,14 +207,7 @@ func (s *Store) ListActivitiesIn(ctx context.Context, tx pgx.Tx, in ListActiviti
 	if in.AsOf == nil {
 		in.AsOf = new(s.now())
 	}
-	// The colleague-domain snapshot for this read, taken beside the rows it
-	// judges. ListActivitiesTx is a free function with no store to ask. A
-	// composite record read that carries none excludes no sender, the open
-	// default WithOwnDomains documents.
-	if in.readerAddresses, err = s.readerAddressList(ctx, tx, readerOrNobody(ctx)); err != nil {
-		return nil, storekit.Page{}, err
-	}
-	if in.ownDomains, err = s.ownDomainList(ctx, tx); err != nil {
+	if err = s.listMailScope(ctx, tx, &in); err != nil {
 		return nil, storekit.Page{}, err
 	}
 	if in.ConversationOf != nil {
@@ -236,15 +229,28 @@ func (s *Store) ListActivitiesIn(ctx context.Context, tx pgx.Tx, in ListActiviti
 	return ListActivitiesTx(ctx, tx, in)
 }
 
+func (s *Store) listMailScope(ctx context.Context, tx pgx.Tx, in *ListActivitiesInput) error {
+	var err error
+	if in.OnlySentByReader {
+		if in.readerAddresses, err = s.readerAddressList(ctx, tx, in.sentReader); err != nil {
+			return err
+		}
+	}
+	if in.WaitingReply || in.WaitingReplyAsOf != nil || in.RequestCurrentAsOf != nil || in.RequestReviewAsOf != nil {
+		in.ownDomains, err = s.ownDomainList(ctx, tx)
+	}
+	return err
+}
+
 // Activity visibility follows linked records. Keep the scope check here so
 // reads and mutation responses both hide missing and inaccessible IDs alike.
-func readActivity(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived storekit.ArchivedFilter) (crmcontracts.Activity, error) {
+func readActivity(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived storekit.ArchivedFilter) (commonapi.Activity, error) {
 	// DISCOVER-gated, like the list: a row the caller may know about is
 	// read, and the audience decides per row whether its content comes
 	// along (content_state). A caller who needs the content itself — a
 	// send, an attachment, a transcript — asks readActivityContent.
 	if err := auth.EnsureActivityVisible(ctx, tx, id.UUID); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	return readActivityRow(ctx, tx, id, archived, time.Now())
 }
@@ -252,9 +258,9 @@ func readActivity(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived st
 // readActivityAt is readActivity judging awaiting_outcome at asOf, the store's
 // clock or the write's recordedAt, for a row a caller is answered with. Neither
 // wraps the other: gates/restrictedreaders_test.go credits a probe one call deep.
-func readActivityAt(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived storekit.ArchivedFilter, asOf time.Time) (crmcontracts.Activity, error) {
+func readActivityAt(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived storekit.ArchivedFilter, asOf time.Time) (commonapi.Activity, error) {
 	if err := auth.EnsureActivityVisible(ctx, tx, id.UUID); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	return readActivityRow(ctx, tx, id, archived, asOf)
 }
@@ -271,19 +277,19 @@ func readActivityAt(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived 
 // that would answer the wrong one. gates/restrictedreaders_test.go's
 // call-graph walk credits it through lockActivityForWrite's own
 // restricted_at check one hop away, rather than through a waiver entry.
-func readHeldActivity(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived storekit.ArchivedFilter, asOf time.Time) (crmcontracts.Activity, error) {
+func readHeldActivity(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived storekit.ArchivedFilter, asOf time.Time) (commonapi.Activity, error) {
 	return readActivityRow(ctx, tx, id, archived, asOf)
 }
 
 // readActivityRow is the SELECT + scan + link attachment readActivity and
 // readHeldActivity share; it carries no row-scope gate of its own, so every
 // caller composes one first.
-func readActivityRow(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived storekit.ArchivedFilter, asOf time.Time) (crmcontracts.Activity, error) {
+func readActivityRow(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived storekit.ArchivedFilter, asOf time.Time) (commonapi.Activity, error) {
 	args := []any{id}
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	audience, err := auth.ActivityAudienceArm(ctx, "a", arg)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	// Content answers to availability as well as audience. readActivity's own
 	// DISCOVER gate folds restricted_at in, so this adds nothing there.
@@ -298,7 +304,7 @@ func readActivityRow(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived
 	from, content := ActivityContentFrom("activity a", content)
 	columns, err := activityColumns(ctx, content, arg)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	q := `SELECT ` + columns + ` FROM ` + from + ` WHERE a.id = $1`
 	if archived == storekit.LiveOnly {
@@ -306,18 +312,18 @@ func readActivityRow(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived
 	}
 	a, err := scanActivity(ctx, tx.QueryRow(ctx, q, args...))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.Activity{}, apperrors.ErrNotFound
+		return commonapi.Activity{}, apperrors.ErrNotFound
 	}
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
-	one := []crmcontracts.Activity{a}
+	one := []commonapi.Activity{a}
 	// No columns: each caller fills the custom values with the catalog it read.
 	if err := FinishActivityRows(ctx, tx, CustomColumns{}, one, asOf); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if err := attachColleagues(ctx, tx, &one[0]); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	return one[0], nil
 }
@@ -334,7 +340,7 @@ func readActivityRow(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived
 // deal on the same thread — to a caller who cannot read them. A link whose
 // target is out of scope is dropped, so links[] answers "what this is about,
 // as far as you can see".
-func AttachLinks(ctx context.Context, tx pgx.Tx, activities []crmcontracts.Activity) error {
+func AttachLinks(ctx context.Context, tx pgx.Tx, activities []commonapi.Activity) error {
 	owner := make(map[ids.UUID]int, len(activities))
 	for i, a := range activities {
 		owner[ids.UUID(a.Id)] = i
@@ -344,7 +350,7 @@ func AttachLinks(ctx context.Context, tx pgx.Tx, activities []crmcontracts.Activ
 
 // attachLinksFrom appends the readable links of every activity id in owner to
 // the row it maps to. union drops a link to a record that row already names.
-func attachLinksFrom(ctx context.Context, tx pgx.Tx, activities []crmcontracts.Activity, owner map[ids.UUID]int, union bool) error {
+func attachLinksFrom(ctx context.Context, tx pgx.Tx, activities []commonapi.Activity, owner map[ids.UUID]int, union bool) error {
 	if len(owner) == 0 {
 		return nil
 	}
@@ -370,8 +376,8 @@ func attachLinksFrom(ctx context.Context, tx pgx.Tx, activities []crmcontracts.A
 	for rows.Next() {
 		var linkID, activityID, entityID ids.UUID
 		var entityType string
-		var relevance *crmcontracts.ActivityLinkDealRelevance
-		var source *crmcontracts.ActivityLinkRelevanceSource
+		var relevance *commonapi.ActivityLinkDealRelevance
+		var source *commonapi.ActivityLinkRelevanceSource
 		var filerType, filerUnit, filerHook, filerReason *string
 		if err := rows.Scan(&linkID, &activityID, &entityType, &entityID, &relevance, &source,
 			&filerType, &filerUnit, &filerHook, &filerReason); err != nil {
@@ -381,19 +387,19 @@ func attachLinksFrom(ctx context.Context, tx pgx.Tx, activities []crmcontracts.A
 		if !ok {
 			continue
 		}
-		link := crmcontracts.ActivityLink{
+		link := commonapi.ActivityLink{
 			Id:              (*openapi_types.UUID)(&linkID),
 			ActivityId:      (*openapi_types.UUID)(&activityID),
-			EntityType:      crmcontracts.ActivityLinkEntityType(entityType),
+			EntityType:      commonapi.ActivityLinkEntityType(entityType),
 			EntityId:        openapi_types.UUID(entityID),
 			DealRelevance:   relevance,
 			RelevanceSource: source,
 			FiledBy:         dealFiler(filerType, filerUnit, filerHook, filerReason),
 		}
 		if activities[i].Links == nil {
-			activities[i].Links = &[]crmcontracts.ActivityLink{}
+			activities[i].Links = &[]commonapi.ActivityLink{}
 		}
-		if union && slices.ContainsFunc(*activities[i].Links, func(l crmcontracts.ActivityLink) bool {
+		if union && slices.ContainsFunc(*activities[i].Links, func(l commonapi.ActivityLink) bool {
 			return l.EntityType == link.EntityType && l.EntityId == link.EntityId
 		}) {
 			continue
@@ -405,7 +411,7 @@ func attachLinksFrom(ctx context.Context, tx pgx.Tx, activities []crmcontracts.A
 
 // scanActivityPage scans one row of a sorted page. It reads the projection every
 // activity reader takes, the sort's cursor key when there is one, then after.
-func scanActivityPage(ctx context.Context, row pgx.Row, sorted *storekit.ListSort, after ...any) (crmcontracts.Activity, *string, error) {
+func scanActivityPage(ctx context.Context, row pgx.Row, sorted *storekit.ListSort, after ...any) (commonapi.Activity, *string, error) {
 	var key *string
 	var dest []any
 	if sorted.CursorKeySuffix() != "" {
@@ -421,10 +427,10 @@ func scanActivityPage(ctx context.Context, row pgx.Row, sorted *storekit.ListSor
 // a column added or moved carries its own destination with it — the transposed
 // scan that used to be possible among the string-ish neighbours has no second
 // list to disagree with.
-func scanActivity(ctx context.Context, row pgx.Row) (crmcontracts.Activity, error) {
+func scanActivity(ctx context.Context, row pgx.Row) (commonapi.Activity, error) {
 	var s activityScan
 	if err := row.Scan(activityScanTargets(&s)...); err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	return s.record(ctx), nil
 }
@@ -460,10 +466,7 @@ func (s *Store) CountActivities(ctx context.Context, in ListActivitiesInput) (in
 				return err
 			}
 		}
-		if in.readerAddresses, err = s.readerAddressList(ctx, tx, readerOrNobody(ctx)); err != nil {
-			return err
-		}
-		if in.ownDomains, err = s.ownDomainList(ctx, tx); err != nil {
+		if err = s.listMailScope(ctx, tx, &in); err != nil {
 			return err
 		}
 		if in.mailIdentities, err = listMailSeatIdentities(ctx, tx, in); err != nil {

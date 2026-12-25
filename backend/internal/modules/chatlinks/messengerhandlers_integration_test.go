@@ -14,7 +14,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 )
 
 func TestMessengerHTTPReturnsOnlyTheParticipantsProviderReceipt(t *testing.T) {
@@ -22,7 +23,7 @@ func TestMessengerHTTPReturnsOnlyTheParticipantsProviderReceipt(t *testing.T) {
 	client := &receiptClient{}
 	e, in := setupMessengerSend(t, client)
 	handler := NewHandlers(e.store, nil)
-	requestBody, err := json.Marshal(crmcontracts.MessengerSendRequest{
+	requestBody, err := json.Marshal(connectorsapi.MessengerSendRequest{
 		RequestId: openapi_types.UUID(in.RequestID), GrantVersion: in.GrantVersion, ConversationId: in.Conversation, Text: in.Text, AudienceKey: in.AudienceKey,
 	})
 	if err != nil {
@@ -31,11 +32,11 @@ func TestMessengerHTTPReturnsOnlyTheParticipantsProviderReceipt(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/messenger/slack/deal/"+e.deal.String()+"/messages", strings.NewReader(string(requestBody))).WithContext(e.seat(e.rep))
 	request.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
-	handler.SendMessengerMessage(response, request, "slack", "deal", crmcontracts.Id(e.deal))
+	handler.SendMessengerMessage(response, request, "slack", "deal", commonapi.Id(e.deal))
 	if response.Code != http.StatusOK {
 		t.Fatalf("send: %d %s", response.Code, response.Body.String())
 	}
-	var receipt crmcontracts.MessengerAttempt
+	var receipt connectorsapi.MessengerAttempt
 	if err := json.Unmarshal(response.Body.Bytes(), &receipt); err != nil {
 		t.Fatal(err)
 	}
@@ -44,12 +45,12 @@ func TestMessengerHTTPReturnsOnlyTheParticipantsProviderReceipt(t *testing.T) {
 	}
 	get := httptest.NewRequest(http.MethodGet, "/receipt", nil).WithContext(e.seat(e.rep))
 	wrongProvider := httptest.NewRecorder()
-	handler.GetMessengerAttempt(wrongProvider, get, "teams", "deal", crmcontracts.Id(e.deal), openapi_types.UUID(in.RequestID))
+	handler.GetMessengerAttempt(wrongProvider, get, "teams", "deal", commonapi.Id(e.deal), openapi_types.UUID(in.RequestID))
 	if wrongProvider.Code != http.StatusNotFound {
 		t.Fatalf("another provider accepted receipt: %d %s", wrongProvider.Code, wrongProvider.Body.String())
 	}
 	other := httptest.NewRecorder()
-	handler.GetMessengerAttempt(other, get.WithContext(e.seat(e.other)), "slack", "deal", crmcontracts.Id(e.deal), openapi_types.UUID(in.RequestID))
+	handler.GetMessengerAttempt(other, get.WithContext(e.seat(e.other)), "slack", "deal", commonapi.Id(e.deal), openapi_types.UUID(in.RequestID))
 	if other.Code != http.StatusNotFound && other.Code != http.StatusForbidden {
 		t.Fatalf("another member read receipt: %d %s", other.Code, other.Body.String())
 	}
@@ -68,7 +69,7 @@ func TestRecordMessengerOnlyOpensItsLinkedChannel(t *testing.T) {
 		request := httptest.NewRequest(http.MethodPost, "/conversation", strings.NewReader(body)).WithContext(e.seat(e.rep))
 		request.Header.Set("Content-Type", "application/json")
 		response := httptest.NewRecorder()
-		handler.OpenMessengerConversation(response, request, "slack", "deal", crmcontracts.Id(e.deal))
+		handler.OpenMessengerConversation(response, request, "slack", "deal", commonapi.Id(e.deal))
 		return response
 	}
 	if response := open(`{"conversation_id":"ROOM"}`); response.Code != http.StatusNotFound {
@@ -82,7 +83,7 @@ func TestRecordMessengerOnlyOpensItsLinkedChannel(t *testing.T) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("linked open: %d %s", response.Code, response.Body.String())
 	}
-	var result crmcontracts.MessengerContext
+	var result connectorsapi.MessengerContext
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 		t.Fatal(err)
 	}

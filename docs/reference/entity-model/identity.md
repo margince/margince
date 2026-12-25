@@ -6,7 +6,7 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 
 ## app_user
 
-53 columns · primary key `(id)` · referenced by 159 foreign keys
+53 columns · primary key `(id)` · referenced by 163 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -574,6 +574,7 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 - `passport_token_hash_check`: `CHECK ((token_hash ~ '^[0-9a-f]{64}$'))`
 - `passport_token_hash_key`: `UNIQUE (token_hash)`
 - `passport_work_areas_vocabulary`: `CHECK ((work_areas <@ ARRAY['business', 'compliance', 'capture', 'workspace_settings', 'admin_settings', 'own_account', 'agent_governance', 'operator', 'public']))`
+- `revoke_home_priority_order`: `TRIGGER DEFERRABLE INITIALLY DEFERRED`
 - `uq_passport_id_owner`: `UNIQUE (id, on_behalf_of)`
 
 **Indexes**
@@ -588,6 +589,7 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 **Triggers**
 
 - `forget_home_on_revocation`: `AFTER UPDATE OF revoked_at, expires_at FOR EACH ROW WHEN (((new.revoked_at IS NOT NULL) OR (new.expires_at <= now()))) EXECUTE FUNCTION forget_home_reviews()`
+- `revoke_home_priority_order`: `AFTER UPDATE OF revoked_at DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (((old.revoked_at IS NULL) AND (new.revoked_at IS NOT NULL))) EXECUTE FUNCTION withdraw_home_priority_order()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"label": 120, "scopes": 20000, "app_issuer": 500, "token_hash": 20000, "work_areas": 20000, "app_subject": 500}')) EXECUTE FUNCTION refuse_oversized_text('{"app_issuer":500,"app_subject":500,"label":120,"scopes":20000,"token_hash":20000,"work_areas":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"label": 120, "scopes": 20000, "app_issuer": 500, "token_hash": 20000, "work_areas": 20000, "app_subject": 500}')) EXECUTE FUNCTION refuse_oversized_text('{"app_issuer":500,"app_subject":500,"label":120,"scopes":20000,"token_hash":20000,"work_areas":20000}')`
 

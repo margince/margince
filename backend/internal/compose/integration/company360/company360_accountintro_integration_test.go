@@ -16,7 +16,7 @@ import (
 
 	company360svc "github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -41,7 +41,7 @@ func TestAnAccountAskNamesTheFunctionAndNoConnection(t *testing.T) {
 	connectedAt(t, e, e.Rep2, company, "Abbas Fawaz", "Head of IT")
 	connectedAt(t, e, e.Rep2, company, "Bea Hoffmann", "IT-Leiterin")
 
-	it := crmcontracts.LinkedInReachFunctionIt
+	it := commonapi.LinkedInReachFunctionIt
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, company360NoDealPerms)
 	draft, err := svc.IntroRequestDraft(reader, nil, nil, ids.CompanyID{UUID: company},
 		company360svc.IntroRequest{ViaUserID: ids.From[ids.UserKind](e.Rep2), Function: &it})
@@ -56,7 +56,7 @@ func TestAnAccountAskNamesTheFunctionAndNoConnection(t *testing.T) {
 			t.Errorf("the draft names %q, one of the colleague's connections:\n%s", connection, draft.Body)
 		}
 	}
-	if draft.GeneratedBy != crmcontracts.WrittenByDeterministic {
+	if draft.GeneratedBy != commonapi.WrittenByDeterministic {
 		t.Errorf("the draft is credited to %q, want the template", draft.GeneratedBy)
 	}
 }
@@ -93,7 +93,7 @@ func TestAnAccountAskRefusesAFunctionTheReachAnswerDoesNotShow(t *testing.T) {
 	connectedAt(t, e, e.Rep2, company, "Bea Hoffmann", "IT-Leiterin")
 	connectedAt(t, e, e.Rep2, company, "Cem Yilmaz", "Head of HR")
 
-	hr := crmcontracts.LinkedInReachFunctionHr
+	hr := commonapi.LinkedInReachFunctionHr
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, company360NoDealPerms)
 	_, err := svc.IntroRequestDraft(reader, nil, nil, ids.CompanyID{UUID: company},
 		company360svc.IntroRequest{ViaUserID: ids.From[ids.UserKind](e.Rep2), Function: &hr})
@@ -127,7 +127,7 @@ func TestAFunctionWithANamedContactIsRefused(t *testing.T) {
 	company, _ := seedRoleDeal(t, e)
 	contact := e.SeedContact(t, "Ute Sommer", nil)
 
-	it := crmcontracts.LinkedInReachFunctionIt
+	it := commonapi.LinkedInReachFunctionIt
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, company360NoDealPerms)
 	_, err := svc.IntroRequestDraft(reader, nil, nil, ids.CompanyID{UUID: company},
 		company360svc.IntroRequest{

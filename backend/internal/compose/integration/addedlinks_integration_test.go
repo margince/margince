@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -46,7 +46,7 @@ func TestAUserListsALinkOnACompanysDocuments(t *testing.T) {
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("status = %d, want 201 (body: %s)", rec.Code, rec.Body.String())
 	}
-	var link crmcontracts.Attachment
+	var link commonapi.Attachment
 	if err := json.Unmarshal(rec.Body.Bytes(), &link); err != nil {
 		t.Fatalf("decode link: %v", err)
 	}

@@ -9,7 +9,8 @@ import (
 	"net/http"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -18,8 +19,8 @@ import (
 // It folds the task's shape into the activity write and goes through exactly
 // the store path LogActivity does, so a task created here and one logged
 // there are the same row with the same gates.
-func (h Handlers) CreateTask(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateTaskParams) {
-	var req crmcontracts.CreateTaskRequest
+func (h Handlers) CreateTask(w http.ResponseWriter, r *http.Request, _ activitiesapi.CreateTaskParams) {
+	var req commonapi.CreateTaskRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -44,7 +45,7 @@ func (h Handlers) CreateTask(w http.ResponseWriter, r *http.Request, _ crmcontra
 // TaskInputFrom maps a createTask request onto the store's input, for this
 // door and for a bulk change that files one task per record. The activity writer admits a blank subject (a captured mail may
 // carry none); a task is nothing but its subject, so a task refuses one.
-func TaskInputFrom(req crmcontracts.CreateTaskRequest) (LogActivityInput, error) {
+func TaskInputFrom(req commonapi.CreateTaskRequest) (LogActivityInput, error) {
 	subject, err := taskSubject(req.Subject)
 	if err != nil {
 		return LogActivityInput{}, err
@@ -70,11 +71,11 @@ func taskSubject(raw string) (string, error) {
 // activityOfTask is the fold: the task request as the activity request the
 // writer understands. Kept as a function rather than inlined so a field the
 // task grows is added here once, where its mapping is visible.
-func activityOfTask(req crmcontracts.CreateTaskRequest) (crmcontracts.CreateActivityRequest, error) {
+func activityOfTask(req commonapi.CreateTaskRequest) (activitiesapi.CreateActivityRequest, error) {
 	subject := req.Subject
-	out := crmcontracts.CreateActivityRequest{
+	out := activitiesapi.CreateActivityRequest{
 		Recommendation:    req.Recommendation,
-		Kind:              crmcontracts.CreateActivityRequestKindCreateActivityRequestKindTask,
+		Kind:              activitiesapi.CreateActivityRequestKindCreateActivityRequestKindTask,
 		Subject:           &subject,
 		Body:              req.Body,
 		RequestActivityId: req.RequestActivityId,

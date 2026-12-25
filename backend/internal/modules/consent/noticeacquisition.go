@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -78,11 +78,11 @@ func attachAcquisitions(ctx context.Context, tx pgx.Tx, cases []NoticeCase) erro
 
 // Wire is the one place the evidence crosses into the contract. The privacy
 // queue and the attention lane share it, so neither can spell it differently.
-func (a *NoticeAcquisition) Wire() *crmcontracts.NoticeAcquisition {
+func (a *NoticeAcquisition) Wire() *commonapi.NoticeAcquisition {
 	if a == nil {
 		return nil
 	}
-	return &crmcontracts.NoticeAcquisition{
+	return &commonapi.NoticeAcquisition{
 		Kind:           a.Kind,
 		OccurredAt:     a.OccurredAt,
 		CapturedAt:     a.CapturedAt,
@@ -103,7 +103,7 @@ func attachOneAcquisition(ctx context.Context, tx pgx.Tx, c *NoticeCase) error {
 }
 
 // WireDeadline distinguishes a latest possible deadline from a confirmed source date.
-func (a *NoticeAcquisition) WireDeadline(upperBound bool) *crmcontracts.NoticeAcquisition {
+func (a *NoticeAcquisition) WireDeadline(upperBound bool) *commonapi.NoticeAcquisition {
 	out := a.Wire()
 	if out != nil && upperBound {
 		out.DeadlineIsUpperBound = &upperBound

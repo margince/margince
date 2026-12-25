@@ -18,7 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -73,7 +73,7 @@ func runReviewedRepair(t *testing.T, change string) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("preview: %d %s", response.Code, response.Body.String())
 	}
-	var wire crmcontracts.HomeRepairReview
+	var wire identityapi.HomeRepairReview
 	if err := json.Unmarshal(response.Body.Bytes(), &wire); err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func runReviewedRepair(t *testing.T, change string) {
 	if err := engine.Seed(system); err != nil {
 		t.Fatal(err)
 	}
-	activationBody, err := json.Marshal(crmcontracts.ActivateHomeRepairJSONBody{Version: 1, Review: wire})
+	activationBody, err := json.Marshal(identityapi.ActivateHomeRepairJSONBody{Version: 1, Review: wire})
 	if err != nil {
 		t.Fatal(err)
 	}

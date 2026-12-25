@@ -15,33 +15,34 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func storedVerdict(t *testing.T, verdict *crmcontracts.DealStatusCardVerdict) []byte {
+func storedVerdict(t *testing.T, verdict *dealsapi.DealStatusCardVerdict) []byte {
 	t.Helper()
-	payload, err := json.Marshal(stored{ProjectionVersion: ProjectionVersion, Card: crmcontracts.DealStatusCard{Verdict: verdict}})
+	payload, err := json.Marshal(stored{ProjectionVersion: ProjectionVersion, Card: dealsapi.DealStatusCard{Verdict: verdict}})
 	if err != nil {
 		t.Fatalf("encoding a stored card: %v", err)
 	}
 	return payload
 }
 
-func citedLine(text string, cites ...crmcontracts.CompanyBriefEvidence) crmcontracts.CompanyBriefSentence {
-	return crmcontracts.CompanyBriefSentence{Text: text, Evidence: cites}
+func citedLine(text string, cites ...commonapi.CompanyBriefEvidence) commonapi.CompanyBriefSentence {
+	return commonapi.CompanyBriefSentence{Text: text, Evidence: cites}
 }
 
-func citesActivity(id ids.UUID) crmcontracts.CompanyBriefEvidence {
-	return crmcontracts.CompanyBriefEvidence{
-		EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeActivity,
+func citesActivity(id ids.UUID) commonapi.CompanyBriefEvidence {
+	return commonapi.CompanyBriefEvidence{
+		EntityType: commonapi.CompanyBriefEvidenceEntityTypeActivity,
 		EntityId:   openapi_types.UUID(id),
 	}
 }
 
-func citesDeal(id ids.UUID) crmcontracts.CompanyBriefEvidence {
-	return crmcontracts.CompanyBriefEvidence{
-		EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeDeal,
+func citesDeal(id ids.UUID) commonapi.CompanyBriefEvidence {
+	return commonapi.CompanyBriefEvidence{
+		EntityType: commonapi.CompanyBriefEvidenceEntityTypeDeal,
 		EntityId:   openapi_types.UUID(id),
 	}
 }
@@ -51,10 +52,10 @@ func citesDeal(id ids.UUID) crmcontracts.CompanyBriefEvidence {
 // so the caller can ask the audience about it.
 func TestAWrittenCardHandsItsStandingThrough(t *testing.T) {
 	cited := ids.NewV7()
-	payload := storedVerdict(t, &crmcontracts.DealStatusCardVerdict{
+	payload := storedVerdict(t, &dealsapi.DealStatusCardVerdict{
 		Standing: "blocked",
-		Because: crmcontracts.DealStatusCardSection{
-			Sentences: []crmcontracts.CompanyBriefSentence{
+		Because: dealsapi.DealStatusCardSection{
+			Sentences: []commonapi.CompanyBriefSentence{
 				citedLine("Legal has not returned the DPA.", citesActivity(cited)),
 			},
 		},
@@ -98,9 +99,9 @@ func TestACardWithNoVerdictYieldsNoStanding(t *testing.T) {
 // with no way to ask why is a judgement the reader cannot check, and the row's
 // own typed reasons say more.
 func TestAStandingWithNoSentenceIsDropped(t *testing.T) {
-	payload := storedVerdict(t, &crmcontracts.DealStatusCardVerdict{
+	payload := storedVerdict(t, &dealsapi.DealStatusCardVerdict{
 		Standing: "cold",
-		Because:  crmcontracts.DealStatusCardSection{},
+		Because:  dealsapi.DealStatusCardSection{},
 	})
 
 	if _, ok := cardFromPayload(payload); ok {
@@ -112,10 +113,10 @@ func TestAStandingWithNoSentenceIsDropped(t *testing.T) {
 // in the order it wants them read, and a queue row draws one line.
 // Concatenating them would compose a sentence nobody wrote.
 func TestTheDecisiveLineIsTheFirstSentenceAndNotAJoin(t *testing.T) {
-	payload := storedVerdict(t, &crmcontracts.DealStatusCardVerdict{
+	payload := storedVerdict(t, &dealsapi.DealStatusCardVerdict{
 		Standing: "drifting",
-		Because: crmcontracts.DealStatusCardSection{
-			Sentences: []crmcontracts.CompanyBriefSentence{
+		Because: dealsapi.DealStatusCardSection{
+			Sentences: []commonapi.CompanyBriefSentence{
 				citedLine("Nobody has written since June."),
 				citedLine("The champion changed roles."),
 			},
@@ -134,10 +135,10 @@ func TestTheDecisiveLineIsTheFirstSentenceAndNotAJoin(t *testing.T) {
 
 // An empty leading sentence is skipped rather than served as a blank line.
 func TestAnEmptyLeadingSentenceIsSkipped(t *testing.T) {
-	payload := storedVerdict(t, &crmcontracts.DealStatusCardVerdict{
+	payload := storedVerdict(t, &dealsapi.DealStatusCardVerdict{
 		Standing: "live",
-		Because: crmcontracts.DealStatusCardSection{
-			Sentences: []crmcontracts.CompanyBriefSentence{
+		Because: dealsapi.DealStatusCardSection{
+			Sentences: []commonapi.CompanyBriefSentence{
 				citedLine(""),
 				citedLine("They booked the security review."),
 			},
@@ -160,10 +161,10 @@ func TestAnEmptyLeadingSentenceIsSkipped(t *testing.T) {
 // about a record that has none would refuse every standing.
 func TestOnlyTheCitedMessagesAreNamedForTheAudienceQuestion(t *testing.T) {
 	message := ids.NewV7()
-	payload := storedVerdict(t, &crmcontracts.DealStatusCardVerdict{
+	payload := storedVerdict(t, &dealsapi.DealStatusCardVerdict{
 		Standing: "blocked",
-		Because: crmcontracts.DealStatusCardSection{
-			Sentences: []crmcontracts.CompanyBriefSentence{
+		Because: dealsapi.DealStatusCardSection{
+			Sentences: []commonapi.CompanyBriefSentence{
 				citedLine("Legal has not returned the DPA.",
 					citesActivity(message), citesDeal(ids.NewV7())),
 			},

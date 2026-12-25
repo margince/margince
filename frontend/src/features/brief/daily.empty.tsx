@@ -2,16 +2,17 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { CircleCheck, Plus } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Card } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { Voice } from "../../design-system/voice";
 import { calendarDay } from "../../format/calendarday";
-import { formatTimeOfDay } from "../../format/format.dates";
+import { formatDateTime, formatTimeOfDay } from "../../format/format.dates";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { CREATE_ID } from "../../lib/createpage";
+import { markJourney } from "../../lib/journeymarks";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useActionRefusal } from "../../lib/writerefusal";
@@ -31,14 +32,20 @@ import { HOME_DAY_TIMING } from "./elementtiming";
 export function DailyStrip({
   title,
   note,
+  quote,
   action,
   titleId,
+  loading = false,
 }: Readonly<{
   title: string;
   note?: string;
+  /** A buyer's own words, plain beside the note. */
+  quote?: string;
   action?: ReactNode;
   /** The front page's lead keeps its anchor and paint mark on this title. */
   titleId?: string;
+  /** The day is still on its way, so this title marks no lead and no paint. */
+  loading?: boolean;
 }>) {
   return (
     <Card className="daily-strip" ariaLabelledBy={titleId}>
@@ -47,12 +54,13 @@ export function DailyStrip({
           size="large"
           as="h2"
           id={titleId}
-          className="daily-strip-title t-editorial"
-          elementtiming={titleId ? HOME_DAY_TIMING : undefined}
+          className={loading ? "t-editorial" : "daily-strip-title t-editorial"}
+          elementtiming={titleId && !loading ? HOME_DAY_TIMING : undefined}
         >
           {title}
         </Heading>
         {note && <Voice kind="update">{note}</Voice>}
+        {quote && <p className="daily-strip-quote">{quote}</p>}
       </div>
       {action}
     </Card>
@@ -95,8 +103,9 @@ export function DailyAdd({ kind }: Readonly<{ kind: "deal" | "lead" }>) {
  */
 export function DailyClearDay({
   checkedAt,
+  reviewedAt,
   aside,
-}: Readonly<{ checkedAt: string; aside: ReactNode }>) {
+}: Readonly<{ checkedAt: string; reviewedAt?: string; aside: ReactNode }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -105,6 +114,9 @@ export function DailyClearDay({
   const range = useCalendarRange(today, zone, true);
   const clear = calendarClearToday(range, today, zone);
   const notice = diaryNote(range, t);
+  useEffect(() => {
+    if (reviewedAt) markJourney("home:quiet-plan");
+  }, [reviewedAt]);
   return (
     <>
       <Card className="daily-clear" ariaLabelledBy="brief-today">
@@ -130,6 +142,13 @@ export function DailyClearDay({
               {clear && ` ${t("daily.clear.calendar")}`}
             </Voice>
           </div>
+          {reviewedAt && (
+            <p className="daily-foot">
+              {t("homeReview.prepared", {
+                when: formatDateTime(reviewedAt, locale, zone),
+              })}
+            </p>
+          )}
           {notice && <p className="daily-foot">{notice}</p>}
           <NewTask primary />
         </div>

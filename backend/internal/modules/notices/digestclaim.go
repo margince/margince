@@ -10,6 +10,7 @@ package notices
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -309,10 +310,19 @@ func (s *Store) DigestBody(ctx context.Context, user ids.UserID, w Window) ([]No
 			return txErr
 		}
 		var links bookingLinks
+		var leads leadLines
 		for i := range batched {
 			links.add(&batched[i])
+			leads.add(&batched[i])
 		}
-		return links.bind(ctx, tx)
+		if txErr := links.bind(ctx, tx); txErr != nil {
+			return txErr
+		}
+		if txErr := leads.bind(ctx, tx, seat); txErr != nil {
+			return txErr
+		}
+		batched = slices.DeleteFunc(batched, func(n Notice) bool { return n.withheld })
+		return nil
 	}); err != nil {
 		return nil, fmt.Errorf("notices: reading the morning digest: %w", err)
 	}

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ArrowRight } from "lucide-react";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { LeadArrival } from "../../components/leadinquiry";
 import { LeadSpam } from "../../components/leadspam";
@@ -30,10 +30,13 @@ import { routeHash } from "../../lib/router";
 import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
+import { ActivityExcerpt } from "./daily.activityexcerpt";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
+import { type Fold, leadCards, type Prospects } from "./daily.leads.shown";
 import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import { FoldedLine, WaitingLines } from "./home.leads";
+import { LeadAction } from "./homeleadaction";
 import {
   type HomeLeadRow,
   leadDueText,
@@ -47,9 +50,6 @@ import { useHomeLeadScore } from "./homeleadscore";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
 
-/** How many lead cards the front page shows. */
-const LEADS_ON_FRONT = 3;
-
 /** What Margince says about a lead, as the last line of its card. */
 function LeadSay({ children }: Readonly<{ children: string }>) {
   return (
@@ -61,58 +61,111 @@ function LeadSay({ children }: Readonly<{ children: string }>) {
   );
 }
 
-/**
- * One lead as a card: the whole card opens it in the Worklist's Leads view,
- * where every lead is listed. The verbs in its foot act without opening it. A notice (an automatic reply, a bounce) shows
- * what it is instead of a reply score that no reply earned.
- */
-function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
+/** What a lead's card says, whichever way it opens. */
+function LeadCardWords({
+  row,
+  mark,
+  front,
+}: Readonly<{ row: HomeLeadRow; mark: ReactNode; front: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const words = { t, locale, zone, now };
-  const due = leadDueText(row, words);
+  const due = leadDueText(row, { t, locale, zone, now });
   const assessment = leadAssessment(row, t);
-  const score = useHomeLeadScore(row, isLeadNotice(row));
+  const said = <LeadSay>{leadSentence(row, t)}</LeadSay>;
+  const unread =
+    front && missingAssessment(row) && row.state === "reply_due"
+      ? row.last_inbound_id
+      : undefined;
+  return (
+    <>
+      <span className="daily-lead-card-top">
+        {(isLeadNotice(row) || nonBuyer(row)) && (
+          <span className="daily-lead-state">{assessment?.word}</span>
+        )}
+        {mark}
+        {due && (
+          <span
+            className="daily-lead-due"
+            data-urgent={replyOverdue(row, now) || undefined}
+          >
+            {due}
+          </span>
+        )}
+      </span>
+      <span className="daily-lead-name">{row.name}</span>
+      <LeadArrival lead={row} />
+      {(row.company || row.unassigned) && (
+        <span className="daily-lead-company">
+          {[row.company, row.unassigned && t("home.lead.unassigned")]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+      )}
+      {unread ? (
+        <ActivityExcerpt
+          id={unread}
+          fallback={said}
+          className="daily-lead-say"
+        />
+      ) : (
+        said
+      )}
+    </>
+  );
+}
+
+/**
+ * One lead as a card: the whole card opens it in the Worklist's Leads view,
+ * where every lead is listed. The verbs in its foot act without opening it. A
+ * notice (an automatic reply, a bounce) shows what it is instead of a reply
+ * score that no reply earned. A lead nobody owns carries its two choices
+ * instead: open it, or hand it to a colleague.
+ */
+function LeadCard({
+  row,
+  front,
+}: Readonly<{ row: HomeLeadRow; front: boolean }>) {
+  const t = useT();
+  const tone = leadAssessment(row, t)?.tone;
+  // A card that is no button itself gives the score a stop of its own.
+  const score = useHomeLeadScore(
+    row,
+    isLeadNotice(row),
+    row.unassigned ? "panel" : "card",
+  );
   return (
     <li>
-      <Card as="div" className="daily-lead-shell">
-        <button
-          type="button"
-          {...score.focusProps}
-          className="daily-lead-card"
-          data-tone={assessment?.tone}
-          onClick={() => openQueue(`lead:${row.id}`, "leads")}
-        >
-          <span className="daily-lead-card-top">
-            {(isLeadNotice(row) || nonBuyer(row)) && (
-              <span className="daily-lead-state">{assessment?.word}</span>
-            )}
-            {score.mark}
-            {due && (
-              <span
-                className="daily-lead-due"
-                data-urgent={replyOverdue(row, now) || undefined}
-              >
-                {due}
-              </span>
-            )}
-          </span>
-          <span className="daily-lead-name">{row.name}</span>
-          <LeadArrival lead={row} />
-          {(row.company || row.unassigned) && (
-            <span className="daily-lead-company">
-              {[row.company, row.unassigned && t("home.lead.unassigned")]
-                .filter(Boolean)
-                .join(" · ")}
+      <Card
+        as="div"
+        className={
+          row.unassigned
+            ? "daily-lead-shell daily-lead-held"
+            : "daily-lead-shell"
+        }
+      >
+        {row.unassigned ? (
+          <div className="daily-lead-card" data-choices data-tone={tone}>
+            <LeadCardWords front={front} row={row} mark={score.mark} />
+            <span className="daily-lead-choices">
+              <LeadAction row={row} />
             </span>
-          )}
-          <LeadSay>{leadSentence(row, t)}</LeadSay>
-          <span className="sr-only">{t("daily.priority.enquiry")}</span>
-        </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            {...score.focusProps}
+            className="daily-lead-card"
+            data-tone={tone}
+            onClick={() => openQueue(`lead:${row.id}`, "leads")}
+          >
+            <LeadCardWords front={front} row={row} mark={score.mark} />
+            <span className="sr-only">{t("daily.priority.enquiry")}</span>
+          </button>
+        )}
         <div className="daily-lead-foot">
-          {row.suggest_deal && (
+          {!row.unassigned && row.suggest_deal && (
             <LeadDealReview
               lead={row}
               className="link-button daily-lead-review"
@@ -121,10 +174,12 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
           <span>{leadSourceText(row, t)}</span>
           <span className="daily-lead-verbs">
             <LeadSpam id={row.id} name={row.name} variant="link" />
-            <span className="daily-arrow-link" aria-hidden="true">
-              {t("daily.priority.enquiry")}
-              <ArrowRight />
-            </span>
+            {!row.unassigned && (
+              <span className="daily-arrow-link" aria-hidden="true">
+                {t("daily.priority.enquiry")}
+                <ArrowRight />
+              </span>
+            )}
           </span>
         </div>
       </Card>
@@ -169,22 +224,6 @@ function DormantLine({ leads }: Readonly<{ leads?: HomeDeals["leads"] }>) {
   );
 }
 
-type Fold = NonNullable<HomeDeals["leads"]["folded"]>;
-
-type Prospects = NonNullable<HomeDeals["leads"]["prospects"]>;
-
-function quietCards(
-  folded: Fold | undefined,
-  prospects: Prospects,
-  full: boolean,
-  quiet: boolean,
-) {
-  const ordered =
-    folded?.entries ?? prospects.filter((p) => p.assessment_reason?.trim());
-  if (full) return ordered;
-  return quiet ? ordered.slice(0, LEADS_ON_FRONT) : [];
-}
-
 const previewLabels = {
   meeting: "daily.leads.meeting",
   task: "daily.leads.task",
@@ -203,12 +242,6 @@ function QuietLeadLabel({
   const { locale } = useLocale();
 
   const shared = row.shared_email_at;
-  if (
-    !row.preview &&
-    assessment?.wordKey === "lead.engagement.networking" &&
-    row.assessment_reason?.trim()
-  )
-    return t("daily.leads.reconnect");
   return shared
     ? t("daily.leads.shared", {
         date: activityDay(
@@ -342,18 +375,17 @@ export function DailyLeads({
   const t = useT();
   const titleId = useId();
   const rows = leadsInHomeOrder(data?.leads.rows ?? []);
-  const shown = full ? rows : rows.slice(0, LEADS_ON_FRONT);
   const view = useSectionView(data?.sections.leads, rows.length, read);
-  const folded = data?.leads.folded;
-  const dormant = data?.leads.dormant_count ?? 0;
-  const quiet =
-    !rows.length && view.currency !== "failed" && view.currency !== "loading";
-  const waiting = data?.leads.waiting;
-  const none =
-    !folded &&
-    dormant === 0 &&
-    !waiting?.length &&
-    !data?.leads.prospects?.length;
+  const {
+    shown,
+    folded,
+    waiting,
+    none,
+    prospects,
+    cards,
+    outsideOnly,
+    showActive,
+  } = leadCards(data, rows, full, view.currency);
   if (view.currency === "confirmed_empty" && none && full)
     return (
       <section
@@ -369,8 +401,6 @@ export function DailyLeads({
         />
       </section>
     );
-  const prospects = data?.leads.prospects ?? [];
-  const cards = quietCards(folded, prospects, full, quiet);
   if (
     !full &&
     !cards.length &&
@@ -413,7 +443,7 @@ export function DailyLeads({
           )
         }
       />
-      {(view.currency !== "confirmed_empty" || !cards.length) && (
+      {showActive && (
         <SurfaceState
           state={view.state}
           emptyLabel={view.emptyLabel}
@@ -422,10 +452,13 @@ export function DailyLeads({
         >
           <ul className="daily-lead-cards">
             {shown.map((row) => (
-              <LeadCard key={row.id} row={row} />
+              <LeadCard key={row.id} row={row} front={!full} />
             ))}
           </ul>
         </SurfaceState>
+      )}
+      {outsideOnly && !cards.length && (
+        <p className="daily-foot">{t("daily.review.outsideSales")}</p>
       )}
       {waiting && <WaitingLines waiting={waiting} />}
       <QuietLeads

@@ -289,7 +289,7 @@ function HeadlineTile({
       )}
       {delta !== undefined && (
         <span className="brief-report-figure-delta">
-          <Badge tone={deltaTone(delta)}>
+          <Badge tone={deltaTone(delta)} wrap>
             {t("brief.report.vsPrior", {
               delta: formatSignedNumber(delta, locale),
             })}

@@ -19,7 +19,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -29,8 +30,8 @@ import (
 )
 
 // DismissDealMove implements POST /deals/{id}/move/dismiss.
-func (h Handlers) DismissDealMove(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var body crmcontracts.DismissDealMoveRequest
+func (h Handlers) DismissDealMove(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var body dealsapi.DismissDealMoveRequest
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -46,7 +47,7 @@ func (h Handlers) DismissDealMove(w http.ResponseWriter, r *http.Request, id crm
 }
 
 // RestoreDealMove implements DELETE /deals/{id}/move/dismiss.
-func (h Handlers) RestoreDealMove(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.RestoreDealMoveParams) {
+func (h Handlers) RestoreDealMove(w http.ResponseWriter, r *http.Request, id commonapi.Id, params dealsapi.RestoreDealMoveParams) {
 	if err := h.svc.RestoreMove(r.Context(), ids.From[ids.DealKind](ids.UUID(id)), params.Fingerprint); err != nil {
 		httperr.Write(w, r, err)
 		return
@@ -151,8 +152,8 @@ var moveFingerprintPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 // withSetAside drops the card's move when this reader set that very move
 // aside. It asks withheldMoves, the question the Worklist's deal rows ask.
 func (s *Service) withSetAside(
-	ctx context.Context, dealID ids.DealID, card crmcontracts.DealStatusCard,
-) (crmcontracts.DealStatusCard, error) {
+	ctx context.Context, dealID ids.DealID, card dealsapi.DealStatusCard,
+) (dealsapi.DealStatusCard, error) {
 	if card.Next == nil || card.Next.Action == ActionNone {
 		return card, nil
 	}
@@ -166,11 +167,11 @@ func (s *Service) withSetAside(
 	var setAside map[ids.UUID]bool
 	err := database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
-		setAside, err = withheldMoves(ctx, tx, map[ids.UUID]crmcontracts.DealStatusCardMove{dealID.UUID: next}, true)
+		setAside, err = withheldMoves(ctx, tx, map[ids.UUID]dealsapi.DealStatusCardMove{dealID.UUID: next}, true)
 		return err
 	})
 	if err != nil {
-		return crmcontracts.DealStatusCard{}, err
+		return dealsapi.DealStatusCard{}, err
 	}
 	if setAside[dealID.UUID] {
 		card.Next = nil
@@ -181,7 +182,7 @@ func (s *Service) withSetAside(
 // withheldMoves runs on cache hits, batch reads and inside the task writer.
 // Manual task creation has no recommendation and does not go through this path.
 func withheldMoves(
-	ctx context.Context, tx pgx.Tx, moves map[ids.UUID]crmcontracts.DealStatusCardMove, personal bool,
+	ctx context.Context, tx pgx.Tx, moves map[ids.UUID]dealsapi.DealStatusCardMove, personal bool,
 ) (map[ids.UUID]bool, error) {
 	out := map[ids.UUID]bool{}
 	if len(moves) == 0 {
@@ -206,7 +207,7 @@ func withheldMoves(
 
 // fingerprintOf is the digest a move is set aside by. It is the one stamped
 // when the rules chose it. A card cached before stamping is digested now.
-func fingerprintOf(move crmcontracts.DealStatusCardMove) string {
+func fingerprintOf(move dealsapi.DealStatusCardMove) string {
 	if move.Fingerprint != nil {
 		return *move.Fingerprint
 	}
@@ -216,7 +217,7 @@ func fingerprintOf(move crmcontracts.DealStatusCardMove) string {
 // moveFingerprint digests what the move names: its verb, its operands and the
 // records it rests on. The rule that chose it may add marks of its own. The
 // reason is left out: it counts days, and a model may rewrite it.
-func moveFingerprint(move crmcontracts.DealStatusCardMove, extra ...owedwork.Mark) string {
+func moveFingerprint(move dealsapi.DealStatusCardMove, extra ...owedwork.Mark) string {
 	operands := "{}"
 	if move.Arguments != nil {
 		// %v prints map keys in sorted order, so the same operands always
@@ -237,7 +238,7 @@ func moveFingerprint(move crmcontracts.DealStatusCardMove, extra ...owedwork.Mar
 // stamped is the move with the digest a reader sets it aside by. It is taken
 // from the rules' own move, before a model may rewrite its reason or citations.
 // So the digest names what clicking does, not how it was explained.
-func stamped(move crmcontracts.DealStatusCardMove, extra ...owedwork.Mark) crmcontracts.DealStatusCardMove {
+func stamped(move dealsapi.DealStatusCardMove, extra ...owedwork.Mark) dealsapi.DealStatusCardMove {
 	if move.Action == ActionNone {
 		return move
 	}
@@ -253,7 +254,7 @@ func CommercialMove(action string, args *map[string]any) bool {
 	case ActionBringInManager:
 		return true
 	case ActionCreateTask, ActionDraftEmail:
-		_, named := NamedActivity(crmcontracts.DealStatusCardMove{Arguments: args})
+		_, named := NamedActivity(dealsapi.DealStatusCardMove{Arguments: args})
 		return !named
 	}
 	return false

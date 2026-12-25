@@ -39,7 +39,7 @@ export type PresenceState = "open" | "closing";
  */
 export function usePresence({
   open,
-  element,
+  element: elementRef,
 }: Readonly<{
   open: boolean;
   element: RefObject<HTMLElement | null>;
@@ -82,7 +82,7 @@ export function usePresence({
       return;
     }
     const running = (
-      element.current?.getAnimations?.({ subtree: true }) ?? []
+      elementRef.current?.getAnimations?.({ subtree: true }) ?? []
     ).filter(ends);
     if (running.length === 0) {
       setClosing(false);
@@ -97,7 +97,7 @@ export function usePresence({
     return () => {
       live = false;
     };
-  }, [closing, element]);
+  }, [closing, elementRef]);
 
   return { mounted: open || closing, state: closing ? "closing" : "open" };
 }

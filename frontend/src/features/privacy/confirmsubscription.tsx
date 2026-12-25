@@ -91,11 +91,8 @@ export function SubscriptionConfirm({
           marketing_wording: policyText,
         },
       });
-      // GATED ON THE STATUS, NOT ON `error`. openapi-fetch returns
-      // {error: undefined} for a non-2xx with an empty body — a proxy 502, a
-      // 500 that wrote no problem document — so asking only whether `error` is
-      // truthy reports those as success, and this page's success state tells
-      // somebody their consent was recorded when nothing was written.
+      // Gated on the status: this page's success state tells somebody their
+      // consent was recorded, so nothing but a 2xx may reach it.
       if (!response.ok) {
         if (response.status === 404) {
           throw new LinkInvalidError();

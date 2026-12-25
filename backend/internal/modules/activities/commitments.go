@@ -37,7 +37,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -67,7 +67,7 @@ type OpenTask struct {
 	DueAt *time.Time
 	// DueHasTime is true when DueAt names a time of day rather than a day.
 	DueHasTime bool
-	DueIntent  *crmcontracts.IntentTime
+	DueIntent  *commonapi.IntentTime
 	// Overdue is whether the task is late at the sweep's AsOf. The rule is
 	// storekit.TaskDueBeforeSQL: a chosen date is late once that date is over.
 	Overdue bool
@@ -83,7 +83,7 @@ type OpenTask struct {
 	// SourceSystem and SourceActivityID say what the task was filed from. A
 	// reminder for a buyer's mail request has the mail as its source.
 	SourceSystem     string
-	FollowUpMove     *crmcontracts.WorklistMove
+	FollowUpMove     *commonapi.WorklistMove
 	sourceKey        string
 	SourceActivityID *ids.UUID
 }
@@ -413,7 +413,7 @@ func (t OpenTask) TitleIn(language string) string {
 		return t.Subject
 	}
 	subject, _ := t.systemText.Displays(t.Subject, "", textlang.Lang(language))
-	title, _ := ReaderWords(crmcontracts.Activity{Subject: &t.Subject, SystemDisplay: &crmcontracts.SystemDisplay{Subject: subject}})
+	title, _ := ReaderWords(commonapi.Activity{Subject: &t.Subject, SystemDisplay: &commonapi.SystemDisplay{Subject: subject}})
 	return title
 }
 

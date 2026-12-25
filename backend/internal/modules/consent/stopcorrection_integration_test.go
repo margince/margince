@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -49,7 +49,7 @@ func systemCtx(ws ids.UUID) context.Context {
 	return principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalSystem, ID: "system"})
 }
 
-func onlyStop(t *testing.T, e *channelConsentEnv, ctx context.Context, contact ids.ContactID) crmcontracts.ContactStop {
+func onlyStop(ctx context.Context, t *testing.T, e *channelConsentEnv, contact ids.ContactID) complianceapi.ContactStop {
 	t.Helper()
 	stops, err := e.store.ListStops(ctx, contact)
 	if err != nil {
@@ -72,16 +72,16 @@ func TestAnAdminCorrectsAnObjectionAColleagueTyped(t *testing.T) {
 		t.Fatalf("recording the objection: %v", err)
 	}
 
-	asRep := onlyStop(t, e, rep, contact)
+	asRep := onlyStop(rep, t, e, contact)
 	if asRep.MayLift || asRep.LiftBlockedBy == nil ||
-		*asRep.LiftBlockedBy != crmcontracts.ContactStopLiftBlockedBySubjectDecision {
+		*asRep.LiftBlockedBy != complianceapi.ContactStopLiftBlockedBySubjectDecision {
 		t.Errorf("the rep is offered %+v, want no lift and subject_decision", asRep)
 	}
-	asAdmin := onlyStop(t, e, e.ctx, contact)
+	asAdmin := onlyStop(e.ctx, t, e, contact)
 	if !asAdmin.MayLift || !asAdmin.Correction || asAdmin.LiftBlockedBy != nil {
 		t.Errorf("the admin is offered %+v, want a correction", asAdmin)
 	}
-	if asAdmin.Authority != crmcontracts.ContactStopAuthoritySubject || !asAdmin.RecordedByColleague ||
+	if asAdmin.Authority != complianceapi.ContactStopAuthoritySubject || !asAdmin.RecordedByColleague ||
 		asAdmin.RecordedByName == nil || *asAdmin.RecordedByName != "Rep" ||
 		asAdmin.Reason == nil || *asAdmin.Reason != "said no newsletters" {
 		t.Errorf("the stop reads %+v, want subject authority typed by Rep with its reason", asAdmin)
@@ -124,7 +124,7 @@ func TestNobodyCorrectsAnObjectionTheContactPressed(t *testing.T) {
 	if _, err := e.store.PublicStop(systemCtx(e.ws), e.contact, StopAllMarketing, "No more ads."); err != nil {
 		t.Fatalf("the contact's own press: %v", err)
 	}
-	stop := onlyStop(t, e, e.ctx, e.contact)
+	stop := onlyStop(e.ctx, t, e, e.contact)
 	if stop.MayLift || stop.RecordedByColleague {
 		t.Errorf("the admin is offered %+v, want no lift on the contact's own press", stop)
 	}
@@ -166,9 +166,9 @@ func TestNoSeatLiftsARestriction(t *testing.T) {
 		row, e.contact); err != nil {
 		t.Fatal(err)
 	}
-	stop := onlyStop(t, e, e.ctx, e.contact)
+	stop := onlyStop(e.ctx, t, e, e.contact)
 	if stop.MayLift || stop.LiftBlockedBy == nil ||
-		*stop.LiftBlockedBy != crmcontracts.ContactStopLiftBlockedByRestriction {
+		*stop.LiftBlockedBy != complianceapi.ContactStopLiftBlockedByRestriction {
 		t.Errorf("the admin is offered %+v, want the restriction refusal", stop)
 	}
 	err := e.store.Lift(e.ctx, LiftInput{ContactID: e.contact, SuppressionID: row, Reason: "over"})
@@ -199,9 +199,9 @@ func TestOnlyASeatTypedObjectionIsCorrectable(t *testing.T) {
 				row, e.contact, c.source, c.capturedBy); err != nil {
 				t.Fatal(err)
 			}
-			stop := onlyStop(t, e, e.ctx, e.contact)
+			stop := onlyStop(e.ctx, t, e, e.contact)
 			if stop.MayLift || stop.LiftBlockedBy == nil ||
-				*stop.LiftBlockedBy != crmcontracts.ContactStopLiftBlockedBySubjectDecision {
+				*stop.LiftBlockedBy != complianceapi.ContactStopLiftBlockedBySubjectDecision {
 				t.Errorf("the admin is offered %+v, want subject_decision", stop)
 			}
 			err := e.store.Lift(e.ctx, LiftInput{ContactID: e.contact, SuppressionID: row, Reason: "resume"})
@@ -234,7 +234,7 @@ func TestAnObjectionAPassportAgentRecordedIsCorrectable(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("the agent recording the objection: %v", err)
 	}
-	stop := onlyStop(t, e, e.ctx, e.contact)
+	stop := onlyStop(e.ctx, t, e, e.contact)
 	if !stop.MayLift || !stop.Correction || !stop.RecordedByColleague || stop.RecordedByName == nil || *stop.RecordedByName != name {
 		t.Errorf("the admin is offered %+v, want a correction of a stop %s recorded", stop, name)
 	}
@@ -280,7 +280,7 @@ func TestACarriedTypedObjectionIsMarkedAndCorrectable(t *testing.T) {
 	if !strings.HasPrefix(source, carriedSourceMark) {
 		t.Errorf("the carried copy's source is %q, want it marked as a copy", source)
 	}
-	stop := onlyStop(t, e, e.ctx, survivor)
+	stop := onlyStop(e.ctx, t, e, survivor)
 	if !stop.Correction || stop.Reason == nil || *stop.Reason != "typed by mistake" {
 		t.Errorf("the carried copy reads %+v, want a correction with the typed reason", stop)
 	}
@@ -295,7 +295,7 @@ func typedObjectionOnContact(t *testing.T, e *channelConsentEnv) ids.UUID {
 	}); err != nil {
 		t.Fatalf("recording the objection: %v", err)
 	}
-	return ids.UUID(onlyStop(t, e, e.ctx, e.contact).Id)
+	return ids.UUID(onlyStop(e.ctx, t, e, e.contact).Id)
 }
 
 // The list offers a lift only where Lift would take it. An admin who may only
@@ -312,9 +312,9 @@ func TestAReadOnlyAdminIsOfferedNoLift(t *testing.T) {
 			RowScope: principal.RowScopeAll,
 		},
 	})
-	stop := onlyStop(t, e, readOnly, e.contact)
+	stop := onlyStop(readOnly, t, e, e.contact)
 	if stop.MayLift || stop.LiftBlockedBy == nil ||
-		*stop.LiftBlockedBy != crmcontracts.ContactStopLiftBlockedByPermission {
+		*stop.LiftBlockedBy != complianceapi.ContactStopLiftBlockedByPermission {
 		t.Errorf("a read-only admin is offered %+v, want no lift for want of permission", stop)
 	}
 	err := e.store.Lift(readOnly, LiftInput{ContactID: e.contact, SuppressionID: row, Reason: "mistake"})
@@ -378,7 +378,7 @@ func TestAnAgentOnItsUsersPassportLiftsARepsStop(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("recording the rep's stop: %v", err)
 	}
-	stop := onlyStop(t, e, e.ctx, contact)
+	stop := onlyStop(e.ctx, t, e, contact)
 	agent := adminAgent(e, "agent:drafter", ids.NewV7())
 	if err := e.store.Lift(agent, LiftInput{
 		ContactID: contact, SuppressionID: ids.UUID(stop.Id), Reason: "they asked us to carry on",

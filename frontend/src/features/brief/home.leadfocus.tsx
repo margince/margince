@@ -78,7 +78,7 @@ export function LeadFocus({
         <AppLink href={leadHref(lead)}>{leadSourceText(lead, t)}</AppLink>
       </p>
       <div className="home-focus-go">
-        {/* An unassigned lead is taken first, which LeadAction does. */}
+        {/* An unassigned lead is kept or handed on first, which LeadAction offers. */}
         <HomeDial
           phone={calls && !lead.unassigned ? lead.channels.phone : undefined}
           label={t("home.action.call", { name: lead.name })}

@@ -13,14 +13,15 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // buyerAuthor names the buyer-side contact who wrote a conversation, or "" when
 // a colleague, a sending system or nobody known wrote it.
-func buyerAuthor(voice *crmcontracts.ActivityVoice, speaks map[ids.UUID]bool) string {
+func buyerAuthor(voice *commonapi.ActivityVoice, speaks map[ids.UUID]bool) string {
 	if contact, name, ok := contactbrief.ContactAuthor(voice); ok && speaks[contact] {
 		return name
 	}
@@ -30,7 +31,7 @@ func buyerAuthor(voice *crmcontracts.ActivityVoice, speaks map[ids.UUID]bool) st
 // roomClaims is what the room's contacts claimed, who speaks for the buyer, and
 // which buyer-side contact wrote each claim's source conversation.
 type roomClaims struct {
-	byAttendee map[ids.UUID][]crmcontracts.ConversationClaim
+	byAttendee map[ids.UUID][]contactsapi.ConversationClaim
 	buyerSide  map[ids.UUID]bool
 	statedBy   map[string]string
 }

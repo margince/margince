@@ -20,7 +20,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -37,11 +38,11 @@ import (
 const sectionLimit = 25
 
 // truncate cuts a section to sectionLimit and reports whether it had to.
-func truncate[T any](rows []T) ([]T, crmcontracts.PageInfo) {
+func truncate[T any](rows []T) ([]T, commonapi.PageInfo) {
 	if len(rows) > sectionLimit {
-		return rows[:sectionLimit], crmcontracts.PageInfo{HasMore: true}
+		return rows[:sectionLimit], commonapi.PageInfo{HasMore: true}
 	}
-	return rows, crmcontracts.PageInfo{HasMore: false}
+	return rows, commonapi.PageInfo{HasMore: false}
 }
 
 // scopeAll is the predicate an unbounded (admin) caller gets: the SQL
@@ -130,7 +131,7 @@ func linkScope(ctx context.Context, alias string, arg func(any) int) (string, er
 // is an any-link rule, so a task reachable through a visible contact would
 // otherwise hand back the id of a deal the caller may not read — the task
 // is theirs to see, the colleague's deal is not.
-func nextStepsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, opts AssembleOptions) ([]crmcontracts.Company360NextStep, crmcontracts.PageInfo, []taskSource, error) {
+func nextStepsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, opts AssembleOptions) ([]companiesapi.Company360NextStep, commonapi.PageInfo, []taskSource, error) {
 	steps, page, _, sources, err := readNextSteps(ctx, tx, companyID, now, opts, sectionLimit, false)
 	return steps, page, sources, err
 }
@@ -163,7 +164,7 @@ func nextStepsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, n
 // review_commitments sweep hold the same line (contact360's owedPromises,
 // activities' ExcludeSystemMinted), so no two surfaces disagree about what
 // is owed.
-func openTaskPromises(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, opts AssembleOptions, limit int) ([]crmcontracts.Company360NextStep, []time.Time, error) {
+func openTaskPromises(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, opts AssembleOptions, limit int) ([]companiesapi.Company360NextStep, []time.Time, error) {
 	steps, _, filed, _, err := readNextSteps(ctx, tx, companyID, now, opts, limit, true)
 	return steps, filed, err
 }
@@ -176,7 +177,7 @@ func hiddenNextStepsExist(ctx context.Context, tx pgx.Tx, companyID ids.CompanyI
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos := arg(companyID)
-	activityScope, err := auth.ActivityContentClause(ctx, "a", arg)
+	activityScope, err := activities.CompanyActivityContentClause(ctx, tx, companyID, arg)
 	if err != nil {
 		return false, err
 	}
@@ -206,13 +207,13 @@ func hiddenNextStepsExist(ctx context.Context, tx pgx.Tx, companyID ids.CompanyI
 // and cutting both at the page's is how the row that mattered falls off —
 // and whether system-minted rows are excluded. The filing moments come back
 // for the caller that ranks on them.
-func readNextSteps(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, opts AssembleOptions, limit int, promisesOnly bool) ([]crmcontracts.Company360NextStep, crmcontracts.PageInfo, []time.Time, []taskSource, error) {
+func readNextSteps(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, opts AssembleOptions, limit int, promisesOnly bool) ([]companiesapi.Company360NextStep, commonapi.PageInfo, []time.Time, []taskSource, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos := arg(companyID)
-	activityScope, err := auth.ActivityContentClause(ctx, "a", arg)
+	activityScope, err := activities.CompanyActivityContentClause(ctx, tx, companyID, arg)
 	if err != nil {
-		return nil, crmcontracts.PageInfo{}, nil, nil, err
+		return nil, commonapi.PageInfo{}, nil, nil, err
 	}
 	if activityScope == "" {
 		activityScope = scopeAll
@@ -222,15 +223,15 @@ func readNextSteps(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now 
 	// built rather than string-substituted from one another.
 	linkVisible, err := linkScope(ctx, "dl", arg)
 	if err != nil {
-		return nil, crmcontracts.PageInfo{}, nil, nil, err
+		return nil, commonapi.PageInfo{}, nil, nil, err
 	}
 	contactVisible, err := linkScope(ctx, "pl", arg)
 	if err != nil {
-		return nil, crmcontracts.PageInfo{}, nil, nil, err
+		return nil, commonapi.PageInfo{}, nil, nil, err
 	}
 	identities, err := storekit.MailSeatIdentitiesSQL(ctx, tx, arg)
 	if err != nil {
-		return nil, crmcontracts.PageInfo{}, nil, nil, err
+		return nil, commonapi.PageInfo{}, nil, nil, err
 	}
 	extra := " AND " + activities.CurrentTaskClause("a", now, identities, arg)
 	if promisesOnly {
@@ -257,23 +258,23 @@ func readNextSteps(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now 
 		opts.projectScope(arg)+opts.recipientTaskScope(arg), extra, identity.LiveMemberSQL("u"), nowPos)
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
-		return nil, crmcontracts.PageInfo{}, nil, nil, err
+		return nil, commonapi.PageInfo{}, nil, nil, err
 	}
 	reader := systemtext.Locale(ctx)
 	var filed []time.Time
 	var sources []taskSource
-	steps, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.Company360NextStep, error) {
+	steps, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (companiesapi.Company360NextStep, error) {
 		step, occurredAt, source, err := scanNextStep(row, reader)
 		filed = append(filed, occurredAt)
 		sources = append(sources, source)
 		return step, err
 	})
 	if err != nil {
-		return nil, crmcontracts.PageInfo{}, nil, nil, err
+		return nil, commonapi.PageInfo{}, nil, nil, err
 	}
 	// Overdue leads by construction: the SQL orders dated before undated and
 	// earliest first, and overdue is exactly "dated before now".
-	page := crmcontracts.PageInfo{HasMore: len(steps) > limit}
+	page := commonapi.PageInfo{HasMore: len(steps) > limit}
 	if len(steps) > limit {
 		// Drop the sentinel row the +1 fetched; the filing moments and sources
 		// have to lose the same one or the slices stop lining up.
@@ -282,7 +283,7 @@ func readNextSteps(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now 
 		sources = sources[:limit]
 	}
 	if steps == nil {
-		steps = []crmcontracts.Company360NextStep{}
+		steps = []companiesapi.Company360NextStep{}
 	}
 	return steps, page, filed, sources, nil
 }
@@ -297,8 +298,8 @@ func uuidPtr(id *ids.UUID) *openapi_types.UUID {
 
 // scanNextStep reads one task row of the account's next steps: the row the wire
 // carries, when it was filed, and where its promise came from.
-func scanNextStep(row pgx.CollectableRow, reader textlang.Lang) (crmcontracts.Company360NextStep, time.Time, taskSource, error) {
-	var step crmcontracts.Company360NextStep
+func scanNextStep(row pgx.CollectableRow, reader textlang.Lang) (companiesapi.Company360NextStep, time.Time, taskSource, error) {
+	var step companiesapi.Company360NextStep
 	var written *systemtext.Message
 	var id ids.UUID
 	var assignee, dealID, contactID *ids.UUID
@@ -326,6 +327,6 @@ func scanNextStep(row pgx.CollectableRow, reader textlang.Lang) (crmcontracts.Co
 	step.AssigneeName = namedOrNobody(assigneeName)
 	step.LinkedDealId = uuidPtr(dealID)
 	step.LinkedContactId = uuidPtr(contactID)
-	step.TaskType = new(crmcontracts.TaskType(taskType))
+	step.TaskType = new(commonapi.TaskType(taskType))
 	return step, occurredAt, source, nil
 }

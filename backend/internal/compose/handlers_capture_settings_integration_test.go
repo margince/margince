@@ -20,7 +20,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -51,7 +51,7 @@ func TestCaptureSettingsHandlers(t *testing.T) {
 	if getRec.Code != http.StatusOK {
 		t.Fatalf("GET status = %d, want 200 (body %s)", getRec.Code, getRec.Body)
 	}
-	var got crmcontracts.CaptureSettings
+	var got captureapi.CaptureSettings
 	if err := json.Unmarshal(getRec.Body.Bytes(), &got); err != nil {
 		t.Fatalf("decode GET: %v", err)
 	}
@@ -68,7 +68,7 @@ func TestCaptureSettingsHandlers(t *testing.T) {
 	if patchRec.Code != http.StatusOK {
 		t.Fatalf("PATCH status = %d, want 200 (body %s)", patchRec.Code, patchRec.Body)
 	}
-	var patched crmcontracts.CaptureSettings
+	var patched captureapi.CaptureSettings
 	if err := json.Unmarshal(patchRec.Body.Bytes(), &patched); err != nil {
 		t.Fatalf("decode PATCH: %v", err)
 	}
@@ -105,7 +105,7 @@ func TestInternalMailSourceControlsRequireAdminEvenWithCaptureSettingsWrite(t *t
 		if get.Code != http.StatusOK {
 			t.Fatalf("%s GET: %d %s", role, get.Code, get.Body)
 		}
-		var settings crmcontracts.CaptureSettings
+		var settings captureapi.CaptureSettings
 		if err := json.Unmarshal(get.Body.Bytes(), &settings); err != nil {
 			t.Fatal(err)
 		}

@@ -15,12 +15,12 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
-	_, err := acceptedReadingID(crmcontracts.AcceptExtractionRequest{
+	_, err := acceptedReadingID(attachmentsapi.AcceptExtractionRequest{
 		FieldKeys: []string{"amount_minor"},
 	})
 	if err == nil {
@@ -39,7 +39,7 @@ func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
 // everything and the test above would still be green.
 func TestANamedReadingIDReachesTheLookup(t *testing.T) {
 	want := ids.NewV7()
-	got, err := acceptedReadingID(crmcontracts.AcceptExtractionRequest{
+	got, err := acceptedReadingID(attachmentsapi.AcceptExtractionRequest{
 		ExtractionId: openapi_types.UUID(want), FieldKeys: []string{"amount_minor"},
 	})
 	if err != nil {

@@ -9,7 +9,8 @@ package project360
 import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -40,8 +41,8 @@ func (a *assembly) readDocuments() error {
 		return err
 	}
 	a.out.Documents = &struct {
-		Data []crmcontracts.Attachment `json:"data"`
-		Page crmcontracts.PageInfo     `json:"page"`
+		Data []commonapi.Attachment `json:"data"`
+		Page commonapi.PageInfo     `json:"page"`
 	}{Data: rows, Page: pageInfo(page)}
 	return nil
 }
@@ -58,9 +59,9 @@ func (a *assembly) readCommitments() error {
 		return err
 	}
 	a.tasks = tasks
-	data := make([]crmcontracts.Project360Commitment, 0, len(tasks))
+	data := make([]projectsapi.Project360Commitment, 0, len(tasks))
 	for _, t := range tasks {
-		item := crmcontracts.Project360Commitment{
+		item := projectsapi.Project360Commitment{
 			ActivityId: openapi_types.UUID(t.ID),
 			Subject:    t.Subject,
 			DueAt:      t.DueAt,
@@ -77,9 +78,9 @@ func (a *assembly) readCommitments() error {
 		data = append(data, item)
 	}
 	a.out.Commitments = &struct {
-		Data []crmcontracts.Project360Commitment `json:"data"`
-		Page crmcontracts.PageInfo               `json:"page"`
-	}{Data: data, Page: crmcontracts.PageInfo{HasMore: truncated}}
+		Data []projectsapi.Project360Commitment `json:"data"`
+		Page commonapi.PageInfo                 `json:"page"`
+	}{Data: data, Page: commonapi.PageInfo{HasMore: truncated}}
 	return nil
 }
 
@@ -95,7 +96,7 @@ func (a *assembly) readTimeline() error {
 	if err != nil {
 		return err
 	}
-	a.out.Activities = &crmcontracts.ActivityListResponse{Data: rows, Page: pageInfo(page)}
+	a.out.Activities = &commonapi.ActivityListResponse{Data: rows, Page: pageInfo(page)}
 	return nil
 }
 
@@ -104,7 +105,7 @@ func (a *assembly) readCoverage() error {
 	if err != nil {
 		return err
 	}
-	a.out.Coverage = &crmcontracts.Project360Coverage{
+	a.out.Coverage = &projectsapi.Project360Coverage{
 		Attributed:         facts.Attributed,
 		UnattributedNearby: facts.UnattributedNearby,
 	}
@@ -125,9 +126,9 @@ func (a *assembly) readRollups() error {
 	}
 	open, won := totals.OpenMinor, totals.WonMinor
 	openCurrency, wonCurrency := totals.Currency, totals.Currency
-	a.out.Rollups = &crmcontracts.Project360Rollups{
-		OpenDealValue:         crmcontracts.Money{AmountMinor: open, Currency: &openCurrency},
-		WonDealValue:          crmcontracts.Money{AmountMinor: won, Currency: &wonCurrency},
+	a.out.Rollups = &projectsapi.Project360Rollups{
+		OpenDealValue:         commonapi.Money{AmountMinor: open, Currency: &openCurrency},
+		WonDealValue:          commonapi.Money{AmountMinor: won, Currency: &wonCurrency},
 		OpenDealsUnpriced:     &totals.OpenUnpriced,
 		WonDealsUnpriced:      &totals.WonUnpriced,
 		OpenCommitments:       facts.OpenCommitments,

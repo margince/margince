@@ -165,9 +165,9 @@ describe("the subject-request table", () => {
       dialog.getByLabelText(en["privacy.kind"]),
       en["privacy.kindErasure"],
     );
-    const search = await dialog.findByRole("searchbox", { name: "Contact" });
+    const search = await dialog.findByRole("combobox", { name: "Contact" });
     await user.type(search, "anna");
-    await user.click(await dialog.findByRole("button", { name: "Anna Weber" }));
+    await user.click(await dialog.findByRole("option", { name: "Anna Weber" }));
     await user.type(search, "ben");
 
     const enter = new KeyboardEvent("keydown", {

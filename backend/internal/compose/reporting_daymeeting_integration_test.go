@@ -10,7 +10,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -63,12 +64,12 @@ func (m meetingWeeks) held(t *testing.T, at time.Time, precision string) ids.Act
 
 // weeks evaluates meetings held this month, by week, and answers the rows of
 // the week starting on week.
-func (m meetingWeeks) weeks(t *testing.T, week string) (map[string]float64, []crmcontracts.ReportingEvidenceRow) {
+func (m meetingWeeks) weeks(t *testing.T, week string) (map[string]float64, []reportsapi.ReportingEvidenceRow) {
 	t.Helper()
 	service := newReportingService(m.e.Pool, m.clock)
-	selection := crmcontracts.ReportingSelection{
-		Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open",
-		Metrics: []crmcontracts.ReportingMetricID{"meetings_held"}, Blocks: []crmcontracts.ReportingBlockKind{"sdr_outcomes"},
+	selection := commonapi.ReportingSelection{
+		Scope: commonapi.ReportingScope{Kind: "workspace"}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open",
+		Metrics: []commonapi.ReportingMetricID{"meetings_held"}, Blocks: []commonapi.ReportingBlockKind{"sdr_outcomes"},
 	}
 	result, err := service.Evaluate(m.human, selection)
 	if err != nil {

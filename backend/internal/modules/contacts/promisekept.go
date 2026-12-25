@@ -17,7 +17,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -187,11 +188,11 @@ func (s *Store) keepWhenEvidenceHolds(ctx context.Context, tx pgx.Tx, claim, con
 
 // withAutoKept marks the done claims Margince closed. The evidence is read
 // again under this reader's scope, so a meeting they may not open is not named.
-func withAutoKept(ctx context.Context, tx pgx.Tx, claims []crmcontracts.ConversationClaim) error {
+func withAutoKept(ctx context.Context, tx pgx.Tx, claims []contactsapi.ConversationClaim) error {
 	var done []ids.UUID
 	at := map[ids.UUID]int{}
 	for i, claim := range claims {
-		if claim.Kind == crmcontracts.ConversationClaimKindCommitmentOurs && claim.Status == crmcontracts.ConversationClaimStatusDone {
+		if claim.Kind == contactsapi.ConversationClaimKindCommitmentOurs && claim.Status == contactsapi.ConversationClaimStatusDone {
 			done = append(done, ids.UUID(claim.Id))
 			at[ids.UUID(claim.Id)] = i
 		}
@@ -213,7 +214,7 @@ func withAutoKept(ctx context.Context, tx pgx.Tx, claims []crmcontracts.Conversa
 		return err
 	}
 	for _, id := range closed {
-		kept := &crmcontracts.ConversationClaimAutoKept{}
+		kept := &contactsapi.ConversationClaimAutoKept{}
 		if hit, ok := evidence[id]; ok {
 			kept.Evidence = hit.contract()
 		}
@@ -253,7 +254,7 @@ func (s *Store) ReopenAutoKeptClaim(ctx context.Context, claimID ids.UUID) error
 }
 
 // ReopenConversationClaim implements (POST /claims/{id}/reopen).
-func (h Handlers) ReopenConversationClaim(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ReopenConversationClaim(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.store.ReopenAutoKeptClaim(r.Context(), ids.UUID(id)); err != nil {
 		writeStoreErr(w, r, err)
 		return

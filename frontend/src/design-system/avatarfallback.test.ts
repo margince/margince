@@ -154,6 +154,30 @@ describe("the initials", () => {
     expect(monogramOf("Ag Ahmed", "human")).toBe("AA");
   });
 
+  it.each([
+    ["Dr. Sofia Meier", "SM"],
+    ["Prof. Dr. Jan Weber", "JW"],
+    ["Dr. med. Anna Schmidt", "AS"],
+    ["Dipl.-Ing. Max Bauer", "MB"],
+    ["TS. Nguyễn Thu Hà", "NT"],
+    ["Dr. Weiss", "W"],
+    ["Mag Olsen", "MO"],
+    ["Dr.", "D"],
+  ])(
+    "skip the title before a contact's or a lead's name %s",
+    (name, initials) => {
+      expect(monogramOf(name, "human")).toBe(initials);
+      expect(monogramOf(name, "lead")).toBe(initials);
+    },
+  );
+
+  it.each(["company", "deal", "project"] as const)(
+    "keep a title in the name of a %s, where it belongs to the name",
+    (kind) => {
+      expect(monogramOf("Dr. Oetker", kind)).toBe("DO");
+    },
+  );
+
   it("skip digits", () => {
     expect(monogramOf("3M", "company")).toBe("M");
     expect(monogramOf("Graustein 18 GmbH", "company")).toBe("G");

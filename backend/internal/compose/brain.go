@@ -267,7 +267,9 @@ func NewModelPath(ctx context.Context, cfg ai.RoutingConfig, pool *pgxpool.Pool,
 	if err := seedEmbedBinding(ctx, search.NewStore(InstallationDB(pool)), router, log); err != nil {
 		return ModelPath{}, err
 	}
-	return modelPathForRouter(router, newCompanyContextProvider(contacts.NewStore(InstallationDB(pool)))), nil
+	provider := newCompanyContextProvider(contacts.NewStore(InstallationDB(pool)))
+	provider.instructions = ai.NewInstructionStore(InstallationDB(pool))
+	return modelPathForRouter(router, provider, calls), nil
 }
 
 // seedEmbedBinding plants search's embed_store_binding marker (Task 9's
@@ -334,17 +336,17 @@ func NewLocalModelPath(cfg ai.RoutingConfig, opts ...ai.LocalOption) (ModelPath,
 	if err != nil {
 		return ModelPath{}, err
 	}
-	return modelPathForRouter(router, newCompanyContextProvider(nil)), nil
+	return modelPathForRouter(router, newCompanyContextProvider(nil), nil), nil
 }
 
-func modelPathForRouter(router *ai.Router, companyContext *companyContextProvider) ModelPath {
+func modelPathForRouter(router *ai.Router, companyContext *companyContextProvider, calls *ai.CallMeter) ModelPath {
 	brain := func(task ai.Task) routerBrain {
 		return routerBrain{router: router, task: task, companyContext: companyContext}
 	}
 	return ModelPath{
 		router:                        router,
 		AgentLoop:                     agentBrain{router: router, companyContext: companyContext, task: ai.TaskAgentLoop},
-		HomeReview:                    agentBrain{router: router, companyContext: companyContext, task: ai.TaskHomeReview},
+		HomeReview:                    agentBrain{router: router, companyContext: companyContext, task: ai.TaskHomeReview, calls: calls},
 		ColdStart:                     brain(ai.TaskColdStart),
 		SiteExtract:                   brain(ai.TaskSiteExtract),
 		SiteFactExtract:               brain(ai.TaskSiteFactExtract),
@@ -452,19 +454,6 @@ func (b routerBrain) Complete(ctx context.Context, req model.Request) (model.Res
 	}
 	resp, _, err := b.router.Complete(ctx, b.task, prepared)
 	return resp, err
-}
-
-// prepareOrAnnounce is the seams' shared preparation step: a
-// preparation failure is a failure of work the user asked for, so it reaches
-// the rail before the error reaches the caller — and a seam that prepares
-// through this helper cannot forget the announce.
-func prepareOrAnnounce(ctx context.Context, router *ai.Router, cc *companyContextProvider, task ai.Task, req model.Request) (model.Request, error) {
-	prepared, err := cc.Prepare(ctx, task, req)
-	if err != nil {
-		router.AnnounceRequestFailure(ctx, task, err)
-		return model.Request{}, err
-	}
-	return prepared, nil
 }
 
 // CompleteValidated exposes the §5.2 structured-output pipeline

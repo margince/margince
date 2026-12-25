@@ -19,7 +19,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/dayrule"
 	"github.com/margince/margince/backend/internal/compose/momentaction"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -36,8 +37,10 @@ import (
 )
 
 const (
-	dealKind = "deal"
-	leadKind = "lead"
+	activityKind = "activity"
+	sentKind     = "sent"
+	dealKind     = "deal"
+	leadKind     = "lead"
 )
 
 const (
@@ -75,6 +78,7 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 			in.Subjects.Activities = append(in.Subjects.Activities, *task.SourceActivityID)
 		}
 		for _, link := range task.About {
+			depend(&in, "activity:"+task.ID.String(), link.EntityType, link.EntityID)
 			if err := in.IncludeSubject(link.EntityType, link.EntityID); err != nil {
 				return in, err
 			}
@@ -104,14 +108,19 @@ func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UU
 	taskLeads := in.Subjects.Leads
 	for _, lead := range attention.ReviewLeadOrder(leads, now) {
 		state, visible := attention.ReviewLead(lead, now)
-		if contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)) || (!visible && !leadConversation(lead, now)) {
+		if contacts.LeadNotice(commonapi.LeadAssessmentStatus(lead.AssessmentStatus)) || (!visible && !leadConversation(lead, now)) {
 			if slices.Contains(taskLeads, lead.ID) {
 				in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
 			}
 			continue
 		}
 		in.Subjects.Leads = append(in.Subjects.Leads, lead.ID)
+		key := "lead:" + lead.ID.String()
+		for _, id := range lead.ContactIDs {
+			depend(in, key, "contact", id)
+		}
 		if lead.NextTaskID != nil {
+			depend(in, key, "activity", *lead.NextTaskID)
 			in.Subjects.Activities = append(in.Subjects.Activities, *lead.NextTaskID)
 		}
 		in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
@@ -140,7 +149,7 @@ func reviewInstant(at *time.Time, loc *time.Location) string {
 
 // taskDue names a dated task's day in the record zone that stored it, and a
 // timed one on the reader's clock.
-func taskDue(at *time.Time, timed bool, intent *crmcontracts.IntentTime, record, clock *time.Location) string {
+func taskDue(at *time.Time, timed bool, intent *commonapi.IntentTime, record, clock *time.Location) string {
 	if at != nil && !timed {
 		return deadline.TaskDueOn(at, timed, storekit.WallClock(intent), record).In(record).Format(time.DateOnly)
 	}
@@ -173,8 +182,8 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time, record *t
 	return f
 }
 
-func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, record *time.Location, state crmcontracts.HomeLeadRowState) homereview.Fact {
-	needsReview := l.OwesReply || state == crmcontracts.HomeLeadRowStateAnswered
+func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, record *time.Location, state briefapi.HomeLeadRowState) homereview.Fact {
+	needsReview := l.OwesReply || state == briefapi.HomeLeadRowStateAnswered
 	detail := cmp.Or(string(state), l.AssessmentStatus, "no action due")
 	loc := now.Location()
 	var b strings.Builder
@@ -199,7 +208,7 @@ func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, record *tim
 		f.Summary += "; linked task (assignee unverified) " + derefString(l.NextTaskSubject)
 		if due := taskDue(l.NextTaskDueAt, l.NextTaskHasTime, l.NextTaskDueIntent, record, now.Location()); due != "" {
 			f.Summary += " due " + due
-			if state == crmcontracts.HomeLeadRowStateAttemptDue {
+			if state == briefapi.HomeLeadRowStateAttemptDue {
 				f.Due = due
 			}
 		}
@@ -245,10 +254,11 @@ func derefString(s *string) string {
 
 // personalMail is the reader's direct and sent mail as facts.
 type personalMail struct {
-	facts      []homereview.Fact
-	activities []ids.UUID
-	contacts   []ids.UUID
-	partial    bool
+	counterparties map[string]ids.UUID
+	facts          []homereview.Fact
+	activities     []ids.UUID
+	contacts       []ids.UUID
+	partial        bool
 }
 
 // include adds the mail after tasks, leads and deals. A mail a task was made
@@ -270,15 +280,17 @@ func (m personalMail) include(in *homereview.Input) {
 		}
 	}
 	for _, f := range m.facts {
-		if f.Kind == "sent" && held[f.Record] {
+		if f.Kind == sentKind && held[f.Record] {
 			continue
 		}
 		if len(reminders[f.Record]) == 0 {
+			m.bindContact(in, f.ID, f.ID)
 			in.Facts = append(in.Facts, f)
 			continue
 		}
 		for _, index := range reminders[f.Record] {
 			task := &in.Facts[index]
+			m.bindContact(in, task.ID, f.ID)
 			task.Summary += "; " + f.Summary
 			task.Entries = append(task.Entries, f.Entries...)
 			if f.Thread != "" {
@@ -295,7 +307,7 @@ func (m personalMail) include(in *homereview.Input) {
 func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Time) (personalMail, error) {
 	var m personalMail
 	var rows []activities.WaitingReply
-	var summaries map[ids.UUID]crmcontracts.EmailSummary
+	var summaries map[ids.UUID]commonapi.EmailSummary
 	var cut bool
 	// Each seller binds the same waiting query. Release the snapshot before reading sent mail.
 	err := database.WithSnapshot(ctx, s.DB.Pool(), func(ctx context.Context) error {
@@ -311,7 +323,7 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 	m.partial = cut
 	for _, row := range rows {
 		mail := summaries[row.ActivityID]
-		if row.AddressedElsewhere || row.BccOnly || row.JudgeWithheld || row.OwnerID != reader || mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld {
+		if row.AddressedElsewhere || row.BccOnly || row.JudgeWithheld || row.OwnerID != reader || mail.DisplayStatus == commonapi.EmailAccessStatusWithheld {
 			continue
 		}
 		sender := row.Sender
@@ -330,7 +342,7 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 		})
 		m.activities = append(m.activities, row.ActivityID)
 		if !row.ContactID.IsZero() {
-			m.contacts = append(m.contacts, row.ContactID)
+			m.contact("mail:"+row.ActivityID.String(), row.ContactID)
 		}
 	}
 	sent, cut, err := s.Sent(ctx, now)
@@ -383,7 +395,7 @@ func (s Scheduler) promiseMail(ctx context.Context, tx pgx.Tx, tasks []activitie
 	return nil
 }
 
-func linkDelivery(in *homereview.Input, f *homereview.Fact, created time.Time, q momentaction.TaskAsked, mail crmcontracts.EmailSummary, loc *time.Location) {
+func linkDelivery(in *homereview.Input, f *homereview.Fact, created time.Time, q momentaction.TaskAsked, mail commonapi.EmailSummary, loc *time.Location) {
 	id := q.Sent.EmailID
 	if !sentEvidence(&mail) || mail.Preview == nil || ids.UUID(mail.ActivityId) != id ||
 		mail.CounterpartyContactId == nil || ids.UUID(*mail.CounterpartyContactId) != q.Contact ||
@@ -399,11 +411,12 @@ func linkDelivery(in *homereview.Input, f *homereview.Fact, created time.Time, q
 	}
 	f.Entries = append(f.Entries, mailText(id, mail.Preview, homereview.Entry{Head: "SENT on promise thread to recipient " + q.Sent.At.In(loc).Format(time.DateOnly) + "; verify the exact item"})...)
 	in.Subjects.Activities = append(in.Subjects.Activities, id)
+	depend(in, f.ID, "contact", q.Contact)
 	in.Subjects.Contacts = append(in.Subjects.Contacts, q.Contact)
 }
 
-func sentEvidence(mail *crmcontracts.EmailSummary) bool {
-	return mail != nil && mail.DisplayStatus != crmcontracts.EmailAccessStatusWithheld &&
+func sentEvidence(mail *commonapi.EmailSummary) bool {
+	return mail != nil && mail.DisplayStatus != commonapi.EmailAccessStatusWithheld &&
 		mail.CalendarInvitation == nil && mail.CalendarChange == nil && sentLabel(mail.Delivery) == entrySent
 }
 
@@ -422,15 +435,29 @@ func (m *personalMail) addSent(sent []attention.AwaitedReply, now time.Time) {
 		}
 		id := row.ActivityID.String()
 		m.facts = append(m.facts, homereview.Fact{
-			ID: "sent:" + id, Kind: "sent", Owner: "me", Record: id, Thread: row.ThreadKey,
+			ID: "sent:" + id, Kind: sentKind, Owner: "me", Record: id, Thread: row.ThreadKey,
 			Summary: fmt.Sprintf("%s sent by me to %s; no reply visible: %.180s", row.SentAt.In(now.Location()).Format(time.DateOnly),
 				derefString(mail.Counterparty), row.Subject),
 			Entries: mailText(row.ActivityID, mail.Preview, homereview.Entry{Head: entrySent}),
 		})
 		m.activities = append(m.activities, row.ActivityID)
 		if mail.CounterpartyContactId != nil {
-			m.contacts = append(m.contacts, ids.UUID(*mail.CounterpartyContactId))
+			m.contact("sent:"+id, ids.UUID(*mail.CounterpartyContactId))
 		}
+	}
+}
+
+func (m *personalMail) contact(key string, id ids.UUID) {
+	if m.counterparties == nil {
+		m.counterparties = map[string]ids.UUID{}
+	}
+	m.counterparties[key] = id
+	m.contacts = append(m.contacts, id)
+}
+
+func (m personalMail) bindContact(in *homereview.Input, key, mail string) {
+	if id, ok := m.counterparties[mail]; ok {
+		depend(in, key, "contact", id)
 	}
 }
 

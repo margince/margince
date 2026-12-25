@@ -13,14 +13,14 @@ import (
 	"errors"
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/identity/internal/policy"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // ListRoles (GET /roles): the editor's read.
-func (h Handlers) ListRoles(w http.ResponseWriter, r *http.Request, params crmcontracts.ListRolesParams) {
+func (h Handlers) ListRoles(w http.ResponseWriter, r *http.Request, params identityapi.ListRolesParams) {
 	actor, ok := h.actingFor(w, r)
 	if !ok {
 		return
@@ -30,7 +30,7 @@ func (h Handlers) ListRoles(w http.ResponseWriter, r *http.Request, params crmco
 		httperr.Write(w, r, err)
 		return
 	}
-	roles := make([]crmcontracts.Role, 0, len(rows))
+	roles := make([]identityapi.Role, 0, len(rows))
 	for _, row := range rows {
 		roles = append(roles, wireRole(row))
 	}
@@ -39,11 +39,11 @@ func (h Handlers) ListRoles(w http.ResponseWriter, r *http.Request, params crmco
 	// the same URL — the same reasoning as the roster's private cache header,
 	// with a narrower audience.
 	w.Header().Set("Cache-Control", "private, no-store")
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.RoleDirectory{Roles: roles, Verbs: wireVerbs(h.svc.rbac)})
+	httperr.WriteJSON(w, http.StatusOK, identityapi.RoleDirectory{Roles: roles, Verbs: wireVerbs(h.svc.rbac)})
 }
 
 // SetRoleObjectGrant (PATCH /roles/{key}/objects/{object}).
-func (h Handlers) SetRoleObjectGrant(w http.ResponseWriter, r *http.Request, key, object string, _ crmcontracts.SetRoleObjectGrantParams) {
+func (h Handlers) SetRoleObjectGrant(w http.ResponseWriter, r *http.Request, key, object string, _ identityapi.SetRoleObjectGrantParams) {
 	actor, ok := h.actor(w, r)
 	if !ok {
 		return
@@ -56,7 +56,7 @@ func (h Handlers) SetRoleObjectGrant(w http.ResponseWriter, r *http.Request, key
 	if !ok {
 		return
 	}
-	var req crmcontracts.SetRoleObjectGrantRequest
+	var req identityapi.SetRoleObjectGrantRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -71,7 +71,7 @@ func (h Handlers) SetRoleObjectGrant(w http.ResponseWriter, r *http.Request, key
 }
 
 // RestoreRoleGrants (POST /roles/{key}/restore-grants).
-func (h Handlers) RestoreRoleGrants(w http.ResponseWriter, r *http.Request, key string, _ crmcontracts.RestoreRoleGrantsParams) {
+func (h Handlers) RestoreRoleGrants(w http.ResponseWriter, r *http.Request, key string, _ identityapi.RestoreRoleGrantsParams) {
 	actor, ok := h.actor(w, r)
 	if !ok {
 		return
@@ -89,13 +89,13 @@ func (h Handlers) RestoreRoleGrants(w http.ResponseWriter, r *http.Request, key 
 }
 
 // wireVerbs maps the verbs each grantable object offers onto the contract.
-func wireVerbs(rbac RbacObjects) map[string][]crmcontracts.RoleDirectoryVerbs {
+func wireVerbs(rbac RbacObjects) map[string][]identityapi.RoleDirectoryVerbs {
 	offered := policy.OfferedVerbsByObject(rbac.vocabulary)
-	out := make(map[string][]crmcontracts.RoleDirectoryVerbs, len(offered))
+	out := make(map[string][]identityapi.RoleDirectoryVerbs, len(offered))
 	for object, verbs := range offered {
-		wire := make([]crmcontracts.RoleDirectoryVerbs, 0, len(verbs))
+		wire := make([]identityapi.RoleDirectoryVerbs, 0, len(verbs))
 		for _, verb := range verbs {
-			wire = append(wire, crmcontracts.RoleDirectoryVerbs(verb))
+			wire = append(wire, identityapi.RoleDirectoryVerbs(verb))
 		}
 		out[object] = wire
 	}
@@ -113,14 +113,14 @@ func (h Handlers) ListAssignableRoles(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	roles := make([]crmcontracts.AssignableRole, 0, len(rows))
+	roles := make([]identityapi.AssignableRole, 0, len(rows))
 	for _, row := range rows {
-		roles = append(roles, crmcontracts.AssignableRole{
+		roles = append(roles, identityapi.AssignableRole{
 			Key: row.Key, Name: row.Name, IsSystem: row.IsSystem, CapturesMail: row.CapturesMail,
 		})
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.AssignableRoleDirectory{Roles: roles})
+	httperr.WriteJSON(w, http.StatusOK, identityapi.AssignableRoleDirectory{Roles: roles})
 }
 
 // CreateRole (POST /roles).
@@ -129,7 +129,7 @@ func (h Handlers) CreateRole(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var req crmcontracts.CreateRoleRequest
+	var req identityapi.CreateRoleRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -142,7 +142,7 @@ func (h Handlers) CreateRole(w http.ResponseWriter, r *http.Request) {
 }
 
 // UpdateRole (PATCH /roles/{key}).
-func (h Handlers) UpdateRole(w http.ResponseWriter, r *http.Request, key string, _ crmcontracts.UpdateRoleParams) {
+func (h Handlers) UpdateRole(w http.ResponseWriter, r *http.Request, key string, _ identityapi.UpdateRoleParams) {
 	actor, ok := h.actor(w, r)
 	if !ok {
 		return
@@ -151,7 +151,7 @@ func (h Handlers) UpdateRole(w http.ResponseWriter, r *http.Request, key string,
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateRoleRequest
+	var req identityapi.UpdateRoleRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -253,19 +253,19 @@ func unknownObjectRefusal(err error) error {
 //
 // An empty document maps to an empty map, never nil — `null` on the wire reads
 // as "unknown", and what is actually known is that this role grants nothing.
-func wireRole(row roleRow) crmcontracts.Role {
-	objects := make(map[string]crmcontracts.RbacObjectGrant, len(row.Objects))
+func wireRole(row roleRow) identityapi.Role {
+	objects := make(map[string]identityapi.RbacObjectGrant, len(row.Objects))
 	for object, g := range row.Objects {
-		objects[object] = crmcontracts.RbacObjectGrant{
+		objects[object] = identityapi.RbacObjectGrant{
 			Create: g.Create, Read: g.Read, Update: g.Update, Delete: g.Delete,
 		}
 	}
-	return crmcontracts.Role{
+	return identityapi.Role{
 		Key:        row.Key,
 		Name:       row.Name,
 		IsSystem:   row.IsSystem,
 		Version:    row.Version,
-		RowScope:   crmcontracts.RoleRowScope(row.RowScope),
+		RowScope:   identityapi.RoleRowScope(row.RowScope),
 		ArchivedAt: row.ArchivedAt,
 		Objects:    objects,
 	}

@@ -16,7 +16,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -47,7 +48,7 @@ type UpdateCompanyInput struct {
 	// offering the growth fit judges this company against. The default
 	// entity's id means the main offering and stores NULL.
 	AssessAgainstEntityID *ids.LegalEntityID
-	Address               *crmcontracts.Address
+	Address               *commonapi.Address
 	IfVersion             *int64
 	// LinkedInURL, when non-nil, sets or (when empty) clears the canonical
 	// LinkedIn company URL (PO-DDL-N-2). nil leaves it untouched.
@@ -55,7 +56,8 @@ type UpdateCompanyInput struct {
 	// Domains, when non-nil, is the desired live domain set (replace-set:
 	// add missing, archive removed, flip is_primary). nil leaves domains
 	// untouched; an empty slice clears them.
-	Domains *[]CompanyDomainInput
+	Domains      *[]CompanyDomainInput
+	domainSource string
 	// Status, when non-nil, moves where the account stands with us
 	// (ADR-0079/A124). nil leaves it untouched.
 	Status *string
@@ -86,11 +88,11 @@ type UpdateCompanyInput struct {
 // UpdateCompany applies one edit to one company, in a single
 // transaction: the row it reads, the row it writes and the record of what it
 // wrote either all land or none of them do.
-func (s *Store) UpdateCompany(ctx context.Context, id ids.CompanyID, in UpdateCompanyInput) (crmcontracts.Company, error) {
+func (s *Store) UpdateCompany(ctx context.Context, id ids.CompanyID, in UpdateCompanyInput) (companiesapi.Company, error) {
 	if err := auth.Require(ctx, "company", principal.ActionUpdate); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
-	var out crmcontracts.Company
+	var out companiesapi.Company
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		active, err := s.activeColumnsIn(ctx, tx, "company")
 		if err != nil {
@@ -109,18 +111,18 @@ func (s *Store) UpdateCompany(ctx context.Context, id ids.CompanyID, in UpdateCo
 // UpdateCompany's.
 func (s *Store) ReplaceUnitCompanyTypesTx(
 	ctx context.Context, tx pgx.Tx, id ids.CompanyID, prefix string, values []string, active CustomColumns,
-) (crmcontracts.Company, error) {
+) (companiesapi.Company, error) {
 	if err := auth.Require(ctx, companyEntity, principal.ActionUpdate); err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	// Lock the row before reading the set, so two writers take turns and
 	// neither loses the other's types.
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM company WHERE id = $1 AND archived_at IS NULL FOR UPDATE`, id); err != nil {
-		return crmcontracts.Company{}, fmt.Errorf("lock company for type edit: %w", err)
+		return companiesapi.Company{}, fmt.Errorf("lock company for type edit: %w", err)
 	}
 	all, err := readLiveRelationshipTypes(ctx, tx, id)
 	if err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	_, held := splitRelationshipTypes(all)
 	desired := slices.DeleteFunc(held, func(v string) bool { return strings.HasPrefix(v, prefix) })
@@ -131,17 +133,17 @@ func (s *Store) ReplaceUnitCompanyTypesTx(
 // updateCompanyInTx is the edit, then the company as it now stands.
 func (s *Store) updateCompanyInTx(
 	ctx context.Context, tx pgx.Tx, id ids.CompanyID, in UpdateCompanyInput, active []fieldcatalog.Column,
-) (crmcontracts.Company, error) {
+) (companiesapi.Company, error) {
 	edit, err := s.writeCompanyInTx(ctx, tx, id, in, active)
 	if err != nil {
-		return crmcontracts.Company{}, err
+		return companiesapi.Company{}, err
 	}
 	if !edit.changed {
 		return withCompanyCreator(ctx, tx, edit.current)
 	}
 	out, err := readCompany(ctx, tx, id, storekit.LiveOnly, active)
 	if err != nil {
-		return crmcontracts.Company{}, fmt.Errorf("read updated company: %w", err)
+		return companiesapi.Company{}, fmt.Errorf("read updated company: %w", err)
 	}
 	return out, nil
 }
@@ -153,8 +155,8 @@ func (s *Store) updateCompanyInTx(
 //gate:parent-version-door
 func (s *Store) writeCompanyInTx(
 	ctx context.Context, tx pgx.Tx, id ids.CompanyID, in UpdateCompanyInput, active []fieldcatalog.Column,
-) (recordEdit[crmcontracts.Company], error) {
-	var none recordEdit[crmcontracts.Company]
+) (recordEdit[companiesapi.Company], error) {
+	var none recordEdit[companiesapi.Company]
 	current, err := readCompanyToEdit(ctx, tx, id, in, active)
 	if err != nil {
 		return none, err
@@ -181,7 +183,7 @@ func (s *Store) writeCompanyInTx(
 		return none, err
 	}
 	if p.Empty() {
-		return recordEdit[crmcontracts.Company]{current: current}, nil
+		return recordEdit[companiesapi.Company]{current: current}, nil
 	}
 	if in.Visibility != nil {
 		if err := refuseStaleCompanyVisibility(ctx, tx, id, current); err != nil {
@@ -202,7 +204,7 @@ func (s *Store) writeCompanyInTx(
 		return none, err
 	}
 	owner := ownerAfterEdit(p, (*ids.UUID)(current.OwnerId), in.OwnerID)
-	return recordEdit[crmcontracts.Company]{current: current, changed: true},
+	return recordEdit[companiesapi.Company]{current: current, changed: true},
 		s.followShareOwnerTx(ctx, tx, entityCompany, id.UUID, (*ids.UUID)(current.OwnerId), owner)
 }
 
@@ -330,7 +332,7 @@ func stampEditedDescriptionAuthor(ctx context.Context, tx pgx.Tx, id ids.Company
 // It answers with the captured-by principal those reconciles stamp, empty when
 // the edit touches neither set.
 func (s *Store) stageCompanyReplaceSets(ctx context.Context, tx pgx.Tx, id ids.CompanyID,
-	current crmcontracts.Company, in UpdateCompanyInput, p *storekit.Patch,
+	current companiesapi.Company, in UpdateCompanyInput, p *storekit.Patch,
 ) (string, error) {
 	if in.RelationshipTypes == nil && in.ExtensionRelationshipTypes == nil && in.Domains == nil {
 		return "", nil
@@ -417,7 +419,7 @@ func reconcileCompanyReplaceSets(ctx context.Context, tx pgx.Tx, id ids.CompanyI
 	in UpdateCompanyInput, before, after map[string]any,
 ) error {
 	if in.Domains != nil {
-		domainsBefore, err := reconcileCompanyDomains(ctx, tx, id, by, *in.Domains)
+		domainsBefore, err := reconcileCompanyDomains(ctx, tx, id, by, in.domainSource, *in.Domains)
 		if err != nil {
 			return err
 		}

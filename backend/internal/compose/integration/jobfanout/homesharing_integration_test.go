@@ -8,6 +8,7 @@ package jobfanout
 import (
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -17,7 +18,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -222,6 +225,20 @@ func TestHomeReviewRechecksUnknownMailSourcesWithoutDiscardingAdvice(t *testing.
 
 func TestHomeReviewChecksNarrowerMailAtCommitAfterPublication(t *testing.T) {
 	t.Parallel()
+	for _, change := range []struct{ name, query string }{
+		{"audience", `UPDATE activity SET audience='participants' WHERE id=@id`},
+		{"archive", `UPDATE activity SET archived_at=now() WHERE id=@id`},
+		{"unlink", `DELETE FROM activity_link WHERE activity_id=@id`},
+	} {
+		t.Run(change.name, func(t *testing.T) {
+			t.Parallel()
+			checkConcurrentPublication(t, change.query)
+		})
+	}
+}
+
+func checkConcurrentPublication(t *testing.T, query string) {
+	t.Helper()
 	re, now, deal := reviewFixture(t)
 	mail, unrelated := createPrivateMail(t, re, false), createPrivateMail(t, re, false)
 	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET audience='workspace',created_at=$2,occurred_at=$2 WHERE id IN ($1,$3)`, mail, now.Add(-time.Hour), unrelated); err != nil {
@@ -244,7 +261,7 @@ func TestHomeReviewChecksNarrowerMailAtCommitAfterPublication(t *testing.T) {
 	// written its verdict but has yet to commit.
 	if err := database.WithTx(re.wsCtx, re.pool, func(writer pgx.Tx) error {
 		for _, id := range []ids.UUID{unrelated, mail} {
-			if _, err := writer.Exec(re.wsCtx, `UPDATE activity SET audience='participants' WHERE id=$1`, id); err != nil {
+			if _, err := writer.Exec(re.wsCtx, query, pgx.NamedArgs{"id": id}); err != nil {
 				return err
 			}
 		}
@@ -532,5 +549,365 @@ func TestHomeReviewHidesAdviceWhenMembershipSourcesCannotBeChecked(t *testing.T)
 			reviewWriter(t, re)(tc.remove, pgx.NamedArgs{"id": id})
 			checkAdvice(t, re, now, hiddenAdvice, 1)
 		})
+	}
+}
+
+func reviewedMail(t *testing.T) (*runnerEnv, time.Time, ids.UUID, ids.UUID, string) {
+	t.Helper()
+	re, now, deal := reviewFixture(t)
+	unrelated, used := createPrivateMail(t, re, false), createPrivateMail(t, re, false)
+	write := reviewWriter(t, re)
+	write(`UPDATE activity SET audience='workspace',created_at=@at,occurred_at=@at WHERE id=@id`, pgx.NamedArgs{"at": now.Add(-time.Hour), "id": used})
+	write(`INSERT INTO activity_link(activity_id,entity_type,deal_id) VALUES (@id,'deal',@deal)`, pgx.NamedArgs{"id": used, "deal": deal})
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now, currentAdvice, 1)
+	return re, now, unrelated, used, deal
+}
+
+func TestHomeReviewKeepsAdviceWhenUnrelatedMailIsArchived(t *testing.T) {
+	t.Parallel()
+	re, now, unrelated, used, deal := reviewedMail(t)
+	archive := func(messages ...ids.UUID) {
+		t.Helper()
+		if err := database.WithTx(re.wsCtx, re.pool, func(tx pgx.Tx) error {
+			hidden, err := activities.NewStore(re.DB()).HideCapturedNoiseTx(re.wsCtx, tx, messages)
+			if hidden != len(messages) {
+				t.Errorf("archived %d messages, want %d", hidden, len(messages))
+			}
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A portfolio change prevents the worker from replaying the original input.
+	reviewWriter(t, re)(`UPDATE deal SET name=name || ' revised' WHERE id=@deal`, pgx.NamedArgs{"deal": deal})
+	archive(unrelated)
+	checkAdvice(t, re, now, lastAdvice, 1)
+	if err := re.svc.Tick(re.wsCtx, now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now.Add(time.Minute), lastAdvice, 1)
+	var home briefapi.HomeDeals
+	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &home); status != http.StatusOK || home.Review == nil || home.Review.AsOf == nil || !home.Review.AsOf.Equal(now) || len(home.Review.Decisions) != 1 {
+		t.Fatalf("Home lost the original review: status=%d review=%+v", status, home.Review)
+	}
+	archive(createPrivateMail(t, re, false), used)
+	checkAdvice(t, re, now, hiddenAdvice, 1)
+	if err := re.svc.Tick(re.wsCtx, now.Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now.Add(2*time.Minute), hiddenAdvice, 1)
+}
+
+func TestHomeReviewChecksTheMessageWhoseReachChanged(t *testing.T) {
+	t.Parallel()
+	for _, change := range []struct {
+		name, query string
+		afterTick   adviceState
+	}{
+		{"hidden", `UPDATE activity SET hidden_at=now() WHERE id=@id`, hiddenAdvice},
+		{"unlinked", `DELETE FROM activity_link WHERE activity_id=@id`, hiddenAdvice},
+		{"participant removed", `DELETE FROM activity_participant WHERE activity_id=@id`, currentAdvice},
+		{"participant changed", `UPDATE activity_participant SET user_id=NULL WHERE activity_id=@id`, currentAdvice},
+	} {
+		t.Run(change.name, func(t *testing.T) {
+			t.Parallel()
+			re, now, unrelated, used, deal := reviewedMail(t)
+			write := reviewWriter(t, re)
+			write(`INSERT INTO activity_link(activity_id,entity_type,deal_id) VALUES (@id,'deal',@deal)`, pgx.NamedArgs{"id": unrelated, "deal": deal})
+			checkAdvice(t, re, now, lastAdvice, 1)
+			for _, id := range []ids.UUID{unrelated, used} {
+				write(`INSERT INTO activity_participant(activity_id,user_id,role,address) VALUES(@id,@reader,'to','rep@example.test')`, pgx.NamedArgs{"id": id, "reader": re.sessionUser(t)})
+			}
+			write(change.query, pgx.NamedArgs{"id": unrelated})
+			checkAdvice(t, re, now, lastAdvice, 1)
+			write(change.query, pgx.NamedArgs{"id": used})
+			checkAdvice(t, re, now, hiddenAdvice, 1)
+			if err := re.svc.Tick(re.wsCtx, now.Add(time.Minute)); err != nil {
+				t.Fatal(err)
+			}
+			checkAdvice(t, re, now.Add(time.Minute), change.afterTick, 1)
+		})
+	}
+}
+
+func TestHomeReviewChecksTheMessageUnderRetention(t *testing.T) {
+	t.Parallel()
+	re, now, unrelated, used, _ := reviewedMail(t)
+	integration.HoldActivity(re.wsCtx, t, re.pool, unrelated)
+	checkAdvice(t, re, now, lastAdvice, 1)
+	integration.HoldActivity(re.wsCtx, t, re.pool, used)
+	checkAdvice(t, re, now, hiddenAdvice, 1)
+	if err := re.svc.Tick(re.wsCtx, now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now.Add(time.Minute), hiddenAdvice, 1)
+}
+
+func TestHomeReviewProtectsBothEndsOfMovedLinks(t *testing.T) {
+	t.Parallel()
+	re, now, unrelated, used, _ := reviewedMail(t)
+	another := createPrivateMail(t, re, false)
+	write := reviewWriter(t, re)
+	write(`INSERT INTO activity_link(activity_id,entity_type,deal_id) SELECT @id,'deal',deal_id FROM activity_link WHERE activity_id=@used`, pgx.NamedArgs{"id": unrelated, "used": used})
+	const move = `UPDATE activity_link SET activity_id=@destination WHERE activity_id=@source`
+	write(move, pgx.NamedArgs{"source": unrelated, "destination": another})
+	checkAdvice(t, re, now, lastAdvice, 1)
+	write(move, pgx.NamedArgs{"source": used, "destination": unrelated})
+	checkAdvice(t, re, now, hiddenAdvice, 1)
+}
+
+func TestHomeReviewArchiveCannotMaskAChangeOfAuthority(t *testing.T) {
+	t.Parallel()
+	re, now, unrelated, _, _ := reviewedMail(t)
+	reviewWriter(t, re)(`UPDATE activity SET archived_at=now(),captured_by='connector:other' WHERE id=@id`, pgx.NamedArgs{"id": unrelated})
+	checkAdvice(t, re, now, hiddenAdvice, 1)
+}
+
+func TestHomeReviewChecksArchiveWithUnknownSources(t *testing.T) {
+	t.Parallel()
+	re, now, unrelated, _, _ := reviewedMail(t)
+	write := reviewWriter(t, re)
+	write(`UPDATE home_review SET result=result-'activity_sources'`)
+	write(`UPDATE activity SET archived_at=now() WHERE id=@id`, pgx.NamedArgs{"id": unrelated})
+	checkAdvice(t, re, now, hiddenAdvice, 1)
+}
+
+func TestHomeKeepsIndependentPrioritiesDuringAnAccessCheck(t *testing.T) {
+	t.Parallel()
+	re, now, _ := reviewFixture(t)
+	secondReviewDeal(t, re, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	re.brain.ScriptSteps(ai.FakeStep{Text: `{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Call about the first deal.","review":""},{"id":"f2","action":"act","why":"Check the first buyer's terms before calling.","review":""}]}}`})
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	home := func() *briefapi.HomeReview {
+		t.Helper()
+		var day briefapi.HomeDeals
+		if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &day); status != http.StatusOK || day.Review == nil {
+			t.Fatalf("Home HTTP %d, review %+v", status, day.Review)
+		}
+		return day.Review
+	}
+	before := home()
+	if before.First == nil || before.AsOf == nil || len(before.Decisions) != 2 {
+		t.Fatalf("initial advice %+v", before)
+	}
+	if _, err := re.Owner.Exec(re.wsCtx, "SELECT bump_home_access_version()"); err != nil {
+		t.Fatal(err)
+	}
+	waiting := home()
+	if waiting.First == nil || *waiting.First != *before.First || len(waiting.Decisions) != 2 || waiting.AsOf == nil || !waiting.AsOf.Equal(*before.AsOf) || waiting.Coverage != briefapi.HomeReviewCoveragePending {
+		t.Fatalf("lost dated priorities %+v", waiting)
+	}
+	reviewWriter(t, re)("UPDATE deal SET owner_id=NULL WHERE id=@deal", pgx.NamedArgs{"deal": strings.TrimPrefix(*before.First, "deal:")})
+	after := home()
+	if after.First == nil || *after.First == *before.First || len(after.Decisions) != 1 || after.AsOf == nil || !after.AsOf.Equal(*before.AsOf) {
+		t.Fatalf("independent priority lost %+v", after)
+	}
+	d := after.Decisions[0]
+	if d.Obligation != *after.First || d.Action != briefapi.HomeDecisionActionCheck || d.Why == "" || strings.Contains(d.Why, "first") || len(re.brain.Calls()) != 1 {
+		t.Fatalf("unsafe advice %+v, calls %d", d, len(re.brain.Calls()))
+	}
+	reviewWriter(t, re)("UPDATE deal SET owner_id=NULL WHERE id=@deal", pgx.NamedArgs{"deal": strings.TrimPrefix(*after.First, "deal:")})
+	if gone := home(); gone.AsOf != nil || gone.First != nil || len(gone.Decisions) != 0 {
+		t.Fatalf("showed inaccessible work %+v", gone)
+	}
+}
+
+func TestHomeRecoversTheOriginalWordsBesideNewWork(t *testing.T) {
+	t.Parallel()
+	re, now, _ := reviewFixture(t)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now, currentAdvice, 1)
+	secondReviewDeal(t, re, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	if _, err := re.Owner.Exec(re.wsCtx, "SELECT bump_home_access_version()"); err != nil {
+		t.Fatal(err)
+	}
+	later := now.Add(time.Minute)
+	if err := re.svc.Tick(re.wsCtx, later); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, later, lastAdvice, 1)
+	var day briefapi.HomeDeals
+	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &day); status != http.StatusOK || day.Review == nil || day.Review.AsOf == nil || !day.Review.AsOf.Equal(now) || len(day.Review.Decisions) != 1 || day.Review.Decisions[0].Why != "Confirm the date." {
+		t.Fatalf("dated advice HTTP %d, review %+v", status, day.Review)
+	}
+}
+
+func TestAnArchivedMessageCanStillSupportADatedDealPriority(t *testing.T) {
+	t.Parallel()
+	re, now, _, used, deal := reviewedMail(t)
+	write := reviewWriter(t, re)
+	write("UPDATE activity SET archived_at=now() WHERE id=@id", pgx.NamedArgs{"id": used})
+	var day briefapi.HomeDeals
+	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &day); status != http.StatusOK || day.Review == nil || day.Review.AsOf == nil || !day.Review.AsOf.Equal(now) || day.Review.First == nil || *day.Review.First != "deal:"+deal {
+		t.Fatalf("missing dated deal priority HTTP %d, review %+v", status, day.Review)
+	}
+	write("UPDATE activity SET hidden_at=now() WHERE id=@id", pgx.NamedArgs{"id": used})
+	var hidden briefapi.HomeDeals
+	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &hidden); status != http.StatusOK || hidden.Review == nil || hidden.Review.First != nil || len(hidden.Review.Decisions) != 0 || len(re.brain.Calls()) != 1 {
+		t.Fatalf("inaccessible source still supports advice HTTP %d, review %+v", status, hidden.Review)
+	}
+}
+
+func TestHomeOrderSurvivesLossOfSharedProseAndEndsWithGrant(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewFixture(t)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	read := func() *briefapi.HomePlan { return readHomePlan(t, re) }
+	before := read()
+	if len(before.Items) != 1 || !strings.HasSuffix(before.Items[0].Why, "Confirm the date.") {
+		t.Fatalf("initial plan %+v", before)
+	}
+	if _, err := re.Owner.Exec(re.wsCtx, "UPDATE report_projection_fence SET generation=generation+1"); err != nil {
+		t.Fatal(err)
+	}
+	after := read()
+	if after.Mode != briefapi.HomePlanModeDated || after.AsOf == nil || !after.AsOf.Equal(now) || len(after.Items) != 1 || after.Items[0].Obligation != "deal:"+deal || strings.Contains(after.Items[0].Why, "Confirm the date.") {
+		t.Fatalf("dated plan %+v", after)
+	}
+	if status := re.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": false}, nil, nil); status != http.StatusOK {
+		t.Fatalf("withdrawal: %d", status)
+	}
+	if last := read(); last.Mode != briefapi.HomePlanModeWorking || last.AsOf != nil || len(last.Items) != 0 {
+		t.Fatalf("withdrawn plan %+v", last)
+	}
+	var left int
+	if err := re.Owner.QueryRow(re.wsCtx, "SELECT count(*) FROM home_priority_order").Scan(&left); err != nil || left != 0 || len(re.brain.Calls()) != 1 {
+		t.Fatalf("retained %d, calls %d: %v", left, len(re.brain.Calls()), err)
+	}
+}
+
+func TestHomeOrderUpgradesOnRotationAndForgetsDirectRevocation(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewFixture(t)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	// A publication from before the upgrade has a continuity proof but no order.
+	write := reviewWriter(t, re)
+	write("DELETE FROM home_priority_order")
+	if status := re.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+		t.Fatalf("rotate: %d", status)
+	}
+	var home briefapi.HomeDeals
+	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &home); status != http.StatusOK || home.Plan == nil || len(home.Plan.Items) != 1 || home.Plan.Items[0].Obligation != "deal:"+deal || home.Plan.Mode != briefapi.HomePlanModeDated {
+		t.Fatalf("after rotation %d %+v", status, home.Plan)
+	}
+	write("UPDATE passport SET revoked_at=now() WHERE id=(SELECT passport_id FROM agent_standing_grant WHERE agent_spec='home_review')")
+	var saved bool
+	if err := re.Owner.QueryRow(re.wsCtx, "SELECT EXISTS(SELECT FROM home_priority_order)").Scan(&saved); err != nil || saved {
+		t.Fatalf("survived direct revocation: %v %v", saved, err)
+	}
+}
+
+func TestHomeOrderRequiresProofBeforeReplacingChoices(t *testing.T) {
+	t.Parallel()
+	re, now, _ := reviewFixture(t)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	write := reviewWriter(t, re)
+	write("UPDATE home_review SET reviewed_at=reviewed_at+interval '1 minute', cursor_hash=cursor_hash, result=result-'continuity'")
+	var count int
+	if err := re.Owner.QueryRow(re.wsCtx, "SELECT jsonb_array_length(choices) FROM home_priority_order").Scan(&count); err != nil || count != 1 {
+		t.Fatalf("lost choice after missing proof: %d %v", count, err)
+	}
+	write("UPDATE home_review SET cursor_hash=cursor_hash, result=result || '{\"Decisions\":[],\"Partial\":false}'::jsonb")
+	if err := re.Owner.QueryRow(re.wsCtx, "SELECT jsonb_array_length(choices) FROM home_priority_order").Scan(&count); err != nil || count != 0 {
+		t.Fatalf("quiet review retained choices: %d %v", count, err)
+	}
+}
+
+func TestHomeOrderOutlastsTheDelegateButNotItsRevocation(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewFixture(t)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	write := reviewWriter(t, re)
+	write("UPDATE passport SET created_at=now()-interval '29 days', expires_at=now()-interval '1 day' WHERE id=(SELECT passport_id FROM home_review)")
+	read := func() *briefapi.HomePlan { return readHomePlan(t, re) }
+	if p := read(); p.Mode != briefapi.HomePlanModeDated || len(p.Items) != 1 || p.Items[0].Obligation != "deal:"+deal || strings.Contains(p.Items[0].Why, "Confirm the date.") {
+		t.Fatalf("expired delegate %+v", p)
+	}
+	write("UPDATE passport SET revoked_at=now() WHERE id=(SELECT passport_id FROM agent_standing_grant WHERE agent_spec='home_review')")
+	if p := read(); p.Mode != briefapi.HomePlanModeWorking || p.AsOf != nil || len(p.Items) != 0 {
+		t.Fatalf("revoked delegate %+v", p)
+	}
+}
+
+func readHomePlan(t *testing.T, re *runnerEnv) *briefapi.HomePlan {
+	t.Helper()
+	var home briefapi.HomeDeals
+	if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &home); status != http.StatusOK || home.Plan == nil {
+		t.Fatalf("Home HTTP %d plan %+v", status, home.Plan)
+	}
+	return home.Plan
+}
+
+func TestHomeKeepsExplanationsAcrossExternalDomainChanges(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewFixture(t)
+	secondReviewDeal(t, re, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	domains := func(name string) []integration.AnyMap {
+		return []integration.AnyMap{{"domain": name, "is_primary": true}}
+	}
+	company := re.created(t, "/v1/companies", integration.AnyMap{"display_name": "Other", "source": "manual", "domains": domains("other.example")})
+	write := reviewWriter(t, re)
+	write(`INSERT INTO company(id, display_name, is_anchor, source, captured_by) VALUES (@id, 'Our Company',true,'manual','human:test')`, pgx.NamedArgs{"id": ids.NewV7()})
+	write(`INSERT INTO company_domain (company_id, domain, domain_folded, is_primary, source, captured_by)
+ SELECT id,'ours.example','ours.example',false,'manual','human:test' FROM company WHERE is_anchor`)
+	re.brain.ScriptSteps(ai.FakeStep{Text: `{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Confirm the date.","review":""},{"id":"f2","action":"act","why":"Ask for quantities.","review":""}]}}`})
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	check := func() {
+		t.Helper()
+		plan := readHomePlan(t, re)
+		if plan.AsOf == nil || !plan.AsOf.Equal(now) || len(plan.Items) != 2 || len(re.brain.Calls()) != 1 {
+			t.Fatalf("lost original review: %+v", plan)
+		}
+		for i, why := range []string{"Confirm the date.", "Ask for quantities."} {
+			d := plan.Items[i]
+			if d.Action != briefapi.HomeDecisionActionAct || d.PriorityOnly != nil || !strings.HasSuffix(d.Why, why) {
+				t.Fatalf("lost explanation %d: %+v", i, d)
+			}
+		}
+	}
+	check()
+	if code := re.Call(t, http.MethodPatch, "/v1/companies/"+company, integration.AnyMap{"domains": domains("new.example")}, map[string]string{"If-Match": "1"}, nil); code != http.StatusOK {
+		t.Fatalf("edit domain: %d", code)
+	}
+	check()
+	write("UPDATE deal SET name='Renamed' WHERE id=@deal", pgx.NamedArgs{"deal": deal})
+	if code := re.Call(t, http.MethodPatch, "/v1/companies/"+company, integration.AnyMap{"domains": domains("third.example")}, map[string]string{"If-Match": "2"}, nil); code != http.StatusOK {
+		t.Fatalf("replace domain: %d", code)
+	}
+	check()
+	write("DELETE FROM company_domain WHERE company_id=@company AND domain='new.example'", pgx.NamedArgs{"company": company})
+	check()
+	tag, err := re.Owner.Exec(re.wsCtx, `UPDATE company_domain SET archived_at=CASE WHEN domain='third.example' THEN now() ELSE archived_at END
+ WHERE domain IN ('ours.example', 'third.example')`)
+	if err != nil || tag.RowsAffected() != 2 {
+		t.Fatalf("mixed domain update: %v, %v", tag, err)
+	}
+	check()
+	write("UPDATE company_domain SET archived_at=now() WHERE domain='ours.example'")
+	pending := readHomePlan(t, re)
+	if len(pending.Items) != 2 {
+		t.Fatalf("lost priorities: %+v", pending)
+	}
+	for _, d := range pending.Items {
+		if d.PriorityOnly == nil || !*d.PriorityOnly || d.Action != briefapi.HomeDecisionActionCheck || strings.Contains(d.Why, "Confirm the date") || strings.Contains(d.Why, "Ask for quantities") {
+			t.Fatalf("trusted domain removal kept shared advice: %+v", d)
+		}
 	}
 }

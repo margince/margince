@@ -14,7 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/webhooks"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 )
@@ -36,7 +36,7 @@ func adminActs(member string) []adminAct {
 		{"POST", "/v1/installation/agent-clients", AnyMap{"name": "Proved tool", "redirect_uris": []string{"https://tool.example/callback"}}, http.StatusCreated},
 		{"POST", "/v1/passports", AnyMap{"label": "minted after a proof", "scopes": []string{"read"}}, http.StatusCreated},
 		{"POST", "/v1/roles", AnyMap{"copy_from": "rep", "name": "Proved role"}, http.StatusCreated},
-		{"PUT", "/v1/installation/oauth-apps/google", crmcontracts.ConnectorAppInput{
+		{"PUT", "/v1/installation/oauth-apps/google", identityapi.ConnectorAppInput{
 			ClientId: "222-recent.apps.googleusercontent.com", ClientSecret: &secret,
 		}, http.StatusNoContent},
 		{"POST", "/v1/users/" + member + "/deactivate", nil, http.StatusOK},

@@ -151,7 +151,11 @@ func reviewOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 	checks := 0
 	reserved := false
 	digest := s.Evidence.Digest
-	decision, err := runOwnerAssessment(call, brain, s, l.Activity, now, func() error {
+	guidance, err := ownGuidance(call, db)
+	if err != nil {
+		return mailFailed, err
+	}
+	decision, err := runOwnerAssessmentFor(call, brain, s, l.Activity, now, func() error {
 		live, err := store.MailSnapshot(call, l.Activity)
 		if err != nil {
 			return err
@@ -176,7 +180,7 @@ func reviewOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 			return errors.Join(ai.ErrMailNotAttempted, err)
 		}
 		return call.Err()
-	})
+	}, guidance)
 	if errors.Is(err, errReviewSpent) {
 		return mailSpent, nil
 	}
@@ -192,6 +196,7 @@ func reviewOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 		}
 		return mailFailed, err
 	}
+	stampGuidance(&decision.Assessment, applicableGuidance(s, guidance))
 	return saveOwnerResult(call, store, l, s, decision)
 }
 

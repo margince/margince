@@ -34,7 +34,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -186,9 +186,9 @@ func (s *Store) promoteCohortTx(
 	// state before the mail arrived on their record — correct only until the
 	// next unrelated write happened to refold it.
 	for _, activity := range changedActivities(linked, promoted) {
-		if err := storekit.EmitEvent(ctx, tx, auditID, activity, crmcontracts.PublicEventActivityUpdated{
-			ChangedFields: crmcontracts.PublicEventActivityChangedFields{
-				Relinked: &crmcontracts.PublicEventActivityRelinkedRef{
+		if err := storekit.EmitEvent(ctx, tx, auditID, activity, eventsapi.PublicEventActivityUpdated{
+			ChangedFields: eventsapi.PublicEventActivityChangedFields{
+				Relinked: &eventsapi.PublicEventActivityRelinkedRef{
 					EntityType: entityContact,
 					EntityId:   openapi_types.UUID(canonical.UUID),
 				},

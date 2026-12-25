@@ -98,31 +98,38 @@ type heldGroup struct {
 	connection ids.UUID
 }
 
-// FormClarifyBatchesTx gives every settled run of unbatched held forwards its
-// batch id. A run is consecutive forwards of one colleague on one account, each
-// within ClarifyBatchWindow of the one before. It settles when that long has
-// passed since its newest. The database clock decides, so no worker's
-// clock does. It reports how many batches it formed.
-func FormClarifyBatchesTx(ctx context.Context, tx pgx.Tx) (int, error) {
+// heldForward is one held forward that has no batch yet.
+type heldForward struct {
+	raw                 ids.UUID
+	group               heldGroup
+	provider, thread    string
+	wrote               time.Time
+	acked               bool
+	created, serverTime time.Time
+}
+
+// settledRun says no further forward can join the run.
+func settledRun(run []heldForward) bool {
+	last := run[len(run)-1]
+	return last.serverTime.Sub(last.created) > ClarifyBatchWindow
+}
+
+// unbatchedRunsTx reads the held forwards with no batch as runs: forwards of one
+// colleague on one account, each within ClarifyBatchWindow of the one before.
+func unbatchedRunsTx(ctx context.Context, tx pgx.Tx) ([][]heldForward, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT r.id, r.held_by, r.held_connection, a.created_at, now()
+		SELECT r.id, r.held_by, r.held_connection, a.channel_provider, a.thread_key, a.occurred_at, r.ask_acked_at IS NOT NULL, a.created_at, now()
 		  FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
 		 WHERE r.held_by IS NOT NULL AND r.ask_batch_id IS NULL AND `+pendingforward.Predicate("a")+`
 		 ORDER BY r.held_by, r.held_connection NULLS FIRST, a.created_at, r.id
 		 LIMIT $1 FOR UPDATE OF r SKIP LOCKED`, clarifyScanLimit)
 	if err != nil {
-		return 0, fmt.Errorf("capture: reading unbatched held forwards: %w", err)
+		return nil, fmt.Errorf("capture: reading unbatched held forwards: %w", err)
 	}
-	type held struct {
-		raw        ids.UUID
-		group      heldGroup
-		created    time.Time
-		serverTime time.Time
-	}
-	all, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (held, error) {
-		var h held
+	all, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (heldForward, error) {
+		var h heldForward
 		var conn *ids.UUID
-		if err := row.Scan(&h.raw, &h.group.member, &conn, &h.created, &h.serverTime); err != nil {
+		if err := row.Scan(&h.raw, &h.group.member, &conn, &h.provider, &h.thread, &h.wrote, &h.acked, &h.created, &h.serverTime); err != nil {
 			return h, err
 		}
 		if conn != nil {
@@ -131,26 +138,44 @@ func FormClarifyBatchesTx(ctx context.Context, tx pgx.Tx) (int, error) {
 		return h, nil
 	})
 	if err != nil {
-		return 0, fmt.Errorf("capture: reading unbatched held forwards: %w", err)
+		return nil, fmt.Errorf("capture: reading unbatched held forwards: %w", err)
 	}
-	formed := 0
+	var runs [][]heldForward
 	for start := 0; start < len(all); {
 		end := start + 1
 		for end < len(all) && all[end].group == all[start].group && all[end].created.Sub(all[end-1].created) <= ClarifyBatchWindow {
 			end++
 		}
-		last := all[end-1]
-		if last.serverTime.Sub(last.created) > ClarifyBatchWindow {
-			members := make([]ids.UUID, 0, end-start)
-			for _, h := range all[start:end] {
-				members = append(members, h.raw)
-			}
-			if _, err := tx.Exec(ctx, `UPDATE raw_capture SET ask_batch_id = $1 WHERE id = ANY($2)`, ids.NewV7(), members); err != nil {
-				return formed, fmt.Errorf("capture: forming a batch of held forwards: %w", err)
-			}
-			formed++
-		}
+		runs = append(runs, all[start:end])
 		start = end
+	}
+	return runs, nil
+}
+
+func rawsOf(run []heldForward) []ids.UUID {
+	raws := make([]ids.UUID, 0, len(run))
+	for _, h := range run {
+		raws = append(raws, h.raw)
+	}
+	return raws
+}
+
+// FormClarifyBatchesTx gives every settled run its batch id, and reports how many.
+// The database clock settles a run, so workers with other clocks agree.
+func FormClarifyBatchesTx(ctx context.Context, tx pgx.Tx) (int, error) {
+	runs, err := unbatchedRunsTx(ctx, tx)
+	if err != nil {
+		return 0, err
+	}
+	formed := 0
+	for _, run := range runs {
+		if !settledRun(run) {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `UPDATE raw_capture SET ask_batch_id = $1 WHERE id = ANY($2)`, ids.NewV7(), rawsOf(run)); err != nil {
+			return formed, fmt.Errorf("capture: forming a batch of held forwards: %w", err)
+		}
+		formed++
 	}
 	return formed, nil
 }

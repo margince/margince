@@ -49,3 +49,47 @@ func TestPrivateRankingRequiresAccessBeforeUsingVotes(t *testing.T) {
 		t.Fatal("accepted text instead of a category")
 	}
 }
+
+func TestRecordedPreferenceCannotChangeTheRouteOrEraseAnAction(t *testing.T) {
+	one := int64(1)
+	for _, tc := range []struct{ action, protection, want string }{
+		{"no", "no", "no"}, {"yes", "no", "yes"}, {"no", "yes", "no"},
+	} {
+		vote := OwnerVote{Work: "yes", Action: tc.action, Protection: tc.protection}
+		row := RouteRecord{Local: OwnerEvidence{Readable: true, Role: "direct", Direction: labelInbound, Flags: Signals{}}, Calls: map[OwnerStage]RecordedCall{
+			DecisionStage: {Vote: &vote, Attempts: []Attempt{{&one}}},
+			ReviewStage:   {Vote: &vote, Attempts: []Attempt{{&one}}},
+		}}
+		guided := row
+		guided.Preference = "no"
+		got, err := ReplayOwnerRoutes(RouteSample{RetainedMicros: 20, Rows: []RouteRecord{row, guided}})
+		if err != nil || len(got.Rankings) != 2 || got.Rankings[0].Work != "yes" || got.Rankings[1] != (Ranking{tc.want, tc.protection, tc.action}) || len(got.Routes[0]) != len(got.Routes[1]) {
+			t.Fatalf("replayed %+v: %+v %v", tc, got, err)
+		}
+	}
+}
+
+func TestAnExclusionSettlesUndecidedWorkButNotAnUndecidedAction(t *testing.T) {
+	for _, tc := range []struct{ action, want string }{{"no", "no"}, {labelAbstain, labelAbstain}, {"yes", labelAbstain}} {
+		if got := PreferredWork(labelAbstain, tc.action, "no", false); got != tc.want {
+			t.Errorf("action %s: got %s, want %s", tc.action, got, tc.want)
+		}
+	}
+}
+
+func TestReplayAppliesPreferencesToPartialMail(t *testing.T) {
+	one := int64(1)
+	for _, tc := range []struct{ role, work, preference, want string }{
+		{"direct", "no", "yes", "yes"}, {"direct", "yes", "no", "yes"}, {"list", "no", "yes", "yes"},
+	} {
+		vote := OwnerVote{Work: tc.work, Protection: "no", Action: "no"}
+		row := RouteRecord{
+			Local: OwnerEvidence{Readable: true, Partial: true, Role: tc.role, Direction: labelInbound, Flags: Signals{}}, Preference: tc.preference,
+			Calls: map[OwnerStage]RecordedCall{DecisionStage: {Vote: &vote, Attempts: []Attempt{{&one}}}},
+		}
+		got, err := ReplayOwnerRoutes(RouteSample{RetainedMicros: 20, Rows: []RouteRecord{row}})
+		if err != nil || got.Rankings[0].Work != tc.want {
+			t.Errorf("%+v: %+v %v", tc, got, err)
+		}
+	}
+}

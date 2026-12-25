@@ -40,7 +40,7 @@ func NewRestoreSeam(pool *pgxpool.Pool, provider *Provider, corrections *deals.S
 	// The edge's rules are the contacts module's, and so is its table. This seam
 	// reaches them through that module's own store rather than restating any of
 	// them, which is also why it owns no relationship SQL.
-	edges := contacts.NewStore(InstallationDB(pool))
+	edges := newContactsStore(InstallationDB(pool))
 	dealStore := corrections
 	if dealStore == nil {
 		dealStore = deals.NewStore(InstallationDB(pool), DealsInstallation())

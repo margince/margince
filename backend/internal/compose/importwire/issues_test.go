@@ -6,7 +6,7 @@ package importwire
 import (
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	importapi "github.com/margince/margince/backend/internal/contracts/import"
 	"github.com/margince/margince/backend/internal/modules/migration"
 )
 
@@ -31,7 +31,7 @@ func TestAStoredReportsSkipStillNamesItsLine(t *testing.T) {
 // A file whose key column holds the text a source disclosure uses keeps both
 // rows in the report. One row skipped twice is still one issue.
 func TestARowKeyedLikeADisclosureIsNotFoldedOntoIt(t *testing.T) {
-	var issues []crmcontracts.ImportRowIssue
+	var issues []importapi.ImportRowIssue
 	seen := map[string]bool{}
 	lead := migration.ObjectReport{Object: migration.ObjectLead}
 	AppendIssues(&issues, seen, IssueKey, lead, []migration.SkippedRow{
@@ -56,11 +56,11 @@ func TestARowKeyedLikeADisclosureIsNotFoldedOntoIt(t *testing.T) {
 }
 
 func TestAProblemOfAWholeFileIsReportedWithNoLine(t *testing.T) {
-	var issues []crmcontracts.ImportRowIssue
+	var issues []importapi.ImportRowIssue
 	companies := migration.ObjectReport{Object: migration.ObjectCompany, File: "companies.csv"}
 	AppendIssues(&issues, map[string]bool{}, WarningKey, companies, []migration.SkippedRow{
-		{Kind: string(crmcontracts.ImportProblemKindNewTag), Value: "vip", Reason: "a new tag"},
-		{Kind: string(crmcontracts.ImportProblemKindNewTag), Value: "partner", Reason: "a new tag"},
+		{Kind: string(importapi.ImportProblemKindNewTag), Value: "vip", Reason: "a new tag"},
+		{Kind: string(importapi.ImportProblemKindNewTag), Value: "partner", Reason: "a new tag"},
 	})
 	if len(issues) != 2 {
 		t.Fatalf("issues = %+v, want one per new tag", issues)

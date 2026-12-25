@@ -21,14 +21,14 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // aWholeDay classifies one of each kind the way worklist.go does — the lane
 // feed through classifyDay, the waiting seam through classifyWaiting — and
 // ranks the union.
-func aWholeDay(waits []WaitingCustomer, day crmcontracts.Attention) []crmcontracts.WorklistItem {
+func aWholeDay(waits []WaitingCustomer, day briefapi.Attention) []briefapi.WorklistItem {
 	rows := classifyDay(day, rankInstant, dayMoney{})
 	for _, wait := range waits {
 		rows = append(rows, classifyWaiting(wait, rankInstant))
@@ -64,7 +64,7 @@ func TestTheDayIsOrderedAcrossItsSourcesAndNotOnlyWithinThem(t *testing.T) {
 			// that no longer span the levels it is about.
 			Engaged: true,
 		}},
-		crmcontracts.Attention{
+		briefapi.Attention{
 			AsOf:        rankInstant,
 			Commitments: lane(item("promise", "conversation_claim", withDue(soon))),
 			Meetings:    lane(item("meeting", "meeting", withDue(soon))),
@@ -113,7 +113,7 @@ func TestSystemNewsNeverLeadsACustomerWaiting(t *testing.T) {
 			// are actually in conversation with.
 			Engaged: true,
 		}},
-		crmcontracts.Attention{
+		briefapi.Attention{
 			AsOf:             rankInstant,
 			AutomationHealth: lane(item("automation", "automation_failed")),
 			CaptureHealth:    lane(item("capture", "capture_health")),
@@ -141,7 +141,7 @@ func TestAStaleWaitDoesNotOutrankAMeetingAboutToStart(t *testing.T) {
 			Since:      rankInstant.Add(-time.Duration(waitingStaleDays+16) * 24 * time.Hour),
 			ContactID:  waitContact,
 		}},
-		crmcontracts.Attention{
+		briefapi.Attention{
 			AsOf:     rankInstant,
 			Meetings: lane(item("meeting", "meeting", withDue(rankInstant.Add(45*time.Minute)))),
 		},
@@ -168,7 +168,7 @@ func TestAStaleWaitWithAnOpenDealKeepsItsPlace(t *testing.T) {
 			ContactID:   waitContact,
 			HasOpenDeal: true,
 		}},
-		crmcontracts.Attention{
+		briefapi.Attention{
 			AsOf:     rankInstant,
 			Meetings: lane(item("meeting", "meeting", withDue(rankInstant.Add(45*time.Minute)))),
 			// The floor the stale wait would have fallen to without its deal.
@@ -199,10 +199,10 @@ func TestADealSuggestionRanksBelowCustomersAndPromisesAndAboveCleanup(t *testing
 			ContactID:  waitContact,
 			Engaged:    true,
 		}},
-		crmcontracts.Attention{
+		briefapi.Attention{
 			AsOf:        rankInstant,
 			Commitments: lane(item("promise", "conversation_claim", withDue(rankInstant.Add(-time.Hour)))),
-			NeedsYou: []crmcontracts.AttentionItem{
+			NeedsYou: []briefapi.AttentionItem{
 				item("merge", "approval", withKind("merge_contacts")),
 				item("scout", sourceDealSuggestion, withKind("open_deal")),
 			},

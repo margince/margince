@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -84,7 +84,7 @@ func (r listRule) expand(ctx context.Context, resolver authz.Resolver, ev workfl
 	if err != nil || rule.ListID != ev.Entity.ID {
 		return nil, nil, err
 	}
-	var check crmcontracts.PublicEventListEvaluated
+	var check eventsapi.PublicEventListEvaluated
 	if err := json.Unmarshal(ev.Payload, &check); err != nil {
 		return nil, nil, fmt.Errorf("automation: reading a list check: %w", err)
 	}

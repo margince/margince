@@ -43,12 +43,16 @@ type ThreadJoiner struct {
 	// Earliest chooses the key the others merge into, or "" when no live
 	// message holds any of them any more.
 	Earliest func(ctx context.Context, tx pgx.Tx, keys []string) (string, error)
+	// HideJoined hides the seat's stored mail in keys about to merge into a thread
+	// this seat hid.
+	HideJoined func(ctx context.Context, tx pgx.Tx, seat ids.UUID, keys []string, into string) error
 	// Merge moves thread `from` into thread `to` everywhere a row carries one.
 	Merge func(ctx context.Context, tx pgx.Tx, from, to string) error
 }
 
 func (j ThreadJoiner) complete() bool {
-	return j.RecordReferences != nil && j.Neighbours != nil && j.Earliest != nil && j.Merge != nil
+	return j.RecordReferences != nil && j.Neighbours != nil && j.Earliest != nil &&
+		j.HideJoined != nil && j.Merge != nil
 }
 
 // WithThreadJoin returns a copy that joins the threads each captured email
@@ -59,15 +63,26 @@ func (s *Sink) WithThreadJoin(j ThreadJoiner) *Sink {
 	return &c
 }
 
-// joinThread joins the thread, then hides the message if that thread is hidden.
+// joinThread joins the thread, and hides the message if that thread is hidden.
 // Every capture path ends here, so none can commit a visible reply.
 func (s *Sink) joinThread(
 	ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord, created bool,
 ) error {
+	if !created {
+		// Before the merge: afterwards the thread holds the other side's hidden
+		// mail too, and a message a colleague restored must not copy from it.
+		if err := inheritHiddenThread(ctx, tx, id, created); err != nil {
+			return err
+		}
+		return s.joinThreadKeys(ctx, tx, id, rec, created)
+	}
 	if err := s.joinThreadKeys(ctx, tx, id, rec, created); err != nil {
 		return err
 	}
-	return inheritHiddenThread(ctx, tx, id)
+	if err := inheritHiddenThread(ctx, tx, id, created); err != nil {
+		return err
+	}
+	return applyHideRules(ctx, tx, id)
 }
 
 // joinThreadKeys joins keys only when this seat claims every message under them.
@@ -123,6 +138,9 @@ func (s *Sink) mergeLinkedThreads(
 	}
 	into, err := s.threadJoin.Earliest(ctx, tx, keys)
 	if err != nil || into == "" {
+		return err
+	}
+	if err := s.threadJoin.HideJoined(ctx, tx, seat, keys, into); err != nil {
 		return err
 	}
 	for _, key := range keys {

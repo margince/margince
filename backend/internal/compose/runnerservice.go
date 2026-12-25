@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -130,7 +130,7 @@ func NewRunnerService(pool *pgxpool.Pool, brain runner.Brain, draftBrain complet
 	for _, opt := range opts {
 		opt(svc)
 	}
-	svc.features.lists = svc.features.lists && svc.features.coreFeatures.Enabled(crmcontracts.CoreFeatureFilters)
+	svc.features.lists = svc.features.lists && svc.features.coreFeatures.Enabled(commonapi.CoreFeatureFilters)
 	tools := registryWithDraftBrain(pool, draftBrain, send, svc.features)
 	svc.runner = runner.New(tools, brain)
 	if svc.homeBrain != nil {
@@ -466,6 +466,7 @@ func retrievedSeed(source, snippet string) runner.Grounding {
 // answered each step without calling the model again (RUNNER-AC-4). The
 // direct-call lanes use routerBrain.
 type agentBrain struct {
+	calls          *ai.CallMeter
 	task           ai.Task
 	router         *ai.Router
 	companyContext *companyContextProvider
@@ -478,6 +479,11 @@ func (b agentBrain) Complete(ctx context.Context, req model.Request) (model.Resp
 	}
 	resp, info, err := b.router.Complete(ctx, b.route(), prepared)
 	meta := runner.Meta{ModelID: info.ModelID, Tier: string(info.Tier), Reject: func() { b.router.Reject(info) }}
+	if b.calls != nil && !info.LogicalCallID.IsZero() && b.route() == ai.TaskHomeReview {
+		meta.RecordValidation = func(turn int, events []homereview.Validation) {
+			b.calls.RecordHomeValidation(ctx, info.LogicalCallID, turn, events)
+		}
+	}
 	return resp, meta, agentStepRefusal(err)
 }
 

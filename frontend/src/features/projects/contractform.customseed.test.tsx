@@ -11,6 +11,7 @@ import {
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
+import { en } from "../../i18n/en";
 import { ContractForm } from "./contractform";
 
 // The custom half of this form is seeded from a SECOND read. The catalog can
@@ -73,6 +74,7 @@ function jsonResponse(body: unknown): Response {
 // cases are about is the catalog ARRIVING — seeding the query cache instead is
 // undone by the read react-query fires on mount.
 let catalog: CustomField[] = [];
+let patches: unknown[] = [];
 
 function stubApi() {
   vi.stubGlobal(
@@ -89,6 +91,10 @@ function stubApi() {
           base_currency_locked: false,
           max_upload_bytes: 26_214_400,
         });
+      }
+      if (request.method === "PATCH") {
+        patches.push(await request.json());
+        return jsonResponse({ id: "c-1" });
       }
       if (path.endsWith("/custom-fields")) {
         return jsonResponse({ page: { has_more: false }, data: catalog });
@@ -123,6 +129,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   catalog = [];
+  patches = [];
 });
 
 it("keeps what the reader typed when the catalog grows under them", async () => {
@@ -198,4 +205,31 @@ it("shows the new agreement's answers when the form is handed a different one", 
       "999",
     ),
   );
+});
+
+it("sends no custom field that arrived late and was left alone", async () => {
+  stubApi();
+  const client = published([RETAINER]);
+  const stored = contract("c-1", { cf_retainer: 45_000, cf_headcount: 12 });
+  show(
+    client,
+    <ContractForm companyId="o-1" contract={stored} open onClose={() => {}} />,
+  );
+  await screen.findByLabelText("Retainer");
+  await publish(client, [RETAINER, HEADCOUNT]);
+  expect(
+    ((await screen.findByLabelText("Headcount")) as HTMLInputElement).value,
+  ).toBe("12");
+
+  fireEvent.click(
+    screen.getByRole("button", { name: en["contracts.form.saveEdit"] }),
+  );
+
+  const sent = await waitFor(() => {
+    const patch = patches[0];
+    if (!patch) throw new Error("no PATCH was sent");
+    return patch;
+  });
+  expect(sent).toMatchObject({ title: "MSA c-1" });
+  expect(sent).not.toHaveProperty("cf_headcount");
 });

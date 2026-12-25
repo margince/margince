@@ -62,6 +62,17 @@ function preferredSet(sets: readonly Corpus[]): string {
   return marked?.id ?? sets[0]?.id ?? "";
 }
 
+// Offers a set only while none is chosen, so a refetched list never takes the
+// reader's own choice away.
+function useChosenSet(items: readonly Corpus[] = []) {
+  const [corpusId, setCorpusId] = useState("");
+  const offered = preferredSet(items);
+  if (corpusId === "" && offered !== "") {
+    setCorpusId(offered);
+  }
+  return [corpusId, setCorpusId] as const;
+}
+
 export function AskMarginceModal({
   open,
   carriedQuestion,
@@ -77,7 +88,8 @@ export function AskMarginceModal({
   const titleId = useId();
   const canAsk = useCan("knowledge_corpus", "read");
   const sets = useAskableSets(canAsk && open);
-  const [corpusId, setCorpusId] = useState("");
+  const items = sets.data?.items;
+  const [corpusId, setCorpusId] = useChosenSet(items);
   const [question, setQuestion] = useState("");
   // No `maxLength`: the error and Ask hold the limit, so a long paste stays
   // whole for the reader to shorten.
@@ -88,16 +100,6 @@ export function AskMarginceModal({
   // that turned out to have no passage".
   const [openCite, setOpenCite] = useState<number | null>(null);
   const ask = useAsk();
-
-  // The set is chosen once the list arrives, and only while nothing is chosen:
-  // re-running it on every render would take the reader's own choice away the
-  // moment the list refetched.
-  const items = sets.data?.items;
-  useEffect(() => {
-    if (items && corpusId === "") {
-      setCorpusId(preferredSet(items));
-    }
-  }, [items, corpusId]);
 
   // The palette fills the box; it does not press Ask. A question typed into a
   // palette is a question being COMPOSED — the reader was still writing it when

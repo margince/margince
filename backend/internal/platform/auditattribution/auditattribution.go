@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -72,9 +72,9 @@ func (a *Attribution) ScanTargets() []any {
 
 // Wire carries the attribution onto the contract, so every surface that names
 // who acted spells it the same way.
-func (a Attribution) Wire() *crmcontracts.PrincipalAttribution {
-	out := &crmcontracts.PrincipalAttribution{
-		ActorType:      crmcontracts.PrincipalAttributionActorType(a.ActorType),
+func (a Attribution) Wire() *commonapi.PrincipalAttribution {
+	out := &commonapi.PrincipalAttribution{
+		ActorType:      commonapi.PrincipalAttributionActorType(a.ActorType),
 		ActorId:        a.ActorID,
 		ActorName:      a.ActorName,
 		OnBehalfOfName: a.OnBehalfOfName,
@@ -93,7 +93,7 @@ func (a Attribution) Wire() *crmcontracts.PrincipalAttribution {
 
 // RecordWire is Wire for a record read. A passport id names a credential, and a
 // record read needs only its tool.
-func (a Attribution) RecordWire() *crmcontracts.PrincipalAttribution {
+func (a Attribution) RecordWire() *commonapi.PrincipalAttribution {
 	wire := a.Wire()
 	wire.PassportId = nil
 	return wire
@@ -178,7 +178,7 @@ func ReaderMayKnowWhoActed(ctx context.Context) bool {
 // for a reader ReaderMayKnowWhoActed admits. A withheld row gets none: whose
 // agent wrote hidden content is part of that content.
 func StampCreators[T any](ctx context.Context, tx pgx.Tx, entityType string, page []T,
-	id func(T) ids.UUID, withheld func(T) bool, set func(*T, *crmcontracts.PrincipalAttribution),
+	id func(T) ids.UUID, withheld func(T) bool, set func(*T, *commonapi.PrincipalAttribution),
 ) error {
 	if !ReaderMayKnowWhoActed(ctx) {
 		return nil

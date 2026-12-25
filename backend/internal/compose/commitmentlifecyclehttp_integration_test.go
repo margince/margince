@@ -15,7 +15,9 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/magic"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -23,13 +25,13 @@ import (
 
 func settleClaimHTTP(t *testing.T, e *transcriptEnv, claim ids.UUID, outcome string) {
 	t.Helper()
-	body, err := json.Marshal(crmcontracts.SettleClaimRequest{Outcome: crmcontracts.SettleClaimRequestOutcome(outcome)})
+	body, err := json.Marshal(contactsapi.SettleClaimRequest{Outcome: contactsapi.SettleClaimRequestOutcome(outcome)})
 	if err != nil {
 		t.Fatal(err)
 	}
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodPost, "/v1/claims/"+claim.String()+"/settle", bytes.NewReader(body)).WithContext(e.Admin())
-	contacts.NewHandlers(e.DB()).SettleConversationClaim(response, request, crmcontracts.Id(claim))
+	contacts.NewHandlers(e.DB()).SettleConversationClaim(response, request, commonapi.Id(claim))
 	if response.Code != http.StatusNoContent {
 		t.Fatalf("claim settlement HTTP %d: %s", response.Code, response.Body.String())
 	}
@@ -44,11 +46,11 @@ func assertPromiseProjectionHTTP(t *testing.T, e *transcriptEnv, approval ids.UU
 	ctx := e.As(e.Rep2, authority.TeamIDs, authority.Permissions)
 	clock := func() time.Time { return completionReadTime }
 	home := httptest.NewRecorder()
-	magic.NewHandlers(newMagicService(e.Pool, e.svc, clock)).GetMagic(home, httptest.NewRequest(http.MethodGet, "/v1/magic", nil).WithContext(ctx), crmcontracts.GetMagicParams{})
+	magic.NewHandlers(newMagicService(e.Pool, e.svc, clock)).GetMagic(home, httptest.NewRequest(http.MethodGet, "/v1/magic", nil).WithContext(ctx), briefapi.GetMagicParams{})
 	if home.Code != http.StatusOK {
 		t.Fatalf("Home HTTP %d: %s", home.Code, home.Body.String())
 	}
-	var receipt crmcontracts.MagicReceipt
+	var receipt briefapi.MagicReceipt
 	if err := json.Unmarshal(home.Body.Bytes(), &receipt); err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +69,7 @@ func assertPromiseProjectionHTTP(t *testing.T, e *transcriptEnv, approval ids.UU
 	if response.Code != http.StatusOK {
 		t.Fatalf("attention HTTP %d: %s", response.Code, response.Body.String())
 	}
-	var day crmcontracts.Attention
+	var day briefapi.Attention
 	if err := json.Unmarshal(response.Body.Bytes(), &day); err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +79,7 @@ func assertPromiseProjectionHTTP(t *testing.T, e *transcriptEnv, approval ids.UU
 	if day.NoticesMoreAvailable == nil || *day.NoticesMoreAvailable {
 		t.Fatal("the complete notice read lost its coverage through HTTP")
 	}
-	params := crmcontracts.GetWorklistParams{Limit: new(1)}
+	params := briefapi.GetWorklistParams{Limit: new(1)}
 	found = 0
 	for range 20 {
 		page := readWorklistHTTP(ctx, t, feed, params)

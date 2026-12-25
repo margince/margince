@@ -21,12 +21,13 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 )
 
-type sentence = crmcontracts.CompanyBriefSentence
+type sentence = commonapi.CompanyBriefSentence
 
 // composeDeterministic builds the card from the facts alone.
 //
@@ -34,16 +35,16 @@ type sentence = crmcontracts.CompanyBriefSentence
 // lazy: reading what a buyer WANTS out of their own words is not something a
 // fold over records can do, and a deterministic guess at it would be the one
 // section of this card nobody could check.
-func composeDeterministic(f facts, mv crmcontracts.DealStatusCardMove) crmcontracts.DealStatusCard {
-	out := crmcontracts.DealStatusCard{
+func composeDeterministic(f facts, mv dealsapi.DealStatusCardMove) dealsapi.DealStatusCard {
+	out := dealsapi.DealStatusCard{
 		DealId:       f.deal.Id,
 		MailCoverage: f.mailCoverage,
 		GeneratedAt:  f.now,
-		GeneratedBy:  crmcontracts.WrittenByDeterministic,
-		Story:        crmcontracts.DealStatusCardSection{Sentences: storyLines(f)},
+		GeneratedBy:  commonapi.WrittenByDeterministic,
+		Story:        dealsapi.DealStatusCardSection{Sentences: storyLines(f)},
 	}
 	if blocker := blockerLines(f); len(blocker) > 0 {
-		out.Blocker = &crmcontracts.DealStatusCardSection{Sentences: blocker}
+		out.Blocker = &dealsapi.DealStatusCardSection{Sentences: blocker}
 	}
 	if mv.Action != ActionNone {
 		out.Next = &mv
@@ -129,21 +130,21 @@ const atRiskFactor = 0.5
 // reader is already looking at. It carries no citation because there is no
 // second record to open.
 func plain(text string) sentence {
-	return sentence{Text: text, Evidence: []crmcontracts.CompanyBriefEvidence{}}
+	return sentence{Text: text, Evidence: []commonapi.CompanyBriefEvidence{}}
 }
 
 // cited is a sentence resting on one activity the reader can open.
-func (said statusCopy) cited(text string, a crmcontracts.Activity) sentence {
-	return sentence{Text: text, Evidence: []crmcontracts.CompanyBriefEvidence{said.activityEvidence(a)}}
+func (said statusCopy) cited(text string, a commonapi.Activity) sentence {
+	return sentence{Text: text, Evidence: []commonapi.CompanyBriefEvidence{said.activityEvidence(a)}}
 }
 
 // activityEvidence points at one activity, named by its subject where the
 // reader may read it. A withheld row is cited by kind: the citation says
 // contact happened without repeating words the reader may not see.
-func (said statusCopy) activityEvidence(a crmcontracts.Activity) crmcontracts.CompanyBriefEvidence {
+func (said statusCopy) activityEvidence(a commonapi.Activity) commonapi.CompanyBriefEvidence {
 	name := said.subjectOf(a)
-	return crmcontracts.CompanyBriefEvidence{
-		EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeActivity,
+	return commonapi.CompanyBriefEvidence{
+		EntityType: commonapi.CompanyBriefEvidenceEntityTypeActivity,
 		EntityId:   a.Id,
 		Name:       &name,
 	}
@@ -153,11 +154,11 @@ func (said statusCopy) activityEvidence(a crmcontracts.Activity) crmcontracts.Co
 // floor's verb and arguments — the model explains the move, it never chooses
 // one.
 func foldWritten(
-	floor crmcontracts.DealStatusCard, w WrittenStatus, f facts, mv crmcontracts.DealStatusCardMove,
-) crmcontracts.DealStatusCard {
+	floor dealsapi.DealStatusCard, w WrittenStatus, f facts, mv dealsapi.DealStatusCardMove,
+) dealsapi.DealStatusCard {
 	out := floor
-	out.GeneratedBy = crmcontracts.WrittenByModel
-	out.Story = crmcontracts.DealStatusCardSection{Sentences: wire(w.Story, f)}
+	out.GeneratedBy = commonapi.WrittenByModel
+	out.Story = dealsapi.DealStatusCardSection{Sentences: wire(w.Story, f)}
 	out.Blocker = optionalSection(w.Blocker, f)
 	out.Buyer = optionalSection(w.Buyer, f)
 	out.Verdict = writtenVerdict(floor.Verdict, verdictOf(w, f))
@@ -168,25 +169,25 @@ func foldWritten(
 // optionalSection is a section the card omits rather than shows empty. A
 // heading over no sentence is furniture, and on this card it also reads as a
 // claim — an empty "what is holding this up" says nothing is.
-func optionalSection(lines []WrittenLine, f facts) *crmcontracts.DealStatusCardSection {
+func optionalSection(lines []WrittenLine, f facts) *dealsapi.DealStatusCardSection {
 	wired := wire(lines, f)
 	if len(wired) == 0 {
 		return nil
 	}
-	return &crmcontracts.DealStatusCardSection{Sentences: wired}
+	return &dealsapi.DealStatusCardSection{Sentences: wired}
 }
 
 // verdictOf carries the call only when it has both a recognised standing and
 // something to rest on. A call with no reasoning is an opinion the reader
 // cannot argue with.
-func verdictOf(w WrittenStatus, f facts) *crmcontracts.DealStatusCardVerdict {
+func verdictOf(w WrittenStatus, f facts) *dealsapi.DealStatusCardVerdict {
 	because := wire(w.Verdict.Because, f)
 	if w.Verdict.Standing == "" || len(because) == 0 {
 		return nil
 	}
-	return &crmcontracts.DealStatusCardVerdict{
+	return &dealsapi.DealStatusCardVerdict{
 		Standing: w.Verdict.Standing,
-		Because:  crmcontracts.DealStatusCardSection{Sentences: because},
+		Because:  dealsapi.DealStatusCardSection{Sentences: because},
 	}
 }
 
@@ -198,7 +199,7 @@ func verdictOf(w WrittenStatus, f facts) *crmcontracts.DealStatusCardVerdict {
 // written here would be a fifth surface outside that block: no sender, no
 // recipient, no register, and none of the rules the others learned the hard
 // way. The reader drafts through the composer, which has them.
-func writtenMove(mv crmcontracts.DealStatusCardMove, w WrittenStatus, f facts) *crmcontracts.DealStatusCardMove {
+func writtenMove(mv dealsapi.DealStatusCardMove, w WrittenStatus, f facts) *dealsapi.DealStatusCardMove {
 	if mv.Action == ActionNone {
 		return nil
 	}
@@ -220,7 +221,7 @@ func writtenMove(mv crmcontracts.DealStatusCardMove, w WrittenStatus, f facts) *
 		return &written
 	}
 	written.Reason = w.MoveReason.Text
-	written.ReasonBy = new(crmcontracts.WrittenByModel)
+	written.ReasonBy = new(commonapi.WrittenByModel)
 	written.Evidence = cited
 	return &written
 }
@@ -229,8 +230,8 @@ func writtenMove(mv crmcontracts.DealStatusCardMove, w WrittenStatus, f facts) *
 // shape. A citation naming a row this build no longer holds is dropped, exactly
 // as wire drops one — the filter admitted an id, and only the read here can say
 // whether the record is still there.
-func moveEvidence(reason WrittenLine, f facts) []crmcontracts.DealNextBestActionEvidence {
-	out := make([]crmcontracts.DealNextBestActionEvidence, 0, len(reason.Evidence))
+func moveEvidence(reason WrittenLine, f facts) []dealsapi.DealNextBestActionEvidence {
+	out := make([]dealsapi.DealNextBestActionEvidence, 0, len(reason.Evidence))
 	for _, id := range reason.Evidence {
 		if a, ok := citedRecord(f, id); ok {
 			out = append(out, evidenceOf(a, statusCopyFor(f.lang).subjectOf(a)))
@@ -251,7 +252,7 @@ func moveEvidence(reason WrittenLine, f facts) []crmcontracts.DealNextBestAction
 func wire(lines []WrittenLine, f facts) []sentence {
 	out := make([]sentence, 0, len(lines))
 	for _, line := range lines {
-		evidence := make([]crmcontracts.CompanyBriefEvidence, 0, len(line.Evidence))
+		evidence := make([]commonapi.CompanyBriefEvidence, 0, len(line.Evidence))
 		for _, id := range line.Evidence {
 			if a, ok := citedRecord(f, id); ok {
 				evidence = append(evidence, statusCopyFor(f.lang).activityEvidence(a))
@@ -267,7 +268,7 @@ func wire(lines []WrittenLine, f facts) []sentence {
 
 // citedRecord finds the record one citation names. An open task is an activity
 // row like any other, so it cites as one and the reader opens it the same way.
-func citedRecord(f facts, id string) (crmcontracts.Activity, bool) {
+func citedRecord(f facts, id string) (commonapi.Activity, bool) {
 	for _, a := range factActivities(f) {
 		if a.Id.String() == id {
 			return a, true
@@ -283,18 +284,18 @@ func citedRecord(f facts, id string) (crmcontracts.Activity, bool) {
 			return taskAsActivity(t), true
 		}
 	}
-	return crmcontracts.Activity{}, false
+	return commonapi.Activity{}, false
 }
 
 // taskAsActivity renders an open task as the activity row it is, so a sentence
 // resting on a promise cites something the reader can open.
-func taskAsActivity(t activities.OpenTask) crmcontracts.Activity {
+func taskAsActivity(t activities.OpenTask) commonapi.Activity {
 	subject := t.Subject
-	out := crmcontracts.Activity{
+	out := commonapi.Activity{
 		Id:                openapi_types.UUID(t.ID),
-		Kind:              crmcontracts.ActivityKindTask,
+		Kind:              commonapi.ActivityKindTask,
 		Subject:           &subject,
-		OccurredPrecision: crmcontracts.OccurredPrecisionOccurredPrecisionInstant,
+		OccurredPrecision: commonapi.OccurredPrecisionOccurredPrecisionInstant,
 	}
 	if t.DueAt != nil {
 		out.OccurredAt = *t.DueAt

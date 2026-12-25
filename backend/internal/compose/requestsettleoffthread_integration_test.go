@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/modules/comms"
@@ -95,7 +95,7 @@ func TestARequestAnsweredOffItsThreadSettlesOnThatAnswer(t *testing.T) {
 	}
 	messages := o.evidence(t, candidate)
 	last := messages[len(messages)-1]
-	if messages[0].ID != request || last.ID != reply || last.OffThread != string(crmcontracts.ActivityKindEmail) {
+	if messages[0].ID != request || last.ID != reply || last.OffThread != string(commonapi.ActivityKindEmail) {
 		t.Fatalf("the model would read %+v; want the request first and the off-thread reply marked as such", messages)
 	}
 	if !o.owed(t, request) {
@@ -119,10 +119,10 @@ func TestAHeldMeetingWithTheSenderIsSettlementEvidence(t *testing.T) {
 	pat := o.contact(t, "Pat Buyer", "pat@customer.example")
 	request := o.askOf(t, "Can we talk next week", o.now.Add(-5*time.Hour))
 	subject, notes, held := "Rollout call", "Walked Pat through the phased rollout; agreed November.",
-		string(crmcontracts.ActivityMeetingStatusHeld)
+		string(commonapi.ActivityMeetingStatusHeld)
 	at := o.now.Add(-time.Hour)
 	if _, _, err := o.e.Activities.LogActivity(o.e.Admin(), activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindMeeting), Subject: &subject, Body: &notes,
+		Kind: string(commonapi.ActivityKindMeeting), Subject: &subject, Body: &notes,
 		OccurredAt: &at, Source: "manual", MeetingStatus: &held,
 		Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: pat}},
 	}); err != nil {
@@ -135,7 +135,7 @@ func TestAHeldMeetingWithTheSenderIsSettlementEvidence(t *testing.T) {
 	}
 	messages := o.evidence(t, candidate)
 	last := messages[len(messages)-1]
-	if last.OffThread != string(crmcontracts.ActivityKindMeeting) || last.Body != notes {
+	if last.OffThread != string(commonapi.ActivityKindMeeting) || last.Body != notes {
 		t.Fatalf("the model would read %+v; want the held meeting last, marked as a meeting, with its notes", last)
 	}
 }
@@ -147,7 +147,7 @@ func TestAMeetingWithSomebodyElseOffersNothing(t *testing.T) {
 	o.contact(t, "Pat Buyer", "pat@customer.example")
 	robin := o.contact(t, "Robin Buyer", "robin@other.example")
 	request := o.askOf(t, "Can we talk next week", o.now.Add(-5*time.Hour))
-	o.weLog(t, string(crmcontracts.ActivityKindMeeting), robin, o.now.Add(-time.Hour))
+	o.weLog(t, string(commonapi.ActivityKindMeeting), robin, o.now.Add(-time.Hour))
 
 	if _, ok := o.offered(t, request); ok {
 		t.Fatal("a meeting with another contact offered this sender's request for judgement")

@@ -26,7 +26,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	bulkapi "github.com/margince/margince/backend/internal/contracts/bulk"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/platform/agentvolume"
@@ -48,16 +48,16 @@ const bulkSampleSize = 3
 
 // bulkChange is one requested change, whichever door it came through.
 type bulkChange struct {
-	recordType crmcontracts.BulkRecordType
-	verb       crmcontracts.BulkVerb
-	items      []crmcontracts.BulkItem
+	recordType bulkapi.BulkRecordType
+	verb       bulkapi.BulkVerb
+	items      []bulkapi.BulkItem
 	ownerID    *ids.UUID
 	// listID and note are a list verb's Shortlist and why, tagID a tag verb's
 	// tag, and task what create_task files under each record.
 	listID *ids.UUID
 	note   *string
 	tagID  *ids.UUID
-	task   *crmcontracts.BulkTask
+	task   *bulkapi.BulkTask
 	// stageID is move_stage's target stage.
 	stageID *ids.UUID
 	// writers are the stores the verb's rows are written through, set when
@@ -79,7 +79,7 @@ type bulkChange struct {
 // tasks and promises.
 type bulkEngine struct {
 	db      *database.DB
-	targets map[crmcontracts.BulkRecordType]bulkTarget
+	targets map[bulkapi.BulkRecordType]bulkTarget
 	gate    *auth.Gate
 	now     func() time.Time
 	// lists writes the list verbs' memberships; nil while lists are off.
@@ -91,19 +91,19 @@ type bulkEngine struct {
 
 // bulkRun is what one pass over the rows produced.
 type bulkRun struct {
-	changed []crmcontracts.BulkSampleRow
+	changed []bulkapi.BulkSampleRow
 	// outcomes is changed as an undo needs it, in the same order.
 	outcomes   []bulkOutcome
-	skipped    []crmcontracts.BulkSkip
-	leftBehind []crmcontracts.BulkLeftBehind
+	skipped    []bulkapi.BulkSkip
+	leftBehind []bulkapi.BulkLeftBehind
 }
 
 // bulkApplied is one changed row: what the user is shown, and what an undo
 // needs to put it back.
 type bulkApplied struct {
-	sample     crmcontracts.BulkSampleRow
+	sample     bulkapi.BulkSampleRow
 	outcome    bulkOutcome
-	leftBehind []crmcontracts.BulkLeftBehind
+	leftBehind []bulkapi.BulkLeftBehind
 	// restored is an undo's un-archive report, whose links wait for the
 	// records after it (bulkLinks).
 	restored storekit.RestoreReport
@@ -114,12 +114,12 @@ type bulkApplied struct {
 
 // Preview answers what change would do, and writes nothing but the
 // confirmation that holds an execution to what it showed.
-func (e *bulkEngine) Preview(ctx context.Context, change bulkChange) (crmcontracts.BulkChangePreview, error) {
+func (e *bulkEngine) Preview(ctx context.Context, change bulkChange) (bulkapi.BulkChangePreview, error) {
 	records, err := e.admit(ctx, &change)
 	if err != nil {
-		return crmcontracts.BulkChangePreview{}, err
+		return bulkapi.BulkChangePreview{}, err
 	}
-	out := crmcontracts.BulkChangePreview{
+	out := bulkapi.BulkChangePreview{
 		RecordType: change.recordType, Verb: change.verb,
 		RequiresConfirmation: len(change.items) > bulkConfirmAbove,
 	}
@@ -146,19 +146,19 @@ func (e *bulkEngine) Preview(ctx context.Context, change bulkChange) (crmcontrac
 }
 
 // Execute applies change and answers what changed and what was left alone.
-func (e *bulkEngine) Execute(ctx context.Context, change bulkChange) (crmcontracts.BulkChangeResult, error) {
+func (e *bulkEngine) Execute(ctx context.Context, change bulkChange) (bulkapi.BulkChangeResult, error) {
 	records, err := e.admit(ctx, &change)
 	if err != nil {
-		return crmcontracts.BulkChangeResult{}, err
+		return bulkapi.BulkChangeResult{}, err
 	}
 	if len(change.items) > bulkConfirmAbove && change.confirmToken == "" {
-		return crmcontracts.BulkChangeResult{}, errConfirmTokenRequired
+		return bulkapi.BulkChangeResult{}, errConfirmTokenRequired
 	}
 	batchID := ids.NewV7()
 	ctx = storekit.WithBatch(ctx, batchID)
 	var run bulkRun
-	var skipped []crmcontracts.BulkSkip
-	var leftBehind []crmcontracts.BulkLeftBehind
+	var skipped []bulkapi.BulkSkip
+	var leftBehind []bulkapi.BulkLeftBehind
 	var reserved *auth.WriteReservation
 	err = e.transact(ctx, func(tx pgx.Tx) error {
 		// An attempt a deadlock aborted committed nothing, so what it reserved
@@ -176,12 +176,12 @@ func (e *bulkEngine) Execute(ctx context.Context, change bulkChange) (crmcontrac
 	})
 	if err != nil {
 		reserved.Refund(ctx)
-		return crmcontracts.BulkChangeResult{}, err
+		return bulkapi.BulkChangeResult{}, err
 	}
 	// The reservation already charged every changed record, so the door that
 	// charges a call's effects afterwards charges nothing more.
 	agentvolume.NoteEffects(ctx, 0)
-	out := crmcontracts.BulkChangeResult{BatchId: openapi_types.UUID(batchID), Changed: len(run.changed), Skipped: skipped}
+	out := bulkapi.BulkChangeResult{BatchId: openapi_types.UUID(batchID), Changed: len(run.changed), Skipped: skipped}
 	if len(leftBehind) > 0 {
 		out.LeftBehind = &leftBehind
 	}
@@ -196,7 +196,7 @@ func (e *bulkEngine) Execute(ctx context.Context, change bulkChange) (crmcontrac
 // from a stored batch, so they pass the reader's current authority first.
 func shownOf(
 	ctx context.Context, tx pgx.Tx, change bulkChange, run bulkRun,
-) ([]crmcontracts.BulkSkip, []crmcontracts.BulkLeftBehind, error) {
+) ([]bulkapi.BulkSkip, []bulkapi.BulkLeftBehind, error) {
 	if change.undo == nil {
 		return run.skipped, run.leftBehind, nil
 	}
@@ -290,6 +290,12 @@ func (e *bulkEngine) rehearse(ctx context.Context, tx pgx.Tx, target bulkTarget,
 
 // apply changes every row in id order, each in its own savepoint.
 func (e *bulkEngine) apply(ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange) (bulkRun, error) {
+	// Roles before the new owner's row, the order in which a member is changed.
+	if change.ownerID != nil {
+		if err := auth.LockAssigneeRoles(ctx, tx); err != nil {
+			return bulkRun{}, err
+		}
+	}
 	for _, assignee := range []*ids.UUID{change.ownerID, taskAssignee(change)} {
 		if assignee == nil {
 			continue
@@ -299,12 +305,12 @@ func (e *bulkEngine) apply(ctx context.Context, tx pgx.Tx, target bulkTarget, ch
 		}
 	}
 	items := slices.Clone(change.items)
-	slices.SortFunc(items, func(a, b crmcontracts.BulkItem) int { return strings.Compare(a.Id.String(), b.Id.String()) })
+	slices.SortFunc(items, func(a, b bulkapi.BulkItem) int { return strings.Compare(a.Id.String(), b.Id.String()) })
 	held, refused, err := holdBulkRows(ctx, tx, target, items, change.previewed)
 	if err != nil {
 		return bulkRun{}, err
 	}
-	run := bulkRun{changed: []crmcontracts.BulkSampleRow{}, skipped: []crmcontracts.BulkSkip{}}
+	run := bulkRun{changed: []bulkapi.BulkSampleRow{}, skipped: []bulkapi.BulkSkip{}}
 	var links bulkLinks
 	var restored []ids.UUID
 	for _, item := range items {
@@ -342,8 +348,8 @@ func (e *bulkEngine) apply(ctx context.Context, tx pgx.Tx, target bulkTarget, ch
 // applyOneInSavepoint changes one row, or rolls its savepoint back and says why
 // the row was left alone.
 func applyOneInSavepoint(
-	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item crmcontracts.BulkItem, held bulkRow,
-) (bulkApplied, *crmcontracts.BulkSkip, error) {
+	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item bulkapi.BulkItem, held bulkRow,
+) (bulkApplied, *bulkapi.BulkSkip, error) {
 	savepoint, err := tx.Begin(ctx)
 	if err != nil {
 		return bulkApplied{}, nil, fmt.Errorf("open a savepoint for %s: %w", item.Id, err)
@@ -366,19 +372,19 @@ func applyOneInSavepoint(
 }
 
 // skipped is a row left alone for reason, with nothing further to say.
-func skipped(reason crmcontracts.BulkSkipReason) crmcontracts.BulkSkip {
-	return crmcontracts.BulkSkip{Reason: reason}
+func skipped(reason bulkapi.BulkSkipReason) bulkapi.BulkSkip {
+	return bulkapi.BulkSkip{Reason: reason}
 }
 
 // applyOne is one row's change, from row as holdBulkRows found it under its lock.
 // A refused row answers why; an error nobody classified aborts the change.
 func applyOne(
-	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item crmcontracts.BulkItem, row bulkRow,
-) (bulkApplied, crmcontracts.BulkSkip, error) {
+	ctx context.Context, tx pgx.Tx, target bulkTarget, change bulkChange, item bulkapi.BulkItem, row bulkRow,
+) (bulkApplied, bulkapi.BulkSkip, error) {
 	if change.previewed != nil && !change.previewed[item.Id] {
-		return bulkApplied{}, skipped(crmcontracts.BulkSkipReasonNotPreviewed), nil
+		return bulkApplied{}, skipped(bulkapi.BulkSkipReasonNotPreviewed), nil
 	}
-	if change.verb == crmcontracts.BulkVerbComplete {
+	if change.verb == bulkapi.BulkVerbComplete {
 		return applyCompletion(ctx, tx, target, change, item)
 	}
 	if change.undo != nil {
@@ -386,32 +392,32 @@ func applyOne(
 	}
 	switch {
 	case isListVerb(change.verb):
-		return applyMembership(ctx, tx, target, change, item, change.verb == crmcontracts.BulkVerbAddToList)
+		return applyMembership(ctx, tx, target, change, item, change.verb == bulkapi.BulkVerbAddToList)
 	case isTagVerb(change.verb):
-		return applyTagging(ctx, tx, target, change, item, change.verb == crmcontracts.BulkVerbAddTag)
-	case change.verb == crmcontracts.BulkVerbCreateTask:
+		return applyTagging(ctx, tx, target, change, item, change.verb == bulkapi.BulkVerbAddTag)
+	case change.verb == bulkapi.BulkVerbCreateTask:
 		return applyTask(ctx, tx, target, change, item)
-	case change.verb == crmcontracts.BulkVerbMoveStage:
+	case change.verb == bulkapi.BulkVerbMoveStage:
 		return applyStageMove(ctx, tx, target, change, item)
 	}
 	id := ids.UUID(item.Id)
 	// A forward change refuses an archived row, as a live-only lock would.
 	if row.archived {
-		return bulkApplied{}, skipped(crmcontracts.BulkSkipReasonNotFound), nil
+		return bulkApplied{}, skipped(bulkapi.BulkSkipReasonNotFound), nil
 	}
 	if row.version != item.Version {
-		return bulkApplied{}, skipped(crmcontracts.BulkSkipReasonChangedSincePreview), nil
+		return bulkApplied{}, skipped(bulkapi.BulkSkipReasonChangedSincePreview), nil
 	}
-	sample := crmcontracts.BulkSampleRow{
+	sample := bulkapi.BulkSampleRow{
 		Id: item.Id, Label: row.label,
-		Before: crmcontracts.BulkRecordState{OwnerId: wireOwner(row.ownerID)},
-		After:  crmcontracts.BulkRecordState{OwnerId: wireOwner(row.ownerID)},
+		Before: bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID)},
+		After:  bulkapi.BulkRecordState{OwnerId: wireOwner(row.ownerID)},
 	}
 	var err error
 	switch change.verb {
-	case crmcontracts.BulkVerbReassignOwner:
+	case bulkapi.BulkVerbReassignOwner:
 		if row.ownerID != nil && *row.ownerID == *change.ownerID {
-			return bulkApplied{}, skipped(crmcontracts.BulkSkipReasonNoChange), nil
+			return bulkApplied{}, skipped(bulkapi.BulkSkipReasonNoChange), nil
 		}
 		sample.After.OwnerId = wireOwner(change.ownerID)
 		owner := ids.From[ids.UserKind](*change.ownerID)
@@ -421,7 +427,7 @@ func applyOne(
 		} else if reassigner, err = reassignerOf(target); err == nil {
 			err = reassigner.reassign(ctx, tx, id, owner, item.Version)
 		}
-	case crmcontracts.BulkVerbArchive:
+	case bulkapi.BulkVerbArchive:
 		sample.After.Archived = true
 		var archiver bulkArchiver
 		if archiver, err = archiverOf(target); err == nil {
@@ -438,14 +444,14 @@ func applyOne(
 // appliedAt completes one changed row with the version the write left it at,
 // which is what an undo later compares against.
 func appliedAt(
-	ctx context.Context, tx pgx.Tx, recordType crmcontracts.BulkRecordType, sample crmcontracts.BulkSampleRow,
-) (bulkApplied, crmcontracts.BulkSkip, error) {
+	ctx context.Context, tx pgx.Tx, recordType bulkapi.BulkRecordType, sample bulkapi.BulkSampleRow,
+) (bulkApplied, bulkapi.BulkSkip, error) {
 	version, err := recordVersion(ctx, tx, string(recordType), ids.UUID(sample.Id))
 	if err != nil {
-		return bulkApplied{}, crmcontracts.BulkSkip{}, err
+		return bulkApplied{}, bulkapi.BulkSkip{}, err
 	}
 	return bulkApplied{
 		sample:  sample,
 		outcome: bulkOutcome{ID: sample.Id, Version: version, OwnerBefore: sample.Before.OwnerId},
-	}, crmcontracts.BulkSkip{}, nil
+	}, bulkapi.BulkSkip{}, nil
 }

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
@@ -183,7 +183,7 @@ func TestRenderedShapesNeverRequireAKeyThisSurfaceStamps(t *testing.T) {
 // datasource cannot import this table (shared is stdlib-only), so the agreement
 // cannot be a shared constant; it is pinned here instead of assumed.
 func TestRenderedShapesUseTheSameNotationAsADecodeRefusal(t *testing.T) {
-	var company crmcontracts.UpdateCompanyRequest
+	var company companiesapi.UpdateCompanyRequest
 	err := datasource.StrictDecode(json.RawMessage(`{"domains":["x"]}`), &company)
 	if err == nil {
 		t.Fatal("an array of strings was accepted")

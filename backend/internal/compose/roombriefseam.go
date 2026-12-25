@@ -10,7 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/roombrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/dealrooms"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -21,25 +22,25 @@ type roomBriefHandlers = roombrief.Handlers
 // rosters whole, without the page the list endpoints carry.
 type roomBriefReads struct{ store *dealrooms.Store }
 
-func (r roomBriefReads) GetRoom(ctx context.Context, id ids.DealRoomID) (crmcontracts.DealRoom, error) {
+func (r roomBriefReads) GetRoom(ctx context.Context, id ids.DealRoomID) (dealsapi.DealRoom, error) {
 	return r.store.GetRoom(ctx, id)
 }
 
 func (r roomBriefReads) ListParticipants(
 	ctx context.Context, roomID ids.DealRoomID, activeOnly bool,
-) ([]crmcontracts.DealRoomParticipant, error) {
+) ([]dealsapi.DealRoomParticipant, error) {
 	rows, _, err := r.store.ListParticipants(ctx, roomID, activeOnly)
 	return rows, err
 }
 
-func (r roomBriefReads) ListDocuments(ctx context.Context, roomID ids.DealRoomID) ([]crmcontracts.DealRoomDocument, error) {
+func (r roomBriefReads) ListDocuments(ctx context.Context, roomID ids.DealRoomID) ([]dealsapi.DealRoomDocument, error) {
 	rows, _, err := r.store.ListDocuments(ctx, roomID)
 	return rows, err
 }
 
 func (r roomBriefReads) ListThreads(
 	ctx context.Context, roomID ids.DealRoomID, documentID *ids.UUID,
-) ([]crmcontracts.DealRoomThread, error) {
+) ([]commonapi.DealRoomThread, error) {
 	return r.store.ListThreads(ctx, roomID, documentID)
 }
 

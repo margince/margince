@@ -34,7 +34,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/magic"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -332,17 +333,17 @@ type judgeStub struct {
 
 func (j *judgeStub) JudgeUndoPage(
 	_ context.Context, _ pgx.Tx, subjects []magic.UndoSubject,
-) (map[ids.UUID]*crmcontracts.MagicUndo, error) {
-	out := make(map[ids.UUID]*crmcontracts.MagicUndo, len(subjects))
+) (map[ids.UUID]*commonapi.MagicUndo, error) {
+	out := make(map[ids.UUID]*commonapi.MagicUndo, len(subjects))
 	for _, subject := range subjects {
 		j.asked++
 		if j.undoable {
 			id := openapi_types.UUID(subject.AuditID)
-			out[subject.AuditID] = &crmcontracts.MagicUndo{Undoable: true, AuditId: &id}
+			out[subject.AuditID] = &commonapi.MagicUndo{Undoable: true, AuditId: &id}
 			continue
 		}
 		reason := j.reason
-		out[subject.AuditID] = &crmcontracts.MagicUndo{Undoable: false, Reason: &reason}
+		out[subject.AuditID] = &commonapi.MagicUndo{Undoable: false, Reason: &reason}
 	}
 	return out, nil
 }
@@ -423,13 +424,13 @@ func TestAnUnwiredUndoJudgeSaysItDidNotLook(t *testing.T) {
 // over. What the real engine puts in one is answered where that engine is bound,
 // in the compose package's own integration suite.
 type pendingStub struct {
-	approvals []crmcontracts.Approval
+	approvals []commonapi.Approval
 	err       error
 }
 
 func (p pendingStub) PendingApprovals(
 	context.Context, int,
-) ([]crmcontracts.Approval, error) {
+) ([]commonapi.Approval, error) {
 	return p.approvals, p.err
 }
 
@@ -457,13 +458,13 @@ func (t troubledStub) TroubledRuns(
 // turns on a row's age, and reading the wall clock here would suggest one did.
 var stubInstant = time.Date(2026, time.March, 4, 7, 30, 0, 0, time.UTC)
 
-func stagedRow(kind string) crmcontracts.Approval {
-	return crmcontracts.Approval{
+func stagedRow(kind string) commonapi.Approval {
+	return commonapi.Approval{
 		Id:         openapi_types.UUID(ids.NewV7()),
 		CreatedAt:  stubInstant,
 		Kind:       kind,
 		ProposedBy: "agent:overnight",
-		Status:     crmcontracts.ApprovalStatus("pending"),
+		Status:     commonapi.ApprovalStatus("pending"),
 	}
 }
 
@@ -483,7 +484,7 @@ func TestTheTotalsCountEveryLaneDrawn(t *testing.T) {
 	seedMachineAction(t, e, e.Rep1, "agent", "agent:auto-apply", "advance_stage")
 
 	receipt, err := magic.NewService(e.Pool, nil, time.Now).
-		WithPendingDecisions(pendingStub{approvals: []crmcontracts.Approval{
+		WithPendingDecisions(pendingStub{approvals: []commonapi.Approval{
 			stagedRow("advance_deal"), stagedRow("send_email"),
 		}}).
 		WithSourceHealth(sourceStub{concerns: []magic.CaptureConcern{
@@ -584,7 +585,7 @@ func TestEveryRefusedSourceIsNamedOnOnePage(t *testing.T) {
 		t.Fatalf("reading the receipt: %v", err)
 	}
 
-	named := make(map[string]crmcontracts.WorklistSourceUnavailableReason,
+	named := make(map[string]briefapi.WorklistSourceUnavailableReason,
 		len(receipt.SourcesUnavailable))
 	for _, unavailable := range receipt.SourcesUnavailable {
 		named[unavailable.Source] = unavailable.Reason
@@ -596,7 +597,7 @@ func TestEveryRefusedSourceIsNamedOnOnePage(t *testing.T) {
 				source, receipt.SourcesUnavailable)
 			continue
 		}
-		if reason != crmcontracts.WorklistSourceUnavailableReasonWithheld {
+		if reason != briefapi.WorklistSourceUnavailableReasonWithheld {
 			t.Errorf("%s was refused as %q, want withheld", source, reason)
 		}
 	}

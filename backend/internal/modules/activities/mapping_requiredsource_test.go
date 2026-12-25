@@ -10,7 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -18,10 +19,10 @@ import (
 func TestAnActivityAndATaskMustNameTheirSource(t *testing.T) {
 	t.Parallel()
 	for _, origin := range []string{"", "   "} {
-		_, noteErr := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-			Kind: crmcontracts.CreateActivityRequestKindCreateActivityRequestKindNote, Source: origin,
+		_, noteErr := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+			Kind: activitiesapi.CreateActivityRequestKindCreateActivityRequestKindNote, Source: origin,
 		})
-		_, taskErr := TaskInputFrom(crmcontracts.CreateTaskRequest{Subject: "Call back", Source: origin})
+		_, taskErr := TaskInputFrom(commonapi.CreateTaskRequest{Subject: "Call back", Source: origin})
 		for name, err := range map[string]error{"note": noteErr, "task": taskErr} {
 			detailed, ok := errors.AsType[*httperr.DetailedError](err)
 			if !ok || len(detailed.Fields) != 1 || detailed.Fields[0].Field != "source" {
@@ -34,8 +35,8 @@ func TestAnActivityAndATaskMustNameTheirSource(t *testing.T) {
 func TestAnActivityKeepsItsSourceTrimmed(t *testing.T) {
 	t.Parallel()
 	subject := "Met at the fair"
-	in, err := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-		Kind: crmcontracts.CreateActivityRequestKindCreateActivityRequestKindNote, Subject: &subject, Source: "  manual ",
+	in, err := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+		Kind: activitiesapi.CreateActivityRequestKindCreateActivityRequestKindNote, Subject: &subject, Source: "  manual ",
 	})
 	if err != nil || in.Source != "manual" {
 		t.Errorf("source = %q, %v; want manual", in.Source, err)
@@ -47,10 +48,10 @@ func TestAnActivityKeepsItsSourceTrimmed(t *testing.T) {
 func TestAnActivityAndATaskRefuseASourceOffTheChannelList(t *testing.T) {
 	t.Parallel()
 	for _, origin := range []string{"hubspot_import:1", "meeting_notes", "ui"} {
-		_, noteErr := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-			Kind: crmcontracts.CreateActivityRequestKindCreateActivityRequestKindNote, Subject: new("Met at the fair"), Source: origin,
+		_, noteErr := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+			Kind: activitiesapi.CreateActivityRequestKindCreateActivityRequestKindNote, Subject: new("Met at the fair"), Source: origin,
 		})
-		_, taskErr := TaskInputFrom(crmcontracts.CreateTaskRequest{Subject: "Call back", Source: origin})
+		_, taskErr := TaskInputFrom(commonapi.CreateTaskRequest{Subject: "Call back", Source: origin})
 		for name, err := range map[string]error{"note": noteErr, "task": taskErr} {
 			refused, ok := errors.AsType[*provenance.RecordSourceError](err)
 			if !ok {
@@ -67,10 +68,10 @@ func TestAnActivityAndATaskRefuseASourceOffTheChannelList(t *testing.T) {
 func TestAnActivityAndATaskRefuseASourcePastTheCapBeforeTheChannelList(t *testing.T) {
 	t.Parallel()
 	origin := strings.Repeat("é", provenance.SourceIDMax+1)
-	_, noteErr := LogActivityInputFrom(crmcontracts.CreateActivityRequest{
-		Kind: crmcontracts.CreateActivityRequestKindCreateActivityRequestKindNote, Source: origin,
+	_, noteErr := LogActivityInputFrom(activitiesapi.CreateActivityRequest{
+		Kind: activitiesapi.CreateActivityRequestKindCreateActivityRequestKindNote, Source: origin,
 	})
-	_, taskErr := TaskInputFrom(crmcontracts.CreateTaskRequest{Subject: "Call back", Source: origin})
+	_, taskErr := TaskInputFrom(commonapi.CreateTaskRequest{Subject: "Call back", Source: origin})
 	for name, err := range map[string]error{"note": noteErr, "task": taskErr} {
 		refused, ok := errors.AsType[*provenance.SourceIDError](err)
 		if !ok {

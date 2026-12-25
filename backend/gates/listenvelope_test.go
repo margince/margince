@@ -15,19 +15,11 @@ import (
 	"go/ast"
 	"strings"
 	"testing"
-
-	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
-
-// contractGen is the generated contract surface every response type is declared in.
-const contractGen = "internal/contracts/api_gen.go"
 
 func TestEveryListResponseCarriesADataSlice(t *testing.T) {
 	t.Parallel()
-	file, err := gatekit.ParseFile(contractGen, 0)
-	if err != nil {
-		t.Fatalf("parsing %s: %v", contractGen, err)
-	}
+	file := generatedContractFile(t, 0)
 
 	var checked int
 	ast.Inspect(file, func(n ast.Node) bool {
@@ -60,6 +52,6 @@ func TestEveryListResponseCarriesADataSlice(t *testing.T) {
 	// A population of zero would pass every assertion above while proving
 	// nothing — the shape this whole file exists to refuse.
 	if checked == 0 {
-		t.Fatalf("no *ListResponse types found in %s; the census matched nothing and can only pass", contractGen)
+		t.Fatalf("no *ListResponse types found in %s; the census matched nothing and can only pass", contractDir)
 	}
 }

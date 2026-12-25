@@ -78,3 +78,34 @@ min_over_time((sum(margince_home_reviews{state=~"hidden|missing"}))[1h:1m]) > 0
 The readers can change in that hour. Check the start time of the grants and whether the worker
 ran the review. Compare with the count across all four states. Watch for a missing series too.
 A failed read leaves out the whole gauge. Check the API log before treating a gap as a recovery.
+
+The hidden count measures access to the full text. Home can still show earlier priorities after
+checking their sources. In the API debug log, compare `retained` with `total` on `Home review checked`.
+A zero count means no earlier action passed the check. A quiet day can also have no actions.
+
+Compare the mode and item count in `Home plan assembled` with the browser marks
+`margince:home:ai-priority`, `margince:home:working-plan` and `margince:home:quiet-plan`.
+Each mark records the first time that view rendered. The worker alone
+cannot tell you what the reader saw.
+
+`Home review withheld` with `missing_proof` means Home could not check individual priorities.
+
+### Find repeated Home calls
+
+The worker records a rule and a local fact number for each failed check or repair. The number
+names an item only within the review. The rows contain no message text. Removing the
+call removes its checks.
+
+```sql
+SELECT v.rule, v.outcome, count(*) AS checks, count(DISTINCT c.id) AS calls
+FROM home_review_validation v JOIN ai_call c ON c.id = v.ai_call_id
+WHERE c.occurred_at >= now() - interval '24 hours'
+GROUP BY v.rule, v.outcome
+ORDER BY calls DESC;
+```
+
+A repair happens without another call. A request for a fix can cover several items.
+Count each call once when adding up tokens, even if it failed several checks. Use the run and
+turn to find the next call. A requested fix may never run if the budget ran out or
+access changed. Check the worker log for `Could not record Home validation` before treating
+a missing measurement as a pass.

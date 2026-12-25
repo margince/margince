@@ -9,29 +9,17 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// organizersSaying answers a fixed set of organizers.
-type organizersSaying map[ids.UUID]ids.UUID
-
-func (o organizersSaying) MeetingOrganizers(_ context.Context, meetingIDs []ids.UUID) (map[ids.UUID]ids.UUID, error) {
-	out := map[ids.UUID]ids.UUID{}
-	for _, id := range meetingIDs {
-		if organizer, ok := o[id]; ok {
-			out[id] = organizer
-		}
-	}
-	return out, nil
-}
-
-func meetingRow(source crmcontracts.WorklistItemSource, meeting, calendarSeat ids.UUID) crmcontracts.WorklistItem {
-	seat := crmcontracts.WorklistOwner{Kind: crmcontracts.WorklistOwnerKindWorklistOwnerUser, Id: idPtr(calendarSeat)}
+func meetingRow(source briefapi.WorklistItemSource, meeting, calendarSeat ids.UUID) briefapi.WorklistItem {
+	seat := briefapi.WorklistOwner{Kind: briefapi.WorklistOwnerKindWorklistOwnerUser, Id: idPtr(calendarSeat)}
 	host := seat
-	return crmcontracts.WorklistItem{
+	return briefapi.WorklistItem{
 		Source:  source,
-		Subject: &crmcontracts.AttentionSubject{Type: crmcontracts.AttentionSubjectTypeActivity, Id: openapi_types.UUID(meeting)},
+		Subject: &commonapi.AttentionSubject{Type: commonapi.AttentionSubjectTypeActivity, Id: openapi_types.UUID(meeting)},
 		Owner:   &seat,
 		Host:    &host,
 	}
@@ -43,11 +31,13 @@ func TestAMeetingRowIsHostedByTheColleagueWhoOrganizedIt(t *testing.T) {
 	t.Parallel()
 	organizer, invitee := ids.NewV7(), ids.NewV7()
 	organized, outsider := ids.NewV7(), ids.NewV7()
-	svc := &Service{
-		organizers: organizersSaying{organized: organizer},
-		teammates:  roster{{UserID: organizer, DisplayName: "Ana Organizer"}, {UserID: invitee, DisplayName: "Ben Invitee"}},
-	}
-	rows := []crmcontracts.WorklistItem{
+	svc := (&Service{}).WithRowBatch(func(_ context.Context, want RowRequest) (RowFacts, error) {
+		if !want.Owners || len(want.Meetings) != 3 {
+			t.Fatalf("missing meetings or owners: %+v", want)
+		}
+		return RowFacts{Organizers: map[ids.UUID]ids.UUID{organized: organizer}, Owners: map[ids.UUID]string{organizer: "Ana Organizer", invitee: "Ben Invitee"}}, nil
+	})
+	rows := []briefapi.WorklistItem{
 		meetingRow(sourceMeeting, organized, invitee),
 		meetingRow(sourceMeetingOutcome, organized, invitee),
 		meetingRow(sourceMeeting, outsider, invitee),
@@ -73,12 +63,17 @@ func TestAMeetingRowIsHostedByTheColleagueWhoOrganizedIt(t *testing.T) {
 func TestOnlyAMeetingRowAsksWhoOrganizedIt(t *testing.T) {
 	t.Parallel()
 	task := ids.NewV7()
-	svc := &Service{organizers: organizersSaying{task: ids.NewV7()}}
-	rows := []crmcontracts.WorklistItem{{
+	svc := (&Service{}).WithRowBatch(func(_ context.Context, want RowRequest) (RowFacts, error) {
+		if len(want.Meetings) != 0 {
+			t.Error("asked for the organizer of a task")
+		}
+		return RowFacts{}, nil
+	})
+	rows := []briefapi.WorklistItem{{
 		Source:  "task",
-		Subject: &crmcontracts.AttentionSubject{Type: crmcontracts.AttentionSubjectTypeActivity, Id: openapi_types.UUID(task)},
+		Subject: &commonapi.AttentionSubject{Type: commonapi.AttentionSubjectTypeActivity, Id: openapi_types.UUID(task)},
 	}}
-	if err := svc.nameTheOrganizers(context.Background(), rows); err != nil {
+	if err := svc.nameRows(context.Background(), rows, nil); err != nil {
 		t.Fatalf("naming the organizers: %v", err)
 	}
 	if rows[0].Host != nil {

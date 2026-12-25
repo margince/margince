@@ -17,7 +17,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -25,13 +26,13 @@ import (
 
 // HomeLeadSource reads the leads Home lists for the reader.
 type HomeLeadSource interface {
-	HomeLeads(ctx context.Context) ([]contacts.HomeLead, error)
+	HomeLeads(ctx context.Context, page *contacts.LeadCardWindow) ([]contacts.HomeLead, error)
 }
 
 var errHomeLeadsUnbound = errors.New("attention: the lead source of Home is not bound")
 
 // readHomeLeads asks the lead source, as a lane the page can lose.
-func (s *Service) readHomeLeads(ctx context.Context, shown []ids.UUID) ([]contacts.HomeLead, error) {
+func (s *Service) readHomeLeads(ctx context.Context, page *contacts.LeadCardWindow) ([]contacts.HomeLead, error) {
 	if s.homeLeads == nil {
 		return nil, errHomeLeadsUnbound
 	}
@@ -39,10 +40,10 @@ func (s *Service) readHomeLeads(ctx context.Context, shown []ids.UUID) ([]contac
 	var leads []contacts.HomeLead
 	err := s.degradable(ctx, "home_leads", laneBudget, func(ctx context.Context) error {
 		var err error
-		leads, err = s.homeLeads.HomeLeads(ctx)
+		leads, err = s.homeLeads.HomeLeads(ctx, page)
 		return err
 	})
-	return withoutShownContacts(leads, shown), err
+	return withoutShownContacts(leads, page.ShownContacts), err
 }
 
 // withoutShownContacts leaves out the leads whose address belongs to a contact
@@ -72,12 +73,12 @@ type homeLeadDay struct {
 	asOf        time.Time
 	loc         *time.Location
 	brief       *time.Time
-	review      *crmcontracts.HomeReview
+	review      *briefapi.HomeReview
 }
 
 // LeadOrder shares the Home and Worklist order with the personal list,
 // including quiet leads beyond the display limit.
-func LeadOrder(leads []contacts.HomeLead, now time.Time, review *crmcontracts.HomeReview) []ids.UUID {
+func LeadOrder(leads []contacts.HomeLead, now time.Time, review *briefapi.HomeReview) []ids.UUID {
 	section, folded := rankLeads(leads, homeLeadDay{asOf: now, loc: now.Location(), review: review})
 	order := make([]ids.UUID, 0, len(leads))
 	for _, row := range section.Rows {
@@ -94,12 +95,12 @@ func LeadOrder(leads []contacts.HomeLead, now time.Time, review *crmcontracts.Ho
 	return order
 }
 
-func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.HomeLeads {
+func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) briefapi.HomeLeads {
 	out, _ := rankLeads(leads, day)
 	return out
 }
 
-func rankLeads(leads []contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLeads, []homeLeadEntry) {
+func rankLeads(leads []contacts.HomeLead, day homeLeadDay) (briefapi.HomeLeads, []homeLeadEntry) {
 	var shown []homeLeadEntry
 	dormant := 0
 	decisions := leadDecisions(day.review)
@@ -115,7 +116,7 @@ func rankLeads(leads []contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLea
 		d, assessed := decisions[lead.ID.String()]
 		if assessed && leadDecisionExpired(lead, day.review.AsOf) {
 			stale[lead.ID.String()] = true
-			d, assessed = crmcontracts.HomeDecision{}, false
+			d, assessed = briefapi.HomeDecision{}, false
 		}
 		if !lead.HasEmail || lead.OwnerID == nil || lead.LastInboundAt == nil || !contacts.LeadStatus(lead.Status).Open() {
 			d.SuggestDeal = nil
@@ -129,8 +130,7 @@ func rankLeads(leads []contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLea
 			waiting = append(waiting, lead)
 			continue
 		}
-		priority := quietLeadPriority(lead, d, day.asOf)
-		folded = append(folded, homeLeadEntry{lead: lead, decision: d, preview: priority})
+		folded = append(folded, quietEntry(lead, d, day.asOf))
 	}
 	if len(stale) > 0 {
 		dropDecisions(day.review, "lead:", stale)
@@ -140,7 +140,7 @@ func rankLeads(leads []contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLea
 	return presentLeads(day, shown, folded, waiting, dormant), folded
 }
 
-func reviewedLeadState(lead contacts.HomeLead, day homeLeadDay, d crmcontracts.HomeDecision, assessed bool) (crmcontracts.HomeLeadRowState, bool, *time.Time) {
+func reviewedLeadState(lead contacts.HomeLead, day homeLeadDay, d briefapi.HomeDecision, assessed bool) (briefapi.HomeLeadRowState, bool, *time.Time) {
 	state, due := homeLeadState(lead, day)
 	if assessed && lead.NextTaskDueAt == nil {
 		if reviewDefersLead(lead, d, day.review.Coverage) {
@@ -148,23 +148,23 @@ func reviewedLeadState(lead contacts.HomeLead, day homeLeadDay, d crmcontracts.H
 		}
 		// Waiting for a buyer still leaves the seller free to review a deal internally.
 		if !due && (actionable(d) || d.SuggestDeal != nil && *d.SuggestDeal) {
-			state, due = crmcontracts.HomeLeadRowStateAttemptDue, true
+			state, due = briefapi.HomeLeadRowStateAttemptDue, true
 		}
 	}
 	fresh := freshInquiry(lead, day.asOf)
-	if d.LeadIntent != nil && *d.LeadIntent == crmcontracts.LeadIntentSpam {
+	if d.LeadIntent != nil && *d.LeadIntent == commonapi.LeadIntentSpam {
 		fresh = nil
 		state, due = taskState(lead, day)
 	} else if fresh != nil && !due {
-		state, due = crmcontracts.HomeLeadRowStateAnswered, true
+		state, due = briefapi.HomeLeadRowStateAnswered, true
 	}
 	return state, due, fresh
 }
 
-func presentLeads(day homeLeadDay, shown, folded []homeLeadEntry, waiting []contacts.HomeLead, dormant int) crmcontracts.HomeLeads {
+func presentLeads(day homeLeadDay, shown, folded []homeLeadEntry, waiting []contacts.HomeLead, dormant int) briefapi.HomeLeads {
 	slices.SortFunc(shown, compareHomeLeads)
-	out := crmcontracts.HomeLeads{
-		Rows: make([]crmcontracts.HomeLeadRow, 0, len(shown)), Folded: homeLeadFold(folded, day.loc), Waiting: homeLeadWaiting(waiting),
+	out := briefapi.HomeLeads{
+		Rows: make([]briefapi.HomeLeadRow, 0, len(shown)), Folded: homeLeadFold(folded, day.loc), Waiting: homeLeadWaiting(waiting),
 	}
 	if len(shown) == 0 {
 		out.Prospects = reviewedProspects(folded, day.loc)
@@ -174,7 +174,7 @@ func presentLeads(day homeLeadDay, shown, folded []homeLeadEntry, waiting []cont
 	}
 	for rank, entry := range shown {
 		out.Rows = append(out.Rows, homeLeadRow(entry, rank, day))
-		if day.represented != nil && entry.state == crmcontracts.HomeLeadRowStateAttemptDue && entry.lead.NextTaskID != nil {
+		if day.represented != nil && entry.state == briefapi.HomeLeadRowStateAttemptDue && entry.lead.NextTaskID != nil {
 			day.represented[entry.lead.NextTaskID.String()] = true
 		}
 	}
@@ -192,41 +192,47 @@ func presentLeads(day homeLeadDay, shown, folded []homeLeadEntry, waiting []cont
 
 type homeLeadEntry struct {
 	lead     contacts.HomeLead
-	state    crmcontracts.HomeLeadRowState
-	decision crmcontracts.HomeDecision
+	state    briefapi.HomeLeadRowState
+	decision briefapi.HomeDecision
 	preview  int
-	fresh    *time.Time
+	// engaged says a message, a meeting or confirmed evidence still raises the lead.
+	engaged bool
+	fresh   *time.Time
+}
+
+func quietEntry(lead contacts.HomeLead, d briefapi.HomeDecision, now time.Time) homeLeadEntry {
+	return homeLeadEntry{lead: lead, decision: d, preview: quietLeadPriority(lead, d, now), engaged: lead.CurrentEngagement(now)}
 }
 
 // ReviewLead keeps today's replies for context even when no action is due.
-func ReviewLead(lead contacts.HomeLead, now time.Time) (crmcontracts.HomeLeadRowState, bool) {
+func ReviewLead(lead contacts.HomeLead, now time.Time) (briefapi.HomeLeadRowState, bool) {
 	day := homeLeadDay{asOf: now, loc: now.Location()}
 	state, due := homeLeadState(lead, day)
 	if !due && freshInquiry(lead, now) != nil {
-		return crmcontracts.HomeLeadRowStateAnswered, true
+		return briefapi.HomeLeadRowStateAnswered, true
 	}
 	return state, due || repliedToday(lead, day)
 }
 
 // homeLeadState says whether the lead owes an action today, and which one.
 // A lead that was answered, whose attempt is not due, is folded.
-func homeLeadState(lead contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLeadRowState, bool) {
+func homeLeadState(lead contacts.HomeLead, day homeLeadDay) (briefapi.HomeLeadRowState, bool) {
 	switch {
 	case lead.AssessmentStatus == "delivery_failed":
-		return crmcontracts.HomeLeadRowStateAttemptDue, true
+		return briefapi.HomeLeadRowStateAttemptDue, true
 	case lead.AssessmentStatus == "waiting" || lead.AssessmentStatus == "automatic_reply":
 		return taskState(lead, day)
 	case lead.OwesReply:
-		return crmcontracts.HomeLeadRowStateReplyDue, true
+		return briefapi.HomeLeadRowStateReplyDue, true
 	case lead.LastInboundAt != nil && lead.LastOutboundAt != nil && lead.LastInboundAt.After(*lead.LastOutboundAt):
-		return crmcontracts.HomeLeadRowStateAnswered, true
+		return briefapi.HomeLeadRowStateAnswered, true
 	}
 	return taskState(lead, day)
 }
 
-func taskState(lead contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLeadRowState, bool) {
+func taskState(lead contacts.HomeLead, day homeLeadDay) (briefapi.HomeLeadRowState, bool) {
 	if lead.NextTaskDueAt != nil && !deadline.DayPassed(day.asOf, *lead.NextTaskDueAt, day.loc) {
-		return crmcontracts.HomeLeadRowStateAttemptDue, true
+		return briefapi.HomeLeadRowStateAttemptDue, true
 	}
 	return "", false
 }
@@ -243,16 +249,16 @@ func repliedToday(lead contacts.HomeLead, day homeLeadDay) bool {
 }
 
 // homeLeadWaiting lists the leads that wait for an answer, the oldest reply first.
-func homeLeadWaiting(waiting []contacts.HomeLead) *[]crmcontracts.HomeLeadWaiting {
+func homeLeadWaiting(waiting []contacts.HomeLead) *[]briefapi.HomeLeadWaiting {
 	if len(waiting) == 0 {
 		return nil
 	}
 	slices.SortFunc(waiting, func(a, b contacts.HomeLead) int {
 		return cmp.Or(a.LastOutboundAt.Compare(*b.LastOutboundAt), slices.Compare(a.ID[:], b.ID[:]))
 	})
-	out := make([]crmcontracts.HomeLeadWaiting, 0, len(waiting))
+	out := make([]briefapi.HomeLeadWaiting, 0, len(waiting))
 	for _, lead := range waiting {
-		out = append(out, crmcontracts.HomeLeadWaiting{
+		out = append(out, briefapi.HomeLeadWaiting{
 			Id: openapi_types.UUID(lead.ID), Name: lead.Name, Company: lead.Company, RepliedAt: *lead.LastOutboundAt,
 		})
 	}
@@ -268,9 +274,7 @@ func ReviewLeadOrder(leads []contacts.HomeLead, now time.Time) []contacts.HomeLe
 		}
 		return l.LastOutboundAt
 	}
-	pending := func(l contacts.HomeLead) homeLeadEntry {
-		return homeLeadEntry{lead: l, preview: quietLeadPriority(l, crmcontracts.HomeDecision{}, now)}
-	}
+	pending := func(l contacts.HomeLead) homeLeadEntry { return quietEntry(l, briefapi.HomeDecision{}, now) }
 	out := slices.Clone(leads)
 	slices.SortStableFunc(out, func(a, b contacts.HomeLead) int {
 		_, activeA := ReviewLead(a, now)
@@ -321,7 +325,7 @@ func compareHomeLeads(a, b homeLeadEntry) int {
 	if c := newestFirst(a.fresh, b.fresh); c != 0 {
 		return c
 	}
-	waitingA, waitingB := a.state == crmcontracts.HomeLeadRowStateReplyDue, b.state == crmcontracts.HomeLeadRowStateReplyDue
+	waitingA, waitingB := a.state == briefapi.HomeLeadRowStateReplyDue, b.state == briefapi.HomeLeadRowStateReplyDue
 	if c := firstReplyOrder(replyOrder{waitingA, a.lead.Deadline}, replyOrder{waitingB, b.lead.Deadline}); c != 0 {
 		return c
 	}
@@ -355,9 +359,9 @@ func newestFirst(a, b *time.Time) int {
 const sharedThreadPriority = 1
 
 // A shared thread comes after buyer messages and promises. It adds no work.
-func quietLeadPriority(lead contacts.HomeLead, d crmcontracts.HomeDecision, now time.Time) int {
+func quietLeadPriority(lead contacts.HomeLead, d briefapi.HomeDecision, now time.Time) int {
 	switch {
-	case outsideSales(d.LeadIntent), contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)):
+	case outsideSales(d.LeadIntent), contacts.LeadNotice(commonapi.LeadAssessmentStatus(lead.AssessmentStatus)):
 		return 0
 	case lead.RecentEnquiry(now) && (lead.LastOutboundAt == nil || lead.LastInboundAt.After(*lead.LastOutboundAt)):
 		return 4
@@ -365,7 +369,7 @@ func quietLeadPriority(lead contacts.HomeLead, d crmcontracts.HomeDecision, now 
 		return 3
 	case lead.RecentEnquiry(now):
 		return 2
-	case lead.SharedEmailAt != nil && d.Action != crmcontracts.HomeDecisionActionSkip:
+	case lead.SharedEmailAt != nil && d.Action != briefapi.HomeDecisionActionSkip:
 		return sharedThreadPriority
 	}
 	return 0
@@ -391,13 +395,13 @@ func compareFoldedLeads(a, b homeLeadEntry) int {
 		b.lead.CreatedAt.Compare(a.lead.CreatedAt), slices.Compare(a.lead.ID[:], b.lead.ID[:]))
 }
 
-func homeLeadFold(folded []homeLeadEntry, loc *time.Location) *crmcontracts.HomeLeadsFolded {
+func homeLeadFold(folded []homeLeadEntry, loc *time.Location) *briefapi.HomeLeadsFolded {
 	if len(folded) == 0 {
 		return nil
 	}
-	out := &crmcontracts.HomeLeadsFolded{Count: len(folded)}
-	const limit = 50
-	entries := make([]crmcontracts.HomeQuietLead, 0, min(len(folded), limit))
+	out := &briefapi.HomeLeadsFolded{Count: len(folded)}
+	const limit = contacts.QuietCardLimit
+	entries := make([]briefapi.HomeQuietLead, 0, min(len(folded), limit))
 	for _, entry := range folded {
 		lead := entry.lead
 		if len(entries) < limit {
@@ -422,75 +426,75 @@ func homeLeadFold(folded []homeLeadEntry, loc *time.Location) *crmcontracts.Home
 	return out
 }
 
-func leadSummary(entry homeLeadEntry) crmcontracts.HomeQuietLead {
+func leadSummary(entry homeLeadEntry) briefapi.HomeQuietLead {
 	lead := entry.lead
-	row := crmcontracts.HomeQuietLead{
+	row := briefapi.HomeQuietLead{
 		Id: openapi_types.UUID(lead.ID), Name: lead.Name, Company: lead.Company, Score: lead.Score,
 		ScoreHidden: lead.ScoreHidden, ScoreReason: lead.ScoreReason, ScoreOverrideReason: lead.ScoreOverrideReason, LeadIntent: entry.decision.LeadIntent, LeadEngagement: entry.decision.LeadEngagement,
 		ArrivedAt: &lead.CreatedAt, LastInboundAt: lead.LastInboundAt, LastInboundPrecision: lead.LastInboundPrecision,
 	}
-	if status := crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus); status.Valid() {
+	if status := commonapi.LeadAssessmentStatus(lead.AssessmentStatus); status.Valid() {
 		row.AssessmentStatus = &status
 	}
-	if entry.decision.Why != "" {
+	if hasReviewReason(entry.decision) {
 		row.AssessmentReason = &entry.decision.Why
 	}
 	return row
 }
 
-func outsideSales(intent *crmcontracts.LeadIntent) bool {
+func outsideSales(intent *commonapi.LeadIntent) bool {
 	if intent == nil {
 		return false
 	}
 	switch *intent {
-	case crmcontracts.LeadIntentNonSales, crmcontracts.LeadIntentRecruitment, crmcontracts.LeadIntentVendor, crmcontracts.LeadIntentSpam:
+	case commonapi.LeadIntentNonSales, commonapi.LeadIntentRecruitment, commonapi.LeadIntentVendor, commonapi.LeadIntentSpam:
 		return true
 	}
 	return false
 }
 
-func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) crmcontracts.HomeLeadRow {
+func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) briefapi.HomeLeadRow {
 	lead := entry.lead
 	summary := leadSummary(entry)
-	row := crmcontracts.HomeLeadRow{
+	row := briefapi.HomeLeadRow{
 		Id: summary.Id, Version: lead.Version, Name: summary.Name, Company: summary.Company,
 		State: entry.state, Rank: rank, Unassigned: lead.OwnerID == nil, Score: summary.Score,
 		ScoreHidden: summary.ScoreHidden, ScoreReason: summary.ScoreReason, ScoreOverrideReason: summary.ScoreOverrideReason,
 		AssessmentStatus: summary.AssessmentStatus, AssessmentReason: summary.AssessmentReason, LeadIntent: summary.LeadIntent, LeadEngagement: summary.LeadEngagement, SuggestDeal: entry.decision.SuggestDeal,
 		ArrivedAt: lead.CreatedAt, LastInboundAt: summary.LastInboundAt, LastInboundPrecision: summary.LastInboundPrecision,
 		NewSinceBrief: day.brief != nil && (lead.CreatedAt.After(*day.brief) || entry.fresh != nil && entry.fresh.After(*day.brief)),
-		Channels:      crmcontracts.HomeLeadChannels{Email: lead.HasEmail, Call: lead.HasPhone},
-		Action:        crmcontracts.HomeLeadAction{Kind: homeLeadAction(lead)},
+		Channels:      briefapi.HomeLeadChannels{Email: lead.HasEmail, Call: lead.HasPhone},
+		Action:        briefapi.HomeLeadAction{Kind: homeLeadAction(lead)},
 	}
 	if len(lead.InboundIDs) > 0 {
 		row.LastInboundId = new(openapi_types.UUID(lead.InboundIDs[0]))
 	}
 	if outsideSales(summary.LeadIntent) || (entry.decision.Why != "" && lead.NextTaskDueAt == nil) {
-		row.Action.Kind = crmcontracts.HomeLeadActionKindOpenLead
+		row.Action.Kind = briefapi.HomeLeadActionKindOpenLead
 	}
 	if lead.Phone != "" {
 		row.Channels.Phone = &lead.Phone
 	}
 	row.Source.Channel, row.Source.Origin = lead.Source, lead.Origin
 	if lead.Deadline != nil && lead.SLAState != nil {
-		row.Reply = &crmcontracts.HomeLeadReply{SlaDeadlineAt: *lead.Deadline, State: crmcontracts.HomeLeadReplyState(*lead.SLAState)}
+		row.Reply = &briefapi.HomeLeadReply{SlaDeadlineAt: *lead.Deadline, State: briefapi.HomeLeadReplyState(*lead.SLAState)}
 	}
 	if lead.NextTaskDueAt != nil || lead.NextTaskSubject != nil {
-		row.NextAttempt = &crmcontracts.HomeLeadAttempt{At: lead.NextTaskDueAt, HasTime: lead.NextTaskHasTime, Subject: lead.NextTaskSubject}
+		row.NextAttempt = &briefapi.HomeLeadAttempt{At: lead.NextTaskDueAt, HasTime: lead.NextTaskHasTime, Subject: lead.NextTaskSubject}
 	}
 	return row
 }
 
 // homeLeadAction is the one main action: write when an address is on file,
 // else call, else open the lead.
-func homeLeadAction(lead contacts.HomeLead) crmcontracts.HomeLeadActionKind {
+func homeLeadAction(lead contacts.HomeLead) briefapi.HomeLeadActionKind {
 	switch {
-	case contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)):
-		return crmcontracts.HomeLeadActionKindOpenLead
+	case contacts.LeadNotice(commonapi.LeadAssessmentStatus(lead.AssessmentStatus)):
+		return briefapi.HomeLeadActionKindOpenLead
 	case lead.HasEmail:
-		return crmcontracts.HomeLeadActionKindEmail
+		return briefapi.HomeLeadActionKindEmail
 	case lead.HasPhone:
-		return crmcontracts.HomeLeadActionKindCall
+		return briefapi.HomeLeadActionKindCall
 	}
-	return crmcontracts.HomeLeadActionKindOpenLead
+	return briefapi.HomeLeadActionKindOpenLead
 }

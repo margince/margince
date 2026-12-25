@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -209,7 +209,7 @@ func markColleagueTest(ctx context.Context, tx pgx.Tx, id ids.UUID, rule Colleag
 	if err != nil {
 		return false, err
 	}
-	return true, storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventLeadUpdated{
+	return true, storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventLeadUpdated{
 		ChangedFields: map[string]any{eventKeyDelta: map[string]any{colleagueTestColumn: now, leadScoreKey: 0}},
 	})
 }

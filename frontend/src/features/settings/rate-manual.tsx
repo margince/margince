@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button, Field, Modal, TextInput } from "../../design-system/atoms";
@@ -137,12 +137,7 @@ export function PriceForm({
   const [error, setError] = useState<string | null>(null);
   // A refusal describes the values that were sent; once any of them changes it
   // no longer describes the form.
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the fields are the trigger, not read
-  useEffect(() => {
-    setError(null);
-    faults.show(new Map());
-  }, [
+  const entered = JSON.stringify([
     provider,
     modelId,
     input,
@@ -152,6 +147,12 @@ export function PriceForm({
     effectiveDate,
     lane,
   ]);
+  const [judged, setJudged] = useState(entered);
+  if (entered !== judged) {
+    setJudged(entered);
+    setError(null);
+    faults.show(new Map());
+  }
 
   const save = useMutation({
     mutationFn: async (body: PriceWrite) => {

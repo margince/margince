@@ -255,17 +255,16 @@
 }
 /* A button that TOGGLES has to show which way it is set, from `aria-pressed`:
    a selected relationship-graph node drives the detail below it, and has to
-   look unlike its neighbours. The pair is the pressed filter pill's
-   (filterpills.css), because a set toggle says where the reader is; in the
-   accent it read as the page's one action.
+   look unlike its neighbours. The edge and ground are the pressed filter
+   pill's (filterpills.css): in the accent it read as the page's one action.
 
    Scoped to the ghost variant: primary and danger carry a fill already, and a
    pressed state has to differ from the resting one rather than replace a
    stronger signal with a weaker. */
 .btn-ghost[aria-pressed="true"] {
-  --btnFill: var(--bgChip);
+  --btnFill: var(--bgInset);
   --btnInk: var(--textPrimary);
-  border-color: var(--borderStrong);
+  border-color: var(--borderControl);
   background: var(--btnFill);
   color: var(--btnInk);
 }

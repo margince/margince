@@ -29,7 +29,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -79,19 +79,19 @@ func directOpenPipelineReadPriced(
 
 // computedFieldByKey indexes the assembled rows for the reason/floor
 // assertions that don't care about row order.
-func computedFieldByKey(rows []crmcontracts.ComputedField, key string) crmcontracts.ComputedField {
+func computedFieldByKey(rows []companiesapi.ComputedField, key string) companiesapi.ComputedField {
 	for _, r := range rows {
 		if r.Key == key {
 			return r
 		}
 	}
-	return crmcontracts.ComputedField{}
+	return companiesapi.ComputedField{}
 }
 
 // assertDetailOpenDealCount checks the open_deal_count the single company read
 // prints. It comes from the same rollup row as open_pipeline, so every pricing
 // state below must still count each open deal, priced or not.
-func assertDetailOpenDealCount(t *testing.T, company crmcontracts.Company, want int) {
+func assertDetailOpenDealCount(t *testing.T, company companiesapi.Company, want int) {
 	t.Helper()
 	if company.OpenDealCount == nil || *company.OpenDealCount != want {
 		t.Fatalf("open_deal_count = %v, want %d", company.OpenDealCount, want)
@@ -101,7 +101,7 @@ func assertDetailOpenDealCount(t *testing.T, company crmcontracts.Company, want 
 // assertHonestFloors checks the four non-computable rows: weighted_pipeline
 // names the read that actually serves it (poc-v1 HAS that read, unlike
 // the poc-1 reference this ports), the other three are genuinely unbuilt.
-func assertHonestFloors(t *testing.T, rows []crmcontracts.ComputedField) {
+func assertHonestFloors(t *testing.T, rows []companiesapi.ComputedField) {
 	t.Helper()
 	want := map[string]string{
 		"weighted_pipeline":     "served_by_hierarchy_rollup",
@@ -189,7 +189,7 @@ func TestCompanyComputed_GatedVisible_RealValueMatchesDirectViewRead(t *testing.
 	if open0.ValueMinor == nil || *open0.ValueMinor != *wantMinor {
 		t.Fatalf("open_pipeline.value_minor = %v, want %d (the direct view read)", open0.ValueMinor, *wantMinor)
 	}
-	if open0.Kind != crmcontracts.ComputedFieldKindCurrencyMinor {
+	if open0.Kind != companiesapi.ComputedFieldKindCurrencyMinor {
 		t.Fatalf("open_pipeline.kind = %q, want currency_minor", open0.Kind)
 	}
 	if open0.FormulaSql == "" {

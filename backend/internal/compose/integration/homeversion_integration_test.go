@@ -407,13 +407,15 @@ func TestAnIdleHomeAnswers304FromOneStatementAndACapturedMailChangesTheTag(t *te
 	if first.Code != http.StatusOK || tag == "" {
 		t.Fatalf("the first read answered %d with the tag %q", first.Code, tag)
 	}
-	counters, ok := strings.CutPrefix(tag, `W/"home-4-`)
+	counters, ok := strings.CutPrefix(tag, `W/"home-7-`)
 	if !ok {
 		t.Fatalf("missing Home version in %q", tag)
 	}
-	legacy := `W/"home-3-` + counters
-	if refreshed := get(reader, legacy); refreshed.Code != http.StatusOK || refreshed.Header().Get("ETag") != tag {
-		t.Fatalf("a cached Home without lead arrival dates got %d, want a fresh response", refreshed.Code)
+	// Earlier pages can lack lead arrival dates or the last readable priorities.
+	for _, prefix := range []string{`W/"home-3-`, `W/"home-4-`, `W/"home-5-`, `W/"home-6-`} {
+		if refreshed := get(reader, prefix+counters); refreshed.Code != http.StatusOK || refreshed.Header().Get("ETag") != tag {
+			t.Fatalf("cached Home %q got %d, want a fresh response", prefix, refreshed.Code)
+		}
 	}
 	database.ForgetInstallationProof(e.Pool)
 	metered, meter := database.WithStatementMeter(reader)
@@ -443,4 +445,60 @@ func TestAnIdleHomeAnswers304FromOneStatementAndACapturedMailChangesTheTag(t *te
 	if changed := get(reader, tag); changed.Code != http.StatusOK || changed.Header().Get("ETag") == tag {
 		t.Fatalf("after a captured mail Home answered %d with the tag %q it already held", changed.Code, changed.Header().Get("ETag"))
 	}
+}
+
+func TestHomeLeadBatchInvalidatesEachSellerOnce(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	d := dayVersions{e: e, seats: map[string]ids.UUID{"admin": e.AdminUser, "one": e.Rep1, "two": e.Rep2}}
+	e.WsExec(t, `INSERT INTO lead(full_name, status, source, captured_by, owner_id)
+	 SELECT 'Batch ' || i, 'new','manual','human:x',CASE WHEN i%2=0 THEN $1::uuid END FROM generate_series(1,100) i`, e.Rep1)
+	before := d.read(t)
+	e.WsExec(t, `UPDATE lead SET score=score, updated_at=now(), industry='Software' WHERE full_name LIKE 'Batch %'`)
+	if got := moved(before, d.read(t)); len(got) != 0 {
+		t.Fatalf("unchanged cards invalidated %v", got)
+	}
+	e.WsExec(t, `UPDATE lead SET score=score+1 WHERE full_name LIKE 'Batch %'`)
+	check := func(old map[string]string) map[string]string {
+		t.Helper()
+		after := d.read(t)
+		for seat, prior := range old {
+			n, err := strconv.Atoi(prior)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if seat != "admin" {
+				n++
+			}
+			if after[seat] != strconv.Itoa(n) {
+				t.Fatalf("%s: got version %s, want %d", seat, after[seat], n)
+			}
+		}
+		return after
+	}
+	before = check(before)
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		for _, suffix := range []string{"1", "2", "3", "4"} {
+			if _, err := tx.Exec(e.Admin(), `UPDATE lead SET score=score+1 WHERE full_name='Batch '||$1`, suffix); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	before = check(before)
+	e.WsExec(t, `INSERT INTO lead_score_history(lead_id,score,score_computed,raw_sum,rounded_sum,factors)
+	SELECT id,score,score,score,score,'[]' FROM lead WHERE full_name LIKE 'Batch %'`)
+	before = check(before)
+	e.WsExec(t, `INSERT INTO lead_manual_signal(lead_id,factor,band,points,signal_kind,reason,set_by)
+ SELECT id,'web_traffic','low',0,'fact','Observed',$1 FROM lead WHERE full_name LIKE 'Batch %'`, e.Rep1)
+	before = check(before)
+	e.WsExec(t, `UPDATE lead_manual_signal SET reason='Reworded'`)
+	if got := moved(before, d.read(t)); len(got) != 0 {
+		t.Fatalf("signal wording invalidated %v", got)
+	}
+	e.WsExec(t, `UPDATE lead_manual_signal SET superseded_at=now(),superseded_by='test'`)
+	check(before)
 }

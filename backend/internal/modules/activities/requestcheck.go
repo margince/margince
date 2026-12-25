@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
@@ -25,8 +26,8 @@ import (
 // the settlement pass will never judge. Those are the requests
 // settlementEvidenceCompleteSQL keeps off that pass's list. Each names our
 // newest reply among the answers that pass would read.
-func (s *Store) UncheckableRequestReminders(ctx context.Context, tasks []ids.UUID, asOf time.Time) (map[ids.UUID]crmcontracts.TaskRequestCheck, error) {
-	out := map[ids.UUID]crmcontracts.TaskRequestCheck{}
+func (s *Store) UncheckableRequestReminders(ctx context.Context, tasks []ids.UUID, asOf time.Time) (map[ids.UUID]briefapi.TaskRequestCheck, error) {
+	out := map[ids.UUID]briefapi.TaskRequestCheck{}
 	err := auth.Require(ctx, "activity", principal.ActionRead)
 	if errors.Is(err, apperrors.ErrPermissionDenied) || (err == nil && len(tasks) == 0) {
 		return out, nil
@@ -40,7 +41,7 @@ func (s *Store) UncheckableRequestReminders(ctx context.Context, tasks []ids.UUI
 			return err
 		}
 		for _, task := range held {
-			out[task] = crmcontracts.TaskRequestCheck{State: crmcontracts.TaskRequestCheckStateTextNotChecked}
+			out[task] = briefapi.TaskRequestCheck{State: briefapi.TaskRequestCheckStateTextNotChecked}
 		}
 		return nameOurNewestReplies(ctx, tx, held, asOf, out)
 	})
@@ -74,7 +75,7 @@ func uncheckableReminders(ctx context.Context, tx pgx.Tx, tasks []ids.UUID, asOf
 
 // nameOurNewestReplies adds, per reminder, the newest mail we sent that
 // answers its request and that the reader may open.
-func nameOurNewestReplies(ctx context.Context, tx pgx.Tx, tasks []ids.UUID, asOf time.Time, out map[ids.UUID]crmcontracts.TaskRequestCheck) error {
+func nameOurNewestReplies(ctx context.Context, tx pgx.Tx, tasks []ids.UUID, asOf time.Time, out map[ids.UUID]briefapi.TaskRequestCheck) error {
 	args := []any{asOf, tasks}
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	sentReadable, err := contentOrTrue(ctx, "sent", arg)
@@ -103,8 +104,8 @@ func nameOurNewestReplies(ctx context.Context, tx pgx.Tx, tasks []ids.UUID, asOf
 			return fmt.Errorf("activities: reading the reply a reminder names: %w", err)
 		}
 		check := out[task]
-		check.OurLastReply = &crmcontracts.TaskRequestCheckReply{
-			ActivityId: openapi_types.UUID(answer), OccurredAt: at, OccurredPrecision: crmcontracts.OccurredPrecision(precision),
+		check.OurLastReply = &briefapi.TaskRequestCheckReply{
+			ActivityId: openapi_types.UUID(answer), OccurredAt: at, OccurredPrecision: commonapi.OccurredPrecision(precision),
 		}
 		out[task] = check
 	}

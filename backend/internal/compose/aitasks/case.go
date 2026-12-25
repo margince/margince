@@ -129,13 +129,14 @@ type RouteCase interface {
 	RunRoute(ctx context.Context, client MailClient) (RouteRun, error)
 }
 
-// RouteRun is one pass of the chain. Reviewed says it reached the review
-// model, and Undecided that a decision gave no usable answer, which production
-// stores as an open mail.
+// RouteRun is one pass of the chain. Local says the worker's own rule ended it
+// before any model, and Reviewed that it reached the review model. Undecided
+// says a decision gave no usable answer, which production stores as an open mail.
 type RouteRun struct {
 	Outcome       Outcome
 	DecisionCalls int
 	ReviewCalls   int
+	Local         bool
 	Reviewed      bool
 	Undecided     bool
 }
@@ -219,6 +220,14 @@ type LoopRecoveryMeasure struct {
 	Recovered        bool `json:"recovered"`
 	TerminalRepeated bool `json:"terminal_repeated"`
 }
+
+// How a run of a site with a correction turn ended, as its record counts it.
+// CorrectionGaveUp means a reply was refused and no later reply fixed it.
+const (
+	CorrectionNone      = "none"
+	CorrectionCorrected = "corrected"
+	CorrectionGaveUp    = "gave_up"
+)
 
 // RefusalRecoveryBand starts a candidate after a fixture-owned failed tool call.
 const RefusalRecoveryBand = "refusal_recovery"

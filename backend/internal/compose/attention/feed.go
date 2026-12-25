@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -159,19 +159,10 @@ type Service struct {
 	// dealFacts is OPTIONAL in the same way: nil means a row whose producer
 	// carried only a deal id travels without the deal's figures.
 	dealFacts DealFacts
-	// contactTouch is OPTIONAL in the same way: nil means a row names its
-	// contact and not when either side last wrote.
-	contactTouch ContactTouch
-	// companyTouch is OPTIONAL in the same way, for a row about an account.
-	companyTouch CompanyTouch
+	rowBatch  RowBatch
 	// employers is OPTIONAL in the same way: nil means a meeting row names who
 	// it was with and not which account they work for.
 	employers ContactEmployers
-	// organizers is OPTIONAL in the same way: nil means a meeting row names
-	// whose calendar it came off as its host.
-	organizers MeetingOrganizers
-	// rooms is OPTIONAL in the same way: nil means a meeting row names no room.
-	rooms MeetingRooms
 	// dealMoves is OPTIONAL in the same way: nil means a deal row names its
 	// problem and no step, which is what every deal row did before this seam.
 	dealMoves DealMoves
@@ -215,7 +206,7 @@ type Service struct {
 	planRows    []ranked
 	followUps   followUpRead
 	// planCoverage is whose plans a team read looked at; nil under every other scope.
-	planCoverage *crmcontracts.WorklistPlanCoverage
+	planCoverage *briefapi.WorklistPlanCoverage
 	// overdueLoad is the team board's COUNTING reader for tasks, beside the
 	// bounded listing reader the ranked queue uses. Required BY THE BOARD —
 	// teamLoad refuses without it — and read by nothing else, so a feed
@@ -298,27 +289,27 @@ func WithDecisionCensus(depth int) Option {
 // brief ran empty would inherit them because nothing would overwrite what
 // nothing wrote. That is another rep's mail-derived prose on this rep's row,
 // and an unsynchronised map write under concurrent requests besides.
-func (s *Service) assembleDay(ctx context.Context) (crmcontracts.Attention, besideDay, error) {
+func (s *Service) assembleDay(ctx context.Context) (briefapi.Attention, besideDay, error) {
 	asOf := s.now().UTC()
 	// The day's end, resolved ONCE for the whole assembly: every due-dated lane
 	// is judged against the same instant, and the installation is asked for its
 	// timezone once rather than per lane.
 	until, loc, err := s.endOfDay(ctx, asOf)
 	if err != nil {
-		return crmcontracts.Attention{}, besideDay{}, err
+		return briefapi.Attention{}, besideDay{}, err
 	}
 	// Every lane starts as an empty slice, never nil. The contract declares
 	// them as arrays, and a withheld lane leaves its field unset — which
 	// serialises as `null` and breaks a generated client that iterates what the
 	// schema promised was a list.
-	out := crmcontracts.Attention{
+	out := briefapi.Attention{
 		AsOf:        asOf.In(loc),
-		ThisMorning: []crmcontracts.AttentionItem{},
-		NeedsYou:    []crmcontracts.AttentionItem{},
-		Planned:     []crmcontracts.AttentionItem{},
-		DoneForYou:  []crmcontracts.AttentionItem{},
+		ThisMorning: []briefapi.AttentionItem{},
+		NeedsYou:    []briefapi.AttentionItem{},
+		Planned:     []briefapi.AttentionItem{},
+		DoneForYou:  []briefapi.AttentionItem{},
 	}
-	var omitted []crmcontracts.AttentionLanesOmitted
+	var omitted []briefapi.AttentionLanesOmitted
 
 	night, err := s.thisMorning(ctx, asOf)
 	omitted, err = fill(omitted, "this_morning", err, func() {
@@ -327,7 +318,7 @@ func (s *Service) assembleDay(ctx context.Context) (crmcontracts.Attention, besi
 		out.ThisMorningState = &night.state
 	})
 	if err != nil {
-		return crmcontracts.Attention{}, besideDay{}, err
+		return briefapi.Attention{}, besideDay{}, err
 	}
 
 	needsYou, count, err := s.decisionsToDepth(ctx, s.decisionsDepth())
@@ -344,7 +335,7 @@ func (s *Service) assembleDay(ctx context.Context) (crmcontracts.Attention, besi
 	})
 	beside := besideDay{failed: count.failed, until: until, zone: loc, resumeAt: count.resumeAt}
 	if err != nil {
-		return crmcontracts.Attention{}, besideDay{}, err
+		return briefapi.Attention{}, besideDay{}, err
 	}
 
 	planned, plannedTotal, err := s.planned(ctx, asOf, until, loc, s.taskScope)
@@ -353,7 +344,7 @@ func (s *Service) assembleDay(ctx context.Context) (crmcontracts.Attention, besi
 		out.Counts.Planned = plannedTotal
 	})
 	if err != nil {
-		return crmcontracts.Attention{}, besideDay{}, err
+		return briefapi.Attention{}, besideDay{}, err
 	}
 
 	// The optional lanes, each bound or absent, and the ones a failure can
@@ -368,7 +359,7 @@ func (s *Service) assembleDay(ctx context.Context) (crmcontracts.Attention, besi
 		done, err := s.done(ctx, asOf)
 		omitted, err = fill(omitted, "done_for_you", err, func() { out.DoneForYou = done })
 		if err != nil {
-			return crmcontracts.Attention{}, besideDay{}, err
+			return briefapi.Attention{}, besideDay{}, err
 		}
 	}
 
@@ -381,7 +372,7 @@ func (s *Service) assembleDay(ctx context.Context) (crmcontracts.Attention, besi
 	// Last, over the assembled lanes: every card that names a record gets its
 	// display name under this reader's own grants (labels.go).
 	if err := s.fillSubjectLabels(ctx, &out); err != nil {
-		return crmcontracts.Attention{}, besideDay{}, err
+		return briefapi.Attention{}, besideDay{}, err
 	}
 	beside.night = night
 	return out, beside, nil
@@ -393,9 +384,9 @@ type laneCount struct {
 	// suggestions is nil when the reader may not read suggestions at all, or
 	// when the read failed — and then failed names it.
 	suggestions, tagSuggestions *int
-	failed                      []*crmcontracts.WorklistSourceUnavailable
+	failed                      []*briefapi.WorklistSourceUnavailable
 	// resumeAt is each decision source's store position after the last row the lane kept.
-	resumeAt map[crmcontracts.WorklistItemSource]string
+	resumeAt map[briefapi.WorklistItemSource]string
 }
 
 // decisions is the needs_you lane: staged approvals, open duplicate pairs and
@@ -422,7 +413,7 @@ func (s *Service) decisionsDepth() int {
 
 // decisionsToDepth is the same read at a depth the caller chooses: the lane feed
 // takes a page, and the ranked queue takes a census so its batch rows can count.
-func (s *Service) decisionsToDepth(ctx context.Context, depth int) ([]crmcontracts.AttentionItem, laneCount, error) {
+func (s *Service) decisionsToDepth(ctx context.Context, depth int) ([]briefapi.AttentionItem, laneCount, error) {
 	defer timeStage(ctx, "needs_you")()
 	pairs, openPairs, err := s.duplicateCandidates(ctx, depth)
 	if err != nil {
@@ -463,7 +454,7 @@ func (s *Service) decisionsToDepth(ctx context.Context, depth int) ([]crmcontrac
 			return nil, laneCount{}, err
 		}
 	}
-	duplicates := make([]crmcontracts.AttentionItem, 0, len(pairs))
+	duplicates := make([]briefapi.AttentionItem, 0, len(pairs))
 	for _, pair := range pairs {
 		duplicates = append(duplicates, s.duplicateItem(pair, named, decidable, settleable, s.pairRecipient(ctx, pair)))
 	}

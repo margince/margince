@@ -22,7 +22,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -57,7 +57,7 @@ type captureClassifyMessage struct {
 // backlogRow is the message as the backlog read returns it.
 func (m captureClassifyMessage) backlogRow() unlabeledMessage {
 	row := unlabeledMessage{
-		ID: ids.NewV7(), Kind: string(crmcontracts.ActivityKindEmail),
+		ID: ids.NewV7(), Kind: string(commonapi.ActivityKindEmail),
 		Subject: m.Subject, Body: m.Body, Inbound: m.Inbound,
 	}
 	if m.Channel != "" {

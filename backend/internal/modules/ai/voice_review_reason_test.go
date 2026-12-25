@@ -7,13 +7,13 @@ import (
 	"encoding/json"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	voiceapi "github.com/margince/margince/backend/internal/contracts/voice"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
 
 func TestStaleVoiceOutcomePreservesReasonsAcrossJSON(t *testing.T) {
 	langcopytest.Census(t, voiceCompletionWords)
-	outcome := VoiceBuildOutcome{Action: voiceCandidateAutoActivated, Reasons: []crmcontracts.VoiceReviewReason{{Code: "future", Text: "Recorded explanation", Values: map[string]float64{"score": .56}}}, EvaluatedPredecessor: 1}
+	outcome := VoiceBuildOutcome{Action: voiceCandidateAutoActivated, Reasons: []voiceapi.VoiceReviewReason{{Code: "future", Text: "Recorded explanation", Values: map[string]float64{"score": .56}}}, EvaluatedPredecessor: 1}
 	got := demoteStaleOutcome(outcome, VoiceBuild{SourceHash: "old"}, VoiceProfile{ProfileVersion: 2}, "new")
 	texts := got.recordReviewReasons()
 	raw, err := json.Marshal(got.Evaluation)

@@ -25,7 +25,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -43,32 +43,32 @@ import (
 // give a large team a page load proportional to its size; it would also let two
 // members' counts be read at different instants, so a message answered mid-read
 // could be absent from both columns.
-func (s *Service) TeamBoard(ctx context.Context) (crmcontracts.TeamBoard, error) {
+func (s *Service) TeamBoard(ctx context.Context) (briefapi.TeamBoard, error) {
 	if err := RequireLeadTier(ctx); err != nil {
-		return crmcontracts.TeamBoard{}, err
+		return briefapi.TeamBoard{}, err
 	}
 	if s.teammates == nil {
 		// Nil is a REFUSAL here, matching resolveOwner: a board assembled
 		// without the membership reader would have no roster to draw, and
 		// answering it as an empty team would report that nobody works here.
-		return crmcontracts.TeamBoard{}, apperrors.ErrPermissionDenied
+		return briefapi.TeamBoard{}, apperrors.ErrPermissionDenied
 	}
 	roster, rosterCut, err := s.teammates.LiveTeammatesOfCaller(ctx)
 	if err != nil {
-		return crmcontracts.TeamBoard{}, err
+		return briefapi.TeamBoard{}, err
 	}
 	return s.boardForRoster(ctx, roster, rosterCut)
 }
 
-func (s *Service) boardForRoster(ctx context.Context, roster []TeamMember, rosterCut bool) (crmcontracts.TeamBoard, error) {
+func (s *Service) boardForRoster(ctx context.Context, roster []TeamMember, rosterCut bool) (briefapi.TeamBoard, error) {
 	asOf := s.now()
 	load, err := s.teamLoad(ctx, activeMembers(roster), asOf)
 	if err != nil {
-		return crmcontracts.TeamBoard{}, err
+		return briefapi.TeamBoard{}, err
 	}
-	board := crmcontracts.TeamBoard{
+	board := briefapi.TeamBoard{
 		AsOf:       asOf,
-		Members:    make([]crmcontracts.TeamBoardMember, 0, len(roster)),
+		Members:    make([]briefapi.TeamBoardMember, 0, len(roster)),
 		Unassigned: load.counts[ids.UUID{}],
 		// Either a count read to its bound OR a roster cut at its own: both mean
 		// the board is showing less than there is, and a reader who must not
@@ -77,16 +77,16 @@ func (s *Service) boardForRoster(ctx context.Context, roster []TeamMember, roste
 		Truncated: load.truncated || rosterCut,
 	}
 	for _, member := range roster {
-		row := crmcontracts.TeamBoardMember{
+		row := briefapi.TeamBoardMember{
 			UserId:      openapi_types.UUID(member.UserID),
 			DisplayName: member.DisplayName,
-			Activation:  crmcontracts.TeamBoardMemberActivationActive,
+			Activation:  briefapi.TeamBoardMemberActivationActive,
 			Counts:      load.counts[member.UserID],
 		}
 		if member.Invited {
 			// Unmeasured, so no figure is carried: the contract says a client draws "not measured".
-			row.Activation = crmcontracts.TeamBoardMemberActivationInvited
-			row.Counts = crmcontracts.TeamBoardCounts{}
+			row.Activation = briefapi.TeamBoardMemberActivationInvited
+			row.Counts = briefapi.TeamBoardCounts{}
 		}
 		board.Members = append(board.Members, row)
 	}
@@ -116,7 +116,7 @@ func activeMembers(roster []TeamMember) []TeamMember {
 // teamCounts holds the three figures per owner, plus whether any of them is a
 // floor rather than a total.
 type teamCounts struct {
-	counts    map[ids.UUID]crmcontracts.TeamBoardCounts
+	counts    map[ids.UUID]briefapi.TeamBoardCounts
 	truncated bool
 }
 
@@ -138,7 +138,7 @@ func (s *Service) teamLoad(ctx context.Context, roster []TeamMember, asOf time.T
 			"team board assembled without its %s reader(s) — every column is required, so an "+
 				"unbound one would report a clean team", strings.Join(unbound, ", "))
 	}
-	load := teamCounts{counts: map[ids.UUID]crmcontracts.TeamBoardCounts{}}
+	load := teamCounts{counts: map[ids.UUID]briefapi.TeamBoardCounts{}}
 	for _, add := range []func(context.Context, *teamCounts, []TeamMember, time.Time) error{
 		s.addWaiting, s.addOverdue, s.addAtRisk, s.addPromisesDue,
 	} {

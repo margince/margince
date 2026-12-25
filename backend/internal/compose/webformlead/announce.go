@@ -7,21 +7,20 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/modules/webforms"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
-	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
-	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // Announcer tells colleagues about an accepted website post.
@@ -30,30 +29,36 @@ type Announcer struct {
 	forms *webforms.Store
 	// seat is a colleague's own authority, false once they have left.
 	seat func(ctx context.Context, user ids.UUID) (context.Context, bool, error)
+	// named answers a colleague's display name.
+	named func(ctx context.Context, tx pgx.Tx, user ids.UUID) (string, error)
 	// stageMail queues the email for one written notice.
 	stageMail func(ctx context.Context, tx pgx.Tx, notice ids.UUID) error
+	// local puts a moment on the clock of the colleague ctx acts as.
+	local func(ctx context.Context, at time.Time) time.Time
 }
 
 // NewAnnouncer wires the announcements over the forms they follow.
 func NewAnnouncer(
 	db *database.DB, forms *webforms.Store,
 	seat func(context.Context, ids.UUID) (context.Context, bool, error),
+	named func(context.Context, pgx.Tx, ids.UUID) (string, error),
 	stageMail func(context.Context, pgx.Tx, ids.UUID) error,
+	local func(context.Context, time.Time) time.Time,
 ) *Announcer {
-	return &Announcer{db: db, forms: forms, seat: seat, stageMail: stageMail}
+	return &Announcer{db: db, forms: forms, seat: seat, named: named, stageMail: stageMail, local: local}
 }
 
 // Tell announces an accepted post. A record with an owner tells that owner,
 // never the form's fallback or the coordinator who only holds a task. A record
-// nobody owns is offered to the form's team, for the first to claim.
+// nobody owns is offered to each colleague who hands out the form's leads.
 func (a *Announcer) Tell(ctx context.Context, formID, source ids.UUID, target notices.Target) error {
 	form, err := a.forms.GetForm(ctx, formID)
 	if err != nil {
 		return err
 	}
-	team := form.ClaimTeam()
-	if !form.NotifyOwner && team == nil {
-		return nil
+	waits, err := a.waitsForForm(ctx, form, source)
+	if err != nil || !waits && !form.NotifyOwner {
+		return err
 	}
 	return database.WithWriteTx(ctx, a.db.Pool(), func(bound context.Context) error {
 		owner, err := recordOwner(bound, a.db, target)
@@ -62,36 +67,40 @@ func (a *Announcer) Tell(ctx context.Context, formID, source ids.UUID, target no
 		}
 		post := websitePost{form: form.Name, source: source, target: target, owner: owner}
 		if owner != nil {
-			return a.notify(bound, post, *owner)
+			_, err := a.notify(bound, post, *owner)
+			return err
 		}
-		if team == nil {
+		if !waits {
 			return nil
 		}
-		claimants, err := a.forms.Claimants(bound, *team)
+		claimants, err := a.forms.Claimants(bound, form)
 		if err != nil {
 			return err
 		}
-		return a.offer(bound, post, claimants)
+		_, err = a.offer(bound, post, claimants)
+		return err
 	})
 }
 
-// LeaveToTeam says a form leaves a new lead for its team to claim, so lead
-// routing hands it to nobody. The team is told here too, because the form may
-// have got its team after the post landed. A member already told hears nothing
-// new. A team that has lost everyone who could claim leaves its leads to the
-// routing again.
+// LeaveToTeam says a form leaves a new lead for its colleagues or team to hand
+// out, so lead routing hands it to nobody. They are told here too, because the
+// form may have named them after the post landed. A colleague already told hears
+// nothing new. A form that has lost everyone who could claim leaves its leads to
+// the routing again.
 func (a *Announcer) LeaveToTeam(ctx context.Context, formID, source ids.UUID, target notices.Target) (bool, error) {
 	form, err := a.forms.GetForm(ctx, formID)
 	if errors.Is(err, apperrors.ErrNotFound) {
 		return false, nil
 	}
-	team := form.ClaimTeam()
-	if err != nil || team == nil {
+	if err != nil {
+		return false, err
+	}
+	if waits, err := a.waitsForForm(ctx, form, source); err != nil || !waits {
 		return false, err
 	}
 	var left bool
 	err = database.WithWriteTx(ctx, a.db.Pool(), func(bound context.Context) error {
-		claimants, err := a.forms.Claimants(bound, *team)
+		claimants, err := a.forms.Claimants(bound, form)
 		if err != nil || len(claimants) == 0 {
 			return err
 		}
@@ -100,90 +109,106 @@ func (a *Announcer) LeaveToTeam(ctx context.Context, formID, source ids.UUID, ta
 		if err != nil || owner != nil {
 			return err
 		}
-		return a.offer(bound, websitePost{form: form.Name, source: source, target: target}, claimants)
+		_, err = a.offer(bound, websitePost{form: form.Name, source: source, target: target}, claimants)
+		return err
 	})
 	return left, err
 }
 
-// offer tells each of the team's claimants about a record nobody owns.
-func (a *Announcer) offer(ctx context.Context, post websitePost, claimants []ids.UUID) error {
-	for _, claimant := range claimants {
-		if err := a.notify(ctx, post, claimant); err != nil {
-			return err
-		}
+// waitsForForm says an unowned record of this post waits for whoever hands out
+// the form's leads. The form may have gone to one owner since.
+func (a *Announcer) waitsForForm(ctx context.Context, form webforms.Form, source ids.UUID) (bool, error) {
+	if form.HandsOut() || form.HandedOutUntil == nil {
+		return form.HandsOut(), nil
 	}
-	return nil
+	note, err := activities.NewStore(a.db).GetActivity(ctx, ids.From[ids.ActivityKind](source), storekit.LiveOnly)
+	if recordGone(err) {
+		return false, nil
+	}
+	return err == nil && form.HandsOutPost(note.CreatedAt), err
 }
 
-// websitePost is one accepted post and the record it landed on.
-type websitePost struct {
-	form   string
-	source ids.UUID
-	target notices.Target
-	// owner is the record's owner as the post landed; nil offers it for claiming.
-	owner *ids.UUID
+// offer tells each claimant about a record nobody owns, and
+// counts the lines it wrote.
+func (a *Announcer) offer(ctx context.Context, post websitePost, claimants []ids.UUID) (int64, error) {
+	var written int64
+	for _, claimant := range claimants {
+		told, err := a.notify(ctx, post, claimant)
+		if err != nil {
+			return written, err
+		}
+		if told {
+			written++
+		}
+	}
+	return written, nil
 }
 
 // notify writes one colleague's notice, unless their own access hides the record
-// or the post from them.
-func (a *Announcer) notify(ctx context.Context, post websitePost, recipient ids.UUID) error {
+// or the post from them. It says whether the notice is new to them.
+func (a *Announcer) notify(ctx context.Context, post websitePost, recipient ids.UUID) (told bool, err error) {
 	seat, live, err := a.seat(ctx, recipient)
 	if err != nil || !live {
-		return err
+		return false, err
 	}
 	seen, err := recordOwner(seat, a.db, post.target)
 	if hiddenFromSeat(err) {
-		return nil
+		return false, nil
 	}
 	if err != nil || !sameSeat(seen, post.owner) {
-		return err
+		return false, err
 	}
 	note, err := activities.NewStore(a.db).GetActivity(seat, ids.From[ids.ActivityKind](post.source), storekit.LiveOnly)
 	if hiddenFromSeat(err) {
-		return nil
+		return false, nil
 	}
 	if err != nil || note.WebForm == nil {
-		return err
+		return false, err
 	}
-	return a.db.Tx(ctx, func(tx pgx.Tx) error {
-		noticeID, fresh, err := notices.NewStore(a.db).CreateTxNew(ctx, tx, post.notice(recipient, note.WebForm))
+	line, err := post.notice(recipient, note.WebForm)
+	if err != nil {
+		return false, err
+	}
+	err = a.db.Tx(ctx, func(tx pgx.Tx) error {
+		noticeID, fresh, err := a.write(ctx, tx, post, line)
 		if err != nil || !fresh {
 			return err
 		}
-		delivery, err := notices.DeliveryFor(ctx, tx, ids.From[ids.UserKind](recipient), notices.ClassWebsiteLead)
-		if err != nil || delivery != notices.DeliveryEmail {
-			return err
-		}
-		return a.stageMail(ctx, tx, noticeID)
+		told = true
+		return a.mail(ctx, tx, noticeID, line.Recipient, notices.ClassWebsiteLead)
 	})
+	return told, err
 }
 
-// notice words the post for one colleague: as theirs, or as theirs to claim.
-func (p websitePost) notice(recipient ids.UUID, sent *crmcontracts.WebFormSubmission) notices.NewNotice {
-	contactName, company := "", ""
-	if sent.FullName != nil {
-		contactName = *sent.FullName
+// mail queues the email of one new line, for a colleague who wants its class by
+// email.
+func (a *Announcer) mail(ctx context.Context, tx pgx.Tx, notice ids.UUID, recipient ids.UserID, class string) error {
+	delivery, err := notices.DeliveryFor(ctx, tx, recipient, class)
+	if err != nil || delivery != notices.DeliveryEmail {
+		return err
 	}
-	if sent.Company != nil {
-		company = *sent.Company
-	}
-	headline, key := "form.owner_subject", notices.WebsiteLeadNoticeKey(p.source)
-	if p.owner == nil {
-		headline, key = "form.claim_subject", notices.WebsiteLeadClaimNoticeKey(p.source)
-	}
-	return notices.NewNotice{
-		Recipient: ids.From[ids.UserKind](recipient), Kind: notices.KindWebsiteLead, Target: p.target, DedupeKey: key,
-		Subject: fmt.Sprintf(systemtext.Copy(headline, textlang.English), mailcopy.OneLine(p.form)),
-		Body:    fmt.Sprintf(systemtext.Copy("form.owner_body", textlang.English), mailcopy.OneLine(contactName), mailcopy.OneLine(company), mailcopy.OneLine(sent.Email)),
-		SystemText: &systemtext.Message{
-			Subject: systemtext.Sentence(headline, systemtext.Label(p.form)),
-			Body:    systemtext.Sentence("form.owner_body", systemtext.Label(contactName), systemtext.Label(company), systemtext.Label(sent.Email)),
-		},
-	}
+	return a.stageMail(ctx, tx, notice)
 }
 
-// NoticeStands keeps a queued email from a former owner, and from a team once
-// somebody else has claimed the record.
+// write records one colleague's line. An arrival is told once. A record offered
+// again opens the colleague's earlier line. So does each assignment, which
+// replaces the offer they had.
+func (a *Announcer) write(ctx context.Context, tx pgx.Tx, post websitePost, line notices.NewNotice) (ids.UUID, bool, error) {
+	store := notices.NewStore(a.db)
+	if post.reoffered {
+		return store.ReopenTx(ctx, tx, line, post.changedAt)
+	}
+	if post.assignedBy == "" {
+		return store.CreateTxNew(ctx, tx, line)
+	}
+	if err := store.RetractWebsiteLeadOffer(ctx, tx, line.Recipient, post.source); err != nil {
+		return ids.Nil, false, err
+	}
+	return store.TellAgainTx(ctx, tx, line, post.changedAt)
+}
+
+// NoticeStands keeps a queued email from a former owner, from the form's
+// colleagues once somebody has the record, and from one who left the form.
 func NoticeStands(ctx context.Context, db *database.DB, attempt notices.EmailAttempt) (bool, error) {
 	owner, err := recordOwner(ctx, db, attempt.Notice.Target)
 	if hiddenFromSeat(err) {
@@ -193,9 +218,31 @@ func NoticeStands(ctx context.Context, db *database.DB, attempt notices.EmailAtt
 		return false, err
 	}
 	if owner == nil {
-		return attempt.WebsiteClaim, nil
+		if !attempt.WebsiteClaim {
+			return false, nil
+		}
+		return stillOffered(ctx, db, attempt.Notice.Target, attempt.Recipient.UUID)
 	}
 	return *owner == attempt.Recipient.UUID, nil
+}
+
+// stillOffered says the form behind an unowned lead still leaves it to reader,
+// who acts in ctx and may still work it. A contact has no such read, so its
+// offer stands.
+func stillOffered(ctx context.Context, db *database.DB, target notices.Target, reader ids.UUID) (offered bool, err error) {
+	if target.Type != leadType {
+		return true, nil
+	}
+	if err := auth.Require(ctx, "lead", principal.ActionRead); err != nil {
+		return false, err
+	}
+	if member, ok := principal.Actor(ctx); !ok || !auth.MayClaimLeads(ctx, member) {
+		return false, nil
+	}
+	err = db.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM lead WHERE id = $1 AND "+auth.OfferedWebsiteLeadSQL("lead", "$2")+")", target.ID, reader).Scan(&offered)
+	})
+	return offered, err
 }
 
 // recordOwner reads ownership through the same scoped record readers used by

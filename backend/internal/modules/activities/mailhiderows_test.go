@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -16,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	captureapi "github.com/margince/margince/backend/internal/contracts/capture"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -74,13 +75,14 @@ func TestAHideReachesTheThreadsTheUpdateReturnsAndSkipsTheRest(t *testing.T) {
 	}
 }
 
-func TestARestoreQueuesItsMailBackOnTheClockAndClearsArchivedCopies(t *testing.T) {
+func TestARestoreClearsArchivedCopiesAndLeavesTheQueueToItsTrigger(t *testing.T) {
 	tx := &mailRowsTx{rows: [][]any{{"a", ids.UUID{1}}}}
 	out, err := setMailHidden(seatContext(), tx, true, []MailThread{{ThreadKey: "a"}}, protectNone, "")
 	if err != nil || len(out.Changed) != 1 {
 		t.Fatalf("outcome = %+v, err = %v", out, err)
 	}
-	if len(tx.execs) < 2 || !strings.Contains(tx.execs[0], "mail_waiting = false") || !strings.Contains(tx.execs[1], "archived_at IS NOT NULL") {
+	if len(tx.execs) == 0 || !strings.Contains(tx.execs[0], "archived_at IS NOT NULL") ||
+		slices.ContainsFunc(tx.execs, func(q string) bool { return strings.Contains(q, "capture_import SET") }) {
 		t.Errorf("statements = %v", tx.execs)
 	}
 }
@@ -127,12 +129,12 @@ func TestAThreadPageRefusesWhatItCannotRead(t *testing.T) {
 func TestTheChangedRowsNameEachThreadsFirstMessageAndCount(t *testing.T) {
 	low, high := ids.UUID{1}, ids.UUID{9}
 	tx := &mailRowsTx{rows: [][]any{{"t", high}, {"t", low}, {"u", high}}}
-	first, count, changed, err := scanChanged(context.Background(), tx, "q", nil)
-	if err != nil || first["t"] != low || count["t"] != 2 || count["u"] != 1 || len(changed) != 3 {
-		t.Errorf("first=%v count=%v changed=%v err=%v", first, count, changed, err)
+	first, count, err := scanChanged(context.Background(), tx, "q", nil)
+	if err != nil || first["t"] != low || count["t"] != 2 || count["u"] != 1 {
+		t.Errorf("first=%v count=%v err=%v", first, count, err)
 	}
 	boom := errors.New("update failed")
-	if _, _, _, err := scanChanged(context.Background(), &mailRowsTx{err: boom}, "q", nil); !errors.Is(err, boom) {
+	if _, _, err := scanChanged(context.Background(), &mailRowsTx{err: boom}, "q", nil); !errors.Is(err, boom) {
 		t.Errorf("err = %v", err)
 	}
 }
@@ -173,7 +175,7 @@ func TestTheMailHideDoorsRefuseBeforeTheStoreIsReached(t *testing.T) {
 		"hide":    func(w http.ResponseWriter, r *http.Request) { h.HideMailThread(w, r, "t") },
 		"restore": func(w http.ResponseWriter, r *http.Request) { h.RestoreMailThread(w, r, "t") },
 		"list": func(w http.ResponseWriter, r *http.Request) {
-			h.ListHiddenMail(w, r, crmcontracts.ListHiddenMailParams{Limit: &limit})
+			h.ListHiddenMail(w, r, captureapi.ListHiddenMailParams{Limit: &limit})
 		},
 		"preview":  h.PreviewMailHide,
 		"activate": h.ActivateMailHide,

@@ -13,7 +13,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -66,13 +66,13 @@ func TestHomeReviewBindsAuthorityEvidenceAndDueBoundary(t *testing.T) {
 }
 
 func TestDealReviewDoesNotMistakeAColleagueForABuyerReply(t *testing.T) {
-	direction := crmcontracts.ActivityDirectionInbound
+	direction := commonapi.ActivityDirectionInbound
 	name := "Sam"
-	mail := crmcontracts.Activity{
-		Kind: crmcontracts.ActivityKindEmail, Direction: &direction,
-		Voice: &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{Kind: crmcontracts.ActivityAuthorKindColleague, DisplayName: &name}},
+	mail := commonapi.Activity{
+		Kind: commonapi.ActivityKindEmail, Direction: &direction,
+		Voice: &commonapi.ActivityVoice{Author: &commonapi.ActivityAuthor{Kind: commonapi.ActivityAuthorKindColleague, DisplayName: &name}},
 	}
-	fact := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, time.UTC, time.UTC))
+	fact := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []commonapi.Activity{mail}, nil, nil, time.UTC, time.UTC))
 	if !strings.Contains(fact, "SENT") || !strings.Contains(fact, "by Sam (colleague)") || strings.Contains(fact, entryReceived) {
 		t.Fatalf("internal reply attributed to a customer: %q", fact)
 	}
@@ -216,7 +216,7 @@ func TestNightlyAndHourlySlotsUseTheLocalDateAndElapsedTime(t *testing.T) {
 func TestLeadReviewSeparatesBuyerWordsFromOurOutreach(t *testing.T) {
 	const request = "Please price a network audit."
 	var fact homereview.Fact
-	mail := crmcontracts.Activity{Kind: crmcontracts.ActivityKindEmail, Body: new(request)}
+	mail := commonapi.Activity{Kind: commonapi.ActivityKindEmail, Body: new(request)}
 	if e := touchEntry(&fact, mail, touchText, time.UTC); len(fact.BuyerEvidence) != 0 || !strings.Contains(e.Text, request) {
 		t.Fatal("outreach became buyer evidence")
 	}
@@ -228,13 +228,13 @@ func TestLeadReviewSeparatesBuyerWordsFromOurOutreach(t *testing.T) {
 	if len(fact.BuyerEvidence) != 2 || strings.Contains(fact.BuyerEvidence[1], request) {
 		t.Fatal("quoted seller words became a buyer request")
 	}
-	mail.EmailSummary = &crmcontracts.EmailSummary{DisplayStatus: crmcontracts.EmailAccessStatusWithheld}
+	mail.EmailSummary = &commonapi.EmailSummary{DisplayStatus: commonapi.EmailAccessStatusWithheld}
 	fact = homereview.Fact{}
 	if e := touchEntry(&fact, mail, touchBuyer, time.UTC); len(fact.BuyerEvidence) != 0 || strings.Contains(e.Text, request) {
 		t.Fatal("withheld mail entered the review")
 	}
 	mail.Body = nil
-	mail.EmailSummary = &crmcontracts.EmailSummary{Preview: new("No thanks. > Please price a network audit.")}
+	mail.EmailSummary = &commonapi.EmailSummary{Preview: new("No thanks. > Please price a network audit.")}
 	if e := touchEntry(&fact, mail, touchBuyer, time.UTC); len(fact.BuyerEvidence) != 0 || strings.Contains(e.Text, request) {
 		t.Fatal("a flattened preview supplied a seller quotation")
 	}
@@ -258,19 +258,19 @@ func TestAccountBriefSeparatesDatesActorsAndEvidence(t *testing.T) {
 		Name: "Hosting", StageLabel: "Proposal", OwnerID: &owner, CompanyOwnerID: &reader, Scope: new("Managed hosting"),
 		StageEnteredAt: &entered, ForecastClose: &closeDate, AmountMinor: new(int64(750000)), Currency: new("EUR"),
 	}
-	appointment := crmcontracts.Activity{
-		Kind: crmcontracts.ActivityKindMeeting, OccurredAt: entered, OccurredPrecision: "day",
-		MeetingStatus: new(crmcontracts.ActivityMeetingStatusBooked),
+	appointment := commonapi.Activity{
+		Kind: commonapi.ActivityKindMeeting, OccurredAt: entered, OccurredPrecision: "day",
+		MeetingStatus: new(commonapi.ActivityMeetingStatusBooked),
 	}
-	note := crmcontracts.Activity{
-		Kind: crmcontracts.ActivityKindEmail, Body: new("Please confirm capacity.\n\n> We promise to deliver."),
-		Voice: &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{
-			UserId: new(openapi_types.UUID(owner)), Kind: crmcontracts.ActivityAuthorKindColleague, DisplayName: new("Sam Doe"),
+	note := commonapi.Activity{
+		Kind: commonapi.ActivityKindEmail, Body: new("Please confirm capacity.\n\n> We promise to deliver."),
+		Voice: &commonapi.ActivityVoice{Author: &commonapi.ActivityAuthor{
+			UserId: new(openapi_types.UUID(owner)), Kind: commonapi.ActivityAuthorKindColleague, DisplayName: new("Sam Doe"),
 		}},
 	}
-	buried := crmcontracts.Activity{
-		Kind: crmcontracts.ActivityKindEmail, Subject: new("private subject"), Body: new("private body"),
-		EmailSummary: &crmcontracts.EmailSummary{DisplayStatus: crmcontracts.EmailAccessStatusWithheld, Preview: new("private preview")},
+	buried := commonapi.Activity{
+		Kind: commonapi.ActivityKindEmail, Subject: new("private subject"), Body: new("private body"),
+		EmailSummary: &commonapi.EmailSummary{DisplayStatus: commonapi.EmailAccessStatusWithheld, Preview: new("private preview")},
 	}
 	appointment.Id = openapi_types.UUID(ids.NewV7())
 	note.Id = openapi_types.UUID(ids.NewV7())
@@ -278,8 +278,8 @@ func TestAccountBriefSeparatesDatesActorsAndEvidence(t *testing.T) {
 	deal.ID = ids.NewV7()
 	other := ids.NewV7()
 	touches := map[ids.UUID]activities.DealActivityList{
-		deal.ID: {Activities: []crmcontracts.Activity{appointment, note, buried}},
-		other:   {Activities: []crmcontracts.Activity{appointment}},
+		deal.ID: {Activities: []commonapi.Activity{appointment, note, buried}},
+		other:   {Activities: []commonapi.Activity{appointment}},
 	}
 	in := homereview.Input{Subjects: &model.Subjects{}}
 	filings := dealFilings(&in, []ids.UUID{deal.ID, other}, touches, nil)
@@ -305,13 +305,13 @@ func TestAccountBriefSeparatesDatesActorsAndEvidence(t *testing.T) {
 func TestAColleaguesDatedCallbackDoesNotBelongToTheDealOwner(t *testing.T) {
 	reader := ids.NewV7()
 	due := time.Date(2026, 1, 5, 8, 0, 0, 0, time.UTC)
-	task := crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, OccurredAt: due.AddDate(0, -2, 0), DueAt: &due, AssigneeId: new(openapi_types.UUID(ids.NewV7())), IsDone: new(false)}
-	fact := reviewDeal(deals.HomeDeal{OwnerID: &reader}, reader, due, []crmcontracts.Activity{task}, nil, nil, time.UTC, time.UTC)
+	task := commonapi.Activity{Kind: commonapi.ActivityKindTask, OccurredAt: due.AddDate(0, -2, 0), DueAt: &due, AssigneeId: new(openapi_types.UUID(ids.NewV7())), IsDone: new(false)}
+	fact := reviewDeal(deals.HomeDeal{OwnerID: &reader}, reader, due, []commonapi.Activity{task}, nil, nil, time.UTC, time.UTC)
 	if !strings.Contains(factText(fact), "another seller, done=false, due 2026-01-05") || fact.Obligation || fact.Due != "" {
 		t.Fatal(fact)
 	}
 	deal := deals.HomeDeal{ID: ids.NewV7(), OwnerID: &reader}
-	history := map[ids.UUID]activities.DealActivityList{deal.ID: {Activities: []crmcontracts.Activity{task}}}
+	history := map[ids.UUID]activities.DealActivityList{deal.ID: {Activities: []commonapi.Activity{task}}}
 	for name, want := range map[string]string{"Sam Doe": "colleague Sam Doe", "sam@example.org": "another seller"} {
 		input := homereview.Input{Subjects: &model.Subjects{}}
 		filings := dealFilings(&input, []ids.UUID{deal.ID}, history, map[ids.UUID]string{ids.UUID(*task.AssigneeId): name})
@@ -359,7 +359,7 @@ func TestReviewKeepsTaskDateAcrossTimeZones(t *testing.T) {
 	if got := reviewTask(task, reader, now, record).Due; got != "2026-01-05" {
 		t.Fatalf("record date %s", got)
 	}
-	task.DueIntent = &crmcontracts.IntentTime{WallClock: "2026-01-06T23:59:59"}
+	task.DueIntent = &commonapi.IntentTime{WallClock: "2026-01-06T23:59:59"}
 	if got := reviewTask(task, reader, now, record).Due; got != "2026-01-06" {
 		t.Fatalf("chosen day %s", got)
 	}
@@ -505,8 +505,8 @@ func TestHistoricalLeadNotesAreReviewedOnceWithoutCreatingWork(t *testing.T) {
 	if len(in.Facts) != 1 || !in.Facts[0].HistoryOnly || in.Facts[0].Obligation || in.Facts[0].Record != lead.ID.String() {
 		t.Fatalf("historical evidence: %+v", in.Facts)
 	}
-	a := crmcontracts.Activity{Id: openapi_types.UUID(note), OccurredAt: old, Kind: "note", Body: new("Alex met Casey at the conference. They agreed to stay in touch.")}
-	addLeadEntries(&in.Facts[0], lead, map[ids.UUID]crmcontracts.Activity{note: a}, now, nil)
+	a := commonapi.Activity{Id: openapi_types.UUID(note), OccurredAt: old, Kind: "note", Body: new("Alex met Casey at the conference. They agreed to stay in touch.")}
+	addLeadEntries(&in.Facts[0], lead, map[ids.UUID]commonapi.Activity{note: a}, now, nil)
 	review, err := homereview.Prepare(in, now)
 	if err != nil || !strings.Contains(review.Evidence, "stay in touch") {
 		t.Fatalf("missing note: %v", err)
@@ -526,7 +526,7 @@ func TestHistoricalLeadNotesAreReviewedOnceWithoutCreatingWork(t *testing.T) {
 	if len(in.Facts) != 1 {
 		t.Fatalf("rescoring added unrelated leads to the review: %+v", in.Facts)
 	}
-	addLeadEntries(&in.Facts[0], lead, map[ids.UUID]crmcontracts.Activity{note: a}, next, nil)
+	addLeadEntries(&in.Facts[0], lead, map[ids.UUID]commonapi.Activity{note: a}, next, nil)
 	cached, err := homereview.Prepare(in, next)
 	if err != nil || cached.NeedsModel() {
 		t.Fatalf("unchanged history was not reused: %v", err)

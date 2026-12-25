@@ -15,7 +15,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	assignmentsapi "github.com/margince/margince/backend/internal/contracts/assignments"
 	"github.com/margince/margince/backend/internal/modules/assignments"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -30,17 +30,17 @@ func TestMemberAdministrationCountsDoNotDiscloseUnreadableStaffing(t *testing.T)
 	deal := e.SeedDeal(t, "Hidden opportunity", pipeline, stage, &e.Rep2)
 	store := assignments.NewStore(e.DB())
 	for _, parent := range []struct {
-		kind crmcontracts.AssignmentRecordType
+		kind assignmentsapi.AssignmentRecordType
 		id   ids.UUID
 	}{
-		{crmcontracts.AssignmentRecordTypeCompany, company},
-		{crmcontracts.AssignmentRecordTypeDeal, deal},
+		{assignmentsapi.AssignmentRecordTypeCompany, company},
+		{assignmentsapi.AssignmentRecordTypeDeal, deal},
 	} {
 		role, err := ids.Parse(e.WsScalar(t, `SELECT id::text FROM record_role WHERE active AND @kind=ANY(record_types) AND 'user'=ANY(assignee_kinds) ORDER BY key LIMIT 1`, pgx.StrictNamedArgs{"kind": string(parent.kind)}))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := store.CreateAssignment(e.Admin(), assignments.CreateAssignmentInput{RecordType: parent.kind, RecordID: parent.id, SubjectKind: crmcontracts.AssignmentSubjectKindUser, SubjectID: e.Rep1, RoleID: role}); err != nil {
+		if _, err := store.CreateAssignment(e.Admin(), assignments.CreateAssignmentInput{RecordType: parent.kind, RecordID: parent.id, SubjectKind: assignmentsapi.AssignmentSubjectKindUser, SubjectID: e.Rep1, RoleID: role}); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -15,7 +15,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/dealseats"
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/assignments"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -83,7 +84,7 @@ func (w *world) rename(t *testing.T, seat ids.UUID, name string) {
 func (w *world) note(t *testing.T, body string) {
 	t.Helper()
 	id := w.file(t, body)
-	w.handle(t, "activity.captured", "activity", id, crmcontracts.PublicEventActivityCaptured{Kind: "note"})
+	w.handle(t, "activity.captured", "activity", id, eventsapi.PublicEventActivityCaptured{Kind: "note"})
 }
 
 // file files a note on the deal without telling the consumer.
@@ -91,7 +92,7 @@ func (w *world) file(t *testing.T, body string) ids.UUID {
 	t.Helper()
 	subject := "Notes"
 	a, _, err := w.Activities.LogActivity(w.Admin(), activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindNote), Subject: &subject, Body: &body,
+		Kind: string(commonapi.ActivityKindNote), Subject: &subject, Body: &body,
 		Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: w.deal}},
 	})
 	if err != nil {
@@ -164,7 +165,7 @@ func none(t *testing.T, what string, got []ids.UUID) {
 func TestADealSeatsWhomItsRecordsName(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, "Audit offer. Contact: Daniel Terwersche. Intro via Stefan.")
-	w.handle(t, "deal.created", "deal", w.deal, crmcontracts.PublicEventDealCreated{Name: "AI engineering audit"})
+	w.handle(t, "deal.created", "deal", w.deal, eventsapi.PublicEventDealCreated{Name: "AI engineering audit"})
 	stakeholders, colleagues := w.seats(t)
 	only(t, "stakeholders after the deal is created", stakeholders, w.daniel)
 	none(t, "colleagues after the deal is created", colleagues)
@@ -179,7 +180,7 @@ func TestADealSeatsWhomItsRecordsName(t *testing.T) {
 func TestARemovedSeatIsNeverAddedBack(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, "Contact: Daniel Terwersche.")
-	w.handle(t, "deal.created", "deal", w.deal, crmcontracts.PublicEventDealCreated{Name: "AI engineering audit"})
+	w.handle(t, "deal.created", "deal", w.deal, eventsapi.PublicEventDealCreated{Name: "AI engineering audit"})
 	var edge ids.UUID
 	if err := w.Pool.QueryRow(context.Background(), `SELECT id FROM relationship
 		WHERE kind = 'deal_stakeholder' AND deal_id = $1`, w.deal).Scan(&edge); err != nil {
@@ -211,7 +212,7 @@ func TestANameSeatsOnlyTheContactItCanOnlyMean(t *testing.T) {
 	if _, err := w.Activities.SetAudience(w.Admin(), ids.From[ids.ActivityKind](private), activities.SetAudienceInput{Audience: "participants"}); err != nil {
 		t.Fatalf("limiting the note: %v", err)
 	}
-	w.handle(t, "activity.captured", "activity", private, crmcontracts.PublicEventActivityCaptured{Kind: "note"})
+	w.handle(t, "activity.captured", "activity", private, eventsapi.PublicEventActivityCaptured{Kind: "note"})
 	stakeholders, _ = w.seats(t)
 	none(t, "stakeholders from a private note", stakeholders)
 }
@@ -220,13 +221,13 @@ func TestANameSeatsOnlyTheContactItCanOnlyMean(t *testing.T) {
 func TestADealEditOutsideItsTextSeatsNobody(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, "Contact: Daniel Terwersche.")
-	w.handle(t, "deal.updated", "deal", w.deal, crmcontracts.PublicEventDealUpdated{
+	w.handle(t, "deal.updated", "deal", w.deal, eventsapi.PublicEventDealUpdated{
 		ChangedFields: map[string]any{"amount_minor": 500000},
 	})
 	stakeholders, _ := w.seats(t)
 	none(t, "stakeholders after an amount change", stakeholders)
 
-	w.handle(t, "deal.updated", "deal", w.deal, crmcontracts.PublicEventDealUpdated{
+	w.handle(t, "deal.updated", "deal", w.deal, eventsapi.PublicEventDealUpdated{
 		ChangedFields: map[string]any{"description": "Contact: Daniel Terwersche."},
 	})
 	stakeholders, _ = w.seats(t)
@@ -240,14 +241,14 @@ func TestATaskSeatsTheColleagueItIsAssignedTo(t *testing.T) {
 	w := newWorld(t, "")
 	subject := "Send the audit offer"
 	a, _, err := w.Activities.LogActivity(w.Admin(), activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindTask), Subject: &subject,
+		Kind: string(commonapi.ActivityKindTask), Subject: &subject,
 		AssigneeID: new(ids.From[ids.UserKind](w.colleague)),
 		Links:      []activities.ActivityLinkInput{{EntityType: "deal", EntityID: w.deal}},
 	})
 	if err != nil {
 		t.Fatalf("filing the task: %v", err)
 	}
-	w.handle(t, "activity.captured", "activity", ids.UUID(a.Id), crmcontracts.PublicEventActivityCaptured{Kind: "task"})
+	w.handle(t, "activity.captured", "activity", ids.UUID(a.Id), eventsapi.PublicEventActivityCaptured{Kind: "task"})
 	_, colleagues := w.seats(t)
 	only(t, "colleagues after the task", colleagues, w.colleague)
 }
@@ -279,7 +280,7 @@ func TestAColleagueAddedToALoggedCallIsSeated(t *testing.T) {
 	w := newWorld(t, "")
 	subject := "Call with Daniel"
 	logged, _, err := w.Activities.LogActivity(w.Admin(), activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindCall), Subject: &subject, Source: "manual",
+		Kind: string(commonapi.ActivityKindCall), Subject: &subject, Source: "manual",
 		Links: []activities.ActivityLinkInput{
 			{EntityType: "deal", EntityID: w.deal}, {EntityType: "contact", EntityID: w.daniel},
 		},
@@ -288,7 +289,7 @@ func TestAColleagueAddedToALoggedCallIsSeated(t *testing.T) {
 		t.Fatalf("logging the call: %v", err)
 	}
 	call := ids.UUID(logged.Id)
-	w.handle(t, "activity.captured", "activity", call, crmcontracts.PublicEventActivityCaptured{Kind: "call"})
+	w.handle(t, "activity.captured", "activity", call, eventsapi.PublicEventActivityCaptured{Kind: "call"})
 	_, colleagues := w.seats(t)
 	none(t, "colleagues before anyone is added", colleagues)
 
@@ -296,7 +297,7 @@ func TestAColleagueAddedToALoggedCallIsSeated(t *testing.T) {
 	if _, err := w.Activities.UpdateActivity(w.Admin(), ids.From[ids.ActivityKind](call), activities.UpdateActivityInput{AttendeeUserIDs: &attendees}); err != nil {
 		t.Fatalf("adding the colleague: %v", err)
 	}
-	changed := crmcontracts.PublicEventActivityUpdated{ChangedFields: crmcontracts.PublicEventActivityChangedFields{ParticipantsChanged: new(true)}}
+	changed := eventsapi.PublicEventActivityUpdated{ChangedFields: eventsapi.PublicEventActivityChangedFields{ParticipantsChanged: new(true)}}
 	w.handle(t, "activity.updated", "activity", call, changed)
 	_, colleagues = w.seats(t)
 	only(t, "colleagues after the colleague is added to the call", colleagues, w.colleague)

@@ -12,9 +12,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -31,23 +33,30 @@ const latestInboundLimit = 10
 // LatestInbound reads what they sent on one record in the last JustInDays that
 // nobody has answered, newest first, and the record's last exchange. Mail and
 // messages come from the waiting_reply read, so this never judges a thread on its own.
-func (s *Store) LatestInbound(ctx context.Context, entityType string, entityID ids.UUID) (crmcontracts.LatestInboundList, error) {
-	var out crmcontracts.LatestInboundList
-	err := database.WithSnapshot(ctx, s.db.Pool(), func(ctx context.Context) error {
-		// Each read carries the row scope and plans far longer than it runs.
-		return database.ReuseGenericPlans(ctx, func(ctx context.Context) (err error) {
-			out, err = s.readLatestInbound(ctx, entityType, entityID)
-			return err
+func (s *Store) LatestInbound(ctx context.Context, entityType string, entityID ids.UUID) (activitiesapi.LatestInboundList, error) {
+	var out activitiesapi.LatestInboundList
+	err := database.WithReadAdmission(ctx, s.db.Pool(), func(ctx context.Context) error {
+		return database.WithSnapshot(ctx, s.db.Pool(), func(ctx context.Context) error {
+			// Each read carries the row scope and plans far longer than it runs.
+			return database.ReuseGenericPlans(ctx, func(ctx context.Context) (err error) {
+				out, err = s.readLatestInbound(ctx, entityType, entityID)
+				return err
+			})
 		})
 	})
 	return out, err
 }
 
-func (s *Store) readLatestInbound(ctx context.Context, entityType string, entityID ids.UUID) (crmcontracts.LatestInboundList, error) {
+func (s *Store) readLatestInbound(ctx context.Context, entityType string, entityID ids.UUID) (activitiesapi.LatestInboundList, error) {
 	now := s.now()
 	since := now.Add(-JustInDays * 24 * time.Hour)
-	var out crmcontracts.LatestInboundList
+	var out activitiesapi.LatestInboundList
 	err := s.tx(ctx, func(tx pgx.Tx) error {
+		ctx, release, err := snapshotreads.OpenChecked(ctx, tx)
+		if err != nil {
+			return err
+		}
+		defer release()
 		// An unknown record is a 404, which the timeline's own gate serves as an empty list.
 		if err := auth.EnsureVisibleExisting(ctx, tx, entityType, entityID); err != nil {
 			return err
@@ -56,12 +65,12 @@ func (s *Store) readLatestInbound(ctx context.Context, entityType string, entity
 		if err != nil {
 			return err
 		}
-		read := func(in ListActivitiesInput) ([]crmcontracts.Activity, error) {
+		read := func(in ListActivitiesInput) ([]commonapi.Activity, error) {
 			in.EntityType, in.EntityID, in.AsOf, in.Columns = &entityType, &entityID, &now, columns
 			rows, _, err := s.ListActivitiesIn(ctx, tx, in)
 			return rows, err
 		}
-		limit, note, form := latestInboundLimit, string(crmcontracts.ActivityKindNote), provenance.WebFormSource
+		limit, note, form := latestInboundLimit, string(commonapi.ActivityKindNote), provenance.WebFormSource
 		waiting, err := read(ListActivitiesInput{OccurredAfter: &since, WaitingReply: true, Limit: &limit})
 		if err != nil {
 			return err
@@ -82,10 +91,10 @@ func (s *Store) readLatestInbound(ctx context.Context, entityType string, entity
 		if out.LastExchange, err = s.lastExchange(ctx, tx, entityType, entityID, now, columns); err != nil {
 			return err
 		}
-		if out.LastInbound, err = s.lastWrote(ctx, tx, entityType, entityID, crmcontracts.ActivityDirectionInbound, now, columns); err != nil {
+		if out.LastInbound, err = s.lastWrote(ctx, tx, entityType, entityID, commonapi.ActivityDirectionInbound, now, columns); err != nil {
 			return err
 		}
-		out.LastOutbound, err = s.lastWrote(ctx, tx, entityType, entityID, crmcontracts.ActivityDirectionOutbound, now, columns)
+		out.LastOutbound, err = s.lastWrote(ctx, tx, entityType, entityID, commonapi.ActivityDirectionOutbound, now, columns)
 		return err
 	})
 	return out, err
@@ -93,22 +102,22 @@ func (s *Store) readLatestInbound(ctx context.Context, entityType string, entity
 
 // unansweredInbound merges the waiting mail and messages with the website forms no row of newestAnswers answers,
 // newest first and at most latestInboundLimit. An older answer cannot answer a form the newest ones leave open.
-func unansweredInbound(waiting, forms, newestAnswers []crmcontracts.Activity) []crmcontracts.LatestInbound {
-	items := []crmcontracts.LatestInbound{}
+func unansweredInbound(waiting, forms, newestAnswers []commonapi.Activity) []activitiesapi.LatestInbound {
+	items := []activitiesapi.LatestInbound{}
 	for _, row := range waiting {
 		switch row.Kind {
-		case crmcontracts.ActivityKindEmail:
-			items = append(items, crmcontracts.LatestInbound{Activity: row, Kind: crmcontracts.LatestInboundKindEmail})
-		case crmcontracts.ActivityKindMessage:
-			items = append(items, crmcontracts.LatestInbound{Activity: row, Kind: crmcontracts.LatestInboundKindMessage})
+		case commonapi.ActivityKindEmail:
+			items = append(items, activitiesapi.LatestInbound{Activity: row, Kind: activitiesapi.LatestInboundKindEmail})
+		case commonapi.ActivityKindMessage:
+			items = append(items, activitiesapi.LatestInbound{Activity: row, Kind: activitiesapi.LatestInboundKindMessage})
 		}
 	}
 	for _, row := range forms {
-		answered := slices.ContainsFunc(newestAnswers, func(answer crmcontracts.Activity) bool {
+		answered := slices.ContainsFunc(newestAnswers, func(answer commonapi.Activity) bool {
 			return occurredday.Answers(momentOf(answer), momentOf(row))
 		})
 		if !answered {
-			items = append(items, crmcontracts.LatestInbound{Activity: row, Kind: crmcontracts.LatestInboundKindWebForm})
+			items = append(items, activitiesapi.LatestInbound{Activity: row, Kind: activitiesapi.LatestInboundKindWebForm})
 		}
 	}
 	sort.SliceStable(items, func(i, j int) bool {
@@ -120,7 +129,7 @@ func unansweredInbound(waiting, forms, newestAnswers []crmcontracts.Activity) []
 	return items
 }
 
-func momentOf(row crmcontracts.Activity) occurredday.Moment {
+func momentOf(row commonapi.Activity) occurredday.Moment {
 	return occurredday.Moment{At: row.OccurredAt, DateOnly: occurredday.IsDay(row.OccurredPrecision)}
 }
 
@@ -137,7 +146,7 @@ func answersThemSQL(now string) string {
 // waiting_reply does for mail and a form needs here, and sets accepts_request.
 // That test is the one takeEmailRequest makes, so an item offered as accepting
 // its request is one the server accepts.
-func markLatestInboundTasks(ctx context.Context, tx pgx.Tx, items []crmcontracts.LatestInbound, now time.Time) ([]crmcontracts.LatestInbound, error) {
+func markLatestInboundTasks(ctx context.Context, tx pgx.Tx, items []activitiesapi.LatestInbound, now time.Time) ([]activitiesapi.LatestInbound, error) {
 	if len(items) == 0 {
 		return items, nil
 	}
@@ -181,7 +190,7 @@ func markLatestInboundTasks(ctx context.Context, tx pgx.Tx, items []crmcontracts
 		}
 		// Accepting reads the request's content, which a withheld row refuses.
 		withheld := item.Activity.ContentState != nil &&
-			*item.Activity.ContentState == crmcontracts.ActivityContentStateWithheld
+			*item.Activity.ContentState == commonapi.ActivityContentStateWithheld
 		item.AcceptsRequest = m.acceptsRequest && !withheld
 		open = append(open, item)
 	}

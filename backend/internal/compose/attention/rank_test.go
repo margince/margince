@@ -13,7 +13,8 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // rankInstant is the moment every case below is judged against, so a test that
@@ -24,11 +25,11 @@ var rankInstant = time.Date(2026, 8, 25, 9, 0, 0, 0, time.UTC)
 // ordering can be stated in the terms the comparator actually reads.
 func candidate(id string, level int, opts ...func(*ranked)) ranked {
 	row := ranked{
-		item: crmcontracts.WorklistItem{
+		item: briefapi.WorklistItem{
 			Id:      id,
 			Level:   level,
-			Actions: []crmcontracts.WorklistItemActions{},
-			Because: []crmcontracts.WorklistReason{},
+			Actions: []briefapi.WorklistItemActions{},
+			Because: []briefapi.WorklistReason{},
 		},
 		occurredAt: rankInstant,
 		asOf:       rankInstant,
@@ -65,7 +66,7 @@ func quiet(days int) func(*ranked) {
 	}
 }
 
-func idsOf(items []crmcontracts.WorklistItem) []string {
+func idsOf(items []briefapi.WorklistItem) []string {
 	out := make([]string, 0, len(items))
 	for _, item := range items {
 		out = append(out, item.Id)
@@ -73,7 +74,7 @@ func idsOf(items []crmcontracts.WorklistItem) []string {
 	return out
 }
 
-func assertOrder(t *testing.T, got []crmcontracts.WorklistItem, want ...string) {
+func assertOrder(t *testing.T, got []briefapi.WorklistItem, want ...string) {
 	t.Helper()
 	ids := idsOf(got)
 	if len(ids) != len(want) {
@@ -103,7 +104,7 @@ func TestAPileOfHygieneNeverOutranksACustomerWaiting(t *testing.T) {
 	}
 }
 
-func indexOf(items []crmcontracts.WorklistItem, id string) int {
+func indexOf(items []briefapi.WorklistItem, id string) int {
 	for i, item := range items {
 		if item.Id == id {
 			return i
@@ -185,7 +186,7 @@ func TestEachRowNamesTheComparatorThatBeatTheNextOne(t *testing.T) {
 	if got[0].AboveNext == nil {
 		t.Fatal("the leading row explains nothing about why it leads")
 	}
-	if got[0].AboveNext.Comparator != crmcontracts.WorklistComparisonComparatorDeadline {
+	if got[0].AboveNext.Comparator != briefapi.WorklistComparisonComparatorDeadline {
 		t.Fatalf("the row claims %q decided it, but the dates differ", got[0].AboveNext.Comparator)
 	}
 	if got[0].AboveNext.Mine == nil || got[0].AboveNext.Theirs == nil {
@@ -201,7 +202,7 @@ func TestARowThatWonOnItsLevelSaysSoRatherThanNamingATieBreak(t *testing.T) {
 
 	got := rankAll([]ranked{routine, waiting})
 
-	if got[0].AboveNext.Comparator != crmcontracts.WorklistComparisonComparatorLevel {
+	if got[0].AboveNext.Comparator != briefapi.WorklistComparisonComparatorLevel {
 		t.Fatalf("claimed %q, but what beat the next row was the level",
 			got[0].AboveNext.Comparator)
 	}
@@ -226,7 +227,7 @@ func TestACompleteTieIsBrokenStablyAndSaysSo(t *testing.T) {
 
 	assertOrder(t, first, "a", "b")
 	assertOrder(t, second, "a", "b")
-	if first[0].AboveNext.Comparator != crmcontracts.WorklistComparisonComparatorOrder {
+	if first[0].AboveNext.Comparator != briefapi.WorklistComparisonComparatorOrder {
 		t.Fatalf("claimed %q decided a complete tie", first[0].AboveNext.Comparator)
 	}
 }
@@ -251,10 +252,10 @@ func TestARowNeverClaimsADateDecidedWhenTheDatesAreTheSame(t *testing.T) {
 
 	got := rankAll([]ranked{first, second})
 
-	if got[0].AboveNext.Comparator == crmcontracts.WorklistComparisonComparatorDeadline {
+	if got[0].AboveNext.Comparator == briefapi.WorklistComparisonComparatorDeadline {
 		t.Fatal("the row claims its date beat an identical date")
 	}
-	if got[0].AboveNext.Comparator != crmcontracts.WorklistComparisonComparatorWaitingDays {
+	if got[0].AboveNext.Comparator != briefapi.WorklistComparisonComparatorWaitingDays {
 		t.Fatalf("claimed %q; the longer wait is what actually decided",
 			got[0].AboveNext.Comparator)
 	}
@@ -273,7 +274,7 @@ func TestADateComparisonIsNeverOfferedBetweenInstantsThatReadAlike(t *testing.T)
 	// reader would compare and find equal. Falling through to the next
 	// comparator would name something that decided nothing, which is a
 	// different lie than the one this fixes.
-	if got[0].AboveNext.Comparator != crmcontracts.WorklistComparisonComparatorDeadline {
+	if got[0].AboveNext.Comparator != briefapi.WorklistComparisonComparatorDeadline {
 		t.Fatalf("claimed %q; the date is what decided", got[0].AboveNext.Comparator)
 	}
 	if got[0].AboveNext.Mine != nil || got[0].AboveNext.Theirs != nil {
@@ -316,7 +317,7 @@ func TestOccurrenceReportsDaysNotDates(t *testing.T) {
 	if above == nil {
 		t.Fatal("the leading row explains nothing about why it leads")
 	}
-	if above.Comparator != crmcontracts.WorklistComparisonComparatorWaitingDays {
+	if above.Comparator != briefapi.WorklistComparisonComparatorWaitingDays {
 		t.Fatalf("claimed %q decided it, wanted waiting_days", above.Comparator)
 	}
 	if above.Mine == nil || above.Mine.Kind != "days" || above.Mine.Days == nil {
@@ -338,7 +339,7 @@ func TestOccurrenceReportsDaysNotDates(t *testing.T) {
 // publishing values, which reads exactly like a passing suite until this
 // test is the one that reaches the wiring.
 func TestTheRealPipelineStampsAsOfBeforeRanking(t *testing.T) {
-	day := crmcontracts.Attention{
+	day := briefapi.Attention{
 		AsOf: rankInstant,
 		Bounces: lane(
 			item("older", "bounce", withOccurred(rankInstant.Add(-10*24*time.Hour))),
@@ -349,7 +350,7 @@ func TestTheRealPipelineStampsAsOfBeforeRanking(t *testing.T) {
 	out := pricedWorklist(t, stubFX{base: "EUR"}, day)
 
 	above := out.Queue[0].AboveNext
-	if above == nil || above.Comparator != crmcontracts.WorklistComparisonComparatorWaitingDays {
+	if above == nil || above.Comparator != briefapi.WorklistComparisonComparatorWaitingDays {
 		t.Fatalf("above = %+v, wanted a waiting_days comparator naming the occurrence gap", above)
 	}
 	if above.Mine == nil || above.Mine.Days == nil || *above.Mine.Days != 10 {
@@ -383,7 +384,7 @@ func TestARowThatWonBecauseTheNextIsCrowdedSaysSo(t *testing.T) {
 	if got[0].AboveNext == nil {
 		t.Fatal("the leading row explains nothing about why it leads")
 	}
-	if got[0].AboveNext.Comparator != crmcontracts.WorklistComparisonComparatorCrowded {
+	if got[0].AboveNext.Comparator != briefapi.WorklistComparisonComparatorCrowded {
 		t.Fatalf("claimed %q decided it, but what beat the next row was that it is crowded",
 			got[0].AboveNext.Comparator)
 	}
@@ -495,16 +496,16 @@ func TestEveryRowNamesTheStepThatActuallyDecidedIt(t *testing.T) {
 // describes itself. The occurrence step deliberately reports as waiting_days —
 // the contract's word for "the older one leads" — and the pin step reports as
 // pin though it orders on the level.
-func namesStep(comparator crmcontracts.WorklistComparisonComparator, step string) bool {
+func namesStep(comparator briefapi.WorklistComparisonComparator, step string) bool {
 	switch step {
 	case "occurrence":
 		// The contract's word for "the older one leads".
-		return comparator == crmcontracts.WorklistComparisonComparatorWaitingDays
+		return comparator == briefapi.WorklistComparisonComparatorWaitingDays
 	case "band":
 		// A band difference is caused either by the level or by crowding, and
 		// the step names whichever it was — see its explain.
-		return comparator == crmcontracts.WorklistComparisonComparatorLevel ||
-			comparator == crmcontracts.WorklistComparisonComparatorCrowded
+		return comparator == briefapi.WorklistComparisonComparatorLevel ||
+			comparator == briefapi.WorklistComparisonComparatorCrowded
 	}
 	return string(comparator) == step
 }
@@ -691,8 +692,8 @@ func TestABandDifferenceOnTheSameLevelNamesNoLevelValues(t *testing.T) {
 	// while proving nothing about the distinction it is named for.
 	lead := candidate("lead-task", levelAgreed)
 	lead.item.Source = sourceTask
-	lead.item.Subject = &crmcontracts.AttentionSubject{
-		Type: crmcontracts.AttentionSubjectType("lead"),
+	lead.item.Subject = &commonapi.AttentionSubject{
+		Type: commonapi.AttentionSubjectType("lead"),
 	}
 	plain := candidate("plain-task", levelAgreed)
 	plain.item.Source = sourceTask

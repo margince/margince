@@ -54,7 +54,7 @@ export function FilterEditor({
   // With no description box, building by hand is the only way in: no "or",
   // and the editor's stack rather than the side-by-side start.
   const twoWays = words.available && !words.noModel;
-  const focus = useArrivalFocus(draft);
+  const { editor, arrived, restarted } = useArrivalFocus(draft);
   return (
     <SurfaceState
       state={vocabularyState(vocabulary)}
@@ -64,7 +64,7 @@ export function FilterEditor({
       loadingLines={4}
     >
       <div
-        ref={focus.editor}
+        ref={editor}
         className={
           empty && twoWays ? "filters-editor filters-start" : "filters-editor"
         }
@@ -79,7 +79,7 @@ export function FilterEditor({
         {empty ? (
           <BuildByHand
             alternative={twoWays}
-            refocus={focus.restarted}
+            refocus={restarted}
             onAdd={() =>
               dispatch({
                 type: "edit",
@@ -98,7 +98,7 @@ export function FilterEditor({
               tree={draft.tree}
               onChange={(tree) => dispatch({ type: "edit", tree })}
               fields={fields}
-              arrived={focus.arrived}
+              arrived={arrived}
             />
           </>
         )}

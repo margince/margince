@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -33,7 +33,7 @@ type stagedLeadRescore struct {
 
 // A title or origin edit can change the explanation at the same score.
 func stageLeadRescore(
-	ctx context.Context, tx pgx.Tx, id ids.LeadID, current crmcontracts.Lead, p *storekit.Patch, resume bool,
+	ctx context.Context, tx pgx.Tx, id ids.LeadID, current commonapi.Lead, p *storekit.Patch, resume bool,
 ) (stagedLeadRescore, error) {
 	_, titleMoved := p.Moved()[fieldTitle]
 	if _, originMoved := p.Moved()[leadOriginField]; !originMoved && !titleMoved && !resume {

@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
@@ -28,9 +28,6 @@ import (
 
 // noticeKindAutomation labels a notice an automation's notify action raised.
 const noticeKindAutomation = "automation"
-
-// noticeKindLeadSLA labels the lead-SLA escalation notice.
-const noticeKindLeadSLA = "lead_sla"
 
 // noticeKindCaptureBacklog labels the notice raised when a seat's capture
 // backlog stops moving.
@@ -44,7 +41,7 @@ const noticeKindCaptureBacklog = "capture_backlog_stalled"
 type noticesNotifier struct{ store *notices.Store }
 
 func (n noticesNotifier) Notify(
-	ctx context.Context, recipient ids.UUID, subject, body string, target datasource.EntityRef, dedupe string, origin *crmcontracts.NoticeOrigin,
+	ctx context.Context, recipient ids.UUID, subject, body string, target datasource.EntityRef, dedupe string, origin *commonapi.NoticeOrigin,
 ) error {
 	_, err := n.store.Create(ctx, notices.NewNotice{
 		SystemText: systemtext.MessageIn(ctx),

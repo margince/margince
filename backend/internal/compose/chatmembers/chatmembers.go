@@ -54,17 +54,17 @@ func (m Members) MemberOf(ctx context.Context, tx pgx.Tx, provider, scope, accou
 
 // RedeemCodeTx verifies the account when text is a pending code. An account
 // another member already verified still consumes the message, so the code is
-// not filed as correspondence, and verifies nothing.
-func (m Members) RedeemCodeTx(ctx context.Context, tx pgx.Tx, provider, scope, account, text string) (bool, error) {
+// not filed as correspondence, and verifies nothing. It names no member then.
+func (m Members) RedeemCodeTx(ctx context.Context, tx pgx.Tx, provider, scope, account, text string) (ids.UUID, bool, error) {
 	n, ok := network(provider, scope)
 	if !ok {
-		return false, nil
+		return ids.Nil, false, nil
 	}
-	_, redeemed, err := identity.RedeemChatCodeTx(ctx, tx, n, scope, account, text)
+	member, redeemed, err := identity.RedeemChatCodeTx(ctx, tx, n, scope, account, text)
 	if errors.Is(err, identity.ErrChatIdentityTaken) {
-		return true, nil
+		return ids.Nil, true, nil
 	}
-	return redeemed, err
+	return member, redeemed, err
 }
 
 // AccountOf is the account the member verified on the provider's network, with

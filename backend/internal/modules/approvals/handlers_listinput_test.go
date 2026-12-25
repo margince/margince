@@ -10,7 +10,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	approvalsapi "github.com/margince/margince/backend/internal/contracts/approvals"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -30,9 +31,9 @@ func TestTheInboxClampsAnOutOfRangeLimitLikeEveryOtherList(t *testing.T) {
 		{"far over", new(1000), 200},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			params := crmcontracts.ListApprovalsParams{}
+			params := approvalsapi.ListApprovalsParams{}
 			if tc.limit != nil {
-				l := crmcontracts.Limit(*tc.limit)
+				l := commonapi.Limit(*tc.limit)
 				params.Limit = &l
 			}
 			in, err := listInput(params)
@@ -48,7 +49,7 @@ func TestTheInboxClampsAnOutOfRangeLimitLikeEveryOtherList(t *testing.T) {
 
 func TestTheInboxReadsEveryRepeatedTargetAsOneRecord(t *testing.T) {
 	contact, activity := ids.NewV7(), ids.NewV7()
-	in, err := listInput(crmcontracts.ListApprovalsParams{Target: &[]string{
+	in, err := listInput(approvalsapi.ListApprovalsParams{Target: &[]string{
 		"contact:" + contact.String(), "activity:" + activity.String(),
 	}})
 	if err != nil {
@@ -77,7 +78,7 @@ func TestTheInboxRefusesATargetItNamesNoRecordWith(t *testing.T) {
 		"over the cap":   tooMany,
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := listInput(crmcontracts.ListApprovalsParams{Target: &items})
+			_, err := listInput(approvalsapi.ListApprovalsParams{Target: &items})
 			if err == nil || err.Status != http.StatusUnprocessableEntity || err.Fields[0].Field != "target" {
 				t.Fatalf("listInput(%v) = %v, want a 422 on target", items, err)
 			}
@@ -89,7 +90,7 @@ func TestTheInboxRefusesATargetListBesideTheTargetPair(t *testing.T) {
 	recordID := ids.NewV7()
 	entityType := "contact"
 	pairID := openapi_types.UUID(recordID)
-	_, err := listInput(crmcontracts.ListApprovalsParams{
+	_, err := listInput(approvalsapi.ListApprovalsParams{
 		TargetEntityType: &entityType, TargetEntityId: &pairID,
 		Target: &[]string{"deal:" + ids.NewV7().String()},
 	})

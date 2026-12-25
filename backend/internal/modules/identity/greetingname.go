@@ -5,10 +5,8 @@ package identity
 
 // The name a member's colleagues greet them by.
 //
-// The first word of the display name is the wrong word often enough to matter:
-// "Dr. Sofia Meier" was greeted "Hi Dr.," and "Nguyễn Thị Lan" "Chào Nguyễn".
-// So a member may say which word it is. NULL means nobody has said, and every
-// greeting falls back to that first word through draftfloor.GreetingName.
+// "Maria Sofia Meier" may go by Sofia, so a member may say which word it is.
+// NULL means nobody has, and greetings fall back to draftfloor.GreetingName.
 //
 // Three writers, one rule between them: the member themselves, the invite form,
 // and the first federated sign-in, which fills an empty value from the
@@ -22,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -169,7 +167,7 @@ func auditGreetingName(ctx context.Context, tx pgx.Tx, userID ids.UserID, before
 		return err
 	}
 	return storekit.EmitEvent(ctx, tx, auditID, userID.UUID,
-		crmcontracts.PublicEventUserGreetingNameChanged{GreetingName: after})
+		eventsapi.PublicEventUserGreetingNameChanged{GreetingName: after})
 }
 
 // greetingNameImage renders one side of the audit pair; nil marshals to JSON

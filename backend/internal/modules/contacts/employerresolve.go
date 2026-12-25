@@ -37,6 +37,12 @@ func (s *Store) attachCreatedEmployer(ctx context.Context, tx pgx.Tx, id ids.Con
 		if err != nil {
 			return err
 		}
+		if len(domains) == 0 && choice.Source == vcardSource && spec.newContact {
+			domains, err = s.cardEmployerDomains(ctx, tx, id, deref(choice.CompanyName), nil)
+			if err != nil {
+				return err
+			}
+		}
 		choice.Domains = domains
 	}
 	attached, err := s.attachEmployerTx(ctx, tx, id, choice)
@@ -168,7 +174,7 @@ func (s *Store) ensureCompanyAndEmployment(ctx context.Context, tx pgx.Tx, in En
 		return err
 	}
 
-	if err := plantEmploymentEdge(ctx, tx, in, base, res.ContactID, companyID); err != nil {
+	if err := plantEmploymentEdge(ctx, tx, in, base, res.ContactID, companyID, s.consumerMailMatcher); err != nil {
 		return err
 	}
 	return s.offerEmployerChangeTx(ctx, tx, capturedEmployerSignal(in, base, res.ContactID, companyID))

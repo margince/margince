@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -28,7 +28,7 @@ func promotionContextPin(db *database.DB) approvals.ContextPin {
 			return "", err
 		}
 		target := string(recordTypeLead)
-		in, err := promotionRequestInput(crmcontracts.Approval{
+		in, err := promotionRequestInput(commonapi.Approval{
 			TargetEntityType: &target, TargetEntityId: new(openapi_types.UUID(leadID)), ProposedChange: &change,
 		})
 		if err != nil {

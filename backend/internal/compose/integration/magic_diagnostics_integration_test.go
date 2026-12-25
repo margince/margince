@@ -15,7 +15,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/installseam"
 	"github.com/margince/margince/backend/internal/compose/magic"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -238,9 +238,9 @@ func seedMachineLinkChanges(t *testing.T, e *Env) {
 	}
 }
 
-func unknownEntityCount(receipt crmcontracts.MagicReceipt) (int, bool) {
+func unknownEntityCount(receipt briefapi.MagicReceipt) (int, bool) {
 	for _, entry := range receipt.NotShown {
-		if entry.Reason == crmcontracts.MagicNotShownReasonMagicNotShownUnknownEntityType {
+		if entry.Reason == briefapi.MagicNotShownReasonMagicNotShownUnknownEntityType {
 			return entry.Count, true
 		}
 	}

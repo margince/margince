@@ -28,7 +28,7 @@ package contacts
 // number at all.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -170,7 +170,7 @@ var leadListFilters = storekit.FilterSet[ListLeadsInput]{
 	filterLeadFlow:        storekit.FilterWord(func(in *ListLeadsInput, v *string) { in.LeadFlow = v }),
 	filterOrigin:          storekit.FilterWord(func(in *ListLeadsInput, v *string) { in.Origin = v }),
 	filterSLAState: storekit.FilterWord(func(in *ListLeadsInput, v *string) {
-		state := crmcontracts.ListLeadsParamsSlaState(*v)
+		state := leadsapi.ListLeadsParamsSlaState(*v)
 		in.SLAState = &state
 	}),
 	filterMinScore:      storekit.FilterNumber(func(in *ListLeadsInput, v *int) { in.MinScore = v }),

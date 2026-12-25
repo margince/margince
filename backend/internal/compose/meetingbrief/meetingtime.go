@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
@@ -22,7 +22,7 @@ func (in Input) bookedSeconds() *int {
 }
 
 // startsPrecision says how to read the start the wire carries.
-func (in Input) startsPrecision() *crmcontracts.OccurredPrecision {
+func (in Input) startsPrecision() *commonapi.OccurredPrecision {
 	return activitywhen.PrecisionOf(occurredday.Moment{At: in.StartsAt, DateOnly: in.StartsDateOnly})
 }
 

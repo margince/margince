@@ -11,7 +11,8 @@ import (
 	"net/http"
 
 	"github.com/margince/margince/backend/internal/compose/modelfailure"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -29,8 +30,8 @@ func NewHandlers(svc *Service) Handlers {
 }
 
 // DraftCompanyEmail implements POST /companies/{id}/draft-email.
-func (h Handlers) DraftCompanyEmail(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var body crmcontracts.DraftCompanyEmailJSONRequestBody
+func (h Handlers) DraftCompanyEmail(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var body companiesapi.DraftCompanyEmailJSONRequestBody
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
@@ -54,7 +55,7 @@ func (h Handlers) DraftCompanyEmail(w http.ResponseWriter, r *http.Request, id c
 // An absent key decodes to the zero UUID with no error, so without this the
 // caller would be told that a record they never named is not a contact on this
 // account — a refusal about a record they cannot connect to anything they did.
-func requestFrom(body crmcontracts.DraftCompanyEmailJSONRequestBody) (Request, error) {
+func requestFrom(body companiesapi.DraftCompanyEmailJSONRequestBody) (Request, error) {
 	if err := httperr.RequireBodyID("contact_id", ids.UUID(body.ContactId)); err != nil {
 		return Request{}, err
 	}

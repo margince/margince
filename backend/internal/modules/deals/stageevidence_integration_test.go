@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -373,7 +373,7 @@ func TestEvidenceForAnUnknownDealIsNotFound(t *testing.T) {
 	}
 }
 
-var _ = crmcontracts.StageEvidence{}
+var _ = dealsapi.StageEvidence{}
 
 // asScopedStranger is a reader who holds deal:read but only over their OWN
 // deals — the ordinary rep. The fixture's deal belongs to somebody else, so

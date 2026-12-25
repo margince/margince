@@ -14,7 +14,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -67,8 +68,8 @@ type ProvenanceEmailDrafter interface {
 // provenance: the AI provenance notice, the voice version that styled it, and
 // whether the sender's voice was lost on the way (voice_degraded). Drafting
 // never sends; the send endpoint stays a separate consent-gated operation.
-func (h Handlers) DraftEmail(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.DraftEmailJSONRequestBody
+func (h Handlers) DraftEmail(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req activitiesapi.DraftEmailJSONRequestBody
 	if r.ContentLength > 0 && !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -106,7 +107,7 @@ func (h Handlers) DraftEmail(w http.ResponseWriter, r *http.Request, id crmcontr
 		to = h.replyAddresses(ctx, anchor)
 	}
 	replyTo := openapi_types.UUID(ids.UUID(id))
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.EmailDraft{
+	httperr.WriteJSON(w, http.StatusOK, activitiesapi.EmailDraft{
 		Subject:              result.Subject,
 		Body:                 result.Body,
 		To:                   to,
@@ -116,7 +117,7 @@ func (h Handlers) DraftEmail(w http.ResponseWriter, r *http.Request, id crmcontr
 		VoiceProfileVersion:  result.VoiceProfileVersion,
 		DraftRef:             result.DraftRef,
 		VoiceDegraded:        &result.VoiceDegraded,
-		Language:             draftfloor.Reported[crmcontracts.EmailDraftLanguage](result.Language),
+		Language:             draftfloor.Reported[activitiesapi.EmailDraftLanguage](result.Language),
 		CommunicationContext: draftedContext(result.Context),
 		Evidence:             draftedEvidence(result.Evidence),
 	})
@@ -124,20 +125,20 @@ func (h Handlers) DraftEmail(w http.ResponseWriter, r *http.Request, id crmcontr
 
 // draftedContext and draftedEvidence put the drafted reason on the wire, absent
 // when the instruction named none.
-func draftedContext(category commsauthz.Category) *crmcontracts.CommunicationContext {
+func draftedContext(category commsauthz.Category) *commonapi.CommunicationContext {
 	if category == "" {
 		return nil
 	}
-	wire := crmcontracts.CommunicationContext(category)
+	wire := commonapi.CommunicationContext(category)
 	return &wire
 }
 
-func draftedEvidence(evidence commsauthz.Evidence) *crmcontracts.CommunicationEvidence {
+func draftedEvidence(evidence commsauthz.Evidence) *commonapi.CommunicationEvidence {
 	if evidence.ActivityID.IsZero() {
 		return nil
 	}
 	meeting := openapi_types.UUID(evidence.ActivityID)
-	return &crmcontracts.CommunicationEvidence{ActivityId: &meeting}
+	return &commonapi.CommunicationEvidence{ActivityId: &meeting}
 }
 
 func (h Handlers) prepareEmailDraft(ctx context.Context, anchor ids.UUID, steering draftfloor.Steering) (DraftResult, error) {
@@ -158,7 +159,7 @@ func (h Handlers) prepareEmailDraft(ctx context.Context, anchor ids.UUID, steeri
 	return result, nil
 }
 
-func (h Handlers) draftForActivity(ctx context.Context, anchor ids.UUID, activity crmcontracts.Activity, steering draftfloor.Steering) (DraftResult, error) {
+func (h Handlers) draftForActivity(ctx context.Context, anchor ids.UUID, activity commonapi.Activity, steering draftfloor.Steering) (DraftResult, error) {
 	if provenance, ok := h.emailDrafter.(ProvenanceEmailDrafter); ok {
 		return provenance.DraftEmailWithProvenance(ctx, anchor, steering)
 	}

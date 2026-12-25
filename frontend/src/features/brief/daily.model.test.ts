@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { components } from "../../api/schema";
 import { browserZone } from "../../format/timezone";
-import { type Translator, translate } from "../../i18n";
+import { type Translator, translate, translatePlural } from "../../i18n";
 import type { HomeDeals } from "../../lib/homedeals";
 import { homeWithoutRows } from "../../lib/homerows";
 import { taskRow } from "../../testing/brief.fixtures";
@@ -13,15 +13,23 @@ import {
   dailyQuiet,
   dailyUnreviewed,
 } from "../../testing/daily.fixtures";
-import { dealRow, homeDeals } from "../../testing/home.fixtures";
+import {
+  dealRow,
+  homeDeals,
+  leadRow,
+  withLeads,
+} from "../../testing/home.fixtures";
 import {
   dailyFront,
   entryHeadline,
   isClearDay,
   nextRows,
+  priorityWords,
   ROUND_ROWS,
   recommendations,
+  recordWords,
 } from "./daily.model";
+import { reviewSummary } from "./daily.review";
 import { buildQueue } from "./home.queue";
 
 const t: Translator = (key, params) => translate("en", key, params);
@@ -293,6 +301,57 @@ describe("the front page's recommendations", () => {
     });
   });
 
+  it("counts genuine explanations separately from the saved order", () => {
+    const saved: Decision = {
+      obligation: `activity:${id(3)}`,
+      action: "check",
+      why: "Withheld",
+      priority_only: true,
+    };
+    const summarize = (items: Decision[]) => {
+      const data = morning(items);
+      data.plan = { mode: "dated", as_of: data.as_of, items };
+      const front = frontOf(data);
+      const summary = reviewSummary(
+        front.advice,
+        t,
+        (key, count, params) => translatePlural("en", key, count, params),
+        "en",
+      );
+      return { summary, rows: nextRows(front, t, "en") };
+    };
+    expect(summarize([saved]).summary).toBe("Previous priorities");
+    const mixed = summarize([act(`sent:${id(1)}`, "Confirm the price"), saved]);
+    expect(mixed.summary).toBe("AI review · 1 action");
+    expect(mixed.rows[0]?.title).toContain("Signature request");
+    expect(mixed.rows[0]?.more).not.toContain("Withheld");
+  });
+
+  it("names a saved deal by its record and keeps the buyer's quote beside the reason", () => {
+    const row = dealRow(id(4), "act_now", {
+      source: { kind: "request", email_excerpt: "Can we start in February?" },
+    });
+    const rec = {
+      obligation: `deal:${id(4)}`,
+      kind: "deal" as const,
+      id: id(4),
+      action: "check" as const,
+      title: "Older words",
+      more: "",
+      deal: row,
+      suggestDeal: false,
+    };
+    expect(
+      priorityWords({ ...rec, priorityOnly: true }, t, "en"),
+    ).toMatchObject({
+      title: row.name,
+      named: true,
+      more: "",
+      quote: "“Can we start in February?”",
+    });
+    expect(priorityWords(rec, t, "en")).toBe(rec);
+  });
+
   it("titles a pick with its short headline and keeps the rest of the reason", () => {
     const data = morning(
       [
@@ -310,6 +369,20 @@ describe("the front page's recommendations", () => {
     if (advice.state !== "reviewed") throw new Error("expected a review");
     expect(advice.first?.title).toBe("Review the offer.");
     expect(advice.first?.more).toBe("The buyer asked for dates.");
+  });
+
+  it("keeps the evidence when a lead repeats its headline as the last step", () => {
+    const title = "Send the quote.";
+    const evidence = "The buyer confirmed the quantity.";
+    const data = withLeads(
+      morning([
+        { ...act(`lead:${id(2)}`, `${evidence} ${title}`), headline: title },
+      ]),
+      [leadRow(id(2))],
+    );
+    const { advice } = frontOf(data);
+    if (advice.state !== "reviewed") throw new Error("expected a review");
+    expect(advice.first?.more).toBe(evidence);
   });
 
   it("ignores an obligation that is not a record kind and id", () => {
@@ -433,6 +506,35 @@ it("words a call or a mail as its step, and names a row without one by its recor
   ).toEqual({ text: plain.name, named: true });
 });
 
+it("asks for a lead by the name after a title, or the whole name of a title alone", () => {
+  const headlineOf = (name: string) =>
+    entryHeadline(
+      { kind: "lead", key: "lead:a", lead: leadRow("a", { name }) },
+      t,
+      "en",
+    ).text;
+  expect(headlineOf("Dr. Anne Weiss")).toBe("Reply to Anne");
+  expect(headlineOf("Dr. van Dijk")).toBe("Reply to van Dijk");
+  expect(headlineOf("Prof. Dr.")).toBe("Reply to Prof. Dr.");
+  expect(headlineOf(" Dr. ")).toBe("Reply to Dr.");
+  expect(headlineOf("anne@example.test")).toBe("Reply to anne@example.test");
+});
+
+it("keeps the buyer's quoted words out of Margince's voice", () => {
+  const quoted = dealRow("a", "act_now", {
+    source: {
+      kind: "request",
+      ref: { type: "activity", id: "m" },
+      email_excerpt: "Can we move the start to February?",
+    },
+  });
+  const wordsOf = (deal: typeof quoted) => recordWords({ deal }, t);
+  expect(wordsOf(quoted)).toEqual({
+    quote: "“Can we move the start to February?”",
+  });
+  expect(wordsOf(dealRow("b", "act_now")).quote).toBeUndefined();
+});
+
 describe("isClearDay", () => {
   const clear = (data: HomeDeals, stale = false) =>
     isClearDay(data, frontOf(data, stale), queueOf(data).length, stale);
@@ -477,7 +579,7 @@ describe("isClearDay", () => {
     expect(reviewed({ coverage: "unavailable", decisions: [] })).toBe(false);
   });
 
-  it("is not clear while a recommendation after the first still holds", () => {
+  it("promotes a live recommendation when the review omitted first", () => {
     const task = taskRow(id(9), "Send the contract");
     const day = homeDeals([], [task], {
       review: {
@@ -489,8 +591,8 @@ describe("isClearDay", () => {
     });
     const front = frontOf(day);
     expect(
-      front.advice.state === "reviewed" && front.advice.upNext,
-    ).toHaveLength(1);
+      front.advice.state === "reviewed" && front.advice.first?.obligation,
+    ).toBe(`activity:${id(9)}`);
     // Even with the Worklist count left out, the open recommendation keeps the day busy.
     expect(isClearDay(day, front, 0, false)).toBe(false);
   });

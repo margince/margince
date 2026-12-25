@@ -30,7 +30,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -70,7 +70,7 @@ type appliedField struct {
 // every fill below puts PII on a shareable record, and a reader should not have
 // to trace back through two packages to learn whether anything checked that the
 // record is live and the caller may write it.
-func ApplyProviderClaims(ctx context.Context, tx pgx.Tx, runID, contactID, providerName string, claims []provider.Claim) error {
+func ApplyProviderClaims(ctx context.Context, tx pgx.Tx, runID, contactID, providerName string, claims []provider.Claim, matcher ConsumerMailReader) error {
 	subject, err := ids.Parse(contactID)
 	if err != nil {
 		return fmt.Errorf("contacts: the subject a purchase applies to: %w", err)
@@ -87,7 +87,7 @@ func ApplyProviderClaims(ctx context.Context, tx pgx.Tx, runID, contactID, provi
 	if err != nil {
 		return err
 	}
-	applied, err := applyEach(ctx, tx, subject, providerName, values)
+	applied, err := applyEach(ctx, tx, subject, providerName, values, matcher)
 	if err != nil {
 		return err
 	}
@@ -100,7 +100,7 @@ func ApplyProviderClaims(ctx context.Context, tx pgx.Tx, runID, contactID, provi
 	if err := auditApplied(ctx, tx, subject, run, providerName, applied); err != nil {
 		return err
 	}
-	return recheckIfAddressFilled(ctx, tx, subject, providerName, applied)
+	return recheckIfAddressFilled(ctx, tx, subject, providerName, applied, matcher)
 }
 
 // providerFillRecheckSource names the duplicate re-check a bought address runs
@@ -122,11 +122,11 @@ func touchWhenAddressFilled(ctx context.Context, tx pgx.Tx, subject ids.UUID, ap
 
 // recheckIfAddressFilled runs the edit re-check when a purchase gave the
 // contact an address, which can make it the same human as another contact.
-func recheckIfAddressFilled(ctx context.Context, tx pgx.Tx, subject ids.UUID, providerName string, applied []appliedField) error {
+func recheckIfAddressFilled(ctx context.Context, tx pgx.Tx, subject ids.UUID, providerName string, applied []appliedField, matcher ConsumerMailReader) error {
 	for _, f := range applied {
 		if f.table == tableContactEmail {
 			return recheckContactForDuplicates(ctx, tx, ids.ContactID{UUID: subject},
-				providerFillRecheckSource, connectorCapturedBy(providerName))
+				providerFillRecheckSource, connectorCapturedBy(providerName), matcher)
 		}
 	}
 	return nil
@@ -136,12 +136,14 @@ func recheckIfAddressFilled(ctx context.Context, tx pgx.Tx, subject ids.UUID, pr
 //
 // A field that lands nothing is not an error and not recorded: the record
 // already held something, which is the rule working rather than a failure.
-func applyEach(ctx context.Context, tx pgx.Tx, subject ids.UUID, providerName string, v applicableClaims) ([]appliedField, error) {
+func applyEach(ctx context.Context, tx pgx.Tx, subject ids.UUID, providerName string, v applicableClaims, matcher ConsumerMailReader) ([]appliedField, error) {
 	var applied []appliedField
 	fills := []func(context.Context, pgx.Tx, ids.UUID, string, applicableClaims) (filled, error){
 		fillTitle,
 		fillLinkedIn,
-		fillEmployment,
+		func(ctx context.Context, tx pgx.Tx, subject ids.UUID, providerName string, v applicableClaims) (filled, error) {
+			return fillEmployment(ctx, tx, subject, providerName, v, matcher)
+		},
 		fillEmail,
 		fillPhone,
 	}
@@ -193,7 +195,7 @@ func auditApplied(ctx context.Context, tx pgx.Tx, subject, run ids.UUID, provide
 		return err
 	}
 	return storekit.EmitEvent(ctx, tx, auditID, subject,
-		crmcontracts.PublicEventContactUpdated{ChangedFields: after})
+		eventsapi.PublicEventContactUpdated{ChangedFields: after})
 }
 
 // connectorCapturedBy is who a bought value is attributed to. One spelling,
@@ -213,7 +215,7 @@ func connectorCapturedBy(providerName string) string { return "connector:" + pro
 // It answers whether there was anything to apply. A run commits its terminal
 // state before the hand-off writes its claims, so a sweep can arrive between the
 // two and find none — and the caller must not record that as applied.
-func ApplyStoredProviderClaims(ctx context.Context, tx pgx.Tx, contactID, runID string) (bool, error) {
+func ApplyStoredProviderClaims(ctx context.Context, tx pgx.Tx, contactID, runID string, matcher ConsumerMailReader) (bool, error) {
 	claims, err := storedClaimsOfRun(ctx, tx, runID)
 	if err != nil {
 		return false, err
@@ -229,7 +231,7 @@ func ApplyStoredProviderClaims(ctx context.Context, tx pgx.Tx, contactID, runID 
 	// a run whose values the record already held has been folded, and telling a
 	// waiting client otherwise would keep it waiting for a change that is never
 	// coming.
-	return true, ApplyProviderClaims(ctx, tx, runID, contactID, providerName, claims)
+	return true, ApplyProviderClaims(ctx, tx, runID, contactID, providerName, claims, matcher)
 }
 
 // storedClaimsOfRun reads back what one run bought, in the shape the applier

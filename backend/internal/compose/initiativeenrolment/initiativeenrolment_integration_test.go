@@ -16,7 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/initiativeenrolment"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/modules/initiatives"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -276,10 +276,10 @@ func TestTheEnrolmentTaskDatesAnInitiativeLaunchedBeforeTheRows(t *testing.T) {
 	}
 }
 
-func refs(recordType string, records ...ids.UUID) []crmcontracts.SalesInitiativeMemberRef {
-	out := make([]crmcontracts.SalesInitiativeMemberRef, 0, len(records))
+func refs(recordType string, records ...ids.UUID) []reportsapi.SalesInitiativeMemberRef {
+	out := make([]reportsapi.SalesInitiativeMemberRef, 0, len(records))
 	for _, record := range records {
-		out = append(out, crmcontracts.SalesInitiativeMemberRef{RecordType: crmcontracts.SalesInitiativeMemberRefRecordType(recordType), RecordId: openapi_types.UUID(record)})
+		out = append(out, reportsapi.SalesInitiativeMemberRef{RecordType: reportsapi.SalesInitiativeMemberRefRecordType(recordType), RecordId: openapi_types.UUID(record)})
 	}
 	return out
 }

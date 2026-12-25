@@ -16,7 +16,7 @@ import (
 	"context"
 	"slices"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -183,7 +183,7 @@ func keepReadersOwn(ctx context.Context, rows []ranked) []ranked {
 	}
 	kept := make([]ranked, 0, len(rows))
 	for _, row := range rows {
-		if boundToTheActingReader(row) || ownedByReader(row, actor) {
+		if row.offeredToReader || boundToTheActingReader(row) || ownedByReader(row, actor) {
 			kept = append(kept, row)
 		}
 	}
@@ -305,7 +305,7 @@ func keepUnowned(rows []ranked) []ranked {
 	kept := make([]ranked, 0, len(rows))
 	for _, row := range rows {
 		owner := ownerOnTheWire(row, ids.Nil)
-		if owner != nil && owner.Kind == crmcontracts.WorklistOwnerKindWorklistOwnerUnassigned {
+		if owner != nil && owner.Kind == briefapi.WorklistOwnerKindWorklistOwnerUnassigned {
 			kept = append(kept, row)
 		}
 	}
@@ -434,10 +434,10 @@ func answersTo(row ranked) (ids.UUID, bool) {
 }
 
 // scopeOptions puts the resolver's answer on the wire.
-func scopeOptions(options []string) []crmcontracts.WorklistScopeOptions {
-	out := make([]crmcontracts.WorklistScopeOptions, 0, len(options))
+func scopeOptions(options []string) []briefapi.WorklistScopeOptions {
+	out := make([]briefapi.WorklistScopeOptions, 0, len(options))
 	for _, option := range options {
-		out = append(out, crmcontracts.WorklistScopeOptions(option))
+		out = append(out, briefapi.WorklistScopeOptions(option))
 	}
 	return out
 }

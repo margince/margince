@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -71,6 +71,6 @@ func (s *Store) EndPartnerProgram(ctx context.Context, company ids.CompanyID, if
 		if err != nil {
 			return err
 		}
-		return storekit.EmitEvent(ctx, tx, audit, company.UUID, crmcontracts.PublicEventCompanyUpdated{ChangedFields: map[string]any{eventKeyDelta: map[string]any{eventKeyPartner: nil, partnerRelationshipTypesField: desired}}})
+		return storekit.EmitEvent(ctx, tx, audit, company.UUID, eventsapi.PublicEventCompanyUpdated{ChangedFields: map[string]any{eventKeyDelta: map[string]any{eventKeyPartner: nil, partnerRelationshipTypesField: desired}}})
 	})
 }

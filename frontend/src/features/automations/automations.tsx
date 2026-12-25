@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Zap } from "lucide-react";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { WebsiteInquiryDialog } from "../../components/websiteinquirydialog";
@@ -57,11 +57,9 @@ export function AutomationsAdmin({
   const canDelete = useCanWrite("automation", "delete");
   // The create form must not survive the grant that opened it, or Create
   // becomes a button that can only 403.
-  useEffect(() => {
-    if (!canCreate) {
-      setStaged(shut);
-    }
-  }, [canCreate]);
+  if (!canCreate && staged?.open) {
+    setStaged(shut);
+  }
 
   // Not gated: ListAutomationCatalog asks for no object grant.
   const catalog = useQuery({

@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/retirementblockers"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -25,12 +25,15 @@ const (
 	referenceHandover    = "handover"
 	referenceResolve     = "resolve"
 	memberLiveRows       = "archived_at IS NULL"
+	memberActiveRows     = "archived_at IS NULL AND state = 'active'"
 )
 
 type memberReference struct {
 	disposition, live string
-	remedy            crmcontracts.MemberRetirementBlocker
+	remedy            identityapi.MemberRetirementBlocker
 	guardColumn       string
+	// list marks a column that holds several members.
+	list bool
 }
 
 // Historical attribution and personal settings remain on the retired identity;
@@ -51,6 +54,9 @@ var memberReferences = map[string]memberReference{
 	"activity_link_suggestion.for_user":        {disposition: referenceRetain},
 	"activity_retention_evidence.decided_by":   {disposition: referenceRetain},
 	"agent_standing_grant.user_id":             {disposition: referenceRetain},
+	"ai_task_instruction.user_id":              {disposition: referenceRetain},
+	"capture_hide_rule.user_id":                {disposition: referenceRetain},
+	"capture_chat_notice.member_id":            {disposition: referenceRetain},
 	"ai_task_run.actor_user_id":                {disposition: referenceRetain},
 	"analytics_share.created_by":               {disposition: referenceRetain},
 	"analytics_share.scope_user_id":            {disposition: referenceResolve, live: `scope_kind = 'owner' AND revoked_at IS NULL AND expires_at > now()`, remedy: "analytics_shares", guardColumn: memberScopeColumn},
@@ -106,6 +112,7 @@ var memberReferences = map[string]memberReference{
 	"deal_move_dismissal.user_id":              {disposition: referenceRetain},
 	"deal_advice.owner_id":                     {disposition: referenceRetain},
 	"home_day_version.seller_id":               {disposition: referenceRetain},
+	"home_priority_order.user_id":              {disposition: referenceRetain},
 	"home_review.user_id":                      {disposition: referenceRetain},
 	"deal_room.steward_user_id":                {disposition: referenceResolve, live: `archived_at IS NULL AND state NOT IN ('closed','expired') AND (expires_at IS NULL OR expires_at > now())`, remedy: "deal_rooms"},
 	"deal_room_comment.author_user_id":         {disposition: referenceRetain},
@@ -184,8 +191,9 @@ var memberReferences = map[string]memberReference{
 	"user_record_view.user_id":                 {disposition: referenceRetain},
 	"voice_build.requested_by":                 {disposition: referenceRetain},
 	"voice_profile.owner_id":                   {disposition: referenceResolve, live: memberLiveRows, remedy: "voice_profiles"},
-	"web_form.owner_id":                        {disposition: referenceResolve, live: `archived_at IS NULL AND state = 'active'`, remedy: "web_forms"},
-	"webhook_subscription.owner_id":            {disposition: referenceResolve, live: `archived_at IS NULL AND state = 'active'`, remedy: "webhooks"},
+	"web_form.claimant_ids":                    {disposition: referenceResolve, live: memberActiveRows, remedy: identityapi.MemberRetirementBlockerWebForms, list: true},
+	"web_form.owner_id":                        {disposition: referenceResolve, live: memberActiveRows, remedy: identityapi.MemberRetirementBlockerWebForms},
+	"webhook_subscription.owner_id":            {disposition: referenceResolve, live: memberActiveRows, remedy: "webhooks"},
 	"weekly_plan.owner_id":                     {disposition: referenceResolve, live: `status = 'open'`, remedy: "weekly_plans"},
 	"weekly_plan_commitment.manager_user_id":   {disposition: referenceRetain},
 	"weekly_review.user_id":                    {disposition: referenceRetain},
@@ -214,7 +222,7 @@ func memberRetirementBlockers(ctx context.Context, tx pgx.Tx, source ids.UUID) (
 		if !ok {
 			return retirementblockers.Found{}, fmt.Errorf("invalid member-reference policy %q", ref)
 		}
-		refs = append(refs, retirementblockers.Reference{Table: table, Column: column, Live: policy.live, Blocker: policy.remedy})
+		refs = append(refs, retirementblockers.Reference{Table: table, Column: column, Live: policy.live, Blocker: policy.remedy, List: policy.list})
 	}
 	return retirementblockers.Find(ctx, tx, source, refs, agents.RecordLinkOrigin(ctx))
 }

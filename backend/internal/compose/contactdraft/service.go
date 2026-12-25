@@ -21,7 +21,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/draftcore"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/draftreason"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -40,7 +41,7 @@ import (
 // The scoped form is what a draft about one project reads: correspondence
 // filed under another project is not in the view to be drawn on.
 type Assembler interface {
-	AssembleScoped(ctx context.Context, contactID ids.ContactID, opts contact360.AssembleOptions) (crmcontracts.Contact360, error)
+	AssembleScoped(ctx context.Context, contactID ids.ContactID, opts contact360.AssembleOptions) (contactsapi.Contact360, error)
 }
 
 // Request is the transport's body, narrowed to what the writer needs.
@@ -141,7 +142,7 @@ func (s *Service) WithVoice(reader draftvoice.Reader, log *slog.Logger) *Service
 
 // groupRegister is the one register the message takes: the path contact's and
 // every further recipient's, decided together.
-func groupRegister(contact crmcontracts.Contact, alsoTo []CoRecipientIn) greetingregister.Register {
+func groupRegister(contact commonapi.Contact, alsoTo []CoRecipientIn) greetingregister.Register {
 	each := []greetingregister.Register{greetingregister.Of(contact.GreetingRegister)}
 	for _, other := range alsoTo {
 		each = append(each, other.Register)
@@ -153,11 +154,11 @@ func groupRegister(contact crmcontracts.Contact, alsoTo []CoRecipientIn) greetin
 // caller that keeps it can re-prove them. It performs no write of any kind.
 func (s *Service) Draft(
 	ctx context.Context, contactID ids.ContactID, req Request,
-) (crmcontracts.CompanyEmailDraft, []datasource.EntityRef, error) {
+) (commonapi.CompanyEmailDraft, []datasource.EntityRef, error) {
 	// A human, or an agent holding draft: draft_email reaches this engine too
 	// (agentdraftseam.go), so one contact gets one draft whoever asks.
 	if err := auth.RequireHumanOrAgentScope(ctx, principal.ScopeDraft); err != nil {
-		return crmcontracts.CompanyEmailDraft{}, nil, err
+		return commonapi.CompanyEmailDraft{}, nil, err
 	}
 	// The gates that matter run HERE, in the caller's own composite read: a
 	// contact they cannot read refuses before a word is written, a deal or
@@ -167,26 +168,27 @@ func (s *Service) Draft(
 		ProjectID: req.ProjectID, DealID: req.DealID, WrittenByHumanOnly: true, PartyOnly: true,
 	})
 	if err != nil {
-		return crmcontracts.CompanyEmailDraft{}, nil, err
+		return commonapi.CompanyEmailDraft{}, nil, err
 	}
 	zone := s.envelope.Zone(ctx)
 	logged, err := draftcore.WithNewestLogged(ctx, s.loggedTouches,
 		draftcore.LoggedOn{RecordType: "contact", ID: contactID.UUID, ProjectID: req.ProjectID}, s.envelope.Now(), nil)
 	if err != nil {
-		return crmcontracts.CompanyEmailDraft{}, nil, err
+		return commonapi.CompanyEmailDraft{}, nil, err
 	}
 	alsoTo, err := s.coRecipients(ctx, contactID, req.AlsoTo)
 	if err != nil {
-		return crmcontracts.CompanyEmailDraft{}, nil, err
+		return commonapi.CompanyEmailDraft{}, nil, err
 	}
 	salutation := draftfloor.SalutationValue(view.Contact.Salutation)
 	if len(alsoTo) > 0 {
 		salutation = ""
 	}
+	_, first, last := recipientNames(view.Contact)
 	req.Envelope = s.envelope.Resolve(ctx,
 		draftfloor.Written{
 			CoRecipients: len(alsoTo),
-			Recipient:    draftfloor.GreetingRecipient{RecordType: "contact", ID: contactID.UUID, Name: view.Contact.FullName, FirstName: greetingName(view.Contact), LastName: surname(view.Contact)},
+			Recipient:    draftfloor.GreetingRecipient{RecordType: "contact", ID: contactID.UUID, Name: view.Contact.FullName, FirstName: first, LastName: last},
 			Chosen:       req.Language, Greeting: groupRegister(view.Contact, alsoTo),
 			Salutation: salutation,
 			Thread:     languageEvidence(view, s.envelope.Now(), zone),
@@ -197,21 +199,21 @@ func (s *Service) Draft(
 	in.AlsoTo = alsoTo
 	if req.AboutActivityID != nil {
 		if in.About, err = s.aboutActivity(ctx, *req.AboutActivityID, req.Envelope); err != nil {
-			return crmcontracts.CompanyEmailDraft{}, nil, err
+			return commonapi.CompanyEmailDraft{}, nil, err
 		}
 		in.Recent = withoutActivity(in.Recent, in.About.ID)
 	}
 	// A project the caller can see but this contact is not part of is not a
 	// body of work a message to them can be about.
 	if req.ProjectID != nil && in.Project == nil {
-		return crmcontracts.CompanyEmailDraft{}, nil, httperr.Validation("project_id", "not_found",
+		return commonapi.CompanyEmailDraft{}, nil, httperr.Validation("project_id", "not_found",
 			"that project is not one this contact is part of, or you cannot see it")
 	}
 	// The pinned read finds the deal only where it is open, this contact holds
 	// a seat and the caller may read it. Every miss is one 404, so a deal the
 	// caller cannot see reads the same as one that does not exist.
 	if req.DealID != nil && (in.Deal == nil || in.Deal.ID != req.DealID.String()) {
-		return crmcontracts.CompanyEmailDraft{}, nil, fmt.Errorf(
+		return commonapi.CompanyEmailDraft{}, nil, fmt.Errorf(
 			"that deal is not an open deal this contact sits on, or you cannot see it: %w", apperrors.ErrNotFound)
 	}
 	// A contact with a meeting booked is not offered the booking page again.
@@ -220,17 +222,17 @@ func (s *Service) Draft(
 	}
 	grounding, err := in.Grounding()
 	if err != nil {
-		return crmcontracts.CompanyEmailDraft{}, nil, err
+		return commonapi.CompanyEmailDraft{}, nil, err
 	}
 	// Loaded after the 360 read, so a caller who may not read this contact is
 	// refused before their voice profile is touched at all.
 	voice, err := draftvoice.Load(ctx, s.voice, s.log)
 	if err != nil {
-		return crmcontracts.CompanyEmailDraft{}, nil, err
+		return commonapi.CompanyEmailDraft{}, nil, err
 	}
 	draft, by, err := Write(ctx, s.lane, in, voice)
 	if err != nil {
-		return crmcontracts.CompanyEmailDraft{}, nil, err
+		return commonapi.CompanyEmailDraft{}, nil, err
 	}
 	out := Wire(draft, by, voice.Degraded, req.Envelope.Language, req.Intent)
 	// The scoped read's own report of what the narrowing kept, so the
@@ -239,7 +241,7 @@ func (s *Service) Draft(
 	// Nothing here is stored, so there is no ordering to respect — only the
 	// one read, over the reasons this draft actually cites.
 	if err := briefevidence.Attach(ctx, s.emailRows, briefevidence.FromReasons(out.Reasoning)); err != nil {
-		return crmcontracts.CompanyEmailDraft{}, nil, err
+		return commonapi.CompanyEmailDraft{}, nil, err
 	}
 	return out, grounding, nil
 }
@@ -259,9 +261,9 @@ func (s *Service) Draft(
 // callers resolve their own, so a wire mapper that looked for one would be a
 // second resolver. intent is the drafting instruction, which may name the
 // message's reason (draftreason).
-func Wire(draft Draft, by crmcontracts.WrittenBy, voiceDegraded bool, lang, intent string) crmcontracts.CompanyEmailDraft {
-	aiWritten := by == crmcontracts.WrittenByModel
-	out := crmcontracts.CompanyEmailDraft{
+func Wire(draft Draft, by commonapi.WrittenBy, voiceDegraded bool, lang, intent string) commonapi.CompanyEmailDraft {
+	aiWritten := by == commonapi.WrittenByModel
+	out := commonapi.CompanyEmailDraft{
 		Subject:       draft.Subject,
 		Body:          draft.Body,
 		GeneratedBy:   by,
@@ -277,18 +279,18 @@ func Wire(draft Draft, by crmcontracts.WrittenBy, voiceDegraded bool, lang, inte
 		out.To = &to
 	}
 	out.AiDisclosure = draftfloor.AIProvenanceNoticeFor(aiWritten, textlang.Lang(lang))
-	out.Language = draftfloor.Reported[crmcontracts.CompanyEmailDraftLanguage](textlang.Lang(lang))
+	out.Language = draftfloor.Reported[commonapi.CompanyEmailDraftLanguage](textlang.Lang(lang))
 	if reason := draftreason.ForInstruction(intent); reason != "" {
-		wire := crmcontracts.CommunicationContext(reason)
+		wire := commonapi.CommunicationContext(reason)
 		out.CommunicationContext = &wire
 	}
 	return out
 }
 
-func wireReasons(reasons []Reason) []crmcontracts.AccountDraftReason {
-	out := make([]crmcontracts.AccountDraftReason, 0, len(reasons))
+func wireReasons(reasons []Reason) []commonapi.AccountDraftReason {
+	out := make([]commonapi.AccountDraftReason, 0, len(reasons))
 	for _, reason := range reasons {
-		wired := crmcontracts.AccountDraftReason{Kind: reason.Kind, Label: reason.Label}
+		wired := commonapi.AccountDraftReason{Kind: reason.Kind, Label: reason.Label}
 		if reason.EntityID != "" {
 			id, err := ids.Parse(reason.EntityID)
 			if err != nil {
@@ -297,8 +299,8 @@ func wireReasons(reasons []Reason) []crmcontracts.AccountDraftReason {
 				out = append(out, wired)
 				continue
 			}
-			wired.EvidenceRef = &crmcontracts.CompanyBriefEvidence{
-				EntityType: crmcontracts.CompanyBriefEvidenceEntityType(reason.EntityType),
+			wired.EvidenceRef = &commonapi.CompanyBriefEvidence{
+				EntityType: commonapi.CompanyBriefEvidenceEntityType(reason.EntityType),
 				EntityId:   openapi_types.UUID(id),
 			}
 		}

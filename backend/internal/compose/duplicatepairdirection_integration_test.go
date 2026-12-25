@@ -12,7 +12,7 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -43,7 +43,7 @@ func TestACasePairMergeKeepsTheColleaguesRecordAndItsOwner(t *testing.T) {
 	if err != nil {
 		t.Fatalf("giving one's own contact away in the case: %v", err)
 	}
-	if out.Mode != crmcontracts.ContactCaseOutcomeModePair || out.Survivor == nil ||
+	if out.Mode != contactsapi.ContactCaseOutcomeModePair || out.Survivor == nil ||
 		out.Survivor.OwnerId == nil || ids.UUID(*out.Survivor.OwnerId) != c.e.Rep2 {
 		t.Errorf("outcome = %+v, want a pair merge keeping the colleague as owner", out)
 	}

@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/heldreason"
@@ -82,23 +82,23 @@ func (s *Store) prepareHeld(
 // same fix when it does.
 func (s *Store) ResumeHeldSend(
 	ctx context.Context, id ids.UUID, gate ConsentGate, stager DeliveryStager,
-) (crmcontracts.Activity, error) {
+) (commonapi.Activity, error) {
 	read, found, err := s.readHeldForResume(ctx, id)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	if found && read.Version == payloadVersionChannel {
 		return s.resumeHeldChannel(ctx, id, read, gate, stager)
 	}
 	held, prepared, err := s.prepareHeld(ctx, id, gate, stager)
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	origin, in := prepared.origin, prepared.in
 
-	var sent crmcontracts.Activity
-	err = s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
-		sent = crmcontracts.Activity{}
+	var sent commonapi.Activity
+	err = s.txQueuedForThread(ctx, origin.anchor, func(tx pgx.Tx) error {
+		sent = commonapi.Activity{}
 		// CLAIMED AGAIN, INSIDE THE TRANSACTION THAT WRITES. The read above was
 		// unlocked, so the row may have been cancelled or resumed by somebody
 		// else since — and this is where that is decided, under the row's own
@@ -146,7 +146,7 @@ func (s *Store) ResumeHeldSend(
 		return s.closeReview(ctx, tx, id, ReviewOutcomeSent)
 	})
 	if err != nil {
-		return crmcontracts.Activity{}, err
+		return commonapi.Activity{}, err
 	}
 	return sent, nil
 }

@@ -14,6 +14,7 @@ import {
 } from "../lib/entity";
 import { extensionRecordHref } from "../lib/extensionentries";
 import { labelFor } from "../lib/labelfor";
+import { ACTION_PARAM, ASSIGN_ACTION } from "../lib/leads.address";
 import { noticeFamily } from "../lib/noticekind";
 import { routeHash } from "../lib/router";
 import { settingsHref } from "../lib/settingsrouting";
@@ -110,6 +111,39 @@ export function noticeAction(
   const route = recordRoute(target.type, target.id);
   if (!route || !isEntityKind(target.type)) return undefined;
   return { href: routeHash(route), label: labelFor(OPEN_RECORD, target.type) };
+}
+
+// A new website lead, and the reminder that one still waits for a reply.
+const HANDED_ON: readonly ReturnType<typeof noticeFamily>[] = [
+  "websiteLead",
+  "leadDeadline",
+];
+
+/**
+ * The second choice on a waiting lead: hand it to a colleague, on the record's
+ * page. The server says whether the reader still may. Having read the line does
+ * not, because nobody has the lead yet.
+ */
+export function noticeAssignHref(
+  notice: Readonly<{
+    kind: string;
+    target?: NoticeTarget;
+    assignable?: boolean;
+  }>,
+): string | undefined {
+  const { target } = notice;
+  if (
+    !HANDED_ON.includes(noticeFamily(notice.kind)) ||
+    notice.assignable !== true ||
+    (target?.type !== "lead" && target?.type !== "contact")
+  ) {
+    return undefined;
+  }
+  const route = recordRoute(target.type, target.id);
+  return (
+    route &&
+    hashWithParams(routeHash(route), new Map([[ACTION_PARAM, ASSIGN_ACTION]]))
+  );
 }
 
 // Booking changes open the meeting. Team link requests open meeting settings.

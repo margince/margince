@@ -11,7 +11,7 @@ package compose
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
 // ListWeeklyReviews implements (GET /weekly-reviews).
@@ -21,14 +21,14 @@ func (s Server) ListWeeklyReviews(w http.ResponseWriter, r *http.Request) {
 
 // GetTeamWeeklyReview implements (GET /weekly-reviews/team).
 func (s Server) GetTeamWeeklyReview(
-	w http.ResponseWriter, r *http.Request, params crmcontracts.GetTeamWeeklyReviewParams,
+	w http.ResponseWriter, r *http.Request, params briefapi.GetTeamWeeklyReviewParams,
 ) {
 	s.weeklyHandlers.GetTeamWeeklyReview(w, r, params)
 }
 
 // GetLatestWeeklyReview implements (GET /weekly-reviews/latest).
 func (s Server) GetLatestWeeklyReview(
-	w http.ResponseWriter, r *http.Request, params crmcontracts.GetLatestWeeklyReviewParams,
+	w http.ResponseWriter, r *http.Request, params briefapi.GetLatestWeeklyReviewParams,
 ) {
 	s.weeklyHandlers.GetLatestWeeklyReview(w, r, params)
 }

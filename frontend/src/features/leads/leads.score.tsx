@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
 import { EntityRef } from "../../components/entityref";
 import { Badge, Button, Field, TextInput } from "../../design-system/atoms";
@@ -298,11 +298,13 @@ export function LeadScoreCard({
   const reading = useScoreReading(lead);
   const saved =
     writer.patch.isSuccess && "score" in (writer.patch.variables?.body ?? {});
-  useEffect(() => {
+  const [wasSaved, setWasSaved] = useState(saved);
+  if (saved !== wasSaved) {
+    setWasSaved(saved);
     if (saved) {
       setOverriding(false);
     }
-  }, [saved]);
+  }
   const offersOverride =
     !lead.archived_at && !lead.score_override_reason && !overriding;
   return (

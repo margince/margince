@@ -28,7 +28,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	extensionsapi "github.com/margince/margince/backend/internal/contracts/extensions"
+	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -71,7 +72,7 @@ func (h extensionsHandlers) ListExtensions(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	exts := h.extensions.Units()
-	missing := make(map[string]*[]crmcontracts.ComposedExtensionSetupItem, len(exts))
+	missing := make(map[string]*[]extensionsapi.ComposedExtensionSetupItem, len(exts))
 	for _, e := range exts {
 		items, known, err := h.setupMissing(r.Context(), e)
 		if err != nil {
@@ -83,10 +84,12 @@ func (h extensionsHandlers) ListExtensions(w http.ResponseWriter, r *http.Reques
 		}
 	}
 	units := composedExtensionInventory(exts, h.extensions.Verbs(), h.extensions.servedJobs())
+	overrides := ai.SiteOverrides()
 	for i := range units {
 		units[i].SetupMissing = missing[units[i].Name]
+		units[i].AiTaskOverrides = unitSiteOverrides(units[i].Name, overrides)
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ExtensionDirectory{Extensions: units})
+	httperr.WriteJSON(w, http.StatusOK, extensionsapi.ExtensionDirectory{Extensions: units})
 }
 
 // setupMissing names what an admin still has to set for the unit. Each part
@@ -94,7 +97,7 @@ func (h extensionsHandlers) ListExtensions(w http.ResponseWriter, r *http.Reques
 // unit's declared settings, and capture_settings.read for an OAuth app. A part
 // the caller may not read is left out. If one is left out and nothing visible
 // is missing, known is false, so the caller is never told the unit is ready.
-func (h extensionsHandlers) setupMissing(ctx context.Context, e extension.Extension) (missing []crmcontracts.ComposedExtensionSetupItem, known bool, err error) {
+func (h extensionsHandlers) setupMissing(ctx context.Context, e extension.Extension) (missing []extensionsapi.ComposedExtensionSetupItem, known bool, err error) {
 	see := setupVisibility{
 		secrets: auth.AdminGranted(ctx),
 		apps:    auth.Require(ctx, "capture_settings", principal.ActionRead) == nil,
@@ -142,16 +145,16 @@ func (see setupVisibility) hides(e extension.Extension) bool {
 // unitSetupMissing lists, in declaration order, the visible parts still unset.
 // That is each workspace secret with no value, then each OAuth app with no
 // stored client. A user-scoped secret is each member's own and never counts.
-func unitSetupMissing(e extension.Extension, see setupVisibility, stored, configured map[string]bool) []crmcontracts.ComposedExtensionSetupItem {
-	out := []crmcontracts.ComposedExtensionSetupItem{}
+func unitSetupMissing(e extension.Extension, see setupVisibility, stored, configured map[string]bool) []extensionsapi.ComposedExtensionSetupItem {
+	out := []extensionsapi.ComposedExtensionSetupItem{}
 	for _, s := range e.Secrets {
 		if see.secrets && s.Scope == extension.SecretScopeWorkspace && !stored[s.Key] {
-			out = append(out, crmcontracts.ComposedExtensionSetupItem{Kind: crmcontracts.ComposedExtensionSetupItemKindWorkspaceSecret, Name: s.Key})
+			out = append(out, extensionsapi.ComposedExtensionSetupItem{Kind: extensionsapi.ComposedExtensionSetupItemKindWorkspaceSecret, Name: s.Key})
 		}
 	}
 	for _, app := range e.OAuthApps {
 		if see.apps && !configured[app.Provider] {
-			out = append(out, crmcontracts.ComposedExtensionSetupItem{Kind: crmcontracts.ComposedExtensionSetupItemKindOauthApp, Name: app.Title})
+			out = append(out, extensionsapi.ComposedExtensionSetupItem{Kind: extensionsapi.ComposedExtensionSetupItemKindOauthApp, Name: app.Title})
 		}
 	}
 	return out
@@ -166,10 +169,10 @@ func unitSetupMissing(e extension.Extension, see setupVisibility, stored, config
 // `[]` on the wire says "this unit contributes none", while `null` says nothing
 // at all — and "contributes no RBAC objects" is the common, correct answer for a
 // unit that owns no records.
-func composedExtensionInventory(exts []extension.Extension, verbs []extension.Verb, jobs []composedJob) []crmcontracts.ComposedExtension {
-	out := make([]crmcontracts.ComposedExtension, 0, len(exts))
+func composedExtensionInventory(exts []extension.Extension, verbs []extension.Verb, jobs []composedJob) []extensionsapi.ComposedExtension {
+	out := make([]extensionsapi.ComposedExtension, 0, len(exts))
 	for _, e := range exts {
-		out = append(out, crmcontracts.ComposedExtension{
+		out = append(out, extensionsapi.ComposedExtension{
 			Name:        string(e.Name),
 			Version:     string(e.Version),
 			Description: string(e.Description),
@@ -181,7 +184,7 @@ func composedExtensionInventory(exts []extension.Extension, verbs []extension.Ve
 			ChatHooks:   unitChatHooks(e.ChatHooks),
 		})
 	}
-	slices.SortFunc(out, func(a, b crmcontracts.ComposedExtension) int {
+	slices.SortFunc(out, func(a, b extensionsapi.ComposedExtension) int {
 		return strings.Compare(a.Name, b.Name)
 	})
 	return out
@@ -190,33 +193,53 @@ func composedExtensionInventory(exts []extension.Extension, verbs []extension.Ve
 // unitNeeds lists what the unit declares it borrows from the core, sorted by
 // capability. Nil for a unit that declares none, so the field is absent on the
 // wire rather than an empty promise.
-func unitNeeds(e extension.Extension) *[]crmcontracts.ComposedExtensionNeed {
+func unitNeeds(e extension.Extension) *[]extensionsapi.ComposedExtensionNeed {
 	if len(e.Needs) == 0 {
 		return nil
 	}
-	needs := make([]crmcontracts.ComposedExtensionNeed, 0, len(e.Needs))
+	needs := make([]extensionsapi.ComposedExtensionNeed, 0, len(e.Needs))
 	for _, need := range e.Needs {
-		needs = append(needs, crmcontracts.ComposedExtensionNeed{Capability: string(need.Capability), Reason: need.Reason})
+		needs = append(needs, extensionsapi.ComposedExtensionNeed{Capability: string(need.Capability), Reason: need.Reason})
 	}
-	slices.SortFunc(needs, func(a, b crmcontracts.ComposedExtensionNeed) int { return strings.Compare(a.Capability, b.Capability) })
+	slices.SortFunc(needs, func(a, b extensionsapi.ComposedExtensionNeed) int { return strings.Compare(a.Capability, b.Capability) })
 	return &needs
+}
+
+// unitSiteOverrides lists the unit's own entries of the registered site
+// overrides, in their given order. A unit with none gets nil, so the field is
+// absent on the wire.
+func unitSiteOverrides(unit string, all []extension.AITaskOverride) *[]extensionsapi.ComposedExtensionAiTaskOverride {
+	var out []extensionsapi.ComposedExtensionAiTaskOverride
+	for _, o := range all {
+		if string(o.Unit) != unit {
+			continue
+		}
+		out = append(out, extensionsapi.ComposedExtensionAiTaskOverride{
+			Task: o.Task, Site: o.Site, Reason: o.Reason, Hash: o.ContentHash(), ChangesText: o.System != "",
+			Mode: extensionsapi.ComposedExtensionAiTaskOverrideMode(o.Mode),
+		})
+	}
+	if out == nil {
+		return nil
+	}
+	return &out
 }
 
 // unitMailHooks is what of each captured mail the unit's hooks read, or nil
 // for a unit with no hook. The manifest records the same declaration.
-func unitMailHooks(h extension.MailHooks) *crmcontracts.ComposedExtensionMailHooks {
+func unitMailHooks(h extension.MailHooks) *extensionsapi.ComposedExtensionMailHooks {
 	if h.Parties == nil && h.Deal == nil {
 		return nil
 	}
 	reads := extension.MailViewReads()
-	out := &crmcontracts.ComposedExtensionMailHooks{
+	out := &extensionsapi.ComposedExtensionMailHooks{
 		Parties: h.Parties != nil, Deal: h.Deal != nil,
-		Reads:          make([]crmcontracts.ComposedExtensionMailHooksReads, len(reads)),
+		Reads:          make([]extensionsapi.ComposedExtensionMailHooksReads, len(reads)),
 		BodyCharacters: extension.MailBodyCharacters,
 		Reasons:        slices.Sorted(slices.Values(h.Reasons)),
 	}
 	for i, read := range reads {
-		out.Reads[i] = crmcontracts.ComposedExtensionMailHooksReads(read)
+		out.Reads[i] = extensionsapi.ComposedExtensionMailHooksReads(read)
 	}
 	return out
 }
@@ -224,7 +247,7 @@ func unitMailHooks(h extension.MailHooks) *crmcontracts.ComposedExtensionMailHoo
 // unitChatHooks is what of each captured chat message and recap the unit's
 // hooks read, or nil for a unit with no hook. The manifest records the same
 // declaration.
-func unitChatHooks(h extension.ChatHooks) *crmcontracts.ComposedExtensionChatHooks {
+func unitChatHooks(h extension.ChatHooks) *extensionsapi.ComposedExtensionChatHooks {
 	recap := h.RecapInput != nil || h.RecapOutput != nil
 	if h.Counterparty == nil && !recap {
 		return nil
@@ -239,14 +262,14 @@ func unitChatHooks(h extension.ChatHooks) *crmcontracts.ComposedExtensionChatHoo
 	if h.RecapOutput != nil {
 		reads = append(reads, "recap_note")
 	}
-	out := &crmcontracts.ComposedExtensionChatHooks{
+	out := &extensionsapi.ComposedExtensionChatHooks{
 		Counterparty: h.Counterparty != nil, Recap: recap,
-		Reads:          make([]crmcontracts.ComposedExtensionChatHooksReads, len(reads)),
+		Reads:          make([]extensionsapi.ComposedExtensionChatHooksReads, len(reads)),
 		TextCharacters: extension.ChatTextCharacters,
 		Reasons:        slices.Sorted(slices.Values(h.Reasons)),
 	}
 	for i, read := range reads {
-		out.Reads[i] = crmcontracts.ComposedExtensionChatHooksReads(read)
+		out.Reads[i] = extensionsapi.ComposedExtensionChatHooksReads(read)
 	}
 	return out
 }
@@ -296,15 +319,15 @@ func unitRbacObjects(unit extension.Extension, verbs []extension.Verb) []string 
 // Sorted by path then method, so the pairs for one path stay adjacent — a list
 // sorted by method first would scatter one endpoint's verbs across the whole
 // unit.
-func unitRoutes(unit extension.Name, verbs []extension.Verb) []crmcontracts.ComposedExtensionRoute {
-	out := []crmcontracts.ComposedExtensionRoute{}
+func unitRoutes(unit extension.Name, verbs []extension.Verb) []extensionsapi.ComposedExtensionRoute {
+	out := []extensionsapi.ComposedExtensionRoute{}
 	for _, v := range verbs {
 		if v.Unit != unit {
 			continue
 		}
-		out = append(out, crmcontracts.ComposedExtensionRoute{Method: v.Method, Path: v.Route})
+		out = append(out, extensionsapi.ComposedExtensionRoute{Method: v.Method, Path: v.Route})
 	}
-	slices.SortFunc(out, func(a, b crmcontracts.ComposedExtensionRoute) int {
+	slices.SortFunc(out, func(a, b extensionsapi.ComposedExtensionRoute) int {
 		if byPath := strings.Compare(a.Path, b.Path); byPath != 0 {
 			return byPath
 		}

@@ -59,9 +59,7 @@ Then one of two things happens, in a single step:
   contact. No copy is created.
 - If not, a new contact is created.
 
-Either way the lead's history and activities come with it, and the lead is marked qualified and archived. You can preview which of the two will happen before you confirm.
-
-The contact's company comes from the lead. Without a company link, the lead's work email domain decides, as for captured mail. The company holding that domain is linked, or a new one is created under the typed company name.
+Either way the lead's history and activities come with it, and the lead is marked qualified and archived. You can preview which of the two will happen before you confirm. The contact's company comes from the lead. Without a company link, the lead's work email domain decides, as for captured mail. The company holding that domain is linked, or a new one is created under the typed company name.
 
 A personal address such as Gmail names no company. The dialog then offers **Add … as the employer**, which links or creates the company with the typed name. Left unticked, the contact gets no job link, and its page offers the typed name to link or create.
 
@@ -114,9 +112,9 @@ Also called: update a lead, rename a lead, correct a prospect.
 **Referred by partner** shows once a company is a partner, to a role that may see companies and partners. On a lead that names a partner, a role that may change partners then sees **Accept for partner**; see [Partners and commission](partners.md#what-does-activated-mean). The **Leads** table then offers a **Referred by partner** column under **View** → **Columns**. A lead that no one has accepted for its partner yet says **Awaiting acceptance** there.
 
 ### How do I change a lead's owner?
-To change or set the owner of a lead in Margince, open the lead. Press **Edit** in the **People** section of its details. Search under **Search colleagues** and pick a colleague. The pick saves at once, with no **Save** button, and confirms "Assigned to {name}".
+To change or set the owner of a lead in Margince, open the lead. Press **Edit** in the **People** section of its details. Search under **Search colleagues** and pick a colleague. The pick saves at once, with no **Save** button, and confirms "Assigned to {name}". Pick **Unassigned**, first in that list, to put the lead back in the queue.
 
-To take an open lead with no owner, press **Claim lead** at the top of its page. The button shows when your role may edit leads. If a colleague was first, the page says who owns it now. You can also pick yourself in the list, or anyone else to hand it over. **Unassigned**, first in the list, puts the lead back in the queue and confirms "Returned to the unassigned queue". The current owner is marked; picking them changes nothing.
+To take an open lead with no owner, press **Keep it myself** at the top of its page. To hand it on, press **Assign to a colleague** beside it and pick one. Both show when your role may edit leads. If a colleague was first, the page says who has it now. The current owner is marked; picking them changes nothing.
 
 For many leads, tick them on the **Leads** table and use **Choose owner** → **Assign owner**. The list starts with **Unassigned**, then you, then every colleague by name. A message says how many leads went to the new owner, or back to the queue. The new owner must be "an active colleague you may assign work to".
 Also called: assign a lead, reassign a prospect, take a lead, claim a lead.
@@ -130,7 +128,7 @@ Point at **Potential** on **Home** or in **Leads** to see the score out of 100 a
 Also called: lead score explained, why is this lead hot.
 
 ### Scoring
-In **Leads**, choose `Inbound` for forms and referrals or `Outbound` for leads you wrote to first. An import with no origin or first message stays `Unclassified`. **My leads** follows the lead order on Home unless you choose a sort.
+In **Leads**, choose `Inbound` for forms and referrals or `Outbound` for leads you wrote to first. An import with no origin or first message stays `Unclassified`. **My leads** follows the lead order on Home unless you choose a sort. There, a message or meeting you can see raises a quiet lead for 60 days. Buyer evidence you confirm raises it until you clear it.
 
 `Inbound` shows the newest message first unless you choose a sort. When the same lead sends a form again, the lead moves back to the top. The date beside the name shows when they wrote or, if no message is visible, when the lead was added. Open the message to read it in your language when translation is available. In Worklist, a form with no task opens the lead.
 
@@ -141,6 +139,8 @@ A title alone stays below 20. Fit and a message from the lead can bring the scor
 Under **What did the buyer confirm?**, choose what you can show, give the reason and choose **Verified**. A request to talk starts at 60, a clear need at 80 and a decision to purchase with a next step agreed at 95. Fit can take that last score to 100. Clear the answer if it no longer holds.
 
 An optional first-response target, **off by default**, runs 15 minutes to 7 days. When on, a lead that wrote to you by email or a website form shows as **On time**, **Due soon** or **Overdue**. That includes a lead you typed in, once such a message is linked to it. A lead without one, or one from a data import, gets no deadline. Mail from a data import does not count.
+
+The time runs from the first message, and giving the lead to a colleague does not start it again. **Count business hours only** leaves out nights and days off, by the working hours of whoever hands the lead out, else of its owner. A day your company is closed for still counts. When the time is up, one reminder goes to the lead's owner. For a lead nobody has, it goes to everyone who hands it out and the **Backup for leads nobody has**. The lead stays **Overdue** until somebody replies.
 
 ## Deals
 

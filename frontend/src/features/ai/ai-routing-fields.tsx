@@ -219,12 +219,11 @@ export function AdapterFields<B extends TierBindingLike>({
   // After a provider change the model is empty, and the next thing to do is
   // pick one: focus lands in the box, which opens what the new vendor serves.
   const modelBox = useRef<string | undefined>(undefined);
-  const [pickModel, setPickModel] = useState(false);
+  const [providerChanges, setProviderChanges] = useState(0);
   useEffect(() => {
-    if (!pickModel) return;
-    setPickModel(false);
-    if (modelBox.current) document.getElementById(modelBox.current)?.focus();
-  }, [pickModel]);
+    if (providerChanges === 0 || !modelBox.current) return;
+    document.getElementById(modelBox.current)?.focus();
+  }, [providerChanges]);
   // An embeddings server of its own is where that lane is reached, whatever its
   // provider holds.
   const unhosted =
@@ -262,7 +261,9 @@ export function AdapterFields<B extends TierBindingLike>({
               onChange={(provider) => {
                 probe.forget();
                 onChange(withProvider(binding, provider, vertexLocation));
-                if (provider !== binding.provider) setPickModel(true);
+                if (provider !== binding.provider) {
+                  setProviderChanges((count) => count + 1);
+                }
               }}
             />
           )}

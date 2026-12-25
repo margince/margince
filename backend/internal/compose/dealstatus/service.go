@@ -15,7 +15,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/briefevidence"
 	"github.com/margince/margince/backend/internal/compose/mailcoverage"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/dealrooms"
@@ -109,18 +110,18 @@ func (s *Service) routing() string {
 
 // facts are the inputs the card is written from.
 type facts struct {
-	deal            crmcontracts.Deal
+	deal            commonapi.Deal
 	health          *deals.DealHealth
-	timeline        []crmcontracts.Activity
-	lastExchange    *crmcontracts.Activity
+	timeline        []commonapi.Activity
+	lastExchange    *commonapi.Activity
 	contactChecked  bool
 	openTasks       []activities.OpenTask
-	requests        []crmcontracts.Activity
-	currentRequests []crmcontracts.Activity
+	requests        []commonapi.Activity
+	currentRequests []commonapi.Activity
 	// moreTasks says the open-task read was cut at its window, so the count
 	// is a floor rather than the number.
 	moreTasks    bool
-	mailCoverage *crmcontracts.MailCaptureCoverage
+	mailCoverage *commonapi.MailCaptureCoverage
 	// nextMeeting is the soonest thing booked with the deal, asked of the
 	// database rather than taken off the timeline page: nil means nothing is
 	// booked at all, which the timeline could only ever suggest.
@@ -129,9 +130,9 @@ type facts struct {
 	// such as a quiet-deal review. Nobody agreed any of them with the buyer.
 	reviews []activities.OpenTask
 	// lastHeld is the newest meeting on the deal that took place.
-	lastHeld *crmcontracts.Activity
-	room     *crmcontracts.DealRoom
-	threads  []crmcontracts.DealRoomThread
+	lastHeld *commonapi.Activity
+	room     *dealsapi.DealRoom
+	threads  []commonapi.DealRoomThread
 	// seats are the contacts on the deal with their roles. Empty when nobody is
 	// named AND when the reader may not read the stakeholder edge — the card
 	// cannot tell those apart and says nothing about seats in either case,
@@ -158,12 +159,12 @@ func focusAllows(f facts, kind SourceKind) bool { return f.focus == nil || f.foc
 // Get returns the deal's status card, writing it when no current one is
 // cached. A refresh forces the rewrite: the reader asking for a second
 // opinion.
-func (s *Service) Get(ctx context.Context, dealID ids.DealID, refresh bool) (crmcontracts.DealStatusCard, error) {
+func (s *Service) Get(ctx context.Context, dealID ids.DealID, refresh bool) (dealsapi.DealStatusCard, error) {
 	return s.readCard(ctx, dealID, cardReadPolicy{refresh: refresh})
 }
 
 // ReadFacts refreshes the card without asking a model.
-func (s *Service) ReadFacts(ctx context.Context, dealID ids.DealID) (crmcontracts.DealStatusCard, error) {
+func (s *Service) ReadFacts(ctx context.Context, dealID ids.DealID) (dealsapi.DealStatusCard, error) {
 	return s.readCard(ctx, dealID, cardReadPolicy{factsOnly: true})
 }
 
@@ -172,7 +173,7 @@ type cardReadPolicy struct {
 	factsOnly bool
 }
 
-func (s *Service) readCard(ctx context.Context, dealID ids.DealID, policy cardReadPolicy) (crmcontracts.DealStatusCard, error) {
+func (s *Service) readCard(ctx context.Context, dealID ids.DealID, policy cardReadPolicy) (dealsapi.DealStatusCard, error) {
 	// The object question at the entry point. gather below reaches
 	// deals.GetDeal, which asks it and the row question both, and that is
 	// still what refuses an unreadable deal — but the card is also served
@@ -184,11 +185,11 @@ func (s *Service) readCard(ctx context.Context, dealID ids.DealID, policy cardRe
 	// get with the rest of the body: this is the door, and the reason above is
 	// about the door being asked rather than about where the work happens.
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
-		return crmcontracts.DealStatusCard{}, err
+		return dealsapi.DealStatusCard{}, err
 	}
 	card, f, err := s.cardAndFacts(ctx, dealID, policy)
 	if err != nil {
-		return crmcontracts.DealStatusCard{}, err
+		return dealsapi.DealStatusCard{}, err
 	}
 	// After the write, never before it, and out of rows the caller already
 	// holds. The card is FILED on the deal and read by whoever opens it, while
@@ -198,11 +199,11 @@ func (s *Service) readCard(ctx context.Context, dealID ids.DealID, policy cardRe
 	// caller's own scope moments ago and carries the canonical summary they are
 	// entitled to, so opening the cited messages costs no further read.
 	if err := briefevidence.Attach(ctx, briefevidence.FromActivities(factActivities(f)), cardEvidence(&card)); err != nil {
-		return crmcontracts.DealStatusCard{}, err
+		return dealsapi.DealStatusCard{}, err
 	}
 	card, err = s.withSetAside(ctx, dealID, card)
 	if err != nil {
-		return crmcontracts.DealStatusCard{}, err
+		return dealsapi.DealStatusCard{}, err
 	}
 	return withRefusedMove(ctx, s.withAdviceEvidence(ctx, dealID, f, card)), nil
 }
@@ -210,9 +211,9 @@ func (s *Service) readCard(ctx context.Context, dealID ids.DealID, policy cardRe
 // cardEvidence collects the card's citations that could name a message: the
 // three prose sections, the verdict's reasons, and the recommended move's own
 // basis — which is a different wire shape carrying the same activity.
-func cardEvidence(card *crmcontracts.DealStatusCard) []briefevidence.Target {
+func cardEvidence(card *dealsapi.DealStatusCard) []briefevidence.Target {
 	targets := briefevidence.FromSentences(card.Story.Sentences)
-	for _, section := range []*crmcontracts.DealStatusCardSection{card.Blocker, card.Buyer} {
+	for _, section := range []*dealsapi.DealStatusCardSection{card.Blocker, card.Buyer} {
 		if section != nil {
 			targets = append(targets, briefevidence.FromSentences(section.Sentences)...)
 		}
@@ -230,7 +231,7 @@ func cardEvidence(card *crmcontracts.DealStatusCard) []briefevidence.Target {
 // cacheVerdict says what to do with the stored card.
 type cacheVerdict struct {
 	// card is served as-is when serve is true: the facts have not moved.
-	card  crmcontracts.DealStatusCard
+	card  dealsapi.DealStatusCard
 	serve bool
 	// askModel is false when the facts moved but a model call is inside the
 	// floor. The card is still rewritten — deterministically — so the reader
@@ -274,8 +275,8 @@ func (s *Service) decideFromCache(
 // differently next time, so its floor is the real answer and belongs in the
 // cache, while a lane that timed out will.
 func (s *Service) write(
-	ctx context.Context, f facts, mv crmcontracts.DealStatusCardMove, in StatusInput, askModel bool,
-) (card crmcontracts.DealStatusCard, laneFailed bool) {
+	ctx context.Context, f facts, mv dealsapi.DealStatusCardMove, in StatusInput, askModel bool,
+) (card dealsapi.DealStatusCard, laneFailed bool) {
 	floor := composeDeterministic(f, mv)
 	if s.lane == nil || !askModel {
 		return floor, false

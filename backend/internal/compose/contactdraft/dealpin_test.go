@@ -15,7 +15,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -23,16 +24,16 @@ import (
 // seatedContact answers the 360 the pinned read gives: the commercial deal is
 // the pinned one only where the contact holds a seat on it.
 type seatedContact struct {
-	contact crmcontracts.Contact
+	contact commonapi.Contact
 	seatOn  ids.DealID
 	asked   *contact360.AssembleOptions
 }
 
-func (v seatedContact) AssembleScoped(_ context.Context, _ ids.ContactID, opts contact360.AssembleOptions) (crmcontracts.Contact360, error) {
+func (v seatedContact) AssembleScoped(_ context.Context, _ ids.ContactID, opts contact360.AssembleOptions) (contactsapi.Contact360, error) {
 	*v.asked = opts
-	view := crmcontracts.Contact360{Contact: v.contact, Commercial: &crmcontracts.Contact360Commercial{}}
+	view := contactsapi.Contact360{Contact: v.contact, Commercial: &contactsapi.Contact360Commercial{}}
 	if opts.DealID != nil && *opts.DealID == v.seatOn {
-		view.Commercial.Deal = &crmcontracts.Contact360CommercialDeal{
+		view.Commercial.Deal = &contactsapi.Contact360CommercialDeal{
 			DealId: openapi_types.UUID(v.seatOn.UUID), Title: "Fleet renewal",
 		}
 	}

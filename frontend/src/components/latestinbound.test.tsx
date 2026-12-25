@@ -422,6 +422,25 @@ describe("reading the latest inbound item", () => {
     accepts_request: false,
   };
 
+  it("retries the shared latest item after a capacity timeout", async () => {
+    const get = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json(
+          { code: "request_timed_out", status: 503 },
+          { status: 503 },
+        ),
+      )
+      .mockResolvedValueOnce(Response.json({ data: [MAIL_IN] }));
+    vi.stubGlobal("fetch", get);
+    withProviders(scoped(undefined, <Probe kind="contact" id="contact-1" />));
+    await userEvent.click(
+      await screen.findByRole("button", { name: englishCopy["common.retry"] }),
+    );
+    expect(await screen.findByText("email:mail")).toBeTruthy();
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
   it("asks the server once for the record, and leads with its newest item", async () => {
     const asked = serveLatest([MAIL_IN, chat]);
     withProviders(<Probe kind="lead" id="lead-1" />);

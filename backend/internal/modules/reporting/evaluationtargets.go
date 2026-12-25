@@ -11,7 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,15 +22,15 @@ import (
 // targetKey is one figure an evaluation may hold against a target: a metric
 // over a scope, inside the evaluation's pipeline and target interval.
 type targetKey struct {
-	metric  crmcontracts.ReportingMetricID
-	kind    crmcontracts.ReportingScopeKind
+	metric  commonapi.ReportingMetricID
+	kind    commonapi.ReportingScopeKind
 	subject string
 	// whole asks for the scope's target over every pipeline while the
 	// evaluation reads one, so a comparison can say that no split exists.
 	whole bool
 }
 
-func keyFor(scope crmcontracts.ReportingScope, metric crmcontracts.ReportingMetricID) targetKey {
+func keyFor(scope commonapi.ReportingScope, metric commonapi.ReportingMetricID) targetKey {
 	key := targetKey{metric: metric, kind: scope.Kind}
 	if scope.Id != nil {
 		key.subject = scope.Id.String()
@@ -37,24 +38,24 @@ func keyFor(scope crmcontracts.ReportingScope, metric crmcontracts.ReportingMetr
 	return key
 }
 
-func wholePipelineKey(scope crmcontracts.ReportingScope) targetKey {
+func wholePipelineKey(scope commonapi.ReportingScope) targetKey {
 	key := keyFor(scope, comparedMetric)
 	key.whole = true
 	return key
 }
 
-func ownerKey(owner openapi_types.UUID, metric crmcontracts.ReportingMetricID) targetKey {
-	return keyFor(crmcontracts.ReportingScope{Kind: reportingOwner, Id: &owner}, metric)
+func ownerKey(owner openapi_types.UUID, metric commonapi.ReportingMetricID) targetKey {
+	return keyFor(commonapi.ReportingScope{Kind: reportingOwner, Id: &owner}, metric)
 }
 
 // heldTargets are the targets one evaluation matched, by the figure each holds.
-type heldTargets map[targetKey]crmcontracts.ReportingTarget
+type heldTargets map[targetKey]reportsapi.ReportingTarget
 
 // matchingTargets reads every target the keys name in one statement. So an
 // evaluation's target cost does not grow with its metrics or owners. A figure
 // is held against a target only when the reader may read the target. The
 // reader must also measure the evaluation's scope and each owner in owners.
-func (s *Service) matchingTargets(ctx context.Context, tx pgx.Tx, reach targetReach, frame crmcontracts.ReportingContext, keys []targetKey, owners []openapi_types.UUID) (heldTargets, error) {
+func (s *Service) matchingTargets(ctx context.Context, tx pgx.Tx, reach targetReach, frame commonapi.ReportingContext, keys []targetKey, owners []openapi_types.UUID) (heldTargets, error) {
 	held := heldTargets{}
 	if frame.TargetInterval == nil || !auth.Allows(ctx, "sales_target", principal.ActionRead) || len(keys) == 0 {
 		return held, nil
@@ -67,7 +68,7 @@ func (s *Service) matchingTargets(ctx context.Context, tx pgx.Tx, reach targetRe
 	if err != nil {
 		return nil, err
 	}
-	targets, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (crmcontracts.ReportingTarget, error) { return scanTarget(row) })
+	targets, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (reportsapi.ReportingTarget, error) { return scanTarget(row) })
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +89,7 @@ func (s *Service) matchingTargets(ctx context.Context, tx pgx.Tx, reach targetRe
 // are a `UNION ALL` because an `OR` of them is not planned as an index scan.
 //
 //craft:ignore naked-any pgx binds heterogeneous scalar types at the SQL boundary.
-func targetsQuery(reach targetReach, frame crmcontracts.ReportingContext, keys []targetKey) (string, []any) {
+func targetsQuery(reach targetReach, frame commonapi.ReportingContext, keys []targetKey) (string, []any) {
 	type arm struct{ metrics, kinds, ids []string }
 	var groups [2][2]arm
 	seen := map[targetKey]bool{}
@@ -130,7 +131,7 @@ func boolIndex(value bool) int {
 
 // authorizeTargetScopes refuses the evaluation when the reader may not
 // measure its scope or one of the owners, as asking each scope alone would.
-func (s *Service) authorizeTargetScopes(ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope, owners []openapi_types.UUID) error {
+func (s *Service) authorizeTargetScopes(ctx context.Context, tx pgx.Tx, scope commonapi.ReportingScope, owners []openapi_types.UUID) error {
 	if _, err := s.authority.Scope(ctx, tx, scope, false); err != nil {
 		return err
 	}
@@ -211,7 +212,7 @@ func (s *Service) applyTargets(ctx context.Context, tx pgx.Tx, evaluation *Evalu
 
 // applyChartTargets holds each chart against its targets, and each owner
 // attainment chart against its owners' targets and their allocation.
-func (s *Service) applyChartTargets(ctx context.Context, tx pgx.Tx, out *crmcontracts.ReportingEvaluation, owners MeasurableOwners, pointOwners map[int]map[int]openapi_types.UUID, held heldTargets) error {
+func (s *Service) applyChartTargets(ctx context.Context, tx pgx.Tx, out *commonapi.ReportingEvaluation, owners MeasurableOwners, pointOwners map[int]map[int]openapi_types.UUID, held heldTargets) error {
 	for index := range out.Charts {
 		chart := &out.Charts[index]
 		if points, ok := pointOwners[index]; ok {
@@ -227,7 +228,7 @@ func (s *Service) applyChartTargets(ctx context.Context, tx pgx.Tx, out *crmcont
 
 // applyMetricTargets holds each headline figure against its own target, and
 // the forecast landing against sales won.
-func applyMetricTargets(ctx context.Context, out *crmcontracts.ReportingEvaluation, forecast *ForecastOperands, held heldTargets) {
+func applyMetricTargets(ctx context.Context, out *commonapi.ReportingEvaluation, forecast *ForecastOperands, held heldTargets) {
 	for index := range out.Metrics {
 		metric := &out.Metrics[index]
 		if metric.Id == forecastLanding {
@@ -259,7 +260,7 @@ func applyMetricTargets(ctx context.Context, out *crmcontracts.ReportingEvaluati
 // metricTargetKeys are the targets the headline figures stand against. A
 // forecast landing stands against sales won in its scope. Over one pipeline it
 // also asks for the scope's whole target, to say that none is split.
-func metricTargetKeys(frame crmcontracts.ReportingContext, metrics []crmcontracts.ReportingMetric) []targetKey {
+func metricTargetKeys(frame commonapi.ReportingContext, metrics []commonapi.ReportingMetric) []targetKey {
 	keys := make([]targetKey, 0, len(metrics))
 	for _, metric := range metrics {
 		keys = append(keys, keyFor(frame.Scope, metric.Id))
@@ -277,10 +278,10 @@ func metricTargetKeys(frame crmcontracts.ReportingContext, metrics []crmcontract
 // ownerTargetPoints fills in the owners an attainment chart stands against
 // and answers which point is which measurable owner. It answers false when
 // the chart takes no targets.
-func ownerTargetPoints(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, chart *crmcontracts.ReportingChart) (map[int]openapi_types.UUID, bool, error) {
+func ownerTargetPoints(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, chart *commonapi.ReportingChart) (map[int]openapi_types.UUID, bool, error) {
 	// A failed calculation has no members to fill in: a zero for each would
 	// read as measured sales.
-	if chart.Coverage.Withheld || chart.Coverage.Status == crmcontracts.ReportingStatusFailed {
+	if chart.Coverage.Withheld || chart.Coverage.Status == commonapi.ReportingStatusFailed {
 		return nil, false, nil
 	}
 	if err := addUnmeasuredOwners(ctx, tx, frame, chart); err != nil {
@@ -303,7 +304,7 @@ func ownerTargetPoints(ctx context.Context, tx pgx.Tx, frame crmcontracts.Report
 	return points, true, nil
 }
 
-func applyOwnerTargets(chart *crmcontracts.ReportingChart, points map[int]openapi_types.UUID, held heldTargets) {
+func applyOwnerTargets(chart *commonapi.ReportingChart, points map[int]openapi_types.UUID, held heldTargets) {
 	for index, owner := range points {
 		if target, ok := held[ownerKey(owner, chart.Metric)]; ok {
 			value := float64(target.Definition.Value)
@@ -314,7 +315,7 @@ func applyOwnerTargets(chart *crmcontracts.ReportingChart, points map[int]openap
 
 // addUnmeasuredOwners gives each member with no reading a zero point, so an
 // owner who sold nothing still stands against a target.
-func addUnmeasuredOwners(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, chart *crmcontracts.ReportingChart) error {
+func addUnmeasuredOwners(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, chart *commonapi.ReportingChart) error {
 	var b bindings
 	query := "SELECT id,display_name FROM app_user WHERE id=ANY(" + b.add(frame.MemberIds) + ") ORDER BY display_name,id"
 	rows, err := tx.Query(ctx, query, b.values...)
@@ -334,17 +335,17 @@ func addUnmeasuredOwners(ctx context.Context, tx pgx.Tx, frame crmcontracts.Repo
 		return err
 	}
 	for _, m := range members {
-		if slices.ContainsFunc(chart.Points, func(point crmcontracts.ReportingPoint) bool { return point.Key == m.id.String() }) {
+		if slices.ContainsFunc(chart.Points, func(point commonapi.ReportingPoint) bool { return point.Key == m.id.String() }) {
 			continue
 		}
 		zero := float64(0)
 		group := "owner:" + m.id.String()
-		chart.Points = append(chart.Points, crmcontracts.ReportingPoint{Key: m.id.String(), Label: m.label, Value: &zero, Status: "ok", Evidence: &crmcontracts.ReportingEvidenceRef{Metric: chart.Metric, ContextId: chart.ContextId, GroupKey: &group}})
+		chart.Points = append(chart.Points, commonapi.ReportingPoint{Key: m.id.String(), Label: m.label, Value: &zero, Status: "ok", Evidence: &commonapi.ReportingEvidenceRef{Metric: chart.Metric, ContextId: chart.ContextId, GroupKey: &group}})
 	}
 	return nil
 }
 
-func applyChartTarget(frame crmcontracts.ReportingContext, metrics []crmcontracts.ReportingMetric, chart *crmcontracts.ReportingChart) {
+func applyChartTarget(frame commonapi.ReportingContext, metrics []commonapi.ReportingMetric, chart *commonapi.ReportingChart) {
 	if chart.Kind == "bookings_trend" || chart.Kind == "target_progress" {
 		for _, metric := range metrics {
 			if metric.Id == chart.Metric && metric.Target != nil && targetAppliesToInterval(frame, chart.Interval) {
@@ -357,7 +358,7 @@ func applyChartTarget(frame crmcontracts.ReportingContext, metrics []crmcontract
 }
 
 func (s *Service) ownerTargetAllocation(
-	ctx context.Context, tx pgx.Tx, owners MeasurableOwners, frame crmcontracts.ReportingContext, chart *crmcontracts.ReportingChart, held heldTargets,
+	ctx context.Context, tx pgx.Tx, owners MeasurableOwners, frame commonapi.ReportingContext, chart *commonapi.ReportingChart, held heldTargets,
 ) error {
 	visible, err := s.allocationVisible(ctx, tx, owners, frame.Scope)
 	if err != nil || !visible {
@@ -383,7 +384,7 @@ func (s *Service) ownerTargetAllocation(
 	return nil
 }
 
-func targetAppliesToInterval(frame crmcontracts.ReportingContext, interval *crmcontracts.ReportingWindow) bool {
+func targetAppliesToInterval(frame commonapi.ReportingContext, interval *commonapi.ReportingWindow) bool {
 	target := frame.TargetInterval
 	if interval == nil || target == nil || !interval.StartAt.Equal(target.StartAt) {
 		return false
@@ -406,7 +407,7 @@ func targetAppliesToInterval(frame crmcontracts.ReportingContext, interval *crmc
 	return target.EndAt.Equal(target.StartAt.AddDate(0, months, 0))
 }
 
-func dimensioned(frame crmcontracts.ReportingContext) bool {
+func dimensioned(frame commonapi.ReportingContext) bool {
 	return frame.ProductId != nil || frame.InitiativeId != nil || frame.Country != nil || frame.Industry != nil ||
-		(frame.ValueBasis != nil && *frame.ValueBasis != crmcontracts.ReportingValueBasisAll)
+		(frame.ValueBasis != nil && *frame.ValueBasis != commonapi.ReportingValueBasisAll)
 }

@@ -50,11 +50,12 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -245,8 +246,11 @@ func (s *Store) OwedBacklog(ctx context.Context, ruleset string, asOf time.Time,
 		if err != nil {
 			return err
 		}
-		waiting, err := waitingReplyExistsClause(ctx, arg, asOf, nil, nil, own, nil, horizon,
-			`a.owed_verdict IS NULL AND `+owedVerdictDecline.offeredSQL("a.", fmt.Sprintf("$%d", arg(ruleset)))+
+		waiting, err := waitingReplyExistsClause(ctx, arg, asOf, nil, nil, own, activitySet{}, horizon,
+			// The floor bounds the walk before the cap, so a large mailbox is
+			// read newest first and the rest waits for a later hour.
+			occurredday.FromSQL("a", fmt.Sprintf("$%d", arg(owedBacklogFloor(asOf))))+" AND "+
+				`a.owed_verdict IS NULL AND `+owedVerdictDecline.offeredSQL("a.", fmt.Sprintf("$%d", arg(ruleset)))+
 				` AND `+judgeableAudienceSQL("a", private)+` AND `+provenance.MailBodyCompleteSQL("a")+
 				` AND NOT `+auth.ActivityRestrictedSQL("a.id")+
 				` AND `+priorContextComplete(private),
@@ -453,7 +457,7 @@ func setOwedVerdictTx(ctx context.Context, tx pgx.Tx, id ids.UUID, verdict, rule
 	if err != nil {
 		return false, err
 	}
-	return true, storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventActivityUpdated{})
+	return true, storekit.EmitEvent(ctx, tx, auditID, id, eventsapi.PublicEventActivityUpdated{})
 }
 
 func humanReviewedOwedSQL(alias string) string {

@@ -45,7 +45,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	knowledgeapi "github.com/margince/margince/backend/internal/contracts/knowledge"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/knowledge"
 	"github.com/margince/margince/backend/internal/shared/schema"
@@ -121,7 +121,7 @@ type CorpusAnswer struct {
 	// corpus except that it does not cover the question.
 	Summary string
 	// Claims are the grounded sentences, each one's quote verified.
-	Claims []crmcontracts.KnowledgeClaim
+	Claims []knowledgeapi.KnowledgeClaim
 	// Renumbered is true when the quote check dropped a claim, so the positions
 	// the writer's summary points at are no longer the positions that survived.
 	//
@@ -223,13 +223,13 @@ func GroundCorpusAnswer(replyText string, passages []knowledge.Passage) (CorpusA
 
 // groundClaims keeps the claims whose quote survives the check, stamping each
 // with where in its document the quote begins and ends.
-func groundClaims(asked []askedClaim, passages []knowledge.Passage) []crmcontracts.KnowledgeClaim {
+func groundClaims(asked []askedClaim, passages []knowledge.Passage) []knowledgeapi.KnowledgeClaim {
 	byID := make(map[string]knowledge.Passage, len(passages))
 	for _, p := range passages {
 		byID[p.ChunkID.String()] = p
 	}
 	refs := passageRefs(passages)
-	var kept []crmcontracts.KnowledgeClaim
+	var kept []knowledgeapi.KnowledgeClaim
 	for _, c := range asked {
 		p, ok := byID[shownID(refs, c.ID)]
 		if _, named := refs.NamedIn(c.Text); !ok || named {
@@ -242,7 +242,7 @@ func groundClaims(asked []askedClaim, passages []knowledge.Passage) []crmcontrac
 			continue
 		}
 		text := strings.TrimSpace(c.Text)
-		claim := crmcontracts.KnowledgeClaim{
+		claim := knowledgeapi.KnowledgeClaim{
 			ChunkId:      openapi_types.UUID(p.ChunkID),
 			DocumentId:   openapi_types.UUID(p.DocumentID),
 			DocumentName: p.DocumentName,
@@ -268,7 +268,7 @@ func groundClaims(asked []askedClaim, passages []knowledge.Passage) []crmcontrac
 // ALL four fields absent: a line number pointing at the wrong line is worse than
 // none, and the whole value of a citation is that following it lands you on the
 // sentence.
-func locateClaim(claim *crmcontracts.KnowledgeClaim, p knowledge.Passage, quote string) {
+func locateClaim(claim *knowledgeapi.KnowledgeClaim, p knowledge.Passage, quote string) {
 	span := p.Locate(quote)
 	if span.Line == 0 {
 		// A model may return a quote that only matches once whitespace is
@@ -296,10 +296,10 @@ func locateClaim(claim *crmcontracts.KnowledgeClaim, p knowledge.Passage, quote 
 // claim's text is absent when generated_by is deterministic — then the quote
 // stands on its own and no prose was written — and an empty string would render
 // as a blank sentence rather than as no sentence.
-func passageClaims(passages []knowledge.Passage) []crmcontracts.KnowledgeClaim {
-	claims := make([]crmcontracts.KnowledgeClaim, len(passages))
+func passageClaims(passages []knowledge.Passage) []knowledgeapi.KnowledgeClaim {
+	claims := make([]knowledgeapi.KnowledgeClaim, len(passages))
 	for i, p := range passages {
-		claims[i] = crmcontracts.KnowledgeClaim{
+		claims[i] = knowledgeapi.KnowledgeClaim{
 			ChunkId:      openapi_types.UUID(p.ChunkID),
 			DocumentId:   openapi_types.UUID(p.DocumentID),
 			DocumentName: p.DocumentName,

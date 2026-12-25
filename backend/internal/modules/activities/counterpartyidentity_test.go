@@ -10,12 +10,12 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func party(name string, contact *ids.UUID, address string) crmcontracts.EmailParty {
-	p := crmcontracts.EmailParty{Address: address}
+func party(name string, contact *ids.UUID, address string) commonapi.EmailParty {
+	p := commonapi.EmailParty{Address: address}
 	if name != "" {
 		p.DisplayName = &name
 	}
@@ -37,7 +37,7 @@ func TestTheCounterpartyIdNamesThePartyTheNameCameFrom(t *testing.T) {
 	first, second := ids.NewV7(), ids.NewV7()
 	// The earlier party has an address and no name, so the phrase takes the
 	// NAMED one — and the id must follow the phrase rather than the order.
-	phrase, id := counterpartyOf([]crmcontracts.EmailParty{
+	phrase, id := counterpartyOf([]commonapi.EmailParty{
 		party("", &first, "quiet@partner.test"),
 		party("Ana Sommer", &second, "ana@partner.test"),
 	})
@@ -55,7 +55,7 @@ func TestTheCounterpartyIdNamesThePartyTheNameCameFrom(t *testing.T) {
 func TestAnUnresolvedCounterpartyCarriesNoContact(t *testing.T) {
 	t.Parallel()
 
-	phrase, id := counterpartyOf([]crmcontracts.EmailParty{
+	phrase, id := counterpartyOf([]commonapi.EmailParty{
 		party("Stranger", nil, "nobody@elsewhere.test"),
 	})
 	if phrase == nil || *phrase != "Stranger" {

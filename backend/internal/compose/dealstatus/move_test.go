@@ -12,29 +12,30 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 var testNow = time.Date(2026, 8, 23, 12, 0, 0, 0, time.UTC)
 
-func openDeal() crmcontracts.Deal {
-	return crmcontracts.Deal{
-		Id: openapi_types.UUID(ids.NewV7()), Name: "Nordwind", Status: crmcontracts.DealStatusOpen,
+func openDeal() commonapi.Deal {
+	return commonapi.Deal{
+		Id: openapi_types.UUID(ids.NewV7()), Name: "Nordwind", Status: commonapi.DealStatusOpen,
 	}
 }
 
-func act(kind crmcontracts.ActivityKind, at time.Time) crmcontracts.Activity {
+func act(kind commonapi.ActivityKind, at time.Time) commonapi.Activity {
 	subject := "Something happened"
-	return crmcontracts.Activity{
+	return commonapi.Activity{
 		Id: openapi_types.UUID(ids.NewV7()), Kind: kind, OccurredAt: at, Subject: &subject,
 	}
 }
 
-func inboundMail(at time.Time) crmcontracts.Activity {
-	a := act(crmcontracts.ActivityKindEmail, at)
-	dir := crmcontracts.ActivityDirectionInbound
+func inboundMail(at time.Time) commonapi.Activity {
+	a := act(commonapi.ActivityKindEmail, at)
+	dir := commonapi.ActivityDirectionInbound
 	a.Direction = &dir
 	return a
 }
@@ -56,7 +57,7 @@ func TestAnOpenTaskIsReusedInsteadOfDuplicated(t *testing.T) {
 	taskID := ids.NewV7()
 	f := facts{
 		deal: openDeal(), now: testNow, loc: time.UTC,
-		timeline:  []crmcontracts.Activity{act(crmcontracts.ActivityKindEmail, testNow.AddDate(0, 0, -12))},
+		timeline:  []commonapi.Activity{act(commonapi.ActivityKindEmail, testNow.AddDate(0, 0, -12))},
 		openTasks: []activities.OpenTask{{ID: taskID, Subject: "Agree the next step"}},
 	}
 	mv := decideMove(f)
@@ -72,7 +73,7 @@ func TestABookedMeetingOutranksEverythingElse(t *testing.T) {
 	f := facts{
 		deal: openDeal(), now: testNow, loc: time.UTC,
 		nextMeeting: booked(testNow.AddDate(0, 0, 3)),
-		timeline:    []crmcontracts.Activity{inboundMail(testNow.AddDate(0, 0, -3))},
+		timeline:    []commonapi.Activity{inboundMail(testNow.AddDate(0, 0, -3))},
 	}
 	if mv := decideMove(f); mv.Action != ActionOpenMeetingBrief {
 		t.Fatalf("action = %q, want the meeting brief: a dated meeting beats an unanswered mail", mv.Action)
@@ -80,7 +81,7 @@ func TestABookedMeetingOutranksEverythingElse(t *testing.T) {
 }
 
 func TestAnOutstandingRequestOffersAnEvidenceLinkedTask(t *testing.T) {
-	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, requests: []crmcontracts.Activity{inboundMail(testNow.AddDate(0, 0, -3))}}
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, requests: []commonapi.Activity{inboundMail(testNow.AddDate(0, 0, -3))}}
 	mv := decideMove(f)
 	if mv.Action != ActionCreateTask {
 		t.Fatalf("action = %q, want a task accepting the request", mv.Action)
@@ -94,10 +95,10 @@ func TestAnOutstandingRequestOffersAnEvidenceLinkedTask(t *testing.T) {
 // day email from its date. A row with no time reads as an instant.
 func TestTheMovesBasisCarriesItsMailsPrecision(t *testing.T) {
 	request := inboundMail(time.Date(2026, 8, 20, 12, 0, 0, 0, time.UTC))
-	request.OccurredPrecision = crmcontracts.OccurredPrecisionOccurredPrecisionDay
-	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, requests: []crmcontracts.Activity{request}}
+	request.OccurredPrecision = commonapi.OccurredPrecisionOccurredPrecisionDay
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, requests: []commonapi.Activity{request}}
 	mv := decideMove(f)
-	if len(mv.Evidence) != 1 || mv.Evidence[0].OccurredPrecision != crmcontracts.OccurredPrecisionOccurredPrecisionDay {
+	if len(mv.Evidence) != 1 || mv.Evidence[0].OccurredPrecision != commonapi.OccurredPrecisionOccurredPrecisionDay {
 		t.Fatalf("basis = %+v, want the day mail's precision", mv.Evidence)
 	}
 	task := facts{
@@ -105,18 +106,18 @@ func TestTheMovesBasisCarriesItsMailsPrecision(t *testing.T) {
 		openTasks: []activities.OpenTask{{ID: ids.NewV7(), Subject: "Agree the next step"}},
 	}
 	if got := decideMove(task).Evidence; len(got) != 1 || got[0].OccurredAt != nil ||
-		got[0].OccurredPrecision != crmcontracts.OccurredPrecisionOccurredPrecisionInstant {
+		got[0].OccurredPrecision != commonapi.OccurredPrecisionOccurredPrecisionInstant {
 		t.Fatalf("an undated basis = %+v, want no time read as an instant", got)
 	}
 }
 
 func TestTheMoveAndReplyToNameTheSameMail(t *testing.T) {
-	for _, status := range []crmcontracts.DealStatus{crmcontracts.DealStatusOpen, crmcontracts.DealStatusWon, crmcontracts.DealStatusLost} {
+	for _, status := range []commonapi.DealStatus{commonapi.DealStatusOpen, commonapi.DealStatusWon, commonapi.DealStatusLost} {
 		t.Run(string(status), func(t *testing.T) {
 			request := inboundMail(testNow.AddDate(0, 0, -200))
 			deal := openDeal()
 			deal.Status = status
-			f := facts{deal: deal, now: testNow, loc: time.UTC, timeline: []crmcontracts.Activity{act(crmcontracts.ActivityKindNote, testNow)}, currentRequests: []crmcontracts.Activity{request, inboundMail(testNow.AddDate(0, 0, -201))}}
+			f := facts{deal: deal, now: testNow, loc: time.UTC, timeline: []commonapi.Activity{act(commonapi.ActivityKindNote, testNow)}, currentRequests: []commonapi.Activity{request, inboundMail(testNow.AddDate(0, 0, -201))}}
 			mv := decideMove(f)
 			card := composeDeterministic(f, mv)
 			if mv.Action != ActionCreateTask || mv.Arguments == nil || (*mv.Arguments)["request_activity_id"] != request.Id || card.ReplyTo == nil || *card.ReplyTo != request.Id {
@@ -139,29 +140,29 @@ func TestLastContactIgnoresWhatIsOnlyScheduled(t *testing.T) {
 	// contact was 3 days ago" about a meeting that has not happened.
 	f := facts{
 		deal: openDeal(), now: testNow, loc: time.UTC,
-		timeline: []crmcontracts.Activity{
-			act(crmcontracts.ActivityKindMeeting, testNow.AddDate(0, 0, 20)),
-			act(crmcontracts.ActivityKindEmail, testNow.AddDate(0, 0, -6)),
+		timeline: []commonapi.Activity{
+			act(commonapi.ActivityKindMeeting, testNow.AddDate(0, 0, 20)),
+			act(commonapi.ActivityKindEmail, testNow.AddDate(0, 0, -6)),
 		},
 	}
 	last, ok := lastContact(f)
 	if !ok {
 		t.Fatal("a deal with a past mail has had contact")
 	}
-	if last.Kind != crmcontracts.ActivityKindEmail {
+	if last.Kind != commonapi.ActivityKindEmail {
 		t.Fatalf("last contact = %v, want the mail: a meeting 20 days out has not happened", last.Kind)
 	}
 }
 
 func TestACanceledOrNoShowMeetingIsNotTheLastContact(t *testing.T) {
-	for _, status := range []crmcontracts.ActivityMeetingStatus{
-		crmcontracts.ActivityMeetingStatusCanceled, crmcontracts.ActivityMeetingStatusNoShow,
+	for _, status := range []commonapi.ActivityMeetingStatus{
+		commonapi.ActivityMeetingStatusCanceled, commonapi.ActivityMeetingStatusNoShow,
 	} {
-		called := act(crmcontracts.ActivityKindMeeting, testNow.AddDate(0, 0, -2))
+		called := act(commonapi.ActivityKindMeeting, testNow.AddDate(0, 0, -2))
 		called.MeetingStatus = &status
-		mail := act(crmcontracts.ActivityKindEmail, testNow.AddDate(0, 0, -6))
-		f := facts{deal: openDeal(), now: testNow, loc: time.UTC, timeline: []crmcontracts.Activity{called, mail}}
-		if last, ok := lastContact(f); !ok || last.Kind != crmcontracts.ActivityKindEmail {
+		mail := act(commonapi.ActivityKindEmail, testNow.AddDate(0, 0, -6))
+		f := facts{deal: openDeal(), now: testNow, loc: time.UTC, timeline: []commonapi.Activity{called, mail}}
+		if last, ok := lastContact(f); !ok || last.Kind != commonapi.ActivityKindEmail {
 			t.Errorf("last contact = %v (found %v), want the mail: a %s meeting is no contact", last.Kind, ok, status)
 		}
 	}
@@ -192,7 +193,7 @@ func TestACreateTaskArgumentIsAReadyTaskBody(t *testing.T) {
 
 func TestAClosedDealGetsNoMove(t *testing.T) {
 	deal := openDeal()
-	deal.Status = crmcontracts.DealStatusWon
+	deal.Status = commonapi.DealStatusWon
 	if mv := decideMove(facts{deal: deal, now: testNow, loc: time.UTC}); mv.Action != ActionNone {
 		t.Fatalf("action = %q, want none: a won deal has no next step", mv.Action)
 	}
@@ -202,10 +203,10 @@ func TestAWithheldRowIsNeverNamedAsTheOperand(t *testing.T) {
 	// The verb this arm names gates on content, so pointing it at a row the
 	// reader may not open would render a button that 404s.
 	withheldMail := inboundMail(testNow.AddDate(0, 0, -3))
-	state := crmcontracts.ActivityContentStateWithheld
+	state := commonapi.ActivityContentStateWithheld
 	withheldMail.ContentState = &state
 	withheldMail.Subject = nil
-	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, requests: []crmcontracts.Activity{withheldMail}}
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, requests: []commonapi.Activity{withheldMail}}
 	if _, ok := unansweredInbound(f); ok {
 		t.Fatal("a withheld mail was offered as the one to answer")
 	}
@@ -297,7 +298,7 @@ func TestAContactedDealKeepsItsOwnMove(t *testing.T) {
 		deal:     openDeal(),
 		now:      testNow,
 		loc:      time.UTC,
-		timeline: []crmcontracts.Activity{inboundMail(testNow.Add(-24 * time.Hour))},
+		timeline: []commonapi.Activity{inboundMail(testNow.Add(-24 * time.Hour))},
 		seats:    []Seat{{Role: "champion", Name: "Roland Martinez"}},
 	}
 
@@ -316,7 +317,7 @@ func TestAQuietContactedDealNamesTheChampionToMeet(t *testing.T) {
 	champion := seat("champion", "Annabelle Malherbe")
 	f := facts{
 		deal: openDeal(), now: testNow, loc: time.UTC,
-		timeline: []crmcontracts.Activity{act(crmcontracts.ActivityKindMeeting, testNow.AddDate(0, 0, -23))},
+		timeline: []commonapi.Activity{act(commonapi.ActivityKindMeeting, testNow.AddDate(0, 0, -23))},
 		seats:    []Seat{{Role: "blocker", Name: "Nadine Pichelot"}, champion},
 	}
 
@@ -353,7 +354,7 @@ func TestTheMeetingRequestTakesTheBestAvailableRole(t *testing.T) {
 	// the influencer beside them is not.
 	f := facts{
 		deal: openDeal(), now: testNow, loc: time.UTC,
-		timeline: []crmcontracts.Activity{act(crmcontracts.ActivityKindMeeting, testNow.AddDate(0, 0, -30))},
+		timeline: []commonapi.Activity{act(commonapi.ActivityKindMeeting, testNow.AddDate(0, 0, -30))},
 		seats:    []Seat{seat("influencer", "Ines Eschbacher"), seat("economic_buyer", "Philipp Königs")},
 	}
 
@@ -369,7 +370,7 @@ func TestTheMeetingRequestNeverNamesTheBlocker(t *testing.T) {
 	// refuse the deal is not who to send a rep to meet.
 	f := facts{
 		deal: openDeal(), now: testNow, loc: time.UTC,
-		timeline: []crmcontracts.Activity{act(crmcontracts.ActivityKindMeeting, testNow.AddDate(0, 0, -30))},
+		timeline: []commonapi.Activity{act(commonapi.ActivityKindMeeting, testNow.AddDate(0, 0, -30))},
 		seats:    []Seat{seat("blocker", "Nadine Pichelot")},
 	}
 
@@ -401,7 +402,7 @@ func TestASeatTheReaderMayNotFileAgainstIsNamedByRoleOnly(t *testing.T) {
 	champion.Attachable = false
 	f := facts{
 		deal: openDeal(), now: testNow, loc: time.UTC,
-		timeline: []crmcontracts.Activity{act(crmcontracts.ActivityKindMeeting, testNow.AddDate(0, 0, -23))},
+		timeline: []commonapi.Activity{act(commonapi.ActivityKindMeeting, testNow.AddDate(0, 0, -23))},
 		seats:    []Seat{champion},
 	}
 
@@ -434,7 +435,7 @@ func TestAFreshMoveNamesItsContactToTheCacheAndTheAudience(t *testing.T) {
 	champion := seat("champion", "Annabelle Malherbe")
 	f := facts{
 		deal: openDeal(), now: testNow, loc: time.UTC,
-		timeline: []crmcontracts.Activity{act(crmcontracts.ActivityKindMeeting, testNow.AddDate(0, 0, -23))},
+		timeline: []commonapi.Activity{act(commonapi.ActivityKindMeeting, testNow.AddDate(0, 0, -23))},
 		seats:    []Seat{champion},
 	}
 
@@ -449,7 +450,7 @@ func TestAFreshMoveNamesItsContactToTheCacheAndTheAudience(t *testing.T) {
 	if err != nil {
 		t.Fatalf("encoding the move: %v", err)
 	}
-	var stored crmcontracts.DealStatusCardMove
+	var stored dealsapi.DealStatusCardMove
 	if err := json.Unmarshal(encoded, &stored); err != nil {
 		t.Fatalf("decoding the stored move: %v", err)
 	}
@@ -468,7 +469,7 @@ func TestTheCacheKeyMovesWhenTheContactDoes(t *testing.T) {
 		champion.ContactID = contactID
 		return facts{
 			deal: openDeal(), now: testNow, loc: time.UTC,
-			timeline: []crmcontracts.Activity{act(crmcontracts.ActivityKindMeeting, testNow.AddDate(0, 0, -23))},
+			timeline: []commonapi.Activity{act(commonapi.ActivityKindMeeting, testNow.AddDate(0, 0, -23))},
 			seats:    []Seat{champion},
 		}
 	}
@@ -514,7 +515,7 @@ func TestAHousekeepingTaskDoesNotDecideTheMove(t *testing.T) {
 	// own reminder must still say what a colleague should do.
 	f := facts{
 		deal: openDeal(), now: testNow, loc: time.UTC,
-		timeline: []crmcontracts.Activity{act(crmcontracts.ActivityKindMeeting, testNow.AddDate(0, 0, -23))},
+		timeline: []commonapi.Activity{act(commonapi.ActivityKindMeeting, testNow.AddDate(0, 0, -23))},
 		seats:    []Seat{seat("champion", "Annabelle Malherbe")},
 	}
 
@@ -562,8 +563,8 @@ func TestAMoveWithNoOperandShipsAnEmptyObjectNotNull(t *testing.T) {
 
 func TestRemindersAndNotesDoNotCountAsCustomerContact(t *testing.T) {
 	request := inboundMail(testNow.AddDate(0, 0, -200))
-	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, timeline: []crmcontracts.Activity{
-		act(crmcontracts.ActivityKindTask, testNow), act(crmcontracts.ActivityKindNote, testNow), request,
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, timeline: []commonapi.Activity{
+		act(commonapi.ActivityKindTask, testNow), act(commonapi.ActivityKindNote, testNow), request,
 	}}
 	last, ok := lastContact(f)
 	if !ok || last.Id != request.Id {
@@ -574,8 +575,8 @@ func TestRemindersAndNotesDoNotCountAsCustomerContact(t *testing.T) {
 func TestACoveredRequestDoesNotOfferAnotherReadersPrivateTask(t *testing.T) {
 	request := inboundMail(testNow.Add(-time.Hour))
 	covered := true
-	request.EmailSummary = &crmcontracts.EmailSummary{RequestHasReminder: &covered}
-	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, currentRequests: []crmcontracts.Activity{request}}
+	request.EmailSummary = &commonapi.EmailSummary{RequestHasReminder: &covered}
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, currentRequests: []commonapi.Activity{request}}
 	mv := decideMove(f)
 	if mv.Action != ActionDraftEmail {
 		t.Fatalf("covered request offered %s", mv.Action)

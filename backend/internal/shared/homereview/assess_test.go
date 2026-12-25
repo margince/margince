@@ -841,3 +841,69 @@ func TestPausedDealDoesNotHideTodaysWork(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyCompleteEvidenceCanPublishAQuietDay(t *testing.T) {
+	t.Parallel()
+	in := Input{Reader: "seller", Revision: "1", Day: "2026-06-17"}
+	result := Result{Reader: in.Reader, Revision: in.Revision, Day: in.Day}
+	if !in.CanPublish(result) {
+		t.Fatal("complete quiet day was lost")
+	}
+	in.Partial = true
+	if in.CanPublish(result) {
+		t.Fatal("missing source replaced the plan")
+	}
+	in.Partial = false
+	result.Partial = true
+	if in.CanPublish(result) {
+		t.Fatal("incomplete answer replaced the plan")
+	}
+}
+
+func TestPartialReviewProtectsOnlyOpenPriorities(t *testing.T) {
+	t.Parallel()
+	in := Input{
+		Reader: "seller", Revision: "2", Day: "2026-06-17", Partial: true,
+		Facts: []Fact{{ID: "deal"}, {ID: "task"}}, Prior: &Result{Decisions: []Decision{{ID: "task", Action: checkFirst}}},
+	}
+	result := Result{
+		Reader: in.Reader, Revision: in.Revision, Day: in.Day, Partial: true,
+		Decisions: []Decision{{ID: "deal", Action: routineAction}},
+	}
+	if in.CanPublish(result) {
+		t.Fatal("lost open task to an incomplete review")
+	}
+	result.Decisions[0].Action = actNow
+	result.Decisions = append(result.Decisions, Decision{ID: "task", Action: checkFirst, PriorityOnly: true})
+	if in.CanPublish(result) {
+		t.Fatal("a placeholder and another action displaced the open task")
+	}
+	result.Decisions[1].PriorityOnly = false
+	if !in.CanPublish(result) {
+		t.Fatal("a checked replacement for the same task was refused")
+	}
+	result.Decisions[0].Action, result.Decisions[1].Action = routineAction, routineAction
+	if in.CanPublish(result) {
+		t.Fatal("a partial review retired every priority")
+	}
+	result.Decisions[0].Action = actNow
+	result.Decisions = result.Decisions[:1]
+	in.Prior.Decisions[0].PriorityOnly = true
+	if in.CanPublish(result) {
+		t.Fatal("an unrelated action displaced an omitted task")
+	}
+	result.Decisions[0].Action = routineAction
+	in.Facts[1].WaitingUntil = "2026-06-20"
+	if !in.CanPublish(result) {
+		t.Fatal("paused work blocked a valid update")
+	}
+	in.Facts[1].Obligation = true
+	in.Facts[1].Due = "2026-06-19T08:00:00Z"
+	if in.CanPublish(result) {
+		t.Fatal("lost a commitment due during the pause")
+	}
+	in.Facts = in.Facts[:1]
+	if !in.CanPublish(result) {
+		t.Fatal("a completed task blocked the new deal review")
+	}
+}

@@ -797,6 +797,13 @@ the route ask the same question, so they cannot disagree. The app links to its s
 Settings links to the app. A unit that declares no app works as before. The reason the drawer may carry a
 unit is in [explanation/extension-apps-in-the-drawer.md](../explanation/extension-apps-in-the-drawer.md).
 
+## Change Home
+
+A unit can hide, move or add a section of Home, or swap the whole screen, with a reason for each change. Declare
+one `extension.Home` on the `Extension`, with the unit's changes or its one swap. The core draws each part with
+its own loading and failure handling. It fences an added section or a swap by the unit's RBAC object. A hide or a move applies to every reader. The steps and the limits are in
+[tailor-home-from-an-extension.md](tailor-home-from-an-extension.md).
+
 ## Offer an entry on a core screen
 
 A unit with a screen can ask for a button on a core screen that opens it. Declare one `extension.Entry` per place:

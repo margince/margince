@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -19,18 +19,18 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
-func readReportingMeetings(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
+func readReportingMeetings(ctx context.Context, tx pgx.Tx, frame commonapi.ReportingContext, _ commonapi.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, commonapi.ReportingCoverage, error) {
 	if frame.PipelineId != nil {
 		return nil, reportingGap("unsupported", reporting.ExplanationCopy(frame).Say(reportingCoverageWords.MeetingPipeline)), nil
 	}
 	var b reportingBindings
 	_, credited, err := analyticsPopulationExpression(ctx, tx, reportingRequested(frame.Scope), "credit.id", b.arg, unownedIsExcluded)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	held, withheld, err := heldMeetingSource(ctx, tx, &b, frame.EvaluatedAt, reportingEarliest(frame), frame.EvaluatedAt)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	// The whole workspace counts every held meeting, credited or not.
 	population := sqlUnnarrowed
@@ -48,7 +48,7 @@ func readReportingMeetings(ctx context.Context, tx pgx.Tx, frame crmcontracts.Re
  WHERE ` + held.where + " AND " + population + " ORDER BY COALESCE(held.id,a.id) LIMIT " + b.add(reportingFactLimit+1)
 	facts, err := scanOutcomeFacts(ctx, tx, reportingMeetingsHeld, string(recordTypeActivity), query, b)
 	if err != nil {
-		return nil, crmcontracts.ReportingCoverage{}, err
+		return nil, commonapi.ReportingCoverage{}, err
 	}
 	coverage, err := meetingHistoryCoverage(frame, facts)
 	coverage.Withheld = withheld
@@ -112,10 +112,10 @@ func heldMeetingSource(ctx context.Context, tx pgx.Tx, b *reportingBindings, at,
 // precision could fall on a day in one of the reading's periods. That holds
 // whichever day its guess chose. Attribution is named first: it moves a
 // meeting to another colleague, the day only to its neighbour.
-func meetingHistoryCoverage(frame crmcontracts.ReportingContext, facts []reporting.Fact) (crmcontracts.ReportingCoverage, error) {
+func meetingHistoryCoverage(frame commonapi.ReportingContext, facts []reporting.Fact) (commonapi.ReportingCoverage, error) {
 	zone, err := time.LoadLocation(frame.Timezone)
 	if err != nil {
-		return crmcontracts.ReportingCoverage{}, fmt.Errorf("reading the reporting timezone: %w", err)
+		return commonapi.ReportingCoverage{}, fmt.Errorf("reading the reporting timezone: %w", err)
 	}
 	var legacy, unknownDay bool
 	for _, fact := range facts {
@@ -128,17 +128,17 @@ func meetingHistoryCoverage(frame crmcontracts.ReportingContext, facts []reporti
 	case unknownDay:
 		return reportingGap(reportingPartial, reporting.ExplanationCopy(frame).Say(reportingCoverageWords.LegacyMeetingDay)), nil
 	}
-	return crmcontracts.ReportingCoverage{Status: "ok"}, nil
+	return commonapi.ReportingCoverage{Status: "ok"}, nil
 }
 
 // eitherDayInAPeriod reports whether the stored start falls in the interval,
 // its comparison or its target window. It reads the start as an instant and
 // as its date's local start, which is StartAtSQL's day branch.
-func eitherDayInAPeriod(frame crmcontracts.ReportingContext, fact reporting.Fact, zone *time.Location) bool {
+func eitherDayInAPeriod(frame commonapi.ReportingContext, fact reporting.Fact, zone *time.Location) bool {
 	if fact.Row.OccurredAt == nil {
 		return false
 	}
-	windows := []crmcontracts.ReportingWindow{frame.Interval, reportingPrevious(frame)}
+	windows := []commonapi.ReportingWindow{frame.Interval, reportingPrevious(frame)}
 	if frame.TargetInterval != nil {
 		windows = append(windows, *frame.TargetInterval)
 	}

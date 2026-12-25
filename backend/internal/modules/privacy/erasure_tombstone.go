@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/erasureaccount"
@@ -93,7 +93,7 @@ func tombstoneContactErasure(ctx context.Context, tx pgx.Tx, subject ids.Contact
 	if err := storekit.RedactAuditHistory(ctx, tx, auditID); err != nil {
 		return err
 	}
-	return storekit.EmitEventForEntity(ctx, tx, auditID, "contact", subject.UUID, retentionAppliedPayload(crmcontracts.RetentionAppliedErase, nil, &reason))
+	return storekit.EmitEventForEntity(ctx, tx, auditID, "contact", subject.UUID, retentionAppliedPayload(eventsapi.RetentionAppliedErase, nil, &reason))
 }
 
 // CertifiedErasureTx answers the account the tombstone of reason certifies,

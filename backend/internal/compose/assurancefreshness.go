@@ -26,7 +26,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	signalsapi "github.com/margince/margince/backend/internal/contracts/signals"
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -163,7 +164,7 @@ func (c inputChanges) empty() bool {
 func inputChangesOf(envs []events.Envelope) (inputChanges, error) {
 	var out inputChanges
 	for _, env := range envs {
-		if env.Type == "offer.updated" && crmcontracts.OfferSourceOnly(env.Payload) {
+		if env.Type == "offer.updated" && eventsapi.OfferSourceOnly(env.Payload) {
 			continue
 		}
 		change, ok := assurance.InputChangeOf(env.Type)
@@ -325,7 +326,7 @@ var movedActivityDealsSQL = `SELECT DISTINCT d.id
 
 // companySignalsSQL is the buying signals resolved to each company.
 var companySignalsSQL = `SELECT id FROM signal
-	 WHERE resolved_company_id = ANY($1) AND kind = '` + string(crmcontracts.ListSignalsParamsKindNewOpportunity) + `'`
+	 WHERE resolved_company_id = ANY($1) AND kind = '` + string(signalsapi.ListSignalsParamsKindNewOpportunity) + `'`
 
 // suggestionSignalsSQL is the buying signals each suggestion cites, found
 // through the audit row its event links to.

@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -108,7 +108,7 @@ func employerScope(ctx context.Context, relAlias string, arg func(any) int) (cla
 	return edgeBound + ` AND company.archived_at IS NULL AND ` + companyScope, true, nil
 }
 
-func attachContactEmployers(ctx context.Context, tx pgx.Tx, idx map[openapi_types.UUID]*crmcontracts.Contact, contactIDs []ids.UUID) error {
+func attachContactEmployers(ctx context.Context, tx pgx.Tx, idx map[openapi_types.UUID]*commonapi.Contact, contactIDs []ids.UUID) error {
 	employers, err := readContactEmployers(ctx, tx, contactIDs)
 	if err != nil {
 		return err
@@ -125,13 +125,13 @@ func attachContactEmployers(ctx context.Context, tx pgx.Tx, idx map[openapi_type
 // employment, so a contact the caller may not see is withheld with it. A caller
 // without read on contacts or companies is refused with
 // apperrors.ErrPermissionDenied.
-func (s *Store) CurrentEmployers(ctx context.Context, contactIDs []ids.UUID) (map[ids.UUID]crmcontracts.ContactEmployer, error) {
+func (s *Store) CurrentEmployers(ctx context.Context, contactIDs []ids.UUID) (map[ids.UUID]commonapi.ContactEmployer, error) {
 	for _, object := range []string{contactEntity, companyEntity} {
 		if err := auth.Require(ctx, object, principal.ActionRead); err != nil {
 			return nil, err
 		}
 	}
-	var out map[ids.UUID]crmcontracts.ContactEmployer
+	var out map[ids.UUID]commonapi.ContactEmployer
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = CurrentEmployersTx(ctx, tx, contactIDs)
@@ -141,7 +141,7 @@ func (s *Store) CurrentEmployers(ctx context.Context, contactIDs []ids.UUID) (ma
 }
 
 // CurrentEmployersTx reads the same employer facts inside an existing transaction.
-func CurrentEmployersTx(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID) (map[ids.UUID]crmcontracts.ContactEmployer, error) {
+func CurrentEmployersTx(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID) (map[ids.UUID]commonapi.ContactEmployer, error) {
 	if err := auth.Require(ctx, contactEntity, principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -153,8 +153,8 @@ func CurrentEmployersTx(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID) (
 
 // readContactEmployers is the one read behind every employer a contact
 // surface names, under currentEmployerFrom's gates.
-func readContactEmployers(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID) (map[ids.UUID]crmcontracts.ContactEmployer, error) {
-	out := make(map[ids.UUID]crmcontracts.ContactEmployer, len(contactIDs))
+func readContactEmployers(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID) (map[ids.UUID]commonapi.ContactEmployer, error) {
+	out := make(map[ids.UUID]commonapi.ContactEmployer, len(contactIDs))
 	if len(contactIDs) == 0 {
 		return out, nil
 	}
@@ -179,7 +179,7 @@ func readContactEmployers(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID)
 		if err := rows.Scan(&contactID, &companyID, &name, &logoKey); err != nil {
 			return nil, err
 		}
-		out[contactID] = crmcontracts.ContactEmployer{
+		out[contactID] = commonapi.ContactEmployer{
 			CompanyId:   openapi_types.UUID(companyID),
 			CompanyName: name,
 			LogoUrl:     LogoURL(companyID, logoKey, LogoWide),

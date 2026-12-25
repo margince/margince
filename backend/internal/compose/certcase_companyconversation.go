@@ -26,7 +26,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 )
 
@@ -153,7 +153,7 @@ func readCompanyConversationExpectation(
 }
 
 func refuseUnreachableCompanyChange(site, field, value string, gate companyReadGate) error {
-	if !crmcontracts.CompanySiteReadSuggestedChangeField(field).Valid() {
+	if !companiesapi.CompanySiteReadSuggestedChangeField(field).Valid() {
 		return fmt.Errorf(
 			"%s: the scenario expects a change to %q, an unsupported field for this conversation", site, field)
 	}

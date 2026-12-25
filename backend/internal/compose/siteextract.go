@@ -26,7 +26,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/ai"
 )
 
@@ -64,7 +64,7 @@ const profileTriggerNonLegalPages = 8
 func profileEvidenceReady(pages []crawlPage) bool {
 	nonLegal := 0
 	for _, page := range pages {
-		if page.Kind != crmcontracts.SiteReadPageKindImpressum {
+		if page.Kind != companiesapi.SiteReadPageKindImpressum {
 			nonLegal++
 		}
 	}
@@ -278,7 +278,7 @@ func (c *pageFactsCollector) record(page crawlPage, res pageFactsResult, err err
 	defer c.mu.Unlock()
 	if err != nil {
 		c.failed = append(c.failed, fmt.Errorf("page %s: %w", page.URL, err))
-		if page.Kind == crmcontracts.SiteReadPageKindImpressum {
+		if page.Kind == companiesapi.SiteReadPageKindImpressum {
 			c.legalCensusIncomplete = true
 		}
 		return
@@ -414,7 +414,7 @@ func extractSite(ctx context.Context, x evidenceExtractor, pages []crawlPage, on
 	for i, err := range errs {
 		if err != nil {
 			failed = append(failed, fmt.Errorf("page %s: %w", pages[i].URL, err))
-			if pages[i].Kind == crmcontracts.SiteReadPageKindImpressum {
+			if pages[i].Kind == companiesapi.SiteReadPageKindImpressum {
 				out.legalCensusIncomplete = true
 			}
 			continue
@@ -433,8 +433,8 @@ func extractSite(ctx context.Context, x evidenceExtractor, pages []crawlPage, on
 
 // pageKindsOf indexes the crawled pages' kinds by URL — what the legal
 // gate needs to test a field's source page.
-func pageKindsOf(pages []crawlPage) map[string]crmcontracts.SiteReadPageKind {
-	kinds := make(map[string]crmcontracts.SiteReadPageKind, len(pages))
+func pageKindsOf(pages []crawlPage) map[string]companiesapi.SiteReadPageKind {
+	kinds := make(map[string]companiesapi.SiteReadPageKind, len(pages))
 	for _, page := range pages {
 		kinds[page.URL] = page.Kind
 	}

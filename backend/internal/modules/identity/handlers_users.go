@@ -11,9 +11,10 @@ import (
 	"net/http"
 	"unicode/utf8"
 
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
 	"github.com/margince/margince/backend/internal/platform/mailer"
@@ -51,12 +52,12 @@ func seatIdentity(
 }
 
 // InviteUser (POST /users): provision a new member and mail the set-password link.
-func (h Handlers) InviteUser(w http.ResponseWriter, r *http.Request, _ crmcontracts.InviteUserParams) {
+func (h Handlers) InviteUser(w http.ResponseWriter, r *http.Request, _ identityapi.InviteUserParams) {
 	actor, ok := h.actingFor(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.InviteUserRequest
+	var req identityapi.InviteUserRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -111,12 +112,12 @@ func (h Handlers) InviteUser(w http.ResponseWriter, r *http.Request, _ crmcontra
 }
 
 // ChangeUserRole (PATCH /users/{id}/role).
-func (h Handlers) ChangeUserRole(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ChangeUserRole(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	actor, ok := h.actingFor(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.ChangeUserRoleRequest
+	var req identityapi.ChangeUserRoleRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -134,13 +135,13 @@ func (h Handlers) ChangeUserRole(w http.ResponseWriter, r *http.Request, id crmc
 }
 
 // DeactivateUser (POST /users/{id}/deactivate).
-func (h Handlers) DeactivateUser(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) DeactivateUser(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	actor, ok := h.actingFor(w, r)
 	if !ok {
 		return
 	}
 	// The reason body is optional; an empty/absent body is a bare deactivate.
-	req := crmcontracts.DeactivateUserRequest{}
+	req := identityapi.DeactivateUserRequest{}
 	if r.ContentLength != 0 && !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -161,7 +162,7 @@ func (h Handlers) DeactivateUser(w http.ResponseWriter, r *http.Request, id crmc
 }
 
 // ReactivateUser (POST /users/{id}/reactivate).
-func (h Handlers) ReactivateUser(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) ReactivateUser(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	actor, ok := h.actingFor(w, r)
 	if !ok {
 		return
@@ -183,7 +184,7 @@ func (h Handlers) ReactivateUser(w http.ResponseWriter, r *http.Request, id crmc
 // IssueUserPasswordLink (POST /users/{id}/password-link): mint a single-use
 // set-password link for a member and return it once, for the admin to deliver
 // out-of-band (ADR-0061 Amendment 1).
-func (h Handlers) IssueUserPasswordLink(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) IssueUserPasswordLink(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	// Set before any branch below can answer: the success body is a live
 	// credential, and the refusals disclose this installation's posture and
 	// this caller's standing. Neither belongs in a shared proxy's cache, and a
@@ -252,7 +253,7 @@ func (h Handlers) IssueUserPasswordLink(w http.ResponseWriter, r *http.Request, 
 		httperr.Write(w, r, archivedRoleRefusal(err))
 		return
 	}
-	httperr.WriteJSON(w, http.StatusCreated, crmcontracts.IssuePasswordLinkResponse{
+	httperr.WriteJSON(w, http.StatusCreated, identityapi.IssuePasswordLinkResponse{
 		SetPasswordUrl: passwordLink(h.passwordLinkBaseURL, resetPasswordRoute, rawToken),
 		ExpiresAt:      expiresAt,
 	})
@@ -428,7 +429,7 @@ func (h Handlers) CreateFormerMember(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var req crmcontracts.FormerMemberRequest
+	var req identityapi.FormerMemberRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}

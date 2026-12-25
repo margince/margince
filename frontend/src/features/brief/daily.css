@@ -462,6 +462,13 @@
   font: var(--fontDailyMeta);
 }
 
+.heading[data-size].daily-review-summary {
+  margin: var(--space-1) 0 var(--space-2);
+}
+.daily-next-reason {
+  display: block;
+  overflow-wrap: anywhere;
+}
 .daily-next {
   min-inline-size: 0;
   container: daily-next / inline-size;
@@ -510,6 +517,10 @@
 .daily-entry-name {
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
+}
+/* The headline outweighs the reason that shares its bubble. */
+.daily-entry-name strong {
+  font-weight: var(--fontWeightBold);
 }
 .daily-entry-meta {
   display: flex;
@@ -959,14 +970,28 @@
   padding: 0;
   transition: border-color var(--dur-state) var(--ease-out);
 }
+/* A card with its own buttons is no button itself. */
+.daily-lead-card[data-choices] {
+  cursor: default;
+}
+.daily-lead-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
 @media (hover: hover) {
-  .daily .daily-lead-shell:hover {
+  .daily .daily-lead-shell:hover:not(.daily-lead-held) {
     border-color: var(--accent);
   }
-  .daily-lead-card:hover:not(:disabled, [aria-disabled="true"])::before {
+  .daily-lead-card:hover:not(
+    :disabled,
+    [aria-disabled="true"],
+    [data-choices]
+  )::before {
     background: var(--groundHover);
   }
-  .daily-lead-card:hover:not(:disabled, [aria-disabled="true"])
+  .daily-lead-card:hover:not(:disabled, [aria-disabled="true"], [data-choices])
     .daily-lead-name {
     color: var(--accent);
   }
@@ -1197,7 +1222,7 @@
   gap: var(--space-2);
   min-inline-size: 0;
 }
-.daily-strip-title {
+.daily-strip-words > :is(.heading, .daily-strip-quote) {
   margin: 0;
 }
 

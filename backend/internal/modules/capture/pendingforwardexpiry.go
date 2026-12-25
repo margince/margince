@@ -37,6 +37,15 @@ func SelectExpiredForwardsTx(ctx context.Context, tx pgx.Tx) (PurgeSubject, erro
 	return PurgeSubject{SoleImports: due, StillPurgeable: forwardStillExpired}, nil
 }
 
+// DeleteOldChatNoticesTx deletes the answers to members past a forward's window.
+// No echo or quote names one by then.
+func DeleteOldChatNoticesTx(ctx context.Context, tx pgx.Tx) error {
+	if _, err := tx.Exec(ctx, `DELETE FROM capture_chat_notice WHERE created_at < now() - make_interval(secs => $1)`, pendingforward.Window.Seconds()); err != nil {
+		return fmt.Errorf("capture: deleting old answers to members: %w", err)
+	}
+	return nil
+}
+
 // forwardStillExpired is the recheck the purge runs on the locked row.
 func forwardStillExpired(ctx context.Context, tx pgx.Tx, id ids.UUID) (bool, error) {
 	var holds bool

@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -166,7 +166,7 @@ func deleteHeldScreenshots(ctx context.Context, tx pgx.Tx, predicate string, arg
 		if err != nil {
 			return 0, err
 		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, g.id, crmcontracts.PublicEventAttachmentArchived{
+		if err := storekit.EmitEvent(ctx, tx, auditID, g.id, eventsapi.PublicEventAttachmentArchived{
 			ParentType: g.parentType, ParentId: openapi_types.UUID(g.parentID),
 			ContentType: g.contentType, ByteSize: g.byteSize,
 		}); err != nil {

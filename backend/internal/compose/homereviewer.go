@@ -6,6 +6,7 @@ package compose
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/correspondence"
@@ -82,7 +83,24 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 		}
 		job.Budget.MaxSteps, job.Budget.MaxOutputTokens = steps, room
 	}
+	job.HomeDraft = new(homereview.Draft)
 	res, err := s.home.Run(ctx, job)
+	if err != nil && (!errors.Is(err, runner.ErrHomeCorrectionUnavailable) || errors.Is(err, apperrors.ErrConflict)) {
+		return review.Empty(), err
+	}
+	if (err != nil || res.Outcome == runner.OutcomeDegraded) && job.HomeDraft.Pending() {
+		if check := review.Check(ctx); check != nil {
+			return review.Empty(), check
+		}
+		if kept, ok := job.HomeDraft.Retain(review); ok {
+			reason := res.DegradeReason
+			if err != nil {
+				reason = runner.ErrHomeCorrectionUnavailable.Error()
+			}
+			slog.WarnContext(ctx, "Home kept verified decisions after an incomplete correction", "unresolved", job.HomeDraft.Count(), "reason", reason)
+			return kept, nil
+		}
+	}
 	if err != nil {
 		return review.Empty(), err
 	}

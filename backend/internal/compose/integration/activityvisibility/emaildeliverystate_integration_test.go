@@ -25,7 +25,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -90,7 +90,7 @@ func (d *deliveryEnv) stage(t *testing.T, activity ids.UUID, messageID string, f
 
 // timelineRow reads the contact's timeline and answers the email row for one
 // message, which is the projection the screen draws.
-func (d *deliveryEnv) timelineRow(who context.Context, t *testing.T, activity ids.UUID) *crmcontracts.EmailSummary {
+func (d *deliveryEnv) timelineRow(who context.Context, t *testing.T, activity ids.UUID) *commonapi.EmailSummary {
 	t.Helper()
 	page, _, err := d.Activities.ListActivities(who, activities.ListActivitiesInput{
 		EntityType: new("contact"), EntityID: &d.contact,
@@ -125,7 +125,7 @@ func TestTheTimelineTellsAParkedMessageFromADeliveredOne(t *testing.T) {
 	logged := d.sent(t, "Called instead")
 
 	ok := d.timelineRow(d.author, t, delivered).Delivery
-	if ok == nil || ok.State != crmcontracts.EmailDeliveryStateSent {
+	if ok == nil || ok.State != commonapi.EmailDeliveryStateSent {
 		t.Fatalf("the delivered message reported %v, want sent", ok)
 	}
 	if ok.DeliveredAt == nil {
@@ -133,7 +133,7 @@ func TestTheTimelineTellsAParkedMessageFromADeliveredOne(t *testing.T) {
 	}
 
 	held := d.timelineRow(d.author, t, refused).Delivery
-	if held == nil || held.State != crmcontracts.EmailDeliveryStateParked {
+	if held == nil || held.State != commonapi.EmailDeliveryStateParked {
 		t.Fatalf("the parked message reported %v — the rep is being told it went", held)
 	}
 	if held.Reason == nil || *held.Reason != "the channel refused the attachment" {
@@ -163,7 +163,7 @@ func TestABouncedMessageIsNotReportedAsSent(t *testing.T) {
 	// Admitted as sent first, so the state below is the bounce's doing rather
 	// than a delivery that never reported anything.
 	if before := d.timelineRow(d.author, t, returned).Delivery; before == nil ||
-		before.State != crmcontracts.EmailDeliveryStateSent {
+		before.State != commonapi.EmailDeliveryStateSent {
 		t.Fatalf("before the bounce the row reported %v; the case below would prove nothing", before)
 	}
 
@@ -181,7 +181,7 @@ func TestABouncedMessageIsNotReportedAsSent(t *testing.T) {
 	}
 
 	after := d.timelineRow(d.author, t, returned).Delivery
-	if after == nil || after.State != crmcontracts.EmailDeliveryStateBounced {
+	if after == nil || after.State != commonapi.EmailDeliveryStateBounced {
 		t.Fatalf("the returned message reported %v, want bounced", after)
 	}
 	if after.Reason == nil || *after.Reason != "550 5.1.1 user unknown" {
@@ -251,7 +251,7 @@ func TestAWithheldRowSaysNothingAboutDelivery(t *testing.T) {
 	// Admitted first, so the silence below is the audience's doing rather than
 	// a delivery that never reported anything.
 	if before := d.timelineRow(colleague, t, message).Delivery; before == nil ||
-		before.State != crmcontracts.EmailDeliveryStateParked {
+		before.State != commonapi.EmailDeliveryStateParked {
 		t.Fatalf("the colleague saw %v before limiting; the withheld case would prove nothing",
 			before)
 	}
@@ -261,7 +261,7 @@ func TestAWithheldRowSaysNothingAboutDelivery(t *testing.T) {
 	}
 
 	held := d.timelineRow(colleague, t, message)
-	if held.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
+	if held.DisplayStatus != commonapi.EmailAccessStatusWithheld {
 		t.Fatalf("display_status = %q, want withheld", held.DisplayStatus)
 	}
 	if held.Delivery != nil {
@@ -271,7 +271,7 @@ func TestAWithheldRowSaysNothingAboutDelivery(t *testing.T) {
 
 	// The author is in the audience and still sees what happened to their own.
 	if own := d.timelineRow(d.author, t, message).Delivery; own == nil ||
-		own.State != crmcontracts.EmailDeliveryStateParked {
+		own.State != commonapi.EmailDeliveryStateParked {
 		t.Errorf("the author lost the state of their own message: %v", own)
 	}
 }

@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
@@ -70,13 +70,13 @@ func withdrawCalendarCommitments(ctx context.Context, tx pgx.Tx, in datatask.Bat
 		return datatask.BatchOut{}, err
 	}
 	var scanned []ids.UUID
-	var notices []crmcontracts.Activity
+	var notices []commonapi.Activity
 	var id ids.UUID
 	var method, subject, body string
 	_, err = pgx.ForEachRow(rows, []any{&id, &method, &subject, &body}, func() error {
 		scanned = append(scanned, id)
 		if CalendarNotice(method, subject, body) {
-			notices = append(notices, crmcontracts.Activity{Id: crmcontracts.Id(id)})
+			notices = append(notices, commonapi.Activity{Id: commonapi.Id(id)})
 		}
 		return nil
 	})

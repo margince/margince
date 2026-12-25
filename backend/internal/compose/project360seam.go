@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/project360"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -43,7 +43,7 @@ func newProject360Service(pool *pgxpool.Pool) *project360.Service {
 // project360Reader binds the tool to the page's own service.
 func project360Reader(pool *pgxpool.Pool) agents.Project360Reader {
 	svc := newProject360Service(pool)
-	return func(ctx context.Context, projectID ids.UUID) (crmcontracts.Project360, error) {
+	return func(ctx context.Context, projectID ids.UUID) (projectsapi.Project360, error) {
 		return svc.Assemble(ctx, ids.From[ids.ProjectKind](projectID))
 	}
 }

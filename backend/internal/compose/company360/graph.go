@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -44,10 +44,10 @@ import (
 // wholesale. A value nothing can ever emit would be vocabulary a client had
 // to handle and would never see.
 const (
-	graphGroupContacts    = crmcontracts.CompanyGraphGroupsOmitted("contacts")
-	graphGroupDeals       = crmcontracts.CompanyGraphGroupsOmitted("deals")
-	graphGroupSignalRoute = crmcontracts.CompanyGraphGroupsOmitted("signal_route")
-	graphGroupOurSide     = crmcontracts.CompanyGraphGroupsOmitted("our_side")
+	graphGroupContacts    = companiesapi.CompanyGraphGroupsOmitted("contacts")
+	graphGroupDeals       = companiesapi.CompanyGraphGroupsOmitted("deals")
+	graphGroupSignalRoute = companiesapi.CompanyGraphGroupsOmitted("signal_route")
+	graphGroupOurSide     = companiesapi.CompanyGraphGroupsOmitted("our_side")
 )
 
 // How many nodes of each capped group one graph carries. The card is a
@@ -96,28 +96,28 @@ const graphScanCap = 500
 // transaction. The company read is mandatory and its refusal is the
 // whole read's refusal; every other group is attempted, and a group refused
 // for lack of a grant is omitted and named rather than returned empty.
-func (s *Service) Graph(ctx context.Context, companyID ids.CompanyID) (crmcontracts.CompanyGraph, error) {
+func (s *Service) Graph(ctx context.Context, companyID ids.CompanyID) (companiesapi.CompanyGraph, error) {
 	// The account admission its siblings state. The per-group grants below are
 	// a different question — which parts of the card this caller may see — and
 	// answering those without first asking whether the account is readable at
 	// all would draw a graph around a company they cannot open.
 	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
-		return crmcontracts.CompanyGraph{}, err
+		return companiesapi.CompanyGraph{}, err
 	}
 	now := s.now().UTC()
-	out := crmcontracts.CompanyGraph{
+	out := companiesapi.CompanyGraph{
 		AsOf:          now,
 		RootId:        openapi_types.UUID(companyID.UUID),
-		Nodes:         []crmcontracts.CompanyGraphNode{},
-		Edges:         []crmcontracts.CompanyGraphEdge{},
-		GroupsOmitted: []crmcontracts.CompanyGraphGroupsOmitted{},
+		Nodes:         []companiesapi.CompanyGraphNode{},
+		Edges:         []companiesapi.CompanyGraphEdge{},
+		GroupsOmitted: []companiesapi.CompanyGraphGroupsOmitted{},
 	}
 	// The custom-field catalog is read above the transaction, not inside it:
 	// it opens one of its own, and this walk holds the only connection its
 	// groups have for as long as it runs.
 	active, err := s.contacts.ActiveCompanyColumns(ctx)
 	if err != nil {
-		return crmcontracts.CompanyGraph{}, err
+		return companiesapi.CompanyGraph{}, err
 	}
 	err = database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		company, err := s.contacts.GetCompanyTx(ctx, tx, companyID, storekit.LiveOnly, active)
@@ -129,9 +129,9 @@ func (s *Service) Graph(ctx context.Context, companyID ids.CompanyID) (crmcontra
 			nodeIndex: map[ids.UUID]int{},
 			strengths: map[ids.ContactID]contacts.RelationshipStrength{},
 		}
-		g.addNode(crmcontracts.CompanyGraphNode{
+		g.addNode(companiesapi.CompanyGraphNode{
 			Id:      openapi_types.UUID(companyID.UUID),
-			Kind:    crmcontracts.CompanyGraphNodeKindCompany,
+			Kind:    companiesapi.CompanyGraphNodeKindCompany,
 			Label:   company.DisplayName,
 			Root:    true,
 			LogoUrl: company.LogoUrl,
@@ -139,7 +139,7 @@ func (s *Service) Graph(ctx context.Context, companyID ids.CompanyID) (crmcontra
 		return g.build()
 	})
 	if err != nil {
-		return crmcontracts.CompanyGraph{}, err
+		return companiesapi.CompanyGraph{}, err
 	}
 	return out, nil
 }
@@ -158,7 +158,7 @@ type graphAssembly struct {
 	tx        pgx.Tx
 	companyID ids.CompanyID
 	now       time.Time
-	out       *crmcontracts.CompanyGraph
+	out       *companiesapi.CompanyGraph
 
 	// nodeIndex maps a record id to its position in out.Nodes, so a contact
 	// who is both an employee and a stakeholder is one node with two edges.
@@ -243,7 +243,7 @@ type ourSideEdge struct {
 // their own to be refused for.
 func (g *graphAssembly) build() error {
 	for _, group := range []struct {
-		name crmcontracts.CompanyGraphGroupsOmitted
+		name companiesapi.CompanyGraphGroupsOmitted
 		read func() error
 	}{
 		{graphGroupContacts, g.readEmployment},
@@ -292,7 +292,7 @@ func (g *graphAssembly) build() error {
 // The refusal is only ever reported here. No read decides its own gate from
 // whether another group was refused — each asks auth.Require itself — so this
 // records an outcome rather than holding state the reads consult.
-func (g *graphAssembly) group(name crmcontracts.CompanyGraphGroupsOmitted, read func() error) error {
+func (g *graphAssembly) group(name companiesapi.CompanyGraphGroupsOmitted, read func() error) error {
 	err := read()
 	if errors.Is(err, apperrors.ErrPermissionDenied) {
 		g.out.GroupsOmitted = append(g.out.GroupsOmitted, name)

@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -115,10 +115,10 @@ type UpdateAcquisitionSourceInput struct {
 // ListAcquisitionSources answers the whole catalog, retired entries included:
 // a deal carrying a retired key still has to render its label, and a filter
 // still has to find those deals.
-func (s *Store) ListAcquisitionSources(ctx context.Context) ([]crmcontracts.AcquisitionSource, error) {
+func (s *Store) ListAcquisitionSources(ctx context.Context) ([]dealsapi.AcquisitionSource, error) {
 	return listCatalog(ctx, s, "deal_acquisition_source", acquisitionSourceColumns,
 		"d.acquisition_source = deal_acquisition_source.key", scanAcquisitionSource,
-		func(source *crmcontracts.AcquisitionSource, count *int) { source.DealCount = count })
+		func(source *dealsapi.AcquisitionSource, count *int) { source.DealCount = count })
 }
 
 // listCatalog reads one administered deal list in display order. Each row
@@ -181,25 +181,25 @@ func visibleDealCount(ctx context.Context, args *[]any, match string) (string, e
 // CreateAcquisitionSource adds a channel.
 func (s *Store) CreateAcquisitionSource(
 	ctx context.Context, in CreateAcquisitionSourceInput,
-) (crmcontracts.AcquisitionSource, error) {
+) (dealsapi.AcquisitionSource, error) {
 	if err := auth.Require(ctx, acquisitionVocabularyObject, principal.ActionCreate); err != nil {
-		return crmcontracts.AcquisitionSource{}, err
+		return dealsapi.AcquisitionSource{}, err
 	}
 	label := strings.TrimSpace(in.Label)
 	if label == "" {
-		return crmcontracts.AcquisitionSource{}, &values.ParseError{
+		return dealsapi.AcquisitionSource{}, &values.ParseError{
 			Field: sourceLabelColumn, Code: codeRequired, Message: "label is required",
 		}
 	}
 	if err := httperr.RequireWithin(sourceLabelColumn, label, values.TextLabelCharacters); err != nil {
-		return crmcontracts.AcquisitionSource{}, err
+		return dealsapi.AcquisitionSource{}, err
 	}
 	key := strings.TrimSpace(in.Key)
 	if key == "" {
 		key = values.CatalogKey(label)
 	}
 	if key == "" || key != strings.ToLower(key) {
-		return crmcontracts.AcquisitionSource{}, &values.ParseError{
+		return dealsapi.AcquisitionSource{}, &values.ParseError{
 			Field:   sourceKeyColumn,
 			Code:    "invalid_key",
 			Message: "key must be a non-empty lowercase value",
@@ -211,13 +211,13 @@ func (s *Store) CreateAcquisitionSource(
 	// than allowed to create a row nothing can find. Reachable by label alone:
 	// "Unset" slugs to exactly this.
 	if key == filterUnset {
-		return crmcontracts.AcquisitionSource{}, &values.ParseError{
+		return dealsapi.AcquisitionSource{}, &values.ParseError{
 			Field:   sourceKeyColumn,
 			Code:    "reserved_key",
 			Message: "unset is reserved: the deal list uses it to mean no source recorded",
 		}
 	}
-	var out crmcontracts.AcquisitionSource
+	var out dealsapi.AcquisitionSource
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		id := ids.NewV7()
 		_, err := tx.Exec(ctx,
@@ -242,21 +242,21 @@ func (s *Store) CreateAcquisitionSource(
 // carried must stay resolvable, or that deal's own history stops rendering.
 func (s *Store) UpdateAcquisitionSource(
 	ctx context.Context, id ids.UUID, in UpdateAcquisitionSourceInput,
-) (crmcontracts.AcquisitionSource, error) {
+) (dealsapi.AcquisitionSource, error) {
 	if err := auth.Require(ctx, acquisitionVocabularyObject, principal.ActionUpdate); err != nil {
-		return crmcontracts.AcquisitionSource{}, err
+		return dealsapi.AcquisitionSource{}, err
 	}
 	if in.Label != nil && strings.TrimSpace(*in.Label) == "" {
-		return crmcontracts.AcquisitionSource{}, &values.ParseError{
+		return dealsapi.AcquisitionSource{}, &values.ParseError{
 			Field: sourceLabelColumn, Code: codeRequired, Message: "label cannot be blank",
 		}
 	}
 	if in.Label != nil {
 		if err := httperr.RequireWithin(sourceLabelColumn, strings.TrimSpace(*in.Label), values.TextLabelCharacters); err != nil {
-			return crmcontracts.AcquisitionSource{}, err
+			return dealsapi.AcquisitionSource{}, err
 		}
 	}
-	var out crmcontracts.AcquisitionSource
+	var out dealsapi.AcquisitionSource
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		before, err := readAcquisitionSourceForUpdate(ctx, tx, id)
 		if err != nil {
@@ -329,7 +329,7 @@ func ensureAssignableAcquisitionSource(ctx context.Context, tx pgx.Tx, key strin
 	return nil
 }
 
-func readAcquisitionSource(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontracts.AcquisitionSource, error) {
+func readAcquisitionSource(ctx context.Context, tx pgx.Tx, id ids.UUID) (dealsapi.AcquisitionSource, error) {
 	row := tx.QueryRow(ctx,
 		`SELECT `+acquisitionSourceColumns+` FROM deal_acquisition_source WHERE id = $1`, id)
 	return scanAcquisitionSource(row)
@@ -359,8 +359,8 @@ func readAcquisitionSourceForUpdate(ctx context.Context, tx pgx.Tx, id ids.UUID)
 
 // scanAcquisitionSource reads the catalog projection, then any columns a read
 // selects after it into extra.
-func scanAcquisitionSource(row pgx.Row, extra ...any) (crmcontracts.AcquisitionSource, error) {
-	var out crmcontracts.AcquisitionSource
+func scanAcquisitionSource(row pgx.Row, extra ...any) (dealsapi.AcquisitionSource, error) {
+	var out dealsapi.AcquisitionSource
 	var id ids.UUID
 	var version int64
 	dest := []any{&id, &out.Key, &out.Label, &out.LabelKey, &out.SortOrder, &out.Active, &out.System, &version, &out.CreatedAt, &out.UpdatedAt}

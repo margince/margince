@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -44,7 +44,7 @@ type Scheduler struct {
 	ReadCheck  func(context.Context, time.Time, homereview.Input) func([]homereview.ReadProof) bool
 	Review     func(context.Context, time.Time, homereview.Input) (homereview.Result, error)
 	Sent       func(context.Context, time.Time) ([]attention.AwaitedReply, bool, error)
-	Mail       func(context.Context, time.Time, attention.WaitingFor) ([]activities.WaitingReply, map[ids.UUID]crmcontracts.EmailSummary, bool, error)
+	Mail       func(context.Context, time.Time, attention.WaitingFor) ([]activities.WaitingReply, map[ids.UUID]commonapi.EmailSummary, bool, error)
 	// NotRight answers, by deal, the reason the reader called its advice not
 	// right, while the row still gives that advice.
 	NotRight func(context.Context, pgx.Tx, ids.UUID, time.Time, []ids.UUID) (map[ids.UUID]Dismissal, error)
@@ -271,7 +271,9 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, day review
 		candidate.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
 	}
 	err = s.restore(ctx, stamp, day, ref, candidate, fresh)
-	return err == nil && fresh, err
+	// A normal shift slot can cover new work. A recovery slot is unnecessary once advice is back.
+	recovered := candidate.Access != stamp.access && !day.onShift
+	return err == nil && (fresh || recovered), err
 }
 
 func (stamp reviewStamp) matches(candidate publication) bool {
@@ -291,6 +293,15 @@ func (s Scheduler) canRestore(ctx context.Context, stamp reviewStamp, candidate 
 	input.Prior = &candidate.Result
 	if input.CanDisplay(local, s.ReadCheck(ctx, local, input)) {
 		return true, nil
+	}
+	if !candidate.At.After(local) && selfContained(candidate.Result) && candidate.Continuity.covers(input, stamp.passport) {
+		var visible bool
+		err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+			var err error
+			visible, err = candidate.Continuity.allVisible(ctx, tx, stamp.reader)
+			return err
+		})
+		return visible, err
 	}
 	// Another worker can finish verification while this one reopens a record.
 	return false, input.Check(ctx)
@@ -343,7 +354,7 @@ func (s Scheduler) restore(ctx context.Context, stamp reviewStamp, day reviewDay
 		if !fresh && next.After(local) {
 			next = local
 		}
-		return stamp.publish(ctx, tx, candidate.Result, nil, local, next)
+		return stamp.publish(ctx, tx, candidate.Result, nil, local, next, candidate.Continuity)
 	})
 }
 
@@ -371,9 +382,10 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	if result.Next.After(local) && result.Next.Before(next) {
 		next = result.Next
 	}
+	proof := displayProof(input, stamp.passport, result)
 	publish := func(snapshot reviewStamp) error {
 		result.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
-		return s.DB.Tx(ctx, func(tx pgx.Tx) error { return snapshot.publish(ctx, tx, result, input.Prior, local, next) })
+		return s.DB.Tx(ctx, func(tx pgx.Tx) error { return snapshot.publish(ctx, tx, result, input.Prior, local, next, proof) })
 	}
 	if err := publish(stamp); !errors.Is(err, apperrors.ErrConflict) {
 		return err

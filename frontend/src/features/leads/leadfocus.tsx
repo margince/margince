@@ -4,6 +4,7 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../../api/schema";
+import { useAssignOnPage } from "../../components/assigncolleague";
 import { ClaimRefused, claimStep } from "../../components/claimstep";
 import { EntityRef } from "../../components/entityref";
 import { useJustInStep, useLastExchange } from "../../components/latestinbound";
@@ -94,12 +95,17 @@ export function LeadFocusCard({
       </Button>
     ),
   );
-  const { steps, statement } = useLeadSteps(lead, writer, [step, inbound]);
+  const assign = useAssignOnPage("lead", lead);
+  const { steps, statement } = useLeadSteps(lead, writer, assign.ask, [
+    step,
+    inbound,
+  ]);
   const openHistory = () =>
     navigate({ screen: "leads", id: lead.id, id2: "history" });
   return (
     <>
       <ClaimRefused kind="lead" ownerId={lead.owner_id} claim={writer.claim} />
+      {assign.list}
       <FocusCard
         status={{
           ...focus.status,
@@ -166,19 +172,20 @@ export function LeadFocusCard({
   );
 }
 
-// A lead nobody owns asks its reader to claim it first. Nobody else may change
-// such a lead, and claiming is the way in, so for them it stands alone, where
-// the refusal would.
+// A lead nobody owns asks its reader to keep it or hand it on first. Nobody else
+// may change such a lead, so for them that step stands alone, where the refusal
+// would.
 function useLeadSteps(
   lead: Lead,
   writer: LeadWriter,
+  onAssign: () => void,
   own: readonly (FocusStep | undefined)[],
 ): Readonly<{ steps: FocusStep[]; statement?: string }> {
   const t = useT();
   const claimable = useMayClaimLead(lead);
   const others = own.filter((each): each is FocusStep => each !== undefined);
   if (claimable) {
-    const claim = claimStep("lead", lead.version, writer.claim, t);
+    const claim = claimStep("lead", lead.version, writer.claim, onAssign, t);
     return { steps: writer.readOnly ? [claim] : [claim, ...others] };
   }
   return {

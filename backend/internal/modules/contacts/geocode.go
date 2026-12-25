@@ -30,7 +30,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/geocode"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -404,7 +404,7 @@ func movedAddress(after map[string]any) bool {
 // instead: a country alone is not a place a radius can measure from, and
 // spending one of the installation's four-per-minute lookups on "Germany" is
 // spending it on nothing.
-func namesAPlace(address *crmcontracts.Address) bool {
+func namesAPlace(address *commonapi.Address) bool {
 	if address == nil {
 		return false
 	}

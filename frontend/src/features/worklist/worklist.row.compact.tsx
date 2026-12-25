@@ -95,7 +95,7 @@ export function CompactRowLine({
   ]
     .filter((part): part is string => part !== null && part !== "")
     .join(" · ");
-  const tip = useTruncationTooltip<HTMLSpanElement>(inline);
+  const { ref, trigger, tip } = useTruncationTooltip<HTMLSpanElement>(inline);
   const rest: ReactNode[] = [];
   if (readings.detail && item.source !== "notice") {
     rest.push(
@@ -137,13 +137,9 @@ export function CompactRowLine({
         <p className="worklist-row-because">{said.join(" · ")}</p>
       )}
       {inline && (
-        <span
-          className="t-caption worklist-row-inline"
-          ref={tip.ref}
-          {...tip.trigger}
-        >
+        <span className="t-caption worklist-row-inline" ref={ref} {...trigger}>
           {inline}
-          {tip.tip}
+          {tip}
         </span>
       )}
       {item.source === "notice" && readings.detail && (

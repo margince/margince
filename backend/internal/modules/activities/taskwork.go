@@ -18,7 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -31,7 +32,7 @@ const subjectUser = "user"
 // TaskWork is a task that has just passed the right to work on some of its
 // records to its new assignee.
 type TaskWork struct {
-	Task     crmcontracts.Activity
+	Task     commonapi.Activity
 	Giver    ids.UserID
 	Assignee ids.UserID
 	Records  []TaskWorkRecord
@@ -64,8 +65,8 @@ func (h Handlers) WithTaskWork(hook TaskWorkHook) Handlers {
 // passTaskWork records which links of a task that just changed hands the giver
 // could change. It audits each record the assignee gains as a share, and the
 // hook tells the owners. The system and a member who keeps the task pass nothing.
-func (s *Store) passTaskWork(ctx context.Context, tx pgx.Tx, task crmcontracts.Activity) error {
-	if task.Kind != crmcontracts.ActivityKindTask || task.AssigneeId == nil || (task.IsDone != nil && *task.IsDone) {
+func (s *Store) passTaskWork(ctx context.Context, tx pgx.Tx, task commonapi.Activity) error {
+	if task.Kind != commonapi.ActivityKindTask || task.AssigneeId == nil || (task.IsDone != nil && *task.IsDone) {
 		return nil
 	}
 	actor, ok := principal.Actor(ctx)
@@ -89,7 +90,7 @@ func (s *Store) passTaskWork(ctx context.Context, tx pgx.Tx, task crmcontracts.A
 // auditTaskWork writes one audit row per record, which puts the grant in each
 // record's history. One more row on the task carries the single event, so a
 // subscriber hears of the hand-over once however many records it reaches.
-func auditTaskWork(ctx context.Context, tx pgx.Tx, task crmcontracts.Activity, giver, assignee ids.UUID, records []TaskWorkRecord) error {
+func auditTaskWork(ctx context.Context, tx pgx.Tx, task commonapi.Activity, giver, assignee ids.UUID, records []TaskWorkRecord) error {
 	share := map[string]any{"subject_type": subjectUser, "subject_id": assignee, "access": "write", "granted_by": giver}
 	gained := make([]map[string]any, 0, len(records))
 	for _, record := range records {
@@ -104,7 +105,7 @@ func auditTaskWork(ctx context.Context, tx pgx.Tx, task crmcontracts.Activity, g
 	if err != nil {
 		return fmt.Errorf("activities: auditing the work a task passed on: %w", err)
 	}
-	held := crmcontracts.PublicEventActivityUpdated{ChangedFields: crmcontracts.PublicEventActivityChangedFields{AssigneeId: task.AssigneeId}}
+	held := eventsapi.PublicEventActivityUpdated{ChangedFields: eventsapi.PublicEventActivityChangedFields{AssigneeId: task.AssigneeId}}
 	if err := storekit.EmitEvent(ctx, tx, auditID, ids.UUID(task.Id), held); err != nil {
 		return fmt.Errorf("activities: announcing the work a task passed on: %w", err)
 	}
@@ -140,7 +141,7 @@ func stampTaskLinks(ctx context.Context, tx pgx.Tx, task ids.UUID, giver ids.UUI
 
 // afterAssigneeChange runs the update's hook when the patch gave the task a new
 // holder, and does nothing for a writer that set none.
-func (in UpdateActivityInput) afterAssigneeChange(ctx context.Context, tx pgx.Tx, before, after crmcontracts.Activity) error {
+func (in UpdateActivityInput) afterAssigneeChange(ctx context.Context, tx pgx.Tx, before, after commonapi.Activity) error {
 	if in.onAssigneeChanged == nil || sameHolder(before.AssigneeId, after.AssigneeId) {
 		return nil
 	}

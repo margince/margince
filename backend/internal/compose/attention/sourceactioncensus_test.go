@@ -28,7 +28,10 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
+	tagsapi "github.com/margince/margince/backend/internal/contracts/tags"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -42,7 +45,7 @@ import (
 // dispatches on `item.source` for exactly that reason. A verb-only entry would
 // admit a source the client has no route for — which is the shape of the defect
 // this gate exists to catch, so it must not be the shape of the gate.
-var performedBySource = map[string][]crmcontracts.AttentionItemActions{
+var performedBySource = map[string][]briefapi.AttentionItemActions{
 	"recipient_suggestion": {"decide"},
 	// Weekly plans use their own state endpoint through PlanWorkActions, not activity verbs.
 	"weekly_commitment": {},
@@ -220,9 +223,9 @@ func TestNoLaneAdvertisesAVerbTheClientCannotPerform(t *testing.T) {
 // census and the four-lane check beside it: the lane carrying the defect that
 // shipped was simply not on that list, and no failure said so. A lane added
 // tomorrow is read here because it exists.
-func lanesOf(t *testing.T, day crmcontracts.Attention) map[string][]crmcontracts.AttentionItem {
+func lanesOf(t *testing.T, day briefapi.Attention) map[string][]briefapi.AttentionItem {
 	t.Helper()
-	out := map[string][]crmcontracts.AttentionItem{}
+	out := map[string][]briefapi.AttentionItem{}
 	value := reflect.ValueOf(day)
 	structure := value.Type()
 	for at := range structure.NumField() {
@@ -230,14 +233,14 @@ func lanesOf(t *testing.T, day crmcontracts.Attention) map[string][]crmcontracts
 		name := structure.Field(at).Name
 		switch field.Kind() {
 		case reflect.Slice:
-			if items, ok := reflect.TypeAssert[[]crmcontracts.AttentionItem](field); ok {
+			if items, ok := reflect.TypeAssert[[]briefapi.AttentionItem](field); ok {
 				out[name] = items
 			}
 		case reflect.Pointer:
 			if field.IsNil() {
 				continue
 			}
-			if items, ok := reflect.TypeAssert[[]crmcontracts.AttentionItem](field.Elem()); ok {
+			if items, ok := reflect.TypeAssert[[]briefapi.AttentionItem](field.Elem()); ok {
 				out[name] = items
 			}
 		}
@@ -245,7 +248,7 @@ func lanesOf(t *testing.T, day crmcontracts.Attention) map[string][]crmcontracts
 	return out
 }
 
-func slicesContain(in []crmcontracts.AttentionItemActions, want crmcontracts.AttentionItemActions) bool {
+func slicesContain(in []briefapi.AttentionItemActions, want briefapi.AttentionItemActions) bool {
 	return slices.Contains(in, want)
 }
 
@@ -288,7 +291,7 @@ func TestTheCensusDescribesEverySourceTheQueueClassifies(t *testing.T) {
 //
 // A lane the fixture leaves empty is a lane the census silently does not check,
 // so every stub carries a row.
-func aDayWithEveryLaneCarryingARow(t *testing.T) crmcontracts.Attention {
+func aDayWithEveryLaneCarryingARow(t *testing.T) briefapi.Attention {
 	t.Helper()
 	briefDeal := ids.NewV7()
 	commitment := promise("a promise", readInstant)
@@ -298,7 +301,7 @@ func aDayWithEveryLaneCarryingARow(t *testing.T) crmcontracts.Attention {
 		// a lane the fixture does not feed is a lane this census silently does
 		// not read, and `brief_item` — the source that actually shipped a row
 		// with nothing to press — is one of them.
-		stubApprovals{rows: []crmcontracts.Approval{approval("a staged send")}},
+		stubApprovals{rows: []commonapi.Approval{approval("a staged send")}},
 		stubDuplicates{pairs: []DuplicatePair{{
 			ID: ids.NewV7(), EntityType: "contact", Confidence: 0.9,
 			LeftID: ids.NewV7(), RightID: ids.NewV7(),
@@ -349,13 +352,13 @@ func aDayWithEveryLaneCarryingARow(t *testing.T) crmcontracts.Attention {
 			Domain: "hosting.example", Reason: "The site reads as a mail or hosting vendor.",
 			ReasonCode: contacts.PendingVendorVerdict, AskedAt: readInstant,
 		}}}).
-		WithRecipientSuggestions(func(context.Context) ([]crmcontracts.AttentionItem, bool, error) {
-			return []crmcontracts.AttentionItem{RecipientSuggestionItem(ids.NewV7(), "New recipients", readInstant, nil)}, false, nil
+		WithRecipientSuggestions(func(context.Context) ([]briefapi.AttentionItem, bool, error) {
+			return []briefapi.AttentionItem{RecipientSuggestionItem(ids.NewV7(), "New recipients", readInstant, nil)}, false, nil
 		}).
 		WithBookingHealth(&stubBookingHealth{rows: []BookingConcern{{PageID: ids.NewV7(), Blocker: "no_calendar"}}}).
-		WithDealSuggestions(&stubSuggestions{rows: []crmcontracts.DealSuggestion{suggestionRow("proposal_sent")}}).
-		WithTagSuggestions(&stubTagSuggestions{rows: []crmcontracts.TagSuggestion{
-			tagSuggestionRow(crmcontracts.TagSuggestionEntityTypeContact),
+		WithDealSuggestions(&stubSuggestions{rows: []dealsapi.DealSuggestion{suggestionRow("proposal_sent")}}).
+		WithTagSuggestions(&stubTagSuggestions{rows: []tagsapi.TagSuggestion{
+			tagSuggestionRow(tagsapi.TagSuggestionEntityTypeContact),
 		}})
 	out, err := svc.Assemble(pageReader())
 	if err != nil {

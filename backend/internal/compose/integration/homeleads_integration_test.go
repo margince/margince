@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -80,13 +80,13 @@ func (w *leadWorld) lead(name string, owner *ids.UUID, minutesAgo, score int) id
 		 VALUES ($1, $2, $3, 'new', 'inbound', 'human:x', $4, $5, $6)`, id, name, email, owner, created, score); err != nil {
 		w.t.Fatal(err)
 	}
-	w.mail(id, "inbound")
+	// The first mail starts the reply clock. The second is as new for every lead,
+	// so the newest message decides no order between them. It comes before answer.
+	w.mailWith(id, "inbound", email, &created, nil)
+	if latest := w.now.Add(-2 * time.Minute); created.Before(latest) {
+		w.mailWith(id, "inbound", email, &latest, nil)
+	}
 	return id
-}
-
-func (w *leadWorld) mail(lead ids.UUID, direction string) {
-	w.t.Helper()
-	w.mailWith(lead, direction, w.emailOf(lead), nil, nil)
 }
 
 func (w *leadWorld) emailOf(lead ids.UUID) string {
@@ -125,7 +125,7 @@ func (w *leadWorld) answer(lead ids.UUID) {
 	}
 }
 
-func (w *leadWorld) home(ctx context.Context) crmcontracts.HomeDeals {
+func (w *leadWorld) home(ctx context.Context) briefapi.HomeDeals {
 	w.t.Helper()
 	svc := compose.NewAttentionService(w.e.Pool, approvals.NewService(w.e.DB()), func() time.Time { return w.now })
 	out, err := svc.HomeDeals(ctx)
@@ -135,7 +135,7 @@ func (w *leadWorld) home(ctx context.Context) crmcontracts.HomeDeals {
 	return out
 }
 
-func leadNames(rows []crmcontracts.HomeLeadRow) []string {
+func leadNames(rows []briefapi.HomeLeadRow) []string {
 	names := make([]string, 0, len(rows))
 	for _, row := range rows {
 		names = append(names, row.Name)
@@ -166,7 +166,7 @@ func TestHomeLeadsShowTheSellersOwnAndTheOverdueUnassigned(t *testing.T) {
 			sameNames(t, got, "Pool overdue")
 		}
 		for _, row := range out.Leads.Rows {
-			if row.Name == "Pool overdue" && (!row.Unassigned || row.Reply == nil || row.Reply.State != crmcontracts.HomeLeadReplyStateBreached) {
+			if row.Name == "Pool overdue" && (!row.Unassigned || row.Reply == nil || row.Reply.State != briefapi.HomeLeadReplyStateBreached) {
 				t.Errorf("the pool lead is %+v, want unassigned with a breached reply", row)
 			}
 		}
@@ -395,5 +395,43 @@ func TestHomeLeadHistoryRespectsTitleMask(t *testing.T) {
 	masked := w.home(w.maskedSeller(w.e.Rep1, "title")).Leads.Folded.Entries
 	if masked == nil || len(*masked) != 1 || (*masked)[0].Title != nil || (*masked)[0].ScoreReason != nil {
 		t.Fatalf("masked = %+v", masked)
+	}
+}
+
+func TestHomeLeadsKeepEnquiriesAndRankQuietCardsBeforeTheCut(t *testing.T) {
+	t.Parallel()
+	w := newLeadWorld(t)
+	w.e.WsExec(t, `INSERT INTO lead(full_name,status,source,captured_by,owner_id,score,created_at)
+ SELECT 'Quiet '||i,'new','manual','human:test',$1,i%100,$2 FROM generate_series(1,300)i`, w.e.Rep1, w.now)
+	w.e.WsExec(t, `INSERT INTO lead(full_name,status,source,captured_by,owner_id,score,created_at)
+ SELECT 'Old '||i,'new','import','human:test',$1,100,$2::timestamptz-interval '5 years' FROM generate_series(1,120)i`, w.e.Rep1, w.now)
+	pool := w.lead("Needs an answer", nil, 90, 0)
+	ctx := w.seller(w.e.Rep1)
+	leads := w.home(ctx).Leads
+	sameNames(t, leadNames(leads.Rows), "Needs an answer")
+	if leads.DormantCount == nil || *leads.DormantCount != 120 {
+		t.Fatalf("dormant count %v", leads.DormantCount)
+	}
+	if leads.Folded == nil || leads.Folded.Count != 300 || leads.Folded.Entries == nil || len(*leads.Folded.Entries) != contacts.QuietCardLimit {
+		t.Fatalf("quiet leads: %+v", leads.Folded)
+	}
+	expected, err := w.owner.Query(ctx, `SELECT id FROM lead WHERE owner_id=$1 AND source='manual' ORDER BY score DESC, created_at DESC,id LIMIT $2`, w.e.Rep1, contacts.QuietCardLimit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	idsInOrder, err := pgx.CollectRows(expected, pgx.RowTo[ids.UUID])
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, row := range *leads.Folded.Entries {
+		if ids.UUID(row.Id) != idsInOrder[i] {
+			t.Fatalf("unexpected lead at position %d", i)
+		}
+	}
+	versions := dayVersions{e: w.e, seats: map[string]ids.UUID{"seller": w.e.Rep1}}
+	before := versions.read(t)
+	w.e.WsExec(t, `UPDATE lead SET industry='Software' WHERE id=$1`, pool)
+	if len(moved(before, versions.read(t))) != 1 {
+		t.Fatal("cached claim would send a stale If-Match")
 	}
 }

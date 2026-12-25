@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -41,7 +41,7 @@ func seedAttachment(t *testing.T, activity ids.UUID, filename string) ids.UUID {
 	return id
 }
 
-func rowFor(page []crmcontracts.Activity, id ids.UUID) *crmcontracts.EmailSummary {
+func rowFor(page []commonapi.Activity, id ids.UUID) *commonapi.EmailSummary {
 	for i := range page {
 		if ids.UUID(page[i].Id) == id {
 			return page[i].EmailSummary
@@ -153,7 +153,7 @@ func TestAWithheldRowReportsNoAttachments(t *testing.T) {
 	if held == nil {
 		t.Fatal("the withheld row vanished; it stays discoverable with its content removed")
 	}
-	if held.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
+	if held.DisplayStatus != commonapi.EmailAccessStatusWithheld {
 		t.Fatalf("display_status = %q, want withheld", held.DisplayStatus)
 	}
 	if held.AttachmentCount != 0 {

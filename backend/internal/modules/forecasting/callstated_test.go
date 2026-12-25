@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 )
 
 // recordCallRefusal posts a call body and answers the body of its 422. Each
@@ -20,7 +20,7 @@ func recordCallRefusal(t *testing.T, body string) string {
 	req := httptest.NewRequest(http.MethodPost, "/v1/forecast/calls", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
-	h.RecordForecastCall(rec, req, crmcontracts.RecordForecastCallParams{})
+	h.RecordForecastCall(rec, req, reportsapi.RecordForecastCallParams{})
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("%s answered %d %s, want 422", body, rec.Code, rec.Body.String())
 	}

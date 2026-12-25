@@ -18,7 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/dayrule"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -161,6 +161,9 @@ func quietDealScanCapped(pool *pgxpool.Pool, quietForDays int, clock func() time
 		if err := markNoOpenNextStep(ctx, pool, out, now); err != nil {
 			return nil, false, err
 		}
+		if err := markSeatTouch(ctx, pool, out, now); err != nil {
+			return nil, false, err
+		}
 		return out, cut, nil
 	}
 }
@@ -210,6 +213,9 @@ func quietDealTail(pool *pgxpool.Pool, quietForDays int) func(
 		if err := markNoOpenNextStep(ctx, pool, out, asOf); err != nil {
 			return nil, nil, false, err
 		}
+		if err := markSeatTouch(ctx, pool, out, asOf); err != nil {
+			return nil, nil, false, err
+		}
 		return out, positions, page.HasMore, nil
 	}
 }
@@ -220,7 +226,7 @@ var installationZone = dayrule.InstallationZone
 // slippingCandidate carries a deal row across the seam with its risk
 // flags and the fields that evidence them; the tool drops any flag its
 // evidence field cannot ground.
-func slippingCandidate(d crmcontracts.Deal, now time.Time, zone *time.Location) agents.SlippingDeal {
+func slippingCandidate(d commonapi.Deal, now time.Time, zone *time.Location) agents.SlippingDeal {
 	candidate := agents.SlippingDeal{
 		DealID:               ids.UUID(d.Id),
 		Name:                 d.Name,

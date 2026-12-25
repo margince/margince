@@ -149,8 +149,8 @@
   inset: 0;
   border-radius: inherit;
 }
-/* A pressed button moves, and a moved box would hold its reach to its own
-   size: the release would land on the card and the press would open nothing. */
+/* A pressed button moves, or dims under reduced motion. Either would hold its
+   reach to its own size, so the release would miss it and open nothing. */
 .worklist-embedded
   .worklist-list
   > li
@@ -158,12 +158,19 @@
   .worklist-row-title
   > .btn[aria-haspopup="dialog"]:active:not(:disabled, [aria-disabled="true"]) {
   transform: none;
+  filter: none;
 }
+/* The rank stays under: its label promises the details. */
 .worklist-embedded
   .worklist-list
   > li
   > .worklist-row
-  :is(a, .worklist-row-acts, .worklist-may-be-done) {
+  :is(.worklist-row-acts, .worklist-may-be-done, a, button, label, summary):not(
+    .worklist-row-title > .btn[aria-haspopup="dialog"],
+    .worklist-rank-select,
+    .worklist-row-acts *,
+    .worklist-may-be-done *
+  ) {
   position: relative;
   z-index: 1;
 }

@@ -14,7 +14,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -39,7 +39,7 @@ func mayReadSystemIssues(ctx context.Context) bool {
 }
 
 // isSystemRow says a ranked row belongs to System health, not to the day's work.
-func isSystemRow(item crmcontracts.WorklistItem) bool {
+func isSystemRow(item briefapi.WorklistItem) bool {
 	return item.Destination != nil && *item.Destination == destinationSystemHealth
 }
 
@@ -47,8 +47,8 @@ func isSystemRow(item crmcontracts.WorklistItem) bool {
 // booking issues of their own connections. A reader who may read job health also
 // gets the workspace-wide rows. The tab can hold an issue for every reader.
 // So the tab is always visible, and the count is the length of its list.
-func systemIssuesOf(rows []crmcontracts.WorklistItem, workspaceWide bool) crmcontracts.HomeSystemIssues {
-	out := crmcontracts.HomeSystemIssues{Visible: true, Issues: []crmcontracts.HomeSystemIssue{}}
+func systemIssuesOf(rows []briefapi.WorklistItem, workspaceWide bool) briefapi.HomeSystemIssues {
+	out := briefapi.HomeSystemIssues{Visible: true, Issues: []briefapi.HomeSystemIssue{}}
 	for _, item := range rows {
 		if _, producer := causeOf(item); workspaceWide || producer == causeCapture || producer == causeBooking {
 			out.Issues = append(out.Issues, systemIssueOf(item))
@@ -57,29 +57,29 @@ func systemIssuesOf(rows []crmcontracts.WorklistItem, workspaceWide bool) crmcon
 	return out
 }
 
-func systemIssueOf(item crmcontracts.WorklistItem) crmcontracts.HomeSystemIssue {
+func systemIssueOf(item briefapi.WorklistItem) briefapi.HomeSystemIssue {
 	cause, producer := causeOf(item)
-	kind, screen := crmcontracts.HomeSystemIssueKindOther, crmcontracts.HomeSystemFixScreenSystemHealth
+	kind, screen := briefapi.HomeSystemIssueKindOther, briefapi.HomeSystemFixScreenSystemHealth
 	switch producer {
 	case causeCapture:
-		kind, screen = crmcontracts.HomeSystemIssueKindCapture, crmcontracts.HomeSystemFixScreenCaptureSettings
+		kind, screen = briefapi.HomeSystemIssueKindCapture, briefapi.HomeSystemFixScreenCaptureSettings
 	case causeBooking:
-		kind, screen = crmcontracts.HomeSystemIssueKindBooking, crmcontracts.HomeSystemFixScreenBookingSettings
+		kind, screen = briefapi.HomeSystemIssueKindBooking, briefapi.HomeSystemFixScreenBookingSettings
 	case causeAIWork:
-		kind, screen = crmcontracts.HomeSystemIssueKindAiWork, crmcontracts.HomeSystemFixScreenAiActivity
+		kind, screen = briefapi.HomeSystemIssueKindAiWork, briefapi.HomeSystemFixScreenAiActivity
 	case causeAutomation:
-		kind, screen = crmcontracts.HomeSystemIssueKindAutomation, crmcontracts.HomeSystemFixScreenAutomation
+		kind, screen = briefapi.HomeSystemIssueKindAutomation, briefapi.HomeSystemFixScreenAutomation
 	}
-	issue := crmcontracts.HomeSystemIssue{
+	issue := briefapi.HomeSystemIssue{
 		Id: item.Id, Kind: kind, Title: systemTitleOf(item), OccurredAt: item.OccurredAt, Occurrences: 1,
-		Fix: crmcontracts.HomeSystemFix{Screen: screen, RecordId: systemRecordOf(item, cause, producer)},
+		Fix: briefapi.HomeSystemFix{Screen: screen, RecordId: systemRecordOf(item, cause, producer)},
 	}
 	if item.Batch != nil {
 		issue.Occurrences = max(1, item.Batch.Count)
 	}
 	if producer == causeCapture && isChatSeatRow(item) {
-		issue.Kind = crmcontracts.HomeSystemIssueKindMessaging
-		issue.Fix = crmcontracts.HomeSystemFix{Screen: crmcontracts.HomeSystemFixScreenMessagingAccounts}
+		issue.Kind = briefapi.HomeSystemIssueKindMessaging
+		issue.Fix = briefapi.HomeSystemFix{Screen: briefapi.HomeSystemFixScreenMessagingAccounts}
 	}
 	return issue
 }
@@ -87,13 +87,13 @@ func systemIssueOf(item crmcontracts.WorklistItem) crmcontracts.HomeSystemIssue 
 // isChatSeatRow says a capture row is about the seat a messaging account files
 // through. The seat is no row on the Messaging accounts page, so its account is
 // named by ownMessagingIssues.
-func isChatSeatRow(item crmcontracts.WorklistItem) bool {
+func isChatSeatRow(item briefapi.WorklistItem) bool {
 	return item.Connection != nil && capture.IsChatSeatProvider(item.Connection.Provider)
 }
 
 // causeOf is the condition a row reports and the producer in front of it. A folded
 // row keeps the cause of its members. A row with no cause is told by its source.
-func causeOf(item crmcontracts.WorklistItem) (cause, producer string) {
+func causeOf(item briefapi.WorklistItem) (cause, producer string) {
 	switch {
 	case item.Batch != nil && item.Batch.Cause != nil:
 		cause = *item.Batch.Cause
@@ -107,7 +107,7 @@ func causeOf(item crmcontracts.WorklistItem) (cause, producer string) {
 }
 
 // systemTitleOf names the thing that stopped, from the words its lane gave it.
-func systemTitleOf(item crmcontracts.WorklistItem) *string {
+func systemTitleOf(item briefapi.WorklistItem) *string {
 	for _, words := range []*string{labelOfBatch(item), item.CauseLabel, item.Title} {
 		if words != nil && *words != "" {
 			return words
@@ -116,7 +116,7 @@ func systemTitleOf(item crmcontracts.WorklistItem) *string {
 	return nil
 }
 
-func labelOfBatch(item crmcontracts.WorklistItem) *string {
+func labelOfBatch(item briefapi.WorklistItem) *string {
 	if item.Batch == nil {
 		return nil
 	}
@@ -126,7 +126,7 @@ func labelOfBatch(item crmcontracts.WorklistItem) *string {
 // systemRecordOf is the record to open on the fix screen, where there is one.
 // A mailbox connection is the row's own id. A booking row's id is the page and its
 // blocker. A rule is named by its cause. A folded row names only a rule.
-func systemRecordOf(item crmcontracts.WorklistItem, cause, producer string) *openapi_types.UUID {
+func systemRecordOf(item briefapi.WorklistItem, cause, producer string) *openapi_types.UUID {
 	var text string
 	switch {
 	case producer == causeAutomation:

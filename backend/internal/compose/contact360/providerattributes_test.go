@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/shared/ports/provider"
 )
 
@@ -20,7 +20,7 @@ func TestEachBoughtAttributeCarriesTheDateOfTheRunThatLastReportedIt(t *testing.
 	claim := func(key provider.ClaimKey, value string, at time.Time) storedClaim {
 		return storedClaim{key: string(key), value: []byte(value), retrievedAt: at, provider: "surfe"}
 	}
-	profile := crmcontracts.ContactProviderProfile{Attributes: &[]crmcontracts.ContactProviderAttribute{}}
+	profile := contactsapi.ContactProviderProfile{Attributes: &[]contactsapi.ContactProviderAttribute{}}
 	if err := foldClaims([]storedClaim{
 		claim(provider.ClaimLocation, `"Berlin, Germany"`, march),
 		claim(provider.ClaimDepartments, `["Sales","Finance"]`, march),
@@ -32,7 +32,7 @@ func TestEachBoughtAttributeCarriesTheDateOfTheRunThatLastReportedIt(t *testing.
 	}
 
 	type key struct {
-		kind  crmcontracts.ContactProviderAttributeKind
+		kind  contactsapi.ContactProviderAttributeKind
 		value string
 	}
 	got := map[key]time.Time{}
@@ -43,10 +43,10 @@ func TestEachBoughtAttributeCarriesTheDateOfTheRunThatLastReportedIt(t *testing.
 		got[key{a.Kind, a.Value}] = a.RetrievedAt
 	}
 	want := map[key]time.Time{
-		{crmcontracts.ContactProviderAttributeKindLocation, "Munich, Germany"}: june,
-		{crmcontracts.ContactProviderAttributeKindDepartment, "Sales"}:         june,
-		{crmcontracts.ContactProviderAttributeKindDepartment, "Finance"}:       march,
-		{crmcontracts.ContactProviderAttributeKindSeniority, "Director"}:       march,
+		{contactsapi.ContactProviderAttributeKindLocation, "Munich, Germany"}: june,
+		{contactsapi.ContactProviderAttributeKindDepartment, "Sales"}:         june,
+		{contactsapi.ContactProviderAttributeKindDepartment, "Finance"}:       march,
+		{contactsapi.ContactProviderAttributeKindSeniority, "Director"}:       march,
 	}
 	if len(got) != len(want) {
 		t.Errorf("got %d attributes, want %d (a replaced location must not linger): %v", len(got), len(want), got)

@@ -3,9 +3,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { INQUIRY_FIRST_SOURCE } from "../../components/websiteinquiry.fixtures";
 import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
@@ -34,20 +35,137 @@ afterEach(() => {
 const minutesFromNow = (minutes: number) =>
   new Date(Date.now() + minutes * 60_000).toISOString();
 
-const skew = () =>
-  new Response(
-    JSON.stringify({
-      type: "about:blank",
-      title: "Conflict",
-      status: 409,
-      code: "version_skew",
-    }),
-    { status: 409, headers: { "Content-Type": "application/json" } },
-  );
-
 function homeWith(...rows: ReturnType<typeof leadRow>[]) {
   return withLeads(homeDeals([dealRow("d1", "act_now")]), rows);
 }
+
+it("reserves the front page for sales enquiries and keeps the vendor on Leads", async () => {
+  const rows = [
+    leadRow("pitch", {
+      rank: 1,
+      lead_intent: "vendor",
+      assessment_reason: "They sell training.",
+    }),
+    leadRow("one", { rank: 2 }),
+    leadRow("two", { rank: 3 }),
+    leadRow("buyer", {
+      rank: 4,
+      lead_intent: "buyer",
+      assessment_reason: "They asked for a quote.",
+    }),
+  ];
+  stubApi({ "GET /home/deals": () => jsonResponse(homeWith(...rows)) });
+  render(<BriefScreen />);
+  expect(await screen.findByText(/They asked for a quote/)).toBeVisible();
+  expect(screen.queryByText("Lead pitch")).toBeNull();
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole("button", { name: en["daily.leads.seeAll"] }),
+  );
+  expect(await screen.findByText("Lead pitch")).toBeVisible();
+});
+
+it("shows the original enquiry before the first assessment", async () => {
+  const id = "01a00000-aaaa-7000-8000-000000000039";
+  const request = "Can you quote for six sites?".padEnd(318, "a");
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(homeWith(leadRow("new", { last_inbound_id: id }))),
+    [`GET /activities/${id}`]: () =>
+      jsonResponse({
+        id,
+        kind: "email",
+        subject: "Request for a proposal",
+        body: `${request}🇩🇪 Further details inside.`,
+      }),
+  });
+  render(<BriefScreen />);
+  const words = await screen.findByText(`${request}🇩🇪…`);
+  expect(words).toBeVisible();
+  expect(words.closest("[data-voice]")).toBeNull();
+});
+
+it("uses the complete form message even when the note is shorter", async () => {
+  const { id } = INQUIRY_FIRST_SOURCE;
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(homeWith(leadRow("new", { last_inbound_id: id }))),
+    [`GET /activities/${id}`]: () => jsonResponse(INQUIRY_FIRST_SOURCE),
+  });
+  render(<BriefScreen />);
+  expect(
+    await screen.findByText(
+      "Please call me about a quote. We need it by Friday.",
+    ),
+  ).toBeVisible();
+});
+
+it("keeps the reply status when the incoming message is withheld", async () => {
+  const id = "01a00000-aaaa-7000-8000-000000000039";
+  const calls = stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(homeWith(leadRow("new", { last_inbound_id: id }))),
+    [`GET /activities/${id}`]: () =>
+      jsonResponse({
+        id,
+        kind: "email",
+        content_state: "withheld",
+        subject: "Private subject",
+        body: "Private words",
+      }),
+  });
+  render(<BriefScreen />);
+  const said = await screen.findByText(en["home.lead.sentence.reply_due"]);
+  expect(said).toBeVisible();
+  expect(said.closest("[data-voice]")).not.toBeNull();
+  expect(calls.some((call) => call.path.includes(id))).toBe(true);
+  expect(screen.queryByText(/Private/)).toBeNull();
+});
+
+it("keeps the missing source warning when only a vendor replied", async () => {
+  const day = homeWith(leadRow("pitch", { lead_intent: "vendor" }));
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse({
+        ...day,
+        sections: {
+          ...day.sections,
+          leads: { state: "partial", failed_sources: ["mail"] },
+        },
+      }),
+  });
+  render(<BriefScreen />);
+  expect(await screen.findByText(/This list may be incomplete/)).toBeVisible();
+  expect(screen.queryByText(en["daily.review.outsideSales"])).toBeNull();
+});
+
+it("keeps a commercial lead in view when a quiet list starts with vendors", async () => {
+  const entries = [
+    ...["one", "two", "three"].map((id) => ({
+      id,
+      name: id,
+      score: 20,
+      lead_intent: "vendor",
+    })),
+    {
+      id: "buyer",
+      name: "Buyer",
+      score: 10,
+      lead_engagement: "commercial",
+      assessment_reason: "Asked for a price.",
+    },
+  ];
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse({
+        ...homeWith(),
+        leads: { rows: [], folded: { count: 4, entries } },
+      }),
+  });
+  render(<BriefScreen />);
+  expect(await screen.findByText("Asked for a price.")).toBeVisible();
+  expect(screen.queryByText("one")).toBeNull();
+});
 
 it("shows a late first reply as overdue and a running one as time left", async () => {
   stubApi({
@@ -73,20 +191,16 @@ it("shows a late first reply as overdue and a running one as time left", async (
   expect(screen.getByText(/4[12]m left/)).toBeTruthy();
 });
 
-it("marks an unassigned lead and offers the two take buttons", async () => {
+it("offers an unassigned lead to be opened first and handed on second, on its card", async () => {
   stubApi({
+    "GET /me": () => jsonResponse(meFixture({ allow: WRITES_RECORDS })),
     "GET /home/deals": () =>
       jsonResponse(
         homeWith(
-          leadRow("a", {
-            name: "Pool Lead",
-            unassigned: true,
-            score_reason: "decision_maker_title",
-          }),
+          leadRow("a", { name: "Pool Lead", unassigned: true }),
           leadRow("b", {
             name: "Phone Lead",
             unassigned: true,
-            channels: { email: false, call: true },
             action: { kind: "call" },
           }),
         ),
@@ -97,77 +211,20 @@ it("marks an unassigned lead and offers the two take buttons", async () => {
   expect(
     await screen.findAllByText(new RegExp(`· ${en["home.lead.unassigned"]}$`)),
   ).toHaveLength(2);
-  // Each card opens its lead in the drawer, where the lead is taken.
-  for (const [name, take] of [
-    ["Pool Lead", "Take and reply: Pool Lead"],
-    ["Phone Lead", "Take and call: Phone Lead"],
-  ]) {
-    await user.click(leadCard(name));
-    const drawer = await screen.findByRole("dialog");
+  for (const name of ["Pool Lead", "Phone Lead"]) {
+    const card = screen.getByText(name).closest("li");
+    if (!card) throw new Error(`no card for ${name}`);
     expect(
-      await within(drawer).findByRole("button", { name: take }),
-    ).toBeTruthy();
-    if (name === "Pool Lead") {
-      const heading = within(drawer).getByRole("heading", { name });
-      heading.focus();
-      await user.tab();
-      const ring = await within(drawer).findByRole("img", {
-        name: /Decision-maker title/,
-      });
-      expect(document.activeElement).toContainElement(ring);
-    }
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      within(card)
+        .getAllByRole("button")
+        .map((button) => button.getAttribute("aria-label"))
+        .filter((label) => label?.endsWith(`: ${name}`)),
+    ).toEqual([`Open lead: ${name}`, `Assign to a colleague: ${name}`]);
   }
-});
-
-/** A lead's card on the front page, which is one button. */
-function leadCard(name: string): HTMLElement {
-  const card = screen.getByText(name).closest("button");
-  if (!card) throw new Error(`no card for ${name}`);
-  return card;
-}
-
-it("takes the lead with the version it was read at, and says who won when it is lost", async () => {
-  const user = userEvent.setup();
-  const claims: Request[] = [];
-  stubApi({
-    "GET /home/deals": () =>
-      jsonResponse(
-        homeWith(
-          leadRow("a", { name: "Pool Lead", unassigned: true, version: 7 }),
-        ),
-      ),
-    "POST /records/lead/a/claim": () => skew(),
-    "GET /leads/a": () => jsonResponse({ id: "a", owner_id: "u2", version: 8 }),
-  });
-  const fetchMock = vi.mocked(fetch);
-  render(<BriefScreen />);
-  // The card opens the drawer on the lead; the lead is taken from its panel.
-  await screen.findByText("Pool Lead");
-  await user.click(leadCard("Pool Lead"));
-  const drawer = await screen.findByRole("dialog");
   await user.click(
-    await within(drawer).findByRole("button", {
-      name: "Take and reply: Pool Lead",
-    }),
+    screen.getByRole("button", { name: "Open lead: Phone Lead" }),
   );
-  await waitFor(() =>
-    expect(screen.getByText(en["home.lead.takenByColleague"])).toBeTruthy(),
-  );
-  for (const [input] of fetchMock.mock.calls) {
-    if (
-      input instanceof Request &&
-      input.url.endsWith("/records/lead/a/claim")
-    ) {
-      claims.push(input);
-    }
-  }
-  expect(claims).toHaveLength(1);
-  expect(claims[0].headers.get("If-Match")).toContain("7");
-  expect(
-    within(drawer).queryByRole("button", { name: "Take and reply: Pool Lead" }),
-  ).toBeNull();
+  expect(window.location.hash).toBe("#/leads/b");
 });
 
 it("lists leads below deals and puts a first reply before a dated callback in the queue", () => {

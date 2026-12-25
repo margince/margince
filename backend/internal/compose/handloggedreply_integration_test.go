@@ -22,7 +22,9 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -35,7 +37,7 @@ import (
 func (o *owedEnv) logMail(t *testing.T, contact ids.UUID, direction, subject string, at time.Time) ids.UUID {
 	t.Helper()
 	logged, _, err := o.e.Activities.LogActivity(o.reader(), activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindEmail), Direction: &direction, Subject: &subject,
+		Kind: string(commonapi.ActivityKindEmail), Direction: &direction, Subject: &subject,
 		OccurredAt: &at, Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: contact}},
 	})
 	if err != nil {
@@ -61,7 +63,7 @@ func TestAHandLoggedReplyLeavesTheMoveWithUsWhereItLeavesTheMailOwed(t *testing.
 	theirs := o.logMail(t, contact, "inbound", "Can we talk pricing?", fortnight)
 	o.logMail(t, contact, "outbound", "Re: Can we talk pricing?", fortnight.Add(time.Hour))
 
-	var badge crmcontracts.EmailSummaryMove
+	var badge commonapi.EmailSummaryMove
 	if err := database.WithTx(o.reader(), o.e.Pool, func(tx pgx.Tx) error {
 		moves, err := activities.MailMovesFor(o.reader(), tx, []ids.UUID{theirs}, o.now)
 		badge = moves[theirs]
@@ -69,7 +71,7 @@ func TestAHandLoggedReplyLeavesTheMoveWithUsWhereItLeavesTheMailOwed(t *testing.
 	}); err != nil {
 		t.Fatalf("reading the badge: %v", err)
 	}
-	if badge != crmcontracts.EmailSummaryMoveNeedsReply {
+	if badge != commonapi.EmailSummaryMoveNeedsReply {
 		t.Fatalf("their mail reads %q, want needs_reply: an unthreaded, unattested reply is no answer", badge)
 	}
 
@@ -80,7 +82,7 @@ func TestAHandLoggedReplyLeavesTheMoveWithUsWhereItLeavesTheMailOwed(t *testing.
 	if latest.LastExchange == nil {
 		t.Fatal("the contact has no last exchange")
 	}
-	if got := latest.LastExchange.WhoseMove; got != crmcontracts.LastExchangeWhoseMoveUs {
+	if got := latest.LastExchange.WhoseMove; got != activitiesapi.LastExchangeWhoseMoveUs {
 		t.Fatalf("the last exchange reads whose_move %q, want us, as the badge says", got)
 	}
 
@@ -88,7 +90,7 @@ func TestAHandLoggedReplyLeavesTheMoveWithUsWhereItLeavesTheMailOwed(t *testing.
 	if state != "waiting_on_us" || advised {
 		t.Errorf("the account strip reads %q with no-reply advice %v, want waiting_on_us and no advice", state, advised)
 	}
-	if engagement != crmcontracts.ContactEngagementWaiting {
+	if engagement != companiesapi.ContactEngagementWaiting {
 		t.Errorf("the contact reads %q, want waiting", engagement)
 	}
 }
@@ -113,7 +115,7 @@ func (o *owedEnv) logThroughCreate(ctx context.Context, t *testing.T, contact id
 	if err != nil {
 		t.Fatal(err)
 	}
-	var req crmcontracts.CreateActivityRequest
+	var req activitiesapi.CreateActivityRequest
 	if err := json.Unmarshal(raw, &req); err != nil {
 		t.Fatalf("decoding the create request: %v", err)
 	}
@@ -130,9 +132,9 @@ func (o *owedEnv) threadOf(t *testing.T, activity ids.UUID) string {
 	return o.e.WsScalar(t, `SELECT coalesce(thread_key, '') FROM activity WHERE id = $1`, activity)
 }
 
-func (o *owedEnv) badgeOf(t *testing.T, activity ids.UUID) crmcontracts.EmailSummaryMove {
+func (o *owedEnv) badgeOf(t *testing.T, activity ids.UUID) commonapi.EmailSummaryMove {
 	t.Helper()
-	var badge crmcontracts.EmailSummaryMove
+	var badge commonapi.EmailSummaryMove
 	if err := database.WithTx(o.reader(), o.e.Pool, func(tx pgx.Tx) error {
 		moves, err := activities.MailMovesFor(o.reader(), tx, []ids.UUID{activity}, o.now)
 		badge = moves[activity]
@@ -157,7 +159,7 @@ func TestALoggedReplyOnTheMailsThreadAnswersIt(t *testing.T) {
 	if thread := o.threadOf(t, theirs); !strings.HasPrefix(thread, "logged:") {
 		t.Fatalf("a hand-logged mail is on thread %q, want one of its own", thread)
 	}
-	if got := o.badgeOf(t, theirs); got != crmcontracts.EmailSummaryMoveNeedsReply {
+	if got := o.badgeOf(t, theirs); got != commonapi.EmailSummaryMoveNeedsReply {
 		t.Fatalf("before the reply their mail reads %q, want needs_reply", got)
 	}
 	ours, err := o.logThroughCreate(o.reader(), t, contact, "outbound", "Re: Can we talk pricing?", at.Add(time.Hour), &theirs)
@@ -167,7 +169,7 @@ func TestALoggedReplyOnTheMailsThreadAnswersIt(t *testing.T) {
 	if o.threadOf(t, ours) != o.threadOf(t, theirs) {
 		t.Fatalf("the reply is on thread %q, their mail on %q", o.threadOf(t, ours), o.threadOf(t, theirs))
 	}
-	if got := o.badgeOf(t, theirs); got == crmcontracts.EmailSummaryMoveNeedsReply {
+	if got := o.badgeOf(t, theirs); got == commonapi.EmailSummaryMoveNeedsReply {
 		t.Fatal("their mail still reads needs_reply after a reply on its thread")
 	}
 }
@@ -190,14 +192,14 @@ func TestAReplyToAMailWithNoThreadIsAcceptedAndTheMoveStaysOurs(t *testing.T) {
 	if thread := o.threadOf(t, ours); !strings.HasPrefix(thread, "logged:") {
 		t.Fatalf("the reply is on thread %q, want one of its own", thread)
 	}
-	if got := o.badgeOf(t, theirs); got != crmcontracts.EmailSummaryMoveNeedsReply {
+	if got := o.badgeOf(t, theirs); got != commonapi.EmailSummaryMoveNeedsReply {
 		t.Fatalf("the old mail reads %q, want needs_reply", got)
 	}
 	latest, err := o.e.Activities.LatestInbound(o.reader(), "contact", contact)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if latest.LastExchange == nil || latest.LastExchange.WhoseMove != crmcontracts.LastExchangeWhoseMoveUs {
+	if latest.LastExchange == nil || latest.LastExchange.WhoseMove != activitiesapi.LastExchangeWhoseMoveUs {
 		t.Fatal("the last exchange does not leave the move with us, while the badge does")
 	}
 }
@@ -340,7 +342,7 @@ func TestACopiedContactsMailDoesNotDecideTheMove(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if latest.LastExchange == nil || latest.LastExchange.WhoseMove == crmcontracts.LastExchangeWhoseMoveUs {
+	if latest.LastExchange == nil || latest.LastExchange.WhoseMove == activitiesapi.LastExchangeWhoseMoveUs {
 		t.Fatal("Alice's last exchange says the move is ours because of Bob's mail, which was only copied on the reply")
 	}
 }
@@ -376,7 +378,7 @@ func TestAMailTheReaderCannotOpenDoesNotHideAnOwedOne(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if latest.LastExchange == nil || latest.LastExchange.WhoseMove != crmcontracts.LastExchangeWhoseMoveUs {
+	if latest.LastExchange == nil || latest.LastExchange.WhoseMove != activitiesapi.LastExchangeWhoseMoveUs {
 		t.Fatal("a mail the reader cannot open hid the older mail they can read, which is still owed")
 	}
 }

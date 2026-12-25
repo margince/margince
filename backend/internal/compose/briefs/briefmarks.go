@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -50,7 +50,7 @@ type snooze struct {
 	on     values.ReopenCondition
 	until  *time.Time
 	ref    *ids.UUID
-	intent *crmcontracts.IntentTime
+	intent *commonapi.IntentTime
 }
 
 // MarkActed records that the rep acted on a queue item; the next run's
@@ -76,7 +76,7 @@ func (e *BriefEngine) MarkDismissed(ctx context.Context, itemID ids.UUID, now ti
 func (e *BriefEngine) MarkSnoozed(
 	ctx context.Context, itemID ids.UUID, on values.ReopenCondition,
 	until *time.Time, ref *ids.UUID, now time.Time,
-	intent *crmcontracts.IntentTime,
+	intent *commonapi.IntentTime,
 ) (BriefRunItem, error) {
 	if intent != nil {
 		resolved, err := storekit.ResolveIntentTime("snoozed_intent", *intent)

@@ -17,7 +17,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/storedobjects"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -346,7 +346,7 @@ func expectPicture(t *testing.T, reader string, got *string, want string) {
 }
 
 // expectSeat holds a self-service answer to the picture and to the zone the seat holds.
-func expectSeat(t *testing.T, save string, user crmcontracts.User, picture *string) {
+func expectSeat(t *testing.T, save string, user identityapi.User, picture *string) {
 	t.Helper()
 	if textOrEmpty(user.AvatarUrl) != textOrEmpty(picture) {
 		t.Errorf("%s answers the picture %q, want %q", save, textOrEmpty(user.AvatarUrl), textOrEmpty(picture))

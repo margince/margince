@@ -128,18 +128,26 @@ func (c *Connector) WithSMTPTransport(dial func(ctx context.Context, network, ad
 }
 
 // submission is the SMTP exchange for creds. The dialer refuses private and
-// loopback addresses, because the host is one the member typed.
+// loopback addresses and bounds the replies, because the host is one the
+// member typed.
 func (c *Connector) submission(creds Credentials) mailer.Submission {
 	dial := c.smtpDial
 	if dial == nil {
 		dial = (&net.Dialer{Timeout: dialTimeout, Control: netguard.RefusePrivate}).DialContext
+	}
+	budgeted := func(ctx context.Context, network, addr string) (net.Conn, error) {
+		conn, err := dial(ctx, network, addr)
+		if err != nil {
+			return nil, err
+		}
+		return &budgetConn{Conn: conn}, nil
 	}
 	_, domain, _ := strings.Cut(creds.Email, "@")
 	return mailer.Submission{
 		Host: creds.SMTP.Host, Port: creds.SMTP.Port,
 		Username: creds.Email, Password: creds.Password,
 		ImplicitTLS: creds.SMTP.Security == SMTPSecurityTLS,
-		HelloName:   domain, Dial: dial, RootCAs: c.smtpRoots,
+		HelloName:   domain, Dial: budgeted, RootCAs: c.smtpRoots,
 	}
 }
 
@@ -367,5 +375,7 @@ func holdsMessage(client *imapclient.Client, mailbox, messageID string) (bool, e
 	if err != nil {
 		return false, fmt.Errorf("imap: searching %q: %w", mailbox, errors.Join(ErrUnreachable, err))
 	}
-	return len(found.AllUIDs()) > 0, nil
+	// Counted, never expanded: the server names the set, and "1:4294967295" is one.
+	uids, ok := found.All.(imapv2.UIDSet)
+	return ok && len(uids) > 0, nil
 }

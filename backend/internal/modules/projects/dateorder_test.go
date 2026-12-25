@@ -10,7 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 )
 
 func TestAPatchIsHeldToTheDatePairItLeavesOnTheRow(t *testing.T) {
@@ -21,16 +21,16 @@ func TestAPatchIsHeldToTheDatePairItLeavesOnTheRow(t *testing.T) {
 		}
 		return &parsed
 	}
-	stored := crmcontracts.Project{
+	stored := projectsapi.Project{
 		StartedAt:     &openapi_types.Date{Time: *day("2026-03-01")},
 		TargetEndDate: &openapi_types.Date{Time: *day("2026-06-30")},
 	}
-	reversed := crmcontracts.Project{
+	reversed := projectsapi.Project{
 		StartedAt:     &openapi_types.Date{Time: *day("2026-06-30")},
 		TargetEndDate: &openapi_types.Date{Time: *day("2026-03-01")},
 	}
 	for name, tc := range map[string]struct {
-		current crmcontracts.Project
+		current projectsapi.Project
 		in      UpdateProjectInput
 		field   string
 	}{

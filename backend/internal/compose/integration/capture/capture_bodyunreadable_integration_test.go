@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -69,14 +70,14 @@ func TestAMailWhoseTextCouldNotBeReadSaysSo(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the owner's email read: %v", err)
 	}
-	if shown.BodyCompleteness == nil || *shown.BodyCompleteness != crmcontracts.BodyCompletenessUnreadable {
+	if shown.BodyCompleteness == nil || *shown.BodyCompleteness != commonapi.BodyCompletenessUnreadable {
 		t.Errorf("email presentation body_completeness = %v, want unreadable", shown.BodyCompleteness)
 	}
 	row, err := store.GetActivity(owner, id, storekit.LiveOnly)
 	if err != nil {
 		t.Fatalf("the owner's activity read: %v", err)
 	}
-	if row.BodyCompleteness == nil || *row.BodyCompleteness != crmcontracts.BodyCompletenessUnreadable {
+	if row.BodyCompleteness == nil || *row.BodyCompleteness != commonapi.BodyCompletenessUnreadable {
 		t.Errorf("activity body_completeness = %v, want unreadable", row.BodyCompleteness)
 	}
 
@@ -85,7 +86,7 @@ func TestAMailWhoseTextCouldNotBeReadSaysSo(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a colleague's email read: %v", err)
 	}
-	if withheld.Access.ContentState != crmcontracts.EmailAccessContentStateWithheld {
+	if withheld.Access.ContentState != activitiesapi.EmailAccessContentStateWithheld {
 		t.Fatalf("content_state = %v for a colleague; the case needs a withheld reader", withheld.Access.ContentState)
 	}
 	if withheld.BodyCompleteness != nil {

@@ -17,7 +17,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -29,7 +30,7 @@ import (
 // OpenRecipient says whether a recipient's claim on a promise still waits on it.
 // The Worklist and the company page both build a candidate's Recipients from it.
 func OpenRecipient(status string) bool {
-	return status == string(crmcontracts.ConversationClaimStatusOpen)
+	return status == string(contactsapi.ConversationClaimStatusOpen)
 }
 
 // DoneCandidate is a promise task the reader may be asked about: the message
@@ -43,16 +44,16 @@ type DoneCandidate struct {
 
 // AskTasksDone answers, per task, the question its newest unanswered follow-up
 // asks, in the shape the Worklist and the company page's rows carry.
-func AskTasksDone(ctx context.Context, tx pgx.Tx, candidates []DoneCandidate, asOf time.Time) (map[ids.UUID]crmcontracts.WorklistMayBeDone, error) {
+func AskTasksDone(ctx context.Context, tx pgx.Tx, candidates []DoneCandidate, asOf time.Time) (map[ids.UUID]commonapi.WorklistMayBeDone, error) {
 	asked, err := TasksDoneTx(ctx, tx, candidates, asOf)
 	if err != nil {
 		return nil, err
 	}
-	out := make(map[ids.UUID]crmcontracts.WorklistMayBeDone, len(asked))
+	out := make(map[ids.UUID]commonapi.WorklistMayBeDone, len(asked))
 	for task, q := range asked {
-		out[task] = crmcontracts.WorklistMayBeDone{
+		out[task] = commonapi.WorklistMayBeDone{
 			ContactId: openapi_types.UUID(q.Contact), EmailActivityId: openapi_types.UUID(q.Sent.EmailID),
-			WroteAt: q.Sent.At, WrotePrecision: crmcontracts.OccurredPrecision(q.Sent.Precision),
+			WroteAt: q.Sent.At, WrotePrecision: commonapi.OccurredPrecision(q.Sent.Precision),
 			ClaimKey: q.Key, EvidenceFingerprint: q.Fingerprint,
 		}
 	}
@@ -164,9 +165,10 @@ func askTasks(ctx context.Context, bases []activities.PromiseBasis, owners map[i
 	return newest
 }
 
-// TaskClaims reads the recipient claims filed on tasks.
+// TaskClaims reads the recipient claims filed on tasks, and the customer
+// promises follow-up tasks chase.
 type TaskClaims interface {
-	ClaimsOnTasks(ctx context.Context, tasks []ids.UUID) ([]contacts.TaskClaim, error)
+	ClaimsOnOrChasedByTasks(ctx context.Context, tasks []ids.UUID) ([]contacts.TaskClaim, error)
 }
 
 // PromiseTask is a task a surface lists: the system that wrote it, the message
@@ -179,8 +181,9 @@ type PromiseTask struct {
 }
 
 // DoneCandidates are the listed tasks written for a promise read out of a
-// message, each with the recipients whose claim on it is still open. A reply
-// reminder has its own judge, and a hand task names no promise.
+// message. Each carries the recipients whose claim on it is still open and the
+// customers whose open promise it chases. A reply reminder has its own judge,
+// and a hand task names no promise.
 func DoneCandidates(ctx context.Context, claims TaskClaims, tasks []PromiseTask) ([]DoneCandidate, error) {
 	byTask := map[ids.UUID]*DoneCandidate{}
 	var named []ids.UUID
@@ -194,7 +197,7 @@ func DoneCandidates(ctx context.Context, claims TaskClaims, tasks []PromiseTask)
 	if len(named) == 0 {
 		return nil, nil
 	}
-	recipients, err := claims.ClaimsOnTasks(ctx, named)
+	recipients, err := claims.ClaimsOnOrChasedByTasks(ctx, named)
 	if errors.Is(err, apperrors.ErrPermissionDenied) {
 		return nil, nil
 	}

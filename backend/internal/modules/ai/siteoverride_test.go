@@ -5,6 +5,7 @@ package ai
 
 import (
 	"bytes"
+	"context"
 	"strings"
 	"testing"
 
@@ -29,7 +30,7 @@ func TestCheckSiteOverrideRefusesWhatCoreDoesNotAllow(t *testing.T) {
 	}{
 		"an unknown task":        {func(o *extension.AITaskOverride) { o.Task = "nope" }, "not a core AI task"},
 		"an unknown site":        {func(o *extension.AITaskOverride) { o.Site = "nope" }, "has no site"},
-		"a site not overridable": {func(o *extension.AITaskOverride) { o.Site = "classify" }, "not overridable"},
+		"a site not overridable": {func(o *extension.AITaskOverride) { o.Task, o.Site = "owed_verdict", "owed" }, "not overridable"},
 		"no reason":              {func(o *extension.AITaskOverride) { o.Reason = "short" }, "reason must be"},
 		"an unknown mode":        {func(o *extension.AITaskOverride) { o.Mode = "merge" }, "mode must be"},
 		"replace without a text": {func(o *extension.AITaskOverride) { o.Mode, o.System = "replace", "" }, "needs a system text"},
@@ -174,5 +175,25 @@ func TestAnOverrideCannotPoseAsTheCoreFence(t *testing.T) {
 		if !ok || marker != want {
 			t.Fatalf("%s: the fence read from the sent text is %q, want the core's %q", mode, marker, want)
 		}
+	}
+}
+
+func TestAttemptTraceRecordsTheOverrideInForce(t *testing.T) {
+	t.Cleanup(ResetSiteOverrides)
+	o := dealTopicOverride("append", "OURS", "")
+	if err := RegisterSiteOverrides([]extension.AITaskOverride{o}); err != nil {
+		t.Fatal(err)
+	}
+	got := newAttemptTrace(context.Background(), TaskCaptureClassify, "", model.Request{Site: "deal_topic"}).Override
+	want := &SiteOverrideInfo{Unit: "acme", Hash: o.ContentHash(), Reason: o.Reason}
+	if got == nil || *got != *want {
+		t.Fatalf("override = %+v, want %+v", got, want)
+	}
+	if other := newAttemptTrace(context.Background(), TaskCaptureClassify, "", model.Request{Site: "other"}).Override; other != nil {
+		t.Fatalf("a site with no override recorded %+v", other)
+	}
+	var none *SiteOverrideInfo
+	if none.unit() != "" || none.hash() != "" || none.reason() != "" {
+		t.Fatal("no override must bind as empty text")
 	}
 }

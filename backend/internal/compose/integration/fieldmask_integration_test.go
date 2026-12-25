@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -31,7 +31,7 @@ var dealMoneyFields = []string{"amount_minor", "expected_arr_minor", "currency"}
 // nobody filled in, and a name beside a value still on the wire is worse than
 // either half alone — which is why they are asserted in one place rather than
 // left to drift apart per call site.
-func assertMoneyWithheld(t *testing.T, d crmcontracts.Deal) {
+func assertMoneyWithheld(t *testing.T, d commonapi.Deal) {
 	t.Helper()
 	if d.AmountMinor != nil || d.ExpectedArrMinor != nil || d.Currency != nil {
 		t.Errorf("the money read back as amount %v arr %v currency %v, want all three withheld",

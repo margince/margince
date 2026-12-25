@@ -136,6 +136,7 @@ What a unit does not get:
 |---|---|---|---|
 | Its own screen under Settings | The default export of its frontend package | `#/ext/<name>` | The settings rules of the page |
 | An app in the home side drawer | `App` | A drawer row and `#/app/<name>` | `read` on the unit's RBAC object |
+| Sections of Home, or a whole other Home | `Home` | The front page of Home, and `#/home` | The unit's RBAC object for what it adds; the core's Home for the rest |
 | A button or a note on a core screen | `Entries` | The log form, and the contact, company and deal pages | `read` on the unit's RBAC object |
 | Other wording for a core key | Files in `frontend/i18n-overrides/` | Any frontend text of the core | The build checks only |
 
@@ -311,6 +312,8 @@ first how-to below.
 - [send-a-notice-from-an-extension.md](../how-to/send-a-notice-from-an-extension.md): tell a user about a record.
 - [declare-an-app-in-the-home-drawer.md](../how-to/declare-an-app-in-the-home-drawer.md): give a unit a row in the
   home side drawer.
+- [tailor-home-from-an-extension.md](../how-to/tailor-home-from-an-extension.md): hide, move or add a section of Home,
+  or replace it.
 - [expose-a-core-service-to-extensions.md](../how-to/expose-a-core-service-to-extensions.md): let units use a core
   service that holds a secret.
 - [override-core-wording-from-an-extension.md](../how-to/override-core-wording-from-an-extension.md): change the

@@ -3,6 +3,9 @@
 
 package maileval
 
+// WorkConfidence is the floor for accepting a work classification without review.
+const WorkConfidence = .9
+
 // Confidence concerns the individual answers. It cannot establish readership,
 // an assignment or permission to disclose a message.
 func (e OwnerEvidence) resolveFirst(first Ranking) (Ranking, bool) {
@@ -19,10 +22,6 @@ func (e OwnerEvidence) resolveFirst(first Ranking) (Ranking, bool) {
 			return e.rank(), true
 		}
 		return first, false
-	}
-	if e.protectedBusiness(first) && (d.Work != "no" || c.Work < .8) {
-		first.Work = labelYes
-		return first, true
 	}
 	return first, e.confidentSkip(first) || e.confirmedComment()
 }
@@ -42,7 +41,7 @@ func (e OwnerEvidence) confidentSkip(first Ranking) bool {
 	c := d.Confidence
 	return first.Work == "no" && d.Work == "no" && d.Protection == "no" && f["authenticated"] &&
 		!f.has("sent", "signature", "document") && c.Protection >= .9 && c.Action >= .8 &&
-		(c.Work >= .9 || e.Role == labelUnknown && c.Work >= .7)
+		(c.Work >= WorkConfidence || e.Role == labelUnknown && c.Work >= .7)
 }
 
 // Older replay archives can carry a conflicting shareNotice flag.
@@ -51,16 +50,4 @@ func (e OwnerEvidence) confirmedComment() bool {
 	return e.Role == roleDirect && d.Work == labelYes && d.Confidence.Work >= .7 &&
 		f["auto"] && f["service"] && f["authenticated"] && f["discussion"] && !e.LocalWork &&
 		!f.has("signature", "document", "shareNotice")
-}
-
-func (e OwnerEvidence) protectedBusiness(first Ranking) bool {
-	if first.Protection != labelYes || e.Flags[marketingCue] {
-		return false
-	}
-	f := e.Flags
-	if e.Role == roleDirect && f["signature"] && f["personnel"] {
-		return true
-	}
-	return f["document"] && f["authenticated"] && f.has("financial", "legal", "personnel") &&
-		f.has("service", "reply")
 }

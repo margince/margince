@@ -133,8 +133,9 @@ public.activity.has_calendar_part boolean NOT NULL gen=- def=false
 public.activity.hidden_at timestamp with time zone gen=- def=-
 public.activity.hidden_by uuid gen=- def=-
 public.activity.home_day_version_activity CREATE TRIGGER home_day_version_activity AFTER INSERT OR DELETE OR UPDATE ON public.activity FOR EACH ROW EXECUTE FUNCTION home_day_version_activity()
-public.activity.home_day_version_fence_activity_reach CREATE TRIGGER home_day_version_fence_activity_reach AFTER UPDATE ON public.activity FOR EACH ROW WHEN ((((old.audience IS DISTINCT FROM new.audience) AND (NOT ((old.kind = ANY (ARRAY['email'::text, 'note'::text])) AND (new.kind = old.kind) AND (old.audience = ANY (ARRAY['workspace'::text, 'participants'::text])) AND (new.audience = ANY (ARRAY['workspace'::text, 'participants'::text]))))) OR ((old.internal_mail_authorization IS NULL) AND (new.internal_mail_authorization IS NOT NULL)) OR ((old.restricted_at IS NULL) AND (new.restricted_at IS NOT NULL)) OR ((old.hidden_at IS NULL) AND (new.hidden_at IS NOT NULL)) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL) AND (((new.system_text #>> '{subject,code}'::text[]) IS DISTINCT FROM 'core.erased'::text) OR (NOT ((old.system_text #>> '{subject,code}'::text[]) IS DISTINCT FROM 'core.erased'::text)) OR (new.body IS NOT NULL) OR (new.raw IS NOT NULL))) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR ((old.sent_by_colleague IS NOT NULL) AND (old.sent_by_colleague IS DISTINCT FROM new.sent_by_colleague)) OR (old.captured_by IS DISTINCT FROM new.captured_by) OR (old.source_system IS DISTINCT FROM new.source_system) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id))) EXECUTE FUNCTION home_day_version_everyone()
+public.activity.home_day_version_fence_activity_reach CREATE TRIGGER home_day_version_fence_activity_reach AFTER UPDATE ON public.activity FOR EACH ROW WHEN ((((old.audience IS DISTINCT FROM new.audience) AND (NOT ((old.kind = ANY (ARRAY['email'::text, 'note'::text])) AND (new.kind = old.kind) AND (old.audience = ANY (ARRAY['workspace'::text, 'participants'::text])) AND (new.audience = ANY (ARRAY['workspace'::text, 'participants'::text]))))) OR ((old.internal_mail_authorization IS NULL) AND (new.internal_mail_authorization IS NOT NULL)) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR ((old.sent_by_colleague IS NOT NULL) AND (old.sent_by_colleague IS DISTINCT FROM new.sent_by_colleague)) OR (old.captured_by IS DISTINCT FROM new.captured_by) OR (old.source_system IS DISTINCT FROM new.source_system) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id))) EXECUTE FUNCTION home_day_version_everyone()
 public.activity.home_read_fence_activity_reach CREATE TRIGGER home_read_fence_activity_reach AFTER UPDATE ON public.activity FOR EACH ROW WHEN (((old.audience IS DISTINCT FROM new.audience) OR ((old.restricted_at IS NULL) AND (new.restricted_at IS NOT NULL)) OR ((old.hidden_at IS NULL) AND (new.hidden_at IS NOT NULL)) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR ((old.sent_by_colleague IS NOT NULL) AND (old.sent_by_colleague IS DISTINCT FROM new.sent_by_colleague)) OR (old.captured_by IS DISTINCT FROM new.captured_by) OR (old.source_system IS DISTINCT FROM new.source_system) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id))) EXECUTE FUNCTION advance_home_read_fence()
+public.activity.home_review_activity_loss CREATE TRIGGER home_review_activity_loss AFTER UPDATE ON public.activity FOR EACH ROW WHEN ((((old.restricted_at IS NULL) AND (new.restricted_at IS NOT NULL)) OR ((old.hidden_at IS NULL) AND (new.hidden_at IS NOT NULL)) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL) AND (((new.system_text #>> '{subject,code}'::text[]) IS DISTINCT FROM 'core.erased'::text) OR (NOT ((old.system_text #>> '{subject,code}'::text[]) IS DISTINCT FROM 'core.erased'::text)) OR (new.body IS NOT NULL) OR (new.raw IS NOT NULL))))) EXECUTE FUNCTION home_review_activity_reach()
 public.activity.home_review_mail_audience CREATE TRIGGER home_review_mail_audience AFTER UPDATE ON public.activity FOR EACH ROW WHEN (((old.kind = ANY (ARRAY['email'::text, 'note'::text])) AND (new.kind = old.kind) AND (old.audience = 'workspace'::text) AND (new.audience = 'participants'::text))) EXECUTE FUNCTION queue_home_review_mail()
 public.activity.host_user_id uuid gen=- def=-
 public.activity.id uuid NOT NULL gen=- def=uuidv7()
@@ -174,7 +175,7 @@ public.activity.reply_settled_at timestamp with time zone gen=- def=-
 public.activity.reply_verdict text gen=- def=-
 public.activity.reply_verdict_at timestamp with time zone gen=- def=-
 public.activity.reply_verdict_by text gen=- def=-
-public.activity.reschedule_pending_mail CREATE TRIGGER reschedule_pending_mail AFTER UPDATE OF archived_at, restricted_at, subject, body, body_completeness, original_mail_context ON public.activity FOR EACH ROW WHEN (((new.kind = 'email'::text) AND ((old.archived_at IS DISTINCT FROM new.archived_at) OR (old.restricted_at IS DISTINCT FROM new.restricted_at) OR (old.subject IS DISTINCT FROM new.subject) OR (old.body_completeness IS DISTINCT FROM new.body_completeness) OR (old.original_mail_context IS DISTINCT FROM new.original_mail_context) OR (old.body IS DISTINCT FROM new.body)))) EXECUTE FUNCTION reschedule_pending_mail()
+public.activity.reschedule_pending_mail CREATE TRIGGER reschedule_pending_mail AFTER UPDATE OF archived_at, restricted_at, hidden_at, subject, body, body_completeness, original_mail_context ON public.activity FOR EACH ROW WHEN (((new.kind = 'email'::text) AND ((old.archived_at IS DISTINCT FROM new.archived_at) OR (old.restricted_at IS DISTINCT FROM new.restricted_at) OR (old.hidden_at IS DISTINCT FROM new.hidden_at) OR (old.subject IS DISTINCT FROM new.subject) OR (old.body_completeness IS DISTINCT FROM new.body_completeness) OR (old.original_mail_context IS DISTINCT FROM new.original_mail_context) OR (old.body IS DISTINCT FROM new.body)))) EXECUTE FUNCTION reschedule_pending_mail()
 public.activity.restricted_at timestamp with time zone gen=- def=-
 public.activity.restricted_reason text gen=- def=-
 public.activity.restricted_until timestamp with time zone gen=- def=-
@@ -370,8 +371,8 @@ public.activity_link.deal_id uuid gen=- def=-
 public.activity_link.deal_relevance text gen=- def=-
 public.activity_link.entity_type text NOT NULL gen=- def=-
 public.activity_link.home_day_version_fence_first_link CREATE TRIGGER home_day_version_fence_first_link AFTER INSERT ON public.activity_link REFERENCING NEW TABLE AS added_links FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_on_first_link()
-public.activity_link.home_day_version_fence_link_change CREATE TRIGGER home_day_version_fence_link_change AFTER UPDATE ON public.activity_link FOR EACH ROW WHEN (((old.activity_id IS DISTINCT FROM new.activity_id) OR (old.contact_id IS DISTINCT FROM new.contact_id) OR (old.company_id IS DISTINCT FROM new.company_id) OR (old.deal_id IS DISTINCT FROM new.deal_id) OR (old.lead_id IS DISTINCT FROM new.lead_id) OR (old.project_id IS DISTINCT FROM new.project_id))) EXECUTE FUNCTION home_day_version_everyone()
-public.activity_link.home_day_version_fence_link_removed CREATE TRIGGER home_day_version_fence_link_removed AFTER DELETE ON public.activity_link REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
+public.activity_link.home_day_version_fence_link_change CREATE TRIGGER home_day_version_fence_link_change AFTER UPDATE ON public.activity_link FOR EACH ROW WHEN (((old.activity_id IS DISTINCT FROM new.activity_id) OR (old.contact_id IS DISTINCT FROM new.contact_id) OR (old.company_id IS DISTINCT FROM new.company_id) OR (old.deal_id IS DISTINCT FROM new.deal_id) OR (old.lead_id IS DISTINCT FROM new.lead_id) OR (old.project_id IS DISTINCT FROM new.project_id))) EXECUTE FUNCTION queue_home_review_relation_loss()
+public.activity_link.home_day_version_fence_link_removed CREATE TRIGGER home_day_version_fence_link_removed AFTER DELETE ON public.activity_link REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION queue_home_review_membership_loss()
 public.activity_link.home_day_version_link CREATE TRIGGER home_day_version_link AFTER INSERT OR DELETE OR UPDATE ON public.activity_link FOR EACH ROW EXECUTE FUNCTION home_day_version_link()
 public.activity_link.home_read_fence_first_link CREATE TRIGGER home_read_fence_first_link AFTER INSERT ON public.activity_link REFERENCING NEW TABLE AS added_links FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence_on_first_link()
 public.activity_link.home_read_fence_link_change CREATE TRIGGER home_read_fence_link_change AFTER UPDATE ON public.activity_link FOR EACH ROW WHEN (((old.activity_id IS DISTINCT FROM new.activity_id) OR (old.contact_id IS DISTINCT FROM new.contact_id) OR (old.company_id IS DISTINCT FROM new.company_id) OR (old.deal_id IS DISTINCT FROM new.deal_id) OR (old.lead_id IS DISTINCT FROM new.lead_id) OR (old.project_id IS DISTINCT FROM new.project_id))) EXECUTE FUNCTION advance_home_read_fence()
@@ -491,7 +492,9 @@ public.activity_mail_assessment.activity_id uuid NOT NULL gen=- def=-
 public.activity_mail_assessment.activity_mail_assessment_activity_id_reader_id_fkey FOREIGN KEY (activity_id, reader_id) REFERENCES capture_import(activity_id, user_id) ON DELETE CASCADE
 public.activity_mail_assessment.activity_mail_assessment_check CHECK (((work_origin = 'machine'::text) OR ((requests = 0) AND (promises = 0))))
 public.activity_mail_assessment.activity_mail_assessment_confidence_check CHECK (((confidence >= (0)::numeric) AND (confidence <= (1)::numeric)))
+public.activity_mail_assessment.activity_mail_assessment_configuration_check CHECK ((((configuration)::text = 'core'::text) OR ((configuration)::text ~ '^[0-9a-f]{64}$'::text)))
 public.activity_mail_assessment.activity_mail_assessment_evidence_digest_check CHECK ((evidence_digest ~ '^[0-9a-f]{64}$'::text))
+public.activity_mail_assessment.activity_mail_assessment_layers_check CHECK ((layers <@ ARRAY['core'::text, 'workspace'::text, 'member'::text]))
 public.activity_mail_assessment.activity_mail_assessment_model_contract_check CHECK (((length(model_contract) >= 1) AND (length(model_contract) <= 80)))
 public.activity_mail_assessment.activity_mail_assessment_pkey PRIMARY KEY (activity_id, reader_id)
 public.activity_mail_assessment.activity_mail_assessment_policy_check CHECK (((length(policy) >= 1) AND (length(policy) <= 80)))
@@ -503,7 +506,9 @@ public.activity_mail_assessment.activity_mail_assessment_version_check CHECK (((
 public.activity_mail_assessment.activity_mail_assessment_work_check CHECK ((work = ANY (ARRAY['work'::text, 'personal'::text, 'automation'::text, 'marketing'::text, 'spam'::text, 'noise'::text, 'unresolved'::text])))
 public.activity_mail_assessment.activity_mail_assessment_work_origin_check CHECK ((work_origin = ANY (ARRAY['machine'::text, 'human'::text, 'delegate'::text, 'unknown'::text])))
 public.activity_mail_assessment.confidence numeric(4,3) NOT NULL gen=- def=-
+public.activity_mail_assessment.configuration character varying(64) gen=- def=-
 public.activity_mail_assessment.evidence_digest text NOT NULL gen=- def=-
+public.activity_mail_assessment.layers text[] gen=- def=-
 public.activity_mail_assessment.model_contract text NOT NULL gen=- def=-
 public.activity_mail_assessment.policy text NOT NULL gen=- def=-
 public.activity_mail_assessment.promises integer NOT NULL gen=- def=-
@@ -629,8 +634,8 @@ public.activity_participant.domain_evidence_at timestamp with time zone gen=- de
 public.activity_participant.domain_evidence_parent_version bigint gen=- def=-
 public.activity_participant.domain_evidence_precision text gen=- def=-
 public.activity_participant.domain_evidence_visible boolean gen=- def=-
-public.activity_participant.home_day_version_fence_participant CREATE TRIGGER home_day_version_fence_participant AFTER UPDATE ON public.activity_participant FOR EACH ROW WHEN (((old.user_id IS NOT NULL) AND ((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR ((old.address IS NOT NULL) AND (new.address IS NULL)) OR ((old.contact_id IS NOT NULL) AND (new.contact_id IS NULL)) OR ((old.channel_user_id IS NOT NULL) AND (new.channel_user_id IS NULL))))) EXECUTE FUNCTION home_day_version_everyone()
-public.activity_participant.home_day_version_fence_participant_removed CREATE TRIGGER home_day_version_fence_participant_removed AFTER DELETE ON public.activity_participant FOR EACH ROW WHEN ((old.user_id IS NOT NULL)) EXECUTE FUNCTION home_day_version_everyone()
+public.activity_participant.home_day_version_fence_participant CREATE TRIGGER home_day_version_fence_participant AFTER UPDATE ON public.activity_participant FOR EACH ROW WHEN (((old.user_id IS NOT NULL) AND ((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR ((old.address IS NOT NULL) AND (new.address IS NULL)) OR ((old.contact_id IS NOT NULL) AND (new.contact_id IS NULL)) OR ((old.channel_user_id IS NOT NULL) AND (new.channel_user_id IS NULL))))) EXECUTE FUNCTION queue_home_review_relation_loss()
+public.activity_participant.home_day_version_fence_participant_removed CREATE TRIGGER home_day_version_fence_participant_removed AFTER DELETE ON public.activity_participant FOR EACH ROW WHEN ((old.user_id IS NOT NULL)) EXECUTE FUNCTION queue_home_review_relation_loss()
 public.activity_participant.home_day_version_recipient CREATE TRIGGER home_day_version_recipient AFTER INSERT ON public.activity_participant FOR EACH ROW WHEN ((new.user_id IS NOT NULL)) EXECUTE FUNCTION home_day_version_dismissal()
 public.activity_participant.home_read_fence_participant CREATE TRIGGER home_read_fence_participant AFTER UPDATE ON public.activity_participant FOR EACH ROW WHEN (((old.user_id IS NOT NULL) AND ((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR ((old.address IS NOT NULL) AND (new.address IS NULL)) OR ((old.contact_id IS NOT NULL) AND (new.contact_id IS NULL)) OR ((old.channel_user_id IS NOT NULL) AND (new.channel_user_id IS NULL))))) EXECUTE FUNCTION advance_home_read_fence()
 public.activity_participant.home_read_fence_participant_removed CREATE TRIGGER home_read_fence_participant_removed AFTER DELETE ON public.activity_participant FOR EACH ROW WHEN ((old.user_id IS NOT NULL)) EXECUTE FUNCTION advance_home_read_fence()
@@ -1209,6 +1214,7 @@ public.agent_standing_grant.text_bound_insert CREATE TRIGGER text_bound_insert A
 public.agent_standing_grant.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.agent_standing_grant FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"state": 20000, "agent_spec": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"agent_spec":20000,"state":20000}')
 public.agent_standing_grant.uq_agent_standing_grant_user_spec UNIQUE (user_id, agent_spec)
 public.agent_standing_grant.user_id uuid NOT NULL gen=- def=-
+public.agent_standing_grant.withdraw_home_priority_order CREATE TRIGGER withdraw_home_priority_order AFTER UPDATE ON public.agent_standing_grant FOR EACH ROW WHEN (((old.agent_spec = 'home_review'::text) AND ((new.state <> 'granted'::text) OR (new.agent_spec <> old.agent_spec) OR (new.user_id <> old.user_id)))) EXECUTE FUNCTION withdraw_home_priority_order()
 public.agent_standing_grant_pkey CREATE UNIQUE INDEX agent_standing_grant_pkey ON public.agent_standing_grant USING btree (id)
 public.agent_task acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.agent_task.agent_task_approval_fk FOREIGN KEY (approval_id) REFERENCES approval(id) ON DELETE RESTRICT
@@ -1280,6 +1286,9 @@ public.ai_call.latency_ms bigint NOT NULL gen=- def=0
 public.ai_call.logical_call_id uuid NOT NULL gen=- def=-
 public.ai_call.model_id text NOT NULL gen=- def=''::text
 public.ai_call.occurred_at timestamp with time zone NOT NULL gen=- def=now()
+public.ai_call.override_hash text NOT NULL gen=- def=''::text
+public.ai_call.override_reason text NOT NULL gen=- def=''::text
+public.ai_call.override_unit text NOT NULL gen=- def=''::text
 public.ai_call.provider text NOT NULL gen=- def=''::text
 public.ai_call.reasoning_tokens bigint NOT NULL gen=- def=0
 public.ai_call.served_identity_source text NOT NULL gen=- def='configured'::text
@@ -1288,8 +1297,8 @@ public.ai_call.served_provider text NOT NULL gen=- def=''::text
 public.ai_call.subject_id uuid gen=- def=-
 public.ai_call.subject_type text gen=- def=-
 public.ai_call.task text NOT NULL gen=- def=-
-public.ai_call.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.ai_call FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"kind": 20000, "task": 20000, "tier": 20000, "model_id": 20000, "provider": 20000, "extension": 500, "config_hash": 20000, "served_model": 20000, "subject_type": 20000, "attempt_reason": 2000, "context_scopes": 20000, "error_sentinel": 20000, "decision_choice": 20000, "served_provider": 20000, "context_fingerprint": 20000, "served_identity_source": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"attempt_reason":2000,"config_hash":20000,"context_fingerprint":20000,"context_scopes":20000,"decision_choice":20000,"error_sentinel":20000,"extension":500,"kind":20000,"model_id":20000,"provider":20000,"served_identity_source":20000,"served_model":20000,"served_provider":20000,"subject_type":20000,"task":20000,"tier":20000}')
-public.ai_call.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.ai_call FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 20000, "task": 20000, "tier": 20000, "model_id": 20000, "provider": 20000, "extension": 500, "config_hash": 20000, "served_model": 20000, "subject_type": 20000, "attempt_reason": 2000, "context_scopes": 20000, "error_sentinel": 20000, "decision_choice": 20000, "served_provider": 20000, "context_fingerprint": 20000, "served_identity_source": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"attempt_reason":2000,"config_hash":20000,"context_fingerprint":20000,"context_scopes":20000,"decision_choice":20000,"error_sentinel":20000,"extension":500,"kind":20000,"model_id":20000,"provider":20000,"served_identity_source":20000,"served_model":20000,"served_provider":20000,"subject_type":20000,"task":20000,"tier":20000}')
+public.ai_call.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.ai_call FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"kind": 20000, "task": 20000, "tier": 20000, "model_id": 20000, "provider": 20000, "extension": 500, "config_hash": 20000, "served_model": 20000, "subject_type": 20000, "override_hash": 500, "override_unit": 500, "attempt_reason": 2000, "context_scopes": 20000, "error_sentinel": 20000, "decision_choice": 20000, "override_reason": 2000, "served_provider": 20000, "context_fingerprint": 20000, "served_identity_source": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"attempt_reason":2000,"config_hash":20000,"context_fingerprint":20000,"context_scopes":20000,"decision_choice":20000,"error_sentinel":20000,"extension":500,"kind":20000,"model_id":20000,"override_hash":500,"override_reason":2000,"override_unit":500,"provider":20000,"served_identity_source":20000,"served_model":20000,"served_provider":20000,"subject_type":20000,"task":20000,"tier":20000}')
+public.ai_call.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.ai_call FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 20000, "task": 20000, "tier": 20000, "model_id": 20000, "provider": 20000, "extension": 500, "config_hash": 20000, "served_model": 20000, "subject_type": 20000, "override_hash": 500, "override_unit": 500, "attempt_reason": 2000, "context_scopes": 20000, "error_sentinel": 20000, "decision_choice": 20000, "override_reason": 2000, "served_provider": 20000, "context_fingerprint": 20000, "served_identity_source": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"attempt_reason":2000,"config_hash":20000,"context_fingerprint":20000,"context_scopes":20000,"decision_choice":20000,"error_sentinel":20000,"extension":500,"kind":20000,"model_id":20000,"override_hash":500,"override_reason":2000,"override_unit":500,"provider":20000,"served_identity_source":20000,"served_model":20000,"served_provider":20000,"subject_type":20000,"task":20000,"tier":20000}')
 public.ai_call.tier text NOT NULL gen=- def=''::text
 public.ai_call.tokens_in bigint NOT NULL gen=- def=0
 public.ai_call.tokens_out bigint NOT NULL gen=- def=0
@@ -1380,6 +1389,20 @@ public.ai_model_rate.text_bound_insert CREATE TRIGGER text_bound_insert AFTER IN
 public.ai_model_rate.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.ai_model_rate FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"lane": 20000, "source": 20000, "model_id": 20000, "provider": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"lane":20000,"model_id":20000,"provider":20000,"source":20000}')
 public.ai_model_rate_key CREATE UNIQUE INDEX ai_model_rate_key ON public.ai_model_rate USING btree (provider, model_id, effective_date)
 public.ai_model_rate_pkey CREATE UNIQUE INDEX ai_model_rate_pkey ON public.ai_model_rate USING btree (id)
+public.ai_task_instruction acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.ai_task_instruction.ai_task_instruction_instruction_check CHECK ((length(instruction) <= 600))
+public.ai_task_instruction.ai_task_instruction_kinds_check CHECK (((jsonb_typeof(kinds) = 'object'::text) AND (octet_length((kinds)::text) <= 2048)))
+public.ai_task_instruction.ai_task_instruction_pkey PRIMARY KEY (user_id, task)
+public.ai_task_instruction.ai_task_instruction_task_check CHECK (((length(task) >= 1) AND (length(task) <= 80)))
+public.ai_task_instruction.ai_task_instruction_user_id_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
+public.ai_task_instruction.instruction text NOT NULL gen=- def=-
+public.ai_task_instruction.kinds jsonb NOT NULL gen=- def='{}'::jsonb
+public.ai_task_instruction.task text NOT NULL gen=- def=-
+public.ai_task_instruction.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.ai_task_instruction FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"task": 120, "instruction": 2000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"instruction":2000,"task":120}')
+public.ai_task_instruction.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.ai_task_instruction FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"task": 120, "instruction": 2000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"instruction":2000,"task":120}')
+public.ai_task_instruction.updated_at timestamp with time zone NOT NULL gen=- def=now()
+public.ai_task_instruction.user_id uuid NOT NULL gen=- def=-
+public.ai_task_instruction_pkey CREATE UNIQUE INDEX ai_task_instruction_pkey ON public.ai_task_instruction USING btree (user_id, task)
 public.ai_task_run acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.ai_task_run.actor_scope text NOT NULL gen=- def=-
 public.ai_task_run.actor_user_id uuid gen=- def=-
@@ -1456,6 +1479,18 @@ public.ai_usage.tier text NOT NULL gen=- def=-
 public.ai_usage.tokens_in bigint NOT NULL gen=- def=0
 public.ai_usage.tokens_out bigint NOT NULL gen=- def=0
 public.ai_usage_pkey CREATE UNIQUE INDEX ai_usage_pkey ON public.ai_usage USING btree (day, task, tier)
+public.ai_workspace_instruction acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.ai_workspace_instruction.ai_workspace_instruction_instruction_check CHECK ((length(instruction) <= 600))
+public.ai_workspace_instruction.ai_workspace_instruction_kinds_check CHECK (((jsonb_typeof(kinds) = 'object'::text) AND (octet_length((kinds)::text) <= 2048)))
+public.ai_workspace_instruction.ai_workspace_instruction_pkey PRIMARY KEY (task)
+public.ai_workspace_instruction.ai_workspace_instruction_task_check CHECK (((length(task) >= 1) AND (length(task) <= 80)))
+public.ai_workspace_instruction.instruction text NOT NULL gen=- def=-
+public.ai_workspace_instruction.kinds jsonb NOT NULL gen=- def='{}'::jsonb
+public.ai_workspace_instruction.task text NOT NULL gen=- def=-
+public.ai_workspace_instruction.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.ai_workspace_instruction FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"task": 120, "instruction": 2000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"instruction":2000,"task":120}')
+public.ai_workspace_instruction.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.ai_workspace_instruction FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"task": 120, "instruction": 2000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"instruction":2000,"task":120}')
+public.ai_workspace_instruction.updated_at timestamp with time zone NOT NULL gen=- def=now()
+public.ai_workspace_instruction_pkey CREATE UNIQUE INDEX ai_workspace_instruction_pkey ON public.ai_workspace_instruction USING btree (task)
 public.analytics_share acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.analytics_share.analytics_share_created_by_fkey FOREIGN KEY (created_by) REFERENCES app_user(id) ON DELETE CASCADE
 public.analytics_share.analytics_share_expires_after_creation CHECK ((expires_at > created_at))
@@ -2103,6 +2138,7 @@ public.audit_log.id uuid NOT NULL gen=- def=uuidv7()
 public.audit_log.occurred_at timestamp with time zone NOT NULL gen=- def=now()
 public.audit_log.on_behalf_of uuid gen=- def=-
 public.audit_log.passport_id uuid gen=- def=-
+public.audit_log.scrub_home_priority_order CREATE TRIGGER scrub_home_priority_order AFTER INSERT ON public.audit_log FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase'::text, 'anonymize'::text, 'restrict'::text]))) EXECUTE FUNCTION scrub_home_priority_order()
 public.audit_log.source_xid xid8 gen=- def=pg_current_xact_id()
 public.audit_log.trg_audit_no_mutate CREATE TRIGGER trg_audit_no_mutate BEFORE DELETE OR UPDATE ON public.audit_log FOR EACH ROW EXECUTE FUNCTION audit_log_immutable()
 public.audit_log_immutable() secdef=false cfg=- acl=- 
@@ -2500,14 +2536,27 @@ public.bump_home_access_version() secdef=false cfg=- acl=-
         access_version = home_day_version_everyone.access_version + 1, bumped_at = now()
 
 public.bump_home_day_version(sellers uuid[]) secdef=false cfg=- acl=- 
-    INSERT INTO home_day_version (seller_id, backend)
-    SELECT DISTINCT s, pg_backend_pid() FROM unnest(sellers) AS s WHERE s IS NOT NULL
-    ON CONFLICT (seller_id, backend) DO UPDATE SET version = home_day_version.version + 1, bumped_at = now()
+    INSERT INTO home_day_version (seller_id, backend, last_writer)
+    SELECT DISTINCT s, pg_backend_pid(), pg_current_xact_id() FROM unnest(sellers) AS s WHERE s IS NOT NULL
+    ON CONFLICT (seller_id, backend) DO UPDATE SET version = home_day_version.version + 1, bumped_at = now(), last_writer = EXCLUDED.last_writer
 
 public.bump_home_day_version_all() secdef=false cfg=- acl=- 
     INSERT INTO home_day_version_everyone (backend) VALUES (pg_backend_pid())
     ON CONFLICT (backend) DO UPDATE SET version = home_day_version_everyone.version + 1, bumped_at = now()
 
+public.bump_home_lead_owners(owners uuid[]) secdef=false cfg=- acl=- 
+BEGIN
+    IF array_position(owners, NULL) IS NOT NULL THEN
+        owners := owners || home_day_version_sdr_seats();
+    END IF;
+    PERFORM bump_home_day_version(ARRAY(
+        SELECT DISTINCT seat FROM unnest(owners) seat
+        WHERE seat IS NOT NULL AND NOT EXISTS (
+            SELECT 1 FROM home_day_version v WHERE v.seller_id = seat
+            AND v.backend = pg_backend_pid() AND v.last_writer = pg_current_xact_id()
+        )
+    ));
+END 
 public.capture_alias_refused acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.capture_alias_refused.capture_alias_refused_pkey PRIMARY KEY (user_id, value)
 public.capture_alias_refused.capture_alias_refused_user_id_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
@@ -2606,6 +2655,33 @@ public.capture_backfill_creation.text_bound_insert CREATE TRIGGER text_bound_ins
 public.capture_backfill_creation.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_backfill_creation FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"kind":20000}')
 public.capture_backfill_creation_pkey CREATE UNIQUE INDEX capture_backfill_creation_pkey ON public.capture_backfill_creation USING btree (backfill_id, kind, subject)
 public.capture_backfill_pkey CREATE UNIQUE INDEX capture_backfill_pkey ON public.capture_backfill USING btree (id)
+public.capture_chat_notice acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.capture_chat_notice.activity_id uuid gen=- def=-
+public.capture_chat_notice.capture_chat_notice_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES activity(id) ON DELETE SET NULL
+public.capture_chat_notice.capture_chat_notice_chat_hash_check CHECK ((octet_length(chat_hash) = 32))
+public.capture_chat_notice.capture_chat_notice_connection_id_event_hash_key UNIQUE NULLS NOT DISTINCT (connection_id, event_hash)
+public.capture_chat_notice.capture_chat_notice_connection_id_fkey FOREIGN KEY (connection_id) REFERENCES channel_connection(id) ON DELETE CASCADE
+public.capture_chat_notice.capture_chat_notice_event_hash_check CHECK ((octet_length(event_hash) = 32))
+public.capture_chat_notice.capture_chat_notice_kind_check CHECK ((kind = ANY (ARRAY['confirmed'::text, 'filed'::text, 'settled'::text, 'guide'::text, 'pick'::text])))
+public.capture_chat_notice.capture_chat_notice_member_id_fkey FOREIGN KEY (member_id) REFERENCES app_user(id) ON DELETE CASCADE
+public.capture_chat_notice.capture_chat_notice_pkey PRIMARY KEY (id)
+public.capture_chat_notice.channel_provider text NOT NULL gen=- def=-
+public.capture_chat_notice.chat_hash bytea NOT NULL gen=- def=-
+public.capture_chat_notice.claimed_at timestamp with time zone gen=- def=-
+public.capture_chat_notice.connection_id uuid gen=- def=-
+public.capture_chat_notice.created_at timestamp with time zone NOT NULL gen=- def=now()
+public.capture_chat_notice.event_hash bytea NOT NULL gen=- def=-
+public.capture_chat_notice.id uuid NOT NULL gen=- def=uuidv7()
+public.capture_chat_notice.kind text NOT NULL gen=- def=-
+public.capture_chat_notice.member_id uuid NOT NULL gen=- def=-
+public.capture_chat_notice.message_id text gen=- def=-
+public.capture_chat_notice.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_chat_notice FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"kind": 120, "message_id": 20000, "channel_provider": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"channel_provider":20000,"kind":120,"message_id":20000}')
+public.capture_chat_notice.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_chat_notice FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 120, "message_id": 20000, "channel_provider": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"channel_provider":20000,"kind":120,"message_id":20000}')
+public.capture_chat_notice.written_at timestamp with time zone NOT NULL gen=- def=-
+public.capture_chat_notice_activity_idx CREATE INDEX capture_chat_notice_activity_idx ON public.capture_chat_notice USING btree (activity_id) WHERE (activity_id IS NOT NULL)
+public.capture_chat_notice_connection_id_event_hash_key CREATE UNIQUE INDEX capture_chat_notice_connection_id_event_hash_key ON public.capture_chat_notice USING btree (connection_id, event_hash) NULLS NOT DISTINCT
+public.capture_chat_notice_member_idx CREATE INDEX capture_chat_notice_member_idx ON public.capture_chat_notice USING btree (member_id)
+public.capture_chat_notice_pkey CREATE UNIQUE INDEX capture_chat_notice_pkey ON public.capture_chat_notice USING btree (id)
 public.capture_connection acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.capture_connection.account_bound_at timestamp with time zone gen=- def=-
 public.capture_connection.account_label text gen=- def=-
@@ -2712,6 +2788,22 @@ public.capture_freemail_domain.kind text NOT NULL gen=- def=-
 public.capture_freemail_domain.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_freemail_domain FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"kind": 20000, "domain": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"domain":20000,"kind":20000}')
 public.capture_freemail_domain.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_freemail_domain FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 20000, "domain": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"domain":20000,"kind":20000}')
 public.capture_freemail_domain_pkey CREATE UNIQUE INDEX capture_freemail_domain_pkey ON public.capture_freemail_domain USING btree (id)
+public.capture_hide_rule acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.capture_hide_rule.capture_hide_rule_pkey PRIMARY KEY (id)
+public.capture_hide_rule.capture_hide_rule_scope_check CHECK ((scope = ANY (ARRAY['sender'::text, 'domain'::text])))
+public.capture_hide_rule.capture_hide_rule_user_id_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
+public.capture_hide_rule.capture_hide_rule_user_id_scope_value_key UNIQUE (user_id, scope, value)
+public.capture_hide_rule.capture_hide_rule_value_check CHECK (((value = lower(btrim(value))) AND ((length(value) >= 3) AND (length(value) <= 320))))
+public.capture_hide_rule.captured_by text gen=- def=-
+public.capture_hide_rule.created_at timestamp with time zone NOT NULL gen=- def=now()
+public.capture_hide_rule.id uuid NOT NULL gen=- def=uuidv7()
+public.capture_hide_rule.scope text NOT NULL gen=- def=-
+public.capture_hide_rule.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_hide_rule FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"scope": 120, "value": 20000, "captured_by": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"scope":120,"value":20000}')
+public.capture_hide_rule.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_hide_rule FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"scope": 120, "value": 20000, "captured_by": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"scope":120,"value":20000}')
+public.capture_hide_rule.user_id uuid NOT NULL gen=- def=-
+public.capture_hide_rule.value text NOT NULL gen=- def=-
+public.capture_hide_rule_pkey CREATE UNIQUE INDEX capture_hide_rule_pkey ON public.capture_hide_rule USING btree (id)
+public.capture_hide_rule_user_id_scope_value_key CREATE UNIQUE INDEX capture_hide_rule_user_id_scope_value_key ON public.capture_hide_rule USING btree (user_id, scope, value)
 public.capture_import acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.capture_import.activity_id uuid NOT NULL gen=- def=-
 public.capture_import.bcc_only boolean gen=- def=-
@@ -3926,8 +4018,8 @@ public.company_domain.company_id uuid NOT NULL gen=- def=-
 public.company_domain.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.company_domain.domain text NOT NULL gen=- def=-
 public.company_domain.domain_folded text gen=- def=-
-public.company_domain.home_day_version_fence_company_domain CREATE TRIGGER home_day_version_fence_company_domain AFTER UPDATE ON public.company_domain FOR EACH ROW WHEN (((old.domain_folded IS DISTINCT FROM new.domain_folded) OR (old.company_id IS DISTINCT FROM new.company_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION home_day_version_everyone()
-public.company_domain.home_day_version_fence_company_domain_removed CREATE TRIGGER home_day_version_fence_company_domain_removed AFTER DELETE ON public.company_domain REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
+public.company_domain.home_day_version_fence_company_domain CREATE TRIGGER home_day_version_fence_company_domain AFTER UPDATE ON public.company_domain REFERENCING OLD TABLE AS changed_rows NEW TABLE AS replacements FOR EACH STATEMENT EXECUTE FUNCTION home_domain_change()
+public.company_domain.home_day_version_fence_company_domain_removed CREATE TRIGGER home_day_version_fence_company_domain_removed AFTER DELETE ON public.company_domain REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_domain_change()
 public.company_domain.home_read_fence_company_domain CREATE TRIGGER home_read_fence_company_domain AFTER UPDATE ON public.company_domain FOR EACH ROW WHEN (((old.domain_folded IS DISTINCT FROM new.domain_folded) OR (old.company_id IS DISTINCT FROM new.company_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION advance_home_read_fence()
 public.company_domain.home_read_fence_company_domain_removed CREATE TRIGGER home_read_fence_company_domain_removed AFTER DELETE ON public.company_domain FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.company_domain.id uuid NOT NULL gen=- def=uuidv7()
@@ -7370,6 +7462,7 @@ public.home_day_version.bumped_at timestamp with time zone NOT NULL gen=- def=no
 public.home_day_version.home_day_version_pkey PRIMARY KEY (seller_id, backend)
 public.home_day_version.home_day_version_positive CHECK (((version >= 1) AND (version <= '9007199254740991'::bigint)))
 public.home_day_version.home_day_version_seller_id_fkey FOREIGN KEY (seller_id) REFERENCES app_user(id) ON UPDATE RESTRICT ON DELETE CASCADE
+public.home_day_version.last_writer xid8 gen=- def=-
 public.home_day_version.seller_id uuid NOT NULL gen=- def=-
 public.home_day_version.version bigint NOT NULL gen=- def=1
 public.home_day_version_activity() secdef=false cfg=- acl=- 
@@ -7468,18 +7561,50 @@ public.home_day_version_filed_on(act uuid) secdef=false cfg=- acl=-
 
 public.home_day_version_lead() secdef=false cfg=- acl=- 
 BEGIN
-    IF (TG_OP <> 'DELETE' AND NEW.owner_id IS NULL) OR (TG_OP <> 'INSERT' AND OLD.owner_id IS NULL) THEN
-        PERFORM bump_home_day_version(home_day_version_sdr_seats()
-            || ARRAY[CASE WHEN TG_OP <> 'DELETE' THEN NEW.owner_id END, CASE WHEN TG_OP <> 'INSERT' THEN OLD.owner_id END]);
-        RETURN NULL;
-    END IF;
-    IF TG_OP = 'INSERT' THEN
-        PERFORM bump_home_day_version(ARRAY[NEW.owner_id]);
-    ELSIF TG_OP = 'DELETE' THEN
-        PERFORM bump_home_day_version(ARRAY[OLD.owner_id]);
+    IF TG_OP = 'UPDATE' THEN
+        PERFORM bump_home_lead_owners(ARRAY(
+            SELECT DISTINCT unnest(ARRAY[o.owner_id, n.owner_id])
+            FROM prior_leads o FULL JOIN changed_leads n USING (id)
+            WHERE ROW(o.id, o.full_name, o.company_name, o.title,
+            o.email, o.phone, o.owner_id, o.status, o.score,
+            o.score_override_reason, o.source, o.origin, o.created_at, o.routed_at,
+            o.first_response_at, o.archived_at, o.merged_into_id, o.colleague_test_at, o.status_set_by,
+            o.partner_company_id, o.from_contact_id, o.qualified_deal_id, o.source_system)
+            IS DISTINCT FROM ROW(n.id, n.full_name, n.company_name, n.title,
+            n.email, n.phone, n.owner_id, n.status, n.score,
+            n.score_override_reason, n.source, n.origin, n.created_at, n.routed_at,
+            n.first_response_at, n.archived_at, n.merged_into_id, n.colleague_test_at, n.status_set_by,
+            n.partner_company_id, n.from_contact_id, n.qualified_deal_id, n.source_system)
+            -- An unassigned inquiry is claimed with its edit version. A
+            -- lead without linked mail or a form cannot enter that pool.
+            OR (n.owner_id IS NULL AND o.version IS DISTINCT FROM n.version
+                AND n.archived_at IS NULL AND n.merged_into_id IS NULL AND n.colleague_test_at IS NULL
+                AND n.first_response_at IS NULL AND n.status IN ('new','contacted','engaged')
+                AND EXISTS (SELECT 1 FROM activity_link link WHERE link.lead_id = n.id))
+        ));
+    ELSIF TG_OP = 'INSERT' THEN
+        PERFORM bump_home_lead_owners(ARRAY(SELECT DISTINCT owner_id FROM changed_leads));
     ELSE
-        PERFORM bump_home_day_version(ARRAY[NEW.owner_id, OLD.owner_id]);
+        PERFORM bump_home_lead_owners(ARRAY(SELECT DISTINCT owner_id FROM prior_leads));
     END IF;
+    RETURN NULL;
+END 
+public.home_day_version_lead_score_evidence() secdef=false cfg=- acl=- 
+BEGIN
+    PERFORM bump_home_lead_owners(ARRAY(
+        SELECT DISTINCT l.owner_id FROM evidence_rows s JOIN lead l ON l.id = s.lead_id
+    ));
+    RETURN NULL;
+END 
+public.home_day_version_lead_signal_update() secdef=false cfg=- acl=- 
+BEGIN
+    PERFORM bump_home_lead_owners(ARRAY(
+        SELECT DISTINCT l.owner_id
+        FROM prior_signals o FULL JOIN changed_signals n USING (id)
+        JOIN lead l ON l.id IN (o.lead_id, n.lead_id)
+        WHERE o.lead_id IS DISTINCT FROM n.lead_id
+           OR (o.superseded_at IS NULL) <> (n.superseded_at IS NULL)
+    ));
     RETURN NULL;
 END 
 public.home_day_version_link() secdef=false cfg=- acl=- 
@@ -7507,15 +7632,12 @@ BEGIN
 END 
 public.home_day_version_on_first_link() secdef=false cfg=- acl=- 
 BEGIN
-    IF EXISTS (
-        SELECT 1
-          FROM (SELECT DISTINCT activity_id FROM added_links) n
+    PERFORM queue_home_review_sources(ARRAY(
+        SELECT n.activity_id
+          FROM (SELECT activity_id, count(*) AS added FROM added_links GROUP BY activity_id) n
           JOIN activity a ON a.id = n.activity_id AND a.created_at < now()
-         WHERE (SELECT count(*) FROM activity_link l WHERE l.activity_id = n.activity_id)
-             = (SELECT count(*) FROM added_links al WHERE al.activity_id = n.activity_id)
-    ) THEN
-        PERFORM bump_home_access_version();
-    END IF;
+         WHERE n.added = (SELECT count(*) FROM activity_link l WHERE l.activity_id = n.activity_id)
+    ));
     RETURN NULL;
 END 
 public.home_day_version_owners_of_contact(contact uuid) secdef=false cfg=- acl=- 
@@ -7561,6 +7683,42 @@ BEGIN
     END IF;
     RETURN NULL;
 END 
+public.home_domain_change() secdef=false cfg=- acl=- 
+DECLARE touches_access boolean;
+BEGIN
+    IF TG_OP = 'UPDATE' THEN
+        SELECT bool_or(before_company.is_anchor IS DISTINCT FROM false
+                    OR after_company.is_anchor IS DISTINCT FROM false)
+        INTO touches_access
+        FROM changed_rows d FULL JOIN replacements r USING (id)
+        LEFT JOIN company before_company ON before_company.id=d.company_id
+        LEFT JOIN company after_company ON after_company.id=r.company_id
+        WHERE d.domain_folded IS DISTINCT FROM r.domain_folded
+           OR d.company_id IS DISTINCT FROM r.company_id
+           OR (d.archived_at IS NULL) <> (r.archived_at IS NULL);
+    ELSE
+        SELECT bool_or(c.is_anchor IS DISTINCT FROM false) INTO touches_access
+        FROM changed_rows d LEFT JOIN company c ON c.id=d.company_id;
+    END IF;
+    IF touches_access THEN
+        PERFORM bump_home_access_version();
+    ELSIF touches_access IS FALSE THEN
+        PERFORM bump_home_day_version_all();
+    END IF;
+    RETURN NULL;
+END
+public.home_priority_order acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.home_priority_order.choices jsonb NOT NULL gen=- def=-
+public.home_priority_order.grant_id uuid NOT NULL gen=- def=-
+public.home_priority_order.home_priority_order_choices_check CHECK ((jsonb_typeof(choices) = 'array'::text))
+public.home_priority_order.home_priority_order_grant_id_fkey FOREIGN KEY (grant_id) REFERENCES agent_standing_grant(id) ON DELETE CASCADE
+public.home_priority_order.home_priority_order_pkey PRIMARY KEY (user_id)
+public.home_priority_order.home_priority_order_user_id_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
+public.home_priority_order.reviewed_at timestamp with time zone NOT NULL gen=- def=-
+public.home_priority_order.revision uuid NOT NULL gen=- def=-
+public.home_priority_order.user_id uuid NOT NULL gen=- def=-
+public.home_priority_order_grant CREATE INDEX home_priority_order_grant ON public.home_priority_order USING btree (grant_id)
+public.home_priority_order_pkey CREATE UNIQUE INDEX home_priority_order_pkey ON public.home_priority_order USING btree (user_id)
 public.home_read_cache acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.home_read_cache.computed_at timestamp with time zone NOT NULL gen=- def=-
 public.home_read_cache.fence bigint NOT NULL gen=- def=-
@@ -7611,7 +7769,17 @@ public.home_review.proof jsonb gen=- def=-
 public.home_review.result jsonb NOT NULL gen=- def=-
 public.home_review.reviewed_at timestamp with time zone NOT NULL gen=- def=-
 public.home_review.revision uuid NOT NULL gen=- def=-
+public.home_review.save_home_priority_order CREATE TRIGGER save_home_priority_order AFTER INSERT OR DELETE OR UPDATE OF cursor_hash ON public.home_review FOR EACH ROW EXECUTE FUNCTION save_home_priority_order()
 public.home_review.user_id uuid NOT NULL gen=- def=-
+public.home_review_activity_reach() secdef=false cfg=- acl=- 
+BEGIN
+    IF OLD.kind IN ('email','note') AND NEW.kind = OLD.kind AND NEW.id = OLD.id THEN
+        INSERT INTO home_review_pending_mail(message_id) VALUES (OLD.id) ON CONFLICT DO NOTHING;
+    ELSE
+        PERFORM bump_home_access_version();
+    END IF;
+    RETURN NULL;
+END
 public.home_review_depends_on(review jsonb, sources text[]) secdef=false cfg=- acl=- 
     SELECT jsonb_typeof(review->'activity_sources') IS DISTINCT FROM 'object'
         OR (review->'lead_sources' IS DISTINCT FROM 'true'::jsonb AND
@@ -7635,6 +7803,21 @@ public.home_review_pkey CREATE UNIQUE INDEX home_review_pkey ON public.home_revi
 public.home_review_proof(review jsonb) secdef=false cfg=- acl=- 
     SELECT jsonb_build_object('Access',review->'Access','Advice',jsonb_typeof(review->'Decisions'->0)='object')
 
+public.home_review_validation acl=margince_owner=arwdDxt/margince_owner,margince_app=ard/margince_owner rls=false force=false
+public.home_review_validation.ai_call_id uuid NOT NULL gen=- def=-
+public.home_review_validation.fact_kind character varying(24) NOT NULL gen=- def=-
+public.home_review_validation.fact_number integer NOT NULL gen=- def=-
+public.home_review_validation.happened_chars integer NOT NULL gen=- def=-
+public.home_review_validation.home_review_validation_ai_call_id_fkey FOREIGN KEY (ai_call_id) REFERENCES ai_call(id) ON DELETE CASCADE
+public.home_review_validation.home_review_validation_outcome_check CHECK (((outcome)::text = ANY ((ARRAY['repaired'::character varying, 'requested'::character varying, 'corrected'::character varying, 'gave_up'::character varying])::text[])))
+public.home_review_validation.home_review_validation_pkey PRIMARY KEY (ai_call_id, ordinal)
+public.home_review_validation.next_chars integer NOT NULL gen=- def=-
+public.home_review_validation.ordinal integer NOT NULL gen=- def=-
+public.home_review_validation.outcome character varying(16) NOT NULL gen=- def=-
+public.home_review_validation.reason_chars integer NOT NULL gen=- def=-
+public.home_review_validation.rule character varying(48) NOT NULL gen=- def=-
+public.home_review_validation.turn integer NOT NULL gen=- def=-
+public.home_review_validation_pkey CREATE UNIQUE INDEX home_review_validation_pkey ON public.home_review_validation USING btree (ai_call_id, ordinal)
 public.idempotency_key acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.idempotency_key storage=autovacuum_vacuum_scale_factor=0.02,autovacuum_analyze_scale_factor=0.02 toast=autovacuum_vacuum_scale_factor=0.02
 public.idempotency_key.attempt_id uuid NOT NULL gen=- def=uuidv7()
@@ -8638,7 +8821,9 @@ public.lead.first_response_marked_by uuid gen=- def=-
 public.lead.from_contact_id uuid gen=- def=-
 public.lead.full_name text gen=- def=-
 public.lead.home_day_version_fence_lead_owner CREATE TRIGGER home_day_version_fence_lead_owner AFTER UPDATE ON public.lead FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION home_day_version_everyone()
-public.lead.home_day_version_lead CREATE TRIGGER home_day_version_lead AFTER INSERT OR DELETE OR UPDATE ON public.lead FOR EACH ROW EXECUTE FUNCTION home_day_version_lead()
+public.lead.home_day_version_lead CREATE TRIGGER home_day_version_lead AFTER UPDATE ON public.lead REFERENCING OLD TABLE AS prior_leads NEW TABLE AS changed_leads FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead()
+public.lead.home_day_version_lead_delete CREATE TRIGGER home_day_version_lead_delete AFTER DELETE ON public.lead REFERENCING OLD TABLE AS prior_leads FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead()
+public.lead.home_day_version_lead_insert CREATE TRIGGER home_day_version_lead_insert AFTER INSERT ON public.lead REFERENCING NEW TABLE AS changed_leads FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead()
 public.lead.home_read_fence_lead_owner CREATE TRIGGER home_read_fence_lead_owner AFTER UPDATE ON public.lead FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION advance_home_read_fence()
 public.lead.id uuid NOT NULL gen=- def=uuidv7()
 public.lead.industry text gen=- def=-
@@ -8734,6 +8919,9 @@ public.lead_manual_signal acl=margince_owner=arwdDxt/margince_owner,margince_app
 public.lead_manual_signal.band text NOT NULL gen=- def=-
 public.lead_manual_signal.confidence numeric(4,3) gen=- def=-
 public.lead_manual_signal.factor text NOT NULL gen=- def=-
+public.lead_manual_signal.home_day_version_lead_signal_delete CREATE TRIGGER home_day_version_lead_signal_delete AFTER DELETE ON public.lead_manual_signal REFERENCING OLD TABLE AS evidence_rows FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead_score_evidence()
+public.lead_manual_signal.home_day_version_lead_signal_insert CREATE TRIGGER home_day_version_lead_signal_insert AFTER INSERT ON public.lead_manual_signal REFERENCING NEW TABLE AS evidence_rows FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead_score_evidence()
+public.lead_manual_signal.home_day_version_lead_signal_update CREATE TRIGGER home_day_version_lead_signal_update AFTER UPDATE ON public.lead_manual_signal REFERENCING OLD TABLE AS prior_signals NEW TABLE AS changed_signals FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead_signal_update()
 public.lead_manual_signal.id uuid NOT NULL gen=- def=uuidv7()
 public.lead_manual_signal.lead_id uuid NOT NULL gen=- def=-
 public.lead_manual_signal.lead_manual_signal_band_check CHECK ((length(btrim(band)) > 0))
@@ -8811,6 +8999,8 @@ public.lead_product_idx CREATE INDEX lead_product_idx ON public.lead USING btree
 public.lead_score_history acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.lead_score_history.computed_at timestamp with time zone NOT NULL gen=- def=now()
 public.lead_score_history.factors jsonb NOT NULL gen=- def=-
+public.lead_score_history.home_day_version_lead_score_delete CREATE TRIGGER home_day_version_lead_score_delete AFTER DELETE ON public.lead_score_history REFERENCING OLD TABLE AS evidence_rows FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead_score_evidence()
+public.lead_score_history.home_day_version_lead_score_evidence CREATE TRIGGER home_day_version_lead_score_evidence AFTER INSERT ON public.lead_score_history REFERENCING NEW TABLE AS evidence_rows FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_lead_score_evidence()
 public.lead_score_history.id uuid NOT NULL gen=- def=uuidv7()
 public.lead_score_history.lead_id uuid NOT NULL gen=- def=-
 public.lead_score_history.lead_score_history_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES lead(id) ON DELETE CASCADE
@@ -9883,6 +10073,8 @@ public.passport.passport_scopes_vocabulary CHECK ((scopes <@ ARRAY['read'::text,
 public.passport.passport_token_hash_check CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text))
 public.passport.passport_token_hash_key UNIQUE (token_hash)
 public.passport.passport_work_areas_vocabulary CHECK ((work_areas <@ ARRAY['business'::text, 'compliance'::text, 'capture'::text, 'workspace_settings'::text, 'admin_settings'::text, 'own_account'::text, 'agent_governance'::text, 'operator'::text, 'public'::text]))
+public.passport.revoke_home_priority_order CREATE CONSTRAINT TRIGGER revoke_home_priority_order AFTER UPDATE OF revoked_at ON public.passport DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (((old.revoked_at IS NULL) AND (new.revoked_at IS NOT NULL))) EXECUTE FUNCTION withdraw_home_priority_order()
+public.passport.revoke_home_priority_order TRIGGER DEFERRABLE INITIALLY DEFERRED
 public.passport.revoked_at timestamp with time zone gen=- def=-
 public.passport.scopes text[] NOT NULL gen=- def=-
 public.passport.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.passport FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"label": 120, "scopes": 20000, "app_issuer": 500, "token_hash": 20000, "work_areas": 20000, "app_subject": 500}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"app_issuer":500,"app_subject":500,"label":120,"scopes":20000,"token_hash":20000,"work_areas":20000}')
@@ -10366,20 +10558,35 @@ BEGIN
 END
 public.queue_home_review_membership_loss() secdef=false cfg=- acl=- 
 BEGIN
-    -- Only the old membership can lose access. Missing rows and other kinds
-    -- have no mail or note source guarantee.
+    PERFORM queue_home_review_sources(ARRAY(SELECT DISTINCT activity_id FROM changed_rows));
+    RETURN NULL;
+END
+public.queue_home_review_relation_loss() secdef=false cfg=- acl=- 
+BEGIN
+    IF TG_OP = 'UPDATE' AND OLD.activity_id IS DISTINCT FROM NEW.activity_id THEN
+        PERFORM queue_home_review_sources(ARRAY[OLD.activity_id, NEW.activity_id]);
+    ELSE
+        PERFORM queue_home_review_sources(ARRAY[OLD.activity_id]);
+    END IF;
+    RETURN NULL;
+END
+public.queue_home_review_sources(sources uuid[]) secdef=false cfg=- acl=- 
+BEGIN
+    IF cardinality(sources) = 0 THEN
+        RETURN;
+    END IF;
     IF EXISTS (
-        SELECT FROM changed_rows c LEFT JOIN activity a ON a.id = c.activity_id
+        SELECT FROM unnest(sources) AS s(id) LEFT JOIN activity a USING (id)
         WHERE a.id IS NULL OR a.kind NOT IN ('email','note')
     ) THEN
         PERFORM bump_home_access_version();
     ELSE
         INSERT INTO home_review_pending_mail(message_id)
-        SELECT DISTINCT activity_id FROM changed_rows ON CONFLICT DO NOTHING;
+        SELECT DISTINCT id FROM unnest(sources) AS s(id) ON CONFLICT DO NOTHING;
     END IF;
-    RETURN NULL;
 END
 public.raw_capture acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.raw_capture.ask_acked_at timestamp with time zone gen=- def=-
 public.raw_capture.ask_attempts smallint NOT NULL gen=- def=0
 public.raw_capture.ask_batch_id uuid gen=- def=-
 public.raw_capture.ask_claimed_at timestamp with time zone gen=- def=-
@@ -10722,6 +10929,20 @@ public.refuse_retired_member_work() secdef=false cfg=- acl=- DECLARE
 BEGIN
     member_id := (to_jsonb(NEW)->>TG_ARGV[0])::uuid;
     SELECT removed_at IS NOT NULL INTO retired FROM app_user WHERE id = member_id FOR KEY SHARE;
+    IF retired THEN
+        RAISE EXCEPTION 'A retired member cannot receive active work'
+            USING ERRCODE = '23514', CONSTRAINT = 'member_work_reference_retired';
+    END IF;
+    RETURN NEW;
+END;
+
+public.refuse_retired_members_work() secdef=false cfg=- acl=- DECLARE
+    retired boolean;
+BEGIN
+    SELECT bool_or(held.gone) INTO retired FROM (
+        SELECT removed_at IS NOT NULL AS gone FROM app_user
+        WHERE id IN (SELECT named::uuid FROM jsonb_array_elements_text(to_jsonb(NEW)->TG_ARGV[0]) AS named)
+        ORDER BY id FOR KEY SHARE) held;
     IF retired THEN
         RAISE EXCEPTION 'A retired member cannot receive active work'
             USING ERRCODE = '23514', CONSTRAINT = 'member_work_reference_retired';
@@ -11104,7 +11325,7 @@ EXCEPTION WHEN OTHERS THEN
 END;
 
 public.reschedule_pending_mail() secdef=false cfg=- acl=- DECLARE
-    suspended boolean := NEW.archived_at IS NOT NULL OR NEW.restricted_at IS NOT NULL;
+    suspended boolean := NEW.archived_at IS NOT NULL OR NEW.restricted_at IS NOT NULL OR NEW.hidden_at IS NOT NULL;
 BEGIN
     UPDATE public.capture_import
     SET mail_waiting = suspended, mail_due_at = CASE WHEN NOT suspended THEN now() END
@@ -11429,6 +11650,42 @@ public.sales_target_revision.sales_target_revision_revision_js_safe CHECK (((rev
 public.sales_target_revision.sales_target_revision_target_id_fkey FOREIGN KEY (target_id) REFERENCES sales_target(id) ON DELETE RESTRICT
 public.sales_target_revision.target_id uuid NOT NULL gen=- def=-
 public.sales_target_revision_pkey CREATE UNIQUE INDEX sales_target_revision_pkey ON public.sales_target_revision USING btree (target_id, revision)
+public.save_home_priority_order() secdef=false cfg=- acl=- 
+DECLARE
+    ranked jsonb;
+    publication home_review;
+BEGIN
+    publication := CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END;
+    -- Upgrade on the next confirmation or before an authority fence drops
+    -- legacy prose. Never rebuild a scrubbed selection from the same revision.
+    IF TG_OP <> 'INSERT' AND EXISTS (
+        SELECT FROM home_priority_order WHERE user_id=publication.user_id
+          AND (TG_OP='DELETE' OR (revision=publication.revision AND reviewed_at=publication.reviewed_at))
+    ) THEN
+        RETURN NULL;
+    END IF;
+    SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+        'refs',refs, 'version',publication.result->'work_versions'->key, 'evidence',item->'evidence'
+    )) ORDER BY (key = publication.result->>'First') DESC, pos) INTO ranked
+    FROM jsonb_array_elements(NULLIF(publication.result->'Decisions','null')) WITH ORDINALITY d(item,pos)
+    CROSS JOIN LATERAL (SELECT item->>'id' AS key, publication.result->'continuity'->'Items'->(item->>'id') AS refs) choice
+    WHERE item->>'action' IN ('act','check') AND refs->>0 = key
+      AND (key NOT LIKE 'lead:%' OR publication.result->'lead_sources' = 'true');
+    IF ranked IS NULL AND (publication.result->'Partial' = 'true' OR EXISTS (
+        SELECT FROM jsonb_array_elements(NULLIF(publication.result->'Decisions','null')) d
+         WHERE d->>'action' IN ('act','check')
+    )) THEN
+        RETURN NULL;
+    END IF;
+    INSERT INTO home_priority_order(user_id, grant_id, revision, reviewed_at, choices)
+    SELECT publication.user_id,g.id,publication.revision,publication.reviewed_at,coalesce(ranked,'[]')
+      FROM agent_standing_grant g JOIN passport p ON p.id=g.passport_id
+     WHERE g.user_id=publication.user_id AND g.agent_spec='home_review'
+       AND g.state='granted' AND g.passport_id=publication.passport_id AND (TG_OP='DELETE' OR p.revoked_at IS NULL)
+    ON CONFLICT (user_id) DO UPDATE SET grant_id=excluded.grant_id,revision=excluded.revision,
+        reviewed_at=excluded.reviewed_at, choices=excluded.choices;
+    RETURN NULL;
+END
 public.saved_view acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.saved_view.archived_at timestamp with time zone gen=- def=-
 public.saved_view.created_at timestamp with time zone NOT NULL gen=- def=now()
@@ -11497,6 +11754,37 @@ public.scheduled_send.updated_at timestamp with time zone NOT NULL gen=- def=now
 public.scheduled_send.version bigint NOT NULL gen=- def=1
 public.scheduled_send_one_held_message_per_seat CREATE UNIQUE INDEX scheduled_send_one_held_message_per_seat ON public.scheduled_send USING btree (held_reason, scheduled_by, principal_kind, payload_version, origin_kind, agent_actor_id, agent_passport_id, anchor_activity_id, md5((COALESCE(origin_links, '[]'::jsonb))::text), md5((COALESCE(also_links, '[]'::jsonb))::text), md5((payload)::text)) NULLS NOT DISTINCT WHERE ((status = 'held'::text) AND (held_reason = 'send_refused'::text))
 public.scheduled_send_pkey CREATE UNIQUE INDEX scheduled_send_pkey ON public.scheduled_send USING btree (id)
+public.scrub_home_priority_order() secdef=false cfg=- acl=- 
+DECLARE
+    message_id uuid;
+    removed text[];
+BEGIN
+    IF NEW.entity_type IN ('activity','contact','company','lead','deal','project') AND NEW.entity_id IS NOT NULL THEN
+        message_id := NEW.entity_id;
+    ELSIF NEW.entity_type='attachment' AND NEW.evidence->>'message_purge_id' IS NOT NULL THEN
+        message_id := NEW.evidence->>'message_purge_id';
+    ELSE
+        DELETE FROM home_priority_order;
+        RETURN NULL;
+    END IF;
+    WITH RECURSIVE affected(id) AS (
+        SELECT message_id
+        UNION
+        SELECT a.id FROM activity a JOIN affected p ON p.id=a.source_activity_id
+    )
+    SELECT array_append(array_agg(id::text),NEW.entity_id::text) INTO removed FROM affected;
+    WITH remaining AS (
+        SELECT p.user_id, jsonb_agg(c.item ORDER BY c.pos) FILTER (WHERE NOT EXISTS (
+            SELECT FROM jsonb_array_elements_text(c.item->'refs') ref WHERE split_part(ref,':',2)=ANY(removed)
+         ) AND NOT (coalesce(c.item->>'evidence','')=ANY(removed))
+          AND NOT (split_part(coalesce(c.item->>'version',''),'/',2)=ANY(removed))) AS choices
+        FROM home_priority_order p, jsonb_array_elements(p.choices) WITH ORDINALITY c(item,pos)
+        GROUP BY p.user_id
+    )
+    UPDATE home_priority_order p SET choices=coalesce(r.choices,'[]')
+      FROM remaining r WHERE p.user_id=r.user_id AND p.choices IS DISTINCT FROM coalesce(r.choices,'[]');
+    RETURN NULL;
+END
 public.sdr_handoff acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.sdr_handoff.assigned_to uuid gen=- def=-
 public.sdr_handoff.captured_by text NOT NULL gen=- def=-
@@ -13575,12 +13863,14 @@ public.web_form.allowed_origins text[] NOT NULL gen=- def='{}'::text[]
 public.web_form.archived_at timestamp with time zone gen=- def=-
 public.web_form.captured_by text NOT NULL gen=- def=-
 public.web_form.claim_team_id uuid gen=- def=-
+public.web_form.claimant_ids uuid[] NOT NULL gen=- def='{}'::uuid[]
 public.web_form.consent_policy_version text gen=- def=-
 public.web_form.consent_required boolean NOT NULL gen=- def=false
 public.web_form.consent_wording text gen=- def=-
 public.web_form.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.web_form.field_map jsonb NOT NULL gen=- def='{}'::jsonb
 public.web_form.form_key text NOT NULL gen=- def=-
+public.web_form.handed_out_until timestamp with time zone gen=- def=-
 public.web_form.handling_automation_id uuid gen=- def=-
 public.web_form.handling_cutover_at timestamp with time zone gen=- def=-
 public.web_form.id uuid NOT NULL gen=- def=uuidv7()
@@ -13603,6 +13893,7 @@ public.web_form.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.web_form.version bigint NOT NULL gen=- def=1
 public.web_form.web_form_admission CHECK ((((sender = 'browser'::text) AND (secret_ref IS NULL) AND (cardinality(allowed_origins) > 0)) OR ((sender <> 'browser'::text) AND ((secret_ref IS NOT NULL) OR (sender = 'webflow'::text)) AND (cardinality(allowed_origins) = 0))))
 public.web_form.web_form_claim_team_id_fkey FOREIGN KEY (claim_team_id) REFERENCES team(id) ON DELETE RESTRICT
+public.web_form.web_form_claimant_ids_retirement_guard CREATE TRIGGER web_form_claimant_ids_retirement_guard BEFORE INSERT OR UPDATE ON public.web_form FOR EACH ROW WHEN (((new.claimant_ids IS NOT NULL) AND ((new.archived_at IS NULL) AND (new.state = 'active'::text)))) EXECUTE FUNCTION refuse_retired_members_work('claimant_ids')
 public.web_form.web_form_consent_wording_bounded CHECK (((consent_wording IS NULL) OR (length(consent_wording) <= 2000)))
 public.web_form.web_form_field_map_object CHECK ((jsonb_typeof(field_map) = 'object'::text))
 public.web_form.web_form_form_key_key UNIQUE (form_key)
@@ -13610,7 +13901,7 @@ public.web_form.web_form_handling_automation_id_fkey FOREIGN KEY (handling_autom
 public.web_form.web_form_key_shape CHECK ((form_key ~ '^[A-Za-z0-9_-]{16,64}$'::text))
 public.web_form.web_form_lead_origin_fkey FOREIGN KEY (lead_origin) REFERENCES lead_origin(key) ON UPDATE RESTRICT ON DELETE SET NULL
 public.web_form.web_form_name_present CHECK ((length(btrim(name)) > 0))
-public.web_form.web_form_one_destination CHECK ((num_nonnulls(owner_id, claim_team_id) <= 1))
+public.web_form.web_form_one_destination_of_three CHECK ((num_nonnulls(owner_id, claim_team_id, NULLIF(claimant_ids, '{}'::uuid[])) <= 1))
 public.web_form.web_form_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES app_user(id) ON DELETE SET NULL
 public.web_form.web_form_owner_id_retirement_guard CREATE TRIGGER web_form_owner_id_retirement_guard BEFORE INSERT OR UPDATE ON public.web_form FOR EACH ROW WHEN (((new.owner_id IS NOT NULL) AND ((new.archived_at IS NULL) AND (new.state = 'active'::text)))) EXECUTE FUNCTION refuse_retired_member_work('owner_id')
 public.web_form.web_form_pkey PRIMARY KEY (id)
@@ -13986,6 +14277,16 @@ public.weekly_review_scorecard.weekly_review_scorecard_review_fkey FOREIGN KEY (
 public.weekly_review_scorecard.weekly_review_scorecard_subsets_fit CHECK (((deal_open IS NULL) OR ((deal_with_next_step <= deal_open) AND (deal_multi_threaded <= deal_open) AND (deal_close_date_sound <= deal_open))))
 public.weekly_review_scorecard_one_per_review CREATE UNIQUE INDEX weekly_review_scorecard_one_per_review ON public.weekly_review_scorecard USING btree (weekly_review_id)
 public.weekly_review_scorecard_pkey CREATE UNIQUE INDEX weekly_review_scorecard_pkey ON public.weekly_review_scorecard USING btree (id)
+public.withdraw_home_priority_order() secdef=false cfg=- acl=- 
+BEGIN
+    IF TG_TABLE_NAME='passport' THEN
+        DELETE FROM home_priority_order o USING agent_standing_grant g
+         WHERE o.grant_id=g.id AND g.passport_id=OLD.id;
+    ELSE
+        DELETE FROM home_priority_order WHERE grant_id=OLD.id;
+    END IF;
+    RETURN NULL;
+END
 public.withdrawal_credential acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.withdrawal_credential.address text NOT NULL gen=- def=-
 public.withdrawal_credential.contact_id uuid gen=- def=-

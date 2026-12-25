@@ -36,11 +36,15 @@ func (r *routeCalls) DecideMail(ctx context.Context, site string, q decision.Req
 // RunRoute grades what the reader is shown: the assessment the chain stores,
 // and for the privacy site the protection answer the chain reached. A decision
 // or answer the chain cannot use leaves the mail open, so the run abstained.
-// A decision call that failed in transport voids the run.
+// A decision call that failed in transport voids the run. The worker answers
+// from the mail alone before it asks any model, and so does the route.
 func (c *ownerMailCase) RunRoute(ctx context.Context, client aitasks.MailClient) (aitasks.RouteRun, error) {
-	calls := &routeCalls{client: client}
 	now := c.snapshot.Evidence.At.Add(time.Hour)
-	pass, rank, err := rankOwnerMail(ctx, calls, c.snapshot, ids.UUID{}, now, func() error { return nil })
+	if local := localMail(c.snapshot, now); local.Stop != mailDisabled {
+		return aitasks.RouteRun{Local: true, Outcome: c.compare(c.servedLocal(local))}, nil
+	}
+	calls := &routeCalls{client: client}
+	pass, rank, err := rankOwnerMail(ctx, calls, c.snapshot, ids.UUID{}, now, func() error { return nil }, c.pass.input.guidance)
 	run := aitasks.RouteRun{DecisionCalls: calls.decisions, ReviewCalls: calls.reviews, Reviewed: calls.reviews > 0}
 	switch {
 	case errors.Is(err, ai.ErrMailUndecided), errors.Is(err, errMailAnswer):
@@ -56,8 +60,17 @@ func (c *ownerMailCase) RunRoute(ctx context.Context, client aitasks.MailClient)
 	return run, nil
 }
 
-// served reads the site's answer from what production stores: work or noise,
-// and an act only when it carries a clause.
+// servedLocal reads what the worker stores when it stops before any model. Only
+// a local answer is stored, and it holds no privacy answer, since no model judged one.
+func (c *ownerMailCase) servedLocal(local mailResult) string {
+	if local.Stop != mailLocal || c.site == ownerPrivacy {
+		return ownerAbstain
+	}
+	return c.served(maileval.Ranking{ActionCandidate: mailActionNo}, local.Assessment)
+}
+
+// served reads the site's answer from what production stores: work, any other
+// category, or open, and an act only when it carries a clause.
 func (c *ownerMailCase) served(rank maileval.Ranking, a activities.MailAssessment) string {
 	switch c.site {
 	case ownerPrivacy:
@@ -73,7 +86,8 @@ func (c *ownerMailCase) served(rank maileval.Ranking, a activities.MailAssessmen
 		switch a.Work {
 		case ownerWorkLabel:
 			return mailActionYes
-		case mailNoise:
+		case mailUnresolved, "":
+		default:
 			return mailActionNo
 		}
 	}

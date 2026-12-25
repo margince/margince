@@ -19,7 +19,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -67,7 +68,7 @@ func newReplyWorkEnv(t *testing.T) replyWorkEnv {
 	}
 }
 
-func (r replyWorkEnv) worklist(ctx context.Context, t *testing.T) crmcontracts.Worklist {
+func (r replyWorkEnv) worklist(ctx context.Context, t *testing.T) briefapi.Worklist {
 	t.Helper()
 	svc := compose.NewAttentionService(r.e.Pool, approvals.NewService(r.e.DB()), func() time.Time { return r.now })
 	page, err := svc.Worklist(ctx, "mine", "all", ids.Nil, 100, "")
@@ -105,7 +106,7 @@ func TestBusinessChatWorkStaysSharedThroughItsLifecycle(t *testing.T) {
 
 			file(1, first, false)
 			row := onlyBusinessReply(t, r.worklist(r.rep1, t).Queue)
-			if row == nil || !slices.Contains(row.Actions, crmcontracts.WorklistItemActionsTake) || row.Version == nil || row.BusinessReply.Preview == nil || *row.BusinessReply.Preview != "message 1" {
+			if row == nil || !slices.Contains(row.Actions, briefapi.WorklistItemActionsTake) || row.Version == nil || row.BusinessReply.Preview == nil || *row.BusinessReply.Preview != "message 1" {
 				t.Fatalf("first message did not open takeable work: %+v", row)
 			}
 			if other := onlyBusinessReply(t, r.worklist(r.rep2, t).Queue); other == nil || other.Id != row.Id {
@@ -177,7 +178,7 @@ func proveBusinessReplyAtHome(outside context.Context, t *testing.T, r replyWork
 	}
 }
 
-func proveBusinessReplyHandover(outside context.Context, t *testing.T, r replyWorkEnv, link ids.UUID, row *crmcontracts.WorklistItem) time.Time {
+func proveBusinessReplyHandover(outside context.Context, t *testing.T, r replyWorkEnv, link ids.UUID, row *briefapi.WorklistItem) time.Time {
 	t.Helper()
 	taskID := ids.From[ids.ActivityKind](ids.MustParse(row.Id))
 	if _, err := r.e.Activities.TakeTask(r.rep1, taskID, *row.Version); err != nil {
@@ -189,7 +190,7 @@ func proveBusinessReplyHandover(outside context.Context, t *testing.T, r replyWo
 		t.Fatalf("former reader retained work: %+v", got)
 	}
 	after := onlyBusinessReply(t, r.worklist(outside, t).Queue)
-	if after == nil || after.Id != row.Id || !slices.Contains(after.Actions, crmcontracts.WorklistItemActionsTake) || (after.Owner != nil && after.Owner.Id != nil) {
+	if after == nil || after.Id != row.Id || !slices.Contains(after.Actions, briefapi.WorklistItemActionsTake) || (after.Owner != nil && after.Owner.Id != nil) {
 		t.Fatalf("next reader could not reclaim the task: %+v", after)
 	}
 	if _, err := r.e.Activities.UpdateActivity(outside, taskID, activities.UpdateActivityInput{
@@ -235,7 +236,7 @@ func takeBusinessReplyConcurrently(t *testing.T, r replyWorkEnv, task ids.Activi
 	}
 }
 
-func reviewBusinessReplyContact(t *testing.T, r replyWorkEnv, row *crmcontracts.WorklistItem, existing ids.UUID, accept bool) ids.UUID {
+func reviewBusinessReplyContact(t *testing.T, r replyWorkEnv, row *briefapi.WorklistItem, existing ids.UUID, accept bool) ids.UUID {
 	t.Helper()
 	if row.Subject == nil || ids.UUID(row.Subject.Id) == existing {
 		t.Fatalf("name alone routed a customer to an existing contact: %+v", row.Subject)
@@ -263,9 +264,9 @@ func reviewBusinessReplyContact(t *testing.T, r replyWorkEnv, row *crmcontracts.
 	return sender
 }
 
-func onlyBusinessReply(t *testing.T, rows []crmcontracts.WorklistItem) *crmcontracts.WorklistItem {
+func onlyBusinessReply(t *testing.T, rows []briefapi.WorklistItem) *briefapi.WorklistItem {
 	t.Helper()
-	var found *crmcontracts.WorklistItem
+	var found *briefapi.WorklistItem
 	for i := range rows {
 		if rows[i].BusinessReply != nil {
 			if found != nil {
@@ -505,11 +506,11 @@ func TestAChatTaskIsNotAnEmailToTheSameCustomer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if row.ContentState == nil || *row.ContentState != crmcontracts.ActivityContentStateAvailable {
+	if row.ContentState == nil || *row.ContentState != commonapi.ActivityContentStateAvailable {
 		t.Fatal("the claimant cannot read the chat task")
 	}
 	if err := database.WithTx(rep, r.e.Pool, func(tx pgx.Tx) error {
-		page := []crmcontracts.Activity{row}
+		page := []commonapi.Activity{row}
 		if err := activities.WithOffersEmail(rep, tx, page); err != nil {
 			return err
 		}

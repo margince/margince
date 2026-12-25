@@ -17,7 +17,8 @@ import {
   type RouteMap,
   StoryProviders,
 } from "../../testing/story-utils";
-import { Employers } from "./contactemployers";
+import { AddEmploymentModal } from "./addemploymentmodal";
+import { Employers, useEmploymentActions } from "./contactemployers";
 
 // The picker debounces its search on a timer, so the clock is the test's.
 beforeEach(() => {
@@ -84,7 +85,7 @@ async function chooseStatus(
 it("offers a company already on the list for a former role only", async () => {
   const user = openAddCompany();
   await user.click(await screen.findByRole("button", { name: "Add company" }));
-  await user.type(screen.getByRole("searchbox"), "emp");
+  await user.type(screen.getByRole("combobox", { name: /^Employer/ }), "emp");
   expect(
     await screen.findByText(en["contact.rail.allCompaniesConnected"]),
   ).toBeTruthy();
@@ -100,13 +101,15 @@ it("lets go of that company when the role turns current again", async () => {
   const user = openAddCompany();
   await user.click(await screen.findByRole("button", { name: "Add company" }));
   await chooseStatus(user, "Former");
-  await user.type(screen.getByRole("searchbox"), "emp");
+  await user.type(screen.getByRole("combobox", { name: /^Employer/ }), "emp");
   const dialog = screen.getByRole("dialog");
   await user.click(await within(dialog).findByText("Employer GmbH"));
   await chooseStatus(user, "Current");
   await user.click(within(dialog).getByRole("button", { name: "Create" }));
   expect(within(dialog).getByText("Employer is required.")).toBeTruthy();
-  expect(document.activeElement).toBe(within(dialog).getByRole("searchbox"));
+  expect(document.activeElement).toBe(
+    within(dialog).getByRole("combobox", { name: /^Employer/ }),
+  );
 });
 
 // A role there that has ended does not keep the company off a current role:
@@ -114,7 +117,7 @@ it("lets go of that company when the role turns current again", async () => {
 it("offers a former employer for a new current role", async () => {
   const user = openAddCompany("2024-06-30T00:00:00Z");
   await user.click(await screen.findByRole("button", { name: "Add company" }));
-  await user.type(screen.getByRole("searchbox"), "emp");
+  await user.type(screen.getByRole("combobox", { name: /^Employer/ }), "emp");
   const dialog = screen.getByRole("dialog");
   expect(await within(dialog).findByText("Employer GmbH")).toBeTruthy();
   expect(
@@ -132,7 +135,7 @@ it("adds a past job as former, with the end date it was given", async () => {
   });
   await user.click(await screen.findByRole("button", { name: "Add company" }));
   await chooseStatus(user, "Former");
-  await user.type(screen.getByRole("searchbox"), "emp");
+  await user.type(screen.getByRole("combobox", { name: /^Employer/ }), "emp");
   const dialog = screen.getByRole("dialog");
   await user.click(await within(dialog).findByText("Employer GmbH"));
   await user.type(within(dialog).getByLabelText("End date"), "2019-03");
@@ -168,4 +171,42 @@ it("drops a past end date when the role turns current, and keeps a coming one", 
     "value",
     "2999-03",
   );
+});
+
+// The rows refetch behind the open dialog, so the default the box starts on can
+// move while the reader fills it in.
+it("moves an untouched primary box with the contact's jobs, and never the reader's answer", async () => {
+  installFetchStub({ "GET /me": meRoute({ contact: ["read", "update"] }) });
+  function Dialog({ hasCurrentEmployment }: { hasCurrentEmployment: boolean }) {
+    const { create } = useEmploymentActions("p-1");
+    return (
+      <AddEmploymentModal
+        open
+        onClose={() => {}}
+        contactId="p-1"
+        create={create}
+        excludedCompanyIds={[]}
+        hasCurrentEmployment={hasCurrentEmployment}
+      />
+    );
+  }
+  const dialog = (hasCurrentEmployment: boolean) => (
+    <StoryProviders>
+      <Dialog hasCurrentEmployment={hasCurrentEmployment} />
+    </StoryProviders>
+  );
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const { rerender } = render(dialog(true));
+  const box = await screen.findByRole<HTMLInputElement>("checkbox", {
+    name: en["contact.rail.isPrimaryEmployer"],
+  });
+  expect(box.checked).toBe(false);
+  rerender(dialog(false));
+  expect(box.checked).toBe(true);
+
+  await user.click(box);
+  await user.click(box);
+  rerender(dialog(true));
+
+  expect(box.checked).toBe(true);
 });

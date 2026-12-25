@@ -5,9 +5,8 @@
 
 package company360
 
-// The ask greets the colleague by the name they chose to be greeted by, read
-// from their own seat, and by their display name's first word when they chose
-// none.
+// The ask greets the colleague by the name they chose, read from their own
+// seat. With none chosen, it uses the given name in their display name.
 
 import (
 	"strings"
@@ -28,7 +27,17 @@ func TestAnIntroDraftGreetsTheColleagueByTheirGreetingName(t *testing.T) {
 		t.Fatalf("the baseline draft was refused: %v", err)
 	}
 	if !strings.HasPrefix(body, "Hi Rep,") {
-		t.Fatalf("with no greeting name the draft should greet the display name's first word:\n%s", body)
+		t.Fatalf("with no greeting name the draft should greet the display name's given name:\n%s", body)
+	}
+
+	e.WsExec(t, `UPDATE app_user SET display_name = 'Dr. Lena Brandt' WHERE id = $1`, e.Rep2)
+
+	body, err = draftIntro(rep, t, e, company, contact)
+	if err != nil {
+		t.Fatalf("drafting for a colleague with a title: %v", err)
+	}
+	if !strings.HasPrefix(body, "Hi Lena,") {
+		t.Fatalf("the draft should greet the name after the title:\n%s", body)
 	}
 
 	e.WsExec(t, `UPDATE app_user SET greeting_name = 'Sofia' WHERE id = $1`, e.Rep2)

@@ -20,7 +20,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -29,11 +30,11 @@ import (
 
 // homeDeals reads GET /home/deals as the fixture's seller at homeNow, after the
 // standing writer has stored every deal's standing as the product's job does.
-func (h *homeFixture) homeDeals() crmcontracts.HomeDeals {
+func (h *homeFixture) homeDeals() briefapi.HomeDeals {
 	return h.homeDealsFor(h.maskedReader())
 }
 
-func (h *homeFixture) homeDealsFor(ctx context.Context) crmcontracts.HomeDeals {
+func (h *homeFixture) homeDealsFor(ctx context.Context) briefapi.HomeDeals {
 	h.t.Helper()
 	x := newStoredEnv(h.t, h.e, h.now())
 	x.recompute(h.t, slices.Collect(maps.Values(h.deal)))
@@ -60,7 +61,7 @@ func (h *homeFixture) maskedReader() context.Context {
 }
 
 // rowOrder is the shapes of the rows in the order the read gives them.
-func (h *homeFixture) rowOrder(t *testing.T, out crmcontracts.HomeDeals) []string {
+func (h *homeFixture) rowOrder(t *testing.T, out briefapi.HomeDeals) []string {
 	t.Helper()
 	order := make([]string, 0, len(out.Deals))
 	for i, row := range out.Deals {
@@ -77,7 +78,7 @@ func (h *homeFixture) rowOrder(t *testing.T, out crmcontracts.HomeDeals) []strin
 // later, with undated rows last. Within one due date, newer events come first
 // and an undated event comes last. The issue gives no order among deals with
 // nothing dated.
-func (h *homeFixture) assertHomeOrder(t *testing.T, out crmcontracts.HomeDeals, smallFirst, smallAfterActNow []string) {
+func (h *homeFixture) assertHomeOrder(t *testing.T, out briefapi.HomeDeals, smallFirst, smallAfterActNow []string) {
 	t.Helper()
 	got, want := h.rowOrder(t, out), h.wantOrder(smallFirst, smallAfterActNow)
 	head := len(want) - len(waitingShapes) - len(quietShapes)
@@ -101,12 +102,12 @@ func (h *homeFixture) assertHomeOrder(t *testing.T, out crmcontracts.HomeDeals, 
 	}
 }
 
-func stateOfRow(s dealstatus.State) crmcontracts.HomeDealRowState {
-	return crmcontracts.HomeDealRowState(s)
+func stateOfRow(s dealstatus.State) commonapi.HomeDealRowState {
+	return commonapi.HomeDealRowState(s)
 }
 
 // assertRowStates checks the state of every row against the fixture's table.
-func (h *homeFixture) assertRowStates(t *testing.T, out crmcontracts.HomeDeals, small dealstatus.State) {
+func (h *homeFixture) assertRowStates(t *testing.T, out briefapi.HomeDeals, small dealstatus.State) {
 	t.Helper()
 	want := map[string]dealstatus.State{
 		shapeSmall: small, shapeLarge: dealstatus.StateWaiting, shapeMeeting: dealstatus.StateScheduled,
@@ -136,7 +137,7 @@ func TestHomeDealsGivesTheFixtureRunOneInStateAndOrder(t *testing.T) {
 	}
 	h.assertHomeOrder(t, out, []string{shapeSmall}, nil)
 	h.assertRowStates(t, out, dealstatus.StateActNow)
-	if !slices.ContainsFunc(out.Deals, func(r crmcontracts.HomeDealRow) bool {
+	if !slices.ContainsFunc(out.Deals, func(r commonapi.HomeDealRow) bool {
 		return ids.UUID(r.Id) == h.deal[shapeSmall] && r.CountsForToday && r.Action != nil && r.Source.Ref != nil && ids.UUID(r.Source.Ref.Id) == h.small.mail
 	}) {
 		t.Error("the small deal does not cite its buyer's mail")
@@ -189,7 +190,7 @@ func TestHomeShowsTheGermanBuyersWordsAndVerifiedSendFailures(t *testing.T) {
 		t.Fatal("a dropped notice alone cannot establish delivery")
 	}
 	owner := integration.OwnerConn(t)
-	send := func(row crmcontracts.HomeDealRow, status string) ids.UUID {
+	send := func(row commonapi.HomeDealRow, status string) ids.UUID {
 		id := ids.NewV7()
 		_, err := owner.Exec(context.Background(), `INSERT INTO comms_outbound
   (id,activity_id,provider,message_id,recipients,subject,body,status,sender_kind,template_key,template_version)
@@ -222,13 +223,13 @@ func TestHomeShowsTheGermanBuyersWordsAndVerifiedSendFailures(t *testing.T) {
 		t.Fatal("a failed delivery displaced the callback")
 	}
 	sameNames(t, leadNames(out.Leads.Rows), "Anfrage")
-	if reply := out.Leads.Rows[0].Reply; reply == nil || reply.State != crmcontracts.HomeLeadReplyStateBreached {
+	if reply := out.Leads.Rows[0].Reply; reply == nil || reply.State != briefapi.HomeLeadReplyStateBreached {
 		t.Fatalf("want an overdue first reply alongside the callback, got %+v", reply)
 	}
 	rows = h.rowsByShape(out)
-	for shape, want := range map[string]crmcontracts.HomeDealSourceDeliveryIssue{shapeBounce: crmcontracts.HomeDealSourceDeliveryIssueBounced, shapeOwnMail: crmcontracts.HomeDealSourceDeliveryIssueUnsent} {
+	for shape, want := range map[string]commonapi.HomeDealSourceDeliveryIssue{shapeBounce: commonapi.HomeDealSourceDeliveryIssueBounced, shapeOwnMail: commonapi.HomeDealSourceDeliveryIssueUnsent} {
 		row := rows[shape]
-		if row.Source.DeliveryIssue == nil || *row.Source.DeliveryIssue != want || row.State != crmcontracts.HomeDealRowStateReview || row.CountsForToday || row.Sentence.MadeBy != crmcontracts.HomeDealSentenceMadeByRule {
+		if row.Source.DeliveryIssue == nil || *row.Source.DeliveryIssue != want || row.State != commonapi.HomeDealRowStateReview || row.CountsForToday || row.Sentence.MadeBy != commonapi.HomeDealSentenceMadeByRule {
 			t.Errorf("%s: want %s, got %+v", shape, want, row)
 		}
 	}
@@ -269,15 +270,15 @@ func TestHomeShowsTheGermanBuyersWordsAndVerifiedSendFailures(t *testing.T) {
 
 // assertOwnRowsByState checks that the reader's own rows run in the order the
 // states win in, by the state each row shows.
-func assertOwnRowsByState(t *testing.T, out crmcontracts.HomeDeals) {
+func assertOwnRowsByState(t *testing.T, out briefapi.HomeDeals) {
 	t.Helper()
-	order := []crmcontracts.HomeDealRowState{
-		crmcontracts.HomeDealRowStateActNow, crmcontracts.HomeDealRowStateSuggested, crmcontracts.HomeDealRowStateReview,
-		crmcontracts.HomeDealRowStateScheduled, crmcontracts.HomeDealRowStateWaiting,
+	order := []commonapi.HomeDealRowState{
+		commonapi.HomeDealRowStateActNow, commonapi.HomeDealRowStateSuggested, commonapi.HomeDealRowStateReview,
+		commonapi.HomeDealRowStateScheduled, commonapi.HomeDealRowStateWaiting,
 	}
 	last := 0
 	for _, row := range out.Deals {
-		if row.ReaderRole != crmcontracts.HomeDealRowReaderRoleDealOwner && row.ReaderRole != crmcontracts.HomeDealRowReaderRoleBoth {
+		if row.ReaderRole != commonapi.HomeDealRowReaderRoleDealOwner && row.ReaderRole != commonapi.HomeDealRowReaderRoleBoth {
 			continue
 		}
 		rank := slices.Index(order, row.State)

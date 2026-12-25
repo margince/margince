@@ -14,6 +14,7 @@ import { valueFor } from "../lib/labelfor";
 import { AiTag } from "./aitag";
 import { Badge } from "./atoms";
 import { moveLabel } from "./emailentry";
+import { HiddenMailBadge } from "./hiddenmailbadge";
 import type { ContactOn } from "./participants";
 import { provenanceLabel } from "./provenance";
 import { type Provenance, ProvenanceTag } from "./trust";
@@ -181,12 +182,16 @@ export type TimelineEntry = {
    * they count as one message and one recipient here too.
    */
   copies?: number;
+  /** The other copies this row stands for. */
+  copyIds?: readonly string[];
   /**
    * What sent a message no human wrote, as the server judged it: a calendar
    * invitation, a sending system or the product. Such a row counts on neither
    * side of a conversation.
    */
   automaticKind?: AutomaticKind | null;
+  /** Hidden as not relevant: Restore is its one verb, and no drawer reads it. */
+  mailHidden?: boolean;
   /** A model rewrote the words before a rep saved them (Polish wording). */
   aiAssisted?: boolean;
   /** The chat talk an AI summary note was written from. */
@@ -353,6 +358,7 @@ function entryMoveValue(
 
 export function MoveFlag({ entry }: Readonly<{ entry: TimelineEntry }>) {
   const t = useT();
+  if (entry.mailHidden) return <HiddenMailBadge />;
   // An open invitation's move is an RSVP, so it says so as EmailEntry does.
   if (entry.emailSummary?.calendar_invitation && entry.withheld !== true) {
     return <Badge tone="info">{t("email.invitation.badge")}</Badge>;

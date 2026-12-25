@@ -53,10 +53,14 @@ type EnsureChannelRequest struct {
 	CapturedBy         string
 	// LinkOnly files the message under a contact the sender already has and
 	// creates none.
-	LinkOnly            bool
+	LinkOnly bool
+	// LabelIDs are existing labels to file the contact under once it is ensured.
+	// They come only from a chat hook, and a label that is unknown or retired is skipped.
+	LabelIDs            []ids.UUID
 	ReviewNameCollision bool
 	// RequireHeld files the message only while it is still a held forward, which
-	// the ensure checks under the activity's lock.
+	// the ensure checks under the activity's lock. The filed forward leaves the
+	// member's chat for a conversation of its own.
 	RequireHeld bool
 }
 
@@ -274,11 +278,14 @@ func (s *Sink) ensureChannelCounterparty(ctx context.Context, rec connector.Norm
 		LinkOnly:            decision.linkOnly,
 		ReviewNameCollision: connector.IsCaptureOnlyThread(cp.ChannelIdentity.Provider, rec.ThreadKey),
 	}
-	req, hold := s.adjustChatCounterparty(ctx, rec, ref.ID, req)
+	req, hold, changes := s.adjustChatCounterparty(ctx, rec, ref.ID, req)
+	var applied chatApplied
 	if hold {
-		s.holdChatMessage(ctx, ref.ID)
+		applied.held = s.holdChatMessage(ctx, ref.ID)
 	}
 	outcome, err := s.channelEnsurer.EnsureChannelCounterparty(ctx, req)
+	applied.named = err == nil && outcome.ContactCreated
+	s.recordChatFiling(ctx, ref.ID, changes, applied)
 	if err != nil {
 		s.logEnsureFault(ctx, rec, err)
 		return

@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/ownerassessment.go backend/internal/compose/ownerprompts.go backend/internal/compose/ownervotes.go backend/internal/modules/ai/mailbinding.go backend/internal/modules/ai/maildispatch.go backend/internal/compose/mailroute.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
+<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/ownerassessment.go backend/internal/compose/ownerprompts.go backend/internal/compose/ownervotes.go backend/internal/modules/ai/mailbinding.go backend/internal/modules/ai/maildispatch.go backend/internal/compose/mailroute.go backend/internal/compose/ownerguidance.go backend/internal/compose/ownerinstructionprompt.go backend/internal/compose/mailguidancekinds.go backend/internal/compose/certcase_ownermail.go backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/taskinstructionworkspace.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
 # How Margince assesses email for one reader
 
 A salary negotiation can deserve a reply and still belong to its participants. An invitation
@@ -84,10 +84,10 @@ decision. Edits, forwards and partial bodies do not qualify.
    later unread workspace mail in the thread or a reader correction takes precedence.
    A matching subject in another thread cannot prove completion. A suggestion creates
    no task and grants no access. An intact, authenticated Gemini notes message to one proven
-   reader normally counts as a notice when its subject names a meeting. The
-   [mail selection rules](../../backend/internal/modules/activities/mailselection.go)
-   count a structured summary with business evidence as work. The generated next steps
-   cannot assign a task. The text stays available for meeting and privacy review. A reader's correction still wins.
+   reader counts as meeting notes when its subject names a meeting. The model then reads the
+   notes in their own language and judges whether the meeting was work. Without a model the
+   notes stay unresolved. The generated next steps cannot assign a task. The text stays
+   available for meeting and privacy review. A reader's correction still wins.
    Quoted history cannot create a promise. A direct request from a human sender needs an
    exact authored clause and supporting evidence. The same text in a copy or a conditional offer
    cannot produce a reminder. A forward needs a separate note above the original header.
@@ -138,6 +138,48 @@ If the second model is unsure or agrees on work below its confidence floor, the 
 with an unresolved action. A conflicting category does not get this fallback.
 Missing usage on an otherwise successful call prevents the queue from marking the import
 complete. The reservation stays charged.
+
+## Layers above the core decision
+
+The core prompt owns the answer format, the labels and the safety rules. A reader can add
+their own instructions on top, saved under Settings → Account through
+`GET` and `PUT /me/ai-task-instructions/{task}`. Only a human session may write them, and
+only `mail_assessment` and `draft_reply` take them. Reply drafting takes text alone: no kinds,
+because a draft is no decision about access or privacy. `ownerinstructionprompt.go` puts the
+layers into every `draft_reply` request as a fenced data block with a notice that they never
+change the format or a rule. A caller with no notes of their own drafts under core alone. The layers are core, then the workspace's own
+instructions, then the reader's own. A later layer can add or narrow and never removes a rule.
+
+The workspace layer has the same shape as a reader's: short text and kinds of mail that
+count as work or not. An admin with the `ai_routing` grant reads and writes it through
+`GET` and `PUT /ai/task-instructions/{task}`, again for a human session only. It applies to
+every reader's mailbox and goes in the model input before the reader's own, so on the same
+point the reader's words win. Both layers pass the same checks and the same scrub. A change
+of it is audited like a reader's and changes every reader's configuration.
+
+A calendar copy, a file share without a note and a verified task event keep their local
+answers. Saving an instruction sends none of them to a model. A reader's correction stands.
+
+When the worker needs a first decision, it asks which named kind fits the message. A mixed
+or unclear subject matches none. For each free-text note in `ReaderGuidance`, the same call
+asks whether it includes the message, excludes it or does neither. The core questions ignore
+these notes. Follow-up checks and the privacy review receive no preferences.
+
+The last matching layer wins. A matching written exception takes precedence over a broad kind in the same layer.
+The worker applies the preference after checking for an action. An exclusion cannot dismiss
+a request, a promise or a message with incomplete evidence. It can dismiss sensitive mail,
+because the result ranks one reader's own mail and changes no one's access. An inclusion also
+counts for a message with incomplete evidence. A recorded review can replay the match without a new call.
+
+If the model leaves out an answer about a rule, or gives one that was not offered, the worker
+ignores every rule for that message and keeps the core decision. One lost answer could be the
+exception to another rule.
+
+`configuration` in the API answer is the fingerprint of the layers, workspace and reader together: `core` with nothing added,
+otherwise a hash of the text and kinds. A reviewed re-run reads it with
+`InstructionStore.Fingerprint`, names it in its preview and folds it into its review version,
+so a change of instructions invalidates an older review. Each change is audited with the
+fingerprints before and after, never the text.
 
 ## Control the pass
 
@@ -208,13 +250,21 @@ A blocked reviewer or a reduced budget stops the worker before the first paid ca
 If Gemini omits the model name on a decision, the [router](../../backend/internal/modules/ai/maildispatch.go)
 uses the configured model and still rejects a different name.
 
+For work and privacy, wording can choose which question the model gets. It never gives the answer. A pattern knows
+a few phrases in a few languages, and “Payroll software recommendations?” matches the same
+word as a payslip. A cue for sensitive wording therefore protects the message until the model
+answers, and the worker asks the privacy question if no earlier answer reported private
+content. An explicit confidentiality mark in the subject keeps its protection. A disputed
+direction does too. A notice that looks like work goes to review, and an undecided review
+leaves it unresolved.
+
 The [selection rules](../../backend/internal/compose/maileval/route.go)
 check work, sensitivity and possible obligations separately. The worker can ask for a
 specific passage before requesting a full review. A missing answer or missing usage cannot support a decision. A disputed direction cannot support an assignment.
 A proposed meeting time change can need a response from each recipient.
 A reviewer can flag that choice for attention. The group question alone cannot
 establish a personal assignment. A request inside a shared file notice needs its
-own evidence. A sensitive payroll reply can still be work on a mailing list.
+own evidence. A payroll reply on a mailing list goes to the model like any other reply.
 An invitation to a project can change access without creating an obligation. The reviewer
 checks for a separate request. It also checks whether a sender who postponed work has
 committed to doing it later.
@@ -233,7 +283,7 @@ A missing binding, budget deferral or processing restriction before the first ca
 returns that slot. Once a call may have gone out, another claim on the same revision
 cannot pay for it again. A failed pass can therefore leave mail without a prediction.
 A new evidence revision can be assessed again. A payload that fails the safety check
-stays unresolved. File names contribute topic cues locally and stay out of prompts.
+stays unresolved. If only the privacy question fails that check, the message counts as private. File names contribute topic cues locally and stay out of prompts.
 
 The [queue](../../backend/internal/modules/capture/mailqueue.go) reads up to 64 imports from each end
 of the due index and picks up to 32. The oldest eligible import goes first. Within that page
@@ -242,7 +292,7 @@ the label is part of the evidence digest. A local decision and its checkpoint
 commit together. Rescheduling the import rolls both back. Only a model review
 takes a five-minute lease. The worker releases its connection before inference.
 It pauses when pool use reaches four fifths.
-Temporary failures wait five minutes to a day. Archived and restricted mail waits for
+Temporary failures wait five minutes to a day. Archived, restricted and hidden mail waits for
 restoration. Incomplete bodies and unseparated forwards wait for a message edit. Other missing evidence keeps a timed retry. A refusal before dispatch
 returns the reservation even if a thread refresh has replaced the lease.
 Deleting an import
@@ -334,7 +384,7 @@ From `backend/`, run `go run ./internal/compose/mailevalcmd rank < votes.json`.
 The [ranking input](../../backend/internal/compose/maileval/rank.go) holds category votes
 and flags. Keep message text, keys and reference labels out of it. Omit any stage
 that did not answer. Use `abstain` for an unanswered question in a recorded vote.
-A missing reader check rules out model votes. Local signals can still protect the message.
+A missing reader check rules out model votes. Local cues still protect the message.
 
 An action candidate means the owner may owe work. Check the clause and the actor
 against the original message and later events before counting a verified assignment.
@@ -377,7 +427,8 @@ The `check` vote carries a `Check` record. Use the lower score from the personal
 business sensitivity questions for `Check.Protection`. Either kind of sensitivity warrants
 a positive protection vote. Context alone must abstain on action. A topic vote can raise
 protection on a disputed work classification. A privacy vote answers only sensitivity.
-Neither vote assigns work.
+Neither vote assigns work. With `SelectiveReview`, supply a privacy vote for a message with a cue for sensitive
+wording that no other vote called private.
 
 For a possible action, include the action score in `Check.Action`. A passage selection
 question supplies `Check.Absent` only when the answer says no passage exists.

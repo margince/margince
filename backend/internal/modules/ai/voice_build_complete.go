@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	voiceapi "github.com/margince/margince/backend/internal/contracts/voice"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -37,7 +37,7 @@ type VoiceBuildOutcome struct {
 	Classification string
 	Action         string // auto_activated | review_required
 	StatusCode     string // empty, or quality_regression when the candidate underperformed
-	Reasons        []crmcontracts.VoiceReviewReason
+	Reasons        []voiceapi.VoiceReviewReason
 	ModelProvider  string
 	ModelName      string
 	// PredecessorWords is the previous version's corpus size; the change

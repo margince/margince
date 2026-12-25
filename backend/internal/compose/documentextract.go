@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	attachmentsapi "github.com/margince/margince/backend/internal/contracts/attachments"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -367,9 +367,9 @@ func groundOneField(q documentQuestion, name string, field documentField) extrac
 // below the floor is not offered at all (RD-PARAM-N-2).
 func documentConfidenceBand(confidence schema.Confidence) string {
 	if float64(confidence) >= documentHighConfidence {
-		return string(crmcontracts.ExtractedFieldConfidenceHigh)
+		return string(attachmentsapi.ExtractedFieldConfidenceHigh)
 	}
-	return string(crmcontracts.ExtractedFieldConfidenceMedium)
+	return string(attachmentsapi.ExtractedFieldConfidenceMedium)
 }
 
 // coerceDocumentValue leaves scaling to the currency-aware second pass.

@@ -9,13 +9,14 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
 
 func TestObjectiveLanguageKeepsRecommendationsAndEvidence(t *testing.T) {
 	langcopytest.Census(t, objectiveWords)
-	kinds := []crmcontracts.MeetingPlanTypeValue{crmcontracts.MeetingPlanTypeValueMeetingPlanTypeUnknown, crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFollowupDiscovery}
+	kinds := []activitiesapi.MeetingPlanTypeValue{activitiesapi.MeetingPlanTypeValueMeetingPlanTypeUnknown, activitiesapi.MeetingPlanTypeValueMeetingPlanTypeFollowupDiscovery}
 	for _, family := range subjectFamilies {
 		kinds = append(kinds, family.value)
 	}
@@ -43,7 +44,7 @@ func TestObjectiveLanguageKeepsRecommendationsAndEvidence(t *testing.T) {
 			t.Fatalf("%s lost recorded facts", language)
 		}
 		noModel, by := WritePlan(context.Background(), nil, in, floor, language)
-		if by != crmcontracts.WrittenByDeterministic || !reflect.DeepEqual(noModel, floor) {
+		if by != commonapi.WrittenByDeterministic || !reflect.DeepEqual(noModel, floor) {
 			t.Fatal("missing model changed the floor")
 		}
 		parsed, err := parseCitedPlan(`{"objective":{"text":"A grounded objective.","nature":"recommendation","evidence":[{"entity_type":"activity","entity_id":"`+activityID+`"}]}}`, in, floor)

@@ -53,6 +53,7 @@ import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { useSaveMyTimezone, useViewerZone } from "../../lib/viewerzone";
 import { MfaSettingRow } from "../sign-in/mfacard";
 import { PasswordSettingRow } from "../sign-in/passwordcard";
+import { AiDraftNotesPanel, AiInstructionsPanel } from "./aiinstructions";
 import { ChatIdentitiesPanel } from "./chatidentities";
 import { reloadReaderLanguageReads } from "./languagereads";
 import { ProfilePictureRow } from "./profilepicture";
@@ -73,6 +74,8 @@ export function AccountSettings() {
     <>
       <ProfilePanel toast={toast} />
       <ChatIdentitiesPanel toast={toast} />
+      <AiInstructionsPanel toast={toast} />
+      <AiDraftNotesPanel toast={toast} />
       <SignInPanel />
       <SignedInDevicesPanel />
       <LanguagePanel />

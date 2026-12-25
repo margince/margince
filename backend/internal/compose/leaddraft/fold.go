@@ -16,9 +16,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	"github.com/margince/margince/backend/internal/compose/draftcore"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -33,25 +32,26 @@ import (
 // deal would put a number in front of a prospect that nobody has agreed with
 // them.
 func FromLead(
-	lead crmcontracts.Lead,
-	activities []crmcontracts.Activity,
+	lead commonapi.Lead,
+	activities []commonapi.Activity,
 	req Request,
 	envelope draftfloor.Envelope,
 ) contactdraft.Input {
+	titles, _, _ := contactdraft.NamesForGreeting(deref(lead.FullName))
 	return contactdraft.Input{
 		Intent:    strings.TrimSpace(req.Intent),
 		Subject:   strings.TrimSpace(req.Subject),
 		RewriteOf: strings.TrimSpace(req.RewriteOf),
-		Envelope:  envelope,
+		Envelope:  envelope.WithTitles(titles),
 		Recipient: recipientOf(lead, activities),
 		Recent:    contactdraft.FoldRecent(activities, envelope.At(), envelope.Zone()),
 	}
 }
 
 // recipientOf is who the draft is addressed to, off the lead's own columns.
-func recipientOf(lead crmcontracts.Lead, activities []crmcontracts.Activity) contactdraft.RecipientIn {
+func recipientOf(lead commonapi.Lead, activities []commonapi.Activity) contactdraft.RecipientIn {
 	full := deref(lead.FullName)
-	first, last := greetingNames(full)
+	_, first, last := contactdraft.NamesForGreeting(full)
 	out := contactdraft.RecipientIn{
 		ID:        lead.Id.String(),
 		Kind:      datasource.EntityLead,
@@ -77,17 +77,6 @@ func recipientOf(lead crmcontracts.Lead, activities []crmcontracts.Activity) con
 	return out
 }
 
-// greetingNames is the greeting name and the formal name, off the one column a
-// lead has. A one-word name is the greeting name with no surname. A name whose
-// order the string does not state is greeted by its whole display name,
-// because its first word may be the family name.
-func greetingNames(full string) (first, last string) {
-	if first, last, ok := contacts.SplitStoredName(full); ok {
-		return first, last
-	}
-	return strings.Join(strings.Fields(full), " "), ""
-}
-
 // lastEachWay is when each side last wrote, zero for a direction that never
 // happened.
 //
@@ -99,7 +88,7 @@ func greetingNames(full string) (first, last string) {
 //
 // The activities arrive newest first, so the first of each direction is the
 // latest of it. An activity with no direction is not a side speaking.
-func lastEachWay(rows []crmcontracts.Activity) (inbound, outbound occurredday.Moment) {
+func lastEachWay(rows []commonapi.Activity) (inbound, outbound occurredday.Moment) {
 	for _, activity := range rows {
 		ours, known := activities.WroteItOurSide(activity)
 		moment := activitywhen.MomentOf(activity)
@@ -130,7 +119,7 @@ func lastEachWay(rows []crmcontracts.Activity) (inbound, outbound occurredday.Mo
 // (backend/internal/compose/leaddraft/fold_test.go)
 //
 // logged carries the newest logged touch read past the bounded timeline.
-func ConversationState(activities []crmcontracts.Activity, now time.Time, zone *time.Location, logged ...crmcontracts.Activity) convstate.State {
+func ConversationState(activities []commonapi.Activity, now time.Time, zone *time.Location, logged ...commonapi.Activity) convstate.State {
 	inbound, outbound := lastEachWay(activities)
 	return draftcore.ClassifyWithLogged(now, zone, inbound, outbound, append(slices.Clone(activities), logged...))
 }

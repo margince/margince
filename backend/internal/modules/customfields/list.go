@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	customfieldsapi "github.com/margince/margince/backend/internal/contracts/customfields"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -106,7 +106,7 @@ func (in ListInput) predicate(ctx context.Context) (string, *storekit.ListSort, 
 // contract's default -created_at,id. Installation-wide admin config: the object
 // read grant is the whole authority, and there is no row scope to compose
 // (the pipeline precedent).
-func (s *Service) List(ctx context.Context, in ListInput) ([]crmcontracts.CustomField, storekit.Page, error) {
+func (s *Service) List(ctx context.Context, in ListInput) ([]customfieldsapi.CustomField, storekit.Page, error) {
 	if err := auth.Require(ctx, rbacObject, principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
@@ -116,7 +116,7 @@ func (s *Service) List(ctx context.Context, in ListInput) ([]crmcontracts.Custom
 	}
 	limit := storekit.ClampLimit(in.Limit)
 
-	fields := []crmcontracts.CustomField{}
+	fields := []customfieldsapi.CustomField{}
 	var cursorKeys []*string
 	var page storekit.Page
 	err = database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {

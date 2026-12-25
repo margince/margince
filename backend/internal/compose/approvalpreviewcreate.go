@@ -10,7 +10,8 @@ import (
 	"sort"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	leadsapi "github.com/margince/margince/backend/internal/contracts/leads"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/customfields"
@@ -22,7 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
-func creationActor(approval crmcontracts.Approval) (principal.Principal, error) {
+func creationActor(approval commonapi.Approval) (principal.Principal, error) {
 	kind, key, found := strings.Cut(approval.ProposedBy, ":")
 	if !found || key == "" {
 		return principal.Principal{}, apperrors.ErrInvalidArgument
@@ -51,7 +52,7 @@ func creationActor(approval crmcontracts.Approval) (principal.Principal, error) 
 	return actor, nil
 }
 
-func creationRequest[T any](approval crmcontracts.Approval, recordType string) (T, bool, error) {
+func creationRequest[T any](approval commonapi.Approval, recordType string) (T, bool, error) {
 	var empty T
 	if approval.ProposedChange == nil || approval.TargetEntityType == nil || *approval.TargetEntityType != recordType {
 		return empty, false, apperrors.ErrInvalidArgument
@@ -77,8 +78,8 @@ func creationRequest[T any](approval crmcontracts.Approval, recordType string) (
 	return req, true, nil
 }
 
-func leadCreationRequest(approval crmcontracts.Approval) (contacts.CreateLeadInput, error) {
-	req, tool, err := creationRequest[crmcontracts.CreateLeadRequest](approval, string(recordTypeLead))
+func leadCreationRequest(approval commonapi.Approval) (contacts.CreateLeadInput, error) {
+	req, tool, err := creationRequest[leadsapi.CreateLeadRequest](approval, string(recordTypeLead))
 	if err != nil {
 		return contacts.CreateLeadInput{}, err
 	}
@@ -88,7 +89,7 @@ func leadCreationRequest(approval crmcontracts.Approval) (contacts.CreateLeadInp
 	return contacts.LeadCreationInput(req)
 }
 
-func (r approvalPreviewReader) creationPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) creationPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	out.Version, out.State = 2, previewIncompleteState
 	if approval.TargetEntityType != nil {
 		switch *approval.TargetEntityType {
@@ -111,7 +112,7 @@ func (r approvalPreviewReader) creationPreview(ctx context.Context, approval crm
 	return r.leadCreationPreview(ctx, approval, out)
 }
 
-func (r approvalPreviewReader) leadCreationPreview(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) leadCreationPreview(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview) (*commonapi.ApprovalPreview, error) {
 	in, err := leadCreationRequest(approval)
 	if previewUnavailable(err) {
 		return out, nil
@@ -119,8 +120,8 @@ func (r approvalPreviewReader) leadCreationPreview(ctx context.Context, approval
 	if err != nil {
 		return nil, err
 	}
-	return r.creationPreviewDetails(ctx, approval, out, func(creator principal.Principal) ([]crmcontracts.ApprovalPreviewDetail, []string, error) {
-		store := contacts.NewStore(r.db).WithFieldCatalog(customfields.NewService(r.db.Pool(), nil))
+	return r.creationPreviewDetails(ctx, approval, out, func(creator principal.Principal) ([]commonapi.ApprovalPreviewDetail, []string, error) {
+		store := newContactsStore(r.db).WithFieldCatalog(customfields.NewService(r.db.Pool(), nil))
 		plan, err := store.PreviewLeadCreationForActor(ctx, in, creator)
 		if err != nil {
 			return nil, nil, err
@@ -129,10 +130,10 @@ func (r approvalPreviewReader) leadCreationPreview(ctx context.Context, approval
 	})
 }
 
-func (r approvalPreviewReader) leadCreationDetails(ctx context.Context, plan contacts.LeadCreationPreview) ([]crmcontracts.ApprovalPreviewDetail, []string, error) {
+func (r approvalPreviewReader) leadCreationDetails(ctx context.Context, plan contacts.LeadCreationPreview) ([]commonapi.ApprovalPreviewDetail, []string, error) {
 	if plan.Existing != nil {
 		value, err := r.referenceValue(ctx, "lead_id", plan.Existing.Id.String())
-		return []crmcontracts.ApprovalPreviewDetail{{Field: "creation_existing", Value: value}}, []string{"reuse_existing_record"}, err
+		return []commonapi.ApprovalPreviewDetail{{Field: "creation_existing", Value: value}}, []string{"reuse_existing_record"}, err
 	}
 	in := plan.Input
 	fields := map[string]any{
@@ -154,13 +155,13 @@ func (r approvalPreviewReader) leadCreationDetails(ctx context.Context, plan con
 		if err != nil {
 			return nil, nil, err
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: previewCreationDuplicate, Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: previewCreationDuplicate, Value: value})
 		effects = append(effects, "queue_duplicate_review")
 	}
 	return details, effects, nil
 }
 
-func (r approvalPreviewReader) creationFieldDetails(ctx context.Context, recordType string, fields map[string]any) ([]crmcontracts.ApprovalPreviewDetail, error) {
+func (r approvalPreviewReader) creationFieldDetails(ctx context.Context, recordType string, fields map[string]any) ([]commonapi.ApprovalPreviewDetail, error) {
 	if err := creationFieldsVisible(ctx, recordType, fields); err != nil {
 		return nil, err
 	}
@@ -177,7 +178,7 @@ func (r approvalPreviewReader) creationFieldDetails(ctx context.Context, recordT
 		}
 		rawFields[field] = raw
 	}
-	var details []crmcontracts.ApprovalPreviewDetail
+	var details []commonapi.ApprovalPreviewDetail
 	for _, field := range keys {
 		raw := rawFields[field]
 		if string(raw) == jsonNull && field != bulkParamOwner {
@@ -199,14 +200,14 @@ func (r approvalPreviewReader) creationFieldDetails(ctx context.Context, recordT
 		if recordType == string(recordTypeLead) && field == previewFieldStatus {
 			displayField = "lead_status"
 		}
-		details = append(details, crmcontracts.ApprovalPreviewDetail{Field: displayField, Value: value})
+		details = append(details, commonapi.ApprovalPreviewDetail{Field: displayField, Value: value})
 	}
 	return details, nil
 }
 
 // Proposer authority determines execution-dependent effects. It never replaces
 // the reviewer context used to read records or display their fields.
-func (r approvalPreviewReader) creationAuthority(ctx context.Context, approval crmcontracts.Approval) (principal.Principal, error) {
+func (r approvalPreviewReader) creationAuthority(ctx context.Context, approval commonapi.Approval) (principal.Principal, error) {
 	actor, err := creationActor(approval)
 	if err != nil {
 		return actor, err
@@ -247,7 +248,7 @@ func creationFieldsVisible(ctx context.Context, recordType string, fields map[st
 	return nil
 }
 
-func creationAddressFields(address *crmcontracts.Address) map[string]any {
+func creationAddressFields(address *commonapi.Address) map[string]any {
 	if address == nil {
 		return map[string]any{}
 	}
@@ -267,7 +268,7 @@ func creationValueField(field string) string {
 	return valueField
 }
 
-func (r approvalPreviewReader) creationPreviewDetails(ctx context.Context, approval crmcontracts.Approval, out *crmcontracts.ApprovalPreview, build func(principal.Principal) ([]crmcontracts.ApprovalPreviewDetail, []string, error)) (*crmcontracts.ApprovalPreview, error) {
+func (r approvalPreviewReader) creationPreviewDetails(ctx context.Context, approval commonapi.Approval, out *commonapi.ApprovalPreview, build func(principal.Principal) ([]commonapi.ApprovalPreviewDetail, []string, error)) (*commonapi.ApprovalPreview, error) {
 	creator, err := r.creationAuthority(ctx, approval)
 	if previewUnavailable(err) {
 		return out, nil

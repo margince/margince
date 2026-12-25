@@ -17,7 +17,8 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -27,7 +28,7 @@ import (
 )
 
 // readLastTouch is LastTouchFor over a set of one, so the header and a queue
-// row naming this account read the same statement.
+// row naming this account follow the same rule.
 func (a *assembly) readLastTouch() error {
 	touched, err := LastTouchFor(a.ctx, a.tx, []ids.CompanyID{a.companyID}, a.now, a.opts)
 	if err != nil {
@@ -40,14 +41,14 @@ func (a *assembly) readLastTouch() error {
 	a.out.LastOutboundAt = touch.OutboundAt
 	a.out.LastInboundPrecision = activitywhen.Stated(touch.InboundPrecision)
 	a.out.LastOutboundPrecision = activitywhen.Stated(touch.OutboundPrecision)
-	direction := crmcontracts.RelationshipDirection(relstrength.Sides{TheyWrote: touch.InboundAt != nil, WeWrote: touch.OutboundAt != nil}.Direction())
+	direction := commonapi.RelationshipDirection(relstrength.Sides{TheyWrote: touch.InboundAt != nil, WeWrote: touch.OutboundAt != nil}.Direction())
 	a.out.RelationshipDirection = &direction
 	if c := touch.Contact; c != nil {
-		a.out.LastContact = &crmcontracts.Company360LastContact{
+		a.out.LastContact = &companiesapi.Company360LastContact{
 			ActivityId:        openapi_types.UUID(c.ActivityID.UUID),
 			At:                c.At,
-			OccurredPrecision: crmcontracts.OccurredPrecision(c.Precision),
-			Kind:              crmcontracts.Company360LastContactKind(c.Kind),
+			OccurredPrecision: commonapi.OccurredPrecision(c.Precision),
+			Kind:              companiesapi.Company360LastContactKind(c.Kind),
 		}
 	}
 	return nil
@@ -56,13 +57,13 @@ func (a *assembly) readLastTouch() error {
 // accountRelationshipTypes is the company's live types as the strip spells
 // them. A company with none answers `[]`, never null: the contract declares an
 // array, and a generated client reads null as a different shape.
-func accountRelationshipTypes(types *[]crmcontracts.CompanyRelationshipTypes) []crmcontracts.Company360StateStripAccountRelationshipTypes {
-	out := []crmcontracts.Company360StateStripAccountRelationshipTypes{}
+func accountRelationshipTypes(types *[]companiesapi.CompanyRelationshipTypes) []companiesapi.Company360StateStripAccountRelationshipTypes {
+	out := []companiesapi.Company360StateStripAccountRelationshipTypes{}
 	if types == nil {
 		return out
 	}
 	for _, relType := range *types {
-		out = append(out, crmcontracts.Company360StateStripAccountRelationshipTypes(relType))
+		out = append(out, companiesapi.Company360StateStripAccountRelationshipTypes(relType))
 	}
 	return out
 }
@@ -78,9 +79,9 @@ func (a *assembly) readStateStrip() error {
 	if err != nil {
 		return err
 	}
-	strip := crmcontracts.Company360StateStrip{}
+	strip := companiesapi.Company360StateStrip{}
 	if lc := a.out.Company.Status; lc != nil {
-		strip.Account.Status = crmcontracts.Company360StateStripAccountStatus(*lc)
+		strip.Account.Status = companiesapi.Company360StateStripAccountStatus(*lc)
 	}
 	strip.Account.RelationshipTypes = accountRelationshipTypes(a.out.Company.RelationshipTypes)
 	strip.Dormancy = in.dormancy.wire()
@@ -88,10 +89,10 @@ func (a *assembly) readStateStrip() error {
 	if in.timeline {
 		strip.Engagement = new(struct {
 			LastInboundAt         *time.Time                                       `json:"last_inbound_at,omitempty"`
-			LastInboundPrecision  *crmcontracts.OccurredPrecision                  `json:"last_inbound_precision,omitempty"`
+			LastInboundPrecision  *commonapi.OccurredPrecision                     `json:"last_inbound_precision,omitempty"`
 			LastOutboundAt        *time.Time                                       `json:"last_outbound_at,omitempty"`
-			LastOutboundPrecision *crmcontracts.OccurredPrecision                  `json:"last_outbound_precision,omitempty"`
-			State                 crmcontracts.Company360StateStripEngagementState `json:"state"`
+			LastOutboundPrecision *commonapi.OccurredPrecision                     `json:"last_outbound_precision,omitempty"`
+			State                 companiesapi.Company360StateStripEngagementState `json:"state"`
 		})
 		strip.Engagement.LastInboundAt = a.out.LastInboundAt
 		strip.Engagement.LastOutboundAt = a.out.LastOutboundAt
@@ -136,11 +137,11 @@ func (a *assembly) readStateStrip() error {
 	if facts.HasWorst {
 		strip.Signal = new(struct {
 			Kind     string                                          `json:"kind"`
-			Severity crmcontracts.Company360StateStripSignalSeverity `json:"severity"`
+			Severity companiesapi.Company360StateStripSignalSeverity `json:"severity"`
 			Summary  string                                          `json:"summary"`
 		})
 		strip.Signal.Kind = facts.Worst.Kind
-		strip.Signal.Severity = crmcontracts.Company360StateStripSignalSeverity(facts.Worst.Severity)
+		strip.Signal.Severity = companiesapi.Company360StateStripSignalSeverity(facts.Worst.Severity)
 		strip.Signal.Summary = a.svc.signalWords.ForReader(a.ctx, facts.Worst.Kind, facts.Worst.SummaryParams, facts.Worst.Summary)
 	}
 	a.out.StateStrip = &strip
@@ -195,7 +196,7 @@ func (a *assembly) readHealth() error {
 	if err != nil {
 		return err
 	}
-	health := crmcontracts.Company360Health{}
+	health := companiesapi.Company360Health{}
 
 	var inbound *occurredday.Moment
 	if at := a.out.LastInboundAt; at != nil {

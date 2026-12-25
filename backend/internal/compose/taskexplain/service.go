@@ -17,7 +17,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -30,12 +32,12 @@ import (
 
 // ActivityReader is the activities store's own gated read of one activity.
 type ActivityReader interface {
-	GetActivity(ctx context.Context, id ids.ActivityID, archived storekit.ArchivedFilter) (crmcontracts.Activity, error)
+	GetActivity(ctx context.Context, id ids.ActivityID, archived storekit.ArchivedFilter) (commonapi.Activity, error)
 }
 
 // Assembler is the contact page's composite read, run as the caller.
 type Assembler interface {
-	AssembleScoped(ctx context.Context, contactID ids.ContactID, opts contact360.AssembleOptions) (crmcontracts.Contact360, error)
+	AssembleScoped(ctx context.Context, contactID ids.ContactID, opts contact360.AssembleOptions) (contactsapi.Contact360, error)
 }
 
 // Service writes and caches task explanations.
@@ -71,30 +73,30 @@ func (s *Service) WithEmailSummaries(reader briefevidence.Reader) *Service {
 const storedVersion = 1
 
 type stored struct {
-	Fingerprint string                 `json:"-"`
-	Version     int                    `json:"version"`
-	GeneratedAt time.Time              `json:"generated_at"`
-	GeneratedBy crmcontracts.WrittenBy `json:"generated_by"`
-	Sentences   []claims.Sentence      `json:"sentences"`
+	Fingerprint string              `json:"-"`
+	Version     int                 `json:"version"`
+	GeneratedAt time.Time           `json:"generated_at"`
+	GeneratedBy commonapi.WrittenBy `json:"generated_by"`
+	Sentences   []claims.Sentence   `json:"sentences"`
 }
 
 // Get serves one task's explanation, rewriting it when its input moved.
-func (s *Service) Get(ctx context.Context, taskID ids.ActivityID) (crmcontracts.TaskExplanation, error) {
+func (s *Service) Get(ctx context.Context, taskID ids.ActivityID) (activitiesapi.TaskExplanation, error) {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		return crmcontracts.TaskExplanation{}, err
+		return activitiesapi.TaskExplanation{}, err
 	}
 	reader, err := actingUser(ctx)
 	if err != nil {
-		return crmcontracts.TaskExplanation{}, err
+		return activitiesapi.TaskExplanation{}, err
 	}
 	lang := identity.ReaderLanguageForPrompt(ctx, s.pool)
 	in, fingerprint, err := s.read(ctx, taskID, lang)
 	if err != nil {
-		return crmcontracts.TaskExplanation{}, err
+		return activitiesapi.TaskExplanation{}, err
 	}
 	cached, found, err := s.cached(ctx, reader, taskID)
 	if err != nil {
-		return crmcontracts.TaskExplanation{}, err
+		return activitiesapi.TaskExplanation{}, err
 	}
 	if found && cached.Version == storedVersion && cached.Fingerprint == fingerprint {
 		return s.wire(ctx, taskID, in, cached)
@@ -111,7 +113,7 @@ func (s *Service) Get(ctx context.Context, taskID ids.ActivityID) (crmcontracts.
 			return current, err
 		}
 		if err := s.save(ctx, reader, taskID, written, standing); err != nil {
-			return crmcontracts.TaskExplanation{}, err
+			return activitiesapi.TaskExplanation{}, err
 		}
 	}
 	return s.wire(ctx, taskID, in, written)
@@ -135,11 +137,11 @@ func (s *Service) assemble(ctx context.Context, taskID ids.ActivityID) (Input, e
 	if err != nil {
 		return Input{}, err
 	}
-	if task.Kind != crmcontracts.ActivityKindTask {
+	if task.Kind != commonapi.ActivityKindTask {
 		return Input{}, fmt.Errorf("only a task has an explanation: %w", apperrors.ErrNotFound)
 	}
 	in := Input{Task: FromTask(task, s.now())}
-	var original crmcontracts.Activity
+	var original commonapi.Activity
 	if task.SourceActivityId != nil {
 		source, err := s.activities.GetActivity(ctx, ids.From[ids.ActivityKind](ids.UUID(*task.SourceActivityId)), storekit.IncludeArchived)
 		switch {
@@ -186,11 +188,11 @@ func (in *Input) SetRelationship(relationship contactbrief.Input, sourced bool) 
 	in.Relationship = &relationship
 }
 
-func threadReplies(source crmcontracts.Activity, rows []crmcontracts.Activity) []crmcontracts.Activity {
+func threadReplies(source commonapi.Activity, rows []commonapi.Activity) []commonapi.Activity {
 	if source.ThreadKey == nil || *source.ThreadKey == "" {
 		return nil
 	}
-	var replies []crmcontracts.Activity
+	var replies []commonapi.Activity
 	for _, a := range rows {
 		if a.ThreadKey != nil && *a.ThreadKey == *source.ThreadKey && a.Id != source.Id && a.Kind == source.Kind && a.OccurredAt.After(source.OccurredAt) {
 			replies = append(replies, a)
@@ -205,22 +207,22 @@ func unreadable(err error) bool {
 
 // taskContact is the contact the task is with: its contact link, else the
 // contact it offers to write to.
-func taskContact(task crmcontracts.Activity) (ids.ContactID, bool) {
+func taskContact(task commonapi.Activity) (ids.ContactID, bool) {
 	if task.Links != nil {
 		for _, link := range *task.Links {
-			if link.EntityType == crmcontracts.ActivityLinkEntityTypeContact {
+			if link.EntityType == commonapi.ActivityLinkEntityTypeContact {
 				return ids.From[ids.ContactKind](ids.UUID(link.EntityId)), true
 			}
 		}
 	}
-	if target := task.EmailTarget; target != nil && target.EntityType == crmcontracts.ActivityEmailTargetEntityTypeContact {
+	if target := task.EmailTarget; target != nil && target.EntityType == commonapi.ActivityEmailTargetEntityTypeContact {
 		return ids.From[ids.ContactKind](ids.UUID(target.EntityId)), true
 	}
 	return ids.ContactID{}, false
 }
 
-func (s *Service) wire(ctx context.Context, taskID ids.ActivityID, in Input, written stored) (crmcontracts.TaskExplanation, error) {
-	out := crmcontracts.TaskExplanation{
+func (s *Service) wire(ctx context.Context, taskID ids.ActivityID, in Input, written stored) (activitiesapi.TaskExplanation, error) {
+	out := activitiesapi.TaskExplanation{
 		TaskId:      openapi_types.UUID(taskID.UUID),
 		GeneratedAt: written.GeneratedAt,
 		GeneratedBy: written.GeneratedBy,
@@ -247,34 +249,34 @@ func (s *Service) wire(ctx context.Context, taskID ids.ActivityID, in Input, wri
 		}
 	}
 	if err := briefevidence.Attach(ctx, s.emailRows, briefevidence.FromSentences(out.Sentences)); err != nil {
-		return crmcontracts.TaskExplanation{}, err
+		return activitiesapi.TaskExplanation{}, err
 	}
 	return out, nil
 }
 
 // wireSentences drops a whole sentence when any citation is not an id, so no
 // claim stands on part of its evidence.
-func wireSentences(in []claims.Sentence) []crmcontracts.CompanyBriefSentence {
-	out := make([]crmcontracts.CompanyBriefSentence, 0, len(in))
+func wireSentences(in []claims.Sentence) []commonapi.CompanyBriefSentence {
+	out := make([]commonapi.CompanyBriefSentence, 0, len(in))
 	for _, sentence := range in {
-		evidence := make([]crmcontracts.CompanyBriefEvidence, 0, len(sentence.Evidence))
+		evidence := make([]commonapi.CompanyBriefEvidence, 0, len(sentence.Evidence))
 		for _, cited := range sentence.Evidence {
 			parsed, err := ids.Parse(cited.EntityID)
 			if err != nil {
 				evidence = nil
 				break
 			}
-			evidence = append(evidence, crmcontracts.CompanyBriefEvidence{
+			evidence = append(evidence, commonapi.CompanyBriefEvidence{
 				EntityId:   openapi_types.UUID(parsed),
-				EntityType: crmcontracts.CompanyBriefEvidenceEntityType(cited.EntityType),
+				EntityType: commonapi.CompanyBriefEvidenceEntityType(cited.EntityType),
 			})
 		}
 		if len(evidence) == 0 {
 			continue
 		}
-		wired := crmcontracts.CompanyBriefSentence{Text: sentence.Text, Evidence: evidence}
+		wired := commonapi.CompanyBriefSentence{Text: sentence.Text, Evidence: evidence}
 		if sentence.Nature != "" {
-			nature := crmcontracts.CompanyBriefSentenceNature(sentence.Nature)
+			nature := commonapi.CompanyBriefSentenceNature(sentence.Nature)
 			wired.Nature = &nature
 		}
 		out = append(out, wired)

@@ -23,7 +23,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
@@ -48,21 +49,21 @@ var nothingToUndo = "no_completed_change"
 // healthy on the day they lost the grant to check.
 func (s *Service) couldNotComplete(
 	ctx context.Context, since time.Time, limit int,
-) ([]crmcontracts.MagicLine, *crmcontracts.WorklistSourceUnavailable, error) {
+) ([]commonapi.MagicLine, *briefapi.WorklistSourceUnavailable, error) {
 	if s.troubled == nil {
-		return []crmcontracts.MagicLine{}, nil, nil
+		return []commonapi.MagicLine{}, nil, nil
 	}
 	runs, err := s.troubled.TroubledRuns(ctx, since, limit)
 	if err != nil {
 		if errors.Is(err, apperrors.ErrPermissionDenied) {
-			return []crmcontracts.MagicLine{}, &crmcontracts.WorklistSourceUnavailable{
+			return []commonapi.MagicLine{}, &briefapi.WorklistSourceUnavailable{
 				Source: sourceAutomationHealth,
-				Reason: crmcontracts.WorklistSourceUnavailableReasonWithheld,
+				Reason: briefapi.WorklistSourceUnavailableReasonWithheld,
 			}, nil
 		}
 		return nil, nil, err
 	}
-	lines := make([]crmcontracts.MagicLine, 0, len(runs))
+	lines := make([]commonapi.MagicLine, 0, len(runs))
 	for _, run := range runs {
 		lines = append(lines, troubledLine(run))
 	}
@@ -79,28 +80,28 @@ const sourceAutomationHealth = "automation_run"
 // The rule's own id is the entity, not the run's: a reader who wants to act goes
 // to the rule, and two failures of one rule name one thing to fix rather than
 // two things to look at.
-func troubledLine(run automation.TroubledAutomationRun) crmcontracts.MagicLine {
+func troubledLine(run automation.TroubledAutomationRun) commonapi.MagicLine {
 	values := map[string]string{"name": run.Name, "outcome": run.Outcome, "reason_code": run.ReasonCode}
 	if run.Reason != nil {
 		values["reason"] = *run.Reason
 	}
 	consequence := "magic.consequence.automation_did_nothing"
-	return crmcontracts.MagicLine{
+	return commonapi.MagicLine{
 		Id:         openapi_types.UUID(run.ID),
 		OccurredAt: run.CreatedAt,
-		Lane:       crmcontracts.MagicLineLaneMagicLaneCouldNotComplete,
-		Summary: crmcontracts.MagicSentence{
+		Lane:       commonapi.MagicLineLaneMagicLaneCouldNotComplete,
+		Summary: commonapi.MagicSentence{
 			Key:    "magic.action.automation_troubled",
 			Values: &values,
 		},
-		Entity: &crmcontracts.MagicEntityRef{
+		Entity: &commonapi.MagicEntityRef{
 			Type:  "automation",
 			Id:    openapi_types.UUID(run.AutomationID.UUID),
 			Label: &run.Name,
 		},
 		Consequence: &consequence,
-		Actor: crmcontracts.MagicActor{
-			Type: crmcontracts.MagicActorTypeMagicActorSystem,
+		Actor: commonapi.MagicActor{
+			Type: commonapi.MagicActorTypeMagicActorSystem,
 			Id:   "system:automation",
 		},
 		// A firing that did not happen has nothing to take back. Saying so
@@ -109,6 +110,6 @@ func troubledLine(run automation.TroubledAutomationRun) crmcontracts.MagicLine {
 		// Never undoable, and not for want of asking: this lane is what the
 		// machine could NOT do. A failed run and an undecided approval have no
 		// committed change behind them, so there is nothing to put back.
-		Undo: &crmcontracts.MagicUndo{Undoable: false, Reason: &nothingToUndo},
+		Undo: &commonapi.MagicUndo{Undoable: false, Reason: &nothingToUndo},
 	}
 }

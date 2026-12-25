@@ -15,7 +15,7 @@ import { Button } from "../design-system/atoms";
 import { ConfirmModal } from "../design-system/confirmmodal";
 import { useT } from "../i18n";
 import { entryDepth } from "../lib/historydepth";
-import { navigate, type Route, useLiveHash } from "../lib/router";
+import { navigate, type Route, watchAddress } from "../lib/router";
 import {
   type Saver,
   UnsavedContext,
@@ -74,25 +74,16 @@ export function useGuardedLeave(
   const scope = useId();
   useUnsavedGuard(dirty && leaving === null, scope);
   const held = useHasUnsavedChanges(scope);
-  // Reads the bar, not the address the page was drawn for. The page may still be
-  // held while this waits for the move it sent.
-  const hash = useLiveHash();
-
-  // Another draft's question can be answered Keep. That puts the address back
-  // with this page still mounted, so its own draft is unsaved again.
-  if (leaving?.sentTo !== undefined) {
-    if (!leaving.arrived && hash === leaving.sentTo) {
-      setLeaving({ ...leaving, arrived: true });
-    } else if (leaving.arrived && hash !== leaving.sentTo) {
-      setLeaving(null);
-    }
-  }
 
   useEffect(() => {
-    if (leaving && leaving.sentTo === undefined && !held) {
-      navigate(leaving.route, leaving.dials);
-      setLeaving({ ...leaving, sentTo: globalThis.location.hash });
-    }
+    if (!leaving || held) return;
+    navigate(leaving.route, leaving.dials);
+    const sentTo = globalThis.location.hash;
+    // Another draft's question can be answered Keep. That puts the address back
+    // with this page still mounted, so its own draft is unsaved again.
+    return watchAddress(() => {
+      if (globalThis.location.hash !== sentTo) setLeaving(null);
+    });
   }, [leaving, held]);
 
   return useCallback(
@@ -101,14 +92,7 @@ export function useGuardedLeave(
   );
 }
 
-type Leaving = Readonly<{
-  route: Route;
-  dials?: UrlParams;
-  /** The address the move wrote, once it has. */
-  sentTo?: string;
-  /** Whether that address has been read back since. */
-  arrived?: boolean;
-}>;
+type Leaving = Readonly<{ route: Route; dials?: UrlParams }>;
 
 /**
  * The window's own question, asked only while something is actually unsaved.

@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -61,7 +61,7 @@ func attachedIDs(files resolvedFiles) []ids.UUID {
 
 func contactAnchor(t *testing.T, e *sendEnv) MailDraftAnchor {
 	t.Helper()
-	return MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
+	return MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
 }
 
 func TestASavedDraftReadsBackWithItsFilesReasonAndMoment(t *testing.T) {
@@ -221,7 +221,7 @@ func TestANewVersionOfAnAgentsWordsKeepsTheDraftsFiles(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	store := draftStore(e)
-	anchor := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
+	anchor := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
 	agent := e.asAgentFor(t, principal.RowScopeAll)
 	kept, _ := e.seedDraftFile(t, "quote.pdf")
 	first := agentDraft("First go")
@@ -251,7 +251,7 @@ func TestAHeldFileNowHiddenStaysOutOfTheRead(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	store := draftStore(e)
-	anchor := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
+	anchor := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
 	agent := e.asAgentFor(t, principal.RowScopeOwn)
 	kept, _ := e.seedDraftFile(t, "kept.pdf")
 	hidden, hiddenParent := e.seedDraftFile(t, "hidden.pdf")
@@ -283,7 +283,7 @@ func TestNewWordsKeepTheFilesASaveMeanwhileLeft(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	store := draftStore(e)
-	anchor := MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
+	anchor := MailDraftAnchor{Type: activitiesapi.MailDraftAnchorTypeContact, ID: e.seedContact(t, "Buyer")}
 	agent := e.asAgentFor(t, principal.RowScopeAll)
 	first, _ := e.seedDraftFile(t, "first.pdf")
 	newer, _ := e.seedDraftFile(t, "newer.pdf")

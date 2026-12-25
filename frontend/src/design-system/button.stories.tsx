@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Bell, Plus, RefreshCw, Trash2 } from "lucide-react";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 import { Button, TextInput } from "./atoms";
 import { ProviderMark } from "./provider-mark";
@@ -242,6 +242,53 @@ export const OneFillPerRegion: Story = {
     </div>
   ),
 };
+
+// A ghost button that stays set: `aria-pressed` draws which one is on, words
+// and glyphs alike, and a refused one keeps the state.
+function ToggleRows() {
+  const [cut, setCut] = useState("active");
+  const [following, setFollowing] = useState(true);
+  return (
+    <div style={stack}>
+      <div style={row}>
+        <Button aria-pressed={cut === "all"} onClick={() => setCut("all")}>
+          All contracts
+        </Button>
+        <Button
+          aria-pressed={cut === "active"}
+          onClick={() => setCut("active")}
+        >
+          Active only
+        </Button>
+        <Button aria-pressed disabled>
+          Signed only
+        </Button>
+      </div>
+      <div style={row}>
+        <Button
+          iconOnly
+          aria-label="Follow"
+          aria-pressed={following}
+          onClick={() => setFollowing(!following)}
+        >
+          <Bell aria-hidden />
+        </Button>
+        <Button
+          iconOnly
+          aria-label="Keep in sync"
+          aria-pressed={!following}
+          onClick={() => setFollowing(!following)}
+        >
+          <RefreshCw aria-hidden />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export const Toggles: Story = { render: () => <ToggleRows /> };
+
+export const TogglesDark: Story = { ...Toggles, globals: { theme: "dark" } };
 
 function EveryVariant({ waiting }: Readonly<{ waiting: boolean }>) {
   return (

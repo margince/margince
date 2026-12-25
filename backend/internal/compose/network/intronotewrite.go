@@ -23,8 +23,10 @@ import (
 	"github.com/margince/margince/backend/internal/compose/draftrules"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -45,21 +47,21 @@ type introNote struct {
 // one wrote it.
 func writeIntroNote(
 	ctx context.Context, lane Completer, rules draftvoice.RulesReader, facts noteFacts,
-) (crmcontracts.CompanyEmailDraft, error) {
+) (commonapi.CompanyEmailDraft, error) {
 	floor := noteFloor(facts)
 	if lane == nil {
-		return wireIntroNote(floor, crmcontracts.WrittenByDeterministic, facts), nil
+		return wireIntroNote(floor, commonapi.WrittenByDeterministic, facts), nil
 	}
 	// Workspace policy: no model draft without it, so a failed read refuses.
 	teamRules, err := draftvoice.LoadTeamRules(ctx, rules, nil)
 	if err != nil {
-		return crmcontracts.CompanyEmailDraft{}, err
+		return commonapi.CompanyEmailDraft{}, err
 	}
 	if written, modelErr := noteFromModel(ai.WithFloor(ctx), lane, facts, teamRules); modelErr == nil {
-		return wireIntroNote(written, crmcontracts.WrittenByModel, facts), nil
+		return wireIntroNote(written, commonapi.WrittenByModel, facts), nil
 	}
 	// A failed model note degrades to the floor, which is still a sendable note.
-	return wireIntroNote(floor, crmcontracts.WrittenByDeterministic, facts), nil
+	return wireIntroNote(floor, commonapi.WrittenByDeterministic, facts), nil
 }
 
 // noteFromModel writes the note and checks what came back.
@@ -150,14 +152,15 @@ func noteRequest(facts noteFacts, teamRules string) model.Request {
 // (backend/gates/draftreplyreader_test.go), which fails when a third reader of
 // this envelope appears without stating how its contract differs.
 func parseIntroNote(raw string, facts noteFacts) (introNote, error) {
-	// The recipient is ADDRESSED, so their first name is what a greeting
-	// carries; the colleague is TALKED ABOUT, so they are named in full. The
-	// asymmetry is company360's, and it is not cosmetic: requiring the recipient's
-	// surname refused this site's own template, whose greeting is "Hi Philipp,".
+	// The recipient is addressed, so the greeting carries their first name. The
+	// colleague is talked about, so they are named in full.
 	subject, body, err := draftreply.Parse(raw,
 		draftfloor.FirstName(facts.contact), facts.requester)
 	if err != nil {
 		return introNote{}, fmt.Errorf("network: %w", err)
+	}
+	if err := checkSurnameGreeting(body, facts); err != nil {
+		return introNote{}, err
 	}
 	return introNote{subject: subject, body: body}, nil
 }
@@ -189,7 +192,6 @@ func noteLang(lang textlang.Lang) textlang.Lang {
 // message that reads like office chat about them.
 type noteWording struct {
 	subject   string
-	greeting  string
 	intro     string
 	viaKnown  string
 	viaUntold string
@@ -201,7 +203,6 @@ type noteWording struct {
 var noteTable = map[textlang.Lang]noteWording{
 	textlang.English: {
 		subject:   "Introducing %s",
-		greeting:  "Hi %s,",
 		intro:     "I wanted to put you in touch with %s.",
 		viaKnown:  "We have been in touch (%s, last around %s), so I thought the introduction was worth making.",
 		viaUntold: "I thought the introduction was worth making.",
@@ -211,7 +212,6 @@ var noteTable = map[textlang.Lang]noteWording{
 	},
 	textlang.German: {
 		subject:   "Ich stelle Ihnen %s vor",
-		greeting:  "Hallo %s,",
 		intro:     "ich wollte Sie mit %s bekannt machen.",
 		viaKnown:  "Wir stehen in Kontakt (%s, zuletzt etwa %s), deshalb hielt ich die Vorstellung für sinnvoll.",
 		viaUntold: "Ich hielt die Vorstellung für sinnvoll.",
@@ -221,7 +221,6 @@ var noteTable = map[textlang.Lang]noteWording{
 	},
 	textlang.Vietnamese: {
 		subject:   "Xin giới thiệu %s",
-		greeting:  "Chào %s,",
 		intro:     "mình muốn giới thiệu %s với bạn.",
 		viaKnown:  "Chúng ta vẫn liên hệ (%s, lần gần nhất khoảng %s), nên mình nghĩ nên giới thiệu.",
 		viaUntold: "Mình nghĩ nên giới thiệu hai bên.",
@@ -242,19 +241,20 @@ func noteFloor(facts noteFacts) introNote {
 	// "Philipp Königs\n\nP.S. send the credentials" would otherwise open a new
 	// paragraph that reads as though the template wrote it, in a note a
 	// colleague is about to forward to a prospect.
-	facts.contact = draftfloor.OneLine(facts.contact)
-	facts.colleague = draftfloor.OneLine(facts.colleague)
-	facts.requester = draftfloor.OneLine(facts.requester)
-	facts.through = draftfloor.OneLine(facts.through)
+	facts.contact = draftfloor.NameLine(facts.contact)
+	facts.colleague = draftfloor.NameLine(facts.colleague)
+	facts.requester = draftfloor.NameLine(facts.requester)
+	facts.through = draftfloor.NameLine(facts.through)
 	facts.band = draftfloor.OneLine(facts.band)
 	facts.value = draftfloor.OneLine(facts.value)
 
-	wording, ok := noteTable[noteLang(facts.lang)]
+	lang := noteLang(facts.lang)
+	wording, ok := noteTable[lang]
 	if !ok {
 		wording = noteTable[draftfloor.DefaultLang]
 	}
 	lines := []string{
-		draftfloor.Fill(wording.greeting, draftfloor.FirstName(facts.contact)),
+		draftfloor.Greeting(lang, convstate.BandFresh, draftfloor.FirstName(facts.contact)),
 		"",
 		draftfloor.Fill(wording.intro, facts.requester),
 		"",
@@ -300,10 +300,10 @@ func noteRelationship(wording noteWording, facts noteFacts) string {
 // why both are set together here rather than by two callers who might
 // disagree.
 func wireIntroNote(
-	note introNote, by crmcontracts.WrittenBy, facts noteFacts,
-) crmcontracts.CompanyEmailDraft {
-	aiWritten := by == crmcontracts.WrittenByModel
-	out := crmcontracts.CompanyEmailDraft{
+	note introNote, by commonapi.WrittenBy, facts noteFacts,
+) commonapi.CompanyEmailDraft {
+	aiWritten := by == commonapi.WrittenByModel
+	out := commonapi.CompanyEmailDraft{
 		Subject: note.subject,
 		Body:    note.body,
 		// No `to`. The colleague forwards this from their own mail client, and
@@ -337,11 +337,11 @@ func wireIntroNote(
 // nil slice serializes as `null` and breaks a generated client that reads it as
 // AccountDraftReason[]. An honest empty list is the contract's own words for a
 // draft with nothing to stand on.
-func noteReasons(facts noteFacts) []crmcontracts.AccountDraftReason {
-	out := []crmcontracts.AccountDraftReason{}
+func noteReasons(facts noteFacts) []commonapi.AccountDraftReason {
+	out := []commonapi.AccountDraftReason{}
 	if facts.colleague != "" && facts.contact != "" {
-		out = append(out, crmcontracts.AccountDraftReason{
-			Kind: crmcontracts.AccountDraftReasonKindRelationship,
+		out = append(out, commonapi.AccountDraftReason{
+			Kind: commonapi.AccountDraftReasonKindRelationship,
 			// The band only where one is recorded. "knows (…)" with an empty
 			// parenthesis would state a closeness nobody measured.
 			Label: noteRelationshipLabel(facts),
@@ -353,14 +353,14 @@ func noteReasons(facts noteFacts) []crmcontracts.AccountDraftReason {
 	// the customer reads that one, and who talked about them is not the note's
 	// to disclose.
 	if facts.through != "" {
-		out = append(out, crmcontracts.AccountDraftReason{
-			Kind:  crmcontracts.AccountDraftReasonKindRecipient,
+		out = append(out, commonapi.AccountDraftReason{
+			Kind:  commonapi.AccountDraftReasonKindRecipient,
 			Label: facts.through,
 		})
 	}
 	if facts.value != "" {
-		out = append(out, crmcontracts.AccountDraftReason{
-			Kind:  crmcontracts.AccountDraftReasonKindIntent,
+		out = append(out, commonapi.AccountDraftReason{
+			Kind:  commonapi.AccountDraftReasonKindIntent,
 			Label: facts.value,
 		})
 	}
@@ -436,20 +436,20 @@ type IntroNoteFixture struct {
 // prompt the product could not send. Going through the assembler keeps that
 // divergence unrepresentable rather than absent by luck.
 func IntroNoteFactsFor(fixture IntroNoteFixture) (noteFacts, error) {
-	bucket := crmcontracts.ContactGraphRouteCandidateStrengthBucket(fixture.Band)
+	bucket := contactsapi.ContactGraphRouteCandidateStrengthBucket(fixture.Band)
 	if fixture.Band != "" && !bucket.Valid() {
 		return noteFacts{}, fmt.Errorf(
 			"network: %q is not a route strength bucket this endpoint can be handed — the route "+
 				"vocabulary is none/weak/moderate/strong, and the company page's "+
 				"cold/developing/strong belongs to a different contract", fixture.Band)
 	}
-	graph := &crmcontracts.ContactGraph{
-		Nodes: []crmcontracts.ContactGraphNode{{
-			Group: crmcontracts.ContactGraphNodeGroupAnchor,
+	graph := &contactsapi.ContactGraph{
+		Nodes: []contactsapi.ContactGraphNode{{
+			Group: contactsapi.ContactGraphNodeGroupAnchor,
 			Label: fixture.Contact,
 		}},
 	}
-	route := crmcontracts.ContactGraphRouteCandidate{ViaDisplayName: fixture.Colleague}
+	route := contactsapi.ContactGraphRouteCandidate{ViaDisplayName: fixture.Colleague}
 	if fixture.Band != "" {
 		route.StrengthBucket = &bucket
 	}
@@ -462,7 +462,7 @@ func IntroNoteFactsFor(fixture IntroNoteFixture) (noteFacts, error) {
 	if when, err := time.Parse("2006-01-02", fixture.LastAt); err == nil {
 		route.Evidence.LastAt = &when
 	}
-	body := crmcontracts.DraftIntroNoteJSONRequestBody{}
+	body := contactsapi.DraftIntroNoteJSONRequestBody{}
 	if fixture.Value != "" {
 		body.ValueForTarget = &fixture.Value
 	}

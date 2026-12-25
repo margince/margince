@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/mailrole"
@@ -21,9 +21,9 @@ import (
 )
 
 // writtenAboutKinds are the kinds a rep writes about rather than replies to.
-var writtenAboutKinds = []crmcontracts.ActivityKind{
-	crmcontracts.ActivityKindCall, crmcontracts.ActivityKindMeeting,
-	crmcontracts.ActivityKindNote, crmcontracts.ActivityKindTask,
+var writtenAboutKinds = []commonapi.ActivityKind{
+	commonapi.ActivityKindCall, commonapi.ActivityKindMeeting,
+	commonapi.ActivityKindNote, commonapi.ActivityKindTask,
 }
 
 // eligibleRowsSQL keeps the live written-about rows. A task offers email only
@@ -33,7 +33,7 @@ var eligibleRowsSQL = `
 	SELECT a.id, a.kind
 	  FROM activity a
 	 WHERE a.id = ANY($1) AND a.kind IN (` + storekit.TextLiterals(writtenAboutKinds...) + `) AND a.archived_at IS NULL
-	   AND (a.kind <> '` + string(crmcontracts.ActivityKindTask) + `' OR (` + mailChannelSQL("a") + ` AND ` + storekit.TaskTypeSQL("a") + ` IN (` +
+	   AND (a.kind <> '` + string(commonapi.ActivityKindTask) + `' OR (` + mailChannelSQL("a") + ` AND ` + storekit.TaskTypeSQL("a") + ` IN (` +
 	storekit.TextLiterals(writingTaskTypes...) + `)))`
 
 // The contact may have an email address, but a shared chat needs an answer
@@ -41,7 +41,7 @@ var eligibleRowsSQL = `
 func mailChannelSQL(task string) string { return task + ".business_chat_link_id IS NULL" }
 
 // writingTaskTypes are the task types whose work is a mail.
-var writingTaskTypes = []crmcontracts.TaskType{crmcontracts.TaskTypeReply, crmcontracts.TaskTypeReachOut}
+var writingTaskTypes = []commonapi.TaskType{commonapi.TaskTypeReply, commonapi.TaskTypeReachOut}
 
 // contactCandidatesSQL reads the contacts a row is filed under, with the
 // address Write email would use, under the contact scope.
@@ -66,7 +66,7 @@ func emailTargets(ctx context.Context, tx pgx.Tx, rows []ids.UUID) (map[ids.UUID
 	var eligible, tasks []ids.UUID
 	for row, kind := range kinds {
 		eligible = append(eligible, row)
-		if kind == crmcontracts.ActivityKindTask {
+		if kind == commonapi.ActivityKindTask {
 			tasks = append(tasks, row)
 		}
 	}
@@ -149,8 +149,8 @@ func liveFirst(contacts []emailCandidate) []emailCandidate {
 	return contacts
 }
 
-func eligibleRows(ctx context.Context, tx pgx.Tx, rows []ids.UUID) (map[ids.UUID]crmcontracts.ActivityKind, error) {
-	out := map[ids.UUID]crmcontracts.ActivityKind{}
+func eligibleRows(ctx context.Context, tx pgx.Tx, rows []ids.UUID) (map[ids.UUID]commonapi.ActivityKind, error) {
+	out := map[ids.UUID]commonapi.ActivityKind{}
 	if len(rows) == 0 {
 		return out, nil
 	}
@@ -161,7 +161,7 @@ func eligibleRows(ctx context.Context, tx pgx.Tx, rows []ids.UUID) (map[ids.UUID
 	defer found.Close()
 	for found.Next() {
 		var row ids.UUID
-		var kind crmcontracts.ActivityKind
+		var kind commonapi.ActivityKind
 		if err := found.Scan(&row, &kind); err != nil {
 			return nil, err
 		}
@@ -196,10 +196,10 @@ func reachableAddresses(ctx context.Context, tx pgx.Tx) (func([]emailCandidate) 
 
 // WithOffersEmail sets offers_email and email_target on a page of rows. A row whose content is
 // withheld offers nothing: the composer cannot open on it.
-func WithOffersEmail(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) error {
+func WithOffersEmail(ctx context.Context, tx pgx.Tx, page []commonapi.Activity) error {
 	var asked []ids.UUID
 	for i := range page {
-		readable := page[i].ContentState != nil && *page[i].ContentState == crmcontracts.ActivityContentStateAvailable
+		readable := page[i].ContentState != nil && *page[i].ContentState == commonapi.ActivityContentStateAvailable
 		if readable && slices.Contains(writtenAboutKinds, page[i].Kind) {
 			asked = append(asked, ids.UUID(page[i].Id))
 		}
@@ -214,7 +214,7 @@ func WithOffersEmail(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activit
 			continue
 		}
 		page[i].OffersEmail = target.offered() && target.Address != ""
-		wire := crmcontracts.ActivityEmailTarget{
+		wire := commonapi.ActivityEmailTarget{
 			EntityType: target.EntityType,
 			EntityId:   openapi_types.UUID(target.EntityID),
 		}

@@ -16,6 +16,8 @@ import (
 	"go/token"
 	"go/types"
 	"os"
+	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -23,6 +25,9 @@ var (
 	srcPath = flag.String("src", "internal/contracts/api_gen.go", "generated contract source holding ServerInterface")
 	outPath = flag.String("out", "internal/compose/stubs_gen.go", "stub file to write")
 )
+
+// contractsImport is the root contract package; its tag packages sit below it.
+const contractsImport = "github.com/margince/margince/backend/internal/contracts"
 
 // header is the fixed preamble of the generated file; everything below it
 // is one stub per ServerInterface method, in interface declaration order.
@@ -37,7 +42,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
-	"github.com/margince/margince/backend/internal/platform/httperr"
+%s	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
 // stubs answers every crmcontracts.ServerInterface operation with an explicit
@@ -61,12 +66,13 @@ func main() {
 }
 
 func run() error {
-	iface, err := serverInterface(*srcPath)
+	iface, imports, err := serverInterface(*srcPath)
 	if err != nil {
 		return err
 	}
 
-	lines := []string{header}
+	var body []string
+	used := map[string]bool{}
 	count := 0
 	for _, m := range iface.Methods.List {
 		ft, ok := m.Type.(*ast.FuncType)
@@ -77,15 +83,19 @@ func run() error {
 		var params []string
 		for _, field := range ft.Params.List {
 			typ := rewriteType(types.ExprString(field.Type))
+			if qualifier, _, found := strings.Cut(strings.TrimLeft(typ, "*[]"), "."); found && imports[qualifier] != "" {
+				used[qualifier] = true
+			}
 			for _, n := range field.Names {
 				params = append(params, n.Name+" "+typ)
 			}
 		}
-		lines = append(lines,
+		body = append(body,
 			fmt.Sprintf("func (stubs) %s(%s) {\n\thttperr.NotImplemented(w, r, %q)\n}\n", name, strings.Join(params, ", "), name))
 		count++
 	}
 
+	lines := append([]string{fmt.Sprintf(header, tagImports(imports, used))}, body...)
 	if err := os.WriteFile(*outPath, []byte(strings.Join(lines, "\n")), 0o600); err != nil {
 		return err
 	}
@@ -93,13 +103,36 @@ func run() error {
 	return nil
 }
 
+// tagImports spells the imports of the tag packages the stubs' parameters
+// name, in the path order gofmt keeps.
+func tagImports(imports map[string]string, used map[string]bool) string {
+	names := make([]string, 0, len(used))
+	for name := range used {
+		names = append(names, name)
+	}
+	sort.Slice(names, func(i, j int) bool { return imports[names[i]] < imports[names[j]] })
+	var out strings.Builder
+	for _, name := range names {
+		fmt.Fprintf(&out, "\t%s %q\n", name, imports[name])
+	}
+	return out.String()
+}
+
 // serverInterface parses the generated contract package and returns the
-// ServerInterface declaration — the authoritative list of operations.
-func serverInterface(path string) (*ast.InterfaceType, error) {
+// ServerInterface declaration — the authoritative list of operations — and
+// the contract packages that file imports, by the name it gives each.
+func serverInterface(path string) (*ast.InterfaceType, map[string]string, error) {
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	imports := map[string]string{}
+	for _, spec := range file.Imports {
+		importPath, unquoteErr := strconv.Unquote(spec.Path.Value)
+		if unquoteErr == nil && spec.Name != nil && strings.HasPrefix(importPath, contractsImport+"/") {
+			imports[spec.Name.Name] = importPath
+		}
 	}
 	for _, decl := range file.Decls {
 		gd, ok := decl.(*ast.GenDecl)
@@ -112,11 +145,11 @@ func serverInterface(path string) (*ast.InterfaceType, error) {
 				continue
 			}
 			if iface, ok := ts.Type.(*ast.InterfaceType); ok {
-				return iface, nil
+				return iface, imports, nil
 			}
 		}
 	}
-	return nil, fmt.Errorf("%s: no ServerInterface declaration", path)
+	return nil, nil, fmt.Errorf("%s: no ServerInterface declaration", path)
 }
 
 // rewriteType maps a type as spelled inside package contracts to how the

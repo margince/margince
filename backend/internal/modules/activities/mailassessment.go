@@ -10,7 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -52,19 +53,27 @@ type MailAssessment struct {
 	Confidence           int
 	Suggestions          MailSuggestions
 	Fresh                bool
+	// Configuration and Layers name the instructions a machine decision ran under, and
+	// never their text. Both are empty for a human choice or a decision stored before.
+	Configuration string
+	Layers        []string
 }
 
 func readMailDecisionTx(ctx context.Context, tx pgx.Tx, args pgx.StrictNamedArgs, s *MailSnapshot) error {
 	d := &s.Decision
 	var digest, policy, contract string
-	err := tx.QueryRow(ctx, `SELECT version,evidence_digest,policy,model_contract,work,work_origin,reason,round(confidence*100)::int,requests,promises,unresolved
+	var configuration *string
+	err := tx.QueryRow(ctx, `SELECT version,evidence_digest,policy,model_contract,work,work_origin,reason,round(confidence*100)::int,requests,promises,unresolved,configuration,layers
  FROM activity_mail_assessment WHERE activity_id=@id AND reader_id=@reader`, args).Scan(
-		&s.Version, &digest, &policy, &contract, &d.Work, &d.Origin, &d.Reason, &d.Confidence, &d.Suggestions.Requests, &d.Suggestions.Promises, &d.Suggestions.Unresolved)
+		&s.Version, &digest, &policy, &contract, &d.Work, &d.Origin, &d.Reason, &d.Confidence, &d.Suggestions.Requests, &d.Suggestions.Promises, &d.Suggestions.Unresolved, &configuration, &d.Layers)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
 	if err != nil {
 		return fmt.Errorf("read private mail assessment: %w", err)
+	}
+	if configuration != nil {
+		d.Configuration = *configuration
 	}
 	d.Fresh = digest == s.Evidence.Digest && policy == mailWorkPolicy && contract == mailWorkContract
 	if !d.Fresh && d.Origin == mailMachine {
@@ -114,7 +123,7 @@ func (s *Store) CorrectMailWork(ctx context.Context, id ids.UUID, key MailDecisi
 		next.Origin = "delegate"
 	}
 	if work != nil {
-		if !crmcontracts.SetMailAttentionRequestCategory(*work).Valid() || *work == "clear" {
+		if !activitiesapi.SetMailAttentionRequestCategory(*work).Valid() || *work == "clear" {
 			return apperrors.ErrInvalidArgument
 		}
 		next.Work = *work
@@ -125,7 +134,7 @@ func (s *Store) CorrectMailWork(ctx context.Context, id ids.UUID, key MailDecisi
 
 // SaveMailPrediction admits only current evidence and never overrides a correction.
 func (s *Store) SaveMailPrediction(ctx context.Context, id ids.UUID, key MailDecisionKey, p MailAssessment) error {
-	if p.Origin != mailMachine || !crmcontracts.MailAttentionCategory(p.Work).Valid() || p.Confidence < 0 || p.Confidence > 100 {
+	if p.Origin != mailMachine || !activitiesapi.MailAttentionCategory(p.Work).Valid() || p.Confidence < 0 || p.Confidence > 100 {
 		return apperrors.ErrInvalidArgument
 	}
 	switch p.Reason {
@@ -191,15 +200,17 @@ func writeMailWorkTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, curren
 	values := pgx.StrictNamedArgs{
 		"id": id, mailReaderKey: reader, "digest": current.Evidence.Digest, "policy": mailWorkPolicy,
 		"modelContract": mailWorkContract, mailWork: next.Work, "origin": next.Origin, "confidence": next.Confidence, evidenceReasonKey: next.Reason,
+		"configuration": nilIfEmpty(next.Configuration), "layers": next.Layers,
 		"requests": next.Suggestions.Requests, "promises": next.Suggestions.Promises, mailUnresolved: next.Suggestions.Unresolved, fieldVersion: current.Version,
 	}
 	tag, err := tx.Exec(ctx, `INSERT INTO activity_mail_assessment AS saved
- (activity_id,reader_id,evidence_digest,policy,model_contract,work,work_origin,confidence,reason,requests,promises,unresolved)
- VALUES (@id,@reader,@digest,@policy,@modelContract,@work,@origin,@confidence::numeric/100,@reason,@requests,@promises,@unresolved)
+ (activity_id,reader_id,evidence_digest,policy,model_contract,work,work_origin,confidence,reason,requests,promises,unresolved,configuration,layers)
+ VALUES (@id,@reader,@digest,@policy,@modelContract,@work,@origin,@confidence::numeric/100,@reason,@requests,@promises,@unresolved,@configuration,@layers)
  ON CONFLICT (activity_id,reader_id) DO UPDATE SET version=saved.version+1,updated_at=now(),
  evidence_digest=excluded.evidence_digest,policy=excluded.policy,model_contract=excluded.model_contract,
  work=excluded.work,work_origin=excluded.work_origin,confidence=excluded.confidence,reason=excluded.reason,
- requests=excluded.requests,promises=excluded.promises,unresolved=excluded.unresolved
+ requests=excluded.requests,promises=excluded.promises,unresolved=excluded.unresolved,
+ configuration=excluded.configuration,layers=excluded.layers
  WHERE saved.version=@version AND (excluded.work_origin='human' OR saved.work_origin='machine' OR (excluded.work_origin='delegate' AND saved.work_origin='delegate'))`, values)
 	if err != nil {
 		return fmt.Errorf("save private mail decision: %w", err)
@@ -215,7 +226,7 @@ func writeMailWorkTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, curren
 	if err != nil {
 		return err
 	}
-	return storekit.EmitPipelinePayload(ctx, tx, audit, crmcontracts.InternalEventMailAttentionChanged{})
+	return storekit.EmitPipelinePayload(ctx, tx, audit, eventsapi.InternalEventMailAttentionChanged{})
 }
 
 func mailAssessmentReader(ctx context.Context) (ids.UUID, error) {
@@ -223,4 +234,11 @@ func mailAssessmentReader(ctx context.Context) (ids.UUID, error) {
 		return a.UserID, nil
 	}
 	return pinReader(ctx)
+}
+
+func nilIfEmpty(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }

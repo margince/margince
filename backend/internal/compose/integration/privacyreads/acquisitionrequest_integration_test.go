@@ -17,7 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -76,7 +76,7 @@ func queuedFollowUp(t *testing.T, e *integration.Env, gate *consent.Gate, addres
 }
 
 // acquisitionRequestOn reads the request the contact read serves.
-func acquisitionRequestOn(t *testing.T, e *integration.Env, contact ids.ContactID) *crmcontracts.ContactAcquisitionRequest {
+func acquisitionRequestOn(t *testing.T, e *integration.Env, contact ids.ContactID) *commonapi.ContactAcquisitionRequest {
 	t.Helper()
 	read, err := e.Contacts.GetContact(e.Admin(), contact, storekit.IncludeArchived)
 	if err != nil {

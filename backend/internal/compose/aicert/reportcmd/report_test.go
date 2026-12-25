@@ -541,3 +541,19 @@ func TestTheReportKeepsRecoveryFirstStepAndCompletionRatesSeparate(t *testing.T)
 		}
 	}
 }
+
+func TestTheReportSaysHowOftenAHomeReviewNeededACorrection(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		tally aicert.CorrectionTally
+		want  string
+	}{
+		{aicert.CorrectionTally{Runs: 9, Needed: 2, Corrected: 1, GaveUp: 1}, "CORRECTION RECORD home_review/model @ 2026-12-24T04:00:00Z: correction needed 2/9; corrected 1; gave up 1\n"},
+		{aicert.CorrectionTally{Runs: 9}, "correction needed 0/9; corrected 0; gave up 0; no measured run recorded the correction prompt, so for these runs only the scripted tests cover it"},
+	} {
+		records := []aicert.Record{{Task: "home_review", ServedModel: "model", RanAt: "2026-12-24T04:00:00Z", Corrections: &tc.tally}}
+		if report := renderReadiness(aicert.Census{}, nil, nil, records, nil); !strings.Contains(report, tc.want) {
+			t.Fatalf("missing %q in report: %s", tc.want, report)
+		}
+	}
+}

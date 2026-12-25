@@ -165,9 +165,12 @@
   --ghostEdge: var(--borderControl);
   box-shadow: var(--shadow-rest);
 }
-/* While its page is open, Reports holds the strong edge. */
+/* The resting edge is the control edge already, so the ground marks the open
+   page; both are set here so a hover repaints neither. */
 .analytics-page-verbs .btn-ghost[aria-current="page"] {
-  --ghostEdge: var(--borderStrong);
+  --ghostEdge: var(--borderControl);
+  --btnFill: var(--bgInset);
+  background: var(--btnFill);
 }
 
 /* The active filters, always in view beside the control that changes them. */

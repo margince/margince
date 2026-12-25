@@ -438,8 +438,17 @@ type Copy struct {
 	NotificationSubject string
 	NotificationIntro   string
 	NotificationOpen    string
-	WebsiteLeadOpen     string
-	MeetingOpen         string
+	// The lead mail puts the record first and handing it on second.
+	WebsiteLeadOpen    string
+	WebsiteContactOpen string
+	WebsiteLeadAssign  string
+	WebsiteLeadName    string
+	WebsiteLeadEmail   string
+	WebsiteLeadCompany string
+	WebsiteLeadPhone   string
+	WebsiteLeadArrived string
+	WebsiteLeadMessage string
+	MeetingOpen        string
 
 	// The morning notification digest: the same queue as the line above, for a
 	// colleague who asked to hear about a class once a day rather than each time
@@ -474,7 +483,6 @@ type Copy struct {
 	//
 	// NoticeBacklogBody counts the waiting decisions, so it carries one %d.
 	NoticeSLASubject     string
-	NoticeSLABody        string
 	NoticeBacklogSubject string
 	NoticeBacklogBody    string
 

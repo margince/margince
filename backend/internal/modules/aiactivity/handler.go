@@ -11,7 +11,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -45,7 +45,7 @@ func (c *Consumer) HandleEvent(ctx context.Context, env events.Envelope) error {
 	// ERROR and acked away, the same disposition the subscriber itself takes
 	// for an undecodable envelope. Only a DATABASE failure is returned below,
 	// because that one can succeed on the next attempt.
-	var p crmcontracts.InternalEventAiTaskStateChanged
+	var p eventsapi.InternalEventAiTaskStateChanged
 	if err := json.Unmarshal(env.Payload, &p); err != nil {
 		c.log.Error("aiactivity: dropping an event whose payload does not decode",
 			"event_id", env.EventID, "type", env.Type, "error", err)
@@ -89,7 +89,7 @@ func (c *Consumer) projectionContext(ctx context.Context, env events.Envelope) c
 // reader: the lease belongs to the source, only the source knows it, and a
 // reader that had to reconstruct it would be one refactor away from rendering a
 // dead occurrence as live.
-func change(p crmcontracts.InternalEventAiTaskStateChanged, scope string, user ids.UUID, env events.Envelope) Change {
+func change(p eventsapi.InternalEventAiTaskStateChanged, scope string, user ids.UUID, env events.Envelope) Change {
 	return Change{
 		Source:        p.Source,
 		OccurrenceKey: p.OccurrenceKey,
@@ -121,7 +121,7 @@ func change(p crmcontracts.InternalEventAiTaskStateChanged, scope string, user i
 // none — it is not claiming to be working — and neither does a source that
 // declares no lease, which the read renders as live for as long as the source
 // says nothing.
-func staleAfter(p crmcontracts.InternalEventAiTaskStateChanged) *time.Time {
+func staleAfter(p eventsapi.InternalEventAiTaskStateChanged) *time.Time {
 	if p.LeaseSeconds == nil || *p.LeaseSeconds <= 0 {
 		return nil
 	}

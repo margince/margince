@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -19,7 +19,7 @@ import (
 )
 
 type contactIdentity struct {
-	reference crmcontracts.RecordReference
+	reference commonapi.RecordReference
 	email     *string
 	logoKey   *string
 }
@@ -124,4 +124,20 @@ func identityQuery(ctx context.Context, object string, want []ids.UUID, archived
 	}
 	query := fmt.Sprintf(`SELECT %s FROM %s r WHERE r.id = ANY($%d) AND (%s)%s`, columns, table, idsPos, scope, live)
 	return query, args, nil
+}
+
+// QueueContactLabels adds the same scoped lookup as ContactLabels to a page batch.
+func QueueContactLabels(ctx context.Context, batch *pgx.Batch, want []ids.UUID, labels map[ids.UUID]string) error {
+	if len(want) == 0 {
+		return nil
+	}
+	query, args, err := identityQuery(ctx, contactEntity, want, storekit.LiveOnly, false)
+	if err != nil {
+		return err
+	}
+	batch.Queue(query, args...).Query(func(rows pgx.Rows) error {
+		_, err := storekit.ScanLabels(rows, labels)
+		return err
+	})
+	return nil
 }

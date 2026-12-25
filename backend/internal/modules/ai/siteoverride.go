@@ -177,6 +177,45 @@ func coreBoundary(system string) string {
 	return ""
 }
 
+// SiteOverrideInfo is what a call row records of the override in force. It names
+// the declaring unit, the text by hash, and the reason the unit gave.
+type SiteOverrideInfo struct {
+	Unit, Hash, Reason string
+}
+
+func (i *SiteOverrideInfo) unit() string {
+	if i == nil {
+		return ""
+	}
+	return i.Unit
+}
+
+func (i *SiteOverrideInfo) hash() string {
+	if i == nil {
+		return ""
+	}
+	return i.Hash
+}
+
+func (i *SiteOverrideInfo) reason() string {
+	if i == nil {
+		return ""
+	}
+	return i.Reason
+}
+
+// SiteOverrideFor is the record of the override registered for a site, nil when
+// the site has none.
+func SiteOverrideFor(task Task, site string) *SiteOverrideInfo {
+	siteOverrides.mu.RLock()
+	defer siteOverrides.mu.RUnlock()
+	o, ok := siteOverrides.by[overrideKey{task, site}]
+	if !ok {
+		return nil
+	}
+	return &SiteOverrideInfo{Unit: string(o.Unit), Hash: o.ContentHash(), Reason: o.Reason}
+}
+
 // SiteOverrideHash names the override in force for a site, or "" when none is.
 // A memo of an answer the site gave must include it, so a changed override asks again.
 func SiteOverrideHash(task Task, site string) string {

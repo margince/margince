@@ -151,7 +151,7 @@ function engagedStatus(lead: Lead, ctx: ReadingContext): LeadFocusStatus {
 }
 
 export type FirstTouchWait = Readonly<{
-  // Whole days since the lead reached the team, in the reader's zone.
+  // Whole days since the lead arrived, in the reader's zone.
   days: number;
   words: string;
   tone: ReadingTone;
@@ -166,7 +166,7 @@ export function firstTouchWait(
   ctx: ReadingContext,
 ): FirstTouchWait {
   const { t, locale, zone } = ctx;
-  const from = lead.routed_at ?? lead.created_at;
+  const from = lead.arrived_at ?? lead.created_at;
   const days = Math.max(
     0,
     calendarDaysBetween(new Date(from), new Date(ctx.asOf), zone),
@@ -225,7 +225,7 @@ function speedSignal(lead: Lead, ctx: ReadingContext): FocusSignal {
   if (lead.first_response_at) {
     const span =
       Date.parse(lead.first_response_at) -
-      Date.parse(lead.routed_at ?? lead.created_at);
+      Date.parse(lead.arrived_at ?? lead.created_at);
     return {
       key: "speed",
       label,

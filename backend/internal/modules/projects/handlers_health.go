@@ -8,7 +8,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -16,14 +17,14 @@ import (
 // ListProjectHealthAssessments answers a project's judgements, newest first.
 func (h Handlers) ListProjectHealthAssessments(
 	w http.ResponseWriter, r *http.Request,
-	id crmcontracts.Id, params crmcontracts.ListProjectHealthAssessmentsParams,
+	id commonapi.Id, params projectsapi.ListProjectHealthAssessmentsParams,
 ) {
 	out, page, err := h.store.ListHealth(r.Context(), pathID[ids.ProjectKind](id), params.Limit, params.Cursor)
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ProjectHealthAssessmentListResponse{
+	httperr.WriteJSON(w, http.StatusOK, projectsapi.ProjectHealthAssessmentListResponse{
 		Data: out,
 		Page: pageInfo(page),
 	})
@@ -32,9 +33,9 @@ func (h Handlers) ListProjectHealthAssessments(
 // CreateProjectHealthAssessment records how a project is going.
 func (h Handlers) CreateProjectHealthAssessment(
 	w http.ResponseWriter, r *http.Request,
-	id crmcontracts.Id, _ crmcontracts.CreateProjectHealthAssessmentParams,
+	id commonapi.Id, _ projectsapi.CreateProjectHealthAssessmentParams,
 ) {
-	var req crmcontracts.CreateProjectHealthAssessmentRequest
+	var req projectsapi.CreateProjectHealthAssessmentRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -58,10 +59,10 @@ func (h Handlers) CreateProjectHealthAssessment(
 // day.
 func (h Handlers) CorrectProjectHealthAssessment(
 	w http.ResponseWriter, r *http.Request,
-	id crmcontracts.Id, assessmentID openapi_types.UUID,
-	_ crmcontracts.CorrectProjectHealthAssessmentParams,
+	id commonapi.Id, assessmentID openapi_types.UUID,
+	_ projectsapi.CorrectProjectHealthAssessmentParams,
 ) {
-	var req crmcontracts.CreateProjectHealthCorrectionRequest
+	var req projectsapi.CreateProjectHealthCorrectionRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -84,8 +85,8 @@ func (h Handlers) CorrectProjectHealthAssessment(
 // reading, which the server reads from the history.
 func (h Handlers) UndoProjectHealthAssessment(
 	w http.ResponseWriter, r *http.Request,
-	id crmcontracts.Id, assessmentID openapi_types.UUID,
-	_ crmcontracts.UndoProjectHealthAssessmentParams,
+	id commonapi.Id, assessmentID openapi_types.UUID,
+	_ projectsapi.UndoProjectHealthAssessmentParams,
 ) {
 	out, err := h.store.UndoAIHealth(r.Context(), pathID[ids.ProjectKind](id), ids.UUID(assessmentID))
 	if err != nil {

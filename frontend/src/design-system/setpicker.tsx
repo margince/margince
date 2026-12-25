@@ -130,6 +130,10 @@ type SetPickerProps = Readonly<{
   /** Offers the typed name as a new value when no value carries that name. */
   create?: Create;
   disabled?: boolean;
+  /** What the chosen set means, read with the group's name. */
+  hint?: ReactNode;
+  /** Why the chosen set was refused. */
+  error?: string;
 }>;
 
 /**
@@ -137,7 +141,10 @@ type SetPickerProps = Readonly<{
  * show as tokens, with a searchable list of ticks behind "Add".
  */
 export function SetPicker(props: SetPickerProps) {
-  const { legend, options, values, onChange, disabled } = props;
+  const { legend, options, values, onChange, disabled, hint, error } = props;
+  const id = useId();
+  const hintId = hint ? `${id}-hint` : "";
+  const errorId = error ? `${id}-error` : "";
   const [open, setOpen] = useState(false);
   const [ticked, setTicked] = useState<ReadonlyMap<string, string>>(
     () => new Map(),
@@ -153,7 +160,11 @@ export function SetPicker(props: SetPickerProps) {
     });
   }, [options, ticked, values]);
   return (
-    <fieldset className="set-picker" disabled={disabled}>
+    <fieldset
+      className="set-picker"
+      disabled={disabled}
+      aria-describedby={`${hintId} ${errorId}`.trim() || undefined}
+    >
       <legend className="set-picker-legend">{legend}</legend>
       <SetPickerFrame
         chosen={chosen}
@@ -162,6 +173,7 @@ export function SetPicker(props: SetPickerProps) {
         none={props.none}
         addLabel={props.addLabel}
         disabled={disabled}
+        invalid={!!error}
         open={open}
         onOpenChange={setOpen}
       >
@@ -176,6 +188,16 @@ export function SetPicker(props: SetPickerProps) {
           onDone={() => setOpen(false)}
         />
       </SetPickerFrame>
+      {hint && (
+        <p id={hintId} className="t-caption">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <div id={errorId}>
+          <ErrorLine>{error}</ErrorLine>
+        </div>
+      )}
     </fieldset>
   );
 }

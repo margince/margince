@@ -17,7 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/magic"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -125,9 +125,9 @@ func TestAFillAColleagueChangedSinceIsNotUndone(t *testing.T) {
 }
 
 // judgeOnTheReceipt asks the receipt's undo judge about one entry, as one seat.
-func judgeOnTheReceipt(seat context.Context, t *testing.T, e *integration.Env, entityType string, auditID ids.UUID) *crmcontracts.MagicUndo {
+func judgeOnTheReceipt(seat context.Context, t *testing.T, e *integration.Env, entityType string, auditID ids.UUID) *commonapi.MagicUndo {
 	t.Helper()
-	var answer *crmcontracts.MagicUndo
+	var answer *commonapi.MagicUndo
 	if err := database.WithTx(seat, e.Pool, func(tx pgx.Tx) error {
 		answers, err := magicUndoJudge{seam: restoreSeamFor(e)}.JudgeUndoPage(seat, tx,
 			[]magic.UndoSubject{{AuditID: auditID, EntityType: entityType}})
@@ -197,7 +197,7 @@ func TestTheReceiptFoldsCreatesAndArchivesAndOffersAnUndoPerRecord(t *testing.T)
 	if err != nil {
 		t.Fatalf("reading the receipt: %v", err)
 	}
-	lines := map[string]crmcontracts.MagicLine{}
+	lines := map[string]commonapi.MagicLine{}
 	for _, line := range receipt.Done {
 		lines[line.Summary.Key] = line
 	}

@@ -374,7 +374,8 @@ const (
 	// still fails. It may only fall. Raised by 1 for spokenBuyerContactSQL, the buyer lookup of a call request.
 	// Raised by 5 for Home's reads: HomeSourcesTx, HomeWithheldSourcesTx and the three statements of queueQualifyingEvents.
 	// Raised by 5 for carryMissingLinksTx, which copies a calendar copy's record links onto its booking.
-	modulesTierUnscopedCeiling = 186
+	// Raised by 1 for phoneHolders, which lists who holds one number for the duplicate pass.
+	modulesTierUnscopedCeiling = 187
 )
 
 // modulesTierUnscopedReads names, per function, what bounds a module read that
@@ -413,6 +414,7 @@ var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 
 	"internal/modules/capture:ParkedEnrichments":         "the operator recovery's list of companies an enrichment outage exhausted, with no seat to narrow to; the ids reopen each company's own backoff cursor and none is returned to a reader",
 	"internal/modules/capture:channelReplyContact":       "the capture sink resolves a messaging counterparty to the contact on file, by the provider's own identity key; the id files the inbound reply and is never served",
+	"internal/modules/capture:filedOn":                   "the one contact a member's own forwards were filed on; the id goes only to NameFor, which reads the name under that member's rights, and is never served",
 	"internal/modules/capture:insertFurtherParticipants": "the capture write matches each party's address to a contact inside the INSERT that stores the participant rows; only a row count leaves it",
 	"internal/modules/capture:mailContacts":              "the deal rule reads every contact on a mail; a seat that sees only some would file on a guess, so the ids stay in the rule and its link passes EnsureLinkTarget",
 	"internal/modules/capture:mailReplyContact":          "the capture sink resolves a mail counterparty to the contact on file by address; the id files the inbound reply and is never served",
@@ -490,6 +492,7 @@ var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 	"internal/modules/contacts:retractUnsupportedPhones":            "reads contact ids to lock and audit unsupported signature numbers; its caller requires the system actor and the repair returns a count",
 	"internal/modules/contacts:subdomainClaimants":                  "the dedupe ladder's subdomain rival, unscoped like nameDomainClaimant; the ladder scores every company and the id becomes a review row",
 	"internal/modules/contacts:switchboardNumbers":                  "counts the companies stating each number, to tell a switchboard from a shared line; it returns a flag per number, never a company id",
+	"internal/modules/contacts:phoneHolders":                        "the duplicate pass runs on the system principal and lists who holds one number, to tell a company line from a private one. Only ids and addresses go to isCompanyLine, which decides whether to file a pair, and no caller is shown them",
 	"internal/modules/contacts:takeBackSignatureFieldsTx":           "the misattribution repair's ordered locks on the contacts its rows name; the ids are locked, never served, under RetractSignatureFieldsByIDTx's terms",
 	"internal/modules/contacts:workedFromContact":                   "lead writers that keep one live lead per contact must see the link whether or not the caller may open the contact; every lead read withholds it through withholdUnreadableSourceContacts",
 

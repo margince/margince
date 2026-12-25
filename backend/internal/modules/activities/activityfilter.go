@@ -16,7 +16,7 @@ import (
 	"fmt"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
@@ -33,14 +33,25 @@ import (
 // appendEntityLinkClauses narrows the read to one record's activities, when
 // the input names one.
 func appendEntityLinkClauses(in ListActivitiesInput, arg func(any) int, where []string) ([]string, error) {
-	if in.EntityType == nil || in.EntityID == nil {
-		return where, nil
+	if in.EntityType != nil && in.EntityID != nil {
+		entityWhere, err := entityLinkFilter(in, arg)
+		if err != nil {
+			return nil, err
+		}
+		where = append(where, entityWhere...)
 	}
-	entityWhere, err := entityLinkFilter(in, arg)
-	if err != nil {
-		return nil, err
+	if in.LinkedToDeals != nil {
+		where = append(where, sprintf(
+			"EXISTS (SELECT 1 FROM activity_link on_deal WHERE on_deal.activity_id = a.id AND on_deal.deal_id = ANY ($%d::uuid[]))",
+			arg(in.LinkedToDeals)))
 	}
-	return append(where, entityWhere...), nil
+	if in.WithinProjectID != nil {
+		where = append(where, ActivityWithinProject(arg(*in.WithinProjectID)))
+	}
+	if in.ConversationAsOf != nil {
+		where = append(where, relstrength.HappenedByNowSQL("a", fmt.Sprintf("$%d", arg(*in.ConversationAsOf))))
+	}
+	return where, nil
 }
 
 func entityLinkFilter(in ListActivitiesInput, arg func(any) int) (where []string, err error) {
@@ -109,8 +120,17 @@ func listActivitiesFilter(ctx context.Context, in ListActivitiesInput) (
 	// A waiting read lists only ids its waiting set content-gated already, so a
 	// gate here would be a second copy for Postgres to plan.
 	scope, impliedByWaiting := "", in.WaitingReplyAsOf != nil
-	if !impliedByWaiting && !in.gatedApart {
-		if scope, err = gate(ctx, "a", arg); err != nil {
+	if in.companyAccess.bounded {
+		set := in.companyAccess.shown
+		if contentGated {
+			set = in.companyAccess.readable
+		}
+		scope = activityMember("a", set, arg)
+	} else if !impliedByWaiting && !in.gatedApart {
+		if scope, err = gate(ctx, "a", arg); err == nil {
+			scope, err = orHiddenMail(ctx, in, scope, arg)
+		}
+		if err != nil {
 			return nil, "", nil, nil, err
 		}
 	}
@@ -120,7 +140,9 @@ func listActivitiesFilter(ctx context.Context, in ListActivitiesInput) (
 	// The content gate holds the audience arm, so every row it lets through
 	// has its content available. A second copy would only cost planning.
 	content = sqlTrue
-	if !contentGated && !in.gatedApart {
+	if !contentGated && in.companyAccess.bounded {
+		content = activityMember("a", in.companyAccess.readable, arg)
+	} else if !contentGated && !in.gatedApart {
 		if content, err = auth.ActivityAudienceArm(ctx, "a", arg); err != nil {
 			return nil, "", nil, nil, err
 		}
@@ -135,17 +157,6 @@ func listActivitiesFilter(ctx context.Context, in ListActivitiesInput) (
 	}
 	if where, err = appendEntityLinkClauses(in, arg, where); err != nil {
 		return nil, "", nil, nil, err
-	}
-	if in.LinkedToDeals != nil {
-		where = append(where, sprintf(
-			"EXISTS (SELECT 1 FROM activity_link on_deal WHERE on_deal.activity_id = a.id AND on_deal.deal_id = ANY ($%d::uuid[]))",
-			arg(in.LinkedToDeals)))
-	}
-	if in.WithinProjectID != nil {
-		where = append(where, ActivityWithinProject(arg(*in.WithinProjectID)))
-	}
-	if in.ConversationAsOf != nil {
-		where = append(where, relstrength.HappenedByNowSQL("a", fmt.Sprintf("$%d", arg(*in.ConversationAsOf))))
 	}
 	if where, err = appendWaitingReplyClause(ctx, in, arg, where); err != nil {
 		return nil, "", nil, nil, err
@@ -389,7 +400,7 @@ func filtersOnContent(in ListActivitiesInput) bool {
 // directionPredicate spells a known direction as a literal, as kindPredicate
 // does a kind, so a generic plan keeps the partial indexes on it.
 func directionPredicate(direction string, arg func(any) int) string {
-	if known := crmcontracts.ActivityDirection(direction); known.Valid() {
+	if known := commonapi.ActivityDirection(direction); known.Valid() {
 		return "a.direction = '" + string(known) + "'"
 	}
 	return sprintf("a.direction = $%d", arg(direction))
@@ -400,7 +411,7 @@ func directionPredicate(direction string, arg func(any) int) string {
 func kindPredicate(kinds []string, arg func(any) int) string {
 	literals := make([]string, 0, len(kinds))
 	for _, kind := range kinds {
-		known := crmcontracts.ActivityKind(kind)
+		known := commonapi.ActivityKind(kind)
 		if !known.Valid() {
 			return sprintf("a.kind = ANY($%d)", arg(kinds))
 		}

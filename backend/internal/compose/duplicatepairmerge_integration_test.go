@@ -17,7 +17,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -171,14 +171,14 @@ func TestTheOwnerOfEitherHalfMergesThroughTheQueueAndTheCase(t *testing.T) {
 
 	cased := c.seedCase(t, c.e.Rep1, c.e.Rep2)
 	read := c.read(c.rep(c.e.Rep2), t, cased[0])
-	if read.MergeMode != crmcontracts.ContactCaseMergeModePair || !read.CanMerge {
+	if read.MergeMode != contactsapi.ContactCaseMergeModePair || !read.CanMerge {
 		t.Fatalf("the owner of one half reads merge_mode %s and can_merge %v, want pair and true", read.MergeMode, read.CanMerge)
 	}
 	out, err := c.store.MergeContactCase(c.rep(c.e.Rep2), cased[0], caseDecision(read, cased, cased[0], c.e.Rep1))
 	if err != nil {
 		t.Fatalf("the owner of one half merging the case: %v", err)
 	}
-	if !out.Committed || out.Mode != crmcontracts.ContactCaseOutcomeModePair {
+	if !out.Committed || out.Mode != contactsapi.ContactCaseOutcomeModePair {
 		t.Errorf("outcome = %+v, want a committed pair merge", out)
 	}
 }

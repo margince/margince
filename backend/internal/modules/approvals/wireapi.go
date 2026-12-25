@@ -21,19 +21,21 @@ import (
 	"context"
 	"encoding/json"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	approvalsapi "github.com/margince/margince/backend/internal/contracts/approvals"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // ListWire is List in the contract shape.
-func (s *Service) ListWire(ctx context.Context, in ListInput) ([]crmcontracts.Approval, storekit.Page, error) {
+func (s *Service) ListWire(ctx context.Context, in ListInput) ([]commonapi.Approval, storekit.Page, error) {
 	rows, page, err := s.List(ctx, in)
 	if err != nil {
 		return nil, storekit.Page{}, err
 	}
 	now := s.now()
-	out := make([]crmcontracts.Approval, 0, len(rows))
+	out := make([]commonapi.Approval, 0, len(rows))
 	for _, a := range rows {
 		out = append(out, wire(ctx, a, now))
 	}
@@ -45,28 +47,33 @@ func (s *Service) ListWire(ctx context.Context, in ListInput) ([]crmcontracts.Ap
 }
 
 // GetWire is Get in the contract shape.
-func (s *Service) GetWire(ctx context.Context, id ids.ApprovalID) (crmcontracts.Approval, error) {
-	a, err := s.Get(ctx, id)
-	if err != nil {
-		return crmcontracts.Approval{}, err
-	}
-	return s.contextWire(ctx, a)
+func (s *Service) GetWire(ctx context.Context, id ids.ApprovalID) (commonapi.Approval, error) {
+	var out commonapi.Approval
+	err := database.WithReadAdmission(ctx, s.db.Pool(), func(ctx context.Context) error {
+		a, err := s.Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		out, err = s.contextWire(ctx, a)
+		return err
+	})
+	return out, err
 }
 
 // DecideWire is Decide in the contract shape.
-func (s *Service) DecideWire(ctx context.Context, id ids.ApprovalID, approve bool, reason *string) (crmcontracts.Approval, error) {
+func (s *Service) DecideWire(ctx context.Context, id ids.ApprovalID, approve bool, reason *string) (commonapi.Approval, error) {
 	a, err := s.Decide(ctx, id, approve, reason)
 	if err != nil {
-		return crmcontracts.Approval{}, err
+		return commonapi.Approval{}, err
 	}
 	return s.committedWire(ctx, a), nil
 }
 
 // DecideEditedWire answers the edited decision with the same context as the inbox.
-func (s *Service) DecideEditedWire(ctx context.Context, id ids.ApprovalID, edited json.RawMessage, reason *string) (crmcontracts.Approval, error) {
+func (s *Service) DecideEditedWire(ctx context.Context, id ids.ApprovalID, edited json.RawMessage, reason *string) (commonapi.Approval, error) {
 	a, err := s.DecideEditedFor(ctx, id, edited, reason)
 	if err != nil {
-		return crmcontracts.Approval{}, err
+		return commonapi.Approval{}, err
 	}
 	return s.committedWire(ctx, a), nil
 }
@@ -81,11 +88,11 @@ func ReadsOneApproval(ctx context.Context) bool {
 	return one
 }
 
-func (s *Service) contextWire(ctx context.Context, a row) (crmcontracts.Approval, error) {
+func (s *Service) contextWire(ctx context.Context, a row) (commonapi.Approval, error) {
 	ctx = context.WithValue(ctx, oneApprovalKey{}, true)
-	out := []crmcontracts.Approval{wire(ctx, a, s.now())}
+	out := []commonapi.Approval{wire(ctx, a, s.now())}
 	if err := s.readDecisionContext(ctx, out, []row{a}); err != nil {
-		return crmcontracts.Approval{}, err
+		return commonapi.Approval{}, err
 	}
 	withoutOwnersRecords(ctx, out)
 	return out[0], nil
@@ -93,13 +100,13 @@ func (s *Service) contextWire(ctx context.Context, a row) (crmcontracts.Approval
 
 // DecideBundleWire is DecideBundle in the contract shape, each member carrying
 // what the decision did to it.
-func (s *Service) DecideBundleWire(ctx context.Context, bundleID ids.UUID, approve bool, reason *string) ([]crmcontracts.ApprovalBundleMember, error) {
+func (s *Service) DecideBundleWire(ctx context.Context, bundleID ids.UUID, approve bool, reason *string) ([]approvalsapi.ApprovalBundleMember, error) {
 	members, err := s.DecideBundle(ctx, bundleID, approve, reason)
 	if err != nil {
 		return nil, err
 	}
 	now := s.now()
-	rows := make([]crmcontracts.Approval, 0, len(members))
+	rows := make([]commonapi.Approval, 0, len(members))
 	subjects := make([]row, 0, len(members))
 	for _, member := range members {
 		rows = append(rows, wire(ctx, member.Approval, now))
@@ -107,31 +114,31 @@ func (s *Service) DecideBundleWire(ctx context.Context, bundleID ids.UUID, appro
 	}
 	s.readCommittedContext(ctx, rows, subjects)
 	withoutOwnersRecords(ctx, rows)
-	out := make([]crmcontracts.ApprovalBundleMember, 0, len(members))
+	out := make([]approvalsapi.ApprovalBundleMember, 0, len(members))
 	for index, member := range members {
-		out = append(out, crmcontracts.ApprovalBundleMember{
+		out = append(out, approvalsapi.ApprovalBundleMember{
 			Approval: rows[index],
-			Outcome:  crmcontracts.ApprovalBundleMemberOutcome(member.Outcome),
+			Outcome:  approvalsapi.ApprovalBundleMemberOutcome(member.Outcome),
 		})
 	}
 	return out, nil
 }
 
 // A context outage must not turn a committed verdict into an apparent refusal.
-func (s *Service) readCommittedContext(ctx context.Context, rows []crmcontracts.Approval, subjects []row) {
+func (s *Service) readCommittedContext(ctx context.Context, rows []commonapi.Approval, subjects []row) {
 	if err := s.readDecisionContext(ctx, rows, subjects); err != nil {
 		s.logger().ErrorContext(ctx, "approval decisions committed but context could not be read", "err", err)
 		for i, subject := range subjects {
 			rows[i] = wire(ctx, subject, s.now())
-			rows[i].Preview = &crmcontracts.ApprovalPreview{Version: 1, State: "unavailable", Changes: []crmcontracts.ApprovalPreviewChange{}}
+			rows[i].Preview = &commonapi.ApprovalPreview{Version: 1, State: "unavailable", Changes: []commonapi.ApprovalPreviewChange{}}
 			// No preview was read, so nothing says the plan may show.
 			withholdPayload(&rows[i])
 		}
 	}
 }
 
-func (s *Service) committedWire(ctx context.Context, a row) crmcontracts.Approval {
-	out := []crmcontracts.Approval{wire(ctx, a, s.now())}
+func (s *Service) committedWire(ctx context.Context, a row) commonapi.Approval {
+	out := []commonapi.Approval{wire(ctx, a, s.now())}
 	s.readCommittedContext(ctx, out, []row{a})
 	withoutOwnersRecords(ctx, out)
 	return out[0]

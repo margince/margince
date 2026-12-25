@@ -13,7 +13,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/adminadmit"
 	"github.com/margince/margince/backend/internal/compose/datataskhealth"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/jobs"
@@ -27,8 +27,13 @@ type dataTaskHandlers struct {
 	classifier *OwedClassifier
 	// replyBrain is the capture-classification lane that judges reply verdicts.
 	replyBrain completer
-	pool       *pgxpool.Pool
-	clock      func() time.Time
+	// dealBrain is the deal verdict lane; configuration names the instructions it judges under.
+	dealBrain     completer
+	configuration aiConfigurationReader
+	// owedEstimator prices a classification review before it runs; nil leaves the count alone.
+	owedEstimator owedVerdictEstimator
+	pool          *pgxpool.Pool
+	clock         func() time.Time
 	// lossDealPage is the most deals one loss-mapping run changes; zero is
 	// maxReviewedLossDeals.
 	lossDealPage int
@@ -65,7 +70,7 @@ func (h dataTaskHandlers) ListDataTasks(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK, struct {
-		Data []crmcontracts.DataTaskProgress `json:"data"`
+		Data []identityapi.DataTaskProgress `json:"data"`
 	}{Data: dataTaskProgressForReader(ctx, progress)})
 }
 
@@ -73,7 +78,7 @@ func (h dataTaskHandlers) ControlDataTask(w http.ResponseWriter, r *http.Request
 	if !adminadmit.Operator(w, r, "data_task", principal.ActionUpdate) {
 		return
 	}
-	var in crmcontracts.DataTaskControl
+	var in identityapi.DataTaskControl
 	if !httperr.Decode(w, r, &in) {
 		return
 	}
@@ -98,25 +103,25 @@ func (h dataTaskHandlers) ControlDataTask(w http.ResponseWriter, r *http.Request
 }
 
 // DataTaskProgressReport keeps the CLI and HTTP report on the same safe fields.
-func DataTaskProgressReport(progress []datatask.Progress) []crmcontracts.DataTaskProgress {
-	out := make([]crmcontracts.DataTaskProgress, 0, len(progress))
+func DataTaskProgressReport(progress []datatask.Progress) []identityapi.DataTaskProgress {
+	out := make([]identityapi.DataTaskProgress, 0, len(progress))
 	for _, p := range progress {
 		out = append(out, dataTaskProgressWire(p))
 	}
 	return out
 }
 
-func dataTaskProgressWire(p datatask.Progress) crmcontracts.DataTaskProgress {
-	out := crmcontracts.DataTaskProgress{
+func dataTaskProgressWire(p datatask.Progress) identityapi.DataTaskProgress {
+	out := identityapi.DataTaskProgress{
 		TaskId: p.TaskID, Title: p.Title, Step: p.Step, TaskVersion: p.TaskVersion,
-		Status: crmcontracts.DataTaskProgressStatus(p.Status), Version: p.Version, BatchLimit: p.BatchLimit,
+		Status: identityapi.DataTaskProgressStatus(p.Status), Version: p.Version, BatchLimit: p.BatchLimit,
 		Scanned: p.Scanned, Changed: p.Changed, Batches: p.Batches, Estimate: p.Estimate, EstimateCapped: p.EstimateCapped,
 		EstimatedAt: p.EstimatedAt, ConsecutiveFailures: p.ConsecutiveFailures, LastErrorClass: p.LastErrorClass,
 		NextAttemptAt: p.NextAttemptAt, LastProgressAt: p.LastProgressAt, MissingPrerequisites: append([]string{}, p.MissingPrerequisites...),
 		ActionNeeded: datataskhealth.Action(p.Action, textlang.English, true),
 	}
 	if p.TaskID == homeRepairTaskID {
-		kind := crmcontracts.DataTaskProgressReviewKind("home_attention")
+		kind := identityapi.DataTaskProgressReviewKind("home_attention")
 		out.ReviewKind = &kind
 	}
 	if !p.RunID.IsZero() {
@@ -127,7 +132,7 @@ func dataTaskProgressWire(p datatask.Progress) crmcontracts.DataTaskProgress {
 		out.FirstRelease = &p.FirstRelease
 	}
 	if p.BlockedReason != "" {
-		reason := crmcontracts.DataTaskProgressBlockedReason(p.BlockedReason)
+		reason := identityapi.DataTaskProgressBlockedReason(p.BlockedReason)
 		out.BlockedReason = &reason
 	}
 	if p.BlockedBy != "" {
@@ -148,7 +153,7 @@ func dataTaskFailure(p datatask.Progress) (jobs.FailureDetail, bool) {
 	return jobs.VettedFailure("data_task_run", jobs.SentenceForClass(*p.LastErrorClass))
 }
 
-func dataTaskProgressForReader(ctx context.Context, progress []datatask.Progress) []crmcontracts.DataTaskProgress {
+func dataTaskProgressForReader(ctx context.Context, progress []datatask.Progress) []identityapi.DataTaskProgress {
 	out := DataTaskProgressReport(progress)
 	language := systemtext.Locale(ctx)
 	withRecords := datataskhealth.MaySeeRecords(ctx)

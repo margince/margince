@@ -25,7 +25,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -286,7 +286,7 @@ func TestTheThreadAudienceResponseCarriesEveryFieldItPromises(t *testing.T) {
 		t.Fatalf("status %d, body %s", rec.Code, rec.Body.String())
 	}
 
-	var got crmcontracts.ThreadAudienceOutcome
+	var got activitiesapi.ThreadAudienceOutcome
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
@@ -320,7 +320,7 @@ func TestABatchDecidesEachThreadAndSkipsOnesTheCallerWasNotOn(t *testing.T) {
 		t.Fatalf("status %d, body %s", rec.Code, rec.Body.String())
 	}
 
-	var got crmcontracts.ThreadAudienceBatchOutcome
+	var got activitiesapi.ThreadAudienceBatchOutcome
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatalf("decode: %v", err)
 	}

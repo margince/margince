@@ -12,7 +12,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/standingline"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -21,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -33,23 +35,23 @@ import (
 // sections_omitted vocabulary and the keys the assembly reasons about, so
 // a rename cannot leave the two halves disagreeing.
 const (
-	sectionContacts       = crmcontracts.Company360SectionsOmitted("contacts")
-	sectionLeads          = crmcontracts.Company360SectionsOmitted("leads")
-	sectionDeals          = crmcontracts.Company360SectionsOmitted("deals")
-	sectionProjects       = crmcontracts.Company360SectionsOmitted("projects")
-	sectionStrength       = crmcontracts.Company360SectionsOmitted("strength")
-	sectionActivities     = crmcontracts.Company360SectionsOmitted("activities")
-	sectionLastTouch      = crmcontracts.Company360SectionsOmitted("last_touch")
-	sectionStateStrip     = crmcontracts.Company360SectionsOmitted("state_strip")
-	sectionHealth         = crmcontracts.Company360SectionsOmitted("health")
-	sectionTags           = crmcontracts.Company360SectionsOmitted("tags")
-	sectionLists          = crmcontracts.Company360SectionsOmitted("list_memberships")
-	sectionApprovals      = crmcontracts.Company360SectionsOmitted("pending_approvals")
-	sectionNextSteps      = crmcontracts.Company360SectionsOmitted("next_steps")
-	sectionSinceLastVisit = crmcontracts.Company360SectionsOmitted("since_last_visit")
-	sectionSuggestions    = crmcontracts.Company360SectionsOmitted("suggestions")
-	sectionNextMeeting    = crmcontracts.Company360SectionsOmitted("next_meeting")
-	sectionBilling        = crmcontracts.Company360SectionsOmitted("billing_contacts")
+	sectionContacts       = companiesapi.Company360SectionsOmitted("contacts")
+	sectionLeads          = companiesapi.Company360SectionsOmitted("leads")
+	sectionDeals          = companiesapi.Company360SectionsOmitted("deals")
+	sectionProjects       = companiesapi.Company360SectionsOmitted("projects")
+	sectionStrength       = companiesapi.Company360SectionsOmitted("strength")
+	sectionActivities     = companiesapi.Company360SectionsOmitted("activities")
+	sectionLastTouch      = companiesapi.Company360SectionsOmitted("last_touch")
+	sectionStateStrip     = companiesapi.Company360SectionsOmitted("state_strip")
+	sectionHealth         = companiesapi.Company360SectionsOmitted("health")
+	sectionTags           = companiesapi.Company360SectionsOmitted("tags")
+	sectionLists          = companiesapi.Company360SectionsOmitted("list_memberships")
+	sectionApprovals      = companiesapi.Company360SectionsOmitted("pending_approvals")
+	sectionNextSteps      = companiesapi.Company360SectionsOmitted("next_steps")
+	sectionSinceLastVisit = companiesapi.Company360SectionsOmitted("since_last_visit")
+	sectionSuggestions    = companiesapi.Company360SectionsOmitted("suggestions")
+	sectionNextMeeting    = companiesapi.Company360SectionsOmitted("next_meeting")
+	sectionBilling        = companiesapi.Company360SectionsOmitted("billing_contacts")
 )
 
 // Service assembles the 360 and maintains the visit baseline.
@@ -94,7 +96,7 @@ func NewService(
 // The company read is mandatory and its refusal is the whole read's
 // refusal; every other section is attempted, and a section refused for
 // lack of a grant is omitted and named rather than returned empty.
-func (s *Service) Assemble(ctx context.Context, companyID ids.CompanyID) (crmcontracts.Company360, error) {
+func (s *Service) Assemble(ctx context.Context, companyID ids.CompanyID) (companiesapi.Company360, error) {
 	return s.AssembleScoped(ctx, companyID, AssembleOptions{})
 }
 
@@ -118,7 +120,7 @@ type AssembleOptions struct {
 }
 
 // AssembleScoped is Assemble narrowed by opts.
-func (s *Service) AssembleScoped(ctx context.Context, companyID ids.CompanyID, opts AssembleOptions) (crmcontracts.Company360, error) {
+func (s *Service) AssembleScoped(ctx context.Context, companyID ids.CompanyID, opts AssembleOptions) (companiesapi.Company360, error) {
 	// The object question, asked HERE rather than only by the anchor read
 	// below. GetCompanyTx does ask it, and this page's refusal is still
 	// its refusal — but a composite read whose authorization is entirely
@@ -126,24 +128,39 @@ func (s *Service) AssembleScoped(ctx context.Context, companyID ids.CompanyID, o
 	// would fail. Stated at the entry point, it is readable where the page is
 	// entered and it survives the anchor moving.
 	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
-		return crmcontracts.Company360{}, err
+		return companiesapi.Company360{}, err
 	}
+	var out companiesapi.Company360
+	err := database.WithReadAdmission(ctx, s.pool, func(ctx context.Context) error {
+		var err error
+		out, err = s.assembleAdmitted(ctx, companyID, opts)
+		return err
+	})
+	return out, err
+}
+
+func (s *Service) assembleAdmitted(ctx context.Context, companyID ids.CompanyID, opts AssembleOptions) (companiesapi.Company360, error) {
 	now := s.now().UTC()
-	out := crmcontracts.Company360{AsOf: now, SectionsOmitted: []crmcontracts.Company360SectionsOmitted{}}
+	out := companiesapi.Company360{AsOf: now, SectionsOmitted: []companiesapi.Company360SectionsOmitted{}}
 	// The custom-field catalog is read above the transaction, not inside it:
 	// it opens one of its own, and this page holds the only connection its
 	// sections have for as long as it runs.
 	active, err := s.contacts.ActiveCompanyColumns(ctx)
 	if err != nil {
-		return crmcontracts.Company360{}, err
+		return companiesapi.Company360{}, err
 	}
 	activityColumns, err := s.activityColumns(ctx)
 	if err != nil {
-		return crmcontracts.Company360{}, err
+		return companiesapi.Company360{}, err
 	}
 	// One repeatable-read snapshot, so every section reads the same state.
 	err = database.WithSnapshot(ctx, s.pool, func(ctx context.Context) error {
 		return database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
+			ctx, release, err := snapshotreads.OpenChecked(ctx, tx)
+			if err != nil {
+				return err
+			}
+			defer release()
 			company, err := s.contacts.GetCompanyTx(ctx, tx, companyID, storekit.LiveOnly, active)
 			if err != nil {
 				return err
@@ -167,7 +184,7 @@ func (s *Service) AssembleScoped(ctx context.Context, companyID ids.CompanyID, o
 		})
 	})
 	if err != nil {
-		return crmcontracts.Company360{}, err
+		return companiesapi.Company360{}, err
 	}
 	return out, nil
 }
@@ -178,10 +195,10 @@ func (s *Service) AssembleScoped(ctx context.Context, companyID ids.CompanyID, o
 // apperrors.ErrPermissionDenied is omitted and named; any other error
 // fails the whole read, because a section that broke for a real reason
 // must never be reported as one the caller may not see.
-func (s *Service) sections(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, opts AssembleOptions, activityColumns activities.CustomColumns, out *crmcontracts.Company360) error {
+func (s *Service) sections(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, opts AssembleOptions, activityColumns activities.CustomColumns, out *companiesapi.Company360) error {
 	a := &assembly{svc: s, ctx: ctx, tx: tx, companyID: companyID, now: now, opts: opts, out: out, activityColumns: activityColumns}
 	each := []struct {
-		name crmcontracts.Company360SectionsOmitted
+		name companiesapi.Company360SectionsOmitted
 		read func() error
 	}{
 		{sectionContacts, a.readContacts},
@@ -236,7 +253,7 @@ type assembly struct {
 	companyID ids.CompanyID
 	now       time.Time
 	opts      AssembleOptions
-	out       *crmcontracts.Company360
+	out       *companiesapi.Company360
 	// activityColumns fills the timeline section's custom-field values.
 	activityColumns activities.CustomColumns
 
@@ -258,7 +275,7 @@ type assembly struct {
 	signals       signalFacts
 	signalsRead   bool
 	signalsErr    error
-	staged        []crmcontracts.Approval
+	staged        []commonapi.Approval
 	stagedTotal   int
 	stagedRead    bool
 	stagedRefused bool
@@ -289,7 +306,7 @@ func (a *assembly) contactStrengths() ([]contacts.ContactStrength, error) {
 // pendingApprovals reads the decidable stagings and their exact total once per
 // request. stagedRefused records a permission refusal so the count half can
 // answer "not counted" without asking again and getting the same refusal.
-func (a *assembly) pendingApprovals() ([]crmcontracts.Approval, int, bool, error) {
+func (a *assembly) pendingApprovals() ([]commonapi.Approval, int, bool, error) {
 	if a.stagedRead {
 		return a.staged, a.stagedTotal, !a.stagedRefused, nil
 	}
@@ -316,8 +333,8 @@ func (a *assembly) readContacts() error {
 		return err
 	}
 	a.out.Contacts = &struct {
-		Data []crmcontracts.Company360Contact `json:"data"`
-		Page crmcontracts.PageInfo            `json:"page"`
+		Data []companiesapi.Company360Contact `json:"data"`
+		Page commonapi.PageInfo               `json:"page"`
 	}{Data: data, Page: page}
 	withheld, err := contacts.HiddenCompanyContactsTx(a.ctx, a.tx, a.companyID)
 	if err != nil {
@@ -427,8 +444,8 @@ func (a *assembly) readNextSteps() error {
 		return err
 	}
 	a.out.NextSteps = &struct {
-		Data []crmcontracts.Company360NextStep `json:"data"`
-		Page crmcontracts.PageInfo             `json:"page"`
+		Data []companiesapi.Company360NextStep `json:"data"`
+		Page commonapi.PageInfo                `json:"page"`
 	}{Data: data, Page: page}
 	hidden, err := hiddenNextStepsExist(a.ctx, a.tx, a.companyID, a.now, a.opts)
 	if err != nil {
@@ -437,21 +454,6 @@ func (a *assembly) readNextSteps() error {
 	if hidden {
 		markAttentionWithheld(a.out)
 	}
-	return nil
-}
-
-// readNextMeeting gates on the same grant the timeline does: a meeting IS an
-// activity, and a caller who may not read the account's activities may not learn
-// one is booked by another route.
-func (a *assembly) readNextMeeting() error {
-	if err := auth.Require(a.ctx, "activity", principal.ActionRead); err != nil {
-		return err
-	}
-	meeting, err := nextMeetingSection(a.ctx, a.tx, a.companyID, a.now, a.opts)
-	if err != nil {
-		return err
-	}
-	a.out.NextMeeting = meeting
 	return nil
 }
 
@@ -470,8 +472,8 @@ func (a *assembly) readPendingApprovals() error {
 	}
 	data, page := truncate(staged)
 	a.out.PendingApprovals = &struct {
-		Data []crmcontracts.Approval `json:"data"`
-		Page crmcontracts.PageInfo   `json:"page"`
+		Data []commonapi.Approval `json:"data"`
+		Page commonapi.PageInfo   `json:"page"`
 	}{Data: data, Page: page}
 	return nil
 }

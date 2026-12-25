@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	reportsapi "github.com/margince/margince/backend/internal/contracts/reports"
 )
 
 // Assembly is one forecast result: the readings with their per-deal rows, the
@@ -51,7 +51,7 @@ func (h Handlers) WithReaderRows(narrow ReaderRowsFunc) Handlers {
 // contributionRows renders the per-deal rows this reader may see onto out, and
 // says when they were narrowed. Unbound, the door refuses rather than return
 // rows nobody narrowed.
-func (h Handlers) contributionRows(ctx context.Context, tx pgx.Tx, readings Readings, out *crmcontracts.ForecastReadings) error {
+func (h Handlers) contributionRows(ctx context.Context, tx pgx.Tx, readings Readings, out *reportsapi.ForecastReadings) error {
 	if h.readerRows == nil {
 		return errors.New("forecasting: no reader lens is bound, so per-deal rows cannot be narrowed")
 	}

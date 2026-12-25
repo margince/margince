@@ -21,7 +21,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -52,8 +54,8 @@ const claimTaskKey = "task_activity_id"
 // Checked in the STORE as well as the router table. Whether a contact kept
 // their word is the user's to say, or their agent's, never an extractor's.
 func (s *Store) SettleConversationClaim(ctx context.Context, claimID ids.UUID, outcome string) error {
-	if outcome != string(crmcontracts.SettleClaimRequestOutcomeDone) &&
-		outcome != string(crmcontracts.SettleClaimRequestOutcomeDismissed) {
+	if outcome != string(contactsapi.SettleClaimRequestOutcomeDone) &&
+		outcome != string(contactsapi.SettleClaimRequestOutcomeDismissed) {
 		return httperr.Validation("outcome", "invalid",
 			"a claim settles as done or dismissed")
 	}
@@ -146,7 +148,7 @@ func writeClaimStatus(ctx context.Context, tx pgx.Tx, claimID, contactID ids.UUI
 	// subscriber needs, so a second event would be a second way to learn
 	// the same thing.
 	return storekit.EmitEvent(ctx, tx, auditID, contactID,
-		crmcontracts.PublicEventConversationClaimChanged{
+		eventsapi.PublicEventConversationClaimChanged{
 			ClaimId: openapi_types.UUID(claimID),
 			Status:  to,
 		})
@@ -157,8 +159,8 @@ func writeClaimStatus(ctx context.Context, tx pgx.Tx, claimID, contactID ids.UUI
 // 204 and no body: the caller told the server how a claim finished, and there is
 // nothing to read back that they did not just send. The lanes it leaves are
 // re-read by the surfaces that list open claims.
-func (h Handlers) SettleConversationClaim(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.SettleClaimRequest
+func (h Handlers) SettleConversationClaim(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req contactsapi.SettleClaimRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -189,7 +191,7 @@ func WithdrawClaimsTx(ctx context.Context, tx pgx.Tx, claimIDs []ids.UUID) error
 		return fmt.Errorf("read the claims to withdraw: %w", err)
 	}
 	for _, claim := range open {
-		if err := moveClaimStatus(ctx, tx, claim, claimStatusOpen, string(crmcontracts.SettleClaimRequestOutcomeDismissed)); err != nil {
+		if err := moveClaimStatus(ctx, tx, claim, claimStatusOpen, string(contactsapi.SettleClaimRequestOutcomeDismissed)); err != nil {
 			return err
 		}
 	}

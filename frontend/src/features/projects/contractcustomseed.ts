@@ -6,7 +6,7 @@
 // the one the form opened on. Three arrivals, and what a reader has already
 // typed has to survive all of them.
 
-import { useEffect, useRef } from "react";
+import { useState } from "react";
 import type { CreateField } from "../../components/create";
 import {
   prefillFromRecord,
@@ -62,46 +62,31 @@ export type CustomFieldSeed = Readonly<{
  * a catalog change threw an in-progress edit away.
  */
 export function useSeededCustomFields(seed: CustomFieldSeed): void {
-  const seededRecord = useRef<string | null>(null);
-  const seededCatalog = useRef<string | null>(null);
-  // The whole argument, readable from the effect WITHOUT the effect depending
-  // on it: `values` changes on every keystroke and `stored` is a fresh object
-  // every render, so either in the dependency list would re-run this constantly.
-  const latest = useRef(seed);
-  latest.current = seed;
-  const { open, recordId, catalogKey } = seed;
+  const [seeded, setSeeded] = useState<{
+    recordId: string | null;
+    catalogKey: string;
+  } | null>(null);
+  const { open, recordId, catalogKey, formFields, stored, values } = seed;
 
-  useEffect(() => {
-    if (!open) {
-      seededRecord.current = null;
-      seededCatalog.current = null;
-      return;
+  if (!open) {
+    if (seeded !== null) {
+      setSeeded(null);
     }
-    const current = latest.current;
-    if (seededRecord.current !== recordId) {
-      seededRecord.current = recordId;
-      seededCatalog.current = catalogKey;
-      current.replace(
-        prefillFromRecord(current.formFields, current.stored),
-        current.stored,
-      );
-      return;
-    }
-    if (seededCatalog.current === catalogKey) {
-      return;
-    }
-    seededCatalog.current = catalogKey;
-    const seeded = seedMissingFields(
-      current.formFields,
-      current.stored,
-      current.values,
-    );
-    if (!seeded) {
-      return;
-    }
+    return;
+  }
+  if (seeded?.recordId === recordId && seeded.catalogKey === catalogKey) {
+    return;
+  }
+  setSeeded({ recordId, catalogKey });
+  if (seeded?.recordId !== recordId) {
+    seed.replace(prefillFromRecord(formFields, stored), stored);
+    return;
+  }
+  const missing = seedMissingFields(formFields, stored, values);
+  if (missing) {
     // The baseline grows with the form. A field the opening reading never
     // carried would otherwise make a genuine clear compare equal to it and
     // vanish from the patch — see seedMissingFields.
-    current.add(seeded.form, seeded.raw);
-  }, [open, recordId, catalogKey]);
+    seed.add(missing.form, missing.raw);
+  }
 }

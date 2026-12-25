@@ -4,6 +4,7 @@
 package webforms
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"slices"
@@ -49,6 +50,8 @@ const (
 	maxFieldMapEntries      = 50
 	maxFieldNameLength      = 100
 	maxSenderSecretLength   = 512
+	minClaimants            = 2
+	maxClaimants            = 20
 	minSenderSecretLength   = 16
 )
 
@@ -65,9 +68,15 @@ type Form struct {
 	HandlingAutomationID *ids.UUID
 	HandlingCutoverAt    *time.Time
 	OwnerID              *ids.UUID
-	// ClaimTeamID is the team told about each new lead, which arrives unassigned
-	// for its first taker. A form names an owner or a team, never both.
-	ClaimTeamID          *ids.UUID
+	// ClaimantIDs are the colleagues told about each new lead, which arrives
+	// unassigned for one of them to keep or hand on. ClaimTeamID leaves the lead to
+	// a team instead. A form names an owner, colleagues or a team, never two of them.
+	ClaimantIDs []ids.UUID
+	ClaimTeamID *ids.UUID
+	// HandedOutUntil is when the form last stopped handing its leads out.
+	HandedOutUntil *time.Time
+	// IdleIDs are the named colleagues who can take no lead now, as MarkIdle reads it.
+	IdleIDs              []ids.UUID
 	ProductID            *ids.UUID
 	FieldMap             map[string]string
 	ConsentRequired      bool
@@ -94,14 +103,14 @@ func (f Form) SecretConfigured() bool { return f.SecretRef != nil }
 const formColumns = `id, name, form_key, sender, allowed_origins, secret_ref, lead_origin, owner_id,
 	product_id, field_map, consent_required, consent_policy_version, consent_wording, privacy_notice,
 	privacy_notice_url, redirect_url, success_message, state, version, created_at, updated_at, archived_at,
-	(SELECT last_post_at FROM web_form_last_post WHERE form_id = web_form.id), handling_automation_id, handling_cutover_at, notify_owner, claim_team_id`
+	(SELECT last_post_at FROM web_form_last_post WHERE form_id = web_form.id), handling_automation_id, handling_cutover_at, notify_owner, claim_team_id, claimant_ids, handed_out_until`
 
 func scanForm(r pgx.Row) (Form, error) {
 	var f Form
 	err := r.Scan(&f.ID, &f.Name, &f.Key, &f.Sender, &f.AllowedOrigins, &f.SecretRef, &f.LeadOrigin,
 		&f.OwnerID, &f.ProductID, &f.FieldMap, &f.ConsentRequired, &f.ConsentPolicyVersion, &f.ConsentWording,
 		&f.PrivacyNotice, &f.PrivacyNoticeURL, &f.RedirectURL, &f.SuccessMessage, &f.State, &f.Version, &f.CreatedAt, &f.UpdatedAt, &f.ArchivedAt,
-		&f.LastPostAt, &f.HandlingAutomationID, &f.HandlingCutoverAt, &f.NotifyOwner, &f.ClaimTeamID)
+		&f.LastPostAt, &f.HandlingAutomationID, &f.HandlingCutoverAt, &f.NotifyOwner, &f.ClaimTeamID, &f.ClaimantIDs, &f.HandedOutUntil)
 	return f, err
 }
 
@@ -116,6 +125,9 @@ func (e *BadInputError) Error() string { return e.Field + ": " + e.Reason }
 func badInput(field, format string, args ...any) error {
 	return &BadInputError{Field: field, Reason: fmt.Sprintf(format, args...)}
 }
+
+// errTooManyClaimants refuses more colleagues than one lead's notices go to.
+var errTooManyClaimants = errors.New("webforms: a form names too many colleagues")
 
 // signedSender reports whether a sender is admitted by a signature, and so
 // needs a stored secret.
@@ -141,11 +153,29 @@ func MintsSecret(sender string, pasted *string) bool {
 }
 
 // checkDestination holds a form to one answer to who gets a new lead.
-func checkDestination(owner, team *ids.UUID) error {
-	if owner != nil && team != nil {
+func checkDestination(owner, team *ids.UUID, claimants []ids.UUID) error {
+	switch {
+	case owner != nil && team != nil:
 		return badInput(colClaimTeamID, "a form's new leads go to one owner or to a team that claims them; clear owner_id first")
+	case len(claimants) > 0 && (owner != nil || team != nil):
+		return badInput(colClaimantIDs, "a form's new leads go to one owner, to several colleagues or to a team; clear owner_id and claim_team_id first")
+	case len(claimants) > 0 && len(claimants) < minClaimants:
+		return badInput(colClaimantIDs, "must name at least %d colleagues; name one alone as owner_id", minClaimants)
+	case len(claimants) > maxClaimants:
+		return errTooManyClaimants
 	}
 	return nil
+}
+
+// distinct drops a colleague named twice and keeps the order they were named in.
+func distinct(named []ids.UUID) []ids.UUID {
+	out := make([]ids.UUID, 0, len(named))
+	for _, id := range named {
+		if !slices.Contains(out, id) {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 func checkSender(sender string) error {

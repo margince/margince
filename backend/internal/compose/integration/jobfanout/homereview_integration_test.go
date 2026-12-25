@@ -23,7 +23,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/aiactivity"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -87,7 +88,7 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 			req.Header.Set("If-None-Match", last)
 		}
 		attention.NewHandlers(service).GetHomeDeals(w, req)
-		var result crmcontracts.HomeDeals
+		var result briefapi.HomeDeals
 		if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &result) != nil || result.Review == nil || w.Header().Get("ETag") == "" {
 			t.Fatalf("expected versioned Home with review, got %d: %.200s", w.Code, w.Body.String())
 		}
@@ -315,15 +316,15 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 	tick()
 	check := func(want string) {
 		t.Helper()
-		var item crmcontracts.Lead
+		var item commonapi.Lead
 		call(http.MethodGet, "leads/"+lead.ID, nil, &item, http.StatusOK)
-		var page crmcontracts.LeadListResponse
+		var page commonapi.LeadListResponse
 		call(http.MethodGet, "leads?owner_id="+owner.String(), nil, &page, http.StatusOK)
 		if len(page.Data) != 1 {
 			t.Fatalf("got %d leads", len(page.Data))
 		}
-		for _, l := range []crmcontracts.Lead{item, page.Data[0]} {
-			if want == advice && (l.LeadIntent == nil || *l.LeadIntent != crmcontracts.LeadIntentProspect) || want == "" && l.LeadIntent != nil {
+		for _, l := range []commonapi.Lead{item, page.Data[0]} {
+			if want == advice && (l.LeadIntent == nil || *l.LeadIntent != commonapi.LeadIntentProspect) || want == "" && l.LeadIntent != nil {
 				t.Fatal("the intent did not follow the personal review grant")
 			}
 			if l.AssessmentStatus == nil || (want == "" && l.AssessmentReason != nil) || (want != "" && (l.AssessmentReason == nil || *l.AssessmentReason != want)) {
@@ -332,9 +333,9 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 		}
 	}
 	check(advice)
-	var home crmcontracts.HomeDeals
+	var home briefapi.HomeDeals
 	call(http.MethodGet, "home/deals", nil, &home, http.StatusOK)
-	if len(home.Leads.Rows) != 1 || home.Leads.Rows[0].LeadIntent == nil || *home.Leads.Rows[0].LeadIntent != crmcontracts.LeadIntentProspect || home.Leads.Rows[0].AssessmentReason == nil || *home.Leads.Rows[0].AssessmentReason != advice {
+	if len(home.Leads.Rows) != 1 || home.Leads.Rows[0].LeadIntent == nil || *home.Leads.Rows[0].LeadIntent != commonapi.LeadIntentProspect || home.Leads.Rows[0].AssessmentReason == nil || *home.Leads.Rows[0].AssessmentReason != advice {
 		t.Fatalf("Home lead rows %+v", home.Leads)
 	}
 	calls := len(re.brain.Calls())
@@ -349,6 +350,15 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 	re.brain.Script(`{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Send Casey the revision.","review":""}]}}`)
 	tick()
 	check("Send Casey the revision.")
+	if _, err := re.Owner.Exec(re.wsCtx, "SELECT bump_home_access_version()"); err != nil {
+		t.Fatal(err)
+	}
+	var dated briefapi.HomeDeals
+	call(http.MethodGet, "home/deals", nil, &dated, http.StatusOK)
+	if dated.Review == nil || dated.Review.First == nil || *dated.Review.First != "lead:"+lead.ID || len(dated.Review.Decisions) != 1 || dated.Review.Decisions[0].Why == "" || strings.Contains(dated.Review.Decisions[0].Why, "Casey") || dated.Review.Decisions[0].SuggestDeal != nil {
+		t.Fatalf("expected the lead priority without shared wording or a qualification suggestion: %+v", dated.Review)
+	}
+	check("")
 	id, err := ids.Parse(revision)
 	if err != nil {
 		t.Fatal(err)
@@ -371,7 +381,7 @@ func TestHomeKeepsTheReviewsFirstMarkWhenItsDealIsPaused(t *testing.T) {
 	now := time.Date(2026, time.January, 4, 18, 30, 0, 0, time.UTC)
 	stages := apptest.DiscoverSeededPipeline(t, re.AppEnv)
 	apptest.CreateOpenDeal(t, re.AppEnv, stages)
-	var second crmcontracts.Deal
+	var second commonapi.Deal
 	if status := re.Call(t, http.MethodPost, "/v1/deals", integration.AnyMap{"name": "Birch renewal", "pipeline_id": stages.PipelineID, "stage_id": stages.Open, "source": "manual"}, nil, &second); status != http.StatusCreated {
 		t.Fatalf("create second deal returned %d", status)
 	}
@@ -382,9 +392,9 @@ func TestHomeKeepsTheReviewsFirstMarkWhenItsDealIsPaused(t *testing.T) {
 	if err := re.svc.Tick(re.wsCtx, now); err != nil {
 		t.Fatal(err)
 	}
-	home := func() crmcontracts.HomeDeals {
+	home := func() briefapi.HomeDeals {
 		t.Helper()
-		var got crmcontracts.HomeDeals
+		var got briefapi.HomeDeals
 		if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &got); status != http.StatusOK || got.Review == nil {
 			t.Fatalf("Home returned %d with review %v", status, got.Review)
 		}
@@ -414,7 +424,7 @@ func TestHomeKeepsTheReviewsFirstMarkWhenItsDealIsPaused(t *testing.T) {
 		rank["deal:"+row.Id.String()] = row.Rank
 	}
 	for _, d := range after.Decisions {
-		if d.Obligation == first && d.Action != crmcontracts.HomeDecisionActionUnknown {
+		if d.Obligation == first && d.Action != briefapi.HomeDecisionActionUnknown {
 			t.Fatalf("the paused deal keeps action %s", d.Action)
 		}
 	}

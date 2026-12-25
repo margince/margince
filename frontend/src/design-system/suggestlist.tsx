@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { Check } from "lucide-react";
 import {
   Fragment,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -310,19 +311,20 @@ export function SuggestPopup({
   list: SuggestList & { frame: ReturnType<typeof useAnchoredPopup> };
   selected?: string;
 }>) {
-  useTopLayer(list.popupRef, list.open && list.frame !== null);
-  if (!list.open || !list.frame) {
+  const { popupRef, open, frame, listboxId, matches, active } = list;
+  const { optionDomId, pick, setActive } = list;
+  useTopLayer(popupRef, open && frame !== null);
+  if (!open || !frame) {
     return null;
   }
-  const frame = list.frame;
   return createPortal(
     // The scroller is the listbox, so it takes no tab stop. Divs, as ul/li
     // would announce twice; no name, as the combobox is named.
     <div
-      ref={list.popupRef}
+      ref={popupRef}
       popover="manual"
       className="suggest-popup"
-      id={list.listboxId}
+      id={listboxId}
       role="listbox"
       data-above={frame.above ? "true" : undefined}
       style={{
@@ -334,24 +336,24 @@ export function SuggestPopup({
       }}
     >
       <div className="suggest-list">
-        {runsOf(list.matches).map((run) => {
+        {runsOf(matches).map((run) => {
           const options = run.rows.map((row, offset) => {
             const index = run.start + offset;
             return (
               <SuggestOption
                 key={row.value}
-                id={list.optionDomId(index)}
-                active={index === list.active}
+                id={optionDomId(index)}
+                active={index === active}
                 selected={selected !== undefined && row.value === selected}
                 hint={row.hint}
-                onPick={() => list.pick(index)}
-                onHover={() => list.setActive(index)}
+                onPick={() => pick(index)}
+                onHover={() => setActive(index)}
               >
                 {row.label ?? row.value}
               </SuggestOption>
             );
           });
-          const headingId = `${list.listboxId}-group-${run.start}`;
+          const headingId = `${listboxId}-group-${run.start}`;
           if (run.group === undefined) {
             return <Fragment key={headingId}>{options}</Fragment>;
           }
@@ -402,17 +404,23 @@ function runsOf(rows: readonly Suggestion[]): readonly SuggestRun[] {
 }
 
 /**
- * One option row of a listbox a text box drives (`SuggestPopup`, `ListPopover`).
- * A `disabled` row stays listed and readable, as Select's does, and takes no press or hover.
+ * One option row of a listbox a text box drives (`SuggestPopup`, `ListPopover`,
+ * `RecordPicker`). A `disabled` row stays listed and takes no press or hover.
+ * `captions` go under the name; a row given them wraps, and ticks when selected.
  */
 export function SuggestOption({
   active,
   disabled,
   hint,
+  captions,
   children,
   ...option
 }: Readonly<
-  Omit<ListOptionProps, "className"> & { active: boolean; hint?: string }
+  Omit<ListOptionProps, "className"> & {
+    active: boolean;
+    hint?: string;
+    captions?: readonly string[];
+  }
 >) {
   return (
     <ListOption
@@ -420,14 +428,33 @@ export function SuggestOption({
       disabled={disabled}
       className={[
         "suggest-option",
+        captions ? "is-captioned" : "",
         active ? "is-active" : "",
         disabled ? "is-disabled" : "",
       ]
         .filter(Boolean)
         .join(" ")}
     >
-      <span className="suggest-option-value">{children}</span>
-      {hint && <span className="suggest-option-hint">{hint}</span>}
+      {captions ? (
+        <>
+          <span className="suggest-option-lines">
+            <span>{children}</span>
+            {captions.map((caption) => (
+              <span key={caption} className="t-caption">
+                {caption}
+              </span>
+            ))}
+          </span>
+          {option.selected && (
+            <Check className="suggest-option-check" size={14} aria-hidden />
+          )}
+        </>
+      ) : (
+        <>
+          <span className="suggest-option-value">{children}</span>
+          {hint && <span className="suggest-option-hint">{hint}</span>}
+        </>
+      )}
     </ListOption>
   );
 }

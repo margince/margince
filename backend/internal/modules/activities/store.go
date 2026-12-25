@@ -249,6 +249,18 @@ func (s *Store) txRetryingLockCycles(ctx context.Context, isolation pgx.TxIsoLev
 	return storekit.RetryLockCycles(ctx, func() error { return s.db.TxIsolated(ctx, isolation, fn) })
 }
 
+// txQueuedForThread is txRetryingLockCycles that first waits for the anchor's
+// thread. Staging refuses a busy thread, so replies sent together line up here.
+// The transaction holds no row yet that a cancel or a move could need.
+func (s *Store) txQueuedForThread(ctx context.Context, anchor ids.ActivityID, fn func(pgx.Tx) error) error {
+	return s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
+		if err := storekit.WaitActivityThreadTx(ctx, tx, anchor.UUID); err != nil {
+			return err
+		}
+		return fn(tx)
+	})
+}
+
 // sprintf keeps SQL assembly lines readable; arguments are always
 // placeholder indexes or clamped ints, never user input.
 func sprintf(format string, a ...any) string { return fmt.Sprintf(format, a...) }

@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/oidctoken"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	connectorsapi "github.com/margince/margince/backend/internal/contracts/connectors"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
@@ -78,32 +78,32 @@ type teamsActivity struct {
 }
 
 // Receive validates provider notifications before queueing source synchronization.
-func (r *TeamsReceiver) Receive(ctx context.Context, d chatlinks.Delivery) (crmcontracts.DispactChannelEventReceipt, error) {
+func (r *TeamsReceiver) Receive(ctx context.Context, d chatlinks.Delivery) (connectorsapi.DispactChannelEventReceipt, error) {
 	ctx = principal.WithActor(ctx, chatLinksPrincipal)
 	var activity teamsActivity
 	if json.Unmarshal(d.Body, &activity) != nil || activity.ID == "" || activity.At.IsZero() || activity.At.After(r.Now().Add(noticeSkew)) {
-		return crmcontracts.DispactChannelEventReceipt{}, chatlinks.ErrEventMalformed
+		return connectorsapi.DispactChannelEventReceipt{}, chatlinks.ErrEventMalformed
 	}
 	app, err := r.App(ctx, chatlinks.ProviderTeams)
 	if err != nil {
-		return crmcontracts.DispactChannelEventReceipt{}, chatlinks.ErrEventsUnavailable
+		return connectorsapi.DispactChannelEventReceipt{}, chatlinks.ErrEventsUnavailable
 	}
 	if err := r.authorize(ctx, app, activity, d.Authorization); err != nil {
-		return crmcontracts.DispactChannelEventReceipt{}, err
+		return connectorsapi.DispactChannelEventReceipt{}, err
 	}
 	if !handledTeamsActivity(activity.Type) {
-		return receipt(crmcontracts.DispactChannelEventReceiptStatusIgnored), nil
+		return receipt(connectorsapi.DispactChannelEventReceiptStatusIgnored), nil
 	}
 	if activity.Data.Team.ID == "" {
-		return receipt(crmcontracts.DispactChannelEventReceiptStatusIgnored), nil
+		return receipt(connectorsapi.DispactChannelEventReceiptStatusIgnored), nil
 	}
 	digest := sha256.Sum256(d.Body)
 	revision := hex.EncodeToString(digest[:])
 	key := "teams-activity|" + app.ClientID + "|" + revision
 	if err := r.spend(ctx, key); errors.Is(err, chatlinks.ErrEventReplayed) {
-		return receipt(crmcontracts.DispactChannelEventReceiptStatusAlreadyTaken), nil
+		return receipt(connectorsapi.DispactChannelEventReceiptStatusAlreadyTaken), nil
 	} else if err != nil {
-		return crmcontracts.DispactChannelEventReceipt{}, err
+		return connectorsapi.DispactChannelEventReceipt{}, err
 	}
 	result, err := r.actTeams(ctx, app, activity, revision)
 	if err != nil {
@@ -129,10 +129,10 @@ func (r *TeamsReceiver) authorize(ctx context.Context, app capture.ConnectorApp,
 	return nil
 }
 
-func (r *TeamsReceiver) actTeams(ctx context.Context, app capture.ConnectorApp, activity teamsActivity, revision string) (crmcontracts.DispactChannelEventReceipt, error) {
+func (r *TeamsReceiver) actTeams(ctx context.Context, app capture.ConnectorApp, activity teamsActivity, revision string) (connectorsapi.DispactChannelEventReceipt, error) {
 	installed, err := r.installation(ctx, app, activity)
 	if err != nil {
-		return crmcontracts.DispactChannelEventReceipt{}, err
+		return connectorsapi.DispactChannelEventReceipt{}, err
 	}
 	if !installed.Installed {
 		return r.pauseRemovedTeam(ctx, installed)
@@ -140,42 +140,48 @@ func (r *TeamsReceiver) actTeams(ctx context.Context, app capture.ConnectorApp, 
 	root, eligible := teamsMessageTarget(activity)
 	removing := teamsRemoval(activity) && activity.Data.Channel.ID != ""
 	if !eligible && !removing {
-		return receipt(crmcontracts.DispactChannelEventReceiptStatusIgnored), nil
+		return receipt(connectorsapi.DispactChannelEventReceiptStatusIgnored), nil
 	}
 	bot, err := r.Binding(ctx)
 	if errors.Is(err, capture.ErrNoConnection) {
-		return receipt(crmcontracts.DispactChannelEventReceiptStatusIgnored), nil
+		return receipt(connectorsapi.DispactChannelEventReceiptStatusIgnored), nil
 	}
 	if err != nil {
-		return crmcontracts.DispactChannelEventReceipt{}, err
+		return connectorsapi.DispactChannelEventReceipt{}, err
 	}
 	channel := installed.Team + "/" + activity.Data.Channel.ID
 	links, err := r.Store.ConnectionLinks(ctx, bot.ConnectionID)
 	if err != nil {
-		return crmcontracts.DispactChannelEventReceipt{}, err
+		return connectorsapi.DispactChannelEventReceipt{}, err
 	}
+	matched := linksOnChannel(links, channel)
+	if len(matched) == 0 {
+		return receipt(connectorsapi.DispactChannelEventReceiptStatusIgnored), nil
+	}
+	if removing {
+		return r.removedTeamsChannel(ctx, app, installed, channel, matched)
+	}
+	if err := r.Store.RecordTeamThread(ctx, installed, channel, root, activity.Conversation.ID, activity.At); err != nil {
+		return connectorsapi.DispactChannelEventReceipt{}, err
+	}
+	if err := r.Store.InvalidateNativeRoot(ctx, bot.ConnectionID, channel, chatwire.RootRef{ID: root, Revision: revision, Deleted: activity.Type == "messageDelete" && root == activity.ID}); err != nil {
+		return connectorsapi.DispactChannelEventReceipt{}, err
+	}
+	if err := r.Pull(ctx, bot.ConnectionID); err != nil {
+		return connectorsapi.DispactChannelEventReceipt{}, err
+	}
+	return receipt(connectorsapi.DispactChannelEventReceiptStatusPullQueued), nil
+}
+
+// linksOnChannel keeps the links bound to channel.
+func linksOnChannel(links []chatlinks.Link, channel string) []chatlinks.Link {
 	matched := []chatlinks.Link{}
 	for _, link := range links {
 		if link.ChannelSlug == channel {
 			matched = append(matched, link)
 		}
 	}
-	if len(matched) == 0 {
-		return receipt(crmcontracts.DispactChannelEventReceiptStatusIgnored), nil
-	}
-	if removing {
-		return r.removedTeamsChannel(ctx, app, installed, channel, matched)
-	}
-	if err := r.Store.RecordTeamThread(ctx, installed, channel, root, activity.Conversation.ID, activity.At); err != nil {
-		return crmcontracts.DispactChannelEventReceipt{}, err
-	}
-	if err := r.Store.InvalidateNativeRoot(ctx, bot.ConnectionID, channel, chatwire.RootRef{ID: root, Revision: revision, Deleted: activity.Type == "messageDelete" && root == activity.ID}); err != nil {
-		return crmcontracts.DispactChannelEventReceipt{}, err
-	}
-	if err := r.Pull(ctx, bot.ConnectionID); err != nil {
-		return crmcontracts.DispactChannelEventReceipt{}, err
-	}
-	return receipt(crmcontracts.DispactChannelEventReceiptStatusPullQueued), nil
+	return matched
 }
 
 func teamsRemoval(activity teamsActivity) bool {
@@ -186,24 +192,24 @@ func teamsRemoval(activity teamsActivity) bool {
 	return remove
 }
 
-func (r *TeamsReceiver) removedTeamsChannel(ctx context.Context, app capture.ConnectorApp, installed chatlinks.TeamInstallation, channel string, links []chatlinks.Link) (crmcontracts.DispactChannelEventReceipt, error) {
+func (r *TeamsReceiver) removedTeamsChannel(ctx context.Context, app capture.ConnectorApp, installed chatlinks.TeamInstallation, channel string, links []chatlinks.Link) (connectorsapi.DispactChannelEventReceipt, error) {
 	credential := chatwire.BotCredential{Workspace: installed.Tenant, Member: installed.Team, NativeTeam: installed.NativeTeam, BotMember: installed.BotMember, ServiceURL: installed.ServiceURL, Credential: messaging.Credential{AppID: installed.AppID}}
 	bot, err := TeamsBot(ctx, r.HTTP, app, credential)
 	if err != nil {
-		return crmcontracts.DispactChannelEventReceipt{}, err
+		return connectorsapi.DispactChannelEventReceipt{}, err
 	}
 	if _, err = bot.Channel(ctx, channel); err == nil {
-		return receipt(crmcontracts.DispactChannelEventReceiptStatusIgnored), nil
+		return receipt(connectorsapi.DispactChannelEventReceiptStatusIgnored), nil
 	}
 	if !errors.Is(err, chatwire.ErrNotMember) && !errors.Is(err, messaging.ErrNotFound) {
-		return crmcontracts.DispactChannelEventReceipt{}, err
+		return connectorsapi.DispactChannelEventReceipt{}, err
 	}
 	for _, link := range links {
 		if err := r.Store.MarkChannelGone(ctx, link.ID); err != nil {
-			return crmcontracts.DispactChannelEventReceipt{}, err
+			return connectorsapi.DispactChannelEventReceipt{}, err
 		}
 	}
-	return receipt(crmcontracts.DispactChannelEventReceiptStatusLinkPaused), nil
+	return receipt(connectorsapi.DispactChannelEventReceiptStatusLinkPaused), nil
 }
 
 func (r *TeamsReceiver) installation(ctx context.Context, app capture.ConnectorApp, activity teamsActivity) (chatlinks.TeamInstallation, error) {
@@ -252,28 +258,28 @@ func (r *TeamsReceiver) installation(ctx context.Context, app capture.ConnectorA
 	return r.Store.TeamInstallationByNative(ctx, app.ClientID, app.Tenant, activity.Data.Team.ID)
 }
 
-func (r *TeamsReceiver) pauseRemovedTeam(ctx context.Context, installation chatlinks.TeamInstallation) (crmcontracts.DispactChannelEventReceipt, error) {
+func (r *TeamsReceiver) pauseRemovedTeam(ctx context.Context, installation chatlinks.TeamInstallation) (connectorsapi.DispactChannelEventReceipt, error) {
 	bot, err := r.Binding(ctx)
 	if errors.Is(err, capture.ErrNoConnection) {
-		return receipt(crmcontracts.DispactChannelEventReceiptStatusIgnored), nil
+		return receipt(connectorsapi.DispactChannelEventReceiptStatusIgnored), nil
 	}
 	if err != nil {
-		return crmcontracts.DispactChannelEventReceipt{}, err
+		return connectorsapi.DispactChannelEventReceipt{}, err
 	}
 
 	links, err := r.Store.ConnectionLinks(ctx, bot.ConnectionID)
 	if err != nil {
-		return crmcontracts.DispactChannelEventReceipt{}, err
+		return connectorsapi.DispactChannelEventReceipt{}, err
 	}
 	for _, link := range links {
 		if !strings.HasPrefix(link.ChannelSlug, installation.Team+"/") {
 			continue
 		}
 		if err := r.Links.MarkChannelGone(ctx, link.ID); err != nil {
-			return crmcontracts.DispactChannelEventReceipt{}, err
+			return connectorsapi.DispactChannelEventReceipt{}, err
 		}
 	}
-	return receipt(crmcontracts.DispactChannelEventReceiptStatusLinkPaused), nil
+	return receipt(connectorsapi.DispactChannelEventReceiptStatusLinkPaused), nil
 }
 
 func teamsMessageTarget(activity teamsActivity) (string, bool) {

@@ -9,7 +9,8 @@ import (
 	"net/http"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -28,7 +29,7 @@ import (
 // The plaintext token is deliberately absent from the response. This link is
 // only ever mailed, and returning it would hand a caller the capability that the
 // delivered-to-their-own-mailbox claim rests on.
-func (h Handlers) RequestDetailsConfirmation(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.RequestDetailsConfirmationParams) {
+func (h Handlers) RequestDetailsConfirmation(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ complianceapi.RequestDetailsConfirmationParams) {
 	language, ok := sendLanguageOf(w, r)
 	if !ok {
 		return
@@ -78,7 +79,7 @@ func (h Handlers) RequestDetailsConfirmation(w http.ResponseWriter, r *http.Requ
 // the same reasons: `queued` says the message reached the lane, `sendable` says
 // this installation has one, and neither claims delivery. The plaintext token
 // is absent because this link is only ever mailed.
-func (h Handlers) SendPrivacyNotice(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.SendPrivacyNoticeParams) {
+func (h Handlers) SendPrivacyNotice(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ complianceapi.SendPrivacyNoticeParams) {
 	language, ok := sendLanguageOf(w, r)
 	if !ok {
 		return
@@ -104,7 +105,7 @@ func (h Handlers) SendPrivacyNotice(w http.ResponseWriter, r *http.Request, id c
 // sendLanguageOf reads the optional body of a controller send. An empty body,
 // however it arrives, picks no language.
 func sendLanguageOf(w http.ResponseWriter, r *http.Request) (string, bool) {
-	var body crmcontracts.ControllerMailSend
+	var body complianceapi.ControllerMailSend
 	if err := httperr.DecodeOrRefusal(w, r, &body); errors.Is(err, io.EOF) {
 		return "", true
 	} else if err != nil {

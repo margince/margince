@@ -12,7 +12,7 @@ package compose
 // so the merge is too.
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 )
@@ -21,14 +21,14 @@ import (
 // single-value fact: the Impressum legally states contact identity, a
 // contact page deliberately publishes it, catalog pages state their own
 // items, about and home pages merely mention things.
-var factPageRank = map[crmcontracts.SiteReadPageKind]int{
-	crmcontracts.SiteReadPageKindImpressum: 6,
-	crmcontracts.SiteReadPageKindContact:   5,
-	crmcontracts.SiteReadPageKindServices:  4,
-	crmcontracts.SiteReadPageKindProducts:  4,
-	crmcontracts.SiteReadPageKindTeam:      3,
-	crmcontracts.SiteReadPageKindAbout:     2,
-	crmcontracts.SiteReadPageKindHome:      1,
+var factPageRank = map[companiesapi.SiteReadPageKind]int{
+	companiesapi.SiteReadPageKindImpressum: 6,
+	companiesapi.SiteReadPageKindContact:   5,
+	companiesapi.SiteReadPageKindServices:  4,
+	companiesapi.SiteReadPageKindProducts:  4,
+	companiesapi.SiteReadPageKindTeam:      3,
+	companiesapi.SiteReadPageKindAbout:     2,
+	companiesapi.SiteReadPageKindHome:      1,
 }
 
 // A fact's identity within one read is the identity the DB and the

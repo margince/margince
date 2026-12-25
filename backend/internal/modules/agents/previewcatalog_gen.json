@@ -188,6 +188,8 @@
      "Captured company",
     "capture_full_name":
      "Captured name",
+    "capture_label":
+     "Attention label",
     "capture_question":
      "Capture question",
     "capture_target":
@@ -348,6 +350,8 @@
      "create project record",
     "create_workspace_visible":
      "create workspace visible",
+    "created_at":
+     "Created",
     "creation_acquired_at":
      "Acquired on",
     "creation_acquisition":
@@ -3536,6 +3540,26 @@
      "Unknown",
     "capture_full_name/boolean/true":
      "Yes",
+    "capture_label/lifecycle/customer":
+     "Customer",
+    "capture_label/lifecycle/disqualified":
+     "Disqualified",
+    "capture_label/lifecycle/former_customer":
+     "Former customer",
+    "capture_label/lifecycle/live":
+     "Live",
+    "capture_label/lifecycle/onboarding":
+     "Onboarding",
+    "capture_label/lifecycle/opportunity":
+     "Opportunity",
+    "capture_label/lifecycle/prospect":
+     "Prospect",
+    "capture_label/lifecycle/target":
+     "Target",
+    "capture_label/lifecycle/unknown":
+     "Unknown",
+    "capture_label/boolean/true":
+     "Yes",
     "capture_question/lifecycle/customer":
      "Customer",
     "capture_question/lifecycle/disqualified":
@@ -5199,6 +5223,26 @@
     "create_workspace_visible/lifecycle/unknown":
      "Unknown",
     "create_workspace_visible/boolean/true":
+     "Yes",
+    "created_at/lifecycle/customer":
+     "Customer",
+    "created_at/lifecycle/disqualified":
+     "Disqualified",
+    "created_at/lifecycle/former_customer":
+     "Former customer",
+    "created_at/lifecycle/live":
+     "Live",
+    "created_at/lifecycle/onboarding":
+     "Onboarding",
+    "created_at/lifecycle/opportunity":
+     "Opportunity",
+    "created_at/lifecycle/prospect":
+     "Prospect",
+    "created_at/lifecycle/target":
+     "Target",
+    "created_at/lifecycle/unknown":
+     "Unknown",
+    "created_at/boolean/true":
      "Yes",
     "creation_acquired_at/lifecycle/customer":
      "Customer",
@@ -11658,6 +11702,8 @@
      "Matched company",
     "merge_profile_field/text/capability":
      "Capability",
+    "merge_profile_field/text/capture_label":
+     "Attention label",
     "merge_profile_field/text/capture_question":
      "Capture question",
     "merge_profile_field/text/captured_by":
@@ -11734,6 +11780,8 @@
      "Counterparty email",
     "merge_profile_field/text/counterparty_outbound_attested":
      "Outbound contact confirmed",
+    "merge_profile_field/text/created_at":
+     "Created",
     "merge_profile_field/text/credited_seats":
      "Attributed members",
     "merge_profile_field/text/currency":
@@ -12360,6 +12408,8 @@
      "Matched company",
     "merge_profile_field/lifecycle/capability":
      "Capability",
+    "merge_profile_field/lifecycle/capture_label":
+     "Attention label",
     "merge_profile_field/lifecycle/capture_question":
      "Capture question",
     "merge_profile_field/lifecycle/captured_by":
@@ -12436,6 +12486,8 @@
      "Counterparty email",
     "merge_profile_field/lifecycle/counterparty_outbound_attested":
      "Outbound contact confirmed",
+    "merge_profile_field/lifecycle/created_at":
+     "Created",
     "merge_profile_field/lifecycle/credited_seats":
      "Attributed members",
     "merge_profile_field/lifecycle/currency":
@@ -21198,6 +21250,12 @@
      "Not set",
     "capture_full_name/execution":
      "Set when applied",
+    "capture_label/boolean":
+     "No",
+    "capture_label/empty":
+     "Not set",
+    "capture_label/execution":
+     "Set when applied",
     "capture_question/boolean":
      "No",
     "capture_question/empty":
@@ -21677,6 +21735,12 @@
     "create_workspace_visible/empty":
      "Not set",
     "create_workspace_visible/execution":
+     "Set when applied",
+    "created_at/boolean":
+     "No",
+    "created_at/empty":
+     "Not set",
+    "created_at/execution":
      "Set when applied",
     "creation_acquired_at/boolean":
      "No",
@@ -25918,6 +25982,8 @@
      "Erfasstes Unternehmen",
     "capture_full_name":
      "Erfasster Name",
+    "capture_label":
+     "Aufmerksamkeitslabel",
     "capture_question":
      "Erfassungsfrage",
     "capture_target":
@@ -26078,6 +26144,8 @@
      "create project record",
     "create_workspace_visible":
      "create workspace visible",
+    "created_at":
+     "Erstellt",
     "creation_acquired_at":
      "Erfasst am",
     "creation_acquisition":
@@ -29266,6 +29334,26 @@
      "Unbekannt",
     "capture_full_name/boolean/true":
      "Ja",
+    "capture_label/lifecycle/customer":
+     "Kunde",
+    "capture_label/lifecycle/disqualified":
+     "Disqualifiziert",
+    "capture_label/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "capture_label/lifecycle/live":
+     "Live",
+    "capture_label/lifecycle/onboarding":
+     "Onboarding",
+    "capture_label/lifecycle/opportunity":
+     "Chance",
+    "capture_label/lifecycle/prospect":
+     "Interessent",
+    "capture_label/lifecycle/target":
+     "Zielunternehmen",
+    "capture_label/lifecycle/unknown":
+     "Unbekannt",
+    "capture_label/boolean/true":
+     "Ja",
     "capture_question/lifecycle/customer":
      "Kunde",
     "capture_question/lifecycle/disqualified":
@@ -30929,6 +31017,26 @@
     "create_workspace_visible/lifecycle/unknown":
      "Unbekannt",
     "create_workspace_visible/boolean/true":
+     "Ja",
+    "created_at/lifecycle/customer":
+     "Kunde",
+    "created_at/lifecycle/disqualified":
+     "Disqualifiziert",
+    "created_at/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "created_at/lifecycle/live":
+     "Live",
+    "created_at/lifecycle/onboarding":
+     "Onboarding",
+    "created_at/lifecycle/opportunity":
+     "Chance",
+    "created_at/lifecycle/prospect":
+     "Interessent",
+    "created_at/lifecycle/target":
+     "Zielunternehmen",
+    "created_at/lifecycle/unknown":
+     "Unbekannt",
+    "created_at/boolean/true":
      "Ja",
     "creation_acquired_at/lifecycle/customer":
      "Kunde",
@@ -37392,6 +37500,8 @@
      "Zugeordnetes Unternehmen",
     "merge_profile_field/text/capability":
      "Fähigkeit",
+    "merge_profile_field/text/capture_label":
+     "Aufmerksamkeitslabel",
     "merge_profile_field/text/capture_question":
      "Erfassungsfrage",
     "merge_profile_field/text/captured_by":
@@ -37468,6 +37578,8 @@
      "E-Mail-Adresse der Gegenpartei",
     "merge_profile_field/text/counterparty_outbound_attested":
      "Ausgehender Kontakt bestätigt",
+    "merge_profile_field/text/created_at":
+     "Erstellt",
     "merge_profile_field/text/credited_seats":
      "Zugeordnete Mitglieder",
     "merge_profile_field/text/currency":
@@ -38098,6 +38210,8 @@
      "Zugeordnetes Unternehmen",
     "merge_profile_field/lifecycle/capability":
      "Fähigkeit",
+    "merge_profile_field/lifecycle/capture_label":
+     "Aufmerksamkeitslabel",
     "merge_profile_field/lifecycle/capture_question":
      "Erfassungsfrage",
     "merge_profile_field/lifecycle/captured_by":
@@ -38174,6 +38288,8 @@
      "E-Mail-Adresse der Gegenpartei",
     "merge_profile_field/lifecycle/counterparty_outbound_attested":
      "Ausgehender Kontakt bestätigt",
+    "merge_profile_field/lifecycle/created_at":
+     "Erstellt",
     "merge_profile_field/lifecycle/credited_seats":
      "Zugeordnete Mitglieder",
     "merge_profile_field/lifecycle/currency":
@@ -46936,6 +47052,12 @@
      "Nicht gesetzt",
     "capture_full_name/execution":
      "Wird beim Anwenden festgelegt",
+    "capture_label/boolean":
+     "Nein",
+    "capture_label/empty":
+     "Nicht gesetzt",
+    "capture_label/execution":
+     "Wird beim Anwenden festgelegt",
     "capture_question/boolean":
      "Nein",
     "capture_question/empty":
@@ -47415,6 +47537,12 @@
     "create_workspace_visible/empty":
      "Nicht gesetzt",
     "create_workspace_visible/execution":
+     "Wird beim Anwenden festgelegt",
+    "created_at/boolean":
+     "Nein",
+    "created_at/empty":
+     "Nicht gesetzt",
+    "created_at/execution":
      "Wird beim Anwenden festgelegt",
     "creation_acquired_at/boolean":
      "Nein",
@@ -51656,6 +51784,8 @@
      "Công ty đã ghi nhận",
     "capture_full_name":
      "Tên đã ghi nhận",
+    "capture_label":
+     "Nhãn chú ý",
     "capture_question":
      "Câu hỏi thu thập",
     "capture_target":
@@ -51816,6 +51946,8 @@
      "create project record",
     "create_workspace_visible":
      "create workspace visible",
+    "created_at":
+     "Ngày tạo",
     "creation_acquired_at":
      "Ngày thu thập",
     "creation_acquisition":
@@ -55004,6 +55136,26 @@
      "Chưa rõ",
     "capture_full_name/boolean/true":
      "Có",
+    "capture_label/lifecycle/customer":
+     "Khách hàng",
+    "capture_label/lifecycle/disqualified":
+     "Đã loại",
+    "capture_label/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "capture_label/lifecycle/live":
+     "Đang vận hành",
+    "capture_label/lifecycle/onboarding":
+     "Đang triển khai",
+    "capture_label/lifecycle/opportunity":
+     "Cơ hội",
+    "capture_label/lifecycle/prospect":
+     "Tiềm năng",
+    "capture_label/lifecycle/target":
+     "Mục tiêu",
+    "capture_label/lifecycle/unknown":
+     "Chưa rõ",
+    "capture_label/boolean/true":
+     "Có",
     "capture_question/lifecycle/customer":
      "Khách hàng",
     "capture_question/lifecycle/disqualified":
@@ -56667,6 +56819,26 @@
     "create_workspace_visible/lifecycle/unknown":
      "Chưa rõ",
     "create_workspace_visible/boolean/true":
+     "Có",
+    "created_at/lifecycle/customer":
+     "Khách hàng",
+    "created_at/lifecycle/disqualified":
+     "Đã loại",
+    "created_at/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "created_at/lifecycle/live":
+     "Đang vận hành",
+    "created_at/lifecycle/onboarding":
+     "Đang triển khai",
+    "created_at/lifecycle/opportunity":
+     "Cơ hội",
+    "created_at/lifecycle/prospect":
+     "Tiềm năng",
+    "created_at/lifecycle/target":
+     "Mục tiêu",
+    "created_at/lifecycle/unknown":
+     "Chưa rõ",
+    "created_at/boolean/true":
      "Có",
     "creation_acquired_at/lifecycle/customer":
      "Khách hàng",
@@ -63128,6 +63300,8 @@
      "Công ty khớp",
     "merge_profile_field/text/capability":
      "Năng lực",
+    "merge_profile_field/text/capture_label":
+     "Nhãn chú ý",
     "merge_profile_field/text/capture_question":
      "Câu hỏi thu thập",
     "merge_profile_field/text/captured_by":
@@ -63204,6 +63378,8 @@
      "Email bên đối tác",
     "merge_profile_field/text/counterparty_outbound_attested":
      "Liên lạc đi đã xác nhận",
+    "merge_profile_field/text/created_at":
+     "Ngày tạo",
     "merge_profile_field/text/credited_seats":
      "Thành viên được ghi nhận",
     "merge_profile_field/text/currency":
@@ -63832,6 +64008,8 @@
      "Công ty khớp",
     "merge_profile_field/lifecycle/capability":
      "Năng lực",
+    "merge_profile_field/lifecycle/capture_label":
+     "Nhãn chú ý",
     "merge_profile_field/lifecycle/capture_question":
      "Câu hỏi thu thập",
     "merge_profile_field/lifecycle/captured_by":
@@ -63908,6 +64086,8 @@
      "Email bên đối tác",
     "merge_profile_field/lifecycle/counterparty_outbound_attested":
      "Liên lạc đi đã xác nhận",
+    "merge_profile_field/lifecycle/created_at":
+     "Ngày tạo",
     "merge_profile_field/lifecycle/credited_seats":
      "Thành viên được ghi nhận",
     "merge_profile_field/lifecycle/currency":
@@ -72670,6 +72850,12 @@
      "Chưa đặt",
     "capture_full_name/execution":
      "Được xác định khi áp dụng",
+    "capture_label/boolean":
+     "Không",
+    "capture_label/empty":
+     "Chưa đặt",
+    "capture_label/execution":
+     "Được xác định khi áp dụng",
     "capture_question/boolean":
      "Không",
     "capture_question/empty":
@@ -73149,6 +73335,12 @@
     "create_workspace_visible/empty":
      "Chưa đặt",
     "create_workspace_visible/execution":
+     "Được xác định khi áp dụng",
+    "created_at/boolean":
+     "Không",
+    "created_at/empty":
+     "Chưa đặt",
+    "created_at/execution":
      "Được xác định khi áp dụng",
     "creation_acquired_at/boolean":
      "Không",

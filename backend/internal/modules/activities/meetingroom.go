@@ -16,7 +16,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
@@ -43,7 +44,7 @@ type MeetingAttendee = struct {
 // MeetingOther is an attendee who is not a contact: a colleague, or an address
 // no contact or seat on the meeting holds.
 type MeetingOther struct {
-	Kind crmcontracts.MeetingOtherParticipantKind
+	Kind commonapi.MeetingOtherParticipantKind
 	Name string
 }
 
@@ -74,8 +75,8 @@ type roomColumn struct {
 // Attendee kinds the room column renders.
 const (
 	roomContact   = "contact"
-	roomColleague = string(crmcontracts.MeetingOtherParticipantKindColleague)
-	roomAddress   = string(crmcontracts.MeetingOtherParticipantKindAddress)
+	roomColleague = string(commonapi.MeetingOtherParticipantKindColleague)
+	roomAddress   = string(commonapi.MeetingOtherParticipantKindAddress)
 )
 
 // MeetingRoomColumns renders two SELECT columns over `activity a`: the linked
@@ -185,13 +186,13 @@ func ScanMeetingRoom(dealID *ids.UUID, attendees []byte) (MeetingRoom, error) {
 			room.Attendees = append(room.Attendees, MeetingAttendee{ContactId: entry.ContactID, FullName: entry.Name})
 			continue
 		}
-		room.Others = append(room.Others, MeetingOther{Kind: crmcontracts.MeetingOtherParticipantKind(entry.Kind), Name: entry.Name})
+		room.Others = append(room.Others, MeetingOther{Kind: commonapi.MeetingOtherParticipantKind(entry.Kind), Name: entry.Name})
 	}
 	return room, nil
 }
 
 // Onto writes the room onto the wire's next-meeting shape.
-func (r MeetingRoom) Onto(meeting *crmcontracts.Contact360NextMeeting) {
+func (r MeetingRoom) Onto(meeting *commonapi.Contact360NextMeeting) {
 	if r.LinkedDealID != nil {
 		linked := openapi_types.UUID(*r.LinkedDealID)
 		meeting.LinkedDealId = &linked
@@ -203,13 +204,13 @@ func (r MeetingRoom) Onto(meeting *crmcontracts.Contact360NextMeeting) {
 
 // OtherParticipants is the room's non-contact attendees on the wire, absent when
 // there are none.
-func (r MeetingRoom) OtherParticipants() *[]crmcontracts.MeetingOtherParticipant {
+func (r MeetingRoom) OtherParticipants() *[]commonapi.MeetingOtherParticipant {
 	if len(r.Others) == 0 {
 		return nil
 	}
-	out := make([]crmcontracts.MeetingOtherParticipant, 0, len(r.Others))
+	out := make([]commonapi.MeetingOtherParticipant, 0, len(r.Others))
 	for _, other := range r.Others {
-		out = append(out, crmcontracts.MeetingOtherParticipant{Kind: other.Kind, Name: other.Name})
+		out = append(out, commonapi.MeetingOtherParticipant{Kind: other.Kind, Name: other.Name})
 	}
 	return &out
 }
@@ -235,6 +236,20 @@ func (s *Store) MeetingRoom(ctx context.Context, meetingID ids.UUID) (room Meeti
 // MeetingRooms answers the room of each meeting this reader may read, in one
 // statement. A meeting they may not read is absent from the answer.
 func (s *Store) MeetingRooms(ctx context.Context, meetingIDs []ids.UUID) (map[ids.UUID]MeetingRoom, error) {
+	var batch pgx.Batch
+	result, err := QueueMeetingRooms(ctx, &batch, meetingIDs)
+	if err != nil || batch.Len() == 0 {
+		return result, err
+	}
+	err = s.tx(ctx, func(tx pgx.Tx) error { return tx.SendBatch(ctx, &batch).Close() })
+	if err != nil {
+		return nil, fmt.Errorf("activities: reading meeting details: %w", err)
+	}
+	return result, nil
+}
+
+// QueueMeetingRooms fills its result when the caller closes the batch.
+func QueueMeetingRooms(ctx context.Context, batch *pgx.Batch, meetingIDs []ids.UUID) (map[ids.UUID]MeetingRoom, error) {
 	if err := auth.Require(ctx, linkEntityActivity, principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -253,12 +268,8 @@ func (s *Store) MeetingRooms(ctx context.Context, meetingIDs []ids.UUID) (map[id
 	if err != nil {
 		return nil, err
 	}
-	err = s.tx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT a.id, %s FROM activity a
-			WHERE a.id = ANY($%d) AND %s AND %s`, columns, meetings, activityLive, orUnbounded(scope)), args...)
-		if err != nil {
-			return err
-		}
+	batch.Queue(fmt.Sprintf(`SELECT a.id, %s FROM activity a
+			WHERE a.id = ANY($%d) AND %s AND %s`, columns, meetings, activityLive, orUnbounded(scope)), args...).Query(func(rows pgx.Rows) error {
 		defer rows.Close()
 		for rows.Next() {
 			var id ids.UUID
@@ -275,24 +286,26 @@ func (s *Store) MeetingRooms(ctx context.Context, meetingIDs []ids.UUID) (map[id
 		}
 		return rows.Err()
 	})
-	if err != nil {
-		return nil, fmt.Errorf("activities: reading the meetings' rooms: %w", err)
-	}
 	return rooms, nil
 }
 
 // WorklistMeetingRooms answers MeetingRooms in the shape a Worklist meeting row
 // carries.
-func (s *Store) WorklistMeetingRooms(ctx context.Context, meetingIDs []ids.UUID) (map[ids.UUID]crmcontracts.WorklistMeetingRoom, error) {
+func (s *Store) WorklistMeetingRooms(ctx context.Context, meetingIDs []ids.UUID) (map[ids.UUID]briefapi.WorklistMeetingRoom, error) {
 	rooms, err := s.MeetingRooms(ctx, meetingIDs)
 	if err != nil {
 		return nil, err
 	}
-	out := make(map[ids.UUID]crmcontracts.WorklistMeetingRoom, len(rooms))
+	out := make(map[ids.UUID]briefapi.WorklistMeetingRoom, len(rooms))
 	for id, room := range rooms {
-		out[id] = crmcontracts.WorklistMeetingRoom{
-			Participants: room.Attendees, OtherParticipants: room.OtherParticipants(), ParticipantsMore: room.MoreCount(),
-		}
+		out[id] = room.Worklist()
 	}
 	return out, nil
+}
+
+// Worklist carries the same attendee limit as the meeting card.
+func (room MeetingRoom) Worklist() briefapi.WorklistMeetingRoom {
+	return briefapi.WorklistMeetingRoom{
+		Participants: room.Attendees, OtherParticipants: room.OtherParticipants(), ParticipantsMore: room.MoreCount(),
+	}
 }

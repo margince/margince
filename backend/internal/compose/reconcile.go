@@ -19,7 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/carddoer"
 	"github.com/margince/margince/backend/internal/compose/stillowed"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/automation"
@@ -130,8 +130,8 @@ func (s followUpStager) StageFollowUp(ctx context.Context, dealID ids.UUID, prop
 // answerableThread reports whether the evidence is a message somebody is
 // waiting for a reply to.
 func answerableThread(proposal deals.FollowUpProposal) bool {
-	return proposal.EvidenceKind == string(crmcontracts.ActivityKindEmail) &&
-		proposal.EvidenceDirection == string(crmcontracts.ActivityDirectionInbound)
+	return proposal.EvidenceKind == string(commonapi.ActivityKindEmail) &&
+		proposal.EvidenceDirection == string(commonapi.ActivityDirectionInbound)
 }
 
 // followUpDraft is a drafted reply composed for one owner, waiting to be
@@ -477,7 +477,7 @@ func followUpTaskInput(
 		evidence = &proposal.EvidenceActivityID.UUID
 	}
 	return activities.LogActivityInput{
-		Kind:         string(crmcontracts.ActivityKindTask),
+		Kind:         string(commonapi.ActivityKindTask),
 		SystemText:   metadata,
 		Subject:      &subject,
 		Body:         &body,

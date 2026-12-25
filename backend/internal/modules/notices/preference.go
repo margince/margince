@@ -23,7 +23,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	noticesapi "github.com/margince/margince/backend/internal/contracts/notices"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -62,10 +63,13 @@ const (
 	KindChatReplyAssigned = "chat_reply_assigned"
 	// KindWebsiteLead announces one accepted website submission.
 	KindWebsiteLead = noticekeys.WebsiteLeadKind
-	classLeadSLA    = "lead_sla"
-	classCapture    = "capture"
-	classCoach      = "coach"
-	classSystem     = "system"
+	// ClassLeadSLA holds the reminder that a lead still waits for its first reply.
+	ClassLeadSLA = "lead_sla"
+	// KindLeadSLA is that reminder.
+	KindLeadSLA  = "lead_sla"
+	classCapture = "capture"
+	classCoach   = "coach"
+	classSystem  = "system"
 	// classProjectHealth holds the readings the health job writes. Muting
 	// housekeeping is not asking to hear nothing when the product itself marks
 	// a project of yours at risk.
@@ -91,7 +95,7 @@ const (
 // screen reads them: the lanes that carry the most first, the housekeeping
 // last.
 var noticeClasses = []string{
-	classAutomation, classLeadSLA, ClassApprovalPending, ClassWebsiteLead, ClassCustomerChat, ClassMeetingBooking, classProjectHealth, classCapture, classCoach, classSystem,
+	classAutomation, ClassLeadSLA, ClassApprovalPending, ClassWebsiteLead, ClassCustomerChat, ClassMeetingBooking, classProjectHealth, classCapture, classCoach, classSystem,
 }
 
 // KindMeetingInvitationAttention tells a host an invitation of theirs waits for them.
@@ -115,7 +119,7 @@ var classByKind = map[string]string{
 	KindPrivacyReviewRequired:      classSystem,
 	KindOptOutReceiptMissed:        classSystem,
 	"automation":                   classAutomation,
-	"lead_sla":                     classLeadSLA,
+	KindLeadSLA:                    ClassLeadSLA,
 	"capture_backlog_stalled":      classCapture,
 	"capture_threads_unchecked":    classCapture,
 	"vcard_staging_failed":         classSystem,
@@ -165,7 +169,7 @@ func classOf(kind string) (string, bool) {
 	if class, placed := classByKind[kind]; placed {
 		return class, true
 	}
-	if crmcontracts.NoticeKind(kind).Valid() {
+	if noticesapi.NoticeKind(kind).Valid() {
 		return classCoach, true
 	}
 	return "", false
@@ -174,11 +178,11 @@ func classOf(kind string) (string, bool) {
 // DefaultDelivery is what the installation decides for a seat that never chose.
 //
 // An approval holds a colleague up until the reader answers. A guest's booking
-// puts a meeting in the reader's diary. A website lead is a customer waiting
-// for a first reply. So these leave the product, and everything else waits on
-// the screen the reader is already looking at.
+// puts a meeting in the reader's diary. A website lead, and any lead that is
+// overdue, is a customer waiting for a first reply. So these leave the product,
+// and everything else waits on the screen the reader is already looking at.
 func DefaultDelivery(class string) string {
-	if class == ClassApprovalPending || class == ClassMeetingBooking || class == ClassWebsiteLead {
+	if slices.Contains(mailedAsTheyLand, class) {
 		return DeliveryEmail
 	}
 	return DeliveryInApp
@@ -229,15 +233,12 @@ func (s *Store) SaveNotificationPreference(ctx context.Context, class, delivery 
 	}
 	var chosen map[string]string
 	if err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		// FIRST, because everything below depends on one answer to "what has
-		// this seat decided". READ COMMITTED gives each statement its own view,
-		// so two tabs saving the same class both read "nothing decided here",
-		// both pass the no-op skip, and the second's write lands with a
-		// before-image naming a null the first had already filled — two ledger
-		// entries and two announcements for one net change, and a ledger that
-		// cannot say what the change was from. Two tabs saving DIFFERENT
-		// classes race over the answer instead: each is handed the whole set as
-		// it stood before the other committed.
+		// The lock comes first, because everything below reads one answer to "what
+		// has this seat decided". Read committed gives each statement its own view.
+		// Without the lock, two tabs saving one class both read "nothing decided"
+		// and both pass the no-op skip. The ledger then holds two entries for one
+		// change, and the second names a before-image the first had filled. Two
+		// tabs saving other classes would each get the set before the other wrote.
 		//
 		// The write identity rather than SELECT … FOR UPDATE: a FIRST save has
 		// no row to lock, and that is precisely the racing case.
@@ -296,7 +297,7 @@ func savePreference(ctx context.Context, tx pgx.Tx, human ids.UUID, class, deliv
 	// their own interruptions is theirs, and a fan-out carrying the value would
 	// tell every subscription owner who had switched their mail off.
 	return storekit.EmitEvent(ctx, tx, auditID, human,
-		crmcontracts.PublicEventNotificationPreferenceChanged{Class: class})
+		eventsapi.PublicEventNotificationPreferenceChanged{Class: class})
 }
 
 // DeliveryFor answers where one class reaches one recipient, inside a
@@ -378,7 +379,7 @@ func checkPreference(class, delivery string) error {
 	if delivery == DeliveryEmail && !slices.Contains(mailedAsTheyLand, class) {
 		return &values.ParseError{
 			Field: fieldDelivery, Code: "value_not_allowed",
-			Message: "only approvals, new website leads and bookings can be mailed as they land; " +
+			Message: "only approvals, new website leads, overdue first replies and bookings can be mailed as they land; " +
 				"choose the daily digest to have this class reach you by mail",
 		}
 	}
@@ -485,16 +486,4 @@ func effective(chosen map[string]string) []Preference {
 //craft:ignore naked-any the audit seam takes an entity's own snapshot shape, serialized to jsonb
 func preferenceImage(class string, delivery *string) map[string]any {
 	return map[string]any{class: delivery}
-}
-
-// ApprovalNoticeKey names one announcement of a pending decision across every
-// seat told about it. The writer, the retraction and the centre's routing all
-// read this one spelling.
-func ApprovalNoticeKey(approvalID ids.UUID) string { return noticekeys.Approval(approvalID) }
-
-func approvalOfNoticeKey(kind, noticeKey string) (ids.UUID, bool) {
-	if kind != KindApprovalPending {
-		return ids.Nil, false
-	}
-	return noticekeys.ParseApproval(noticeKey)
 }

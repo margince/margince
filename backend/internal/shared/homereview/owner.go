@@ -13,11 +13,16 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
 
-var handoffWords = struct{ Check, Refusal, Thread, FollowUp langcopy.Phrase }{Thread: langcopy.Phrase{
+var handoffWords = struct{ Check, Refusal, Thread, FollowUp, Unreviewed langcopy.Phrase }{Unreviewed: langcopy.Phrase{
+	En: "This item could not be reviewed. Check the latest activity before acting.",
+	De: "Dieser Eintrag konnte nicht geprüft werden. Prüfe zuerst die letzten Aktivitäten.",
+	Vi: "Mục này chưa được đánh giá. Hãy xem hoạt động mới nhất trước khi hành động.",
+}, Thread: langcopy.Phrase{
 	En: "this email thread", De: "diesem E-Mail-Verlauf", Vi: "chuỗi email này",
 }, Check: langcopy.Phrase{
 	En: "Check the task assignment before asking a colleague to take over.",
@@ -56,9 +61,12 @@ func (in Input) roster() roster {
 	}
 	names = roster{map[string]bool{}, map[string]int{}}
 	add := func(name string) {
-		if name = fold(name); name != "" && !names.full[name] {
-			names.full[name] = true
-			first, _, _ := strings.Cut(name, " ")
+		full, first := foldedName(name)
+		if full == "" || names.full[full] {
+			return
+		}
+		names.full[full] = true
+		if first != "" {
 			names.first[first]++
 		}
 	}
@@ -74,6 +82,24 @@ func (in Input) roster() roster {
 }
 
 func fold(name string) string { return strings.ToLower(strings.Join(strings.Fields(name), " ")) }
+
+// foldedName is a colleague's name without its titles, and the first name in
+// it. A surname alone gives no first name. One of a single word keeps its
+// title, because "winter" by itself may be the season. The titles go before
+// the fold, because "C." is an initial and "c." part of a degree.
+func foldedName(name string) (full, first string) {
+	_, first, last := draftfloor.SplitName(name)
+	switch {
+	case first != "":
+		return fold(first + " " + last), fold(first)
+	case strings.Contains(last, " "):
+		return fold(last), ""
+	case last != "":
+		return fold(name), ""
+	default:
+		return "", ""
+	}
+}
 
 // RosterDigest identifies the complete roster a review was checked against, so
 // a renamed colleague makes the next review run again.
@@ -92,7 +118,7 @@ func (names roster) otherMemberNamed(why string, f Fact) bool {
 	if f.Kind != taskKind || len(names.full) == 0 {
 		return false
 	}
-	holder := fold(strings.TrimPrefix(f.Owner, "colleague "))
+	holder, _ := foldedName(strings.TrimPrefix(f.Owner, "colleague "))
 	grounded := evidenceText(f)
 	lower := strings.ToLower(why)
 	for name := range names.full {

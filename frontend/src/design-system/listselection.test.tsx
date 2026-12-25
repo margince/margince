@@ -2,14 +2,18 @@
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../i18n/en";
 import { viewMenuName } from "../testing/listview.names";
-import { useRowSelection } from "./listselection";
+import { Modal } from "./atoms";
+import { Disclosure } from "./disclosure";
+import { Heading } from "./heading";
+import { useClearOnEscape, useRowSelection } from "./listselection";
 import { ListTable } from "./listtable";
 import { columns, type Row, render, testRows } from "./listtable.testkit";
-import { PickVerb, SelectionCount } from "./selectionbar";
+import { Popover } from "./popover";
+import { PickVerb, SelectionBar, SelectionCount } from "./selectionbar";
 
 afterEach(cleanup);
 
@@ -336,6 +340,44 @@ describe("selecting every row of a list", () => {
     );
   });
 
+  it("rests focus on the bar when Select all leaves, so a second Enter presses nothing", async () => {
+    const user = userEvent.setup();
+    render(<PagedList total={10} perRead={10} searched />);
+    await user.click(screen.getByRole("checkbox", { name: "Select Row 01" }));
+    act(() => screen.getByRole("button", { name: selectAll }).focus());
+    await user.keyboard("{Enter}");
+    await screen.findByText("10 chosen");
+    await user.keyboard("{Enter}");
+    expect(screen.getByText("10 chosen")).toBeInTheDocument();
+    const clear = screen.getByRole("button", { name: clearSelection });
+    expect(clear.closest(".lt-bulkbar")).toHaveFocus();
+
+    await user.tab();
+    expect(clear).toHaveFocus();
+  });
+
+  it("clears on Escape from the bar and hands focus to the search", async () => {
+    const user = userEvent.setup();
+    render(<PagedList total={10} perRead={10} searched />);
+    await user.click(screen.getByRole("checkbox", { name: "Select Row 01" }));
+    await user.click(screen.getByRole("button", { name: selectAll }));
+    await screen.findByText("10 chosen");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText(/chosen/)).not.toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Search" })).toHaveFocus();
+  });
+
+  it("hands focus to the search when Select all leaves with its bar", async () => {
+    const user = userEvent.setup();
+    render(<PagedList total={10} perRead={10} searched />);
+    await user.click(screen.getByRole("checkbox", { name: "Select Row 01" }));
+    act(() => screen.getByRole("button", { name: selectAll }).focus());
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.getByRole("searchbox", { name: "Search" })).toHaveFocus(),
+    );
+  });
+
   it("hands focus to the search when a verb empties the selection", async () => {
     const user = userEvent.setup();
     render(<PagedList total={10} perRead={10} searched />);
@@ -440,6 +482,22 @@ const ownerPick = (value: string) => ({
   onChange: () => undefined,
 });
 
+it("ends a Select all still reading pages when the page box is unticked", async () => {
+  const user = userEvent.setup();
+  const inFlight: (() => void)[] = [];
+  render(<PagedList total={6} perRead={2} inFlight={inFlight} />);
+  const pageBox = screen.getByRole("checkbox", { name: selectPage });
+  await user.click(pageBox);
+  await user.click(screen.getByRole("button", { name: selectAll }));
+  await waitFor(() => expect(inFlight).toHaveLength(1));
+
+  await user.click(pageBox);
+  act(() => inFlight[0]?.());
+  await screen.findByRole("checkbox", { name: "Select Row 04" });
+  expect(inFlight).toHaveLength(1);
+  expect(screen.queryAllByRole("checkbox", { checked: true })).toEqual([]);
+});
+
 describe("a verb its picker arms", () => {
   it("is outlined and refused until a value is picked", () => {
     render(
@@ -482,5 +540,112 @@ describe("the selection's count", () => {
     expect(
       screen.getByText(en["bulk.selected_other"].replace("{count}", "1,200")),
     ).toHaveClass("lt-bulkcount");
+  });
+});
+
+function DrawerWithTicks({ children }: Readonly<{ children?: ReactNode }>) {
+  const [open, setOpen] = useState(true);
+  const [ticked, setTicked] = useState(true);
+  const bar = useRef<HTMLDivElement>(null);
+  useClearOnEscape(bar, () => setTicked(false), '[role="dialog"]');
+  return (
+    <Modal
+      open={open}
+      onClose={() => setOpen(false)}
+      labelledBy="drawer-title"
+      intent="drawer-reading"
+    >
+      <Heading size="large" id="drawer-title">
+        Drawer
+      </Heading>
+      {ticked && <SelectionBar barRef={bar}>2 chosen</SelectionBar>}
+      {children}
+    </Modal>
+  );
+}
+
+describe("Escape with ticks in a drawer", () => {
+  it("clears a table's ticks first and closes the drawer next", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <Modal
+        open
+        onClose={onClose}
+        labelledBy="table-title"
+        intent="drawer-reading"
+      >
+        <Heading size="large" id="table-title">
+          Drawer
+        </Heading>
+        <PagedList total={3} perRead={3} />
+      </Modal>,
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Select Row 01" }));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText(/chosen/)).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("ends a Select all still reading pages, so no tick comes back", async () => {
+    const user = userEvent.setup();
+    const inFlight: (() => void)[] = [];
+    render(<PagedList total={6} perRead={2} inFlight={inFlight} />);
+    await user.click(screen.getByRole("checkbox", { name: "Select Row 01" }));
+    await user.click(screen.getByRole("button", { name: selectAll }));
+    await waitFor(() => expect(inFlight).toHaveLength(1));
+
+    await user.keyboard("{Escape}");
+    act(() => inFlight[0]?.());
+    expect(
+      await screen.findByRole("checkbox", { name: "Select Row 04" }),
+    ).not.toBeChecked();
+    expect(inFlight).toHaveLength(1);
+    expect(screen.queryByText(/chosen/)).not.toBeInTheDocument();
+  });
+
+  it("clears with focus on the drawer's own box", async () => {
+    const user = userEvent.setup();
+    render(<DrawerWithTicks />);
+    act(() => screen.getByRole("dialog").focus());
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText("2 chosen")).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("leaves the key to a panel opened in the drawer", async () => {
+    const user = userEvent.setup();
+    render(
+      <DrawerWithTicks>
+        <Popover label="Why">Because</Popover>
+      </DrawerWithTicks>,
+    );
+    await user.click(screen.getByRole("button", { name: "Why" }));
+    expect(screen.getByText("Because")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText("Because")).not.toBeInTheDocument();
+    expect(screen.getByText("2 chosen")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("clears beside a section that stays open", async () => {
+    const user = userEvent.setup();
+    render(
+      <DrawerWithTicks>
+        <Disclosure summary="More" open>
+          Details
+        </Disclosure>
+      </DrawerWithTicks>,
+    );
+    expect(document.querySelector("summary")).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText("2 chosen")).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });

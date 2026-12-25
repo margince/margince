@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -80,7 +80,7 @@ func TestTranscriptCanBeReadAfterItsMeetingWasArchived(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	input, err := activities.LogActivityInputFrom(crmcontracts.CreateActivityRequest{
+	input, err := activities.LogActivityInputFrom(activitiesapi.CreateActivityRequest{
 		Kind: "meeting", Subject: new("Review transcript"), Body: new(transcriptBody),
 		Source: "manual", SourceSystem: new("transcript"), RecordsMeetingId: &meeting.Id,
 	})

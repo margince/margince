@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/freemail"
@@ -300,7 +300,7 @@ func (s *Store) adoptOrCreateTriagedCompany(ctx context.Context, tx pgx.Tx, in R
 		return ResolveDomainTriageResult{}, err
 	}
 	if err := storekit.EmitEvent(ctx, tx, auditID, companyID.UUID,
-		crmcontracts.PublicEventCompanyCreated{DisplayName: &displayName}); err != nil {
+		eventsapi.PublicEventCompanyCreated{DisplayName: &displayName}); err != nil {
 		return ResolveDomainTriageResult{}, err
 	}
 	// A near-match creates anyway — triage is resolving a question a human
@@ -321,7 +321,7 @@ func (s *Store) adoptOrCreateTriagedCompany(ctx context.Context, tx pgx.Tx, in R
 // It never reassigns: someone whose current employer a human already recorded
 // keeps it, as the capture ensure never overrides one. Each edge is dated
 // from the earliest mail of its contact on the domain.
-func plantDomainEmployment(ctx context.Context, tx pgx.Tx, domain string, companyID ids.CompanyID) (int, error) {
+func plantDomainEmployment(ctx context.Context, tx pgx.Tx, domain string, companyID ids.CompanyID, matcher ConsumerMailReader) (int, error) {
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
 		return 0, err
@@ -394,7 +394,7 @@ func plantDomainEmployment(ctx context.Context, tx pgx.Tx, domain string, compan
 		if err := auditCapturedEmployment(ctx, tx, one.edge, one.contact, companyID, relationshipOriginCapture, ""); err != nil {
 			return 0, err
 		}
-		if err := fileEmployerTwins(ctx, tx, one.contact, by); err != nil {
+		if err := fileEmployerTwins(ctx, tx, one.contact, by, matcher); err != nil {
 			return 0, err
 		}
 	}

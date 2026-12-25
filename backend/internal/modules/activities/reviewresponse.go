@@ -26,7 +26,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -64,38 +64,29 @@ type WriteReviewInput struct {
 // from the same author returns that first review unchanged rather than writing
 // another: a retried request is one review, and the client cannot tell whether
 // its first attempt reached us.
-func (s *Store) WriteOutcomeReviewTx(ctx context.Context, tx pgx.Tx, in WriteReviewInput) (crmcontracts.OutcomeReview, error) {
+func (s *Store) WriteOutcomeReviewTx(ctx context.Context, tx pgx.Tx, in WriteReviewInput) (dealsapi.OutcomeReview, error) {
 	if err := ensureReviewAuthority(ctx); err != nil {
-		return crmcontracts.OutcomeReview{}, err
+		return dealsapi.OutcomeReview{}, err
 	}
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
-		return crmcontracts.OutcomeReview{}, err
+		return dealsapi.OutcomeReview{}, err
 	}
 
 	// A retry is answered before anything is written, so the second attempt
 	// does not create a second note and then fail on the unique index.
 	if existing, found, err := reviewBySubmission(ctx, tx, by, in.SubmissionID); err != nil {
-		return crmcontracts.OutcomeReview{}, err
+		return dealsapi.OutcomeReview{}, err
 	} else if found {
 		return existing, nil
 	}
 
-	template, live, err := ReviewTemplateFor(ctx, tx, in.Outcome)
+	template, err := answeredReviewTemplate(ctx, tx, in)
 	if err != nil {
-		return crmcontracts.OutcomeReview{}, err
-	}
-	if !live {
-		return crmcontracts.OutcomeReview{}, errReviewTemplateRetired
-	}
-	if in.TemplateVersion != nil && *in.TemplateVersion != template.Version {
-		return crmcontracts.OutcomeReview{}, apperrors.ErrConflict
-	}
-	if in.TemplateKey != nil && *in.TemplateKey != template.Key {
-		return crmcontracts.OutcomeReview{}, apperrors.ErrConflict
+		return dealsapi.OutcomeReview{}, err
 	}
 	if err := validateReviewAnswers(template.Questions, in.Answers, in.ChoiceAnswers); err != nil {
-		return crmcontracts.OutcomeReview{}, err
+		return dealsapi.OutcomeReview{}, err
 	}
 
 	// The note first: it is what the review IS, and the frozen row points at
@@ -113,21 +104,21 @@ func (s *Store) WriteOutcomeReviewTx(ctx context.Context, tx pgx.Tx, in WriteRev
 		Source:  in.Source,
 	})
 	if err != nil {
-		return crmcontracts.OutcomeReview{}, fmt.Errorf("write the review's note: %w", err)
+		return dealsapi.OutcomeReview{}, fmt.Errorf("write the review's note: %w", err)
 	}
 
 	questions, err := json.Marshal(template.Questions)
 	if err != nil {
-		return crmcontracts.OutcomeReview{}, fmt.Errorf("freeze the review's questions: %w", err)
+		return dealsapi.OutcomeReview{}, fmt.Errorf("freeze the review's questions: %w", err)
 	}
 	answers, err := json.Marshal(in.Answers)
 	if err != nil {
-		return crmcontracts.OutcomeReview{}, fmt.Errorf("encode the review's answers: %w", err)
+		return dealsapi.OutcomeReview{}, fmt.Errorf("encode the review's answers: %w", err)
 	}
 
 	choices, err := json.Marshal(in.ChoiceAnswers)
 	if err != nil {
-		return crmcontracts.OutcomeReview{}, fmt.Errorf("encode review choices: %w", err)
+		return dealsapi.OutcomeReview{}, fmt.Errorf("encode review choices: %w", err)
 	}
 	var id ids.UUID
 	if err := tx.QueryRow(ctx,
@@ -144,15 +135,15 @@ func (s *Store) WriteOutcomeReviewTx(ctx context.Context, tx pgx.Tx, in WriteRev
 			// closing of THIS deal. A caller reaching this has named somebody
 			// else's closing, which is a 404 about the occurrence rather than
 			// a fault in the review.
-			return crmcontracts.OutcomeReview{}, apperrors.ErrNotFound
+			return dealsapi.OutcomeReview{}, apperrors.ErrNotFound
 		}
 		if storekit.IsUniqueViolation(err) {
 			// Two submissions racing for one activity or one submission id.
 			// The retry above answers the ordinary case; this is the narrow
 			// window where both arrived at once.
-			return crmcontracts.OutcomeReview{}, apperrors.ErrConflict
+			return dealsapi.OutcomeReview{}, apperrors.ErrConflict
 		}
-		return crmcontracts.OutcomeReview{}, fmt.Errorf("store the review: %w", err)
+		return dealsapi.OutcomeReview{}, fmt.Errorf("store the review: %w", err)
 	}
 
 	// No audit row of its own, and no event.
@@ -171,6 +162,25 @@ func (s *Store) WriteOutcomeReviewTx(ctx context.Context, tx pgx.Tx, in WriteRev
 	return readOutcomeReview(ctx, tx, id)
 }
 
+// answeredReviewTemplate is the live template for the outcome, and a conflict
+// when the caller answered another key or version of it.
+func answeredReviewTemplate(ctx context.Context, tx pgx.Tx, in WriteReviewInput) (ReviewTemplate, error) {
+	template, live, err := ReviewTemplateFor(ctx, tx, in.Outcome)
+	if err != nil {
+		return ReviewTemplate{}, err
+	}
+	if !live {
+		return ReviewTemplate{}, errReviewTemplateRetired
+	}
+	if in.TemplateVersion != nil && *in.TemplateVersion != template.Version {
+		return ReviewTemplate{}, apperrors.ErrConflict
+	}
+	if in.TemplateKey != nil && *in.TemplateKey != template.Key {
+		return ReviewTemplate{}, apperrors.ErrConflict
+	}
+	return template, nil
+}
+
 // reviewSubject titles the note so a timeline reader can tell what it is
 // without opening it.
 func reviewSubject(label string) *string {
@@ -180,16 +190,16 @@ func reviewSubject(label string) *string {
 
 // reviewBySubmission answers the review this author already wrote under this
 // submission id, if any.
-func reviewBySubmission(ctx context.Context, tx pgx.Tx, by string, submission ids.UUID) (crmcontracts.OutcomeReview, bool, error) {
+func reviewBySubmission(ctx context.Context, tx pgx.Tx, by string, submission ids.UUID) (dealsapi.OutcomeReview, bool, error) {
 	var id ids.UUID
 	err := tx.QueryRow(ctx,
 		`SELECT id FROM activity_review_response WHERE captured_by = $1 AND submission_id = $2`,
 		by, submission).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return crmcontracts.OutcomeReview{}, false, nil
+		return dealsapi.OutcomeReview{}, false, nil
 	}
 	if err != nil {
-		return crmcontracts.OutcomeReview{}, false, fmt.Errorf("look for an earlier submission: %w", err)
+		return dealsapi.OutcomeReview{}, false, fmt.Errorf("look for an earlier submission: %w", err)
 	}
 	out, err := readOutcomeReview(ctx, tx, id)
 	return out, err == nil, err
@@ -202,7 +212,7 @@ func reviewBySubmission(ctx context.Context, tx pgx.Tx, by string, submission id
 // closed, reopened and closed again has more than one thing to have an opinion
 // about, and each review names the closing it is about so a caller can tell
 // which one is current.
-func ReadDealOutcomeReviews(ctx context.Context, tx pgx.Tx, dealID ids.DealID) ([]crmcontracts.OutcomeReview, error) {
+func ReadDealOutcomeReviews(ctx context.Context, tx pgx.Tx, dealID ids.DealID) ([]dealsapi.OutcomeReview, error) {
 	// The deal's own row scope, checked HERE rather than left to the caller.
 	//
 	// A review says what happened to one deal, so reading the reviews is
@@ -240,7 +250,7 @@ func ReadDealOutcomeReviews(ctx context.Context, tx pgx.Tx, dealID ids.DealID) (
 		return nil, fmt.Errorf("read the deal's reviews: %w", err)
 	}
 	defer rows.Close()
-	out := []crmcontracts.OutcomeReview{}
+	out := []dealsapi.OutcomeReview{}
 	for rows.Next() {
 		review, err := scanOutcomeReview(rows)
 		if err != nil {
@@ -262,48 +272,48 @@ const reviewSelect = `SELECT r.id, r.activity_id, r.deal_id, r.closing_occurrenc
 // already checked, and this checks again anyway: a read bounded only by its
 // callers is unbounded the moment a third one appears, and nothing fails at
 // that moment to say so.
-func readOutcomeReview(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontracts.OutcomeReview, error) {
+func readOutcomeReview(ctx context.Context, tx pgx.Tx, id ids.UUID) (dealsapi.OutcomeReview, error) {
 	out, err := scanOutcomeReview(tx.QueryRow(ctx, reviewSelect+` r WHERE r.id = $1`, id))
 	if err != nil {
-		return crmcontracts.OutcomeReview{}, err
+		return dealsapi.OutcomeReview{}, err
 	}
 	if err := auth.EnsureVisible(ctx, tx, "deal", ids.UUID(out.DealId)); err != nil {
-		return crmcontracts.OutcomeReview{}, err
+		return dealsapi.OutcomeReview{}, err
 	}
 	// The note's audience, for the same reason the list applies it: the
 	// answers are the content of a note somebody may have limited.
 	if err := auth.EnsureActivityVisible(ctx, tx, ids.UUID(out.ActivityId)); err != nil {
-		return crmcontracts.OutcomeReview{}, err
+		return dealsapi.OutcomeReview{}, err
 	}
 	return out, nil
 }
 
-func scanOutcomeReview(row pgx.Row) (crmcontracts.OutcomeReview, error) {
-	var out crmcontracts.OutcomeReview
+func scanOutcomeReview(row pgx.Row) (dealsapi.OutcomeReview, error) {
+	var out dealsapi.OutcomeReview
 	var id, activityID, dealID, occurrenceID ids.UUID
 	var outcome string
 	var questions, answers, choices []byte
 	if err := row.Scan(&id, &activityID, &dealID, &occurrenceID, &outcome,
 		&out.TemplateKey, &out.TemplateVersion, &questions, &answers, &choices,
 		&out.CreatedAt); err != nil {
-		return crmcontracts.OutcomeReview{}, err
+		return dealsapi.OutcomeReview{}, err
 	}
 	out.UpdatedAt = out.CreatedAt
 	var decoded []ReviewQuestion
 	if err := json.Unmarshal(questions, &decoded); err != nil {
-		return crmcontracts.OutcomeReview{}, fmt.Errorf("the review's frozen questions are not readable: %w", err)
+		return dealsapi.OutcomeReview{}, fmt.Errorf("the review's frozen questions are not readable: %w", err)
 	}
 	if err := json.Unmarshal(answers, &out.Answers); err != nil {
-		return crmcontracts.OutcomeReview{}, fmt.Errorf("the review's answers are not readable: %w", err)
+		return dealsapi.OutcomeReview{}, fmt.Errorf("the review's answers are not readable: %w", err)
 	}
 	if err := json.Unmarshal(choices, &out.ChoiceAnswers); err != nil {
-		return crmcontracts.OutcomeReview{}, fmt.Errorf("the review choices are not readable: %w", err)
+		return dealsapi.OutcomeReview{}, fmt.Errorf("the review choices are not readable: %w", err)
 	}
 	out.Id = openapi_types.UUID(id)
 	out.ActivityId = openapi_types.UUID(activityID)
 	out.DealId = openapi_types.UUID(dealID)
 	out.ClosingOccurrenceId = openapi_types.UUID(occurrenceID)
-	out.Outcome = crmcontracts.OutcomeReviewOutcome(outcome)
+	out.Outcome = dealsapi.OutcomeReviewOutcome(outcome)
 	out.Questions = wireQuestions(decoded)
 	return out, nil
 }

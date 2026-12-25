@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -284,7 +284,8 @@ func (e *SlotTakenError) MessageFault() (code, message string) {
 	return "slot_taken", "This time is no longer available. Choose another time."
 }
 
-func (h Handlers) GetAvailability(w http.ResponseWriter, r *http.Request, params crmcontracts.GetAvailabilityParams) {
+// GetAvailability implements GET /availability.
+func (h Handlers) GetAvailability(w http.ResponseWriter, r *http.Request, params activitiesapi.GetAvailabilityParams) {
 	actor, ok := principal.Actor(r.Context())
 	if !ok {
 		httperr.Unauthorized(w, r, "availability needs an authenticated caller")

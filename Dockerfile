@@ -47,7 +47,7 @@
 # The base always runs on the build platform and cross-compiles to the target:
 # in a multi-platform bake only the thin runtime stages run emulated, never
 # the toolchains.
-FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS gobase
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS gobase
 
 RUN apk add --no-cache git ca-certificates
 
@@ -118,7 +118,7 @@ RUN --mount=type=cache,id=margince-gobuild,target=/root/.cache/go-build \
 # is always the composed one — an installation's image must serve the units
 # that installation enabled — which is what the gobase stage's gen-composition
 # run provides.
-FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS web-build
+FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS web-build
 
 # The composed OpenAPI graph exceeds V8's default heap in this build image.
 ENV NODE_OPTIONS=--max-old-space-size=4096

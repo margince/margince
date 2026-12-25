@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 // The planner uses activity_identity_meeting_uid only for the expression it was
@@ -33,12 +33,12 @@ func TestTheMeetingUIDIndexIsBuiltOnTheReadersOwnExpression(t *testing.T) {
 // it is owed a written reply, even when the classifier said it asks us.
 func TestAnOpenInvitationOwesNoWrittenReply(t *testing.T) {
 	t.Parallel()
-	summary := crmcontracts.EmailSummary{Move: crmcontracts.EmailSummaryMoveNeedsReply}
-	openInvitation{response: crmcontracts.EmailCalendarInvitationResponseNeedsAction}.mark(&summary)
-	if summary.Move != crmcontracts.EmailSummaryMoveNone {
+	summary := commonapi.EmailSummary{Move: commonapi.EmailSummaryMoveNeedsReply}
+	openInvitation{response: commonapi.EmailCalendarInvitationResponseNeedsAction}.mark(&summary)
+	if summary.Move != commonapi.EmailSummaryMoveNone {
 		t.Errorf("an open invitation reads move %q, want none", summary.Move)
 	}
-	if summary.CalendarInvitation == nil || summary.CalendarInvitation.Response != crmcontracts.EmailCalendarInvitationResponseNeedsAction {
+	if summary.CalendarInvitation == nil || summary.CalendarInvitation.Response != commonapi.EmailCalendarInvitationResponseNeedsAction {
 		t.Errorf("the row carries %+v, want the reader's open answer", summary.CalendarInvitation)
 	}
 }

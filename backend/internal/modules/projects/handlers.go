@@ -10,7 +10,8 @@ import (
 	"net/http"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -20,7 +21,7 @@ import (
 )
 
 // ListProjects serves the cursor-paginated project list.
-func (h Handlers) ListProjects(w http.ResponseWriter, r *http.Request, params crmcontracts.ListProjectsParams) {
+func (h Handlers) ListProjects(w http.ResponseWriter, r *http.Request, params projectsapi.ListProjectsParams) {
 	in := ListProjectsInput{
 		Cursor:          params.Cursor,
 		Offset:          params.Offset,
@@ -45,12 +46,12 @@ func (h Handlers) ListProjects(w http.ResponseWriter, r *http.Request, params cr
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ProjectListResponse{Data: projects, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, projectsapi.ProjectListResponse{Data: projects, Page: pageInfo(page)})
 }
 
 // CreateProject opens a body of work on a company.
-func (h Handlers) CreateProject(w http.ResponseWriter, r *http.Request, _ crmcontracts.CreateProjectParams) {
-	var req crmcontracts.CreateProjectRequest
+func (h Handlers) CreateProject(w http.ResponseWriter, r *http.Request, _ projectsapi.CreateProjectParams) {
+	var req projectsapi.CreateProjectRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -77,7 +78,7 @@ func (h Handlers) CreateProject(w http.ResponseWriter, r *http.Request, _ crmcon
 }
 
 // GetProject serves one project, archived rows included.
-func (h Handlers) GetProject(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetProject(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	project, err := h.store.GetProject(r.Context(), pathID[ids.ProjectKind](id), storekit.IncludeArchived)
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -88,12 +89,12 @@ func (h Handlers) GetProject(w http.ResponseWriter, r *http.Request, id crmcontr
 
 // UpdateProject applies a partial update behind If-Match. Phase is not
 // settable here — see AdvanceProjectPhase.
-func (h Handlers) UpdateProject(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateProjectParams) {
+func (h Handlers) UpdateProject(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ projectsapi.UpdateProjectParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateProjectRequest
+	var req projectsapi.UpdateProjectRequest
 	if !httperr.DecodeClaiming(w, r, &req, claimCallerChosenKey) {
 		return
 	}
@@ -116,12 +117,12 @@ func (h Handlers) UpdateProject(w http.ResponseWriter, r *http.Request, id crmco
 // AdvanceProjectPhase is the phase-move verb. It is a separate operation
 // from update precisely so the transition, its history row and its
 // first-class event are written together.
-func (h Handlers) AdvanceProjectPhase(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.AdvanceProjectPhaseParams) {
+func (h Handlers) AdvanceProjectPhase(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ projectsapi.AdvanceProjectPhaseParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.AdvanceProjectPhaseRequest
+	var req projectsapi.AdvanceProjectPhaseRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -142,8 +143,8 @@ func (h Handlers) AdvanceProjectPhase(w http.ResponseWriter, r *http.Request, id
 // count and nothing else, so the wire carries a count and nothing else: a
 // caller is never told which of the from-owner's projects were outside
 // their write authority.
-func (h Handlers) TransferProjectOwnership(w http.ResponseWriter, r *http.Request, _ crmcontracts.TransferProjectOwnershipParams) {
-	var req crmcontracts.TransferProjectOwnershipRequest
+func (h Handlers) TransferProjectOwnership(w http.ResponseWriter, r *http.Request, _ projectsapi.TransferProjectOwnershipParams) {
+	var req projectsapi.TransferProjectOwnershipRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -157,13 +158,13 @@ func (h Handlers) TransferProjectOwnership(w http.ResponseWriter, r *http.Reques
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.TransferProjectOwnershipResult{Transferred: moved})
+	httperr.WriteJSON(w, http.StatusOK, projectsapi.TransferProjectOwnershipResult{Transferred: moved})
 }
 
 // projectTransferInput maps the handover body onto the store input. Both ids
 // are required: an omitted one decodes to the zero UUID, which would read as
 // "no such user" instead of "you named none".
-func projectTransferInput(req crmcontracts.TransferProjectOwnershipRequest) (TransferProjectOwnershipInput, error) {
+func projectTransferInput(req projectsapi.TransferProjectOwnershipRequest) (TransferProjectOwnershipInput, error) {
 	if err := requireBodyID("from_owner_id", req.FromOwnerId); err != nil {
 		return TransferProjectOwnershipInput{}, err
 	}
@@ -177,7 +178,7 @@ func projectTransferInput(req crmcontracts.TransferProjectOwnershipRequest) (Tra
 }
 
 // ArchiveProject ends the grouping without ending what it grouped.
-func (h Handlers) ArchiveProject(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.ArchiveProjectParams) {
+func (h Handlers) ArchiveProject(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ projectsapi.ArchiveProjectParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
@@ -190,17 +191,17 @@ func (h Handlers) ArchiveProject(w http.ResponseWriter, r *http.Request, id crmc
 }
 
 // ProjectCreationInput keeps ordinary requests from claiming reserved importer source namespaces.
-func ProjectCreationInput(req crmcontracts.CreateProjectRequest) (CreateProjectInput, error) {
+func ProjectCreationInput(req projectsapi.CreateProjectRequest) (CreateProjectInput, error) {
 	return projectCreateInputAdmitting(req, false)
 }
 
 // Only declared human importers may stamp reserved source namespaces.
 // The provider uses the ordinary mapper even when acting for an importer.
-func projectCreateInputFromImporter(req crmcontracts.CreateProjectRequest) (CreateProjectInput, error) {
+func projectCreateInputFromImporter(req projectsapi.CreateProjectRequest) (CreateProjectInput, error) {
 	return projectCreateInputAdmitting(req, true)
 }
 
-func projectCreateInputAdmitting(req crmcontracts.CreateProjectRequest, importer bool) (CreateProjectInput, error) {
+func projectCreateInputAdmitting(req projectsapi.CreateProjectRequest, importer bool) (CreateProjectInput, error) {
 	name, err := projectName(req.Name)
 	if err != nil {
 		return CreateProjectInput{}, err
@@ -259,7 +260,7 @@ func projectCreateInputAdmitting(req crmcontracts.CreateProjectRequest, importer
 }
 
 // GetProjectKeyPreview answers the key a create of this name would mint.
-func (h Handlers) GetProjectKeyPreview(w http.ResponseWriter, r *http.Request, params crmcontracts.GetProjectKeyPreviewParams) {
+func (h Handlers) GetProjectKeyPreview(w http.ResponseWriter, r *http.Request, params projectsapi.GetProjectKeyPreviewParams) {
 	name, err := projectName(params.Name)
 	if err != nil {
 		writeStoreErr(w, r, err)
@@ -270,7 +271,7 @@ func (h Handlers) GetProjectKeyPreview(w http.ResponseWriter, r *http.Request, p
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ProjectKeyPreview{Key: key})
+	httperr.WriteJSON(w, http.StatusOK, projectsapi.ProjectKeyPreview{Key: key})
 }
 
 // projectName is the rule both write paths carry: a name of spaces is not a
@@ -289,7 +290,7 @@ func projectName(raw string) (string, error) {
 	return name, nil
 }
 
-func projectUpdateInput(req crmcontracts.UpdateProjectRequest, ifVersion *int64) (UpdateProjectInput, error) {
+func projectUpdateInput(req projectsapi.UpdateProjectRequest, ifVersion *int64) (UpdateProjectInput, error) {
 	// A PATCH that omits the name leaves it alone; one that sends a name is
 	// held to the same rule create is, or the refusal would depend on which
 	// verb happened to write the blank.

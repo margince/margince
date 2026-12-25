@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -58,7 +58,7 @@ func CorrectContactSourcesTx(ctx context.Context, tx pgx.Tx, after ids.UUID, lim
 	}
 	moved := make([]ids.UUID, len(corrected))
 	for i, row := range corrected {
-		if err := storekit.EmitEvent(ctx, tx, row.AuditID, row.ID, crmcontracts.PublicEventContactUpdated{
+		if err := storekit.EmitEvent(ctx, tx, row.AuditID, row.ID, eventsapi.PublicEventContactUpdated{
 			ChangedFields: map[string]any{storekit.RecordSourceField: row.Source},
 		}); err != nil {
 			return nil, fmt.Errorf("emit contact.updated: %w", err)
@@ -76,7 +76,7 @@ func CorrectCompanySourcesTx(ctx context.Context, tx pgx.Tx, after ids.UUID, lim
 	}
 	moved := make([]ids.UUID, len(corrected))
 	for i, row := range corrected {
-		if err := storekit.EmitEvent(ctx, tx, row.AuditID, row.ID, crmcontracts.PublicEventCompanyUpdated{
+		if err := storekit.EmitEvent(ctx, tx, row.AuditID, row.ID, eventsapi.PublicEventCompanyUpdated{
 			ChangedFields: map[string]any{storekit.RecordSourceField: row.Source},
 		}); err != nil {
 			return nil, fmt.Errorf("emit company.updated: %w", err)
@@ -94,7 +94,7 @@ func CorrectLeadSourcesTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit 
 	}
 	moved := make([]ids.UUID, len(corrected))
 	for i, row := range corrected {
-		if err := storekit.EmitEvent(ctx, tx, row.AuditID, row.ID, crmcontracts.PublicEventLeadUpdated{
+		if err := storekit.EmitEvent(ctx, tx, row.AuditID, row.ID, eventsapi.PublicEventLeadUpdated{
 			ChangedFields: map[string]any{storekit.RecordSourceField: row.Source},
 		}); err != nil {
 			return nil, fmt.Errorf("emit lead.updated: %w", err)

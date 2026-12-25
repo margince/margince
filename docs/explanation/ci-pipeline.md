@@ -221,7 +221,7 @@ ci-image  (every non-draft change, beside `changes`; the jobs marked * need it)
 changes ──┬─> deterministic-gates *
           ├─> backend-lint *
           ├─> craftsmanship
-          ├─> integration-build ──> integration (and after deterministic-gates, backend-lint)
+          ├─> integration-build ──> integration (after deterministic-gates, backend-lint), or integration-early
           │                  integration-shards (×8) ──> fan-in │   │
           ├─> vuln                                              │   │
           ├─> license gate  (`deps` scope)                      │   │
@@ -239,8 +239,8 @@ changes ──┬─> deterministic-gates *
   story-plays *  (`frontend` scope, non-draft pull request or merge queue, independent)
 
   ci  ── the ONE required context. needs: changes, ci-image, deterministic-gates, backend-lint, craftsmanship,
-         craft-residue, secret-scan, integration-build, integration, frontend, uat, story-plays, license-gate,
-         images, release-scripts (fifteen; vuln, live-boot, home-budget, repeat-changed-tests advisory)
+         craft-residue, secret-scan, integration-build, integration, integration-early, frontend, uat, story-plays,
+         license-gate, images, release-scripts (sixteen; vuln, live-boot, home-budget, repeat-changed-tests advisory)
 ```
 
 ### Two lanes are called, not inlined
@@ -288,10 +288,10 @@ reporter that `frontend/playwright.config.ts` sets prints each test's time in th
 - The lane is **sharded** per test over 8 runners: per package, `compose/integration` sets the floor.
 - The lanes run on `postgres-test`, a Postgres in RAM without disk syncs. Each test copies the template into a database of its own (~30 ms), so tests of one package run at the same time. On `redis-test`, each test leases a Redis database of its own.
 - The `integration` fan-in puts them together again, into the single result the `ci` aggregate reads.
+- A pull request whose last gate verdict was a pass starts the shards with the build, as `integration-early` (`scripts/ci-gates-passed-before.sh`). A first run, a run after a red gate and the merge queue wait. `ci` admits the skipped call site only when the other passed (`CI_VERDICT_UNCHOSEN`).
 
-The `integration build` job is a call of its own, as a called workflow cannot wait for a job of its caller. It
-needs no database and no gate, so it starts with the run. The shards wait for the build, `deterministic-gates`
-and `backend-lint`, so the slowest of those runners sets their start. A red or cancelled build, gate or lint skips them; `ci` needs `integration-build` too, so
+The `integration build` job is a call of its own, as a called workflow cannot wait for a job of its caller. It needs no database and no gate, so it starts with the run.
+The shards wait for the build, `deterministic-gates` and `backend-lint`, so the slowest of those runners sets their start. A red or cancelled build, gate or lint skips them; `ci` needs `integration-build` too, so
 each failure turns `ci` red. Other checks keep running so the verdict can report every failure.
 
 The build starts early as it sits in the middle of the longest path to `ci`, which saves about 11 minutes of the
@@ -369,32 +369,32 @@ loads that first snapshot forever.
 
 - The entry holds the build cache the first job to miss had at its end. That can be a few MB,
   or a whole compile that this action then restores a second time.
-- So setup-go caches nothing, and
+- So setup-go caches nothing (`backend/gates/setupgocache_test.go` holds it), and
   [`.github/actions/go-module-cache`](../../.github/actions/go-module-cache/action.yml) loads the
   module cache beside this action's build cache.
 
-Three kinds exist. A build tag and coverage code change the package builds, and only the
-dependency builds under them are shared:
+Four kinds exist. A build tag and coverage code change the package builds, and only the dependency builds under them are shared:
 
 | Kind | Written by | Read by |
 |---|---|---|
-| `plain` | `cache-warm.yml` job `plain`, its `runner` part | `live-boot`, and the [CI image](ci-image.md) jobs when they run on the runner |
-| `plain-in-image` | `cache-warm.yml` job `plain`, its `image` part | `deterministic-gates` |
-| `lint`, `lint-in-image` | `lint-cache.yml`, after each push to `main` or `develop`: it compiles, and runs no test | `backend-lint` |
+| `plain` | `cache-warm.yml` job `plain` on the runner, only when the CI image cannot be pulled | the [CI image](ci-image.md) jobs when they fall back to the runner. `live-boot`, `main-health` and the scheduled jobs gate no pull request and compile from cold |
+| `plain-in-image` | `cache-warm.yml` job `plain`, in the image | `deterministic-gates` |
+| `lint`, `lint-in-image` | `lint-cache.yml`, after each push to `main`: it compiles, and runs no test | `backend-lint` |
+| `unit-cover-in-image` | `cache-warm.yml` job `unit-cover`, on `main` only: the `-cover -coverpkg=./...` compile with no build tag | the `unit` and `solo` parts of `deterministic-gates` when they run with coverage |
 | `integration` | `cache-warm.yml` job `integration`, on `main` only | `integration build` |
 
 ### The writer lives in `cache-warm.yml`, on `main` and `develop`
 
 `ci.yml` only ever **loads** the cache. The writing of `plain` and `integration` lives in
 [`.github/workflows/cache-warm.yml`](../../.github/workflows/cache-warm.yml), and it **gates nothing**.
-It runs every three hours on `main` and on `develop` (`integration` on `main` only), started by
-`pace.yml` from a push. Which job runs where: [cache-warm.yml](../reference/ci-workflows.md#cache-warmyml).
+It runs every three hours on `main` and on `develop`, started by `pace.yml` from a push. Only
+`main` saves a build cache, and a pull request into `develop` reads that entry. Which job runs where: [cache-warm.yml](../reference/ci-workflows.md#cache-warmyml).
 
 Three limits shaped that, and each rules out a choice that looks less hard:
 
 - **The writer cannot live on the merge queue.** A reader looks in its own ref, then its base branch,
   then the default branch. A `merge_group` ref is removed later, so an entry saved there reaches no PR
-  lane. So the write runs on `main` and `develop`, the branches pull requests merge into.
+  lane. So the write runs on `main`, whose entries every branch can read.
 - **The writer cannot run on each push.** Seeding a kind is a side effect of compiling. The `plain` job
   runs a full `make check-backend`, and the `integration` job builds the test binaries. At
   about 80 merges a day, that pair would run about 80 times and mostly cancel itself. Paced to one run
@@ -408,8 +408,8 @@ There is one writer per kind and branch, because a second writer on the same key
 it meant to seed. `cache-warm.yml` and `lint-cache.yml` take `concurrency: cancel-in-progress: false`,
 because a cancelled run saves nothing.
 
-`scripts/reap-build-caches.sh` keeps the newest entry per ref and key prefix. A `develop` entry hides
-every `main` entry from a pull request into `develop`, which reads an old entry if that writer stops.
+`scripts/reap-build-caches.sh` keeps the newest entry per ref and key prefix. A `develop` entry would hide
+every `main` entry from a pull request into `develop`. `buildcachemainonly_test.go` holds that no other ref saves one.
 
 The refresh steps use `!cancelled()`, not `success()`. A red gate still compiled the tree, and that build
 output can be used again as well as a green run's.
@@ -433,7 +433,7 @@ and there it pushes out the `main` entries that every PR loads.
   red lint run still saves, because it read the whole tree. A run that stopped before lint saves
   nothing. The census does not hold this entry back, because golangci replays no test result.
 - `lint-cache.yml` also saves the golangci entry after each push to `main` or `develop` that changes Go files,
-  from the entry of the push before. It also saves the `lint` build cache of that branch, compiled from empty. Lint
+  from the entry of the push before. On `main` it also saves the `lint` build cache, compiled from empty. Lint
   compiles each package it loads before it reads its own cache. So a build cache hours behind cost minutes,
   even when every analysis was cached. The job then deletes the older entries.
 - **An old frontend entry is never wrong.** tsc checks the hash of each input against what it stored.

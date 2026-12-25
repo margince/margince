@@ -7,6 +7,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import {
+  installFetchStub,
+  jsonResponse,
+  meRoute,
+} from "../../testing/story-utils";
+import {
   day,
   renderWorklist,
   row,
@@ -724,6 +729,29 @@ describe("a lead still owed its first reply", () => {
     expect(link.getAttribute("href")).toBe(
       "/#/leads/11111111-2222-4333-8444-555555555555",
     );
+  });
+
+  // Whoever gets the website's leads answers them here as in the mail.
+  it("offers the lead to be opened first and handed on second", async () => {
+    const page = day({ queue: [leadRow()] });
+    installFetchStub({
+      "GET /me": meRoute({ lead: ["read", "update"] }),
+      "GET /worklist": () => jsonResponse({ ...page, view: "mine" }),
+    });
+    renderWorklist();
+
+    const assign = await screen.findByRole("button", {
+      name: "Assign to a colleague: Get back to new lead Weber GmbH",
+    });
+    const open = screen.getByRole("link", {
+      name: en["notifications.action.openLead"],
+    });
+    expect(open.getAttribute("href")).toBe(
+      "/#/leads/11111111-2222-4333-8444-555555555555",
+    );
+    expect(
+      open.compareDocumentPosition(assign) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   // And the queue can be narrowed to them, which is the strip card's

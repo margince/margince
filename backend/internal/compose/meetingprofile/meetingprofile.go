@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/commitmentparty"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -40,13 +40,13 @@ const MaxValue = 400
 // as its own staff describe it. What it does and its legal identity come
 // from its website.
 var Fields = []string{
-	string(crmcontracts.CompanyProfileFieldFieldIcp),
-	string(crmcontracts.CompanyProfileFieldFieldCustomerPains),
-	string(crmcontracts.CompanyProfileFieldFieldDesiredOutcomes),
-	string(crmcontracts.CompanyProfileFieldFieldBuyingCenter),
-	string(crmcontracts.CompanyProfileFieldFieldBuyingIntents),
-	string(crmcontracts.CompanyProfileFieldFieldCommonObjections),
-	string(crmcontracts.CompanyProfileFieldFieldSalesMotion),
+	string(companiesapi.CompanyProfileFieldFieldIcp),
+	string(companiesapi.CompanyProfileFieldFieldCustomerPains),
+	string(companiesapi.CompanyProfileFieldFieldDesiredOutcomes),
+	string(companiesapi.CompanyProfileFieldFieldBuyingCenter),
+	string(companiesapi.CompanyProfileFieldFieldBuyingIntents),
+	string(companiesapi.CompanyProfileFieldFieldCommonObjections),
+	string(companiesapi.CompanyProfileFieldFieldSalesMotion),
 }
 
 // Entry is one field the meeting states.

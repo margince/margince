@@ -9,7 +9,7 @@ import { useT } from "../../i18n";
 // practice: the page's refused write — the shared `WriteRefused` — is computed
 // only when there is no skew, so a reader never meets both, and the two keep
 // separate headings because they are separate claims. One says the list is
-// stale, the other that a write the reader made did not land.
+// stale, the other that a write the reader made did not land, or may not have.
 
 /**
  * A 409 the reader can re-read past.

@@ -24,7 +24,7 @@ import (
 	"strings"
 	"time"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/webread"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
@@ -93,25 +93,25 @@ type extractedField struct {
 // from the company_profile_field CHECK and fails when this list falls
 // short of it.
 var extractionFieldNames = []string{
-	string(crmcontracts.ColdStartFieldFieldDisplayName),
-	string(crmcontracts.ColdStartFieldFieldOfferSummary),
-	string(crmcontracts.ColdStartFieldFieldIcp),
-	string(crmcontracts.ColdStartFieldFieldValueProposition),
-	string(crmcontracts.ColdStartFieldFieldUsp),
-	string(crmcontracts.ColdStartFieldFieldCustomerPains),
-	string(crmcontracts.ColdStartFieldFieldDesiredOutcomes),
-	string(crmcontracts.ColdStartFieldFieldBuyingCenter),
-	string(crmcontracts.ColdStartFieldFieldBuyingIntents),
-	string(crmcontracts.ColdStartFieldFieldCommonObjections),
-	string(crmcontracts.ColdStartFieldFieldSalesMotion),
-	string(crmcontracts.ColdStartFieldFieldLegalName),
-	string(crmcontracts.ColdStartFieldFieldRegisteredAddress),
-	string(crmcontracts.ColdStartFieldFieldRegisterVat),
-	string(crmcontracts.ColdStartFieldFieldLegalForm),
-	string(crmcontracts.ColdStartFieldFieldRegisterCourt),
-	string(crmcontracts.ColdStartFieldFieldRegisterNumber),
-	string(crmcontracts.ColdStartFieldFieldIndustry),
-	string(crmcontracts.ColdStartFieldFieldHistory),
+	string(commonapi.ColdStartFieldFieldDisplayName),
+	string(commonapi.ColdStartFieldFieldOfferSummary),
+	string(commonapi.ColdStartFieldFieldIcp),
+	string(commonapi.ColdStartFieldFieldValueProposition),
+	string(commonapi.ColdStartFieldFieldUsp),
+	string(commonapi.ColdStartFieldFieldCustomerPains),
+	string(commonapi.ColdStartFieldFieldDesiredOutcomes),
+	string(commonapi.ColdStartFieldFieldBuyingCenter),
+	string(commonapi.ColdStartFieldFieldBuyingIntents),
+	string(commonapi.ColdStartFieldFieldCommonObjections),
+	string(commonapi.ColdStartFieldFieldSalesMotion),
+	string(commonapi.ColdStartFieldFieldLegalName),
+	string(commonapi.ColdStartFieldFieldRegisteredAddress),
+	string(commonapi.ColdStartFieldFieldRegisterVat),
+	string(commonapi.ColdStartFieldFieldLegalForm),
+	string(commonapi.ColdStartFieldFieldRegisterCourt),
+	string(commonapi.ColdStartFieldFieldRegisterNumber),
+	string(commonapi.ColdStartFieldFieldIndustry),
+	string(commonapi.ColdStartFieldFieldHistory),
 }
 
 // companyFactsSystem is the shared extraction prompt. Its vocabulary is the
@@ -227,12 +227,12 @@ const perProbeTimeout = 2500 * time.Millisecond
 // the model's confidence numbers claim — specificity of the SOURCE outranks
 // self-reported confidence.
 var legalPageFields = map[string]bool{
-	string(crmcontracts.ColdStartFieldFieldLegalName):         true,
-	string(crmcontracts.ColdStartFieldFieldRegisteredAddress): true,
-	string(crmcontracts.ColdStartFieldFieldRegisterVat):       true,
-	string(crmcontracts.ColdStartFieldFieldLegalForm):         true,
-	string(crmcontracts.ColdStartFieldFieldRegisterCourt):     true,
-	string(crmcontracts.ColdStartFieldFieldRegisterNumber):    true,
+	string(commonapi.ColdStartFieldFieldLegalName):         true,
+	string(commonapi.ColdStartFieldFieldRegisteredAddress): true,
+	string(commonapi.ColdStartFieldFieldRegisterVat):       true,
+	string(commonapi.ColdStartFieldFieldLegalForm):         true,
+	string(commonapi.ColdStartFieldFieldRegisterCourt):     true,
+	string(commonapi.ColdStartFieldFieldRegisterNumber):    true,
 }
 
 // extract reads the SITE the URL names — the given page plus, when the site

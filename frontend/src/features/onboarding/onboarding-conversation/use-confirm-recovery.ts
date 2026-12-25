@@ -67,14 +67,6 @@ function confirmNoticeKey(
     : "ob.conv.review.confirmVersionSkew";
 }
 
-function recoveredRefusal(
-  notice: ConfirmNotice,
-  skewStuck: boolean,
-  retry: RefusalRetry | null,
-): RecoveredRefusal {
-  return { messageKey: confirmNoticeKey(notice, skewStuck), retry };
-}
-
 type ConfirmRecoveryArgs = Readonly<{
   refetchRead: UseQueryResult<CompanySiteRead, Error>["refetch"];
   refetchProposal: UseQueryResult<Proposal | null, Error>["refetch"];
@@ -222,12 +214,16 @@ export function useConfirmRecovery({
     notReady: { run: recheckReadiness, busy: awaitingReadinessCheck },
     checkFailed: { run: loadConfirmedCompany, busy: awaitingCompanyLoad },
   };
+  const refusal: RecoveredRefusal | null =
+    notice === null
+      ? null
+      : {
+          messageKey: confirmNoticeKey(notice, skewStuck),
+          retry: retries[notice],
+        };
   return {
     notice,
-    refusal:
-      notice === null
-        ? null
-        : recoveredRefusal(notice, skewStuck, retries[notice]),
+    refusal,
     // Continue must not resubmit what the server refused in a way an identical
     // press cannot change, nor race the company load. A settled "checkFailed"
     // leaves it armed, since that load may simply have been unlucky.

@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -162,7 +162,8 @@ func (r Read) Current() bool { return r.stamp.valid }
 
 type publication struct {
 	homereview.Result
-	Access [sha256.Size]byte
+	Continuity *continuity `json:"continuity,omitempty"`
+	Access     [sha256.Size]byte
 }
 
 // Legacy advice without an access proof is valid only for the exact snapshot.
@@ -226,6 +227,15 @@ func (s reviewStamp) lockPublication(ctx context.Context, tx pgx.Tx, result home
 	if _, err := tx.Exec(ctx, `SELECT id FROM passport WHERE id=$1 FOR SHARE`, s.passport); err != nil {
 		return err
 	}
+	// Withdrawal can already hold the grant. Never wait for it while
+	// holding the passport, or take it after the publication row.
+	if _, err := tx.Exec(ctx, `SELECT id FROM agent_standing_grant WHERE user_id=@grantOwner AND agent_spec=@spec FOR SHARE NOWAIT`,
+		pgx.NamedArgs{"grantOwner": s.reader, "spec": runner.HomeReviewSpec().Name}); err != nil {
+		if storekit.IsLockTimeout(err) {
+			return apperrors.ErrConflict
+		}
+		return err
+	}
 	if _, err := tx.Exec(ctx, `LOCK TABLE home_review IN ROW EXCLUSIVE MODE`); err != nil {
 		return err
 	}
@@ -250,7 +260,7 @@ func (s reviewStamp) confirm(ctx context.Context, tx pgx.Tx, result homereview.R
 	return s.recordPublication(ctx, tx, result, nil)
 }
 
-func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.Result, prior *homereview.Result, now, next time.Time) error {
+func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.Result, prior *homereview.Result, now, next time.Time, proof *continuity) error {
 	if err := s.lockPublication(ctx, tx, result, now); err != nil {
 		return err
 	}
@@ -266,7 +276,7 @@ func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.R
     result=excluded.result WHERE home_review.revision=$8
     AND (home_review.cursor_hash,home_review.revision,home_review.next_at,home_review.reviewed_at)
         IS DISTINCT FROM (excluded.cursor_hash,excluded.revision,excluded.next_at,excluded.reviewed_at)`,
-		s.reader, revision, s.passport, s.cursor[:], result.At, next, publication{Result: result, Access: s.access}, s.revision)
+		s.reader, revision, s.passport, s.cursor[:], result.At, next, publication{Result: result, Access: s.access, Continuity: proof}, s.revision)
 	if err != nil {
 		return fmt.Errorf("publish Home review: %w", err)
 	}
@@ -289,7 +299,7 @@ func (s reviewStamp) recordPublication(ctx context.Context, tx pgx.Tx, result ho
 	if err != nil {
 		return err
 	}
-	return storekit.Emit(ctx, tx, audit, "reporting.changed", object, s.reader, crmcontracts.InternalEventReportingChanged{Object: object, Action: "published"})
+	return storekit.Emit(ctx, tx, audit, "reporting.changed", object, s.reader, eventsapi.InternalEventReportingChanged{Object: object, Action: "published"})
 }
 
 // ReviewCounts describes publication proofs for live grants. A scrape never

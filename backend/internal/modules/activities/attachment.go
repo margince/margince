@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -216,19 +216,19 @@ func resolveParentWhere(ctx context.Context, tx pgx.Tx, action principal.Action,
 // OpenAttachment resolves a live attachment (row-scoped through its parent)
 // and opens its object for reading; the caller closes the reader. Archived
 // or invisible attachments read as ErrNotFound.
-func (s *Store) OpenAttachment(ctx context.Context, id ids.UUID) (crmcontracts.Attachment, io.ReadCloser, error) {
+func (s *Store) OpenAttachment(ctx context.Context, id ids.UUID) (commonapi.Attachment, io.ReadCloser, error) {
 	return s.openReachable(ctx, id, false)
 }
 
 // OpenAttachmentToRead is OpenAttachment for a document reading, which also
 // opens the caller's own held chat screenshot.
-func (s *Store) OpenAttachmentToRead(ctx context.Context, id ids.UUID) (crmcontracts.Attachment, io.ReadCloser, error) {
+func (s *Store) OpenAttachmentToRead(ctx context.Context, id ids.UUID) (commonapi.Attachment, io.ReadCloser, error) {
 	return s.openReachable(ctx, id, true)
 }
 
-func (s *Store) openReachable(ctx context.Context, id ids.UUID, held bool) (crmcontracts.Attachment, io.ReadCloser, error) {
+func (s *Store) openReachable(ctx context.Context, id ids.UUID, held bool) (commonapi.Attachment, io.ReadCloser, error) {
 	var (
-		meta crmcontracts.Attachment
+		meta commonapi.Attachment
 		key  string
 	)
 	err := s.tx(ctx, func(tx pgx.Tx) error {
@@ -265,11 +265,11 @@ func (s *Store) openReachable(ctx context.Context, id ids.UUID, held bool) (crmc
 		return nil
 	})
 	if err != nil {
-		return crmcontracts.Attachment{}, nil, err
+		return commonapi.Attachment{}, nil, err
 	}
 	rc, _, err := s.blob.Get(ctx, key)
 	if err != nil {
-		return crmcontracts.Attachment{}, nil, err
+		return commonapi.Attachment{}, nil, err
 	}
 	return meta, rc, nil
 }
@@ -278,8 +278,8 @@ func (s *Store) openReachable(ctx context.Context, id ids.UUID, held bool) (crmc
 // like resolveAttachmentParent but without any object-store access:
 // the extraction read and the request-access courtesy note both need only
 // the row's identity. Archived or invisible reads as ErrNotFound.
-func (s *Store) GetAttachmentMeta(ctx context.Context, id ids.UUID) (crmcontracts.Attachment, error) {
-	var out crmcontracts.Attachment
+func (s *Store) GetAttachmentMeta(ctx context.Context, id ids.UUID) (commonapi.Attachment, error) {
+	var out commonapi.Attachment
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		if _, err := resolveAttachmentParent(ctx, tx, id, principal.ActionRead); err != nil {
 			return err
@@ -298,11 +298,11 @@ func (s *Store) GetAttachmentMeta(ctx context.Context, id ids.UUID) (crmcontract
 // first, keyset-paginated. The caller must be able to see the parent entity;
 // otherwise the list is ErrNotFound (existence-hiding), never an empty page
 // that would confirm the entity exists.
-func (s *Store) ListAttachments(ctx context.Context, entityType string, entityID ids.UUID, cursor *string, limit *int) ([]crmcontracts.Attachment, storekit.Page, error) {
+func (s *Store) ListAttachments(ctx context.Context, entityType string, entityID ids.UUID, cursor *string, limit *int) ([]commonapi.Attachment, storekit.Page, error) {
 	if err := auth.Require(ctx, entityType, principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
-	var out []crmcontracts.Attachment
+	var out []commonapi.Attachment
 	var page storekit.Page
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		// The row scope makes each statement plan far longer than it runs.
@@ -317,14 +317,14 @@ func (s *Store) ListAttachments(ctx context.Context, entityType string, entityID
 // ListAttachmentsTx is ListAttachments inside a caller-opened transaction —
 // the composite record read. Same gate, same parent check; only the
 // transaction is borrowed.
-func (s *Store) ListAttachmentsTx(ctx context.Context, tx pgx.Tx, entityType string, entityID ids.UUID, cursor *string, limit *int) ([]crmcontracts.Attachment, storekit.Page, error) {
+func (s *Store) ListAttachmentsTx(ctx context.Context, tx pgx.Tx, entityType string, entityID ids.UUID, cursor *string, limit *int) ([]commonapi.Attachment, storekit.Page, error) {
 	if err := auth.Require(ctx, entityType, principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
 	return listAttachments(ctx, tx, entityType, entityID, cursor, limit)
 }
 
-func listAttachments(ctx context.Context, tx pgx.Tx, entityType string, entityID ids.UUID, cursor *string, limit *int) ([]crmcontracts.Attachment, storekit.Page, error) {
+func listAttachments(ctx context.Context, tx pgx.Tx, entityType string, entityID ids.UUID, cursor *string, limit *int) ([]commonapi.Attachment, storekit.Page, error) {
 	if err := ensureAttachmentParentVisible(ctx, tx, entityType, entityID); err != nil {
 		return nil, storekit.Page{}, err
 	}
@@ -357,7 +357,7 @@ func listAttachments(ctx context.Context, tx pgx.Tx, entityType string, entityID
 		return nil, storekit.Page{}, err
 	}
 	defer rows.Close()
-	out := []crmcontracts.Attachment{}
+	out := []commonapi.Attachment{}
 	for rows.Next() {
 		att, err := scanAttachment(rows)
 		if err != nil {
@@ -387,17 +387,17 @@ func listAttachments(ctx context.Context, tx pgx.Tx, entityType string, entityID
 // rowScanner is the shared Scan surface of pgx.Row and pgx.Rows.
 type rowScanner interface{ Scan(dest ...any) error }
 
-func readAttachment(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontracts.Attachment, error) {
+func readAttachment(ctx context.Context, tx pgx.Tx, id ids.UUID) (commonapi.Attachment, error) {
 	return scanAttachment(tx.QueryRow(ctx, `SELECT `+attachmentColumns+` FROM attachment at WHERE at.id = $1`, id))
 }
 
-func scanAttachment(row rowScanner) (crmcontracts.Attachment, error) {
+func scanAttachment(row rowScanner) (commonapi.Attachment, error) {
 	var cols attachmentScan
 	if err := row.Scan(cols.targets()...); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return crmcontracts.Attachment{}, apperrors.ErrNotFound
+			return commonapi.Attachment{}, apperrors.ErrNotFound
 		}
-		return crmcontracts.Attachment{}, err
+		return commonapi.Attachment{}, err
 	}
 	return cols.attachment(), nil
 }
@@ -406,7 +406,7 @@ func scanAttachment(row rowScanner) (crmcontracts.Attachment, error) {
 // so a read that selects MORE than an attachment (the deal's Files area joins
 // the file's origin) can scan one row into these targets plus its own.
 type attachmentScan struct {
-	att         crmcontracts.Attachment
+	att         commonapi.Attachment
 	aid         ids.UUID
 	entityType  string
 	entityID    ids.UUID
@@ -435,19 +435,19 @@ func (c *attachmentScan) targets() []any {
 }
 
 // attachment builds the wire shape from what was scanned.
-func (c *attachmentScan) attachment() crmcontracts.Attachment {
+func (c *attachmentScan) attachment() commonapi.Attachment {
 	att := c.att
 	att.Id = openapi_types.UUID(c.aid)
 	att.EntityId = openapi_types.UUID(c.entityID)
-	att.EntityType = crmcontracts.AttachmentEntityType(c.entityType)
+	att.EntityType = commonapi.AttachmentEntityType(c.entityType)
 	att.ContentType = c.contentType
 	att.ByteSize = c.byteSize
 	att.Checksum = c.checksum
 	capturedBy := c.capturedBy
 	att.CapturedBy = &capturedBy
-	cat := crmcontracts.AttachmentCategory(c.category)
+	cat := commonapi.AttachmentCategory(c.category)
 	att.Category = &cat
-	state := crmcontracts.AttachmentDocState(c.docState)
+	state := commonapi.AttachmentDocState(c.docState)
 	att.DocState = &state
 	att.SupersedesId = uuidOrNil(c.supersedes)
 	att.CompanyId = uuidOrNil(c.companyID)

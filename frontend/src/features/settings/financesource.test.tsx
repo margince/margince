@@ -319,7 +319,7 @@ describe("FinanceSourceCard", () => {
     const rowA = await screen.findByTestId("finance-customer-CUST-A");
     await user.click(within(rowA).getByRole("button", { name: "Link" }));
     const dialog = await screen.findByRole("dialog");
-    const search = within(dialog).getByRole("searchbox", {
+    const search = within(dialog).getByRole("combobox", {
       name: englishCopy["financeSource.findCompany"],
     });
     expect((search as HTMLInputElement).value).toBe("Customer A");
@@ -329,7 +329,7 @@ describe("FinanceSourceCard", () => {
       ).toBe("Customer A"),
     );
     await user.click(
-      await within(dialog).findByRole("button", { name: "Alpha AG" }),
+      await within(dialog).findByRole("option", { name: "Alpha AG" }),
     );
     await user.click(within(dialog).getByRole("button", { name: "Link" }));
     await waitFor(() =>

@@ -22,7 +22,7 @@ import (
 	"fmt"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/ports/baselanguage"
@@ -73,7 +73,7 @@ type SendEmailCommand struct {
 	// ScheduledAt and ScheduledIntent are read by Guards alone: a reply on a
 	// project conversation may not be scheduled.
 	ScheduledAt     string
-	ScheduledIntent *crmcontracts.IntentTime
+	ScheduledIntent *commonapi.IntentTime
 }
 
 // NewSendEmailCall binds one mail reply to the resolver that answers for it,
@@ -237,6 +237,8 @@ func (r *sendMessageResolver) Guards(ctx context.Context, cmd SendMessageCommand
 		Kind            string `json:"kind"`
 		ChannelProvider string `json:"channel_provider"`
 		ThreadKey       string `json:"thread_key"`
+		// BusinessReply is absent on a business chat that takes no reply at all.
+		BusinessReply *struct{} `json:"business_reply"`
 	}
 	if err := json.Unmarshal(rec.Fields, &anchor); err != nil {
 		return fmt.Errorf("crmagents: activity %s read back with unreadable fields: %w", cmd.ActivityID, err)
@@ -250,7 +252,8 @@ func (r *sendMessageResolver) Guards(ctx context.Context, cmd SendMessageCommand
 	}
 	// An agent never writes as a business account: it drafts, and a member of
 	// the reader team sends. The send refuses it too, which would cost the approval.
-	if err := connector.AllowChannelSend(connector.PurposeReply, anchor.ChannelProvider, anchor.ThreadKey, connector.SendStanding{}); err != nil {
+	if err := connector.AllowChannelSend(connector.PurposeReply, anchor.ChannelProvider, anchor.ThreadKey,
+		connector.SendStanding{CustomerIsMember: anchor.BusinessReply == nil}); err != nil {
 		return &BadArgsError{Cause: err, Guidance: businessChatGuidance(err)}
 	}
 	// Refused HERE rather than at execution, and the timing is the point: this
@@ -272,7 +275,7 @@ func (r *sendMessageResolver) Guards(ctx context.Context, cmd SendMessageCommand
 // conversation it may not send into.
 func businessChatGuidance(refusal error) string {
 	if _, readOnly := errors.AsType[*connector.CaptureOnlyConversationError](refusal); readOnly {
-		return "reply in the provider's own app, since this conversation belongs to a linked business account"
+		return "tell the user to write to the customer in their own chat in the provider's app; this chat takes no reply"
 	}
 	return "draft the reply for the user; a member of the account's reader team sends it from Margince"
 }

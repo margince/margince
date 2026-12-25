@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { components } from "../../api/schema";
+import { formatDuration } from "../../format/format";
 import { UTC_ZONE } from "../../format/timezone";
 import type { Translator } from "../../i18n";
 import type { ReadingContext } from "./leadstandingparts";
@@ -63,6 +64,20 @@ describe("leadTimeline", () => {
         (event) => event.key === "first-response",
       )?.title,
     ).toBe("lead.timeline.weReplied");
+  });
+
+  it("counts our answer from the day they wrote in, whoever got the lead when", () => {
+    const written = {
+      ...lead,
+      created_at: "2026-02-02T08:00:00Z",
+      arrived_at: "2026-08-02T07:00:00Z",
+      routed_at: "2026-08-02T09:30:00Z",
+    };
+    expect(
+      leadTimeline(written, [], {}, "", ctx).events.find(
+        (event) => event.key === "first-response",
+      )?.sub,
+    ).toContain(formatDuration(3 * 60 * 60 * 1000, ctx.locale));
   });
 
   it("draws arrival, our answer, their newest message and a meeting ahead", () => {

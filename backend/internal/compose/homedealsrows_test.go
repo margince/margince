@@ -12,7 +12,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -93,20 +94,20 @@ func TestAWaitingSentenceUsesTheNewestExchangeTheHomeReadFound(t *testing.T) {
 func TestABuyersWordsLoggedByAColleagueAreNoColleagueTouch(t *testing.T) {
 	t.Parallel()
 	logger := ids.UUID{7}
-	logged := func(kind crmcontracts.ActivityKind, direction crmcontracts.ActivityDirection) crmcontracts.Activity {
-		return crmcontracts.Activity{Kind: kind, Direction: &direction, CreatedBy: &crmcontracts.PrincipalAttribution{
-			ActorType: crmcontracts.PrincipalAttributionActorTypeHuman, ActorId: "human:" + openapi_types.UUID(logger).String(),
+	logged := func(kind commonapi.ActivityKind, direction commonapi.ActivityDirection) commonapi.Activity {
+		return commonapi.Activity{Kind: kind, Direction: &direction, CreatedBy: &commonapi.PrincipalAttribution{
+			ActorType: commonapi.PrincipalAttributionActorTypeHuman, ActorId: "human:" + openapi_types.UUID(logger).String(),
 		}}
 	}
-	for _, kind := range []crmcontracts.ActivityKind{crmcontracts.ActivityKindEmail, crmcontracts.ActivityKindMessage} {
-		if by, ok := homeColleagueBy(logged(kind, crmcontracts.ActivityDirectionInbound), ids.UUID{}); ok {
+	for _, kind := range []commonapi.ActivityKind{commonapi.ActivityKindEmail, commonapi.ActivityKindMessage} {
+		if by, ok := homeColleagueBy(logged(kind, commonapi.ActivityDirectionInbound), ids.UUID{}); ok {
 			t.Errorf("an inbound %s is credited to %v", kind, by)
 		}
-		if by, ok := homeColleagueBy(logged(kind, crmcontracts.ActivityDirectionOutbound), ids.UUID{}); !ok || by != logger {
+		if by, ok := homeColleagueBy(logged(kind, commonapi.ActivityDirectionOutbound), ids.UUID{}); !ok || by != logger {
 			t.Errorf("an outbound %s is credited to %v, want the colleague who sent it", kind, by)
 		}
 	}
-	if by, ok := homeColleagueBy(logged(crmcontracts.ActivityKindCall, crmcontracts.ActivityDirectionInbound), ids.UUID{}); !ok || by != logger {
+	if by, ok := homeColleagueBy(logged(commonapi.ActivityKindCall, commonapi.ActivityDirectionInbound), ids.UUID{}); !ok || by != logger {
 		t.Errorf("a call the colleague took is credited to %v, want the colleague", by)
 	}
 }
@@ -121,7 +122,7 @@ func TestHomePrivateCheckOpensOnlyItsVisibleSupportingTask(t *testing.T) {
 	f := homeFacts{
 		reader: rep, now: signalsNow, priorities: priority, deals: []deals.HomeDeal{d},
 		users:   map[ids.UUID]string{assignee: "Kim"},
-		sources: map[ids.UUID]activities.HomeSource{task: {ID: task, FollowUpMove: &crmcontracts.WorklistMove{Action: crmcontracts.WorklistMoveActionDraftReply}, Kind: "task", TaskTitle: new("Confirm date"), TaskAssignee: &assignee, CreatedAt: signalsNow}},
+		sources: map[ids.UUID]activities.HomeSource{task: {ID: task, FollowUpMove: &commonapi.WorklistMove{Action: commonapi.WorklistMoveActionDraftReply}, Kind: "task", TaskTitle: new("Confirm date"), TaskAssignee: &assignee, CreatedAt: signalsNow}},
 	}
 	if ids := homeCited(f); len(ids) != 1 || ids[0] != task {
 		t.Fatalf("wrong supporting activities %v", ids)
@@ -131,7 +132,7 @@ func TestHomePrivateCheckOpensOnlyItsVisibleSupportingTask(t *testing.T) {
 		t.Fatal("private check offered a customer reply")
 	}
 	s := row.Source
-	if row.Sentence.Text != why || s.Ref == nil || ids.UUID(s.Ref.Id) != task || s.Kind != crmcontracts.HomeDealSourceKindTask || s.TaskAssigneeId == nil || ids.UUID(*s.TaskAssigneeId) != assignee || s.TaskAssignee == nil || *s.TaskAssignee != "Kim" || !row.CountsForToday || row.Action != nil {
+	if row.Sentence.Text != why || s.Ref == nil || ids.UUID(s.Ref.Id) != task || s.Kind != commonapi.HomeDealSourceKindTask || s.TaskAssigneeId == nil || ids.UUID(*s.TaskAssigneeId) != assignee || s.TaskAssignee == nil || *s.TaskAssignee != "Kim" || !row.CountsForToday || row.Action != nil {
 		t.Fatalf("private check: %+v, source: %+v", row, s)
 	}
 	f.reader = assignee
@@ -149,7 +150,7 @@ func TestHomePrivateCheckOpensOnlyItsVisibleSupportingTask(t *testing.T) {
 	}
 	f.sources[task] = activities.HomeSource{ID: task, Kind: "task", TaskDone: true}
 	f.priorities.ReconcileChecks(f.sources)
-	if settled := homeRowOf(f, d); settled.PrivateCheck != nil || settled.Sentence.Text == why || f.priorities.Review.Decisions[0].Action != crmcontracts.HomeDecisionActionUnknown {
+	if settled := homeRowOf(f, d); settled.PrivateCheck != nil || settled.Sentence.Text == why || f.priorities.Review.Decisions[0].Action != briefapi.HomeDecisionActionUnknown {
 		t.Fatalf("closed task still prompts a check: %+v", settled)
 	}
 }
@@ -159,11 +160,11 @@ func TestAnAdvisoryCitationCannotRetargetALiveAction(t *testing.T) {
 	f := homeFacts{priorities: attention.PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{
 		{ID: "deal:" + deal.String(), Action: "act", Why: "Reply on the original thread.", Evidence: other.String()},
 	}}, true), sources: map[ids.UUID]activities.HomeSource{other: {ID: other, Kind: "email"}}}
-	original := &crmcontracts.AttentionSubject{Id: openapi_types.UUID(mail), Type: crmcontracts.AttentionSubjectTypeActivity}
-	for _, kind := range []crmcontracts.HomeDealActionKind{crmcontracts.HomeDealActionKindEmail, crmcontracts.HomeDealActionKindCall, crmcontracts.HomeDealActionKindOpenTask, crmcontracts.HomeDealActionKindOpenMeetingBrief} {
-		row := crmcontracts.HomeDealRow{Id: openapi_types.UUID(deal), Source: crmcontracts.HomeDealSource{Kind: crmcontracts.HomeDealSourceKindRequest, Ref: original}, Action: &crmcontracts.HomeDealAction{Kind: kind}}
+	original := &commonapi.AttentionSubject{Id: openapi_types.UUID(mail), Type: commonapi.AttentionSubjectTypeActivity}
+	for _, kind := range []commonapi.HomeDealActionKind{commonapi.HomeDealActionKindEmail, commonapi.HomeDealActionKindCall, commonapi.HomeDealActionKindOpenTask, commonapi.HomeDealActionKindOpenMeetingBrief} {
+		row := commonapi.HomeDealRow{Id: openapi_types.UUID(deal), Source: commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindRequest, Ref: original}, Action: &commonapi.HomeDealAction{Kind: kind}}
 		citeDealAdvice(f, &row)
-		if row.Source.Ref != original || row.Source.Kind != crmcontracts.HomeDealSourceKindRequest {
+		if row.Source.Ref != original || row.Source.Kind != commonapi.HomeDealSourceKindRequest {
 			t.Fatalf("%s moved to %+v", kind, row.Source)
 		}
 	}

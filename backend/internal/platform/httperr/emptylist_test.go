@@ -27,10 +27,10 @@ type listEnvelope struct {
 // mistake: a nil slice IS the idiomatic empty list, and the only place it
 // behaves differently is encoding/json.
 //
-// Written as a VALUE, because that is how every handler in this tree calls
-// WriteJSON — `crmcontracts.ContactListResponse{Data: contacts, …}`. A reflection
-// fix that only reached a pointer would pass its own unit test and do nothing
-// in production, which is the shape this case exists to refuse.
+// Written as a VALUE, because every handler in this tree calls WriteJSON with
+// one, as in `contactsapi.ContactListResponse{Data: contacts, …}`. A reflection
+// fix that only reached a pointer would pass its own unit test. It would do
+// nothing in production, which is the shape this case exists to refuse.
 func TestAnEmptyListIsAnArrayNotNull(t *testing.T) {
 	for name, body := range map[string]any{
 		"a value envelope":   listEnvelope{Page: "p"},

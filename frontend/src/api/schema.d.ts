@@ -418,7 +418,8 @@ export interface paths {
          * Review a bounded page of automatic Home work.
          * @description Requires data_task:read and each record's content permissions. This operation changes no work.
          *     Classification review uses the ordinary model check and holds its proposed results for fifteen minutes.
-         *     Classification pages contain at most 25 records and may be narrowed to chosen messages or a time window; a window larger than one page is read in order with `after`. Each preview predicts within its own budget, so two previews of one window may differ. Suggestion and proposal pages contain at most 200.
+         *     Classification pages contain at most 25 records and may be narrowed to chosen messages or a time window; a window larger than one page is read in order with `after`. Each preview predicts within its own budget, so two previews of one window may differ.
+         *     Source `deal` reads each open deal the reader owns that the reader's own imported chosen mail is filed on, once per deal. It applies a close date or win probability only where the stored value is untouched machine output (an empty close date with no audit entry also counts), and only shows amount and stage changes. The preview names the AI configuration it used, and a changed configuration refuses an older review. Suggestion and proposal pages contain at most 200.
          *     Other pages accept up to 1000 records, but activation also limits the encoded selection to 256 KiB.
          *     The application reviews 25 records per page.
          */
@@ -8289,9 +8290,10 @@ export interface paths {
          *     team sends it: an assistant drafts and is refused with `business_reply_needs_human`. The
          *     other refusals, all 422 before anything is staged, are `business_reply_not_reader`,
          *     `business_reply_account_offline`, `business_reply_no_reply_right` and
-         *     `business_reply_window_closed`; the row's `business_reply` names the same reason. A
-         *     retained forward, filed under the key it had before its account was linked, is only
-         *     read here and is refused with `conversation_capture_only`.
+         *     `business_reply_window_closed`; the row's `business_reply` names the same reason. Two
+         *     conversations take no reply from anyone and are refused with `conversation_capture_only`:
+         *     a message a colleague forwarded, and a chat whose other side is a colleague's own
+         *     confirmed account. Their rows carry no `business_reply`. The customer is not in that chat.
          *
          *     Consent gate is **default-deny per purpose** (ADR-0011, data-model §3.4), exactly as
          *     for mail: the send is suppressed (409, `code: consent_not_granted`) unless an active,
@@ -15735,6 +15737,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/capture/hide-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your standing rules that hide later mail from a sender or a domain.
+         * @description The rules you made, oldest first. A seat keeps at most 200, and all of them are listed. Lift a
+         *     rule with `deleteHideRule`.
+         */
+        get: operations["listHideRules"];
+        put?: never;
+        /**
+         * Hide later mail from one sender or one domain as not relevant.
+         * @description A message that arrives later in your own mailbox from the sender, or from any address of the
+         *     domain, is hidden as `hideMailThread` hides a thread. A thread a colleague filed to a record, or
+         *     whose sender was marked as business, is left alone. Mail stored before the rule is not changed;
+         *     `previewMailHide` covers it. Asking for a rule you already have answers that rule. The change is
+         *     recorded in the audit trail.
+         */
+        post: operations["createHideRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/capture/hide-rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Lift one of your standing hide rules.
+         * @description Later mail from the sender or domain is no longer hidden. Mail the rule already hid stays hidden
+         *     until it is restored. The change is recorded in the audit trail.
+         */
+        delete: operations["deleteHideRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/capture/held-threads": {
         parameters: {
             query?: never;
@@ -19407,6 +19461,43 @@ export interface paths {
          */
         get: operations["getAiStatus"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/task-instructions/{task}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI task the workspace instructions are for. Only `mail_assessment` and `draft_reply` take them. */
+                task: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The workspace's own decision instructions for a task (ai_routing read).
+         * @description The layer between the core rules and each member's own instructions. A workspace that
+         *     has saved none gets empty text and no kinds, which is not an error. `configuration`
+         *     names what the task runs under with this layer alone: `core` when nothing is added,
+         *     otherwise a fingerprint that changes with every change of text or kinds.
+         */
+        get: operations["getAiTaskInstruction"];
+        /**
+         * Write or clear the workspace's decision instructions for a task (ai_routing update).
+         * @description Applies to every member's own mailbox, before that member's own instructions, so the
+         *     member's words win on the same point. The core rules, the answer format and the
+         *     safety rules stay fixed: the text is read as data about the readers' preferences.
+         *     A member's configuration changes with it, so a reviewed re-run made before the change
+         *     cannot be activated after it.
+         *
+         *     Empty text and no kinds clear the instructions. Each change is recorded with who
+         *     and when. A save that changes nothing writes nothing.
+         */
+        put: operations["saveAiTaskInstruction"];
         post?: never;
         delete?: never;
         options?: never;
@@ -28168,6 +28259,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/ai-task-instructions/{task}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI task the instructions are for. Only `mail_assessment` and `draft_reply` take them. */
+                task: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Your own decision instructions for a task.
+         * @description Always the CALLER's own, never anybody else's: no id names another member, and no
+         *     seat, admin included, reads a colleague's instructions through this API.
+         *
+         *     A member who has saved none gets empty text and no kinds, which is not an error.
+         *     `configuration` names what the task runs under for this member now. It is `core`
+         *     when nothing is added, and otherwise changes with every change of text or kinds.
+         */
+        get: operations["getMyAiTaskInstruction"];
+        /**
+         * Write or clear your own decision instructions for a task.
+         * @description Applies to the caller's own mailbox only. It never changes how a colleague's copy of
+         *     the same mail is judged and never widens what anyone may read. The core rules, the
+         *     answer format and the safety rules stay fixed: the text is read as data about this
+         *     reader's preferences.
+         *
+         *     Empty text and no kinds clear the instructions. Each change is recorded with who
+         *     and when. A save that changes nothing writes nothing.
+         */
+        put: operations["saveMyAiTaskInstruction"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/notification-preferences": {
         parameters: {
             query?: never;
@@ -28496,10 +28625,12 @@ export interface paths {
          * @description Always the CALLER's own, never anybody else's: there is no id to pass.
          *
          *     A greeting opens with one name, and the display name does not always say
-         *     which ("Dr. Sofia Meier"). This is the word a colleague's greeting uses
+         *     which ("Maria Sofia Meier"). This is the word a colleague's greeting uses
          *     instead. Empty or null clears it, and the greeting falls back to the
-         *     given name of the display name: the last word after a Vietnamese family
-         *     name ("Nguyễn Thị Lan" is greeted as "Lan"), else the first word.
+         *     given name of the display name, titles skipped: the last word after a
+         *     Vietnamese family name ("Nguyễn Thị Lan" is greeted as "Lan"), a surname
+         *     alone whole ("Dr. van Dijk" is greeted as "van Dijk"), else the first
+         *     word.
          *
          *     The first sign-in through a login provider fills it from the provider's
          *     given name, but only while it is empty, so a value saved here is never
@@ -31107,12 +31238,24 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
-             * @description The team that claims this form's new leads. Each one arrives unassigned. Every active member who
-             *     may claim it is told through their notification preference, and the first to claim it owns it.
-             *     Lead routing assigns it instead when nobody on the team may claim. Null when an owner or nobody
+             * @deprecated
+             * @description The team that hands out this form's new leads. Each one arrives unassigned. Every active member who
+             *     may take it is told through their notification preference, and keeps it or assigns it to a colleague.
+             *     Lead routing assigns it instead when nobody on the team may take it. Null when an owner or nobody
              *     is named. A handling plan decides instead of it.
+             *     Deprecated: name the colleagues in `claimant_ids`.
              */
             claim_team_id?: string | null;
+            /**
+             * @description The colleagues who hand out this form's new leads, in the order they were named. Each lead arrives
+             *     unassigned. Every one of them who may take it is told through their notification preference, and the
+             *     first to keep it or assign it to a colleague settles it. When none of them may take it, lead routing
+             *     applies, and without a matching rule the lead stays unassigned. Empty when an owner, a team or nobody is named. A handling plan decides
+             *     instead of them.
+             */
+            claimant_ids?: string[];
+            /** @description The colleagues named in `owner_id` or `claimant_ids` who can take no new lead now, because they left or their role may not edit leads or read activities. */
+            readonly idle_owner_ids?: string[];
             /**
              * Format: uuid
              * @description Reviewed inquiry policy. Null retains legacy handling; a paused policy never reactivates legacy handling.
@@ -31199,9 +31342,12 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
-             * @description The team that claims this form's new leads. Refused beside an owner_id.
+             * @deprecated
+             * @description The team that hands out this form's new leads. Refused beside an owner_id. Deprecated: name the colleagues in claimant_ids.
              */
             claim_team_id?: string | null;
+            /** @description Two or more colleagues who hand out this form's new leads. Refused beside an owner_id or a claim_team_id. Name one colleague alone as owner_id. */
+            claimant_ids?: string[];
             /**
              * Format: uuid
              * @description The product every lead this form creates is interested in. Omit it or send null to capture leads with no product.
@@ -31236,9 +31382,12 @@ export interface components {
             owner_id?: string | null;
             /**
              * Format: uuid
-             * @description The team that claims this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back.
+             * @deprecated
+             * @description The team that hands out this form's new leads. Refused beside an owner_id. Send owner_id null with it to move from an owner to a team, and claim_team_id null with an owner_id to move back. Deprecated: name the colleagues in claimant_ids.
              */
             claim_team_id?: string | null;
+            /** @description Two or more colleagues who hand out this form's new leads, replacing the ones it names. Refused beside an owner_id or a claim_team_id. Send owner_id null with it to move from an owner to several colleagues, and an empty list with an owner_id to move back. */
+            claimant_ids?: string[];
             /**
              * Format: uuid
              * @description The product every lead this form creates is interested in. Send null to stop naming one.
@@ -34328,7 +34477,7 @@ export interface components {
              *     `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
              *     `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
              *     `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete`, `reply_window_closed`,
-             *     `recipient_refused`, `recipient_not_allowed` or `unknown`. More codes may come; a client shows a neutral
+             *     `chat_with_colleague`, `recipient_refused`, `recipient_not_allowed` or `unknown`. More codes may come; a client shows a neutral
              *     sentence for one it does not know. Null unless the state is `parked` or `bounced`.
              */
             reason_code?: string | null;
@@ -34566,6 +34715,10 @@ export interface components {
             can_correct: boolean;
             requests: number;
             promises: number;
+            /** @description The instruction layers a machine decision ran under, core first. Names only, never their text. Absent for a choice made by hand and for a decision stored before this was recorded. */
+            layers?: ("core" | "workspace" | "member")[];
+            /** @description Opaque name of the layer content behind `layers`. Core rules are not part of it, so compare it only between decisions of one kind of mail. Present with `layers`. */
+            configuration?: string;
         };
         /**
          * @description One email, composed for reading. The message and its parties come from the activity's
@@ -34710,6 +34863,20 @@ export interface components {
             changed: components["schemas"]["MailHideThread"][];
             /** @description Protected threads left alone. */
             skipped: string[];
+        };
+        /** @description One standing rule that hides later mail from a sender or a domain. */
+        HideRule: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            scope: "sender" | "domain";
+            /** @description The folded sender address or mail domain. */
+            value: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        HideRuleList: {
+            data: components["schemas"]["HideRule"][];
         };
         /** @description What a batch decision reached, thread by thread. */
         ThreadAudienceBatchOutcome: {
@@ -36764,6 +36931,15 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** @description The unit override of a site that was in force when the call was made. It lets a bad answer trace to the text that was sent. */
+        AiCallSiteOverride: {
+            /** @description The unit that declared the override. */
+            unit: string;
+            /** @description The content hash of the mode, system text and answer schema patch that were in force. */
+            hash: string;
+            /** @description Why the unit changes the site, as it declared. */
+            reason: string;
+        };
         /** @description One attempt (terminal or not) within a logical call. */
         AiCallAttempt: {
             attempt: number;
@@ -36824,6 +37000,8 @@ export interface components {
              *     question a diagnostics reader is actually asking.
              */
             config?: components["schemas"]["AiCallConfig"];
+            /** @description Present only when a unit override changed the site this call went to. */
+            site_override?: components["schemas"]["AiCallSiteOverride"];
             /** @description Company-context scopes injected into the request. */
             context_scopes: string[];
             context_fingerprint: string;
@@ -38801,6 +38979,13 @@ export interface components {
              *     `counted: false`.
              */
             counted: boolean;
+            /**
+             * @description True on a website lead the reader may still give to a colleague: nobody owns it, or
+             *     it was given to them and this notice is still unread. Absent on every other notice.
+             *     Reading the notice takes it off a lead the reader owns. It stays on a lead nobody
+             *     owns, whatever `read_at` says.
+             */
+            assignable?: boolean;
             /**
              * @description What the notice is about, when it is about one thing a reader can open. Both halves or
              *     neither: a type with no id names a KIND of thing and cannot be opened. Absent where
@@ -44896,7 +45081,7 @@ export interface components {
         };
         /** @description One reason the deal is on the list, and the field or read it comes from. */
         SlippingEvidence: {
-            /** @description The field or read the claim rests on: `deal.last_activity_at`, `deal.created_at`, `deal.expected_close_date` or `activity.task`. */
+            /** @description The field or read the claim rests on: `deal.last_activity_at`, `deal.created_at`, `activity.stakeholder` (the newest exchange with one of the deal's stakeholders), `deal.expected_close_date` or `activity.task`. */
             source: string;
             snippet: string;
         };
@@ -45076,6 +45261,33 @@ export interface components {
         SaveRetainedEmailSignatureRequest: components["schemas"]["SaveEmailSignatureRequest"] & {
             /** Format: int64 */
             expected_version: number;
+        };
+        SaveMyAiTaskInstructionRequest: {
+            /** @description Short free text, at most 600 characters. Empty clears it. */
+            instruction: string;
+            /** @description Kinds of mail this member counts as business. Omitted means none. */
+            count_as_business?: string[];
+            /** @description Kinds of mail this member counts as not business. A kind is on one side only. */
+            count_as_not_business?: string[];
+        };
+        MyAiTaskInstruction: {
+            task: string;
+            instruction: string;
+            count_as_business: string[];
+            count_as_not_business: string[];
+            /**
+             * @description The configuration the task runs under for this member. `core` with nothing added,
+             *     otherwise a fingerprint that changes with any change of text or kinds. A reviewed
+             *     re-run names it and folds it into its review version.
+             */
+            configuration: string;
+            /** @description The layers that apply, core first. A decision can show them as the reason it went this way. */
+            layers: string[];
+            /**
+             * Format: date-time
+             * @description When the member last changed it.
+             */
+            updated_at?: string | null;
         };
         EmailSignature: {
             /**
@@ -49428,8 +49640,10 @@ export interface components {
             links?: components["schemas"]["ActivityLink"][];
             /** @description How many colleagues' mailboxes hold a copy of this email that the caller may read, this one included. Set only on a timeline that shows one row per email (the 360 pages, or `collapse_copies=true`); absent when there is one copy. `links` is the union over those copies. */
             readonly copies?: number;
-            /** @description The other copies this row stands for, each readable by the caller through `GET /activities/{id}`. Set exactly when `copies` is. Copies join only when they agree on Message-ID, sender, subject, body, direction and the second they occurred. */
+            /** @description The other copies this row stands for, each readable by the caller through `GET /activities/{id}`. Set exactly when `copies` is. Copies join only when they agree on Message-ID, sender, subject, body, direction and the second they occurred. A hidden copy and a visible one never join. On a row with `mail_hidden`, that read answers 404 for every copy until the thread is restored. */
             readonly copy_ids?: string[];
+            /** @description True on an email hidden as not relevant. Set only on a list asked with `include_hidden`; absent otherwise. */
+            readonly mail_hidden?: boolean;
             /** @description Whether Write email on this row opens with a recipient filled in: true exactly when `GET /activities/{id}/reply-recipient` answers a non-empty `address` for a call, meeting, note or task. Both are computed by one rule, the one `email_target` states. Always false for an email or a message, which are answered with Reply instead, for an archived row, for a task the product filed itself (`automatic_kind` product), and for a row whose content is withheld from the caller. False for a company target too, which has no single address: the composer asks which of the company's contacts the mail is for. */
             offers_email: boolean;
             /** @description The current reader's next step for an overnight review. */
@@ -52315,9 +52529,14 @@ export interface components {
             readonly colleague_test_at?: string | null;
             /**
              * Format: date-time
-             * @description When routing assigned an owner. Starts the §18 first-response clock; null means the clock starts at created_at.
+             * @description When the lead got its first owner. The first-response clock does not read it: that clock starts when the lead arrives.
              */
             readonly routed_at?: string | null;
+            /**
+             * Format: date-time
+             * @description Derived, not stored: when the lead first wrote in, and never before created_at. A lead that has not written in, or that a colleague wrote to first, reads as its creation. The first-response clock and the time to the first response count from it.
+             */
+            readonly arrived_at?: string;
             /**
              * Format: date-time
              * @description First real response to this lead: an outbound activity, a human status change off `new`, or an explicit disposition. A cold-outbound auto-touch does NOT satisfy it.
@@ -52330,7 +52549,7 @@ export interface components {
             readonly first_response_marked_by?: string | null;
             /**
              * Format: date-time
-             * @description Derived, not stored: COALESCE(routed_at, created_at) + first_response_target_minutes (formulas §18.1). Null on a terminal lead, which owes no first response.
+             * @description Derived, not stored: when the lead first wrote in (never before created_at) plus first_response_target_minutes, in business hours only when the lead settings say so. Null on a terminal lead, which owes no first response.
              */
             readonly sla_deadline_at?: string | null;
             /**
@@ -53203,12 +53422,14 @@ export interface components {
             locks?: components["schemas"]["SettingLocks"];
             /** @description Whether the first-response target is tracked at all. Off by default. */
             first_response_enabled: boolean;
-            /** @description How long a lead may wait for its first genuine response once the clock starts (routing, else creation). 15..10080. */
+            /** @description How long a lead may wait for its first genuine response from when the lead arrives. 15..10080. */
             first_response_target_minutes: number;
+            /** @description Whether only business hours count towards the target: the working hours of the colleague who hands the lead out, else of its owner, else of the backup for leads nobody has. Off by default. */
+            first_response_business_hours: boolean;
             /**
              * Format: uuid
-             * @description Who answers when a lead nobody can answer for misses its target: one nobody owns,
-             *     or one whose owner cannot be handed work. Null means nobody is configured, and such a breach is
+             * @description The backup who also hears when a lead nobody can answer for misses its target: one
+             *     nobody owns, or one whose owner cannot be handed work. Null means nobody is configured, and such a breach is
              *     recorded without being addressed. Also reads null once the named seat can no longer
              *     work the queue (suspended, archived, an agent, a read seat), because a desk nobody
              *     reads is the same silence as none.
@@ -53218,6 +53439,7 @@ export interface components {
         UpdateLeadSettingsRequest: {
             first_response_enabled?: boolean;
             first_response_target_minutes?: number;
+            first_response_business_hours?: boolean;
             /**
              * Format: uuid
              * @description Who answers when a lead nobody can answer for misses its first-response target:
@@ -56338,7 +56560,7 @@ export interface components {
             display_name: string;
             /** @description Where the client fetches this seat's profile picture, absent when the seat has none and the client draws initials. The URL changes whenever the picture does. */
             avatar_url?: string;
-            /** @description The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name` (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster. */
+            /** @description The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name`, titles skipped (the last word after a Vietnamese family name, a surname alone whole, else the first word). Present on the caller's own seat; absent on the roster. */
             greeting_name?: string | null;
             /** @description The IANA zone this user's own times are shown in. Absent when no zone is stored; UTC is a zone somebody can pick, so absent is not UTC. */
             timezone?: string;
@@ -58293,6 +58515,8 @@ export interface components {
             setup_missing?: components["schemas"]["ComposedExtensionSetupItem"][];
             mail_hooks?: components["schemas"]["ComposedExtensionMailHooks"];
             chat_hooks?: components["schemas"]["ComposedExtensionChatHooks"];
+            /** @description The core AI sites whose wording the unit changes, each with the reason its author gave. Sorted by task, then site. Absent for a unit that overrides none. */
+            ai_task_overrides?: components["schemas"]["ComposedExtensionAiTaskOverride"][];
         };
         /** @description One piece of setup a composed unit still needs. */
         ComposedExtensionSetupItem: {
@@ -58329,6 +58553,24 @@ export interface components {
             text_characters: number;
             /** @description The reason keys the unit's answers may give, sorted. */
             reasons: string[];
+        };
+        /** @description One override a unit makes to the system text of a core AI site. */
+        ComposedExtensionAiTaskOverride: {
+            /** @description The core AI task the site belongs to. */
+            task: string;
+            /** @description The site of that task whose system text the unit changes. */
+            site: string;
+            /**
+             * @description How the unit's text meets the core text. `replace` puts it in place of the core text.
+             * @enum {string}
+             */
+            mode: "append" | "prepend" | "replace";
+            /** @description True when the unit gives system text. False when it only adds optional fields to the site's answer and leaves the core text as it is. */
+            changes_text: boolean;
+            /** @description Why the unit changes the site, in its author's words. */
+            reason: string;
+            /** @description The hash of the text in force. The same hash is on each call log row the override touched. */
+            hash: string;
         };
         /** @description One core capability a unit declares it uses. */
         ComposedExtensionNeed: {
@@ -58752,17 +58994,46 @@ export interface components {
             counts: components["schemas"]["HomeRepairCounts"];
             /** @description Reader-bound classification review token; expires after fifteen minutes and is consumed on activation. */
             preview_token?: string;
+            estimate?: components["schemas"]["HomeRepairEstimate"];
             digest: string;
             rule_version: string;
+            /** @description The AI configuration this review judged under, or null when the reviewed work uses none. Send it back unchanged on activation. A changed configuration refuses the review. */
+            configuration?: {
+                name: string;
+                version: string;
+            } | null;
             limit: number;
             /** Format: date-time */
             as_of: string;
+        };
+        HomeRepairCorrection: {
+            /** @enum {string} */
+            correction: "deal_close_date" | "deal_probability" | "deal_amount" | "stage_move";
+            value: string;
+            /** @description True when activation writes it; false when the review only shows it. */
+            applies: boolean;
+        };
+        /** @description What a classification review of the chosen scope would ask the model, before the admin confirms. An estimate; actual spend is metered per task. */
+        HomeRepairEstimate: {
+            /** @description The most mail the review would read. Mail a colleague edited or whose context is withheld is read but not sent to the model. */
+            activities: number;
+            /** @description The estimator's input-anchored token figure for the model calls; absent on estimator fault. */
+            estimated_ai_tokens?: number;
+            /** @description USD minor units, priced like the history import estimate; absent when no rate applies. */
+            estimated_cost_minor?: number;
+            /**
+             * @description observed = priced from your company's ai_call history; heuristic = cold-start work-shape floor.
+             * @enum {string}
+             */
+            estimate_quality?: "observed" | "heuristic";
+            /** @description ISO-4217; "USD" in v1. */
+            currency?: string;
         };
         HomeRepairTask: {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            source?: "task" | "approval" | "suggestion" | "verdict" | "reply" | "settlement";
+            source?: "task" | "approval" | "suggestion" | "verdict" | "reply" | "label" | "deal" | "settlement";
             /** @enum {string} */
             before_verdict?: "asks_us" | "informs_us";
             /** @description The reply result stored before review. Set only for source `reply`. */
@@ -58771,11 +59042,18 @@ export interface components {
             after_verdict?: "asks_us" | "informs_us";
             /** @description The reply result the review would store. Set only for source `reply`. */
             after_reply?: string;
+            /** @description The attention label stored before review. Set only for source `label`. */
+            before_label?: string;
+            /** @description The attention label the review would store. Set only for source `label`. */
+            after_label?: string;
             snapshot?: string;
+            /** @description The reviewed deal changes, kept by the review. Send it back unchanged on activation. Set only for source `deal`. */
+            plan?: string;
+            corrections?: components["schemas"]["HomeRepairCorrection"][];
             /** Format: int64 */
             version: number;
             /** @enum {string} */
-            action: "archive_automatic_reminder" | "normalize_automatic_task" | "withdraw_proposal" | "supersede_suggestion" | "reclassify_message" | "human_review" | "leave_current" | "revalidate_settlement";
+            action: "archive_automatic_reminder" | "normalize_automatic_task" | "withdraw_proposal" | "supersede_suggestion" | "reclassify_message" | "human_review" | "leave_current" | "revalidate_settlement" | "apply_deal_corrections";
             reason: string;
         };
         HomeRepairCounts: {
@@ -58785,6 +59063,8 @@ export interface components {
             supersede: number;
             review: number;
             keep: number;
+            /** @description Deals whose close date or win probability the review would write. */
+            correct?: number;
             /** @description Older settled request results the email-request settlement pass judges again. */
             revalidate?: number;
             /** @description Pristine automatic tasks with a proved source reference or generated notification date to correct. */
@@ -68184,6 +68464,8 @@ export interface components {
         };
         /** @description The record and reason to review, in priority order. The reason never supplies executable arguments. */
         HomeDecision: {
+            /** @description Only the priority survived. Use current record details without attributing them to AI. */
+            readonly priority_only?: boolean;
             readonly lead_engagement?: components["schemas"]["LeadEngagement"];
             readonly lead_intent?: components["schemas"]["LeadIntent"];
             /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */
@@ -68221,12 +68503,24 @@ export interface components {
             /** @enum {string} */
             kind: "advanced" | "won" | "qualified";
         };
+        /** @description Display order for Today. Only the items here may be opened independently of a visible Home row. A working plan uses live work without attributing it to AI. */
+        HomePlan: {
+            /** @enum {string} */
+            mode: "personal" | "dated" | "quiet" | "working";
+            /**
+             * Format: date-time
+             * @description Original preparation time of the assessment.
+             */
+            as_of?: string;
+            items: components["schemas"]["HomeDecision"][];
+        };
         /**
          * @description The first paint of Home: the reader's deals as finished rows, the other work, today's
          *     meetings, the header values, the counts and the state of each section.
          */
         HomeDeals: {
             review?: components["schemas"]["HomeReview"];
+            plan?: components["schemas"]["HomePlan"];
             /** @description Recent verified sales milestones, separate from operational receipts. No acknowledgement is implied by reading this list. */
             progress?: components["schemas"]["HomeMilestone"][];
             /**
@@ -72875,19 +73169,29 @@ export interface operations {
                      * @default task
                      * @enum {string}
                      */
-                    source?: "task" | "approval" | "suggestion" | "verdict" | "reply" | "settlement";
-                    /** @description Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict` and `reply`. */
+                    source?: "task" | "approval" | "suggestion" | "verdict" | "reply" | "label" | "deal" | "settlement";
+                    /** @description Review only these captured messages, one to 25. An empty list is refused. Only for sources `verdict`, `reply`, `label` and `deal`. */
                     activity_ids?: string[];
                     /**
                      * Format: date-time
-                     * @description Review only mail that occurred at or after this time. Only for sources `verdict` and `reply`.
+                     * @description Review only mail that occurred at or after this time. Only for sources `verdict`, `reply`, `label` and `deal`.
                      */
                     occurred_from?: string;
                     /**
                      * Format: date-time
-                     * @description Review only mail that occurred before this time. Only for sources `verdict` and `reply`. Source `reply` needs one of the three bounds.
+                     * @description Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply`, `label` and `deal` need one of the three bounds.
                      */
                     occurred_to?: string;
+                    /**
+                     * Format: uuid
+                     * @description Review only mail that this colleague's mailbox imported. Only for sources `verdict`, `reply` and `label`.
+                     */
+                    reader_id?: string;
+                    /**
+                     * @description Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for source `verdict`.
+                     * @default false
+                     */
+                    estimate_only?: boolean;
                 };
             };
         };
@@ -82853,8 +83157,10 @@ export interface operations {
                 waiting_reply?: boolean;
                 /** @description Restrict the list to the caller's own due reminders: open, live tasks assigned to the caller whose `remind_at` has passed, at most 30 days ago. The latest reminder comes first. It reads content, so a task whose content the caller may not read is left out. */
                 reminder_due?: boolean;
-                /** @description Show one row per email when several colleagues' mailboxes each hold a copy of it. Only copies the caller may read are joined, and the row shown says how many in `copies`. Off by default, so an export or sync client still reads every row. With `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer whose meeting is on the same page set is folded onto that meeting's `invitation`. */
+                /** @description Show one row per email when several colleagues' mailboxes each hold a copy of it. Only copies the caller may read are joined, and the row shown says how many in `copies`. Off by default, so an export or sync client still reads every row. With `entity_type` and `entity_id`, a calendar invitation, update, cancellation or answer whose meeting is on the same page set is folded onto that meeting's `invitation`. Hidden mail is never folded onto a meeting. */
                 collapse_copies?: boolean;
+                /** @description Also list mail threads hidden as not relevant, when the caller may restore them: the one who hid the thread, the owner of the mailbox it came through, or an operator who may change data tasks. Other hidden mail stays out. Only a signed-in human is served this. */
+                include_hidden?: boolean;
             };
             header?: never;
             path?: never;
@@ -98919,6 +99225,84 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    listHideRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Your rules. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HideRuleList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createHideRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    scope: "sender" | "domain";
+                    /** @description One sender address, or one mail domain. */
+                    value: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The rule, new or already there. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HideRule"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    deleteHideRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rule is lifted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     listHeldThreads: {
         parameters: {
             query?: {
@@ -103031,6 +103415,62 @@ export interface operations {
                 };
                 content?: never;
             };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getAiTaskInstruction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI task the workspace instructions are for. Only `mail_assessment` and `draft_reply` take them. */
+                task: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workspace instructions and the configuration they make. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAiTaskInstruction"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    saveAiTaskInstruction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI task the workspace instructions are for. Only `mail_assessment` and `draft_reply` take them. */
+                task: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMyAiTaskInstructionRequest"];
+            };
+        };
+        responses: {
+            /** @description The workspace instructions as stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAiTaskInstruction"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -116335,6 +116775,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BriefDelivery"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getMyAiTaskInstruction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI task the instructions are for. Only `mail_assessment` and `draft_reply` take them. */
+                task: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller's instructions and the configuration they make. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAiTaskInstruction"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    saveMyAiTaskInstruction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The AI task the instructions are for. Only `mail_assessment` and `draft_reply` take them. */
+                task: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMyAiTaskInstructionRequest"];
+            };
+        };
+        responses: {
+            /** @description The instructions as stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAiTaskInstruction"];
                 };
             };
             401: components["responses"]["Unauthorized"];

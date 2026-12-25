@@ -6,7 +6,7 @@ package compose
 import (
 	"net/http"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	agentsapi "github.com/margince/margince/backend/internal/contracts/agents"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
@@ -16,17 +16,17 @@ import (
 // compose-level method (not a module handler) because the registry is a
 // cross-module composition artifact — no single module owns the full surface.
 func (s Server) ListAgentTools(w http.ResponseWriter, _ *http.Request) {
-	body := crmcontracts.AgentToolListResponse{Data: listedAgentTools(s.toolRegistry)}
+	body := agentsapi.AgentToolListResponse{Data: listedAgentTools(s.toolRegistry)}
 	httperr.WriteJSON(w, http.StatusOK, body)
 }
 
 // listedAgentTools is the catalog worded as tools/list words it.
-func listedAgentTools(registry *agents.Registry) []crmcontracts.AgentTool {
+func listedAgentTools(registry *agents.Registry) []agentsapi.AgentTool {
 	return agentToolsFromSpecs(registry.ListedSpecs())
 }
 
-func agentToolsFromSpecs(specs []mcp.ToolSpec) []crmcontracts.AgentTool {
-	out := make([]crmcontracts.AgentTool, 0, len(specs))
+func agentToolsFromSpecs(specs []mcp.ToolSpec) []agentsapi.AgentTool {
+	out := make([]agentsapi.AgentTool, 0, len(specs))
 	for _, spec := range specs {
 		if spec.HumanOnly {
 			// Not an agent capability — it requests no agent authority, so
@@ -43,7 +43,7 @@ func agentToolsFromSpecs(specs []mcp.ToolSpec) []crmcontracts.AgentTool {
 			// Never offered to a client, so this mirror does not show it.
 			continue
 		}
-		out = append(out, crmcontracts.AgentTool{
+		out = append(out, agentsapi.AgentTool{
 			// Name doubles as the action verb in this registry (e.g.
 			// "search_records", "send_email"); OpenAPIOp is the
 			// underlying REST operationId/family the tool maps to, not
@@ -68,13 +68,13 @@ func agentToolsFromSpecs(specs []mcp.ToolSpec) []crmcontracts.AgentTool {
 
 // actionsWire lists a router's actions with each verb's tier, or nothing for a
 // tool that is not a router.
-func actionsWire(actions []mcp.ToolAction) *[]crmcontracts.AgentToolAction {
+func actionsWire(actions []mcp.ToolAction) *[]agentsapi.AgentToolAction {
 	if len(actions) == 0 {
 		return nil
 	}
-	out := make([]crmcontracts.AgentToolAction, 0, len(actions))
+	out := make([]agentsapi.AgentToolAction, 0, len(actions))
 	for _, a := range actions {
-		out = append(out, crmcontracts.AgentToolAction{Action: a.Action, Verb: a.Verb, Tier: tierWire(a.Tier)})
+		out = append(out, agentsapi.AgentToolAction{Action: a.Action, Verb: a.Verb, Tier: tierWire(a.Tier)})
 	}
 	return &out
 }
@@ -85,14 +85,14 @@ func actionsWire(actions []mcp.ToolAction) *[]crmcontracts.AgentToolAction {
 // case, not a fitness guarantee: TestTierWireIsExhaustive only checks
 // today's three known tiers and would not catch a new 4th RiskTier value
 // going unhandled here — adding one requires updating this switch by hand.
-func tierWire(t mcp.RiskTier) crmcontracts.AgentToolTier {
+func tierWire(t mcp.RiskTier) agentsapi.AgentToolTier {
 	switch t {
 	case mcp.TierAutoExecute:
-		return crmcontracts.AgentToolTierAutoExecute
+		return agentsapi.AgentToolTierAutoExecute
 	case mcp.TierConfirmationRequired:
-		return crmcontracts.AgentToolTierConfirmationRequired
+		return agentsapi.AgentToolTierConfirmationRequired
 	case mcp.TierDynamic:
-		return crmcontracts.AgentToolTierDynamic
+		return agentsapi.AgentToolTierDynamic
 	}
-	return crmcontracts.AgentToolTierConfirmationRequired // unreachable; conservative floor if a tier is added without updating this switch
+	return agentsapi.AgentToolTierConfirmationRequired // unreachable; conservative floor if a tier is added without updating this switch
 }

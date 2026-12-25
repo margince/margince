@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -353,7 +353,7 @@ func singleDesiredPrimary(desired []CompanyDomainInput) (string, error) {
 // one is set so the transient state never trips uq_company_domain_primary, and
 // adds reuse insertCompanyDomains so the uniqueness→409 mapping stays one
 // spelling. Callers validate the domains (parse + unclaimed) first.
-func reconcileCompanyDomains(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, by string, desired []CompanyDomainInput) ([]map[string]any, error) {
+func reconcileCompanyDomains(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, by, source string, desired []CompanyDomainInput) ([]map[string]any, error) {
 	live, before, currentPrimary, err := readLiveDomains(ctx, tx, companyID)
 	if err != nil {
 		return nil, err
@@ -395,7 +395,10 @@ func reconcileCompanyDomains(ctx context.Context, tx pgx.Tx, companyID ids.Compa
 		return nil, err
 	}
 	if len(adds) > 0 {
-		if err := insertCompanyDomains(ctx, tx, companyID, "manual", by, adds); err != nil {
+		if source == "" {
+			source = "manual"
+		}
+		if err := insertCompanyDomains(ctx, tx, companyID, source, by, adds); err != nil {
 			return nil, err
 		}
 	}
@@ -447,11 +450,11 @@ func domainSummaries(domains []CompanyDomainInput) []map[string]any {
 	return out
 }
 
-func attachCompanyDomains(ctx context.Context, tx pgx.Tx, companies []crmcontracts.Company) error {
+func attachCompanyDomains(ctx context.Context, tx pgx.Tx, companies []companiesapi.Company) error {
 	if len(companies) == 0 {
 		return nil
 	}
-	idx := make(map[openapi_types.UUID]*crmcontracts.Company, len(companies))
+	idx := make(map[openapi_types.UUID]*companiesapi.Company, len(companies))
 	companyIDs := make([]ids.UUID, len(companies))
 	for i := range companies {
 		idx[companies[i].Id] = &companies[i]
@@ -468,14 +471,14 @@ func attachCompanyDomains(ctx context.Context, tx pgx.Tx, companies []crmcontrac
 	defer rows.Close()
 	for rows.Next() {
 		var companyID, domainID ids.UUID
-		var d crmcontracts.CompanyDomain
+		var d companiesapi.CompanyDomain
 		if err := rows.Scan(&companyID, &domainID, &d.Domain, &d.IsPrimary, &d.Source, &d.CapturedBy); err != nil {
 			return err
 		}
 		d.Id = openapi_types.UUID(domainID)
 		o := idx[openapi_types.UUID(companyID)]
 		if o.Domains == nil {
-			o.Domains = &[]crmcontracts.CompanyDomain{}
+			o.Domains = &[]companiesapi.CompanyDomain{}
 		}
 		*o.Domains = append(*o.Domains, d)
 		// website_url is DERIVED, never stored (ADR-0085): the primary domain

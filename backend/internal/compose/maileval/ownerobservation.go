@@ -24,6 +24,11 @@ var (
 	ownerThread         = regexp.MustCompile(`(?i)^\s*(re|aw|tr|wg|fwd?|sv|antwort|antw|r|ré)\s*:`)
 )
 
+// VerifiedNotice excludes guesses based on an invitation subject alone.
+func VerifiedNotice(e activities.MailEvidence) bool {
+	return e.Delivery.Calendar || e.ProviderNotice
+}
+
 // ObserveOwnerMail builds the local projection for both capture and recording.
 // File names contribute topic cues locally and never enter a provider request.
 func ObserveOwnerMail(e activities.MailEvidence, signing bool) (OwnerEvidence, bool) {
@@ -40,20 +45,20 @@ func ObserveOwnerMail(e activities.MailEvidence, signing bool) (OwnerEvidence, b
 	current := e.Subject + " " + e.Authored
 	thread := ownerThread.MatchString(e.Subject)
 	flags := Signals{
-		"authenticated": d.Authenticated, "auto": e.Origin == "machine", "bulk": d.List, "calendar": d.Calendar || ownerCalendar.MatchString(e.Subject),
+		"authenticated": d.Authenticated, "auto": e.Origin == "machine", "bulk": d.List, "calendar": d.Calendar || e.Origin == "machine" && ownerCalendar.MatchString(e.Subject),
 		"sent": d.Sent, "thread": thread, "reply": thread || len(e.Prior) > 0,
 		"forward": mailsubject.IsForward(e.Subject), "document": d.Document, "signature": signing || ownerSignature.MatchString(current),
 		"humanFile": e.DocumentState == "unread" && e.Origin == activities.OriginHuman, "service": e.Wrapper != "", "discussion": e.Wrapper != "" && e.Authored != "" && e.CanCiteRequest(),
 		"legal": ownerLegal.MatchString(titles), "personnel": ownerPersonnel.MatchString(titles),
 		"financial": ownerFinancial.MatchString(titles), "confidential": capture.ExplicitlyConfidential(e.Subject), "sensitive": ownerSensitive.MatchString(titles),
 		"security": ownerSecurity.MatchString(current), "ack": ownerAcknowledgment.MatchString(strings.TrimSpace(e.Authored)),
-		marketingCue: d.List,
+		marketingCue: d.List, meetingNotesCue: e.MeetingNotes(),
 	}
 	for k, on := range flags {
 		if !on {
 			delete(flags, k)
 		}
 	}
-	local := OwnerEvidence{Readable: true, Partial: e.PartialMail(), Role: role, Direction: direction, Flags: flags}
+	local := OwnerEvidence{Readable: true, Partial: e.PartialMail(), VerifiedNotice: VerifiedNotice(e), Role: role, Direction: direction, Flags: flags}
 	return local.WithCurrentText(e.Subject, e.Authored), d.Direction != direction
 }

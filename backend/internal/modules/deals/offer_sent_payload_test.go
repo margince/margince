@@ -20,7 +20,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -30,7 +31,7 @@ func TestOfferSentEmitsTypedPayload(t *testing.T) {
 	revision := 2
 	gross := int64(500000)
 	validUntil := openapi_types.Date{}
-	current := crmcontracts.Offer{
+	current := offersapi.Offer{
 		Id:         offerID,
 		DealId:     dealID,
 		Revision:   &revision,
@@ -77,7 +78,7 @@ func TestOfferSentEmitsTypedPayload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	var decoded crmcontracts.PublicEventOfferSent
+	var decoded eventsapi.PublicEventOfferSent
 	if json.Unmarshal(raw, &decoded) != nil {
 		t.Fatalf("unexpected error: %v", json.Unmarshal(raw, &decoded))
 	}
@@ -88,7 +89,7 @@ func TestOfferSentEmitsTypedPayload(t *testing.T) {
 
 func TestAnOfferAcceptedCarriesTheCurrencyOfItsAmount(t *testing.T) {
 	gross := int64(500000)
-	payload := offerAcceptedPayload(crmcontracts.Offer{GrossMinor: &gross, Currency: "EUR"})
+	payload := offerAcceptedPayload(offersapi.Offer{GrossMinor: &gross, Currency: "EUR"})
 	if payload.GrossMinor == nil || *payload.GrossMinor != gross {
 		t.Errorf("gross_minor = %v, want %d", payload.GrossMinor, gross)
 	}

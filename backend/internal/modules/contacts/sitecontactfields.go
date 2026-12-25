@@ -35,7 +35,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -151,7 +151,7 @@ func (s *Store) applySiteContactFieldsTx(ctx context.Context, tx pgx.Tx, company
 	if err != nil {
 		return false, fmt.Errorf("contacts: auditing the site contact fill: %w", err)
 	}
-	if err := storekit.EmitEvent(ctx, tx, auditID, contactID.UUID, crmcontracts.PublicEventContactUpdated{
+	if err := storekit.EmitEvent(ctx, tx, auditID, contactID.UUID, eventsapi.PublicEventContactUpdated{
 		ChangedFields: map[string]any{auditKeyFields: applied, auditKeySource: siteFieldSource},
 	}); err != nil {
 		return false, fmt.Errorf("contacts: emitting contact.updated for the site fill: %w", err)

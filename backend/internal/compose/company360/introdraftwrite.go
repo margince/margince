@@ -16,7 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/draftrules"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	"github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
@@ -41,22 +41,22 @@ type introDraft struct {
 // one wrote it.
 func writeIntroRequest(
 	ctx context.Context, lane Completer, rules draftvoice.RulesReader, facts introFacts,
-) (crmcontracts.CompanyEmailDraft, error) {
+) (commonapi.CompanyEmailDraft, error) {
 	floor := introFloor(facts)
 	if lane == nil {
-		return wireIntroRequest(floor, crmcontracts.WrittenByDeterministic, facts), nil
+		return wireIntroRequest(floor, commonapi.WrittenByDeterministic, facts), nil
 	}
 	// Workspace policy: no model draft without it, so a failed read refuses.
 	teamRules, err := draftvoice.LoadTeamRules(ctx, rules, nil)
 	if err != nil {
-		return crmcontracts.CompanyEmailDraft{}, err
+		return commonapi.CompanyEmailDraft{}, err
 	}
 	if written, modelErr := introFromModel(ai.WithFloor(ctx), lane, facts, teamRules); modelErr == nil {
-		return wireIntroRequest(written, crmcontracts.WrittenByModel, facts), nil
+		return wireIntroRequest(written, commonapi.WrittenByModel, facts), nil
 	}
 	// A failed model draft degrades to the floor: the reader gets a sendable
 	// message rather than an error about a lane they cannot configure.
-	return wireIntroRequest(floor, crmcontracts.WrittenByDeterministic, facts), nil
+	return wireIntroRequest(floor, commonapi.WrittenByDeterministic, facts), nil
 }
 
 // introFromModel writes the ask and checks what came back.
@@ -196,16 +196,25 @@ func introLang(lang textlang.Lang) textlang.Lang {
 type introWording struct {
 	subject   string
 	greeting  string
+	nameless  string
 	askKnown  string
 	askUntold string
 	deal      string
 	sign      string
 }
 
+func (w introWording) greet(name string) string {
+	if name == "" {
+		return w.nameless
+	}
+	return draftfloor.Fill(w.greeting, name)
+}
+
 var introTable = map[textlang.Lang]introWording{
 	textlang.English: {
 		subject:   "Could you introduce me to %s?",
 		greeting:  "Hi %s,",
+		nameless:  "Hi,",
 		askKnown:  "You and %s have been in touch (%s, last around %s). Would you be up for introducing us?",
 		askUntold: "I gather you know %s. Would you be up for introducing us?",
 		deal:      "It is about %s.",
@@ -214,6 +223,7 @@ var introTable = map[textlang.Lang]introWording{
 	textlang.German: {
 		subject:   "Kannst du mich %s vorstellen?",
 		greeting:  "Hallo %s,",
+		nameless:  "Hallo,",
 		askKnown:  "Du hast mit %s Kontakt (%s, zuletzt etwa %s). Würdest du uns vorstellen?",
 		askUntold: "Soweit ich weiß, kennst du %s. Würdest du uns vorstellen?",
 		deal:      "Es geht um %s.",
@@ -222,6 +232,7 @@ var introTable = map[textlang.Lang]introWording{
 	textlang.Vietnamese: {
 		subject:   "Bạn giới thiệu mình với %s được không?",
 		greeting:  "Chào %s,",
+		nameless:  "Chào bạn,",
 		askKnown:  "Bạn có liên hệ với %s (%s, lần gần nhất khoảng %s). Bạn giới thiệu giúp mình nhé?",
 		askUntold: "Mình nghe nói bạn quen %s. Bạn giới thiệu giúp mình nhé?",
 		deal:      "Việc này liên quan đến %s.",
@@ -249,7 +260,7 @@ func introFloor(facts introFacts) introDraft {
 		wording = introTable[draftfloor.DefaultLang]
 	}
 	lines := []string{
-		draftfloor.Fill(wording.greeting, facts.colleagueGreeting()),
+		wording.greet(facts.colleagueGreeting()),
 		"",
 		introAsk(wording, facts),
 	}

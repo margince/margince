@@ -25,7 +25,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -47,7 +47,7 @@ var retentionSentences = map[string]string{
 
 // retentionSince reads what retention did in the window, one line per record
 // kind, action and window, newest first.
-func retentionSince(ctx context.Context, tx pgx.Tx, since time.Time) ([]crmcontracts.MagicLine, error) {
+func retentionSince(ctx context.Context, tx pgx.Tx, since time.Time) ([]commonapi.MagicLine, error) {
 	if err := auth.Require(ctx, "retention_policy", principal.ActionRead); err != nil {
 		if errors.Is(err, apperrors.ErrPermissionDenied) {
 			return nil, nil
@@ -72,7 +72,7 @@ func retentionSince(ctx context.Context, tx pgx.Tx, since time.Time) ([]crmcontr
 		return nil, fmt.Errorf("read what retention did: %w", err)
 	}
 	defer rows.Close()
-	var out []crmcontracts.MagicLine
+	var out []commonapi.MagicLine
 	for rows.Next() {
 		var entityType, action, days string
 		var count int
@@ -90,22 +90,22 @@ func retentionSince(ctx context.Context, tx pgx.Tx, since time.Time) ([]crmcontr
 	return out, rows.Err()
 }
 
-func retentionLine(id ids.UUID, at time.Time, key, days string, count int) crmcontracts.MagicLine {
-	line := crmcontracts.MagicLine{
+func retentionLine(id ids.UUID, at time.Time, key, days string, count int) commonapi.MagicLine {
+	line := commonapi.MagicLine{
 		Id:         openapi_types.UUID(id),
 		OccurredAt: at,
-		Lane:       crmcontracts.MagicLineLaneMagicLaneDone,
-		Summary:    crmcontracts.MagicSentence{Key: key},
-		Actor: crmcontracts.MagicActor{
-			Type:  crmcontracts.MagicActorTypeMagicActorSystem,
+		Lane:       commonapi.MagicLineLaneMagicLaneDone,
+		Summary:    commonapi.MagicSentence{Key: key},
+		Actor: commonapi.MagicActor{
+			Type:  commonapi.MagicActorTypeMagicActorSystem,
 			Id:    "system",
-			Label: &crmcontracts.MagicSentence{Key: "magic.by.retention"},
+			Label: &commonapi.MagicSentence{Key: "magic.by.retention"},
 		},
 		Count: &count,
 	}
 	if _, err := strconv.Atoi(days); err == nil {
 		values := map[string]string{"days": days}
-		line.Reason = &crmcontracts.MagicSentence{Key: "magic.why.retention", Values: &values}
+		line.Reason = &commonapi.MagicSentence{Key: "magic.why.retention", Values: &values}
 	}
 	return line
 }

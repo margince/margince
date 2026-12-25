@@ -6,7 +6,7 @@ package company360
 import (
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 )
 
 // A floor under what an ask may claim about a cold route.
@@ -61,7 +61,7 @@ var warmthClaims = []string{
 // about it. Widening the floor there would refuse true statements, which costs
 // a rep a usable draft and makes no claim safer.
 func warmthOverclaim(band, text string) string {
-	if band != string(crmcontracts.Company360RouteStrengthBucketCold) {
+	if band != string(companiesapi.Company360RouteStrengthBucketCold) {
 		return ""
 	}
 	folded := strings.ToLower(text)

@@ -21,10 +21,11 @@ ChatHooks: extension.ChatHooks{
 
 `Text` is empty unless every colleague may read the message. A held or private chat, a restricted or archived message, a confidential marker or a verdict still pending all leave it empty. Core reads the stored, redacted text, never the raw record.
 
-A hook may do three things, and it may only narrow:
+A hook may do four things, and it may only narrow or add a label:
 
 - Set `LinkOnly`, so the message is filed under a contact the sender already has and none is created. A hook cannot clear it.
 - Replace `DisplayName`, the name a new contact is created with. An empty answer keeps core's name.
+- Add `LabelIDs`, a fixed array of `extension.ChatLabelLimit` (5) slots: ids of labels the workspace already defines, with empty slots unused. Core files the sender's contact under them after it is ensured. A hook cannot create a label, remove one, or pick which contact the message goes to. An unknown or retired id is skipped. A label changes who reads nothing.
 - Set `Hold`, which files the message held. Only its participants read it, it shows in the owner's held list, and the owner opens it with the same decision as any held chat. A held message also files link-only. A hook cannot clear `Hold`. A message no seat imported has no held list to go to, so core keeps it as it was.
 
 There is no way to drop or delete a message or stop its capture. The message is filed either way.
@@ -49,6 +50,6 @@ Both hooks need a declared reason when they change something, run in unit-name o
 
 ## What the operator sees
 
-The Extensions and access screen lists a unit with a chat hook under "Reads from chat capture". A counterparty hook shows the provider, the conversation key, the sender's name and the number of characters of text. A recap hook shows the provider, the channel's name and the linked record, and a recap output hook also shows the recap note so far. Settings > Capture shows one counterparty answer under the message it concerned: a failed hook first, then a refused answer, then the last change. It names the unit, what the unit asked for (a new name for the sender, link-only filing or a hold, or that it failed or was ignored) and the declared reason. An answer that named no declared reason shows without its reason. What was asked is not always what happened: an existing contact keeps its name, and a message no seat imported cannot be held. Traces are kept for 24 hours.
+The Extensions and access screen lists a unit with a chat hook under "Reads from chat capture". A counterparty hook shows the provider, the conversation key, the sender's name and the number of characters of text. A recap hook shows the provider, the channel's name and the linked record, and a recap output hook also shows the recap note so far. Settings > Capture shows one counterparty answer under the message it concerned: a failed hook first, then a refused answer, then the last change. It names the unit, what the unit asked for (a new name for the sender, link-only filing or a hold, or that it failed or was ignored) and the declared reason. An answer that named no declared reason shows without its reason. What was asked is not always what happened: an existing contact keeps its name, and a message no seat imported cannot be held. Settings > Capture then shows the answer as ignored, and shows a new name or a hold only when it took effect. Traces are kept for 24 hours.
 
 The unit's `manifest.generated.json` names the hooks under `chat_hooks`: which are set, what each reads, the number of characters of text and the declared reasons. `make gen` refuses reasons the server would refuse at start.

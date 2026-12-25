@@ -9,12 +9,12 @@ package identity
 import (
 	"context"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 )
 
 // InstallationBrand reads the anchor company's name and marks for the caller
 // bound on the context, or nil when the installation has not described itself.
-type InstallationBrand func(context.Context) (*crmcontracts.InstallationBrand, error)
+type InstallationBrand func(context.Context) (*identityapi.InstallationBrand, error)
 
 // RefusedFilters names the filters of one record list that the caller bound on
 // the context would be refused. It asks that list's own resolution and clauses.
@@ -43,25 +43,25 @@ func (h Handlers) WithRefusedLeadFilters(refused RefusedFilters) Handlers {
 
 // me is /me's full answer: meResponse plus the parts other modules read. Both
 // are read as the caller, so each answers for this caller's own grants.
-func (h Handlers) me(ctx context.Context, id Identity) (crmcontracts.MeResponse, error) {
+func (h Handlers) me(ctx context.Context, id Identity) (identityapi.MeResponse, error) {
 	resp := h.meResponse(ctx, id)
 	asCaller := actorCtx(ctx, id)
 	var err error
 	if resp.RoleNames, err = h.svc.heldRoleNames(asCaller, id.Roles); err != nil {
-		return crmcontracts.MeResponse{}, err
+		return identityapi.MeResponse{}, err
 	}
 	if resp.Authorization.RefusedDealFilters, err = refusedFilters(asCaller, h.refusedDealFilters); err != nil {
-		return crmcontracts.MeResponse{}, err
+		return identityapi.MeResponse{}, err
 	}
 	if resp.Authorization.RefusedLeadFilters, err = refusedFilters(asCaller, h.refusedLeadFilters); err != nil {
-		return crmcontracts.MeResponse{}, err
+		return identityapi.MeResponse{}, err
 	}
 	if h.installationBrand == nil {
 		return resp, nil
 	}
 	brand, err := h.installationBrand(asCaller)
 	if err != nil {
-		return crmcontracts.MeResponse{}, err
+		return identityapi.MeResponse{}, err
 	}
 	resp.InstallationBrand = brand
 	return resp, nil

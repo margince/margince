@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -35,7 +35,7 @@ type accountIntroFacts struct {
 	greeting  string
 	account   string
 	// function is "" when the ask is for anybody there.
-	function crmcontracts.LinkedInReachFunction
+	function commonapi.LinkedInReachFunction
 	lang     textlang.Lang
 }
 
@@ -43,7 +43,7 @@ type accountIntroFacts struct {
 // contact, it reads and writes nothing.
 func (s *Service) accountIntroDraft(
 	ctx context.Context, companyID ids.CompanyID, active contacts.CustomColumns, req IntroRequest,
-) (crmcontracts.CompanyEmailDraft, error) {
+) (commonapi.CompanyEmailDraft, error) {
 	var facts accountIntroFacts
 	err := database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
@@ -51,18 +51,18 @@ func (s *Service) accountIntroDraft(
 		return err
 	})
 	if err != nil {
-		return crmcontracts.CompanyEmailDraft{}, err
+		return commonapi.CompanyEmailDraft{}, err
 	}
 	draft := accountIntroFloor(facts)
 	aiWritten := false
-	return crmcontracts.CompanyEmailDraft{
+	return commonapi.CompanyEmailDraft{
 		Subject:      draft.subject,
 		Body:         draft.body,
-		GeneratedBy:  crmcontracts.WrittenByDeterministic,
+		GeneratedBy:  commonapi.WrittenByDeterministic,
 		AiGenerated:  &aiWritten,
 		AiDisclosure: draftfloor.AIProvenanceNoticeFor(false, facts.lang),
-		Reasoning: []crmcontracts.AccountDraftReason{{
-			Kind:  crmcontracts.AccountDraftReasonKindRelationship,
+		Reasoning: []commonapi.AccountDraftReason{{
+			Kind:  commonapi.AccountDraftReasonKindRelationship,
 			Label: fmt.Sprintf("%s has LinkedIn connections at %s", facts.colleague, facts.account),
 		}},
 	}, nil
@@ -116,7 +116,7 @@ func reachOf(reach []contacts.CompanyReachColleague, user ids.UserID) (contacts.
 	return contacts.CompanyReachColleague{}, false
 }
 
-func holdsFunction(colleague contacts.CompanyReachColleague, function crmcontracts.LinkedInReachFunction) bool {
+func holdsFunction(colleague contacts.CompanyReachColleague, function commonapi.LinkedInReachFunction) bool {
 	for _, held := range colleague.Functions {
 		if held.Function == function {
 			return true
@@ -148,15 +148,15 @@ var accountIntroWording = struct {
 }
 
 // reachFunctionNames is each function as the ask's sentence names it.
-var reachFunctionNames = map[crmcontracts.LinkedInReachFunction]langcopy.Phrase{
-	crmcontracts.LinkedInReachFunctionManagement:  {En: "management", De: "Geschäftsführung", Vi: "quản lý"},
-	crmcontracts.LinkedInReachFunctionIt:          {En: "IT", De: "IT", Vi: "CNTT"},
-	crmcontracts.LinkedInReachFunctionFinance:     {En: "finance", De: "Finanzen", Vi: "tài chính"},
-	crmcontracts.LinkedInReachFunctionSales:       {En: "sales", De: "Vertrieb", Vi: "kinh doanh"},
-	crmcontracts.LinkedInReachFunctionMarketing:   {En: "marketing", De: "Marketing", Vi: "tiếp thị"},
-	crmcontracts.LinkedInReachFunctionHr:          {En: "HR", De: "Personal", Vi: "nhân sự"},
-	crmcontracts.LinkedInReachFunctionOperations:  {En: "operations", De: "Betrieb", Vi: "vận hành"},
-	crmcontracts.LinkedInReachFunctionProcurement: {En: "procurement", De: "Einkauf", Vi: "mua hàng"},
+var reachFunctionNames = map[commonapi.LinkedInReachFunction]langcopy.Phrase{
+	commonapi.LinkedInReachFunctionManagement:  {En: "management", De: "Geschäftsführung", Vi: "quản lý"},
+	commonapi.LinkedInReachFunctionIt:          {En: "IT", De: "IT", Vi: "CNTT"},
+	commonapi.LinkedInReachFunctionFinance:     {En: "finance", De: "Finanzen", Vi: "tài chính"},
+	commonapi.LinkedInReachFunctionSales:       {En: "sales", De: "Vertrieb", Vi: "kinh doanh"},
+	commonapi.LinkedInReachFunctionMarketing:   {En: "marketing", De: "Marketing", Vi: "tiếp thị"},
+	commonapi.LinkedInReachFunctionHr:          {En: "HR", De: "Personal", Vi: "nhân sự"},
+	commonapi.LinkedInReachFunctionOperations:  {En: "operations", De: "Betrieb", Vi: "vận hành"},
+	commonapi.LinkedInReachFunctionProcurement: {En: "procurement", De: "Einkauf", Vi: "mua hàng"},
 }
 
 // accountIntroFloor writes the ask. Record values go in as one line through
@@ -176,7 +176,7 @@ func accountIntroFloor(facts accountIntroFacts) introDraft {
 	return introDraft{
 		subject: draftfloor.Fill(accountIntroWording.Subject.In(lang), account),
 		body: strings.Join([]string{
-			draftfloor.Fill(wording.greeting, greeting), "", ask, "", wording.sign,
+			wording.greet(greeting), "", ask, "", wording.sign,
 		}, "\n"),
 	}
 }

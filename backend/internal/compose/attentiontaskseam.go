@@ -18,7 +18,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/momentaction"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -119,7 +120,7 @@ func (t attentionTasks) PlannedForViewer(ctx context.Context, ask attention.Plan
 	for _, task := range enriched {
 		byID[task.ID] = task
 	}
-	pick := func(rows []crmcontracts.Activity) []attention.Task {
+	pick := func(rows []commonapi.Activity) []attention.Task {
 		tasks := make([]attention.Task, 0, len(rows))
 		for _, row := range rows {
 			if task, ok := byID[ids.UUID(row.Id)]; ok {
@@ -134,9 +135,9 @@ func (t attentionTasks) PlannedForViewer(ctx context.Context, ask attention.Plan
 }
 
 // distinctActivities lists each activity of the windows once, in order.
-func distinctActivities(windows ...[]crmcontracts.Activity) []crmcontracts.Activity {
+func distinctActivities(windows ...[]commonapi.Activity) []commonapi.Activity {
 	seen := map[openapi_types.UUID]bool{}
-	var out []crmcontracts.Activity
+	var out []commonapi.Activity
 	for _, window := range windows {
 		for _, row := range window {
 			if !seen[row.Id] {
@@ -150,7 +151,7 @@ func distinctActivities(windows ...[]crmcontracts.Activity) []crmcontracts.Activ
 
 // asTasks carries a window's rows across as tasks. Each carries the reminder
 // its scope may show, and a flag where the reader may not change it.
-func (t attentionTasks) asTasks(ctx context.Context, rows []crmcontracts.Activity, scope attention.TaskScope, asOf time.Time) ([]attention.Task, error) {
+func (t attentionTasks) asTasks(ctx context.Context, rows []commonapi.Activity, scope attention.TaskScope, asOf time.Time) ([]attention.Task, error) {
 	tasks, err := t.taskRows(ctx, rows, scope, asOf)
 	if err != nil {
 		return nil, err
@@ -159,9 +160,9 @@ func (t attentionTasks) asTasks(ctx context.Context, rows []crmcontracts.Activit
 }
 
 func (t attentionTasks) taskRows(
-	ctx context.Context, rows []crmcontracts.Activity, scope attention.TaskScope, asOf time.Time,
+	ctx context.Context, rows []commonapi.Activity, scope attention.TaskScope, asOf time.Time,
 ) ([]attention.Task, error) {
-	var inquiryFacts map[ids.UUID]*crmcontracts.WebsiteInquiryWork
+	var inquiryFacts map[ids.UUID]*briefapi.WebsiteInquiryWork
 	if t.work != nil {
 		var err error
 		inquiryFacts, err = t.work.ForTasks(ctx, rows)
@@ -224,7 +225,7 @@ func (t attentionTasks) TasksAfter(
 	if after != "" {
 		in.Cursor = &after
 	}
-	var rows []crmcontracts.Activity
+	var rows []commonapi.Activity
 	var positions []string
 	var page storekit.Page
 	err := database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
@@ -245,7 +246,7 @@ func (t attentionTasks) TasksAfter(
 // positionedTasks gives each task the position of its own row. asTasks drops a
 // reply task whose brief the reader may not see, so the two lists need not line
 // up by index.
-func positionedTasks(rows []crmcontracts.Activity, positions []string, tasks []attention.Task) []attention.Positioned[attention.Task] {
+func positionedTasks(rows []commonapi.Activity, positions []string, tasks []attention.Task) []attention.Positioned[attention.Task] {
 	after := make(map[ids.UUID]string, len(rows))
 	for i, row := range rows {
 		after[ids.UUID(row.Id)] = positions[i]
@@ -287,7 +288,7 @@ func (t attentionTasks) TasksIn(ctx context.Context, window attention.TaskWindow
 // keep, under the lane's own narrowing (openTasksDueBy), each drawn by draw.
 func (t attentionTasks) everyTask(
 	ctx context.Context, window attention.TaskWindow, among activities.ListActivitiesInput,
-	draw func(context.Context, []crmcontracts.Activity, attention.TaskScope, time.Time) ([]attention.Task, error),
+	draw func(context.Context, []commonapi.Activity, attention.TaskScope, time.Time) ([]attention.Task, error),
 ) ([]attention.Task, error) {
 	in, ok := openTasksDueBy(ctx, window.AsOf, window.Until, window.Scope, window.Zone, window.Owner, window.Team)
 	if !ok {
@@ -319,8 +320,8 @@ func (t attentionTasks) everyTask(
 // literal LIMIT.
 func (t attentionTasks) listTaskPage(
 	ctx context.Context, in activities.ListActivitiesInput,
-) ([]crmcontracts.Activity, storekit.Page, error) {
-	var rows []crmcontracts.Activity
+) ([]commonapi.Activity, storekit.Page, error) {
+	var rows []commonapi.Activity
 	var next storekit.Page
 	err := database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
 		var err error
@@ -391,25 +392,33 @@ func (t attentionTasks) withRecipients(ctx context.Context, tasks []attention.Ta
 	if t.claims == nil {
 		return tasks, nil
 	}
-	claims, err := t.claims.ClaimsOnTasks(ctx, named)
+	claims, err := t.claims.ClaimsOnOrChasedByTasks(ctx, named)
 	if errors.Is(err, apperrors.ErrPermissionDenied) {
 		return tasks, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	recipients := make(map[ids.UUID][]crmcontracts.WorklistPromiseRecipient)
+	recipients := make(map[ids.UUID][]briefapi.WorklistPromiseRecipient)
+	chased := make(map[ids.UUID][]ids.UUID)
 	for _, claim := range claims {
 		if claim.Task == nil {
 			continue
 		}
-		recipients[*claim.Task] = append(recipients[*claim.Task], crmcontracts.WorklistPromiseRecipient{
+		if claim.Chased {
+			if momentaction.OpenRecipient(claim.Status) {
+				chased[*claim.Task] = append(chased[*claim.Task], claim.Contact)
+			}
+			continue
+		}
+		recipients[*claim.Task] = append(recipients[*claim.Task], briefapi.WorklistPromiseRecipient{
 			ClaimId: openapi_types.UUID(claim.ID), ContactId: openapi_types.UUID(claim.Contact), DisplayName: claim.DisplayName,
-			Status: crmcontracts.WorklistPromiseRecipientStatus(claim.Status),
+			Status: briefapi.WorklistPromiseRecipientStatus(claim.Status),
 		})
 	}
 	for i := range tasks {
 		tasks[i].Recipients = recipients[tasks[i].ID]
+		tasks[i].Chased = chased[tasks[i].ID]
 	}
 	return tasks, nil
 }
@@ -427,7 +436,7 @@ func (t attentionTasks) withMayBeDone(ctx context.Context, tasks []attention.Tas
 	if len(candidates) == 0 {
 		return tasks, nil
 	}
-	var asked map[ids.UUID]crmcontracts.WorklistMayBeDone
+	var asked map[ids.UUID]commonapi.WorklistMayBeDone
 	err := t.db.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		asked, err = momentaction.AskTasksDone(ctx, tx, candidates, asOf)

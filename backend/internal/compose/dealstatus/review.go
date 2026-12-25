@@ -16,7 +16,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	dealsapi "github.com/margince/margince/backend/internal/contracts/deals"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -55,7 +55,7 @@ func openReview(f facts) (activities.OpenTask, bool) {
 
 // reviewMove opens the existing review. It offers no create, so accepting it
 // twice, on Home and on the deal, files nothing.
-func reviewMove(f facts, review activities.OpenTask) crmcontracts.DealStatusCardMove {
+func reviewMove(f facts, review activities.OpenTask) dealsapi.DealStatusCardMove {
 	said := statusCopyFor(cmp.Or(f.say, f.lang))
 	id := openapi_types.UUID(review.ID)
 	reason := said.Say(statusWords.ReviewUndated)

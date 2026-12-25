@@ -588,6 +588,70 @@ describe("Ledger-Green token layer (B-EP09.1)", () => {
       expect(failures.join("\n")).toBe("");
     });
 
+    // The edge is what says a toggle is on (WCAG 1.4.11). A resting one shows
+    // its own hairline there, or the ground it lies on.
+    it("gives every pressed control one ground, and an edge 3:1 from a resting one, both themes", () => {
+      const rules = rulesOf(
+        ["filterpills.css", "base.css", "listtable.css", "richtext.css"].map(
+          (sheet) => join(here, sheet),
+        ),
+      );
+      const tokenOf = (value: string) =>
+        /var\((--[\w-]+)\)/.exec(value)?.[1] ?? value;
+      const tokensOf = (selector: string, properties: readonly string[]) =>
+        rules
+          .filter((rule) => rule.selector === selector)
+          .flatMap(({ body }) =>
+            properties.flatMap((property) => declaredValues(body, property)),
+          )
+          .map(tokenOf);
+      const resting = [
+        ...tokensOf(".filterpill", ["border"]),
+        ...tokensOf(".btn-ghost", ["--ghostEdge"]),
+      ];
+      expect(resting).toHaveLength(2);
+      const isPressed = /(?:\[aria-pressed="true"\]|\.lt-pager button\.on)$/;
+      const pressed = rules
+        .map(({ selector }) => selector)
+        .filter((selector) => isPressed.test(selector));
+      expect(pressed).toEqual(
+        expect.arrayContaining([
+          '.filterpill[aria-pressed="true"]',
+          '.btn-ghost[aria-pressed="true"]',
+          '.lt-vtoggle[aria-pressed="true"]',
+          ".lt-pager button.on",
+          '.richtext-btn[aria-pressed="true"]',
+        ]),
+      );
+      const failures: string[] = [];
+      for (const selector of pressed) {
+        const edges = tokensOf(selector, ["border-color", "box-shadow"]);
+        expect(edges, `${selector} draws no edge`).not.toEqual([]);
+        // A ghost paints its ground through --btnFill.
+        expect(
+          tokensOf(selector, ["--btnFill", "background"]).filter(
+            (ground) => ground !== "--btnFill",
+          ),
+          `${selector} ground`,
+        ).toEqual(["--bgInset"]);
+        for (const [theme, pal] of Object.entries(themes)) {
+          for (const edge of edges) {
+            for (const behind of [...resting, ...grounds]) {
+              const ratio =
+                edge in pal ? contrastOf(pal[edge], pal[behind]) : 1;
+              if (ratio < 3) {
+                failures.push(
+                  `${theme}: ${selector} ${edge} against ${behind} ` +
+                    `= ${ratio.toFixed(2)}:1, needs 3:1`,
+                );
+              }
+            }
+          }
+        }
+      }
+      expect(failures.join("\n")).toBe("");
+    });
+
     // Focus doubles a field's edge in width (--focus-field); this ratio is the
     // rest of the signal, so focus never rests on hue alone.
     it("parts a focused field's edge from its resting edge, both themes", () => {

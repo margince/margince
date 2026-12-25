@@ -51,6 +51,16 @@ func TestWireAiCallDetailMapsPayloadAndAttempts(t *testing.T) {
 	if wire.CallsAttempted != 2 {
 		t.Fatalf("calls_attempted = %d, want 2", wire.CallsAttempted)
 	}
+	if wire.SiteOverride != nil {
+		t.Fatalf("a call with no override carries %+v", wire.SiteOverride)
+	}
+}
+
+func TestWireAiCallCarriesTheSiteOverride(t *testing.T) {
+	wire := wireAiCall(CallDetail{Override: &SiteOverrideInfo{Unit: "acme", Hash: "h1", Reason: "why"}})
+	if wire.SiteOverride == nil || wire.SiteOverride.Unit != "acme" || wire.SiteOverride.Hash != "h1" || wire.SiteOverride.Reason != "why" {
+		t.Fatalf("site_override not mapped: %+v", wire.SiteOverride)
+	}
 }
 
 func TestWireAiCallSummaryCarriesPayloadPresenceOnly(t *testing.T) {

@@ -13,7 +13,8 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	automationsapi "github.com/margince/margince/backend/internal/contracts/automations"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -27,7 +28,7 @@ import (
 // pathID asserts a contract path id as entity K's id — the widening
 // point between the wire and the typed store surface (the route already
 // names the entity, so the assertion lives here, not in the store).
-func pathID[K ids.EntityKind](id crmcontracts.Id) ids.ID[K] {
+func pathID[K ids.EntityKind](id commonapi.Id) ids.ID[K] {
 	return ids.From[K](ids.UUID(id))
 }
 
@@ -62,13 +63,13 @@ func (h Handlers) WithFieldCatalog(catalog fieldcatalog.Reader) Handlers {
 // ListAutomationCatalog implements (GET /automations/catalog).
 func (h Handlers) ListAutomationCatalog(w http.ResponseWriter, r *http.Request) {
 	entries := Catalog()
-	data := make([]crmcontracts.AutomationCatalogEntry, 0, len(entries))
+	data := make([]automationsapi.AutomationCatalogEntry, 0, len(entries))
 	for _, e := range entries {
 		if e.ValidateRefs != nil && h.automations.lists == nil {
 			// Its params name records this installation does not offer.
 			continue
 		}
-		entry := crmcontracts.AutomationCatalogEntry{
+		entry := automationsapi.AutomationCatalogEntry{
 			Key:          e.Key,
 			Group:        &e.Group,
 			Name:         e.Name,
@@ -77,23 +78,23 @@ func (h Handlers) ListAutomationCatalog(w http.ResponseWriter, r *http.Request) 
 			ParamsSchema: e.ParamsSchema,
 		}
 		entry.Description = &e.Description
-		tier := crmcontracts.AutomationCatalogEntryTier(e.Tier())
+		tier := automationsapi.AutomationCatalogEntryTier(e.Tier())
 		entry.Tier = &tier
 		data = append(data, entry)
 	}
 	httperr.WriteJSON(w, http.StatusOK, struct {
-		Data []crmcontracts.AutomationCatalogEntry `json:"data"`
+		Data []automationsapi.AutomationCatalogEntry `json:"data"`
 	}{Data: data})
 }
 
 // ListAutomations implements (GET /automations).
-func (h Handlers) ListAutomations(w http.ResponseWriter, r *http.Request, params crmcontracts.ListAutomationsParams) {
+func (h Handlers) ListAutomations(w http.ResponseWriter, r *http.Request, params automationsapi.ListAutomationsParams) {
 	page, err := h.automations.List(r.Context(), params.Cursor, params.Limit)
 	if err != nil {
 		writeAutomationErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.Automation, 0, len(page.Items))
+	data := make([]commonapi.Automation, 0, len(page.Items))
 	for _, a := range page.Items {
 		wire, err := WireAutomation(a)
 		if err != nil {
@@ -103,9 +104,9 @@ func (h Handlers) ListAutomations(w http.ResponseWriter, r *http.Request, params
 		data = append(data, wire)
 	}
 	resp := struct {
-		Data []crmcontracts.Automation `json:"data"`
-		Page crmcontracts.PageInfo     `json:"page"`
-	}{Data: data, Page: crmcontracts.PageInfo{HasMore: page.HasMore}}
+		Data []commonapi.Automation `json:"data"`
+		Page commonapi.PageInfo     `json:"page"`
+	}{Data: data, Page: commonapi.PageInfo{HasMore: page.HasMore}}
 	if page.NextCursor != "" {
 		resp.Page.NextCursor = &page.NextCursor
 	}
@@ -114,7 +115,7 @@ func (h Handlers) ListAutomations(w http.ResponseWriter, r *http.Request, params
 
 // CreateAutomation implements (POST /automations): created paused.
 func (h Handlers) CreateAutomation(w http.ResponseWriter, r *http.Request) {
-	var req crmcontracts.CreateAutomationRequest
+	var req automationsapi.CreateAutomationRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -134,7 +135,7 @@ func (h Handlers) CreateAutomation(w http.ResponseWriter, r *http.Request) {
 }
 
 // GetAutomation implements (GET /automations/{id}).
-func (h Handlers) GetAutomation(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetAutomation(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	a, err := h.automations.Get(r.Context(), pathID[ids.AutomationKind](id))
 	if err != nil {
 		writeAutomationErr(w, r, err)
@@ -150,12 +151,12 @@ func (h Handlers) GetAutomation(w http.ResponseWriter, r *http.Request, id crmco
 
 // UpdateAutomation implements (PATCH /automations/{id}): params, name,
 // and the enabled/paused flip, under If-Match.
-func (h Handlers) UpdateAutomation(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.UpdateAutomationParams) {
+func (h Handlers) UpdateAutomation(w http.ResponseWriter, r *http.Request, id commonapi.Id, _ automationsapi.UpdateAutomationParams) {
 	ifVersion, ok := httperr.IfMatchVersion(w, r)
 	if !ok {
 		return
 	}
-	var req crmcontracts.UpdateAutomationRequest
+	var req automationsapi.UpdateAutomationRequest
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
@@ -203,7 +204,7 @@ func (h Handlers) UpdateAutomation(w http.ResponseWriter, r *http.Request, id cr
 }
 
 // DeleteAutomation implements (DELETE /automations/{id}): soft archive.
-func (h Handlers) DeleteAutomation(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) DeleteAutomation(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := h.automations.Archive(r.Context(), pathID[ids.AutomationKind](id)); err != nil {
 		writeAutomationErr(w, r, err)
 		return
@@ -216,8 +217,8 @@ func (h Handlers) DeleteAutomation(w http.ResponseWriter, r *http.Request, id cr
 // store evaluates the When/If without applying, staging, or sending. The
 // body is optional: absent previews the stored instance as-is, present
 // previews a draft recipe before it is saved.
-func (h Handlers) PreviewAutomation(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	var req crmcontracts.AutomationPreviewRequest
+func (h Handlers) PreviewAutomation(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
+	var req automationsapi.AutomationPreviewRequest
 	if r.ContentLength != 0 {
 		if !httperr.Decode(w, r, &req) {
 			return
@@ -232,7 +233,7 @@ func (h Handlers) PreviewAutomation(w http.ResponseWriter, r *http.Request, id c
 		writeAutomationErr(w, r, err)
 		return
 	}
-	wire := crmcontracts.AutomationPreview{
+	wire := automationsapi.AutomationPreview{
 		Renewal:                    res.Renewal,
 		PreviewKind:                &res.Kind,
 		MatchesNowAvailable:        &res.MatchesNowAvailable,
@@ -256,7 +257,7 @@ func (h Handlers) PreviewAutomation(w http.ResponseWriter, r *http.Request, id c
 // ListAutomationRuns implements (GET /automations/{id}/runs): the honest
 // run history — every outcome including failed/blocked/skipped, each
 // with its reason (A72/ADR-0035 Am.1, B-E15.3a).
-func (h Handlers) ListAutomationRuns(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, params crmcontracts.ListAutomationRunsParams) {
+func (h Handlers) ListAutomationRuns(w http.ResponseWriter, r *http.Request, id commonapi.Id, params automationsapi.ListAutomationRunsParams) {
 	var outcome *string
 	if params.Outcome != nil {
 		s := string(*params.Outcome)
@@ -267,7 +268,7 @@ func (h Handlers) ListAutomationRuns(w http.ResponseWriter, r *http.Request, id 
 		writeAutomationErr(w, r, err)
 		return
 	}
-	data := make([]crmcontracts.AutomationRun, 0, len(page.Items))
+	data := make([]automationsapi.AutomationRun, 0, len(page.Items))
 	for _, rec := range page.Items {
 		data = append(data, wireAutomationRun(id, rec))
 	}
@@ -276,9 +277,9 @@ func (h Handlers) ListAutomationRuns(w http.ResponseWriter, r *http.Request, id 
 		return
 	}
 	resp := struct {
-		Data []crmcontracts.AutomationRun `json:"data"`
-		Page crmcontracts.PageInfo        `json:"page"`
-	}{Data: data, Page: crmcontracts.PageInfo{HasMore: page.HasMore}}
+		Data []automationsapi.AutomationRun `json:"data"`
+		Page commonapi.PageInfo             `json:"page"`
+	}{Data: data, Page: commonapi.PageInfo{HasMore: page.HasMore}}
 	if page.NextCursor != "" {
 		resp.Page.NextCursor = &page.NextCursor
 	}
@@ -288,13 +289,13 @@ func (h Handlers) ListAutomationRuns(w http.ResponseWriter, r *http.Request, id 
 // wireAutomationRun renders one run record in the contract shape: the
 // reason rides only the reasoned outcomes, and the target/action lines
 // come from the run's own planned/applied trace.
-func wireAutomationRun(automationID crmcontracts.Id, rec AutomationRunRecord) crmcontracts.AutomationRun {
-	run := crmcontracts.AutomationRun{
+func wireAutomationRun(automationID commonapi.Id, rec AutomationRunRecord) automationsapi.AutomationRun {
+	run := automationsapi.AutomationRun{
 		Id:           openapi_types.UUID(rec.ID),
 		AutomationId: openapi_types.UUID(automationID),
 		OccurredAt:   rec.CreatedAt,
-		Outcome:      crmcontracts.AutomationRunOutcome(rec.Outcome()),
-		Tier:         crmcontracts.AutomationRunTier(rec.Tier),
+		Outcome:      automationsapi.AutomationRunOutcome(rec.Outcome()),
+		Tier:         automationsapi.AutomationRunTier(rec.Tier),
 	}
 	switch rec.Status {
 	case runStatusFailed, runBlocked:
@@ -333,24 +334,24 @@ func wireSetter(setter *ids.UUID) *openapi_types.UUID {
 }
 
 // WireAutomation turns a stored rule into its API shape.
-func WireAutomation(a Automation) (crmcontracts.Automation, error) {
-	status := crmcontracts.AutomationStatusPaused
+func WireAutomation(a Automation) (commonapi.Automation, error) {
+	status := commonapi.AutomationStatusPaused
 	if a.Enabled {
-		status = crmcontracts.AutomationStatusEnabled
+		status = commonapi.AutomationStatusEnabled
 	}
 	params := map[string]any{}
 	if len(a.Params) > 0 {
 		if err := json.Unmarshal(a.Params, &params); err != nil {
-			return crmcontracts.Automation{}, err
+			return commonapi.Automation{}, err
 		}
 	}
 	version := int(a.Version)
-	var paused *crmcontracts.AutomationPausedReason
+	var paused *commonapi.AutomationPausedReason
 	if a.PausedReason != nil {
-		reason := crmcontracts.AutomationPausedReason(*a.PausedReason)
+		reason := commonapi.AutomationPausedReason(*a.PausedReason)
 		paused = &reason
 	}
-	wire := crmcontracts.Automation{
+	wire := commonapi.Automation{
 		InitialRunPreviewRequired: new(scheduledPopulationRule(a.Key)),
 		PausedReason:              paused,
 		SetterPassportId:          wireSetter(a.SetterPassportID),
@@ -367,20 +368,20 @@ func WireAutomation(a Automation) (crmcontracts.Automation, error) {
 	if a.Configuration != nil {
 		wire.SetupState = new(a.Configuration.State)
 		if a.Configuration.Reason != "" {
-			wire.SetupReason = new(crmcontracts.AutomationSetupReason(a.Configuration.Reason))
+			wire.SetupReason = new(commonapi.AutomationSetupReason(a.Configuration.Reason))
 		}
 	}
 	if a.Key == inquiryRecipeName {
 		policy, err := ParseInquiryPolicy(a.Params)
 		if err != nil {
-			return crmcontracts.Automation{}, err
+			return commonapi.Automation{}, err
 		}
 		wire.InquiryPolicy = &policy
 	}
 	if a.Runs != nil {
 		wire.LastRunAt = a.Runs.LastRunAt
 		if outcome := a.Runs.LastOutcome(); outcome != nil {
-			wire.LastRunOutcome = new(crmcontracts.AutomationLastRunOutcome(*outcome))
+			wire.LastRunOutcome = new(commonapi.AutomationLastRunOutcome(*outcome))
 		}
 		wire.RunsLast30Days = new(a.Runs.RecentRuns)
 	}
@@ -409,7 +410,7 @@ func (h Handlers) WithRetryEngine(engine *WorkflowEngine) Handlers {
 // `automation` UPDATE rather than READ: running a rule again is acting as the
 // rule, and a reader who may watch the health lane has not thereby been given
 // the authority to fire what they are watching.
-func (h Handlers) RetryAutomationRun(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) RetryAutomationRun(w http.ResponseWriter, r *http.Request, id commonapi.Id) {
 	if err := auth.Require(r.Context(), "automation", principal.ActionUpdate); err != nil {
 		writeAutomationErr(w, r, err)
 		return
@@ -423,9 +424,9 @@ func (h Handlers) RetryAutomationRun(w http.ResponseWriter, r *http.Request, id 
 		writeAutomationErr(w, r, err)
 		return
 	}
-	result := crmcontracts.AutomationRetryResult{Retried: outcome.Retried}
+	result := automationsapi.AutomationRetryResult{Retried: outcome.Retried}
 	if !outcome.Retried {
-		refusal := crmcontracts.AutomationRetryResultRefusal(outcome.Refusal)
+		refusal := automationsapi.AutomationRetryResultRefusal(outcome.Refusal)
 		result.Refusal = &refusal
 	}
 	httperr.WriteJSON(w, http.StatusOK, result)

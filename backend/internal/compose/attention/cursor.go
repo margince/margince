@@ -7,7 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -119,7 +119,7 @@ const tailProtocol = "tail1"
 // worklistFrom narrows on exactly this test (`filter != "" && filter != all`),
 // so the two spellings are one candidate set there and must be one here.
 func normalizedFilter(filter string) string {
-	if filter == string(crmcontracts.WorklistFilterAll) {
+	if filter == string(briefapi.WorklistFilterAll) {
 		return ""
 	}
 	return filter

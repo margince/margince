@@ -18,7 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	"github.com/margince/margince/backend/internal/compose/draftcore"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -34,13 +34,13 @@ import (
 // (auth.Require plus auth.EnsureVisible), so a lead this caller may not open
 // refuses before a word is written.
 type LeadReader interface {
-	GetLead(ctx context.Context, id ids.LeadID, archived storekit.ArchivedFilter) (crmcontracts.Lead, error)
+	GetLead(ctx context.Context, id ids.LeadID, archived storekit.ArchivedFilter) (commonapi.Lead, error)
 }
 
 // ActivityLister limits draft input to one lead's messages visible to the caller.
 // The timeline read lives in compose/correspondence/lead.go.
 type ActivityLister interface {
-	ForLead(ctx context.Context, id ids.LeadID, now time.Time) ([]crmcontracts.Activity, error)
+	ForLead(ctx context.Context, id ids.LeadID, now time.Time) ([]commonapi.Activity, error)
 }
 
 // Request is the transport's body, narrowed to what the writer needs.
@@ -107,11 +107,11 @@ func (s *Service) WithVoice(reader draftvoice.Reader, log *slog.Logger) *Service
 // caller that keeps it can re-prove them. It performs no write of any kind.
 func (s *Service) Draft(
 	ctx context.Context, leadID ids.LeadID, req Request,
-) (crmcontracts.CompanyEmailDraft, []datasource.EntityRef, error) {
+) (commonapi.CompanyEmailDraft, []datasource.EntityRef, error) {
 	// A human, or an agent holding draft: draft_email reaches this engine too
 	// (agentdraftseam.go), so one contact gets one draft whoever asks.
 	if err := auth.RequireHumanOrAgentScope(ctx, principal.ScopeDraft); err != nil {
-		return crmcontracts.CompanyEmailDraft{}, nil, err
+		return commonapi.CompanyEmailDraft{}, nil, err
 	}
 	// The gate that matters runs HERE, in the caller's own read: a lead they
 	// cannot see refuses before a word is written.
@@ -122,25 +122,25 @@ func (s *Service) Draft(
 	// correspondence belongs to the contact it became.
 	lead, err := s.leads.GetLead(ctx, leadID, storekit.LiveOnly)
 	if err != nil {
-		return crmcontracts.CompanyEmailDraft{}, nil, err
+		return commonapi.CompanyEmailDraft{}, nil, err
 	}
 	// A draft addressed to nobody is not a message. Refused before the model
 	// call rather than after it, so a lead with no address costs nothing.
 	if lead.Email == nil || string(*lead.Email) == "" {
-		return crmcontracts.CompanyEmailDraft{}, nil, httperr.Validation("email", "missing",
+		return commonapi.CompanyEmailDraft{}, nil, httperr.Validation("email", "missing",
 			"this lead has no email address on record, so there is nobody to write to")
 	}
 	activities, err := s.acts.ForLead(ctx, leadID, s.envelope.Now())
 	if err != nil {
-		return crmcontracts.CompanyEmailDraft{}, nil, err
+		return commonapi.CompanyEmailDraft{}, nil, err
 	}
 	zone := s.envelope.Zone(ctx)
 	logged, err := draftcore.WithNewestLogged(ctx, s.loggedTouches,
 		draftcore.LoggedOn{RecordType: "lead", ID: leadID.UUID}, s.envelope.Now(), nil)
 	if err != nil {
-		return crmcontracts.CompanyEmailDraft{}, nil, err
+		return commonapi.CompanyEmailDraft{}, nil, err
 	}
-	first, last := greetingNames(deref(lead.FullName))
+	_, first, last := contactdraft.NamesForGreeting(deref(lead.FullName))
 	envelope := s.envelope.Resolve(ctx,
 		draftfloor.Written{
 			Recipient:  draftfloor.GreetingRecipient{RecordType: "lead", ID: leadID.UUID, Name: deref(lead.FullName), FirstName: first, LastName: last},
@@ -152,20 +152,20 @@ func (s *Service) Draft(
 	in := FromLead(lead, activities, req, envelope)
 	grounding, err := in.Grounding()
 	if err != nil {
-		return crmcontracts.CompanyEmailDraft{}, nil, err
+		return commonapi.CompanyEmailDraft{}, nil, err
 	}
 	// Loaded after the lead read, so a caller who may not see this lead is
 	// refused before their voice profile is touched at all.
 	voice, err := draftvoice.Load(ctx, s.voice, s.log)
 	if err != nil {
-		return crmcontracts.CompanyEmailDraft{}, nil, err
+		return commonapi.CompanyEmailDraft{}, nil, err
 	}
 	// The draft is written FOR this lead, out of their correspondence — the
 	// request carries what they wrote. Naming them is what lets an erasure that
 	// wipes the lead destroy the captured payload holding those words.
 	draft, by, err := contactdraft.Write(ai.WithSubject(ctx, leadID.Ref(), ""), s.lane, in, voice)
 	if err != nil {
-		return crmcontracts.CompanyEmailDraft{}, nil, err
+		return commonapi.CompanyEmailDraft{}, nil, err
 	}
 	return contactdraft.Wire(draft, by, voice.Degraded, envelope.Language, req.Intent), grounding, nil
 }

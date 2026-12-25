@@ -9,7 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -31,7 +32,7 @@ func (e *followUpFieldError) FieldFault() (string, string, string) {
 	return e.Field, faultInvalid, e.Message
 }
 
-func followUpFieldsFrom(req crmcontracts.CreateActivityRequest, in *LogActivityInput) error {
+func followUpFieldsFrom(req activitiesapi.CreateActivityRequest, in *LogActivityInput) error {
 	if req.SourceActivityId != nil {
 		in.SourceActivityID = new(ids.UUID(*req.SourceActivityId))
 	}
@@ -49,8 +50,8 @@ func followUpFieldsFrom(req crmcontracts.CreateActivityRequest, in *LogActivityI
 	return nil
 }
 
-func followUpTaskInput(task crmcontracts.ActivityFollowUpTask, source string) (LogActivityInput, error) {
-	return TaskInputFrom(crmcontracts.CreateTaskRequest{
+func followUpTaskInput(task activitiesapi.ActivityFollowUpTask, source string) (LogActivityInput, error) {
+	return TaskInputFrom(commonapi.CreateTaskRequest{
 		Subject: task.Subject, Body: task.Body, DueAt: task.DueAt, DueHasTime: task.DueHasTime, DueIntent: task.DueIntent,
 		AssigneeId: task.AssigneeId, Source: source,
 	})
@@ -58,17 +59,17 @@ func followUpTaskInput(task crmcontracts.ActivityFollowUpTask, source string) (L
 
 func validateFollowUpShape(in LogActivityInput) error {
 	if in.FollowUpTask != nil {
-		if in.Kind != string(crmcontracts.ActivityKindMeeting) && in.Kind != string(crmcontracts.ActivityKindCall) && in.Kind != string(crmcontracts.ActivityKindNote) {
+		if in.Kind != string(commonapi.ActivityKindMeeting) && in.Kind != string(commonapi.ActivityKindCall) && in.Kind != string(commonapi.ActivityKindNote) {
 			return &followUpFieldError{Field: fieldFollowUpTask, Message: "Only a meeting, call or note can create a follow-up task."}
 		}
-		if in.FollowUpTask.Kind != string(crmcontracts.ActivityKindTask) {
+		if in.FollowUpTask.Kind != string(commonapi.ActivityKindTask) {
 			return &followUpFieldError{Field: fieldFollowUpTask, Message: "A follow-up must be a task."}
 		}
 	}
 	if in.SourceActivityID == nil {
 		return nil
 	}
-	if (in.Kind != string(crmcontracts.ActivityKindTask) && in.Kind != string(crmcontracts.ActivityKindNote) && in.Kind != string(crmcontracts.ActivityKindCall) && in.Kind != string(crmcontracts.ActivityKindMeeting)) || in.RequestActivityID != nil {
+	if (in.Kind != string(commonapi.ActivityKindTask) && in.Kind != string(commonapi.ActivityKindNote) && in.Kind != string(commonapi.ActivityKindCall) && in.Kind != string(commonapi.ActivityKindMeeting)) || in.RequestActivityID != nil {
 		return &followUpFieldError{Field: filterSourceActivityID, Message: "Only a task or a logged outcome can name its source. Accept an email request through request_activity_id instead."}
 	}
 	return nil
@@ -88,11 +89,11 @@ func prepareFollowUpSource(ctx context.Context, tx pgx.Tx, in *LogActivityInput)
 	if err != nil {
 		return err
 	}
-	if source.Kind == crmcontracts.ActivityKindTask && in.Kind == string(crmcontracts.ActivityKindTask) {
+	if source.Kind == commonapi.ActivityKindTask && in.Kind == string(commonapi.ActivityKindTask) {
 		return &followUpFieldError{Field: filterSourceActivityID, Message: "Choose a conversation or note as the source, rather than another task."}
 	}
-	if in.Kind != string(crmcontracts.ActivityKindTask) {
-		if source.Kind != crmcontracts.ActivityKindTask {
+	if in.Kind != string(commonapi.ActivityKindTask) {
+		if source.Kind != commonapi.ActivityKindTask {
 			return &followUpFieldError{Field: filterSourceActivityID, Message: "Choose the task this outcome answers."}
 		}
 		if len(in.Links) == 0 && source.Links != nil {
@@ -138,7 +139,7 @@ func prepareLoggedActivity(ctx context.Context, tx pgx.Tx, in *LogActivityInput)
 	if err := in.admitPickedTimes(); err != nil {
 		return err
 	}
-	maskTextOfKind(crmcontracts.ActivityKind(in.Kind), &in.Subject, &in.Body)
+	maskTextOfKind(commonapi.ActivityKind(in.Kind), &in.Subject, &in.Body)
 	if err := admitLoggedPrecision(in); err != nil {
 		return err
 	}
@@ -169,15 +170,15 @@ func prepareLoggedActivity(ctx context.Context, tx pgx.Tx, in *LogActivityInput)
 	return storekit.LockThreadKeysTx(ctx, tx, keys...)
 }
 
-func preparePatchedTaskSource(ctx context.Context, tx pgx.Tx, current crmcontracts.Activity, in UpdateActivityInput) error {
+func preparePatchedTaskSource(ctx context.Context, tx pgx.Tx, current commonapi.Activity, in UpdateActivityInput) error {
 	if in.sourceActivityID == nil || in.recordsMeeting {
 		return nil
 	}
 	return prepareFollowUpSource(ctx, tx, &LogActivityInput{sourceAuthority: in.sourceAuthority, Kind: string(current.Kind), SourceActivityID: in.sourceActivityID, AssigneeID: in.AssigneeID})
 }
 
-func admitOutcomeFollowUp(ctx context.Context, current crmcontracts.Activity, in UpdateActivityInput) error {
-	if current.Kind != crmcontracts.ActivityKindMeeting || in.MeetingStatus == nil || *in.MeetingStatus != meetingoutcome.Held {
+func admitOutcomeFollowUp(ctx context.Context, current commonapi.Activity, in UpdateActivityInput) error {
+	if current.Kind != commonapi.ActivityKindMeeting || in.MeetingStatus == nil || *in.MeetingStatus != meetingoutcome.Held {
 		return &followUpFieldError{Field: fieldFollowUpTask, Message: "Add a next step while marking a meeting held."}
 	}
 	if current.MeetingStatus != nil && string(*current.MeetingStatus) == meetingoutcome.Held {
@@ -186,7 +187,7 @@ func admitOutcomeFollowUp(ctx context.Context, current crmcontracts.Activity, in
 	return auth.Require(ctx, "activity", principal.ActionCreate)
 }
 
-func (s *Store) writeOutcomeFollowUp(ctx context.Context, tx pgx.Tx, meeting crmcontracts.Activity, task crmcontracts.ActivityFollowUpTask) error {
+func (s *Store) writeOutcomeFollowUp(ctx context.Context, tx pgx.Tx, meeting commonapi.Activity, task activitiesapi.ActivityFollowUpTask) error {
 	followUp, err := followUpTaskInput(task, "manual")
 	if err != nil {
 		return err
@@ -200,7 +201,7 @@ func (s *Store) writeOutcomeFollowUp(ctx context.Context, tx pgx.Tx, meeting crm
 // Its deal link and dedupe key stand independently of the evidence.
 func optionalReviewEvidence(in LogActivityInput, err error) bool {
 	if in.SourceSystem == nil || *in.SourceSystem != provenance.OvernightReconcileSource ||
-		in.Source != provenance.OvernightReconcileSource || in.Kind != string(crmcontracts.ActivityKindTask) || in.SourceActivityID == nil ||
+		in.Source != provenance.OvernightReconcileSource || in.Kind != string(commonapi.ActivityKindTask) || in.SourceActivityID == nil ||
 		len(in.Links) != 1 || in.Links[0].EntityType != linkEntityDeal {
 		return false
 	}

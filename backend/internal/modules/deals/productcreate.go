@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	offersapi "github.com/margince/margince/backend/internal/contracts/offers"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -22,12 +22,12 @@ import (
 
 // CreateProduct inserts the product and its audit row in the store's own
 // transaction. Use CreateProductTx when the write must share a caller-opened one.
-func (s *Store) CreateProduct(ctx context.Context, in CreateProductInput) (crmcontracts.Product, error) {
+func (s *Store) CreateProduct(ctx context.Context, in CreateProductInput) (offersapi.Product, error) {
 	plan, by, err := s.prepareProductWrite(ctx, in)
 	if err != nil {
-		return crmcontracts.Product{}, err
+		return offersapi.Product{}, err
 	}
-	var out crmcontracts.Product
+	var out offersapi.Product
 	err = s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		out, err = createProductIn(ctx, tx, plan, by)
 		return err
@@ -37,10 +37,10 @@ func (s *Store) CreateProduct(ctx context.Context, in CreateProductInput) (crmco
 
 // CreateProductTx is CreateProduct on the caller's transaction, for a write that
 // must commit or roll back with the caller's own.
-func (s *Store) CreateProductTx(ctx context.Context, tx pgx.Tx, in CreateProductInput) (crmcontracts.Product, error) {
+func (s *Store) CreateProductTx(ctx context.Context, tx pgx.Tx, in CreateProductInput) (offersapi.Product, error) {
 	plan, by, err := s.prepareProductWrite(ctx, in)
 	if err != nil {
-		return crmcontracts.Product{}, err
+		return offersapi.Product{}, err
 	}
 	return createProductIn(ctx, tx, plan, by)
 }
@@ -59,10 +59,10 @@ func (s *Store) prepareProductWrite(ctx context.Context, in CreateProductInput) 
 	return plan, by, err
 }
 
-func createProductIn(ctx context.Context, tx pgx.Tx, plan ProductCreationPreview, by string) (crmcontracts.Product, error) {
+func createProductIn(ctx context.Context, tx pgx.Tx, plan ProductCreationPreview, by string) (offersapi.Product, error) {
 	in := plan.Input
 	if err := refuseClaimedProductSKU(ctx, tx, in.SKU); err != nil {
-		return crmcontracts.Product{}, err
+		return offersapi.Product{}, err
 	}
 	id := ids.New[ids.ProductKind]()
 	_, err := tx.Exec(ctx,
@@ -76,16 +76,16 @@ func createProductIn(ctx context.Context, tx pgx.Tx, plan ProductCreationPreview
 	if err != nil {
 		if storekit.IsUniqueViolation(err) {
 			// uq_product_sku: the SKU already names a live product.
-			return crmcontracts.Product{}, fmt.Errorf("sku already in use by a live product: %w", apperrors.ErrConflict)
+			return offersapi.Product{}, fmt.Errorf("sku already in use by a live product: %w", apperrors.ErrConflict)
 		}
-		return crmcontracts.Product{}, fmt.Errorf("insert product: %w", err)
+		return offersapi.Product{}, fmt.Errorf("insert product: %w", err)
 	}
 	if _, err := storekit.Audit(ctx, tx, "create", "product", id.UUID, nil, map[string]any{"name": in.Name}); err != nil {
-		return crmcontracts.Product{}, fmt.Errorf("audit product create: %w", err)
+		return offersapi.Product{}, fmt.Errorf("audit product create: %w", err)
 	}
 	out, err := readProduct(ctx, tx, id, storekit.LiveOnly)
 	if err != nil {
-		return crmcontracts.Product{}, fmt.Errorf("read created product: %w", err)
+		return offersapi.Product{}, fmt.Errorf("read created product: %w", err)
 	}
 	return out, nil
 }

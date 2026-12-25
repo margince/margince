@@ -1,0 +1,219 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package attention
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+func TestPlanKeepsReviewedLeadsOutsideTheCardWindow(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	r := &briefapi.HomeReview{Coverage: briefapi.HomeReviewCoveragePending, AsOf: &at}
+	var leads []contacts.HomeLead
+	for i := range 56 {
+		id := ids.NewV7()
+		leads = append(leads, contacts.HomeLead{ID: id, Status: "new"})
+		d := briefapi.HomeDecision{Obligation: "lead:" + id.String(), Action: briefapi.HomeDecisionActionRoutine}
+		if i >= 51 {
+			d.Action = briefapi.HomeDecisionActionCheck
+			d.Why = "Check the delivery date."
+		}
+		r.Decisions = append(r.Decisions, d)
+	}
+	r.First = &r.Decisions[54].Obligation
+	home := &briefapi.HomeDeals{Review: r}
+	svc := &Service{}
+	p := svc.homePlan(t.Context(), home, leads, false)
+	if p.Mode != briefapi.HomePlanModeDated || p.AsOf != r.AsOf || len(p.Items) != 5 || p.Items[0] != r.Decisions[54] || p.Items[1] != r.Decisions[51] {
+		t.Fatalf("lost the dated order %+v", p)
+	}
+	p = svc.homePlan(t.Context(), home, leads[:54], false)
+	if len(p.Items) != 3 || p.Items[0] != r.Decisions[51] {
+		t.Fatalf("no safe successor %+v", p)
+	}
+	p = svc.homePlan(t.Context(), home, nil, false)
+	if p.Mode != briefapi.HomePlanModeWorking || len(p.Items) > 0 {
+		t.Fatalf("retained unavailable targets %+v", p)
+	}
+}
+
+func TestSavedOrderCannotUndoRetirementOrPause(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	revision := ids.NewV7().String()
+	task := "activity:" + ids.NewV7().String()
+	deal := "deal:" + ids.NewV7().String()
+	saved := briefapi.HomeReview{AsOf: &at, Revision: &revision, Coverage: briefapi.HomeReviewCoveragePartial, Decisions: []briefapi.HomeDecision{
+		{Obligation: task, Action: briefapi.HomeDecisionActionCheck, Why: "Check the task."},
+		{Obligation: deal, Action: briefapi.HomeDecisionActionCheck, Why: "Check the deal."},
+	}}
+	current := saved
+	current.Decisions = []briefapi.HomeDecision{{Obligation: task, Action: briefapi.HomeDecisionActionUnknown}, saved.Decisions[1]}
+	live := map[string]bool{deal: false}
+	base := &briefapi.HomePlan{Mode: briefapi.HomePlanModeWorking}
+	plan := completePlan(base, &current, saved, live)
+	if len(plan.Items) != 0 || plan.Mode != briefapi.HomePlanModeWorking || plan.AsOf != &at {
+		t.Fatalf("revived a withdrawn priority: %+v", plan)
+	}
+	current.Coverage = briefapi.HomeReviewCoverageComplete
+	plan = completePlan(base, &current, saved, map[string]bool{})
+	if len(plan.Items) != 1 || plan.Items[0].Obligation != deal || plan.Mode != briefapi.HomePlanModePersonal {
+		t.Fatalf("lost the active choice: %+v", plan)
+	}
+}
+
+type unreadableOrder struct{ HomeDealSource }
+
+func (unreadableOrder) DatedOrder(context.Context) (briefapi.HomeReview, error) {
+	return briefapi.HomeReview{}, errors.New("read failed")
+}
+
+func TestFailedOrderReadCannotBeCached(t *testing.T) {
+	t.Parallel()
+	home := &briefapi.HomeDeals{}
+	loaded := sectionOf(0, nil, nil, false)
+	home.Sections.Deals, home.Sections.Leads, home.Sections.OtherWork = loaded, loaded, loaded
+	svc := &Service{homeDeals: unreadableOrder{}}
+	plan := svc.homePlan(t.Context(), home, nil, false)
+	if healthyPlanSources(home) || plan.Mode != briefapi.HomePlanModeWorking {
+		t.Fatalf("reusable response after order failure: %+v, %+v", home.Sections, plan)
+	}
+}
+
+type savedPrioritySource struct {
+	HomeDealSource
+	order briefapi.HomeReview
+}
+
+func (s savedPrioritySource) DatedOrder(context.Context) (briefapi.HomeReview, error) {
+	return s.order, nil
+}
+
+type brokenFollowUps struct{ Awaiting }
+
+func (brokenFollowUps) ReviewFollowUps(context.Context, time.Time) ([]AwaitedReply, bool, error) {
+	return nil, false, errors.New("mail unavailable")
+}
+
+func TestFailedMailCheckKeepsTheDatedLeadNames(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	order := briefapi.HomeReview{AsOf: &at, Coverage: briefapi.HomeReviewCoveragePartial}
+	leads := []contacts.HomeLead{{ID: ids.NewV7(), Name: "Ada", Status: "new"}, {ID: ids.NewV7(), Name: "Sam", Status: "new"}}
+	for _, key := range []string{"sent:" + ids.NewV7().String(), "lead:" + leads[0].ID.String(), "lead:" + leads[1].ID.String()} {
+		order.Decisions = append(order.Decisions, briefapi.HomeDecision{Obligation: key, Action: briefapi.HomeDecisionActionCheck, Why: "Check this."})
+	}
+	svc := &Service{homeDeals: savedPrioritySource{order: order}, awaiting: brokenFollowUps{}}
+	home := &briefapi.HomeDeals{}
+	home.Sections.Deals = sectionOf(0, nil, nil, false)
+	plan := svc.homePlan(t.Context(), home, leads, false)
+	if plan.Mode != briefapi.HomePlanModeDated || len(plan.Items) != 2 || plan.Items[0].Why != "Ada — Check this." || plan.Items[1].Why != "Sam — Check this." || home.Sections.Deals.State != briefapi.HomeSectionStateStatePartial {
+		t.Fatalf("lost or ambiguous choices: %+v", plan)
+	}
+	svc.names = &stubNames{labels: map[ids.UUID]string{leads[0].ID: "Ada", leads[1].ID: "Sam"}}
+	plan = svc.homePlan(t.Context(), home, nil, false)
+	if len(plan.Items) != 2 || plan.Items[0].Why != "Ada — Check this." || plan.Items[1].Why != "Sam — Check this." {
+		t.Fatalf("failed lead list lost choices: %+v", plan)
+	}
+}
+
+type truncatedFollowUps struct{ Awaiting }
+
+func (truncatedFollowUps) ReviewFollowUps(context.Context, time.Time) ([]AwaitedReply, bool, error) {
+	return nil, true, nil
+}
+
+func TestTruncatedMailCannotConfirmAnEmptyPlan(t *testing.T) {
+	t.Parallel()
+	svc := &Service{awaiting: truncatedFollowUps{}}
+	key := "sent:" + ids.NewV7().String()
+	order := briefapi.HomeReview{Decisions: []briefapi.HomeDecision{{Obligation: key, Action: briefapi.HomeDecisionActionCheck}}}
+	if err := svc.checkMissingMail(t.Context(), &briefapi.HomeDeals{}, order, map[string]bool{}); err == nil {
+		t.Fatal("truncated scan treated an unresolved message as answered")
+	}
+}
+
+func TestDatedTasksKeepTheirNamesOnDealCards(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	review := &briefapi.HomeReview{Coverage: briefapi.HomeReviewCoveragePending, AsOf: &at}
+	home := &briefapi.HomeDeals{Review: review}
+	for _, title := range []string{"Check delivery", "Confirm terms"} {
+		task := openapi_types.UUID(ids.NewV7())
+		action := &commonapi.HomeDealAction{TaskId: &task, TaskSubject: &title}
+		home.Deals = append(home.Deals, commonapi.HomeDealRow{Id: openapi_types.UUID(ids.NewV7()), Action: action})
+		review.Decisions = append(review.Decisions, briefapi.HomeDecision{Obligation: "activity:" + task.String(), Action: briefapi.HomeDecisionActionCheck, Why: "Review this."})
+	}
+	plan := (&Service{}).homePlan(t.Context(), home, nil, false)
+	if len(plan.Items) != 2 || plan.Items[0].Why != "Check delivery — Review this." || plan.Items[1].Why != "Confirm terms — Review this." {
+		t.Fatalf("ambiguous tasks: %+v", plan)
+	}
+}
+
+func TestIncompleteOfferScanLeavesPrioritiesForIndependentVerification(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	for _, source := range []Awaiting{brokenFollowUps{}, truncatedFollowUps{}} {
+		for _, withDeal := range []bool{true, false} {
+			mail := ids.NewV7()
+			revision := ids.NewV7().String()
+			sent := "sent:" + mail.String()
+			review := briefapi.HomeReview{
+				AsOf: &at, Revision: &revision, First: &sent, Coverage: briefapi.HomeReviewCoveragePending,
+				Decisions: []briefapi.HomeDecision{{Obligation: sent, Action: briefapi.HomeDecisionActionCheck, Why: "Check the offer."}},
+			}
+			home := &briefapi.HomeDeals{Review: &review, AsOf: at}
+			if withDeal {
+				id := openapi_types.UUID(ids.NewV7())
+				home.Deals = []commonapi.HomeDealRow{{Id: id, Name: "Delivery"}}
+				review.Decisions = append(review.Decisions, briefapi.HomeDecision{Obligation: "deal:" + id.String(), Action: briefapi.HomeDecisionActionCheck, Why: "Confirm dates."})
+			}
+			svc := &Service{homeDeals: savedPrioritySource{order: review}, awaiting: source}
+			home.Sections.Deals = sectionOf(len(home.Deals), nil, nil, false)
+			if !svc.addReviewedOffers(t.Context(), &briefapi.Worklist{}, &review, at, time.UTC) || review.First == nil || *review.First != sent {
+				t.Fatal("incomplete scan retired a priority")
+			}
+			unverified := svc.homePlan(t.Context(), home, nil, false)
+			if home.Sections.Deals.State != briefapi.HomeSectionStateStatePartial || len(unverified.Items) != len(review.Decisions)-1 {
+				t.Fatalf("cached or unverified choice: %+v", unverified)
+			}
+			svc.awaiting = &countingAwaiting{rows: []AwaitedReply{{ActivityID: mail, EmailSummary: &commonapi.EmailSummary{}}}}
+			recovered := svc.homePlan(t.Context(), home, nil, false)
+			if len(recovered.Items) != len(review.Decisions) || recovered.Items[0].Obligation != sent {
+				t.Fatalf("lost offer: %+v", recovered)
+			}
+		}
+	}
+}
+
+type withheldFollowUps struct{ Awaiting }
+
+func (withheldFollowUps) ReviewFollowUps(context.Context, time.Time) ([]AwaitedReply, bool, error) {
+	return nil, false, apperrors.ErrPermissionDenied
+}
+
+func TestDeniedOfferScanDropsTheDecisionAndItsWords(t *testing.T) {
+	t.Parallel()
+	svc := &Service{awaiting: withheldFollowUps{}}
+	key := "sent:" + ids.NewV7().String()
+	review := briefapi.HomeReview{First: &key, Coverage: briefapi.HomeReviewCoveragePending, Decisions: []briefapi.HomeDecision{
+		{Obligation: key, Action: briefapi.HomeDecisionActionCheck, Why: "Private offer."},
+	}}
+	retry := svc.addReviewedOffers(t.Context(), &briefapi.Worklist{}, &review, time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC), time.UTC)
+	if retry || review.First != nil || len(review.Decisions) > 0 {
+		t.Fatalf("retained denied offer: %+v", review)
+	}
+}

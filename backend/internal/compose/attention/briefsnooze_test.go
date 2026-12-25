@@ -7,7 +7,7 @@ import (
 	"context"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -15,7 +15,7 @@ func TestASnoozedDealLeavesTheReadersRiskListAndCount(t *testing.T) {
 	deal := ids.NewV7()
 	risk := item(deal.String(), "deal_at_risk", withDeal(90_000_00), withDealSubject(deal))
 	withDue(rankInstant)(&risk)
-	day := crmcontracts.Attention{AsOf: rankInstant, AtRisk: lane(risk)}
+	day := briefapi.Attention{AsOf: rankInstant, AtRisk: lane(risk)}
 	service := &Service{briefSnoozed: map[ids.UUID]bool{deal: true}}
 	before := (&Service{}).worklistFrom(context.Background(), day, scopeAll, "", 25, waitingRead{}, worklistCursor{}, nil)
 	after := service.worklistFrom(context.Background(), day, scopeAll, "", 25, waitingRead{}, worklistCursor{}, nil)
