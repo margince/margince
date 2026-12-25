@@ -121,10 +121,10 @@ func TestAReviewedDealRerunWritesTheCloseDateAndProbabilityAndProposesTheAmount(
 	}
 }
 
-// writesNothing reports that no planned correction would be written; money and stage are only shown.
+// writesNothing reports that no planned correction would be written; money and stage only wait for the owner.
 func writesNothing(tasks []homeRepairTaskRef) bool {
 	for _, task := range tasks {
-		if task.Action == repairCorrectDeal {
+		if task.Action == repairCorrectDeal && task.Reason != reasonDealOwnerOnly {
 			return false
 		}
 		if shown := dealCorrectionsWire(task); shown != nil {

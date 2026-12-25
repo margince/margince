@@ -43,7 +43,7 @@ func TestADealChangeIdentityNamesTheValueAskedFor(t *testing.T) {
 	deal, stage := ids.NewV7(), ids.NewV7()
 	amount := int64(1200)
 	got := DealChangeProposal{DealID: deal, Change: DealChangeAmount, AmountMinor: &amount}.Identity()
-	if got["amount_minor"] != amount || got["deal_id"] != deal.String() || got["to_stage_id"] != nil {
+	if got["amount_minor"] != "1200" || got["deal_id"] != deal.String() || got["to_stage_id"] != nil {
 		t.Fatalf("identity=%v", got)
 	}
 	got = DealChangeProposal{DealID: deal, Change: DealChangeStage, ToStageID: &stage}.Identity()

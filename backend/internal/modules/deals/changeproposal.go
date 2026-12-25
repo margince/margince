@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -43,7 +44,7 @@ type DealChangeProposal struct {
 func (p DealChangeProposal) Identity() map[string]any {
 	identity := map[string]any{"deal_id": p.DealID.String(), "change": p.Change}
 	if p.AmountMinor != nil {
-		identity["amount_minor"] = *p.AmountMinor
+		identity["amount_minor"] = strconv.FormatInt(*p.AmountMinor, 10)
 	}
 	if p.ToStageID != nil {
 		identity["to_stage_id"] = p.ToStageID.String()
