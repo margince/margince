@@ -162,6 +162,8 @@ func TestEveryReleasableKindSaysWhetherItsReleaseSends(t *testing.T) {
 		"fx_rate_proposal": true,
 		// Accepting moves one deal to a later stage and puts nothing on the wire.
 		"deal_proposal_stage": true,
+		// Accepting writes one deal's amount or stage and puts nothing on the wire.
+		"deal_change_proposal": true,
 		// A captured record that collided with a lead already here: accepting
 		// folds the message's fields onto that lead. It writes one record and
 		// puts nothing on the wire.
