@@ -285,14 +285,27 @@ func (s *Sink) shownAfterRuleLift(
 	if err != nil || !proven {
 		return apperrors.ErrNotFound
 	}
-	lifted, err := liftRuleHideForNewImporter(ctx, tx, id)
-	if err != nil || !lifted {
-		return apperrors.ErrNotFound
-	}
-	if err := auth.EnsureActivityVisible(ctx, tx, id.UUID); err != nil {
+	// A savepoint keeps a lift that still leaves the row unreadable from standing.
+	sp, err := tx.Begin(ctx)
+	if err != nil {
 		return err
 	}
-	return applyHideRules(ctx, tx, id)
+	lifted, err := liftRuleHideForNewImporter(ctx, sp, id)
+	if err == nil && lifted {
+		if err = auth.EnsureActivityVisible(ctx, sp, id.UUID); err == nil {
+			err = applyHideRules(ctx, sp, id)
+		}
+	}
+	if err != nil || !lifted {
+		if rbErr := sp.Rollback(ctx); rbErr != nil {
+			return rbErr
+		}
+		if err == nil || errors.Is(err, apperrors.ErrNotFound) {
+			return apperrors.ErrNotFound
+		}
+		return err
+	}
+	return sp.Commit(ctx)
 }
 
 // applyHideRules hides a newly captured inbound email that one of the
