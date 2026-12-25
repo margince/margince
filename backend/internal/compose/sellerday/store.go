@@ -104,22 +104,27 @@ const fleetGrantSQL = reviewExpirySQL + `ARRAY(
    WHERE m.user_id=g.user_id AND t.archived_at IS NULL)
  ` + liveReviewSQL
 
+type reviewSeat struct {
+	UserID     ids.UserID
+	PassportID ids.PassportID
+}
+
 // This selects work only. seedReview authenticates each candidate again.
-func (s Scheduler) dueReviews(ctx context.Context, now time.Time, spec string) ([]ids.PassportID, error) {
+func (s Scheduler) dueReviews(ctx context.Context, now time.Time, spec string) ([]reviewSeat, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return nil, err
 	}
 	// A team array lets the grant subject index serve both branches.
-	const query = `SELECT g.passport_id` + reviewGrantSQL + fleetGrantSQL + `
+	const query = `SELECT g.user_id,g.passport_id` + reviewGrantSQL + fleetGrantSQL + `
  AND (r.next_at IS NULL OR r.next_at<=@now OR r.cursor_hash<>` + reviewCursorSQL + `)
  ORDER BY g.user_id`
-	var seats []ids.PassportID
+	var seats []reviewSeat
 	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, query, pgx.NamedArgs{reviewNowParam: now, reviewSpecParam: spec})
 		if err != nil {
 			return err
 		}
-		seats, err = pgx.CollectRows(rows, pgx.RowTo[ids.PassportID])
+		seats, err = pgx.CollectRows(rows, pgx.RowToStructByPos[reviewSeat])
 		return err
 	})
 	return seats, err
@@ -207,7 +212,7 @@ func (s reviewStamp) readable() bool {
 	return s.authorized() && (s.valid || s.proof.Advice)
 }
 
-// A saved publication belongs to exactly one grant and reader revision.
+// A saved publication belongs to one grant and reader revision.
 // A matching revision alone never authorizes disclosure of its prose.
 func (r Read) publication() (publication, bool, error) {
 	var saved publication

@@ -64,7 +64,8 @@ func homeOrder(home briefapi.HomeDeals) []briefapi.HomePriorityRef {
 			continue
 		}
 		reason := urgency{imminent: promiseDue(item, home.AsOf), buyer: waitingBuyer(item)}
-		if !reason.buyer && !reason.imminent && !(item.Source == sourceTask && item.Urgent != nil && *item.Urgent) {
+		urgentTask := item.Source == sourceTask && item.Urgent != nil && *item.Urgent
+		if !reason.buyer && !reason.imminent && !urgentTask {
 			continue
 		}
 		key := "activity:" + item.Id

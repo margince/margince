@@ -273,15 +273,22 @@ func (p *continuity) admitted(visible map[string]bool) map[string]bool {
 // Dated actions are personal. Shared pool work waits for the worker
 // to recheck routing before Home asks someone to take it.
 func visibleRecords(ctx context.Context, tx pgx.Tx, kind string, keys []ids.UUID, reader ids.UUID) (map[ids.UUID]bool, error) {
-	if err := auth.Require(ctx, kind, principal.ActionRead); err != nil {
-		return nil, err
-	}
 	var query string
 	switch kind {
 	case leadKind:
+		if err := auth.Require(ctx, "lead", principal.ActionRead); err != nil {
+			return nil, err
+		}
 		query = "SELECT id FROM lead WHERE id=ANY(@keys) AND owner_id=@seller AND " + contacts.OpenHomeLeadSQL
 	case dealKind:
+		if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
+			return nil, err
+		}
 		query = "SELECT id FROM deal WHERE id=ANY(@keys) AND owner_id=@seller AND status='open' AND merged_into_id IS NULL"
+	default:
+		if err := auth.Require(ctx, kind, principal.ActionRead); err != nil {
+			return nil, err
+		}
 	}
 	live, err := auth.PassingSubset(ctx, tx, kind, keys, auth.RuleVisibleLive)
 	if err != nil || query == "" {
