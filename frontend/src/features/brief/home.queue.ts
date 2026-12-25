@@ -164,7 +164,7 @@ export function currentRows(rows: readonly WorklistItem[]) {
   );
 }
 
-function queueKeys(entry: QueueEntry) {
+export function queueKeys(entry: QueueEntry) {
   return [
     entry.key,
     reviewKey(entry),
@@ -242,14 +242,16 @@ export function reviewKey(entry: QueueEntry): string {
     entry.deal.action?.task_id
   )
     return `activity:${entry.deal.action.task_id}`;
-  if (entry.kind === "other") {
-    const { source, id } = entry.item;
-    if (source === "awaiting_reply") return `sent:${id}`;
-    if (source === "customer_waiting") return `mail:${id}`;
-    if (source === "task" || source === "conversation_claim")
-      return `activity:${id}`;
-  }
+  if (entry.kind === "other") return workKey(entry.item) ?? entry.key;
   return entry.key;
+}
+
+export function workKey({ source, id }: WorklistItem) {
+  if (source === "awaiting_reply") return `sent:${id}`;
+  if (source === "customer_waiting") return `mail:${id}`;
+  if (source === "task" || source === "conversation_claim")
+    return `activity:${id}`;
+  return undefined;
 }
 
 function byDeadline(all: readonly QueueEntry[]): QueueEntry[] {

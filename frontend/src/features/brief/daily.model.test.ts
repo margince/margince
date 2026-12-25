@@ -644,6 +644,39 @@ it("keeps routine outcomes and data cleanup in Today without displacing a promis
   expect(frontOf(day).round).toEqual([`task:${id(8)}`]);
 });
 
+it("keeps the current lead read authoritative when a previous queue still names it", () => {
+  const lead = leadRow(id(1));
+  const queue = queueOf(withLeads(homeDeals(), [lead]));
+  expect(queue).toHaveLength(1);
+  const obligation = `lead:${lead.id}`;
+  const withoutLead = homeDeals([], [], {
+    priority_order: [{ obligation, origin: "live" }],
+  });
+  expect(
+    recommendations(withoutLead, { coverage: "pending", decisions: [] }, queue),
+  ).toEqual([]);
+});
+
+it("keeps sent and inbound advice attached to their own work even with the same id", () => {
+  const sent = sentOffer(1, "Follow up");
+  const inbound = {
+    ...taskRow(sent.id, "Answer the buyer"),
+    source: "customer_waiting" as const,
+  };
+  const data = homeDeals([], [sent, inbound]);
+  const decisions: Decision[] = ["mail", "sent"].map((kind) => ({
+    obligation: `${kind}:${sent.id}`,
+    action: "check",
+    why: "Check the reply.",
+  }));
+  const picks = recommendations(
+    data,
+    { coverage: "complete", decisions },
+    queueOf(data),
+  );
+  expect(picks.map((row) => row.item)).toEqual([inbound, sent]);
+});
+
 it("uses the current task version when an older signal arrives first", () => {
   const id = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d00";
   const obligation = `activity:${id}`;

@@ -314,8 +314,8 @@ func (s reviewStamp) reserveReplacement(ctx context.Context, tx pgx.Tx, prior ho
 		return err
 	}
 	tag, err := tx.Exec(ctx, `UPDATE home_review SET result=result || '{"replacement_attempted":true}'::jsonb
- WHERE user_id=@reader AND passport_id=@passport AND revision=@revision AND NOT (result ? 'replacement_attempted')`,
-		pgx.NamedArgs{"reader": s.reader, "passport": s.passport, "revision": s.revision})
+ WHERE user_id=@grantOwner AND passport_id=@passport AND revision=@priorRevision AND NOT (result ? 'replacement_attempted')`,
+		pgx.NamedArgs{"grantOwner": s.reader, "passport": s.passport, "priorRevision": s.revision})
 	if err != nil {
 		return fmt.Errorf("reserve Home assessment retry: %w", err)
 	}

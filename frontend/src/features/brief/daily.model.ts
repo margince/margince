@@ -23,8 +23,9 @@ import {
   currentRows,
   dealDeferred,
   housekeeping,
-  namesEntry,
   type QueueEntry,
+  queueKeys,
+  workKey,
 } from "./home.queue";
 import { type HomeLeadRow, leadSentence } from "./homeleadrow";
 
@@ -37,28 +38,33 @@ type ObligationKind = (typeof OBLIGATION_KINDS)[number];
 type Review = NonNullable<HomeDeals["review"]>;
 type WorklistItem = HomeDeals["other_work"][number];
 
+type Target = {
+  entry?: QueueEntry;
+  deal?: HomeDealRow;
+  lead?: HomeLeadRow;
+  item?: WorklistItem;
+};
+
 /**
  * One published recommendation the reader may act on: its obligation, its
  * words, and where it leads. `entry` is the Worklist row that holds the same
  * obligation; without one, the record, message or task it names is the way in.
  */
-export type Recommendation = Readonly<{
-  obligation: string;
-  kind: ObligationKind;
-  id: string;
-  action: "act" | "check";
-  priorityOnly?: boolean;
-  live?: boolean;
-  /** The review's short opening line, or its whole reason when it has none. */
-  title: string;
-  /** The reason after the opening line; empty when the title is the reason. */
-  more: string;
-  entry?: QueueEntry;
-  deal?: HomeDealRow;
-  lead?: HomeLeadRow;
-  item?: WorklistItem;
-  suggestDeal: boolean;
-}>;
+export type Recommendation = Readonly<
+  Target & {
+    obligation: string;
+    kind: ObligationKind;
+    id: string;
+    action: "act" | "check";
+    priorityOnly?: boolean;
+    live?: boolean;
+    /** The review's short opening line, or its whole reason when it has none. */
+    title: string;
+    /** The reason after the opening line; empty when the title is the reason. */
+    more: string;
+    suggestDeal: boolean;
+  }
+>;
 
 /**
  * What the review says about today. `reviewed` carries the first
@@ -90,39 +96,37 @@ export type DailyFront = Readonly<{
 const kindOf = (value: string): ObligationKind | undefined =>
   OBLIGATION_KINDS.find((kind) => kind === value);
 
-/** The record, message or task an obligation names, found in the Home read. */
-function targetOf(
-  data: HomeDeals,
-  queue: readonly QueueEntry[],
-  kind: ObligationKind,
-  id: string,
-  obligation: string,
-) {
-  const entry = queue.find((candidate) => namesEntry(candidate, obligation));
-  const item = data.other_work.find(
-    (row) =>
-      row.id === id &&
-      ((kind === "sent" && row.source === "awaiting_reply") ||
-        (kind === "mail" && row.source === "customer_waiting") ||
-        (kind === "activity" &&
-          (row.source === "task" || row.source === "conversation_claim"))),
-  );
-  const deal = data.deals.find(
-    (row) =>
-      !dealDeferred(row) &&
-      (kind === "activity" ? row.action?.task_id === id : row.id === id),
-  );
-  const lead = data.leads.rows.find((row) => row.id === id);
-  if (kind === "deal" || kind === "activity")
-    return deal || item || entry ? { entry, deal, item } : undefined;
-  if (kind === "lead") return lead ? { entry, lead } : undefined;
-  return item || entry ? { entry, item } : undefined;
+// Several rows can name one task. Keep the first match in display order.
+function reviewTargets(data: HomeDeals, queue: readonly QueueEntry[]) {
+  const targets = new Map<string, Target>();
+  function target(key: string): Target {
+    const existing = targets.get(key);
+    if (existing) return existing;
+    const row: Target = {};
+    targets.set(key, row);
+    return row;
+  }
+  for (const lead of data.leads.rows) target(`lead:${lead.id}`).lead ??= lead;
+  for (const entry of queue) {
+    if (entry.kind === "lead" && !targets.has(entry.key)) continue;
+    for (const key of queueKeys(entry)) target(key).entry ??= entry;
+  }
+  for (const item of currentRows(data.other_work)) {
+    const key = workKey(item);
+    if (key) target(key).item ??= item;
+  }
+  for (const deal of data.deals) {
+    if (dealDeferred(deal)) continue;
+    target(`deal:${deal.id}`).deal ??= deal;
+    if (deal.action?.task_id)
+      target(`activity:${deal.action.task_id}`).deal ??= deal;
+  }
+  return targets;
 }
 
 // Older servers verify only targets that appear in the visible rows.
 function recommendation(
-  data: HomeDeals,
-  queue: readonly QueueEntry[],
+  target: Target | undefined,
   obligation: string,
   decision: Review["decisions"][number] | undefined,
   live: boolean,
@@ -130,7 +134,6 @@ function recommendation(
 ): Recommendation | undefined {
   const named = parseObligation(obligation);
   if (!named) return;
-  const target = targetOf(data, queue, named.kind, named.id, obligation);
   const common = { ...named, ...target, obligation };
   if (live) {
     if (!target?.item && !target?.entry) return;
@@ -166,19 +169,19 @@ export function recommendations(
   queue: readonly QueueEntry[],
 ): Recommendation[] {
   const seen = new Set<string>();
-  const current = { ...data, other_work: currentRows(data.other_work) };
   const active = activeDecisions(review);
   const byKey = new Map(active.map((d) => [d.obligation, d]));
   const verified = new Set(data.plan?.items);
   const order =
     data.priority_order ??
     active.map(({ obligation }) => ({ obligation, origin: "reviewed" }));
+  if (!order.length) return [];
+  const targets = reviewTargets(data, queue);
   const rows: Recommendation[] = [];
   for (const { obligation, origin } of order) {
     if (seen.has(obligation)) continue;
     const row = recommendation(
-      current,
-      queue,
+      targets.get(obligation),
       obligation,
       byKey.get(obligation),
       origin === "live",

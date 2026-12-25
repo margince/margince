@@ -22,12 +22,12 @@ import (
 )
 
 func TestHomeReviewRetriesAnUnclearRequestOncePerRevision(t *testing.T) {
+	t.Parallel()
 	t.Run("resolved", func(t *testing.T) { reviewUnclearRequest(t, true) })
 	t.Run("still unclear", func(t *testing.T) { reviewUnclearRequest(t, false) })
 }
 
 func reviewUnclearRequest(t *testing.T, resolve bool) {
-	t.Parallel()
 	re := setupRunner(t)
 	setReviewHours(t, re)
 	owner := re.sessionUser(t)
