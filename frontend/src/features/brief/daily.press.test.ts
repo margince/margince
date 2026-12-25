@@ -64,6 +64,28 @@ describe("pressEdition", () => {
     );
   });
 
+  it("keeps the review count off a live headline when an AI check follows", () => {
+    const live = dealRow("01a00000-aaaa-7000-8000-000000000001", "act_now");
+    const next = dealRow("01a00000-aaaa-7000-8000-000000000002", "review");
+    const check = {
+      obligation: `deal:${next.id}`,
+      action: "check" as const,
+      why: "Verify the order.",
+    };
+    const edition = editionOf(
+      homeDeals([live, next], [], {
+        plan: { mode: "personal", items: [check] },
+        priority_order: [
+          { origin: "live", obligation: `deal:${live.id}` },
+          { origin: "reviewed", obligation: check.obligation },
+        ],
+      }),
+    );
+    expect(edition.headline).toBe(live.name);
+    expect(edition.dek).not.toContain(t("daily.review.title"));
+    expect(edition.columns[0]?.rows[0]?.[0]).toContain(check.why);
+  });
+
   it("prints a masked amount as nothing at all", () => {
     const edition = editionOf(
       homeDeals([

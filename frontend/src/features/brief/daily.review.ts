@@ -26,7 +26,8 @@ export function reviewSummary(
   plural: PluralTranslator,
   locale: Locale,
 ) {
-  if (advice.state !== "reviewed" || !advice.first) return "";
+  if (advice.state !== "reviewed" || !advice.first || advice.first.live)
+    return "";
   const picks = [advice.first, ...advice.upNext].filter(
     (rec) => !rec.priorityOnly,
   );

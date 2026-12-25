@@ -419,14 +419,15 @@ export function DailyPriority({
         data?.plan?.mode === "quiet" ? "home:quiet-plan" : "home:working-plan",
       );
   }, [first, pending, data]);
+  const summary = reviewSummary(advice, t, plural, locale);
   const upNext = nextRows(front, t, locale);
   const staleAsOf = data ? formatDateTime(data.as_of, locale, zone) : undefined;
   return (
     <div className="daily-front" data-single={upNext.length === 0 || undefined}>
       <div className="daily-front-lead">
-        {first && !first.live && (
+        {summary && (
           <Heading size="small" as="h2" className="daily-review-summary">
-            {reviewSummary(advice, t, plural, locale)}
+            {summary}
           </Heading>
         )}
         {first ? (

@@ -465,6 +465,21 @@ if (!pricing?.action?.task_id) throw new Error("Expected a deal with a task");
 const pricingTask = `activity:${pricing.action.task_id}`;
 const pricingDeal = `deal:${pricing.id}`;
 
+export const LiveTaskBeforeReview: Story = {
+  args: {
+    day: {
+      ...dailyDay,
+      priority_order: [
+        ...dailyDay.other_work.slice(0, 1).map((item) => ({
+          obligation: `activity:${item.id}`,
+          origin: "live" as const,
+        })),
+        { obligation: pricingTask, origin: "reviewed" },
+      ],
+    },
+  },
+};
+
 export const PromotedCheck: Story = {
   args: {
     day: {
