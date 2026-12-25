@@ -4,7 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import type { components } from "../../api/schema";
-import { openCitation } from "../../components/record360";
+import { openCitation } from "../../components/citationroute";
 import type { PickableProject } from "../../design-system/projectpicker";
 import {
   installFetchStub,

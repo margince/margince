@@ -20,7 +20,7 @@
 
 import { Badge } from "../../design-system/atoms";
 import { PanelBody } from "../../design-system/panel";
-import "./record360.css";
+import "../../components/record360.css";
 
 /**
  * How loud one SIGNAL chip is, in Badge's own vocabulary: a chip is a badge

@@ -18,7 +18,7 @@ import { problemCodeOf, unwrap } from "../../lib/problem";
 import { signalKindLabel, signalTone } from "../../lib/recordlabels";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
-import "../../components/record360/recordpage.css";
+import "../../components/company360.css";
 
 // The account's open signals, on the Tasks tab: commitments, blockers and
 // risks are things to act on.

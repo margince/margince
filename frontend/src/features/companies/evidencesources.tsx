@@ -22,13 +22,17 @@
 // own text field. They are adapted here rather than merged upstream, because
 // they are genuinely different rows that happen to name the same message.
 
+import {
+  Citations,
+  type Cited,
+  type OpenReceipt,
+} from "../../components/citations";
 import { EmailEntry } from "../../design-system/emailentry";
 import { formatActivityWhen } from "../../format/activitywhen";
 import { useLocale } from "../../i18n";
-import { Citations, type Cited, type OpenReceipt } from "../citations";
 // The basis block is styled beside the citation chips it falls back to, in the
 // stylesheet those rules already live in.
-import "./recordpage.css";
+import "../../components/company360.css";
 import { useViewerZone } from "../../lib/viewerzone";
 
 /**

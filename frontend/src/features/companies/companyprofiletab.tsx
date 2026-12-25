@@ -4,8 +4,8 @@
 import type { ReactNode } from "react";
 import { useId } from "react";
 import type { components } from "../../api/schema";
+import type { OpenReceipt } from "../../components/citations";
 import { mapCompanyUpdate } from "../../components/companyform";
-import type { OpenReceipt } from "../../components/record360";
 import { Callout } from "../../design-system/callout";
 import { FieldGrid, FieldRow } from "../../design-system/fieldgrid";
 import { InlineText } from "../../design-system/inlinetext";

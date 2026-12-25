@@ -30,7 +30,7 @@ import { searchedTerm } from "../lib/searchkinds";
 import { useShortcutHandler } from "../lib/shortcuts";
 import { useUrlParams } from "../lib/urlstate";
 import { usePhoneViewport } from "../lib/viewport";
-import { worklistReturnHref } from "../lib/worklistreturn";
+import { worklistReturnHref } from "../lib/worklist.return";
 import { WORKLIST_VIEW_PARAM } from "../lib/worklistrouting";
 import { AccountMenu } from "./account";
 import { recordKindOf, underSettings } from "./nav";

@@ -1,6 +1,6 @@
 import { memo } from "react";
 import type { components } from "../../api/schema";
-import { Citations } from "../../components/record360";
+import { Citations } from "../../components/citations";
 import { Button, Card, Field, TextInput } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
 import { ErrorLine } from "../../design-system/errorline";

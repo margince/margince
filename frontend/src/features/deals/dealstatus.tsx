@@ -3,13 +3,8 @@ import { RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import {
-  Citations,
-  openCitation,
-  SentenceList,
-  SignalStrip,
-  WrittenBy,
-} from "../../components/record360";
+import { openCitation } from "../../components/citationroute";
+import { Citations, SentenceList, WrittenBy } from "../../components/citations";
 import { ReviewConversation } from "../../components/tasknextsteps.review";
 import { Badge, Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
@@ -41,6 +36,8 @@ import { useDealSignals } from "./dealsignals";
 import { homeRowHead, homeRowMove } from "./dealstatus.homerow";
 import { useDealMoveSetAside, useDealStatusCard } from "./dealstatus.queries";
 import { basisWords, verdictLabel } from "./dealstatus.words";
+import { SignalStrip } from "./verdict";
+import "../../components/company360.css";
 import "./dealstatus.css";
 
 // The deal page's reading, read before a call. The Focus card heads with the

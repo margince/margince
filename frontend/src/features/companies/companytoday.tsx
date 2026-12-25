@@ -6,7 +6,7 @@ import type { components } from "../../api/schema";
 import { EmptyState, Skeleton } from "../../design-system/atoms";
 import { PanelBody } from "../../design-system/panel";
 import { useT } from "../../i18n";
-import "../../components/record360/recordpage.css";
+import "../../components/company360.css";
 import type { TodayReading } from "./companytoday.reading";
 
 export { useTodayReading } from "./companytoday.reading";

@@ -1,6 +1,5 @@
 import { useId, useMemo, useState } from "react";
 import { EntityRef } from "../../../components/entityref";
-import { incompleteGraph } from "../../../components/record360";
 import {
   Badge,
   Button,
@@ -27,6 +26,8 @@ import {
   type StrengthBucket,
   useCompanyGraph,
 } from "../../../lib/companygraph";
+import { incompleteGraph } from "./graphcompleteness";
+import "../../../components/company360.css";
 
 // Comparing a chosen few colleagues against the account's contacts.
 //

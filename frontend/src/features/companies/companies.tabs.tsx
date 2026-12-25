@@ -1,4 +1,4 @@
-import type { OpenReceipt } from "../../components/record360";
+import type { OpenReceipt } from "../../components/citations";
 import {
   TaskCompleteCheck,
   TaskQuickActions,
@@ -17,7 +17,7 @@ import { CompanyNewDealAction } from "./companyactions";
 import { CompanyContractState, CompanyLastOffer } from "./companycommercial";
 import { CompanyProjectsPanel } from "./companyprojects";
 import { CompanyTaskList } from "./companytasklist";
-import "../../components/record360/recordpage.css";
+import "../../components/company360.css";
 import "./companytabs.css";
 
 // CompanyDealsAndTasksTabs holds both new tab bodies plus the modal either

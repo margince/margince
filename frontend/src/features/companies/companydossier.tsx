@@ -5,7 +5,7 @@ import {
   type OpenReceipt,
   SentenceList,
   WrittenBy,
-} from "../../components/record360";
+} from "../../components/citations";
 import { Badge, Button, EmptyState } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Panel, PanelBody } from "../../design-system/panel";
@@ -13,6 +13,7 @@ import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { unwrap } from "../../lib/problem";
 import { AssemblyStamp, AssemblyWait } from "./companyassembly";
+import "../../components/company360.css";
 
 type Dossier = components["schemas"]["CompanyDossier"];
 type SectionKind = Dossier["sections"][number]["kind"];

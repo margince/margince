@@ -11,12 +11,8 @@ import { CheckSquare, FileText, Send } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { useActivityGate } from "../../components/activitygate";
+import { citationOpensRecord } from "../../components/citationroute";
 import { useEntityName } from "../../components/entityref.queries";
-import {
-  basisAddsARecord,
-  citationOpensRecord,
-  MomentEvidence,
-} from "../../components/record360";
 import { useClaimSettle } from "../../components/taskactions";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
@@ -24,9 +20,11 @@ import type { FocusStep } from "../../design-system/focuscard";
 import { stable } from "../../format/collate";
 import { useT } from "../../i18n";
 import type { EntityKind } from "../../lib/entity";
+import { basisAddsARecord } from "../../lib/moment";
 import { type MomentVerbKind, momentVerbWrites } from "../../lib/writeverbs";
 import type { DeferOf } from "./companysetaside";
-import "../../components/record360/record360.css";
+import { MomentEvidence } from "./momentevidence";
+import "../../components/record360.css";
 
 type Company360 = components["schemas"]["Company360"];
 type Company360Contact = NonNullable<Company360["contacts"]>["data"][number];

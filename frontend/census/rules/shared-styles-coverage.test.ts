@@ -19,10 +19,8 @@ describe("the shared-styles-coverage census", () => {
       false,
     );
     // A comment naming the stylesheet is not an import of it.
-    expect(
-      importsSharedSheet(`import "../../components/record360/recordpage.css";`),
-    ).toBe(true);
-    expect(importsSharedSheet("// see recordpage.css for these")).toBe(false);
+    expect(importsSharedSheet(`import "./company360.css";`)).toBe(true);
+    expect(importsSharedSheet("// see company360.css for these")).toBe(false);
   });
 });
 
@@ -30,9 +28,9 @@ describe("the shared-styles-coverage rule", () => {
   it("reports a screen that draws a shared shape without the import", () => {
     const path = join(srcDir, "features", "planted.tsx");
     const text =
-      '// see recordpage.css\nconst row = <a className="co-rowlink" />;\n';
+      '// see company360.css\nconst row = <a className="co-rowlink" />;\n';
     expect(plantedFindings(rule, [{ path, area: "src", text }])).toEqual([
-      "src/features/planted.tsx draws a shape of recordpage.css without importing it",
+      "src/features/planted.tsx draws a shape of company360.css without importing it",
     ]);
   });
 });

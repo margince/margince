@@ -26,7 +26,7 @@ import {
   useAddressWriters,
   useUrlParams,
 } from "../../lib/urlstate";
-import { WorklistReturnScope } from "../../lib/worklistreturn";
+import { WorklistReturnScope } from "../../lib/worklist.return";
 import {
   drawerOpen,
   QUEUE_ITEM_PARAM,

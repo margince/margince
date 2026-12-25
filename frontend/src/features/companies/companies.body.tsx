@@ -1,8 +1,8 @@
 import { useState } from "react";
+import { openCitation } from "../../components/citationroute";
 import { ExtensionPanels } from "../../components/extensionpanels";
 import type { JustIn } from "../../components/latestinbound";
 import { MeetingBriefDrawer } from "../../components/meetingbrief";
-import { openCitation } from "../../components/record360";
 import { RecordTeam } from "../../components/recordteam";
 import type { useTaskUpdate } from "../../components/taskactions";
 import { EmptyState } from "../../design-system/atoms";
@@ -30,7 +30,7 @@ import { EvidenceModal } from "./companyevidence";
 import { CompanyFinanceCard } from "./companyfinance";
 import { useCompanyVerbRefusal } from "./companyheader";
 import { CompanyMeetingsTab, usePreparedMeeting } from "./companymeetings";
-import "../../components/record360/recordpage.css";
+import "../../components/company360.css";
 import { useViewerZone } from "../../lib/viewerzone";
 import "./companytabs.css";
 

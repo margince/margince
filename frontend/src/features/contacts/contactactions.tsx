@@ -22,7 +22,7 @@ import {
 } from "../../lib/contacttransports";
 import { navigate } from "../../lib/router";
 import { useShortcut } from "../../lib/shortcuts";
-import { openContactTab } from "../../lib/worklistreturn";
+import { openContactTab } from "../../lib/worklist.return";
 import { EmailVerb } from "../records/recordemail";
 import { ShareAction } from "../records/share";
 import { ImportActivitiesAction } from "./contactimportaction";

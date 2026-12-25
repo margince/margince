@@ -7,7 +7,7 @@ import {
   type OpenReceipt,
   SentenceList,
   WrittenBy,
-} from "../../components/record360";
+} from "../../components/citations";
 import { Badge, Button, EmptyState } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Eyebrow } from "../../design-system/eyebrow";
@@ -18,10 +18,7 @@ import { type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import type { Locale } from "../../i18n/locale";
 import { unwrap } from "../../lib/problem";
-// The row and card shapes this file draws (co-rowlink, co-row-meta, co-card)
-// are defined in recordpage.css. Imported here, so this file renders styled
-// wherever it is mounted.
-import "../../components/record360/recordpage.css";
+import "../../components/company360.css";
 import { listFormat } from "../../format/formatters";
 import { labelFor } from "../../lib/labelfor";
 import { AssemblyStamp, AssemblyWait } from "./companyassembly";

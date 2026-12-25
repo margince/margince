@@ -15,7 +15,7 @@ import {
   WorklistReturnScope,
   withWorklistReturn,
   worklistReturnHref,
-} from "../../lib/worklistreturn";
+} from "../../lib/worklist.return";
 import { readingsDay, taskRow } from "../../testing/brief.fixtures";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import {

@@ -14,10 +14,12 @@ import { Panel, PanelBody } from "../../design-system/panel";
 import { useT } from "../../i18n";
 import { routeHash } from "../../lib/router";
 // The card shapes this file draws (record-card, co-deal-card,
-// co-project-card) come from these three sheets. Imported here, so this file
-// renders styled wherever it is mounted.
+// co-project-card) are the account rail's own, defined in
+// company360.css and companyrailprojects.css. Imported HERE rather than
+// relied on from a sibling, for the same reason companyraildeals.tsx gives:
+// this file renders wherever it is mounted.
 import "../../design-system/recordcard.css";
-import "../../components/record360/recordpage.css";
+import "../../components/company360.css";
 import "../companies/companyrailprojects.css";
 import { useEntityName } from "../../components/entityref";
 import type { Project } from "../../components/projectform";
@@ -45,7 +47,7 @@ function useLeadDealLink(dealId: string | null | undefined) {
 }
 
 // The same card face the account rail's own deal row wears
-// (recordpage.css's `.co-deal-card`, over `recordcard.css`'s `.record-card`):
+// (company360.css's `.co-deal-card`, over `recordcard.css`'s `.record-card`):
 // the whole card is the link, and a deal card carries no other control to
 // collide with it.
 function DealRecordCard({

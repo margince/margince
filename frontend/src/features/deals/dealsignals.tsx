@@ -16,12 +16,12 @@
 // is read rather than recomputed.
 
 import type { components } from "../../api/schema";
-import type { Signal, SignalTone } from "../../components/record360";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
 import { useDealCoverage } from "../../lib/usedealcoverage";
+import type { Signal, SignalTone } from "./verdict";
 
 type DealCoverageRisk = components["schemas"]["DealCoverageRisk"];
 

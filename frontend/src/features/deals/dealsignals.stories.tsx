@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
-import { SignalStrip } from "../../components/record360";
 import { Panel, PanelBody } from "../../design-system/panel";
 import {
   installFetchStub,
@@ -11,6 +10,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { useDealSignals } from "./dealsignals";
+import { SignalStrip } from "./verdict";
 
 type DealCoverage = components["schemas"]["DealCoverage"];
 

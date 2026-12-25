@@ -19,7 +19,7 @@ import { NOTICE_CASE_PARAM } from "../../lib/privacycaselink";
 import { navigate } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
 import { useUrlParams } from "../../lib/urlstate";
-import { navigateKeepingReturn } from "../../lib/worklistreturn";
+import { navigateKeepingReturn } from "../../lib/worklist.return";
 import {
   useWriteTo,
   type WriteTo,

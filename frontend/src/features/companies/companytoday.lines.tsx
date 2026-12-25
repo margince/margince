@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
+import { WrittenBy } from "../../components/citations";
 import { EntityRef } from "../../components/entityref";
 import { MeetingOthers } from "../../components/meetingothers";
-import { TodoRow, WrittenBy } from "../../components/record360";
 import { Badge } from "../../design-system/atoms";
 import { formatDateTimeAbbrev, formatNumber } from "../../format/format";
 import type { Locale, usePlural, useT } from "../../i18n";
@@ -10,7 +10,8 @@ import { type AccountScan, scanHasSettled, scanIsLive } from "./accountscan";
 import type { nextCommitmentLine } from "./company360";
 import type { Company360 } from "./companytoday";
 import { byStrengthThenId } from "./companytodayverbs";
-import "../../components/record360/recordpage.css";
+import { TodoRow } from "./today";
+import "../../components/company360.css";
 
 // The band under the rows: what the brief as a whole is counting down to, and
 // what the advice could not show. Undefined when there is neither: Panel

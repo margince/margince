@@ -1,7 +1,7 @@
 import { Sparkles } from "lucide-react";
 import { memo, type ReactNode, useId } from "react";
 import type { components } from "../../api/schema";
-import { openCitation } from "../../components/record360";
+import { openCitation } from "../../components/citationroute";
 import { ActionRow } from "../../design-system/actionrow";
 import { Badge, Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";

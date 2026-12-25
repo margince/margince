@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useRoute } from "./router";
-import { navigateKeepingReturn } from "./worklistreturn";
+import { navigateKeepingReturn } from "./worklist.return";
 
 /**
  * A record's tab, read off the address rather than held beside it, so it

@@ -2,13 +2,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CheckSquare } from "lucide-react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { useSetAside } from "../../components/record360";
 import { useClaimSettle, useTaskUpdate } from "../../components/taskactions";
 import { useCompleteTask } from "../../components/taskcomplete";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
+import { useSetAside } from "../../lib/setaside";
 import { worklistKey } from "../../lib/workkeys";
 
 // The verbs of a promise card that asks whether our last email kept it. The

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
+import type { OpenReceipt } from "../../components/citations";
 import { useRoster } from "../../components/entityref";
 import { type JustIn, JustInScope } from "../../components/latestinbound";
-import type { OpenReceipt } from "../../components/record360";
 import {
   hasTimelineFilters,
   useRecordTimeline,

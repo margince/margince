@@ -2,7 +2,7 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SentenceList } from "../../components/record360";
+import { SentenceList } from "../../components/citations";
 import { TaskQuickActions, useTaskUpdate } from "../../components/taskactions";
 import { en as englishCopy } from "../../i18n/en";
 import { taskWriteKeys } from "../../lib/activitykeys";

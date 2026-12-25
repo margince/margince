@@ -7,7 +7,7 @@
 // Vocabulary, not a row. Every page that draws a moment answers this the same
 // way, so no two pages drift on which evidence a card repeats.
 
-import type { components } from "../../api/schema";
+import type { components } from "../api/schema";
 
 type ContactMoment = components["schemas"]["ContactMoment"];
 type MomentEvidence = ContactMoment["evidence"][number];

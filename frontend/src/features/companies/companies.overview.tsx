@@ -2,7 +2,7 @@ import { MergedIntoSentence } from "../../components/historymergedref";
 import { Callout } from "../../design-system/callout";
 import { useT } from "../../i18n";
 import { type CompanyOverviewProps, CompanyReading } from "./companyreading";
-import "../../components/record360/recordpage.css";
+import "../../components/company360.css";
 
 // The Overview tab: the Focus card and the cards under it, and nothing else.
 // The account's other readings sit on their own tabs (Tasks, Contacts, Profile).

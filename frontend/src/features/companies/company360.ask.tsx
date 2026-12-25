@@ -6,7 +6,7 @@ import {
   type OpenReceipt,
   SentenceList,
   WrittenBy,
-} from "../../components/record360";
+} from "../../components/citations";
 import { Button, Skeleton } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Eyebrow } from "../../design-system/eyebrow";
@@ -21,7 +21,7 @@ import { formatDateAbbrev } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import "../../components/record360/recordpage.css";
+import "../../components/company360.css";
 
 type Question = components["schemas"]["CompanyQuestion"];
 

@@ -3,7 +3,7 @@
 
 // A screen that draws the record page's shared shapes imports their sheet.
 //
-// `recordpage.css` defines the record page's row and card shapes. A screen
+// `company360.css` defines the record page's row and card shapes. A screen
 // that draws them without importing it renders right only where the company
 // record page has already loaded the sheet. Mounted elsewhere, Storybook among
 // them, the meta parts run together and the row name loses its link look.
@@ -17,9 +17,9 @@ import { storySuffixes } from "../../scripts/lib/story-files";
 import { type CensusFile, type CensusRule, frontendRoot } from "../tree";
 import { screenCorpus } from "./screenfiles.census";
 
-const SHARED_SHEET = "recordpage.css";
+const SHARED_SHEET = "company360.css";
 
-// The classes only `recordpage.css` defines. A class a screen's own sheet also
+// The classes only `company360.css` defines. A class a screen's own sheet also
 // declares is that screen's to own.
 const BORROWED = ["co-rowlink", "co-row-meta", "co-card"];
 
@@ -61,5 +61,5 @@ export const rule: CensusRule = {
   advice:
     `A screen draws ${BORROWED.join(", ")} without importing ${SHARED_SHEET}, ` +
     "so it renders unstyled wherever the company record page has not loaded " +
-    `it. Import src/components/record360/${SHARED_SHEET}.`,
+    `it. Import src/components/${SHARED_SHEET}.`,
 };

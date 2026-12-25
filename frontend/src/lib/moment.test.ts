@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { components } from "../../api/schema";
+import type { components } from "../api/schema";
 import { basisAddsARecord } from "./moment";
 
 // WHAT THE CARD MAY DROP. Both judgements here decide whether the reader is

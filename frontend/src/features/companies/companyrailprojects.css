@@ -1,7 +1,7 @@
 /* A listed project on the record-card face (design-system/recordcard.css):
    the name and its phase badge share the card's own two tracks, and the
    owner line under both takes the full width, the same split the deals
-   rail row draws for its own amount and meta (recordpage.css's
+   rail row draws for its own amount and meta (company360.css's
    .co-deal-card). The card is itself the link: a project row carries no
    other control to collide with. */
 .co-project-card {

@@ -12,9 +12,9 @@
 
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
+import { interactionIcon } from "../../components/interactionchrome";
 import { SourceLink } from "../../design-system/sourcelink";
-import { interactionIcon } from "../interactionchrome";
-import "./record360.css";
+import "../../components/record360.css";
 
 type ContactMomentEvidence = components["schemas"]["ContactMomentEvidence"];
 

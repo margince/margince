@@ -15,7 +15,6 @@ import {
   hasContractTerms,
 } from "../../components/contractterms";
 import { EntityRef } from "../../components/entityref";
-import { projectRoleLabel } from "../../components/record360";
 import { Badge, Button } from "../../design-system/atoms";
 import {
   OverviewCard,
@@ -36,6 +35,7 @@ import { useCompanyZone } from "../../lib/companyzone";
 import { CONTRACT_STATUS_LABEL } from "../../lib/contractstatus";
 import { labelFor } from "../../lib/labelfor";
 import { usePipelines } from "../../lib/pipelines.queries";
+import { projectRoleLabel } from "../../lib/recordlabels";
 import { navigate } from "../../lib/router";
 import { dueOnDay } from "../../lib/standingpeeks";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -44,6 +44,7 @@ import {
   AddProjectStakeholder,
   RemoveProjectStakeholder,
 } from "./projectstakeholders";
+import "../../components/company360.css";
 
 // The project page's cards, each drawn from one composite read
 // (GET /projects/{id}/360). Every card answers the same three questions in the
