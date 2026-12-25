@@ -56,7 +56,15 @@ or an integration. Only the checks in `verified.json` were exercised by the
 browser run. Additional tasks created by product automation are excluded from
 the imported task count. Accounting includes credit notes.
 
-The development AI supplies canned responses. Imported activity history alone
+The seed asks for the usual read-only Home default for the three presenters.
+An explicit refusal stops setup without changing that choice.
+A test-only runner supplies prepared answers
+from the edition through the offline model client. The scheduler reads the
+portfolio, validates the advice and publishes it with the current review time.
+Home shows the normal AI label. Tell viewers that the answers were prepared.
+A manual refresh uses the normal worker and does not replay these answers.
+
+Imported activity history alone
 does not exercise mailbox capture, prediction quality, calendar delivery or
 an assistant client. Test those separately before presenting them. Do not
 describe an expected result as a live model decision.

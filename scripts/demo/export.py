@@ -25,6 +25,9 @@ def export(locale, day, folder, port=None, records=None):
         "<style>body{max-width:870px;margin:auto;color:#113731;background:#f6f8f6;font:17px/1.55 system-ui;padding:4%}section{border-top:2px solid #286b55;margin:32px 0}a{color:#175a44;margin-right:1em}h1,h2{font-family:Georgia,serif}blockquote{border-left:4px solid #cca35d;margin:0;padding:12px}</style>",
         f"<h1>{title} · {day}</h1>",
     ]
+    html.append("<p>" + tr(
+        "Home uses prepared review examples. No live model is called.|Die Empfehlungen auf der Startseite sind vorbereitete Beispiele. Es läuft kein Live-Modell.|Trang chủ dùng nhận định mẫu đã chuẩn bị. Không gọi mô hình trực tuyến."
+    ) + "</p>")
     link, checks = guide(data, folder, port, records)
     html.extend(
         [

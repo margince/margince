@@ -13,6 +13,7 @@ from impact import impact
 from edition import LOCALES, build
 from export import export
 from guide import guide
+from review import answers
 from history import history
 
 
@@ -130,6 +131,21 @@ class Editions(unittest.TestCase):
                     self.assertEqual("admin", data["leads"][task["lead"]]["owner"])
                 else:
                     self.assertIn(task["account"], [d["account"] for d in deals])
+
+    def test_review(self):
+        for locale in LOCALES:
+            data = build(locale, date(2028, 2, 27))
+            rows = answers(data)
+            self.assertEqual(["act"] * 3, [row["action"] for row in rows[:3]])
+            self.assertIn("Noa", rows[0]["why"])
+            self.assertIn("Ada", rows[1]["why"])
+            self.assertIn("2028-02-29", rows[2]["why"])
+            self.assertTrue(all(row["why"] and len(row["why"]) <= 240 for row in rows))
+            self.assertEqual(len(rows), len({(r["kind"], r["match"]) for r in rows}))
+            deals = {row["match"] for row in rows if row["kind"] == "deal"}
+            for d in data["deals"]:
+                if d["stage"] not in ("Won", "Lost") and (d["owner"] in ("admin", 0, 10) or d["account"] % 8 == 0):
+                    self.assertIn(d["name"], deals)
 
     def test_anchor(self):
         for day in [date(2027, 12, 31), date(2028, 2, 22), date(2028, 3, 25)]:

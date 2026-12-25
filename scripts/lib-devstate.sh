@@ -261,3 +261,8 @@ dev_seed_override() { # dsn api bucket [seed_args]
   echo "  A partial override sends this seed's records to one stack and its rows to another." >&2
   return 1
 }
+
+# The offline edition runner and the local app must use the same compose role.
+dev_default_app_dsn() {
+  printf '%s' "postgres://margince_app:margince_app_dev@localhost:15432/margince"
+}

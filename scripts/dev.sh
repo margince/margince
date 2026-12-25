@@ -73,7 +73,9 @@ repo_root="$PWD"
 # a default that drifted from the thing it is compared to would disable that
 # check without anyone noticing it had stopped running.
 COMPOSE_OWNER_DSN="postgres://margince_owner:dev@localhost:15432/margince"
-COMPOSE_APP_DSN="postgres://margince_app:margince_app_dev@localhost:15432/margince"
+# shellcheck source=scripts/lib-devstate.sh
+. "${repo_root}/scripts/lib-devstate.sh"
+COMPOSE_APP_DSN="$(dev_default_app_dsn)"
 
 # .env.local FIRST, before anything below resolves a default out of the
 # environment. Seeded here too, on every invocation: the seed and the read are
@@ -157,11 +159,6 @@ resolve_stack_environment() { # minio_port
 }
 resolve_stack_environment "$MINIO_PORT"
 
-# Slug, state root and bucket come from the shared helper — three scripts need
-# the same answers and dev.sh knowing them alone is how `make dev-logs` came to
-# look for a file `make dev` no longer wrote.
-# shellcheck source=scripts/lib-devstate.sh
-. "${repo_root}/scripts/lib-devstate.sh"
 # shellcheck source=scripts/lib-devready.sh
 . "${repo_root}/scripts/lib-devready.sh"
 

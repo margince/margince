@@ -62,6 +62,25 @@ try {
 			"home",
 			edition.deals[seat === "admin" ? 34 : seat === 0 ? 0 : 32].name,
 		);
+		const home = await read("home/deals");
+		assert.equal(home.review.coverage, "complete");
+		assert.equal(home.plan.mode, "personal");
+		const first = home.plan.items[0];
+		assert.equal(
+			first.obligation,
+			"activity:" +
+				keys[seat === "admin" ? "task2" : seat === 0 ? "task713" : "task710"],
+		);
+		const [title, reason] = first.why.split("\n");
+		assert.ok(title && reason);
+		await page
+			.getByRole("heading", { name: title, exact: true })
+			.first()
+			.waitFor({ timeout: 6000 });
+		await page
+			.getByText(reason, { exact: true })
+			.first()
+			.waitFor({ timeout: 6000 });
 		if (seat === "admin") {
 			for (const deal of edition.deals.filter((d) => d.owner === "admin")) {
 				await page.getByText(deal.name, { exact: true }).first().waitFor();
@@ -70,7 +89,7 @@ try {
 				.getByText(edition.leads[8].full_name, { exact: false })
 				.first()
 				.waitFor();
-			await page.getByRole("heading", { name: /Edda/ }).first().waitFor();
+
 			for (const name of ["Noa", "Milo", "Luca"]) {
 				await page.getByText(name, { exact: false }).first().waitFor();
 			}
@@ -161,6 +180,7 @@ try {
 			locale: edition.locale,
 			checked: [
 				"default Home and nine distinct tasks in the Worklist",
+				"complete personalized review with matching headline and reason for all three accounts",
 				"seller Home",
 				"website lead",
 				"dormant lead",

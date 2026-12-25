@@ -249,6 +249,7 @@ if [[ "${1:-}" == --edition ]]; then
     fi
     sleep 5
   done
+  printf '%s\n' "$SESSION" | bash "$root/scripts/demo/review.sh"
   bash "$root/scripts/demo/verify.sh"
   echo "Open $dir/index.html"
   exit 0
