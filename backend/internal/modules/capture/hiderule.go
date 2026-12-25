@@ -249,6 +249,8 @@ func foldedSenderAddress(address string) string {
 // liftRuleHideForNewImporter shows a mail that only a standing rule hid once
 // another mailbox imports it. The rule is one seat's choice about its own
 // mailbox, and the row is shared, so it must not hide the colleague's copy.
+// It leaves the mail hidden when a person hid another message of its thread by
+// hand. The caller then applies the new importer's own rules.
 func liftRuleHideForNewImporter(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (bool, error) {
 	importer, shared := currentImporter(ctx)
 	if importer == ids.Nil {
@@ -256,7 +258,9 @@ func liftRuleHideForNewImporter(ctx context.Context, tx pgx.Tx, id ids.ActivityI
 	}
 	tag, err := tx.Exec(ctx, `UPDATE activity n SET hidden_at = NULL
 	  WHERE n.id = $1 AND n.hidden_at IS NOT NULL AND `+provenance.MailHiddenByRuleSQL("n")+`
-	    AND NOT EXISTS (SELECT 1 FROM capture_import ci WHERE ci.activity_id = n.id AND `+importerSQL(shared)+`)`,
+	    AND NOT EXISTS (SELECT 1 FROM capture_import ci WHERE ci.activity_id = n.id AND `+importerSQL(shared)+`)
+	    AND NOT EXISTS (SELECT 1 FROM activity t WHERE t.thread_key = n.thread_key AND t.id <> n.id
+	                      AND t.kind = 'email' AND t.hidden_at IS NOT NULL AND NOT `+provenance.MailHiddenByRuleSQL("t")+`)`,
 		id, importer)
 	if err != nil || tag.RowsAffected() == 0 {
 		return false, err

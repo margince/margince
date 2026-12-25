@@ -264,6 +264,18 @@ func TestAStandingRuleNeverHidesAColleaguesMailOrTheRestOfAThread(t *testing.T) 
 		t.Errorf("importers = %d, %v; want both mailboxes linked", importers, err)
 	}
 
+	if _, err := capture.NewHideRuleStore(db).Add(hideRuleSeat(ctx, other), capture.HideRuleSender, "both@promo.example"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := capture.NewHideRuleStore(db).Add(hideRuleSeat(ctx, seat), capture.HideRuleSender, "both@promo.example"); err != nil {
+		t.Fatal(err)
+	}
+	captured("both-rules", "both@promo.example", "thread-both", seat)
+	captured("both-rules", "both@promo.example", "thread-both", other)
+	if !hiddenNow("both-rules") {
+		t.Error("a mail the second mailbox's own rule names was shown")
+	}
+
 	captured("only-news", "news@promo.example", "thread-only", seat)
 	captured("thread-reply", "customer@client.example", "thread-only", seat)
 	if !hiddenNow("only-news") || hiddenNow("thread-reply") {

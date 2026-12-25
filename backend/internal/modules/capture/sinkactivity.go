@@ -379,12 +379,19 @@ func (s *Sink) upsertActivity(
 	}
 	err = auth.EnsureActivityVisible(ctx, tx, id.UUID)
 	if errors.Is(err, apperrors.ErrNotFound) {
-		lifted, liftErr := liftRuleHideForNewImporter(ctx, tx, id)
+		// Only a message proven to be the same one may change the incumbent's state.
+		proven, liftErr := replayClaimIsProvenTx(ctx, tx, id, fields, rec.Parts)
+		lifted := false
+		if liftErr == nil && proven {
+			lifted, liftErr = liftRuleHideForNewImporter(ctx, tx, id)
+		}
 		if liftErr != nil {
 			return ids.ActivityID{}, false, liftErr
 		}
 		if lifted {
-			err = auth.EnsureActivityVisible(ctx, tx, id.UUID)
+			if err = auth.EnsureActivityVisible(ctx, tx, id.UUID); err == nil {
+				err = applyHideRules(ctx, tx, id)
+			}
 		}
 	}
 	if err != nil {
