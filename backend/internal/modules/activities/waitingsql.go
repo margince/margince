@@ -21,12 +21,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/capturekind"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/relationshipmark"
 )
@@ -260,35 +258,6 @@ const waitingInboundSQL = `a.kind IN ('email', 'message')
 	   AND a.archived_at IS NULL`
 
 const incomingReplySQL = `back.direction = 'inbound'`
-
-// A visible reminder can stand in for the mail even when somebody else
-// holds it. The full waiting query has the scope needed to check this.
-var otherHolderSQL = `$%[9]d = '00000000-0000-0000-0000-000000000000'::uuid
-	OR (` + auth.WorkspaceAudienceSQL("request_task") + ` AND request_task.restricted_at IS NULL AND (%[22]s))
-	OR ` + storekit.HumanWroteActivityClause("request_task")
-
-func withoutRequestTaskSQL(reader, otherHolder string) string {
-	return `NOT EXISTS (SELECT 1 FROM activity request_task
-	     WHERE request_task.source_system = '` + EmailRequestTaskSource + `'
-	       AND request_task.source_activity_id = a.id
-	       AND (request_task.is_done OR (request_task.archived_at IS NULL
-	         AND (request_task.assignee_id = ` + reader + ` OR ` + otherHolder + `))))`
-}
-
-// ConfirmedMailCoveredSQL lets Home skip the queue only when no visible
-// request could still need a card. Filing on a deal alone proves nothing.
-func ConfirmedMailCoveredSQL(ctx context.Context, reader ids.UUID, arg func(any) int) (string, error) {
-	if !auth.ReadGranted(ctx, "activity") {
-		return "true", nil
-	}
-	content, err := auth.ActivityMessageContentClause(ctx, "a", arg)
-	if err != nil {
-		return "", err
-	}
-	uncovered := withoutRequestTaskSQL(fmt.Sprintf("$%d", arg(reader)), "false")
-	return `NOT EXISTS (SELECT FROM activity a WHERE ` + waitingInboundSQL + `
-		AND ` + storekit.AsksUsClause("a") + ` AND ` + uncovered + ` AND (` + content + `))`, nil
-}
 
 // waitingEligibleFromSQL is waitingEligibleSQL past its select list, so a
 // caller can draw other columns of the same messages.
