@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gate-slot.sh's own test: one slot by default, a run past the last slot waits,
+# gate-slot.sh's own test: one slot per 8 GiB by default, a run past the last slot waits,
 # a dead holder is reclaimed, and CI, GATE_SLOTS=0 and a nested call take none.
 #
 # Usage: bash scripts/gate-slot.test.sh
@@ -36,6 +36,7 @@ within() {
 }
 says() { grep -q "$1" "$2" 2>/dev/null; }
 gone() { ! kill -0 "$1" 2>/dev/null; }
+slots_taken() { [[ "$(taken)" == "$1" ]]; }
 
 sleep 300 &
 HOLD1=$!
@@ -97,14 +98,36 @@ NESTED=$!
 PIDS+=("$NESTED")
 within 60 gone "$NESTED" || fail "a sub-make of a holder waited for a second slot"
 
-# With GATE_SLOTS unset a machine has one slot: a second run waits for the first.
-rm -rf "$TMP/slots"
-env -u CI -u GATE_SLOT_HELD -u GATE_SLOTS GATE_SLOT_DIR="$TMP/slots" bash "$SLOT" acquire only "$HOLD2" 2>/dev/null
-env -u CI -u GATE_SLOT_HELD -u GATE_SLOTS GATE_SLOT_DIR="$TMP/slots" GATE_SLOT_POLL=1 GATE_SLOT_REPORT_EVERY=1 \
-	bash "$SLOT" acquire second-session "$$" >"$TMP/default.out" 2>&1 &
-DEFAULT_WAITER=$!
-PIDS+=("$DEFAULT_WAITER")
-within 60 says "all 1 gate slots are taken" "$TMP/default.out" || fail "with GATE_SLOTS unset a second run did not wait: $(cat "$TMP/default.out")"
+# With GATE_SLOTS unset, memory sets the slots: one per 8 GiB, at least one.
+# Each machine fills every slot it should have, then a further run must wait.
+default_slots_wait() {
+	local gib="$1" want="$2" i holder waiter
+	rm -rf "$TMP/slots"
+	for ((i = 1; i <= want; i++)); do
+		sleep 300 &
+		holder=$!
+		PIDS+=("$holder")
+		# In the background: a machine with too few slots makes this acquire wait, and
+		# the test must report that instead of hanging on it.
+		env -u CI -u GATE_SLOT_HELD -u GATE_SLOTS MEM_GIB="$gib" GATE_SLOT_DIR="$TMP/slots" GATE_SLOT_POLL=1 \
+			bash "$SLOT" acquire "holder-$i" "$holder" 2>/dev/null &
+		PIDS+=("$!")
+		if ! within 60 slots_taken "$i"; then
+			fail "$gib GiB with GATE_SLOTS unset: holder $i of $want got no slot, $(taken) taken"
+			return
+		fi
+	done
+	env -u CI -u GATE_SLOT_HELD -u GATE_SLOTS MEM_GIB="$gib" GATE_SLOT_DIR="$TMP/slots" GATE_SLOT_POLL=1 GATE_SLOT_REPORT_EVERY=1 \
+		bash "$SLOT" acquire one-more "$$" >"$TMP/default-$gib.out" 2>&1 &
+	waiter=$!
+	PIDS+=("$waiter")
+	within 60 says "all $want gate slots are taken" "$TMP/default-$gib.out" ||
+		fail "$gib GiB with GATE_SLOTS unset: run $((want + 1)) did not wait behind $want slots: $(cat "$TMP/default-$gib.out")"
+}
+default_slots_wait 4 1
+default_slots_wait 15 1
+default_slots_wait 16 2
+default_slots_wait 24 3
 
 if [[ "$FAILURES" -gt 0 ]]; then
 	echo "gate-slot.test.sh: $FAILURES failure(s)" >&2

@@ -15,13 +15,21 @@
 # runs under a process that already holds one (a nested make, or GATE_SLOT_HELD).
 #
 # Env:
-#   GATE_SLOTS             slots on this machine (default 1; 0 or "off" disables)
+#   GATE_SLOTS             slots on this machine (default: one per 8 GiB of memory,
+#                          at least one; 0 or "off" disables)
 #   GATE_SLOT_DIR          lock directory (default $XDG_CACHE_HOME/margince/gate-slots)
 #   GATE_SLOT_POLL         seconds between attempts (default 2)
 #   GATE_SLOT_REPORT_EVERY seconds between "waiting" reports (default 30)
 set -euo pipefail
 
-SLOTS="${GATE_SLOTS:-1}"
+# Two runs at once on 16 GiB and four on 24 GiB stayed out of swap, so one slot
+# per 8 GiB fits a laptop and leaves the larger one headroom.
+default_slots() {
+	local gib
+	gib="$(bash "$(dirname "$0")/mem-gib.sh")"
+	echo $((gib / 8 > 1 ? gib / 8 : 1))
+}
+SLOTS="${GATE_SLOTS:-$(default_slots)}"
 DIR="${GATE_SLOT_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/margince/gate-slots}"
 POLL="${GATE_SLOT_POLL:-2}"
 REPORT_EVERY="${GATE_SLOT_REPORT_EVERY:-30}"

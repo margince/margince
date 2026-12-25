@@ -1656,8 +1656,9 @@ test-keep-unchanged-mtimes:
 	@bash scripts/keep-unchanged-mtimes.test.sh
 
 ## gate-slot.sh gives check, check-backend, check-go, check-fe and (in backend/)
-## test-integration one of the machine's gate slots for the whole run: one by
-## default, GATE_SLOTS=N to change, 0 to switch off, never taken when CI is set.
+## test-integration one of the machine's gate slots for the whole run: one per
+## 8 GiB of memory by default (scripts/mem-gib.sh), GATE_SLOTS=N to change, 0 to
+## switch off, never taken when CI is set.
 ## The make running the recipe is the holder, so the slot frees itself when that
 ## make ends, and a sub-make under it takes none.
 ##
