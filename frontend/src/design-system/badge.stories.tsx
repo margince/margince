@@ -90,7 +90,7 @@ const AI_GROUNDS = [
   ["Page", "var(--bgPage)"],
   ["Pane", "var(--ladder1Solid)"],
   ["Card on a pane", "var(--ladder3)"],
-  ["Plum panel head", "var(--aiLight)"],
+  ["Violet panel head", "var(--aiLight)"],
   ["Selected row", "var(--groundHover)"],
 ] as const;
 

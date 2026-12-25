@@ -575,7 +575,7 @@ describe("a cited email known only by its day", () => {
   });
 });
 
-// Plum means AI, so only a model's sentences read in the voice.
+// Violet means AI, so only a model's sentences read in the voice.
 describe("SentenceList voice", () => {
   const line = (text: string): BriefSentence => ({
     text,

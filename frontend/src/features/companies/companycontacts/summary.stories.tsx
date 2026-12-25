@@ -246,7 +246,7 @@ export const SeatsHidden: Story = {
  * A seat the product read out of the contact's own messages, beside one a
  * colleague typed.
  *
- * The whole point of the treatment is the CONTRAST: dashed plum says a
+ * The whole point of the treatment is the CONTRAST: dashed violet says a
  * machine decided this and nobody has confirmed it, and the seat next to it
  * carries none of the marking because a contact already answered. Only the read
  * one offers Confirm and Change role — agreeing with a colleague on their

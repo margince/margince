@@ -1027,8 +1027,8 @@
   margin-inline-end: var(--controlGap);
 }
 
-/* Something waits behind this option. An accent dot rather than a plum one:
- * plum claims an agent proposed something, and what this marks is only that
+/* Something waits behind this option. An accent dot rather than a violet one:
+ * violet claims an agent proposed something, and what this marks is only that
  * a surface has an action nobody has taken yet. */
 .segmented-mark {
   display: inline-block;

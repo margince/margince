@@ -683,7 +683,7 @@ describe("NotificationBell", () => {
     ).toBeTruthy();
   });
 
-  // Plum is a claim about provenance: drawn for the notice an agent
+  // Violet is a claim about provenance: drawn for the notice an agent
   // authored and for no other row.
   it("says which notice an agent authored, and marks no other", async () => {
     vi.stubGlobal(

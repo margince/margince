@@ -450,7 +450,7 @@
   border-color: var(--borderSubtle);
 }
 /* Refused for this reader (`reason`/`reasonId`): locked, not faded. A filled
-   green or plum face at half strength read as broken; an unfilled face in
+   green or violet face at half strength read as broken; an unfilled face in
    full ink with a lock reads as kept from them on purpose. */
 .btn:disabled:has(> .btn-lock) {
   opacity: 1;

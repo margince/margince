@@ -1128,7 +1128,6 @@ plant
 plate
 platform
 play
-plum
 plus
 point
 policy
@@ -1673,6 +1672,7 @@ view
 viewer's
 viewport
 violation
+violet
 visible
 visit
 visual

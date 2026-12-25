@@ -11,7 +11,7 @@
  * changing what one means is one line.
  *
  * State DOES change the hue here, and the change is the design rather than a
- * drift: the agent's work lifecycle is the AI plum (idle, ingest, working),
+ * drift: the agent's work lifecycle is the AI violet (idle, ingest, working),
  * which is the same claim --ai makes everywhere else and here it is the agent
  * itself making it; a problem it cannot resolve alone is amber, and a failed run
  * is the one red in the product. The two that stop keep their own hues because
@@ -19,8 +19,8 @@
  *
  * `.core-shell` (`.core-rim` + `.core-glass`) is the STATIC DRESS: what a host
  * without WebGL2 shows, and what a lost GL context falls back to. It is the
- * shader's lens held still: the plum body, soft ribbon fans crossing at a
- * glowing heart, the amber-to-plum rim and the key highlight, on the same
+ * shader's lens held still: the purple body, soft ribbon fans crossing at a
+ * glowing heart, the amber-to-violet rim and the key highlight, on the same
  * footprint.
  */
 
@@ -54,7 +54,7 @@
   --coreC3: var(--orbMid);
   /* Derived, so a state sets three properties and the fallback dress follows. */
   /* The live ball shows its body tokens lifted toward the light, so the still
-     dress lifts them the same way: the same plum, not a near-black. */
+     dress lifts them the same way: the same purple, not a near-black. */
   --coreBodyLit: color-mix(in oklab, var(--orbInk) 28%, var(--coreC1));
   --coreBodyShade: color-mix(in oklab, var(--orbDeep) 52%, var(--coreC1));
   --coreContact: color-mix(in srgb, var(--overlayDark) 12%, transparent);
@@ -88,7 +88,7 @@
  * distinguishes it lives in the shader. A state needing a rule here beyond
  * three colours would be a state restyling the primitive.
  */
-/* ingest: pulling in captured calls, mail and meetings. The mid plum leads,
+/* ingest: pulling in captured calls, mail and meetings. The mid violet leads,
    a step cooler and darker than working's bright one. */
 .core[data-core-state="ingest"] {
   --coreC1: var(--orbMid);
@@ -262,8 +262,8 @@
   );
   filter: blur(calc(var(--coreGlass) * 0.02));
 }
-/* The heart, in the state's light: bright white-plum working, the cooler mid
-   plum for intake, amber or red when it stopped. */
+/* The heart, in the state's light: bright white-violet working, the cooler mid
+   violet for intake, amber or red when it stopped. */
 .core-glass::after {
   content: "";
   position: absolute;

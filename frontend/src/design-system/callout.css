@@ -168,7 +168,7 @@
 }
 
 /* `ai` is the claim that a machine produced what the notice is about: the
- * plum the product spends on nothing else. */
+ * violet the product spends on nothing else. */
 .callout-ai {
   --callout-ink: var(--ai);
   --callout-wash: var(--bgNoticeAi);

@@ -44,7 +44,7 @@ const QUESTIONS: readonly Question[] = Object.keys({
  * AskCard is "Ask Margince": three prepared questions, answered from this
  * account's own records.
  *
- * The questions are buttons, not a text box. They are plum because the agent
+ * The questions are buttons, not a text box. They are violet because the agent
  * answers them, and quiet because no one of them is the move. Each names the
  * records its answer is written from, so every sentence carries a citation the
  * reader can open. A text box answering from a subset would look the same.

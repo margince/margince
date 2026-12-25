@@ -13,7 +13,7 @@ import {
 import { draftButton, purposeField } from "../../testing/composedraft.testkit";
 import { ComposeWindow } from "./composewindow";
 
-// A plum verb ("Draft reply") promises that the model writes. The composer
+// A violet verb ("Draft reply") promises that the model writes. The composer
 // it opens keeps that promise itself, rather than offering the same verb again.
 
 afterEach(() => {

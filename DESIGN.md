@@ -151,7 +151,7 @@ Sources for this section:
 5. **Colour means something**. The accent is the one filled verb, a link and the current row of
    the sidebar.
 
-   The plum tint is a row that says an agent wrote it.
+   The violet tint is a row that says an agent wrote it.
    Green, amber and red are a soft tint behind a word. Nothing has colour just to look good.
 
 Gates already hold rules 1 and 5; this file adds 2, 3 and 4.
@@ -159,7 +159,7 @@ Gates already hold rules 1 and 5; this file adds 2, 3 and 4.
 ## 3. Colour
 
 The meaning of each colour stays as it is. `--accent` (deep teal) is the brand and the primary
-action. `--ai*` (plum) says an agent made something. The five state hues report how something
+action. `--ai*` (violet) says an agent made something. The five state hues report how something
 turned out. These names are the ones `tokens.test.ts` pins, together with `--ai`, `--aiLight`, `--aiChip`
 and `--aiMed`. What changes is the ground, which is one flat light teal, and the surfaces, which
 step one level down for each pane inside a pane.
@@ -217,7 +217,7 @@ as a value still to come. Today the shipped name of the agent tint is `--aiLight
 | `--textPrimary` / `--textSecondary` | `#182c28` / `#55645f` | Names, values and body / labels, meta, dates and placeholders. |
 | `--accent` / `--accentText` / `--accentLight` | `#045647` / `#045647` / `#d7ede5` | The one filled verb; a link; the accent's tint, behind the current `Checklist` step and in the focus glow. |
 | `--accentBrand` | `#045647` | The brand mark: the workspace chip, the app icon and the browser's title bar. One value in both themes. |
-| `--ai` / `--aiBg` / `--aiLine` | `#800785` / `rgba(84,4,87,.07)` / `.3` | The ✦ of the agent's verb, and its label; the tinted row; the dashed edge of a staged row. |
+| `--ai` / `--aiBg` / `--aiLine` | `#6526b9` / `rgba(100,43,180,.08)` / `.32` | The ✦ of the agent's verb, and its label; the tinted row; the dashed edge of a staged row. |
 | `--info` / `--success` / `--warning` / `--danger` / `--discovery` | `#0485f7` / `#17c964` / `#f5a524` / `#ff383c` / `#964ac0` | The five states, as a soft badge (the `Surface` of the tone behind a word, in its `Text` ink, with an edge in its `Border`), or as a solid one for a count and the one state that must not be missed. |
 
 ### Dark
@@ -230,7 +230,7 @@ A pane in a pane lifts one step toward the light per level, up to `--ladder4` at
 as light as a state chip's ground can go and still clear AA.
 
 The accent goes up to `#48a58f` with dark ink (`#062d26`) on it, and its text to `#6dc8b1`. The
-plum goes up to `#e3b0e3`, with dark ink (`#340a35`) on it. The chip turns around instead of copying the light theme: `--bgChip` becomes
+violet goes up to `#cbb9fd`, with dark ink (`#1f0e3c`) on it. The chip turns around instead of copying the light theme: `--bgChip` becomes
 `rgba(239,247,244,.09)`, because a chip on a dark ground can step only one way. The theme switch in three states moves between
 them: `:root`, then `prefers-color-scheme` inside `:not([data-theme="light"])`,
 then `[data-theme="dark"]`.
@@ -241,14 +241,14 @@ then `[data-theme="dark"]`.
   sidebar is never a green column, and there is no coloured bar on any screen.
 - **At most one filled control in view**, in the accent: the move the page names. Every other button is
   a pane with an outline.
-- **The plum tint marks the agent's work**. The agent's read is a row on `--aiBg`. A staged change is a row
-  with a dashed `--aiLine` edge until a human accepts it. The one other plum is the bubble Margince
+- **The violet tint marks the agent's work**. The agent's read is a row on `--aiBg`. A staged change is a row
+  with a dashed `--aiLine` edge until a human accepts it. The one other violet is the bubble Margince
   speaks in (section 4).
 - **States are soft badges first**. A column of states is a column of soft badges, one weight down
   the page. The solid fill is for a count and the one state a reader must not miss.
 - **A chip with no picture shows a tone**. Most records never get a logo or a picture. So the
   initials sit on one of the solid tones, keyed on the record's id. A chip's tone is the one colour
-  that names a record and not a state, and it makes the record easy to find again. It is never plum or
+  that names a record and not a state, and it makes the record easy to find again. It is never violet or
   danger red, and it never says the kind. A logo takes the place of the tone in full: it waits on
   the neutral card ground.
 - **A chip's outline says its kind**. A contact, a lead and a colleague are round. A company, a
@@ -264,7 +264,7 @@ face made an amount or a date look like machine text. In a full row, it pulled t
 
 The fourth is `Aleo`: **Margince speaks in its own face**, on every screen. It sets what Margince says to the reader: a reason, advice, a suggestion, a summary or a brief. It also sets the task Margince puts forward as the next step. The place on the screen decides, and the writer does not. A model, a fixed rule and the catalog all speak there in the same bubble, so all rows of one list look alike.
 
-The bubble makes no claim that a model wrote the words. That claim is the "AI" badge and the plum head of a panel. They show only where the server names a model as the writer (`generated_by`).
+The bubble makes no claim that a model wrote the words. That claim is the "AI" badge and the violet head of a panel. They show only where the server names a model as the writer (`generated_by`).
 
 Names, numbers, labels, buttons and chips stay in the sans face. So does typed text that the app only lists: a field, a note, a message, a task in a record's list. A draft in the composer is the user's too. A short line of computed facts ("Best route Alice, of 3 contacts") is a label, not a sentence.
 
@@ -538,7 +538,7 @@ takes the product's own features back in small form: each one there, and none at
 - **Right column**:
   - Ask as a pane of **prepared questions**: four the record can answer today (`What changed since I last looked?`,
     `Why is Rostock stalled?`). Each one is a row of full width on `--bg3` that turns
-    plum on hover. No free-text field until the answers are good enough to need one.
+    violet on hover. No free-text field until the answers are good enough to need one.
   - About: the lead sentence, one paragraph, its sources, and "Profile" for the rest.
   - Contacts as chips with a "+N".
 - **The details panel is always open**, on the left under the record head, with the fields, the
@@ -580,7 +580,7 @@ time goes to the depth.
 1. **Who**. Identity, the standing badges, one line of facts, the verbs.
 2. **The 360**, built as the Focus card. One element, and the one place the page may look like a feature.
 
-   It shows where the record stands and what happened, together. It opens with the plum tile and
+   It shows where the record stands and what happened, together. It opens with the violet tile and
    "{name} · 360". The tile is the claim of who wrote it, so no sentence beside it says so again. Then,
    in order:
    - the verdict word in the display face, with its because-sentence and its sources;
@@ -668,7 +668,7 @@ draws its panes from them, and the tab pages carry the rest, one more click in.
    head.
 4. **What needs you**. The moment as the lead row.
 
-   That row has a plum ground, the verdict word in the display face, what it rests on, and the
+   That row has a violet ground, the verdict word in the display face, what it rests on, and the
    agent's action in the agent's fill. Then come the agent's finds, the late and due tasks, and the
    next meeting. The foot names what was hidden from the reader.
 5. **Commercial**. Contract state, won and lost on one line. Then each open deal with its one short status
@@ -743,7 +743,7 @@ and Documents.
 
 A lead is kept apart from the contact graph by design, and the page says so. The ground carries the
 accent tint as its marker, the badge reads "Lead", and the sentence that keeps it apart sits under
-the identity. Nothing on a lead is plum. The tint says "not a contact yet", which is a different
+the identity. Nothing on a lead is violet. The tint says "not a contact yet", which is a different
 claim from "an agent did this".
 
 1. **Who**. The monogram, name, the Lead badge, and title and company as text (a lead has no company
@@ -792,7 +792,7 @@ History is a **rail** of entries. Each entry is a grid of four parts:
 - the verb slot.
 
 The mark says what kind of thing happened. A solid 8px dot is a message, a hollow one a field
-change, and a plum one a change the agent made. A dashed plum ring is a staged change, and a
+change, and a violet one a change the agent made. A dashed violet ring is a staged change, and a
 24px glyph in a circle is a thread. The body opens with the kind in 10.5px upper case, the direction
 words ("they wrote", "we sent", "both sides") and the contacts. Then comes the title at 13.5px 600.
 
@@ -918,7 +918,7 @@ and verbs with the more button. It has five readings where the page has figures,
 - the **Worklist**: one list in order of need, with a kind column (what happened / why now / what is
   at risk / the verb). It has scope and filter pills, the side pane about the selected row, and the
   team board;
-- **Reports**: three reports, with "Explain this number" opening the plan and the rows on a plum
+- **Reports**: three reports, with "Explain this number" opening the plan and the rows on a violet
   dashed pane;
 - **Analytics Overview**: four readings, not five, and this is the one exception to the count. The
   context bar, the four readings, the sentences under them and the start of the list of what needs
@@ -965,12 +965,12 @@ The primitives in the catalog keep their names and `props`; this is how each one
 | `Modal` | White, `--r-lg` (8px) radius, `--shadow-pop`, a scrim of `rgba(24,24,27,.4)`. Five intents, each one a fixed width, but never wider than the glass: a confirm at 440px, a form at 600px, a drawer at 560px, a reading drawer at 880px, and the lightbox at 1240px. The drawers come in from the right with the same surface. On a phone a confirm stays a card over the scrim, and the rest become a full-screen sheet. On a desktop, a form, or a drawer with no bands whose body is one form stack followed by its action row, scrolls that stack, so the title and the actions stay put. A drawer with bands scrolls its body between its head and foot. |
 | `EmptyState` | Aligned left in its own zone, `--ink3`, one sentence and one verb. A record list's empty line is the same: left-aligned at every width, with the verb as a link after the sentence ("No deals yet. New deal"). A list the reader's role cannot read says so in that line, with no tabs, count or pager above it. |
 | `Callout` | A card on a soft wash of the tone's colour. The glyph of the tone and the heading sit on one line, with a body below if there is one. The glyph is in the ink of the tone: a filled Material mark, except `ai`, which draws the `SparksGlyph`. The heading (bold) and the body are in plain ink. The verbs are aligned right at the end of the heading line, with the dismiss after them. A callout must have a heading; a heading alone is the most common callout. In a narrow card the verbs drop under the words. Six tones: `info`, `success`, `warning`, `danger`, `discovery` (new to this reader; no verdict) and `ai`. Borders inside the card follow the wash. No `className`. |
-| `StagingCard` / `DecisionCard` | The agent's row: `--aiBg`, `--r-md` (8px) radius, the plum mark on its own tile (no label beside it: the tile is the claim), the verdict word at 15px 600 (amber when warning, green when calm), the sentence in `--ink`, `What this rests on · n sources` in `--ai`, and the agent's verb with its ✦ in `--ai`. A staged change is a row with a dashed `--aiLine` edge, Accept and Dismiss. |
+| `StagingCard` / `DecisionCard` | The agent's row: `--aiBg`, `--r-md` (8px) radius, the violet mark on its own tile (no label beside it: the tile is the claim), the verdict word at 15px 600 (amber when warning, green when calm), the sentence in `--ink`, `What this rests on · n sources` in `--ai`, and the agent's verb with its ✦ in `--ai`. A staged change is a row with a dashed `--aiLine` edge, Accept and Dismiss. |
 | `Kbd` | 10px legend on a 20px cap, at least 20px wide, with a `--line` outline and a 4px radius. On the search field and the ask field. |
 | `Spine` | The product's own spine: per stop a date, a 2px accent rule with a 9px dot at its start, a title, and a detail. The gap stop is at 1.5× width, as a 26px amber day count over a dashed amber rule with no dot. Today is a 2px black bar with TODAY and the date under it, and dotted grey and hollow dots come after it. |
-| `RecordTimeline` | The rail: a 76px date column in tabular figures, and a 1px rail of full height with a mark per kind (solid, hollow, plum, dashed plum, a glyph in a circle for a thread). Then the kind in upper case, direction words, title, the message text cut to three lines, and a meta line; threads as a card on the rail. |
+| `RecordTimeline` | The rail: a 76px date column in tabular figures, and a 1px rail of full height with a mark per kind (solid, hollow, violet, dashed violet, a glyph in a circle for a thread). Then the kind in upper case, direction words, title, the message text cut to three lines, and a meta line; threads as a card on the rail. |
 | `RelationshipMap` | Three lanes at 184/200/184 with 72px gutters; nodes with round corners by kind, and a dashed amber gap node. Route edges have bands, strong / developing / cold, and being part of something is a hairline. A selected node lights its route and fades the rest. A 280px panel holds the best route and the one write. |
-| `EvidenceMark` / `Citations` | A **source chip**: `--bg3`, 11.5px, a note glyph and a short label ("email · 1 Sep"). On hover or focus it opens a popover with the quote it rests on, in a plum block ruled on the left, and the origin line under it. Every claim the agent makes carries them; they are how a reader checks the 360 without leaving it. |
+| `EvidenceMark` / `Citations` | A **source chip**: `--bg3`, 11.5px, a note glyph and a short label ("email · 1 Sep"). On hover or focus it opens a popover with the quote it rests on, in a violet block ruled on the left, and the origin line under it. Every claim the agent makes carries them; they are how a reader checks the 360 without leaving it. |
 | `Stepper` | Steps as 24px pills on one line, with a `›` between: done on `--accentBg`, the current one filled `--accent`, and the rest with outlines. The rule ("A terminal stage asks first") sits at the right in `--ink4`. |
 
 ## 9. Motion
@@ -1008,7 +1008,7 @@ The current times stay: `--dur-tap` 90ms, `--dur-state` 140ms, `--dur-move` 200m
 - Does not say a fact twice. One home per fact; the rest are links to it.
 - Does not fill a button, a row or a surface with the accent. The one primary verb and the current
   row of the sidebar are the only cases.
-- Does not tint anything plum that a human wrote.
+- Does not tint anything violet that a human wrote.
 - Does not set a number in the proportional face.
 - Does not centre a title, a section or a table.
 - Does not use upper case outside an eyebrow, a reading label, the `ai` badge (the chip of a `Voice`) and the kind in the timeline. Does not use
@@ -1040,7 +1040,7 @@ the features a new look must not drop. The order:
 - [ ] Every zone is one pane with a title, a hairline and rows. The only shadow at rest is
       `--shadow-rest`, and no rule spells one by hand.
 - [ ] One control in view with the accent fill.
-- [ ] Anything an agent wrote is a row on `--aiLight` carrying the plum mark. A row that asks for
+- [ ] Anything an agent wrote is a row on `--aiLight` carrying the violet mark. A row that asks for
       something says "Margince suggests", but never over the answer that nothing needs doing. A
       staged change carries a `--aiMed` dashed edge until a human accepts it.
 - [ ] A withheld section says "Hidden from you"; an empty one says what to do.

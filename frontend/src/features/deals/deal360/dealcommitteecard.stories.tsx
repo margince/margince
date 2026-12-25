@@ -240,7 +240,7 @@ const addedEdges = [
   },
 ];
 
-/** Seats Margince added carry the plum mark; their verbs show on hover. */
+/** Seats Margince added carry the violet mark; their verbs show on hover. */
 export const AddedByMarginceWide: Story = {
   ...WIDE,
   render: () => (

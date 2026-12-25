@@ -713,7 +713,7 @@
 }
 
 /* The eye's anchors in a line, not findings: the accent pair rather than the
-   agent's plum, because nothing has been decided about these words. */
+   agent's violet, because nothing has been decided about these words. */
 .ob-distill-evidence mark {
   padding-inline: var(--space-1);
   border-radius: var(--r-sm);
@@ -2275,7 +2275,7 @@
 }
 
 /* The fill says HOW FAR the job has got, which is a fact about the run rather
-   than about who authored it — plum is provenance, and a progress bar wearing
+   than about who authored it — violet is provenance, and a progress bar wearing
    it claimed a model had decided the figure. */
 .ob-conv-meter-bar span {
   display: block;

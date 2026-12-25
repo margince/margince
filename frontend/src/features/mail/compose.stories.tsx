@@ -256,7 +256,7 @@ export const AboutACall: Story = {
 // the reader's own, under their own name, so the composer says whose
 // conversation this is before they commit to answering it.
 //
-// A plain info callout rather than the plum band: the band claims machine
+// A plain info callout rather than the violet band: the band claims machine
 // provenance, and this is one contact's mail landing in another's screen.
 export const ColleaguesMailbox: Story = {
   render: composeStory({

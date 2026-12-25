@@ -100,8 +100,8 @@ button.evidence-chip:hover:where(:not(:disabled, [aria-disabled="true"])) {
 }
 
 /* The agent's row: a staged proposal is visibly NOT yet real. Its ground, its
-   dashed plum edge and its corner are the panel-ai family's and are declared
-   once in panel.css, beside the panel a machine wrote — plum is a fact about
+   dashed violet edge and its corner are the panel-ai family's and are declared
+   once in panel.css, beside the panel a machine wrote — violet is a fact about
    who wrote something, never a mood, and one claim is one declaration. What
    follows is only what the ROW puts on that box. */
 .staging-card .staged-value {

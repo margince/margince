@@ -47,7 +47,7 @@
   bottom: calc(var(--space-5) * -1);
 }
 
-/* The live card sits above its own stack. The staged ground, the dashed plum
+/* The live card sits above its own stack. The staged ground, the dashed violet
    edge and the corner are `.staging-card`'s, worn by the card itself: every
    value on it was proposed by the read and none of it is on the record until
    the reader answers. */

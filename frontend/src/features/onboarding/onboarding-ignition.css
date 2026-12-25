@@ -97,11 +97,11 @@
 .ob-ig-can li:nth-child(3) {
   animation-delay: 3400ms;
 }
-/* Plum for what the agent may now do, and the ordinary meta ink for what it
+/* Violet for what the agent may now do, and the ordinary meta ink for what it
    may not: the refusal is not a warning, it is the shape of the product. */
 /* The type is `.t-eyebrow` on the element itself (base.css owns the size, the
    tracking and the case). What is left here is what belongs to THIS list: a
-   label column the two rows align down, and plum because the state it names
+   label column the two rows align down, and violet because the state it names
    is the agent's. */
 /* A long word breaks rather than pushing the line past the board's edge. */
 .ob-ig-can li span {

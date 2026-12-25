@@ -138,7 +138,7 @@ export function Panel({
   // "discovery" for a capability this reader has not met — where the tone is the
   // reading rather than decoration on it. And "ai" is a panel a MACHINE wrote or
   // read, which is a fact about its authorship rather than about the account.
-  // That last one is why "ai" is not simply a second accent: a plum band
+  // That last one is why "ai" is not simply a second accent: a violet band
   // means "Margince did this" everywhere in the product, so it must never be
   // reached for to make an ordinary panel look important.
   //

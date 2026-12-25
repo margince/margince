@@ -103,7 +103,7 @@ export const DisclosureLineMissing: Story = {
   render: band({ ...WROTE_IT, ai_disclosure: null }, "building"),
 };
 
-/** The same card in dark, where the plum ground and its text token have to
+/** The same card in dark, where the violet ground and its text token have to
  *  stay a legible pair. */
 export const MachineWroteItDark: Story = {
   globals: { theme: "dark" },

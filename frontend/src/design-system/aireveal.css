@@ -1,6 +1,6 @@
 /* The arrival of machine-written words. Two animations on one element: a soft
    edge wipes the block in from the top, and the text is painted with a band of
-   plum and green that slides on until the page's ink has crossed it. The
+   violet and green that slides on until the page's ink has crossed it. The
    colour is the element's own background clipped to its text, so every line
    and every child is coloured by one moving layer, not one per word. The
    attribute comes off when the colour ends (aireveal.tsx), and the block is
