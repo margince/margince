@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/modules/activities/mailhide.go backend/internal/modules/activities/mailhideinherit.go backend/internal/modules/activities/threadmergehidden.go backend/internal/modules/activities/handlers_mailhide.go backend/internal/platform/auth/inheritedscope.go frontend/src/features/mail/hidemailaction.tsx frontend/src/features/capture/hidden-mail.tsx frontend/src/features/records/restoremailaction.tsx backend/internal/modules/capture/hiderule.go -->
+<!-- describes: backend/internal/modules/activities/mailhide.go backend/internal/modules/activities/mailhideinherit.go backend/internal/modules/activities/threadmergehidden.go backend/internal/modules/activities/handlers_mailhide.go backend/internal/platform/auth/inheritedscope.go frontend/src/features/mail/hidemailaction.tsx frontend/src/features/capture/hidden-mail.tsx frontend/src/features/capture/hide-rules.tsx frontend/src/features/records/restoremailaction.tsx backend/internal/modules/capture/hiderule.go -->
 # Hiding mail that is not relevant
 
 Some mail is not worth anyone's time: a newsletter, a notice, a thread that has nothing to do with your work. You can hide such a thread without deleting it. A hidden thread leaves timelines, lists, search and briefs. No AI step reads it: not the review, the tasks, the deal signals, the briefs or the digest.
@@ -43,11 +43,20 @@ A thread a colleague filed under a record, or whose sender a colleague marked as
 
 A standing rule hides mail that arrives later. It is yours and it reaches your own mailbox only. A message from the sender, or from any address of the domain, is hidden as a thread you hide by hand. A mailbox shared by a team has no owner and takes no rules.
 
-- `POST /v1/capture/hide-rules` makes a rule from a `scope` of `sender` or `domain` and a `value`. Asking again for a rule you have answers the same rule. A seat keeps at most 200.
-- `GET /v1/capture/hide-rules` lists your rules, and `DELETE /v1/capture/hide-rules/{rule_id}` lifts one.
+Open Settings, then Connections, then Activity, and choose **Hide rules**. The list shows each rule you have.
 
-A rule leaves a thread alone when a colleague filed it under a record or marked its sender as business. A bulk hide has the same protection. A rule does not change mail stored before it; use the bulk hide for that. Lifting a rule does not bring back the threads it hides: restore them one by one or in bulk. A message that is fetched again is not hidden a second time, so a thread you restored stays visible. Making and lifting a rule are kept in the audit trail, without the address.
+- **Add rule** asks for the address of a sender or a domain, such as `example.com`. A domain rule covers every address of that domain. For a free mail provider such as `gmail.com`, that is everyone who writes from it. If you have the rule already, nothing changes.
+- The button beside a rule removes it at once, and a message offers **Undo** for a few seconds. The rule then hides no new thread, but another of your rules may still do so. A reply in a thread that is already hidden stays hidden until you restore the thread.
+
+You can keep at most 200 rules. At that number, **Add rule** stays off until you remove one. You need the right to change mail to add or remove a rule. Without it you only see the list.
+
+A rule leaves a thread alone when a colleague filed it under a record or marked its sender as business. A bulk hide has the same protection. A rule does not change mail stored before it; use the bulk hide for that. Removing a rule does not bring back the threads it hides: restore them one by one or in bulk. A message that is fetched again is not hidden a second time, so a thread you restored stays visible. Adding and removing a rule are kept in the audit trail, without the address.
+
+The same actions exist for scripts:
+
+- `POST /v1/capture/hide-rules` makes a rule from a `scope` of `sender` or `domain` and a `value`. Asking again for a rule you have answers the same rule.
+- `GET /v1/capture/hide-rules` lists your rules, and `DELETE /v1/capture/hide-rules/{rule_id}` removes one.
 
 ## Not yet built
 
-The rules and the bulk hide have no screen yet; they are API calls.
+The bulk hide has no screen yet; it is an API call.

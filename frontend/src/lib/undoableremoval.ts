@@ -54,7 +54,7 @@ export function useUndoableRemoval<Handle>(
 }
 
 /** The first live control in the row after `control`'s, else the row before. */
-function neighbourVerb(control: Element | null): HTMLElement | null {
+export function neighbourVerb(control: Element | null): HTMLElement | null {
   const row = control?.closest(".settingrow");
   const sibling = row?.nextElementSibling ?? row?.previousElementSibling;
   return sibling?.querySelector<HTMLElement>("button:not(:disabled)") ?? null;

@@ -213,6 +213,9 @@ func (p contactsEnsurer) EnsureChannelCounterparty(ctx context.Context, in captu
 	if res.Conflict != nil {
 		p.raiseIdentityConflict(ctx, *res.Conflict, in.Source, in.CapturedBy)
 	}
+	if len(in.LabelIDs) > 0 && !res.ContactID.IsZero() {
+		p.fileChatLabels(ctx, res.ContactID, in.LabelIDs)
+	}
 	return capture.EnsureOutcome{ContactCreated: res.ContactCreated, ContactID: res.ContactID.UUID}, nil
 }
 
