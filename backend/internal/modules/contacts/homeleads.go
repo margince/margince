@@ -104,14 +104,10 @@ func (l HomeLead) RecentEnquiry(now time.Time) bool {
 	return withinDormantAge(l.LastInboundAt, now)
 }
 
-// WroteAfter reports whether the lead wrote after at.
-func (l HomeLead) WroteAfter(at time.Time) bool {
-	return leadWroteSince(cmp.Or(l.InboundFrom, l.LastInboundAt), &at)
-}
-
-// WroteAgain reports whether the lead wrote after our newest reply.
+// WroteAgain reports whether the lead wrote after our newest reply, by mail or
+// by a first response of another kind.
 func (l HomeLead) WroteAgain() bool {
-	return leadWroteSince(cmp.Or(l.InboundFrom, l.LastInboundAt), cmp.Or(l.OutboundOver, l.LastOutboundAt))
+	return leadWroteSince(cmp.Or(l.InboundFrom, l.LastInboundAt), cmp.Or(l.OutboundOver, l.LastOutboundAt), l.FirstResponseAt, l.CreatedAt)
 }
 
 // CurrentEngagement limits how long a message or meeting can raise a quiet lead.

@@ -474,6 +474,23 @@ func TestFreshInquiryPrecedesDeadlinesWithoutAskingForAVendorReply(t *testing.T)
 	}
 }
 
+func TestALeadThatWritesAfterOurCallNeedsAReplyPastTheFirstDay(t *testing.T) {
+	t.Parallel()
+	called, wrote := leadNow.Add(-5*24*time.Hour), leadNow.Add(-3*24*time.Hour)
+	lead := waitingLead("called", 60, 50)
+	lead.OwesReply, lead.Deadline, lead.SLAState = false, nil, nil
+	lead.CreatedAt = leadNow.Add(-6 * 24 * time.Hour)
+	lead.FirstResponseAt, lead.LastInboundAt = &called, &wrote
+	got := homeLeadSection([]contacts.HomeLead{lead}, leadDay())
+	if len(got.Rows) != 1 || got.Rows[0].WroteAgain == nil || !*got.Rows[0].WroteAgain {
+		t.Fatalf("a message after our call is folded: %+v", got)
+	}
+	lead.FirstResponseAt, lead.LastInboundAt = &wrote, &called
+	if got := homeLeadSection([]contacts.HomeLead{lead}, leadDay()); len(got.Rows) != 0 {
+		t.Fatalf("a message our call answered asks for a reply: %+v", got.Rows)
+	}
+}
+
 func TestSpamKeepsOnlyTheTaskDueToday(t *testing.T) {
 	t.Parallel()
 	day := leadDay()

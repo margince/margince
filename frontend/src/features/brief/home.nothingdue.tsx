@@ -8,14 +8,13 @@ import { formatDateTime } from "../../format/format";
 import { type RowWords, whenText } from "../../lib/homedealrow";
 import { useRowWords } from "../../lib/rowwords";
 import { itemTitle } from "../../lib/worklistcopy";
-import { useWhen } from "./home.otherdue";
+import { itemDueWhen } from "../../lib/worktime";
 import type { Commitment } from "./home.queue";
 
 /** The title and the time of the next commitment. */
 export function commitmentWords(
   next: Commitment,
   words: RowWords,
-  whenOther: ReturnType<typeof useWhen>,
 ): Readonly<{ title: string; when: string }> {
   const { deal, item, lead } = next;
   if (lead) {
@@ -42,8 +41,15 @@ export function commitmentWords(
   if (!item) return { title: "", when: "" };
   return {
     title: itemTitle(item, words.t, words.locale),
-    when: whenOther(item)?.text ?? "",
+    when: itemDueWhen(item, words),
   };
+}
+
+/** "Next: Call Weber, 18 Dec." A German date can end in a dot of its own. */
+export function comingSentence(next: Commitment, words: RowWords): string {
+  return words
+    .t("home.drawer.next", commitmentWords(next, words))
+    .replace(/\.{2}$/, ".");
 }
 
 /** An empty queue says what comes next, and says "all clear" only when every source answered. */
@@ -61,8 +67,7 @@ export function HomeNothingDue({
 }>) {
   const words = useRowWords();
   const { t, locale, zone } = words;
-  const whenOther = useWhen();
-  const coming = next && commitmentWords(next, words, whenOther);
+  const coming = next && comingSentence(next, words);
   return (
     <div className="home-focus-empty">
       <Heading size="large" as="h2">
@@ -81,7 +86,7 @@ export function HomeNothingDue({
       )}
       {coming && (
         <div className="home-focus-say">
-          <Voice kind="update">{t("home.drawer.next", coming)}</Voice>
+          <Voice kind="update">{coming}</Voice>
         </div>
       )}
       {!answered && (

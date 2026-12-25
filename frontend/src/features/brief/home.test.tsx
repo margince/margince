@@ -469,7 +469,7 @@ it("sorts Other work by the server's due group and words the deadline as the Wor
   expect(screen.queryByText("Due later by the server's word")).toBeNull();
   expect(
     document.querySelector("#home-other .daily-foot")?.textContent,
-  ).toContain("1 more");
+  ).toMatch(/^1 more, due (?!due)/);
 });
 
 it("names each row as a group and each verb by its item, and names the jump targets", async () => {

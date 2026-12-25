@@ -23,7 +23,7 @@ import {
   formatTimeOfDay,
 } from "../format/format";
 import { translatePlural } from "../i18n";
-import { dueText, type RowWords, readersOwn } from "./homedealrow";
+import { dueText, type RowWords, readersOwn, whenText } from "./homedealrow";
 import type { HomeDealRow } from "./homedeals";
 import type { WorklistItem } from "./worklisttypes";
 
@@ -182,12 +182,15 @@ export function dealTime(
   );
 }
 
-function itemDue(item: WorklistItem, words: RowWords): WorkTime | undefined {
+function dueMoment(item: WorklistItem, words: RowWords): Moment | undefined {
   // A meeting's `due_at` is its start, which `meetingTime` reads.
   const due = item.source === "meeting" ? undefined : item.due_at;
   if (!due) return undefined;
   const { zone, companyZone } = words;
   const late = item.overdue === true;
+  // A legal deadline counts in the reader's days.
+  if (item.source === "dsr" || item.source === "notice_case")
+    return { at: due, hasTime: false, zone, late };
   // Only a task says whether its date has a time. A weekly commitment has none.
   const hasTime =
     item.source === "task"
@@ -196,24 +199,29 @@ function itemDue(item: WorklistItem, words: RowWords): WorkTime | undefined {
   const at = hasTime
     ? due
     : taskDueOnDay(due, false, item.due_intent, companyZone);
-  return moment(
-    { at, hasTime, zone: hasTime ? zone : companyZone, late },
-    words,
-    "worklist.when.due",
-  );
+  return { at, hasTime, zone: hasTime ? zone : companyZone, late };
+}
+
+function itemDue(item: WorklistItem, words: RowWords): WorkTime | undefined {
+  const due = dueMoment(item, words);
+  return due && moment(due, words, "worklist.when.due");
+}
+
+/** The day or the clock an item comes due, bare, for a sentence that says "due" itself. */
+export function itemDueWhen(item: WorklistItem, words: RowWords): string {
+  const due = dueMoment(item, words);
+  return due
+    ? whenText(due.at, due.hasTime, { ...words, companyZone: due.zone })
+    : "";
 }
 
 /** A legal deadline counts in days, and can be the latest day the duty allows. */
 function legalTime(item: WorklistItem, words: RowWords): WorkTime | undefined {
-  const at = item.source === "meeting" ? undefined : item.due_at;
-  if (!at) return undefined;
-  const { t, locale, zone, now } = words;
-  const late = item.overdue === true;
-  const time = moment(
-    { at, hasTime: false, zone, late },
-    words,
-    "worklist.when.due",
-  );
+  const due = dueMoment(item, words);
+  if (!due) return undefined;
+  const { at, zone, late } = due;
+  const { t, locale, now } = words;
+  const time = moment(due, words, "worklist.when.due");
   const days = daysAgo(at, zone, now);
   // The server knows the hour: a deadline of today can have passed.
   const sinceToday = late && days <= 0;

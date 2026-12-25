@@ -312,10 +312,10 @@ func firstReplyOrder(a, b replyOrder) int {
 // A repeat inquiry deserves a day in view even when it calls for no sales reply.
 func freshInquiry(l contacts.HomeLead, now time.Time) *time.Time {
 	at := l.LastInboundAt
-	if at == nil || at.After(now) || !at.After(now.Add(-24*time.Hour)) || (l.LastOutboundAt != nil && !l.WroteAgain()) {
+	if at == nil || at.After(now) || !at.After(now.Add(-24*time.Hour)) {
 		return nil
 	}
-	if l.FirstResponseAt != nil && !l.WroteAfter(*l.FirstResponseAt) {
+	if answered := l.LastOutboundAt != nil || l.FirstResponseAt != nil; answered && !l.WroteAgain() {
 		return nil
 	}
 	return at
