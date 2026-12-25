@@ -142,7 +142,7 @@ class Seed:
             self.create("product" + str(n), "products", dict(p, source="api"))
         self.prepare_seats(data, password)
         self.deals(data)
-        self.leads(data)
+        self.import_leads(data)
         self.deals(data, True)
         self.configure(data)
         self.commercial(data)
@@ -181,6 +181,28 @@ class Seed:
                 self.request(path + "/close-day", dict(closed_on=d["close"]), version=deal["version"])
                 self.save(f"closed{n}", True)
         print("Deals ready", flush=True)
+
+    def import_leads(self, data):
+        if "leads_ready" in self.keys:
+            return
+        # Re-enabling sets the event cutoff so delayed lead.created deliveries
+        # cannot turn historical imports into today's follow-ups.
+        if "lead_rule" not in self.keys:
+            rules = self.request("automations")["data"]
+            rule, = [r for r in rules if r["key"] == "route_lead"]
+            self.save("lead_rule", rule["id"] if rule["status"] == "enabled" else None)
+        uid = self.keys["lead_rule"]
+        if uid:
+            path = "automations/" + uid
+            rule = self.request(path)
+            if rule["status"] == "enabled":
+                rule = self.request(path, dict(status="paused"), "PATCH", rule["version"])
+        try:
+            self.leads(data)
+        finally:
+            if uid:
+                self.request(path, dict(status="enabled"), "PATCH", rule["version"])
+        self.save("leads_ready", True)
 
     def leads(self, data):
         reason = self.request("lead-disqualify-reasons")["data"][0]["id"]

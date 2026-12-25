@@ -9,6 +9,9 @@ WITH counts(name,actual,wanted) AS (
     ('outbound',(SELECT count(*) FROM lead WHERE origin='cold_outreach'),120),
     ('converted',(SELECT count(*) FROM lead WHERE status='promoted'),150),
     ('old imports',(SELECT count(*) FROM lead WHERE source='import' AND created_at < :'anchor'::date - 60),280),
+    ('tasks on old imports',(SELECT count(*) FROM lead
+      JOIN activity_link l ON l.lead_id=lead.id JOIN activity a ON a.id=l.activity_id
+      WHERE lead.source='import' AND a.kind='task' AND a.archived_at IS NULL),0),
     ('open',(SELECT count(*) FROM deal WHERE status='open'),75),
     ('won',(SELECT count(*) FROM deal WHERE status='won'),105),
     ('lost',(SELECT count(*) FROM deal WHERE status='lost'),70),

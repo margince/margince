@@ -50,7 +50,7 @@ def guide(data, folder, port=None, records=None):
             "deal": "deals",
             "project": "projects",
         }
-        kind = re.sub(r"\d+$", "", key)
+        kind = key.rstrip("0123456789")
         if kind == "inbox":
             return f'<a href="message-{int(key[5:])+1}.eml" download>{label}</a>'
         if kind == "document":

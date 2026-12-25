@@ -24,6 +24,10 @@ make demo-seed
 make demo-verify
 ```
 
+The loader pauses the default lead task rule while it imports lead history.
+It restores the rule for new enquiries. If the process stops mid-import, resume
+with the same slug so the loader can restore the original setting.
+
 Use a new slug. The fresh start clears that stack’s database and event queue.
 Start the editions one at a time. Each copies the compiled app into its own
 state directory and runs Vite preview. Restart the edition to pick up UI changes.
