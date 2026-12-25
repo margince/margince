@@ -377,23 +377,7 @@ func (s *Sink) upsertActivity(
 	if err != nil {
 		return ids.ActivityID{}, false, fmt.Errorf("capture: activity replay lookup: %w", err)
 	}
-	err = auth.EnsureActivityVisible(ctx, tx, id.UUID)
-	if errors.Is(err, apperrors.ErrNotFound) {
-		// Only a message proven to be the same one may change the incumbent's state.
-		proven, liftErr := replayClaimIsProvenTx(ctx, tx, id, fields, rec.Parts)
-		lifted := false
-		if liftErr == nil && proven {
-			lifted, liftErr = liftRuleHideForNewImporter(ctx, tx, id)
-		}
-		if liftErr != nil {
-			return ids.ActivityID{}, false, liftErr
-		}
-		if lifted {
-			if err = auth.EnsureActivityVisible(ctx, tx, id.UUID); err == nil {
-				err = applyHideRules(ctx, tx, id)
-			}
-		}
-	}
+	err = s.shownAfterRuleLift(ctx, tx, id, fields, rec)
 	if err != nil {
 		if errors.Is(err, apperrors.ErrNotFound) {
 			// The id rides WITH the refusal: the caller's next question is

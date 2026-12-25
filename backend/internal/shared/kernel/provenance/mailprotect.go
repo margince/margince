@@ -33,7 +33,7 @@ func MailKeepsThreadShownSQL(alias, importerSQL string) string {
 }
 
 // MailHiddenByRuleSQL is the test that a standing hide rule hid the email and
-// no person has acted on it since. Such a hide is one seat's choice about its
+// nobody has acted on it since. Such a hide is one seat's choice about its
 // own mailbox, so it never spreads to a thread or to a second mailbox. A hide
 // by hand names its hider, and a copy of one has a rule-free audit trail.
 // alias is a compile-time SQL alias of activity.

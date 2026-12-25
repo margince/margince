@@ -205,9 +205,8 @@ func TestAFirstDeliveryOfAStoredReplyStillJoinsTheSeatsHiddenThread(t *testing.T
 	}
 }
 
-// A rule is one seat's choice about its own mailbox. The mail it hid stays
-// hidden for that seat's own sync, but a colleague's mailbox that holds the same
-// message shows it, and a hidden message does not hide the replies of others.
+// A rule is one seat's choice about its own mailbox. A colleague's mailbox that
+// holds the same message shows it. A rule-hidden message hides no other reply.
 func TestAStandingRuleNeverHidesAColleaguesMailOrTheRestOfAThread(t *testing.T) {
 	t.Parallel()
 	ctx, db := bootstrapInternalMailWorkspace(t)

@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 // What a rule matches: one sender address, or every address of one domain.
@@ -215,7 +216,7 @@ func auditHideRule(ctx context.Context, tx pgx.Tx, change string, rule ids.UUID,
 // hideRuleMatchSQL is the rule of the importing seat $2 that names the sender
 // $3 or the folded domain $4 of a message. The newest of two matches wins.
 const hideRuleMatchSQL = `SELECT r.id, r.scope FROM capture_hide_rule r WHERE r.user_id = $2
-	  AND ((r.scope = 'sender' AND r.value IN ($3, $5)) OR (r.scope = 'domain' AND r.value = $4))
+	  AND ((r.scope = 'sender' AND (r.value = $3 OR r.value = $5)) OR (r.scope = 'domain' AND r.value = $4))
 	ORDER BY r.created_at DESC, r.id LIMIT 1`
 
 // hideRuleProtectedSQL is a message or thread a colleague filed, or whose
@@ -248,9 +249,9 @@ func foldedSenderAddress(address string) string {
 
 // liftRuleHideForNewImporter shows a mail that only a standing rule hid once
 // another mailbox imports it. The rule is one seat's choice about its own
-// mailbox, and the row is shared, so it must not hide the colleague's copy.
-// It leaves the mail hidden when a person hid another message of its thread by
-// hand. The caller then applies the new importer's own rules.
+// mailbox. The row is shared, so the rule must not hide the colleague's copy.
+// It stays hidden when a colleague hid another message of its thread by hand.
+// The caller then applies the new importer's own rules.
 func liftRuleHideForNewImporter(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (bool, error) {
 	importer, shared := currentImporter(ctx)
 	if importer == ids.Nil {
@@ -266,8 +267,32 @@ func liftRuleHideForNewImporter(ctx context.Context, tx pgx.Tx, id ids.ActivityI
 		return false, err
 	}
 	_, err = storekit.AuditEventWithEvidence(ctx, tx, "restore", "activity", id.UUID,
-		map[string]any{"hidden": false}, map[string]any{"reason": "second_mailbox"})
+		map[string]any{"hidden": false}, map[string]any{fieldReason: "second_mailbox"})
 	return err == nil, err
+}
+
+// shownAfterRuleLift answers visibility of the incumbent a replay resolved onto.
+// A refusal for a hide that only a standing rule set is lifted for a new
+// importer whose arrival is proven to be the same message.
+func (s *Sink) shownAfterRuleLift(
+	ctx context.Context, tx pgx.Tx, id ids.ActivityID, fields ActivityFields, rec connector.NormalizedRecord,
+) error {
+	err := auth.EnsureActivityVisible(ctx, tx, id.UUID)
+	if !errors.Is(err, apperrors.ErrNotFound) {
+		return err
+	}
+	proven, err := replayClaimIsProvenTx(ctx, tx, id, fields, rec.Parts)
+	if err != nil || !proven {
+		return apperrors.ErrNotFound
+	}
+	lifted, err := liftRuleHideForNewImporter(ctx, tx, id)
+	if err != nil || !lifted {
+		return apperrors.ErrNotFound
+	}
+	if err := auth.EnsureActivityVisible(ctx, tx, id.UUID); err != nil {
+		return err
+	}
+	return applyHideRules(ctx, tx, id)
 }
 
 // applyHideRules hides a newly captured inbound email that one of the
