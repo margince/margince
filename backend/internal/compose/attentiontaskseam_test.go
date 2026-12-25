@@ -126,16 +126,22 @@ func TestATaskDroppedFromAPageLeavesTheOthersTheirOwnPositions(t *testing.T) {
 	}
 }
 
-func TestPersonalPromiseRequiresReadableSourceAndAssignee(t *testing.T) {
+func TestPersonalWorkRequiresReadableSourceAndAssignee(t *testing.T) {
 	holder := ids.NewV7()
-	row := storedTask(&holder, nil)
-	row.SourceSystem = new("commitment")
-	row.SourceActivityId = new(openapi_types.UUID(ids.NewV7()))
-	if !taskFromActivity(row, holder, time.Time{}).PersonalPromise || taskFromActivity(row, ids.NewV7(), time.Time{}).PersonalPromise {
-		t.Fatal("personal promise must follow its holder")
-	}
-	row.ContentState = new(commonapi.ActivityContentStateWithheld)
-	if taskFromActivity(row, holder, time.Time{}).PersonalPromise {
-		t.Fatal("withheld promise promoted")
+	for _, source := range []string{"commitment", "email_request"} {
+		row := storedTask(&holder, &[]commonapi.ActivityLink{{EntityType: entityDeal, EntityId: openapi_types.UUID(ids.NewV7())}})
+		row.SourceSystem = &source
+		row.SourceActivityId = new(openapi_types.UUID(ids.NewV7()))
+		if got := taskFromActivity(row, holder, time.Time{}).PersonalSource; got == nil || *got != source || taskFromActivity(row, ids.NewV7(), time.Time{}).PersonalSource != nil {
+			t.Fatalf("%s must follow its holder", source)
+		}
+		row.ContentState = new(commonapi.ActivityContentStateWithheld)
+		if taskFromActivity(row, holder, time.Time{}).PersonalSource != nil {
+			t.Fatalf("withheld %s promoted", source)
+		}
+		row.ContentState, row.Links = nil, nil
+		if got := taskFromActivity(row, holder, time.Time{}).PersonalSource; (got != nil) != (source == "commitment") {
+			t.Fatalf("%s without a deal: personal source %v", source, got)
+		}
 	}
 }

@@ -59,7 +59,7 @@ A change to access can hide a shared answer because it can quote several records
 
 The worker can restore the words beside new work if the earlier facts still match and the reader can open every source. Partial reviews, tool reads and words from an earlier review still need the full check. If a privacy change clears the review, Home reads direct commitments again from visible sent mail. A reader or the worker can use the next available [review slot](../../backend/internal/compose/sellerday/slots.go).
 
-An earlier decision to wait cannot hide new work. A check on a reply or promise you owe shows its advice beside that work and leaves the work on the row. A grant that ends also calls for an access check. Your own deals keep the full row even while waiting. A deal with no action has a link to open it.
+The briefing and its work list share [one order](../../backend/internal/compose/attention/homepriority.go). A promise you owe that is due soon comes before a buyer waiting for your reply. When a deal request becomes your task, it keeps its place if you can read it and the reply still needs action now. A check on a reply or promise shows its advice beside the work. A grant that ends also calls for an access check. Your own deals keep the full row even while waiting. A deal with no action has a link to open it.
 
 The reviewer reads every time on the reader's clock. A "Not right" on a deal reaches it only while the row still gives
 the advice that was marked. `homeNotRight` in `homedealsseam.go` reads it as the row does. Later reviews the same day

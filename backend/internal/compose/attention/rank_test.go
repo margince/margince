@@ -803,7 +803,7 @@ func TestImminentCommitmentAndConfirmedBuyer(t *testing.T) {
 
 func TestPersonalPromiseInPlannedTasks(t *testing.T) {
 	due := rankInstant.Add(30 * time.Minute)
-	task := Task{PersonalPromise: true, Commitment: true, DueAt: &due, DueHasTime: true}
+	task := Task{PersonalSource: new("commitment"), Commitment: true, DueAt: &due, DueHasTime: true}
 	check := func(now time.Time, want bool) {
 		t.Helper()
 		row := classifyTask(taskItem(task, now, now.Add(24*time.Hour), time.UTC), now)
@@ -821,7 +821,7 @@ func TestPersonalPromiseInPlannedTasks(t *testing.T) {
 	task.DueIntent = &commonapi.IntentTime{WallClock: "2026-08-25"}
 	check(rankInstant.Add(time.Hour), false)
 	check(rankInstant.AddDate(0, 0, 1), true)
-	task.PersonalPromise = false
+	task.PersonalSource = nil
 	check(rankInstant.AddDate(0, 0, 1), false)
 }
 
@@ -867,7 +867,7 @@ func TestPersonalPromiseAcrossWorklistAndHome(t *testing.T) {
 	for _, link := range []string{"lead", "contact"} {
 		for _, delta := range []time.Duration{-time.Minute, 30 * time.Minute, 30*time.Minute + time.Second} {
 			due := rankInstant.Add(delta)
-			task := Task{ID: ids.NewV7(), PersonalPromise: true, Commitment: true, DueAt: &due, DueHasTime: true, LinkType: link, LinkID: ids.NewV7()}
+			task := Task{ID: ids.NewV7(), PersonalSource: new("commitment"), Commitment: true, DueAt: &due, DueHasTime: true, LinkType: link, LinkID: ids.NewV7()}
 			promise := classifyTask(taskItem(task, rankInstant, rankInstant.Add(24*time.Hour), time.UTC), rankInstant)
 			rows := []ranked{buyer, promise}
 			sortByRank(rows)
@@ -880,4 +880,43 @@ func TestPersonalPromiseAcrossWorklistAndHome(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestConfirmedRequestKeepsItsPlaceAfterTaskCreation(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 1, 10, 10, 50, 0, 0, time.UTC)
+	request := Task{ID: ids.NewV7(), PersonalSource: new("email_request"), SourceActivityID: new(ids.NewV7()), DueHasTime: true, LinkType: "deal", LinkID: ids.NewV7()}
+	promise := Task{ID: ids.NewV7(), PersonalSource: new("commitment"), Commitment: true, DueHasTime: true}
+	classify := func(task Task) ranked {
+		return classifyTask(taskItem(task, now, now.Add(24*time.Hour), time.UTC), now)
+	}
+	routine := promise
+	routine.ID, routine.DueAt = ids.NewV7(), new(now.Add(370*time.Minute))
+	promise.DueAt = new(now.Add(10 * time.Minute))
+	check := func(promoted bool) {
+		t.Helper()
+		rows := []ranked{classify(routine), classify(request), classify(promise)}
+		if rows[1].confirmedBuyer != promoted {
+			t.Fatalf("wrong request priority at %v", request.DueAt)
+		}
+		sortByRank(rows)
+		queue := renderInOrder(stampAsOf(rows, now), ids.Nil)
+		home := briefapi.HomeDeals{AsOf: now, OtherWork: slices.Clone(queue), Plan: &briefapi.HomePlan{Items: []briefapi.HomeDecision{{Obligation: "activity:" + routine.ID.String()}}}}
+		order := homeOrder(home)
+		second := routine.ID.String()
+		if promoted {
+			second = request.ID.String()
+		}
+		if len(order) < 2 || order[0].Obligation != "activity:"+promise.ID.String() || order[1].Obligation != "activity:"+second || queue[0].Id != promise.ID.String() || queue[1].Id != second || home.OtherWork[1].Id != second {
+			t.Fatalf("request due %v: order %v, queue %s, %s", request.DueAt, order, queue[0].Id, queue[1].Id)
+		}
+	}
+	check(true)
+	request.DueAt = new(now.Add(70 * time.Minute))
+	check(true)
+	request.DueAt = new(now.Add(25 * time.Hour))
+	check(false)
+	request.DueAt = nil
+	request.RequestCheck = &briefapi.TaskRequestCheck{}
+	check(false)
 }

@@ -311,9 +311,10 @@ func classifyTask(item briefapi.AttentionItem, asOf time.Time) ranked {
 		row.Because = append(row.Because, reason("promised", nil))
 	}
 	imminent := promiseDue(row, asOf)
+	request := item.Kind != nil && *item.Kind == provenance.EmailRequestSource && item.RequestCheck == nil && item.MayBeDone == nil && !isUpcoming(item.DueGroup)
 	switch {
-	case websiteInquiry || item.BusinessReply != nil:
-		row.Level, row.Consequence = levelWaiting, "buyer_waits"
+	case request || websiteInquiry || item.BusinessReply != nil:
+		row.Level, row.Consequence = levelWaiting, buyerWaits
 	case imminent || dueCustomerObligation(item, late):
 		row.Level = levelPromise
 	}
@@ -326,6 +327,7 @@ func classifyTask(item briefapi.AttentionItem, asOf time.Time) ranked {
 	row.Because = appendReadOnly(row, briefapi.WorklistItemActionsComplete)
 	out := ranked{
 		imminentPromise: imminent,
+		confirmedBuyer:  request,
 		item:            row,
 		deadlineAt:      deadlineOf(item.DueAt),
 		overdue:         late,

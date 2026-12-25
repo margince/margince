@@ -159,18 +159,19 @@ func TestADayWithoutADeadlineWordOrInThePastAsksNothing(t *testing.T) {
 func TestAClockTimeAfterADeadlineWordIsAMinuteOfTheDay(t *testing.T) {
 	for text, want := range map[string]int{
 		"Please call before 11:00, we want to sign this week.": 11 * 60,
-		"Call me by 11am":                     11 * 60,
-		"Call me by 9:30 am":                  9*60 + 30,
-		"Call me until 2 pm":                  14 * 60,
-		"Call me before 12am":                 0,
-		"Bitte rufen Sie vor 11:00 an":        11 * 60,
-		"Bitte rufen Sie bis 11 Uhr an":       11 * 60,
-		"Bitte rufen Sie bis 11.30 Uhr an":    11*60 + 30,
-		"Bitte spätestens um 16:45 melden":    16*60 + 45,
-		"Hãy gọi cho tôi trước 11 giờ":        11 * 60,
-		"Gọi trước 9:15":                      9*60 + 15,
-		"Bitte rufen Sie vor 11:00 Uhr an.":   11 * 60,
-		"Deadline: 17:00 today, please sign.": 17 * 60,
+		"Confirm by noon for the order.":                       12 * 60,
+		"Call me by 11am":                                      11 * 60,
+		"Call me by 9:30 am":                                   9*60 + 30,
+		"Call me until 2 pm":                                   14 * 60,
+		"Call me before 12am":                                  0,
+		"Bitte rufen Sie vor 11:00 an":                         11 * 60,
+		"Bitte rufen Sie bis 11 Uhr an":                        11 * 60,
+		"Bitte rufen Sie bis 11.30 Uhr an":                     11*60 + 30,
+		"Bitte spätestens um 16:45 melden":                     16*60 + 45,
+		"Hãy gọi cho tôi trước 11 giờ":                         11 * 60,
+		"Gọi trước 9:15":                                       9*60 + 15,
+		"Bitte rufen Sie vor 11:00 Uhr an.":                    11 * 60,
+		"Deadline: 17:00 today, please sign.":                  17 * 60,
 	} {
 		got, ok := clockTime(text)
 		if !ok || got != want {
@@ -185,6 +186,8 @@ func TestANumberThatIsNotAClockTimeStatesNone(t *testing.T) {
 		"Bis 30.10.2026 zurückschicken",
 		"By 5 units at most",
 		"We meet at 11:00",
+		"We meet at noon",
+		"Send by noontime",
 		"Call before 25:00",
 		"Call before 13 pm",
 		"Call before 10:75",
@@ -205,6 +208,7 @@ func TestARequestNamesItsWindow(t *testing.T) {
 		timed bool
 	}
 	for text, w := range map[string]want{
+		"Confirm by noon tomorrow":                                 {"2026-10-23", 12 * 60, true},
 		"Please call before 11:00, we want to sign this week.":     {"2026-10-22", 11 * 60, true},
 		"Bitte rufen Sie bis 11 Uhr an, wir wollen unterschreiben": {"2026-10-22", 11 * 60, true},
 		"Hãy gọi cho tôi trước 11 giờ":                             {"2026-10-22", 11 * 60, true},

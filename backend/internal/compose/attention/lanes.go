@@ -198,8 +198,8 @@ type Task struct {
 	// Our later mail to them may have done the chasing.
 	Chased []ids.UUID
 	// Commitment marks a task written for a promise read out of a message.
-	Commitment      bool
-	PersonalPromise bool
+	Commitment     bool
+	PersonalSource *string
 	// MayBeDone is the question whether our later mail kept the promise, set
 	// when one asks it (momentaction.DoneKey).
 	MayBeDone *commonapi.WorklistMayBeDone

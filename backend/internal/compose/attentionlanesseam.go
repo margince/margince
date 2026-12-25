@@ -104,7 +104,10 @@ func taskFromActivity(row commonapi.Activity, reader ids.UUID, asOf time.Time) a
 	if row.AssigneeId != nil {
 		assignee := ids.UUID(*row.AssigneeId)
 		task.AssigneeID = &assignee
-		task.PersonalPromise = task.Commitment && task.SourceActivityID != nil && !reader.IsZero() && reader == assignee && contentReadable(row)
+		request := linkType == entityDeal && row.SourceSystem != nil && *row.SourceSystem == provenance.EmailRequestSource
+		if (task.Commitment || request) && task.SourceActivityID != nil && !reader.IsZero() && reader == assignee && contentReadable(row) {
+			task.PersonalSource = row.SourceSystem
+		}
 	}
 	// And the version, for the same reason and from the same row: the lane's
 	// verbs write to this task, and a press that names no version is one

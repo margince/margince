@@ -11,6 +11,7 @@ import (
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 const promiseWindow = 30 * time.Minute
@@ -76,7 +77,11 @@ func (bands *priorityGroups) collectWork(home briefapi.HomeDeals) map[string]boo
 			continue
 		}
 		if reason.buyer {
-			requests[item.Id] = true
+			id := item.Id
+			if item.Source == sourceTask && item.SourceRecord != nil {
+				id = item.SourceRecord.Id.String()
+			}
+			requests[id] = true
 		}
 		band := workPriority(&item, reason)
 		bands[band] = append(bands[band], key)
@@ -146,5 +151,6 @@ func changesBeforeBackstop(home briefapi.HomeDeals) bool {
 const buyerWaits = "buyer_waits"
 
 func waitingBuyer(item briefapi.WorklistItem) bool {
-	return item.Source == sourceWaiting && item.Consequence == buyerWaits && (item.Level == levelWaiting || pinnedWork(item))
+	request := item.Source == sourceTask && item.Kind != nil && *item.Kind == provenance.EmailRequestSource
+	return (item.Source == sourceWaiting || request) && item.Consequence == buyerWaits && (item.Level == levelWaiting || pinnedWork(item))
 }

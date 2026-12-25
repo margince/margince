@@ -334,6 +334,7 @@ func taskItem(task Task, asOf, until time.Time, loc *time.Location) briefapi.Att
 	subject := task.Subject
 	item := briefapi.AttentionItem{
 		Id:             task.ID.String(),
+		Kind:           task.PersonalSource,
 		Source:         briefapi.AttentionItemSource("task"),
 		Title:          &subject,
 		Why:            task.Why,
@@ -348,9 +349,6 @@ func taskItem(task Task, asOf, until time.Time, loc *time.Location) briefapi.Att
 	}
 	if task.BusinessReply != nil {
 		item.OccurredAt = &task.BusinessReply.ReceivedAt
-	}
-	if task.PersonalPromise {
-		item.Kind = new(provenance.CommitmentTaskSource)
 	}
 	if task.WebsiteInquiry {
 		item.Kind = new(provenance.WebsiteInquirySource)
