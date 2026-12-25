@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package compose
+
+import (
+	"context"
+	"errors"
+
+	"github.com/margince/margince/backend/internal/modules/collections"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+// fileChatLabels files a chat contact under the labels a chat hook chose. A
+// label is a word the workspace already defines: an unknown or retired id is
+// refused by the tag store and skipped, and none is ever created. A label
+// changes who reads nothing. A failure is logged and never fails the capture.
+func (p contactsEnsurer) fileChatLabels(ctx context.Context, contact ids.ContactID, labels []ids.UUID) {
+	tags := collections.NewStore(InstallationDB(p.pool))
+	for _, label := range labels {
+		_, err := tags.ApplyTag(ctx, ids.From[ids.TagKind](label), "contact", contact.UUID)
+		if err != nil && !errors.Is(err, apperrors.ErrConflict) {
+			p.log.WarnContext(ctx, "capture: a chat hook label was not filed", "contact", contact.String(), "label", label.String(), "err", err)
+		}
+	}
+}

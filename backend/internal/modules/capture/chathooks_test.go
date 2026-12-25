@@ -5,10 +5,13 @@ package capture
 
 import (
 	"context"
+	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
+	"github.com/margince/margince/backend/pkg/extension"
 )
 
 func chatRequest() EnsureChannelRequest {
@@ -41,7 +44,7 @@ func TestNoActiveChatHookLeavesTheRequestAlone(t *testing.T) {
 		"none":     {},
 		"inactive": {Active: func() bool { return false }, Counterparty: answering(ChatCounterparty{}, nil, &seen).Counterparty},
 	} {
-		if got := adjust(h); got != chatRequest() {
+		if got := adjust(h); !reflect.DeepEqual(got, chatRequest()) {
 			t.Errorf("%s: request = %+v", name, got)
 		}
 	}
@@ -74,7 +77,7 @@ func TestIgnoredAndFailedAnswersChangeNothing(t *testing.T) {
 		"failed":  {{Unit: "u", Result: HookFailed}},
 		"empty":   nil,
 	} {
-		if got := adjust(answering(ChatCounterparty{LinkOnly: true, DisplayName: "X"}, changes, &seen)); got != chatRequest() {
+		if got := adjust(answering(ChatCounterparty{LinkOnly: true, DisplayName: "X"}, changes, &seen)); !reflect.DeepEqual(got, chatRequest()) {
 			t.Errorf("%s: request = %+v", name, got)
 		}
 	}
@@ -156,5 +159,37 @@ func TestChatFilingShowsARenameOrHoldThatDidNotTakeEffectAsIgnored(t *testing.T)
 		if got == nil || got.Result != tc.want || got.Reason != "vip" {
 			t.Errorf("%s: filing = %+v, want result %q", name, got, tc.want)
 		}
+	}
+}
+
+func TestHookLabelsAreParsedCappedAndBadIdsDropped(t *testing.T) {
+	var seen ChatView
+	raw := []string{"not-an-id"}
+	for range extension.ChatLabelLimit + 2 {
+		raw = append(raw, ids.NewV7().String())
+	}
+	changed := []HookChange{{Unit: "u", Result: HookChanged, Declared: true}}
+	got := adjust(answering(ChatCounterparty{LabelIDs: raw}, changed, &seen))
+	if len(got.LabelIDs) != extension.ChatLabelLimit || slices.Contains(idStrings(got.LabelIDs), "not-an-id") {
+		t.Errorf("labels = %v, want %d valid ids", got.LabelIDs, extension.ChatLabelLimit)
+	}
+}
+
+func TestLabelsOfAnIgnoredAnswerAreNotFiled(t *testing.T) {
+	var seen ChatView
+	changes := []HookChange{{Unit: "u", Result: HookIgnored}}
+	if got := adjust(answering(ChatCounterparty{LabelIDs: []string{ids.NewV7().String()}}, changes, &seen)); len(got.LabelIDs) != 0 {
+		t.Errorf("labels = %v, want none", got.LabelIDs)
+	}
+}
+
+func TestALabelsOnlyAnswerRecordsNoSettingsFiling(t *testing.T) {
+	changed := []HookChange{{Unit: "u", Reason: "vip", Declared: true, Result: HookChanged, Effect: EffectLabeled}}
+	if got := chatFilingOf(changed, chatApplied{}); got != nil {
+		t.Errorf("filing = %+v, want none", got)
+	}
+	failed := append(changed, HookChange{Unit: "b", Result: HookFailed})
+	if got := chatFilingOf(failed, chatApplied{}); got == nil || got.Result != string(HookFailed) {
+		t.Errorf("filing = %+v, want the failure", got)
 	}
 }

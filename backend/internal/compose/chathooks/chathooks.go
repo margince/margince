@@ -53,7 +53,7 @@ func (u units) run(ctx context.Context, view capture.ChatView, who capture.ChatC
 	for _, unit := range u.withHook() {
 		in := extension.ChatView{Provider: view.Provider, Channel: view.Channel, Sender: view.Sender, Text: view.Text}
 		out, err := mailhooks.Call(ctx, func(c context.Context) (extension.ChatCounterparty, error) {
-			return unit.ChatHooks.Counterparty(c, in, extension.ChatCounterparty{DisplayName: who.DisplayName, LinkOnly: who.LinkOnly, Hold: who.Hold})
+			return unit.ChatHooks.Counterparty(c, in, extension.ChatCounterparty{DisplayName: who.DisplayName, LinkOnly: who.LinkOnly, Hold: who.Hold, LabelIDs: slices.Clone(who.LabelIDs)})
 		})
 		base := capture.HookChange{Unit: string(unit.Name), Hook: hookCounterparty}
 		if err != nil {
@@ -61,7 +61,7 @@ func (u units) run(ctx context.Context, view capture.ChatView, who capture.ChatC
 			base.Result = capture.HookFailed
 			return who, append(changes, base)
 		}
-		if out.LinkOnly == who.LinkOnly && (!out.Hold || who.Hold) && (strings.TrimSpace(out.DisplayName) == "" || out.DisplayName == who.DisplayName) {
+		if out.LinkOnly == who.LinkOnly && (!out.Hold || who.Hold) && (strings.TrimSpace(out.DisplayName) == "" || out.DisplayName == who.DisplayName) && len(addLabels(who.LabelIDs, out.LabelIDs)) == len(who.LabelIDs) {
 			slog.Info("compose: a chat hook answered without a change", "unit", unit.Name)
 			continue
 		}
@@ -73,7 +73,7 @@ func (u units) run(ctx context.Context, view capture.ChatView, who capture.ChatC
 		}
 		changes = append(changes, base)
 		if base.Result == capture.HookChanged {
-			who = capture.ChatCounterparty{DisplayName: out.DisplayName, LinkOnly: who.LinkOnly || out.LinkOnly || out.Hold, Hold: who.Hold || out.Hold}
+			who = capture.ChatCounterparty{DisplayName: out.DisplayName, LinkOnly: who.LinkOnly || out.LinkOnly || out.Hold, Hold: who.Hold || out.Hold, LabelIDs: addLabels(who.LabelIDs, out.LabelIDs)}
 			if strings.TrimSpace(out.DisplayName) == "" {
 				who.DisplayName = view.Sender
 			}
@@ -90,5 +90,20 @@ func effectOf(before capture.ChatCounterparty, out extension.ChatCounterparty) s
 	case out.LinkOnly && !before.LinkOnly:
 		return capture.EffectLinkOnly
 	}
+	if strings.TrimSpace(out.DisplayName) == "" && len(addLabels(before.LabelIDs, out.LabelIDs)) > len(before.LabelIDs) {
+		return capture.EffectLabeled
+	}
 	return capture.EffectRenamed
+}
+
+// addLabels keeps what is already chosen and adds the new ids, without repeats,
+// up to extension.ChatLabelLimit.
+func addLabels(have, add []string) []string {
+	out := slices.Clone(have)
+	for _, id := range add {
+		if len(out) < extension.ChatLabelLimit && !slices.Contains(out, id) {
+			out = append(out, id)
+		}
+	}
+	return out
 }
