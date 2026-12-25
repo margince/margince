@@ -20,6 +20,7 @@ import { Select } from "../../design-system/select";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
+import { captureValueMessage } from "../../lib/capturevalue";
 import { useRowHandoff, useUndoableRemoval } from "../../lib/undoableremoval";
 import { folderRule, useFolderOptions } from "./capture-exclusions.queries";
 import {
@@ -29,7 +30,6 @@ import {
   useRemoveExclusion,
 } from "./capture-exclusions.store";
 import { PurgeDialog } from "./capture-purge-dialog";
-import { captureValueMessage } from "./capturevalue";
 import "./capture-exclusions.css";
 
 // Pre-capture exclusions: the addresses and domains whose mail the CRM must not

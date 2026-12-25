@@ -13768,6 +13768,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "hideRules.domainHint": "Ẩn thư đến sau này từ mọi địa chỉ của tên miền này.",
   "hideRules.notAdded": "Không thể thêm quy tắc",
   "hideRules.inPlace": "Đang áp dụng quy tắc cho “{name}”",
+  "hideRules.senderAction": "Ẩn thư đến sau này từ người gửi này",
+  "hideRules.senderInPlace":
+    "Đang áp dụng quy tắc cho “{name}”. Chuỗi thư này vẫn hiển thị.",
   "hideRules.remove": "Gỡ quy tắc cho {value}",
   "hideRules.removed":
     "Đã gỡ quy tắc. Các chuỗi thư mà quy tắc đã ẩn vẫn bị ẩn.",

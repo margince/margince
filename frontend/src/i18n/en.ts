@@ -14017,6 +14017,9 @@ export const en = {
   "hideRules.domainHint": "Hides later mail from every address of this domain.",
   "hideRules.notAdded": "Rule not added",
   "hideRules.inPlace": "Rule in place for “{name}”",
+  "hideRules.senderAction": "Hide later mail from this sender",
+  "hideRules.senderInPlace":
+    "Rule in place for “{name}”. This thread stays visible.",
   "hideRules.remove": "Remove rule for {value}",
   "hideRules.removed": "Rule removed. Threads it hid stay hidden.",
   "hideRules.restored": "Rule added again",
