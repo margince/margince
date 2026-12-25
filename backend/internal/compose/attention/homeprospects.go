@@ -11,6 +11,7 @@ import (
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/shared/kernel/timeorder"
 )
 
 func quietEntry(lead *contacts.HomeLead, d briefapi.HomeDecision, now time.Time) homeLeadEntry {
@@ -46,13 +47,13 @@ func compareFoldedLeads(a, b homeLeadEntry) int {
 		}
 	}
 	if a.preview > 0 {
-		if c := cmp.Or(compareTimes(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt), newestFirst(a.lead.LastInboundAt, b.lead.LastInboundAt)); c != 0 {
+		if c := cmp.Or(timeorder.SoonestFirst(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt), timeorder.NewestFirst(a.lead.LastInboundAt, b.lead.LastInboundAt)); c != 0 {
 			return c
 		}
 	}
 	return cmp.Or(quietPriority(a)-quietPriority(b), cmp.Compare(b.lead.Score, a.lead.Score),
 		colleagueLeadRank(a.decision)-colleagueLeadRank(b.decision),
-		newestFirst(a.lead.LastActivityAt, b.lead.LastActivityAt),
+		timeorder.NewestFirst(a.lead.LastActivityAt, b.lead.LastActivityAt),
 		b.lead.CreatedAt.Compare(a.lead.CreatedAt), slices.Compare(a.lead.ID[:], b.lead.ID[:]))
 }
 

@@ -4,13 +4,12 @@
 package attention
 
 import (
-	"cmp"
 	"log/slog"
-	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -194,18 +193,21 @@ func reviewKey(row commonapi.HomeDealRow) string {
 	return "deal:" + row.Id.String()
 }
 
-// Order reserves the first rows for actionable decisions and preserves ties.
-func (p HomePriorities) Order(rows []commonapi.HomeDealRow) {
-	ranks := ReviewedRanks(&p.Review)
-	if len(ranks) != 0 {
-		slices.SortStableFunc(rows, func(a, b commonapi.HomeDealRow) int {
-			return cmp.Compare(ranks[reviewKey(b)], ranks[reviewKey(a)])
-		})
-		for i := range rows {
-			rows[i].Rank = i
+// Describe can retire advice. Rank only after every row has had that check.
+func (p HomePriorities) Order(entries []dealstatus.HomeEntry, now time.Time, loc *time.Location) []commonapi.HomeDealRow {
+	if ranks := ReviewedRanks(&p.Review); len(ranks) != 0 {
+		for i := range entries {
+			entries[i].ReviewRank = ranks[reviewKey(*entries[i].Row)]
 		}
 	}
+	dealstatus.OrderHome(entries, now, loc)
+	rows := make([]commonapi.HomeDealRow, len(entries))
+	for i, e := range entries {
+		rows[i] = *e.Row
+		rows[i].Rank = i
+	}
 	p.omitRepeatedContext(rows)
+	return rows
 }
 
 // A repeated sentence with only the deal name changed adds nothing to a quiet

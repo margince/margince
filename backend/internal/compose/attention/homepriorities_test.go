@@ -9,6 +9,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -36,7 +37,7 @@ func TestPersonalReviewNeverConvertsAnInternalCheckIntoBuyerOutreach(t *testing.
 		t.Fatalf("buyer waits but seller owes a check: %+v", totals)
 	}
 	rows := []commonapi.HomeDealRow{{Id: openapi_types.UUID{2}}, check}
-	priorities.Order(rows)
+	rows = orderedDeals(priorities, rows)
 	if rows[0].Id != check.Id || rows[1].Rank != 1 {
 		t.Fatal("unassessed work hid the priority")
 	}
@@ -121,7 +122,7 @@ func TestOnlyActivePrioritiesCanOutrankUnassessedWork(t *testing.T) {
 	for _, action := range []string{"skip", "wait", "routine", "unknown", "act", "check"} {
 		p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(other), Action: action}}}, true)
 		rows := []commonapi.HomeDealRow{urgent, other}
-		p.Order(rows)
+		rows = orderedDeals(p, rows)
 		if moved := rows[0].Id == other.Id; moved != (action == "act" || action == "check") {
 			t.Errorf("%s moved ahead of the unassessed request: %v", action, moved)
 		}
@@ -399,7 +400,7 @@ func TestRepeatedQuietDealTextKeepsSpecificAdviceAndTasks(t *testing.T) {
 	for i := range rows {
 		p.Describe(&rows[i], time.Time{})
 	}
-	p.Order(rows)
+	rows = orderedDeals(p, rows)
 	for i := range rows {
 		index := int(rows[i].Id[0]) - 1
 		want := results.Decisions[index].Why
@@ -464,4 +465,12 @@ func TestSavedOrderKeepsTheCurrentDealSentence(t *testing.T) {
 	if !p.Describe(&row, time.Time{}) || row.Sentence.Text != "Confirm the revised date." || row.Sentence.MadeBy != commonapi.HomeDealSentenceMadeByModel {
 		t.Fatalf("explicit false hid advice: %+v", row)
 	}
+}
+
+func orderedDeals(p HomePriorities, rows []commonapi.HomeDealRow) []commonapi.HomeDealRow {
+	entries := make([]dealstatus.HomeEntry, len(rows))
+	for i := range rows {
+		entries[i] = dealstatus.HomeEntry{Row: &rows[i], Shown: dealstatus.Shown{State: dealstatus.State(rows[i].State)}}
+	}
+	return p.Order(entries, signalsNow, time.UTC)
 }

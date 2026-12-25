@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/timeorder"
 )
 
 // HomeLeadSource reads the leads Home lists for the reader.
@@ -266,26 +267,19 @@ func ReviewLeadOrder(leads []contacts.HomeLead, now time.Time) []ReviewLead {
 		}
 	}
 	latest := func(l ReviewLead) *time.Time {
-		if newestFirst(l.LastInboundAt, l.LastOutboundAt) < 0 {
+		if timeorder.NewestFirst(l.LastInboundAt, l.LastOutboundAt) < 0 {
 			return l.LastInboundAt
 		}
 		return l.LastOutboundAt
 	}
 	slices.SortStableFunc(out, func(a, b ReviewLead) int {
-		return cmp.Or(firstReplyOrder(replyOrder{a.OwesReply, a.Deadline}, replyOrder{b.OwesReply, b.Deadline}), newestFirst(latest(a), latest(b)))
+		return cmp.Or(firstReplyOrder(replyOrder{a.OwesReply, a.Deadline}, replyOrder{b.OwesReply, b.Deadline}), timeorder.NewestFirst(latest(a), latest(b)))
 	})
 	slices.SortStableFunc(folded, compareFoldedLeads)
 	for _, entry := range folded {
 		out = append(out, ReviewLead{HomeLead: entry.lead})
 	}
 	return out
-}
-
-func leadRank(preferred bool) int {
-	if preferred {
-		return 0
-	}
-	return 1
 }
 
 type replyOrder struct {
@@ -295,9 +289,15 @@ type replyOrder struct {
 
 func firstReplyOrder(a, b replyOrder) int {
 	if a.owed && b.owed {
-		return compareTimes(a.deadline, b.deadline)
+		return timeorder.SoonestFirst(a.deadline, b.deadline)
 	}
-	return leadRank(a.owed) - leadRank(b.owed)
+	if a.owed {
+		return -1
+	}
+	if b.owed {
+		return 1
+	}
+	return 0
 }
 
 // A repeat inquiry deserves a day in view even when it calls for no sales reply.
@@ -313,7 +313,7 @@ func freshInquiry(l contacts.HomeLead, now time.Time) *time.Time {
 }
 
 func compareHomeLeads(a, b homeLeadEntry, ranks reviewRanks) int {
-	if c := newestFirst(a.fresh, b.fresh); c != 0 {
+	if c := timeorder.NewestFirst(a.fresh, b.fresh); c != 0 {
 		return c
 	}
 	// A review cannot displace a fresh inquiry, even when two arrived together.
@@ -327,7 +327,7 @@ func compareHomeLeads(a, b homeLeadEntry, ranks reviewRanks) int {
 		return c
 	}
 	if !waitingA {
-		if c := compareTimes(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt); c != 0 {
+		if c := timeorder.SoonestFirst(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt); c != 0 {
 			return c
 		}
 	}
@@ -336,21 +336,6 @@ func compareHomeLeads(a, b homeLeadEntry, ranks reviewRanks) int {
 		a.lead.CreatedAt.Compare(b.lead.CreatedAt),
 		slices.Compare(a.lead.ID[:], b.lead.ID[:]),
 	)
-}
-
-// compareTimes puts the earlier instant first and a missing one last.
-func compareTimes(a, b *time.Time) int {
-	if a == nil || b == nil {
-		return leadRank(a != nil) - leadRank(b != nil)
-	}
-	return a.Compare(*b)
-}
-
-func newestFirst(a, b *time.Time) int {
-	if a == nil || b == nil {
-		return compareTimes(a, b)
-	}
-	return b.Compare(*a)
 }
 
 func homeLeadFold(folded []homeLeadEntry, loc *time.Location) *briefapi.HomeLeadsFolded {

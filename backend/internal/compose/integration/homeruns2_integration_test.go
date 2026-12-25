@@ -74,7 +74,8 @@ func TestRunOneAWithdrawnRequestIsClosedBySettlement(t *testing.T) {
 		if h.reminderOpen() {
 			t.Error("the reminder is still open after the settled verdict")
 		}
-		got, order := h.read()
+		got := h.read()
+		order := h.rowOrder(t, h.homeDeals())
 		small := h.assertStanding(t, got, shapeSmall, dealstatus.StateScheduled, dealstatus.OwnerSeller, dealstatus.SourceTask)
 		if small.MoreRequests != 0 {
 			t.Errorf("%d more requests, want none after the withdrawal", small.MoreRequests)
@@ -103,16 +104,16 @@ func TestRunOneALaterContradictingMessageDecidesThroughSettlement(t *testing.T) 
 		if !h.reminderOpen() {
 			t.Fatal("the newer message did not reopen the reminder")
 		}
-		got, order := h.read()
+		got := h.read()
 		h.assertStanding(t, got, shapeSmall, dealstatus.StateActNow, dealstatus.OwnerBuyer, dealstatus.SourceRequest)
-		h.assertOrder(t, order, h.wantOrder([]string{shapeSmall}, nil))
+		h.assertHomeOrder(t, h.homeDeals(), []string{shapeSmall}, nil)
 	})
 }
 
 func TestRunOneADownloadAloneGivesNoActNow(t *testing.T) {
 	t.Parallel()
 	forEachLanguage(t, smallMail, func(t *testing.T, h *homeFixture) {
-		got, _ := h.read()
+		got := h.read()
 		download := h.assertStanding(t, got, shapeDownload, dealstatus.StateWaiting, dealstatus.OwnerBuyer, dealstatus.SourceNone)
 		if download.DueAt != nil || len(download.Readiness) != 0 {
 			t.Errorf("the download deal shows %+v, want no due time and no readiness", download)
@@ -133,13 +134,14 @@ func (h *homeFixture) activeReadiness(shape string) int {
 func TestRunTwoRemovingOneReadinessSignalMakesTheDealNotSuggested(t *testing.T) {
 	t.Parallel()
 	forEachLanguage(t, smallReadiness, func(t *testing.T, h *homeFixture) {
-		got, _ := h.read()
+		got := h.read()
 		h.assertStanding(t, got, shapeSmall, dealstatus.StateSuggested, dealstatus.OwnerMargince, dealstatus.SourceReadiness)
 		if h.activeReadiness(shapeSmall) != 2 {
 			t.Fatalf("the small deal holds %d readiness signals, want two", h.activeReadiness(shapeSmall))
 		}
 		h.e.WsExec(t, `UPDATE signal SET status = 'dismissed' WHERE entity_id = $1 AND fingerprint LIKE 'readiness:legal_cleared:%'`, h.deal[shapeSmall])
-		got, order := h.read()
+		got = h.read()
+		order := h.rowOrder(t, h.homeDeals())
 		if state := got[h.deal[shapeSmall]].State; state == dealstatus.StateSuggested {
 			t.Errorf("the small deal is %s with one readiness signal, want it not Suggested", state)
 		}
@@ -156,7 +158,7 @@ func TestRunTwoADownloadPlusOneSignalIsNotSuggested(t *testing.T) {
 	forEachLanguage(t, smallReadiness, func(t *testing.T, h *homeFixture) {
 		reply, _ := h.inboundIn(shapeDownload, "", h.words.readyLegal, activities.OwedVerdictInformsUs, monday.Add(-2*24*time.Hour))
 		h.readiness(shapeDownload, reply, "legal_cleared", h.words.readyLegal, monday.Add(-2*24*time.Hour))
-		got, _ := h.read()
+		got := h.read()
 		if state := got[h.deal[shapeDownload]].State; state == dealstatus.StateSuggested || state == dealstatus.StateActNow {
 			t.Errorf("a download and one signal give %s, want neither Suggested nor Act now", state)
 		}
@@ -188,19 +190,19 @@ func TestRunTwoNewerContradictingEvidenceStalesReadiness(t *testing.T) {
 	forEachLanguage(t, smallReadiness, func(t *testing.T, h *homeFixture) {
 		older := h.inbound(shapeSmall, h.words.paused, activities.OwedVerdictInformsUs, monday.Add(-3*24*time.Hour))
 		h.contradictFrom("project_gone_quiet", older, monday.Add(-time.Hour))
-		got, _ := h.read()
+		got := h.read()
 		h.assertStanding(t, got, shapeSmall, dealstatus.StateSuggested, dealstatus.OwnerMargince, dealstatus.SourceReadiness)
 
 		h.e.WsExec(t, `UPDATE signal SET status = 'dismissed' WHERE entity_id = $1 AND kind = 'project_gone_quiet'`, h.deal[shapeSmall])
 		newer := h.inbound(shapeSmall, h.words.paused, activities.OwedVerdictInformsUs, monday.Add(-time.Hour))
 		h.contradictFrom("risk", newer, monday.Add(-time.Hour))
-		got, _ = h.read()
+		got = h.read()
 		if state := got[h.deal[shapeSmall]].State; state == dealstatus.StateSuggested {
 			t.Errorf("a risk the buyer wrote after the readiness leaves the deal %s, want it not Suggested", state)
 		}
 
 		h.e.WsExec(t, `UPDATE signal SET status = 'dismissed' WHERE entity_id = $1 AND kind = 'risk'`, h.deal[shapeSmall])
-		got, _ = h.read()
+		got = h.read()
 		h.assertStanding(t, got, shapeSmall, dealstatus.StateSuggested, dealstatus.OwnerMargince, dealstatus.SourceReadiness)
 	})
 }
