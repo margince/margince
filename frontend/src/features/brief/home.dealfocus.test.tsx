@@ -35,8 +35,8 @@ const cited = (over: Partial<HomeDealRow> = {}) =>
     ...over,
   });
 
-function show(deal: HomeDealRow, mailed = false) {
-  stubApi({ "GET /me": () => jsonResponse(me) });
+function show(deal: HomeDealRow, mailed = false, known = Promise.resolve()) {
+  stubApi({ "GET /me": () => known.then(() => jsonResponse(me)) });
   const entry = {
     kind: "deal",
     key: "deal:d1",
@@ -67,13 +67,25 @@ const bubblesOnFace = () =>
   );
 
 it("heads the pane with the deal and says the task once, as the one bubble", async () => {
-  show(cited());
+  let readerKnown = () => {};
+  show(
+    cited(),
+    false,
+    new Promise((resolve) => {
+      readerKnown = resolve;
+    }),
+  );
   const heading = await screen.findByRole("heading", { level: 2 });
   expect(heading.textContent).toBe("Deal d1");
-  await waitFor(() => {
+  const saysItOnce = () => {
     expect(bubblesOnFace()).toHaveLength(1);
     expect(document.body.textContent?.split(wholeEnd(TITLE))).toHaveLength(2);
-  });
+  };
+  // Before the reader is known the deal says it, and then their own task does.
+  saysItOnce();
+  readerKnown();
+  await screen.findByText(en["task.type.label"]);
+  saysItOnce();
 });
 
 it("draws the facts and the reasons once while a mail holds the pane", async () => {

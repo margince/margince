@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { createContext, type ReactNode, useContext } from "react";
+
 const SHORT_END = 10;
 // More than this kept together would widen a narrow column or split a word.
 const LONGEST_END = 18;
@@ -21,4 +23,15 @@ export function wholeEnd(words: string): string {
     end = `${word}\u00a0${end}`;
   }
   return [...before, end].join(" ");
+}
+
+/** Whether the words stand in a `Voice`, which sets it. */
+export const InVoice = createContext(false);
+
+/** The words as they are, with `wholeEnd` applied to a string in a `Voice`. */
+export function VoiceWords({
+  children,
+}: Readonly<{ children?: ReactNode }>): ReactNode {
+  const spoken = useContext(InVoice);
+  return spoken && typeof children === "string" ? wholeEnd(children) : children;
 }

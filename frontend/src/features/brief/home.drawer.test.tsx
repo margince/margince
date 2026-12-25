@@ -19,6 +19,7 @@ import { readingsDay } from "../../testing/brief.fixtures";
 import {
   emptyPage,
   jsonResponse,
+  type Routes,
   render,
   stubApi,
 } from "../../testing/brief.testkit";
@@ -65,8 +66,8 @@ const task = (id: string, title: string) => ({
   actions: ["complete", "open"] as ("complete" | "open")[],
 });
 
-function answer(body: ReturnType<typeof homeDeals>) {
-  return stubApi({ "GET /home/deals": () => jsonResponse(body) });
+function answer(body: ReturnType<typeof homeDeals>, routes: Routes = {}) {
+  return stubApi({ "GET /home/deals": () => jsonResponse(body), ...routes });
 }
 
 /** Opens the drawer on its Today list, from the front page's own Worklist link. */
@@ -407,6 +408,8 @@ it("shows the System tab only when there are system issues, and Decisions as a c
         },
       },
     ),
+    // The pane beside the list opens the decision.
+    { "GET /approvals/a1": () => jsonResponse({}, 404) },
   );
   render(<BriefScreen />);
   const { user, queue } = await openDrawer();

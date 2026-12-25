@@ -7,7 +7,7 @@ import type { MessageKey } from "../i18n/en";
 import { Badge } from "./atoms";
 import { SparksMark } from "./sparksmark";
 import "./voice.css";
-import { wholeEnd } from "./voiceend";
+import { InVoice, VoiceWords } from "./voiceend";
 
 type VoiceElement = "p" | "span" | "div" | "li" | "h2" | "h3" | "h4";
 
@@ -70,7 +70,9 @@ export function Voice({
   const t = useT();
   const words = (
     <span className="voice-words">
-      {typeof children === "string" ? wholeEnd(children) : children}
+      <InVoice value={true}>
+        <VoiceWords>{children}</VoiceWords>
+      </InVoice>
     </span>
   );
   if (inline) {

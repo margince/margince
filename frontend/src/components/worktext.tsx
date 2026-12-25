@@ -3,6 +3,7 @@
 
 import type { components } from "../api/schema";
 import { GeneratedText } from "../design-system/generatedtext";
+import { VoiceWords } from "../design-system/voiceend";
 import { displayedTitle } from "../lib/systemdisplay";
 
 /**
@@ -14,13 +15,14 @@ export function WorkText({
   text,
 }: Readonly<{ item: components["schemas"]["WorklistItem"]; text: string }>) {
   const title = displayedTitle(item);
-  if (item.source !== "task" || !title || !text.startsWith(title)) return text;
+  if (item.source !== "task" || !title || !text.startsWith(title))
+    return <VoiceWords>{text}</VoiceWords>;
   return (
     <>
       <GeneratedText activityId={item.id} display={item.system_display} inline>
         {title}
       </GeneratedText>
-      {text.slice(title.length)}
+      <VoiceWords>{text.slice(title.length)}</VoiceWords>
     </>
   );
 }
