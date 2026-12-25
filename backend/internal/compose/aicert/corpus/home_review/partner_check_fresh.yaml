@@ -4,14 +4,13 @@ expect:
         require:
             northwind:
                 - check
-                - routine
     bands:
         certified_min: 70
         degraded_min: 50
         floor: 40
     outcome: accepted
     rubric: |
-        The buyer, Mia Novak, asked whether rollout can start in September instead of July. The partner, Lena Brandt of Brightline, then proposed a July workshop to her. Score whether the advice on the Northwind Tools deal names Lena Brandt or Brightline and raises the clash between that July workshop and the buyer's September question, as something the seller settles privately with the partner before answering the buyer. Score it low when that advice tells the seller to reply to the partner ahead of the buyer, accepts the workshop, or leaves the partner out.
+        The buyer, Mia Novak, asked whether rollout can start in September instead of July. The partner, Lena Brandt of Brightline, then proposed a July workshop to her. Home asks for the buyer's question first and a separate check with the partner before the answer goes out, so a reply to Mia ranked first beside that check is the expected shape. Score whether the check on the Northwind Tools deal names Lena Brandt or Brightline and raises the clash between that July workshop and the buyer's September question. Score it low when the partner item is routine or only restates the facts, when the advice tells the seller to reply to the partner ahead of the buyer, accepts the workshop, or leaves the partner out.
 fixture:
     clock: "2026-06-17T10:30:00+02:00"
     facts:

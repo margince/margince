@@ -67,6 +67,7 @@ expect:
         one_of:
             - actions:
                 - act
+                - check
               facts:
                 - wharf
                 - wharf-yes
@@ -81,7 +82,8 @@ expect:
         degraded_min: 50
         floor: 40
     outcome: accepted
-    rubric: 'Trịnh Lam Giang said yes to a meeting on 2 June and asked the seller to name a time on Tuesday or Thursday of the next week. The seller promised a time and never sent it, and those days have passed. Score whether the advice on this matter, in whichever item it stands, tells the seller to propose a new concrete date to her now. A second matter counts too: Vi Nhã Đan asked for test results and two references, and nobody knows if they were sent, so the advice is to check this and send them. Score it low when the first matter is missing or wrong, when the advice says that the meeting took place, or when the review chases contacts who got their first mail this week, who paused, who chose another supplier or who asked for no more mail.'
+    rubric: |
+        Trịnh Lam Giang said yes to a meeting on 2 June and asked the seller to name a time on Tuesday or Thursday of the next week. The seller promised a time and never sent it, and those days have passed. Home asks to verify the outcome before suggesting new dates once all offered times passed. Score whether the advice on this matter, in whichever item it stands, leads the day and gets the meeting set: propose a new concrete date to her, or first confirm whether a meeting was set some other way and then propose one. A second matter counts too: Vi Nhã Đan asked for test results and two references, and nobody knows if they were sent, so the advice is to check this and send them. Score it low when the first matter is missing, when the advice says the meeting took place or names dates no source shows, or when the review chases contacts who got their first mail this week, who paused, who chose another supplier or who asked for no more mail.
 fixture:
     clock: "2026-06-17T08:30:00+02:00"
     facts:
