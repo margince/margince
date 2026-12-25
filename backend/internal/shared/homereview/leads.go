@@ -23,11 +23,7 @@ func (r *Review) NeedsModel() bool { return len(r.input.Facts) > len(r.reused) }
 
 // CanReadRecord reserves room for inherited proofs before offering a new read.
 func (r *Review) CanReadRecord() bool {
-	inherited := 0
-	if len(r.reused) > 0 && r.input.verifiedLeadReads {
-		inherited = len(r.input.Prior.Reads)
-	}
-	return inherited+len(r.Reads) < MaxReadProofs
+	return len(r.inheritedReads)+len(r.Reads) < MaxReadProofs
 }
 
 // VerifyLeadReads checks aliases that may change even within one day.
@@ -67,6 +63,8 @@ func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
 		if !r.input.verifiedLeadReads {
 			return false
 		}
+		// A single surviving dependent answer still needs the whole alias chain.
+		r.inheritedReads = p.Reads
 		r.leadEvidence[f.ID] = saved
 	}
 

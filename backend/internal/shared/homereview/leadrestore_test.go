@@ -192,3 +192,48 @@ func TestChangedReadReopensOnlyTheBatchesThatCouldHaveSeenIt(t *testing.T) {
 		t.Fatalf("fresh review: %+v %v", three, err)
 	}
 }
+
+func TestRetiredAdviceReleasesBothReadSlotsWithoutDroppingIndependentWork(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	in := Input{Reader: "rep", Day: now.Format(time.DateOnly), Revision: "first", Facts: []Fact{{ID: "vendor", Kind: leadKind, Summary: "Supplier offers equipment."}}}
+	first, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	one, err := first.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"skip","why":"Vendor offer."}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in.Prior, in.Revision = &one, "second"
+	in.Facts = append(in.Facts, Fact{ID: "buyer", Kind: leadKind, Record: ids.NewV7().String(), Summary: "Please confirm."}, Fact{ID: "partner", Kind: leadKind, Record: ids.NewV7().String(), Summary: "Check the date."})
+	second, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fact := range in.Facts[1:] {
+		second.Observation(json.RawMessage(fmt.Sprintf(`{"record_type":"lead","id":%q}`, fact.Record)), json.RawMessage(`{"title":"Joint order"}`))
+	}
+	two, err := second.Accept(json.RawMessage(`{"first":"f2","decisions":[{"id":"f2","action":"act","why":"Confirm order."},{"id":"f3","action":"check","why":"Check date."}]}`))
+	if err != nil || len(two.Reads) != MaxReadProofs {
+		t.Fatalf("mixed review: %+v %v", two, err)
+	}
+	in.Prior, in.Revision = &two, "third"
+	verify := func(context.Context, time.Time, Input) func([]ReadProof) bool {
+		return func(reads []ReadProof) bool { return len(reads) == MaxReadProofs }
+	}
+	in.Facts[1].Summary = "Please confirm the revised quote."
+	partial, err := Prepare(in.VerifyLeadReads(t.Context(), now, verify), now)
+	if err != nil || partial.CanReadRecord() {
+		t.Fatalf("a surviving partner decision requires both proofs: %v", err)
+	}
+	in.Facts[2].Summary = "Our deadline changed."
+	released, err := Prepare(in.VerifyLeadReads(t.Context(), now, verify), now)
+	if err != nil || !released.CanReadRecord() {
+		t.Fatalf("independent vendor advice blocked a buyer read: %v", err)
+	}
+	three, err := released.Accept(json.RawMessage(`{"first":"f2","decisions":[{"id":"f2","action":"act","why":"Confirm revised quote."},{"id":"f3","action":"check","why":"Check revised deadline."}]}`))
+	if err != nil || !in.CanPublish(three) || len(three.Decisions) != 3 || three.Decisions[2] != one.Decisions[0] || three.UsedTools || len(three.Reads) != 0 {
+		t.Fatalf("obsolete dependency or lost advice: %+v %v", three, err)
+	}
+}

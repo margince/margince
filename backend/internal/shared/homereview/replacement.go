@@ -5,6 +5,7 @@ package homereview
 
 import (
 	"errors"
+	"strings"
 	"time"
 )
 
@@ -21,7 +22,7 @@ func (in Input) Replacement(now time.Time) (Input, bool, error) {
 	}
 	for _, f := range in.Facts {
 		if f.Obligation && unclear[f.ID] {
-			in.Prior, in.QuietDeals, in.verifiedLeadReads = nil, nil, false
+			in.Prior, in.QuietDeals, in.verifiedLeadReads = in.independentLeads(now), nil, false
 			candidate, err := Prepare(in, now)
 			if err != nil {
 				return in, false, err
@@ -35,9 +36,28 @@ func (in Input) Replacement(now time.Time) (Input, bool, error) {
 	return in, false, nil
 }
 
+// Recheck the same individual fingerprints in Prepare, without carrying
+// the mixed batch's text, order, aliases or tools into the new prompt.
+func (in Input) independentLeads(now time.Time) *Result {
+	if !in.priorEligible(now) {
+		return nil
+	}
+	p := in.Prior
+	kept := &Result{Reader: p.Reader, At: p.At, LeadSources: p.LeadSources, ActivitySources: p.ActivitySources, LeadEvidence: p.LeadEvidence}
+	for _, d := range p.Decisions {
+		if d.LeadIntent != unclearIntent && strings.HasPrefix(p.LeadEvidence[d.ID], timelineOnly) {
+			kept.Decisions = append(kept.Decisions, d)
+		}
+	}
+	if len(kept.Decisions) == 0 {
+		return nil
+	}
+	return kept
+}
+
 // CoversReplacement requires an answer for the entire mixed group.
-func (in Input) CoversReplacement(result Result) bool {
-	if result.Inherited || result.Partial || len(result.Unassessed) != 0 || in.losesPriority(result) {
+func (in Input) CoversReplacement(kept *Result, result Result) bool {
+	if result.Inherited && (kept == nil || kept.UsedTools) || result.Partial || len(result.Unassessed) != 0 || in.losesPriority(result) {
 		return false
 	}
 	resolved := make(map[string]bool)

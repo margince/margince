@@ -160,7 +160,8 @@ func (r *Review) bindSources(out *Result) {
 	out.Inherited = len(r.reused) > 0
 	out.ActivitySources = r.activitySources()
 	out.LeadSources = r.leadEvidence != nil
-	out.Reads, out.UsedTools = r.Reads, len(r.Reads) > 0
+	out.Reads = slices.Compact(slices.Concat(r.inheritedReads, r.Reads))
+	out.UsedTools = len(out.Reads) > 0
 	// Every fresh decision can depend on any record opened in its batch.
 	if len(r.Reads) > 0 {
 		out.LeadEvidence = maps.Clone(out.LeadEvidence)
@@ -170,19 +171,8 @@ func (r *Review) bindSources(out *Result) {
 			}
 		}
 	}
-	p := r.input.Prior
-	if len(r.reused) == 0 || !r.input.verifiedLeadReads {
-		return
-	}
-	out.UsedTools = true
 	// A new day or an unrelated edit does not reopen the same question.
-	out.ReplacementAttempted = p.ReplacementAttempted && slices.ContainsFunc(r.reused, func(d Decision) bool { return d.LeadIntent == unclearIntent })
-	out.Reads = slices.Clone(p.Reads)
-	for _, read := range r.Reads {
-		if !slices.Contains(out.Reads, read) {
-			out.Reads = append(out.Reads, read)
-		}
-	}
+	out.ReplacementAttempted = len(r.inheritedReads) > 0 && r.input.Prior.ReplacementAttempted && slices.ContainsFunc(r.reused, func(d Decision) bool { return d.LeadIntent == unclearIntent })
 }
 
 // A reused sentence can still depend on a message outside today's timeline.

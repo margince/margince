@@ -36,19 +36,20 @@ const (
 
 // Review holds the temporary aliases for one private assessment.
 type Review struct {
-	leadOffset   int
-	dealEvidence map[string]string
-	hasLeads     bool
-	reused       []Decision
-	leadEvidence map[string]string
-	input        Input
-	now          time.Time
-	facts        map[string]Fact
-	ids          *dayLabels
-	records      *dayLabels
-	threads      *dayLabels
-	Evidence     string
-	Reads        []ReadProof
+	leadOffset     int
+	dealEvidence   map[string]string
+	hasLeads       bool
+	reused         []Decision
+	inheritedReads []ReadProof
+	leadEvidence   map[string]string
+	input          Input
+	now            time.Time
+	facts          map[string]Fact
+	ids            *dayLabels
+	records        *dayLabels
+	threads        *dayLabels
+	Evidence       string
+	Reads          []ReadProof
 }
 
 // Prepare rejects ambiguous sources before sending anything to a model.

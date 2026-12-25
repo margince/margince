@@ -368,7 +368,7 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	if err != nil {
 		return err
 	}
-	if !input.CanPublish(result) || (replacement && !input.CoversReplacement(result)) {
+	if !input.CanPublish(result) || (replacement && !input.CoversReplacement(candidate.Prior, result)) {
 		return errors.New("review did not cover the submitted work")
 	}
 	// The reviewer already checked every read on reuse. Confirm its cursor

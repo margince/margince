@@ -23,11 +23,12 @@ import (
 
 func TestHomeReviewRetriesAnUnclearRequestOncePerRevision(t *testing.T) {
 	t.Parallel()
-	t.Run("resolved", func(t *testing.T) { reviewUnclearRequest(t, true) })
-	t.Run("still unclear", func(t *testing.T) { reviewUnclearRequest(t, false) })
+	t.Run("resolved", func(t *testing.T) { reviewUnclearRequest(t, true, false) })
+	t.Run("independent advice", func(t *testing.T) { reviewUnclearRequest(t, true, true) })
+	t.Run("still unclear", func(t *testing.T) { reviewUnclearRequest(t, false, false) })
 }
 
-func reviewUnclearRequest(t *testing.T, resolve bool) {
+func reviewUnclearRequest(t *testing.T, resolve, independent bool) {
 	re := setupRunner(t)
 	setReviewHours(t, re)
 	owner := re.sessionUser(t)
@@ -37,19 +38,6 @@ func reviewUnclearRequest(t *testing.T, resolve bool) {
 	now := time.Date(2026, 1, 9, 18, 33, 0, 0, time.UTC)
 	if status := re.Call(t, http.MethodPut, "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
 		t.Fatal(status)
-	}
-	lead := re.created(t, "/v1/leads", integration.AnyMap{"owner_id": owner.String(), "source": "manual", "email": "buyer@acre.test", "full_name": "Casey Lane"})
-	activity := re.created(t, "/v1/activities", integration.AnyMap{
-		"kind": "email", "direction": "inbound", "source": "manual", "subject": "Can you confirm?", "body": "Please confirm the date.",
-		"occurred_at": now.Add(-time.Hour).Format(time.RFC3339), "links": []integration.AnyMap{{"entity_type": "lead", "entity_id": lead}},
-	})
-	if _, err := re.Owner.Exec(re.wsCtx, "UPDATE activity SET created_at=occurred_at WHERE id=$1", activity); err != nil {
-		t.Fatal(err)
-	}
-	stages := apptest.DiscoverSeededPipeline(t, re.AppEnv)
-	company := re.created(t, "/v1/companies", integration.AnyMap{"display_name": "Air", "source": "manual", "owner_id": owner.String()})
-	for _, name := range []string{"Order", "Price"} {
-		re.created(t, "/v1/deals", integration.AnyMap{"name": name, "pipeline_id": stages.PipelineID, "stage_id": stages.Open, "company_id": company, "owner_id": owner.String(), "source": "manual"})
 	}
 	tick := func() homereview.Result {
 		t.Helper()
@@ -65,6 +53,37 @@ func reviewUnclearRequest(t *testing.T, resolve bool) {
 			t.Fatal(err)
 		}
 		return result
+	}
+	var retained []homereview.Decision
+	if independent {
+		now = now.Add(-24 * time.Hour)
+		vendor := re.created(t, "/v1/leads", integration.AnyMap{"owner_id": owner.String(), "source": "manual", "email": "vendor@offer.test", "full_name": "Dale Turner"})
+		note := re.created(t, "/v1/activities", integration.AnyMap{
+			"kind": "note", "source": "manual", "subject": "Vendor demonstration", "body": "Offers training services.",
+			"occurred_at": now.Add(-time.Hour).Format(time.RFC3339), "links": []integration.AnyMap{{"entity_type": "lead", "entity_id": vendor}},
+		})
+		if _, err := re.Owner.Exec(re.wsCtx, "UPDATE activity SET created_at=occurred_at WHERE id=$1", note); err != nil {
+			t.Fatal(err)
+		}
+		re.brain.Script(`{"final":{"first":"","decisions":[{"id":"f1","action":"skip","why":"Vendor offers training.","lead_intent":"vendor"}]}}`)
+		retained = tick().Decisions
+		if len(retained) != 1 || retained[0].ID != "lead:"+vendor || retained[0].LeadIntent != "vendor" {
+			t.Fatalf("expected vendor advice, got %+v", retained)
+		}
+		now = now.Add(24 * time.Hour)
+	}
+	lead := re.created(t, "/v1/leads", integration.AnyMap{"owner_id": owner.String(), "source": "manual", "email": "buyer@acre.test", "full_name": "Casey Lane"})
+	activity := re.created(t, "/v1/activities", integration.AnyMap{
+		"kind": "email", "direction": "inbound", "source": "manual", "subject": "Can you confirm?", "body": "Please confirm the date.",
+		"occurred_at": now.Add(-time.Hour).Format(time.RFC3339), "links": []integration.AnyMap{{"entity_type": "lead", "entity_id": lead}},
+	})
+	if _, err := re.Owner.Exec(re.wsCtx, "UPDATE activity SET created_at=occurred_at WHERE id=$1", activity); err != nil {
+		t.Fatal(err)
+	}
+	stages := apptest.DiscoverSeededPipeline(t, re.AppEnv)
+	company := re.created(t, "/v1/companies", integration.AnyMap{"display_name": "Air", "source": "manual", "owner_id": owner.String()})
+	for _, name := range []string{"Order", "Price"} {
+		re.created(t, "/v1/deals", integration.AnyMap{"name": name, "pipeline_id": stages.PipelineID, "stage_id": stages.Open, "company_id": company, "owner_id": owner.String(), "source": "manual"})
 	}
 	const answer = `{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Check the date.","review":"","lead_intent":"unclear"},{"id":"f2","action":"check","why":"Confirm the order.","review":""},{"id":"f3","action":"check","why":"Confirm the price.","review":""}]}}`
 	re.brain.Script(`{"tool":"read_record","args":{"record_type":"deal","id":"r3"}}`, answer)
@@ -94,12 +113,22 @@ func reviewUnclearRequest(t *testing.T, resolve bool) {
 	resolved := strings.Replace(answer, "unclear", "prospect", 1)
 	checkResolved := func(result homereview.Result) {
 		t.Helper()
-		if !result.At.Equal(now) || result.ReplacementAttempted || result.Inherited || len(result.Decisions) != 3 || !slices.ContainsFunc(result.Decisions, func(d homereview.Decision) bool { return d.ID == "lead:"+lead && d.LeadIntent == "prospect" }) {
+		if !result.At.Equal(now) || result.ReplacementAttempted || result.Inherited != independent || len(result.Reads) != 0 {
+			t.Fatalf("unexpected retry state at %v, inherited %t, reads %d", result.At, result.Inherited, len(result.Reads))
+		}
+		if len(result.Decisions) != 3+len(retained) || !slices.Equal(retained, result.Decisions[3:]) {
+			t.Fatalf("changed unrelated advice: %+v", result.Decisions)
+		}
+		if !slices.ContainsFunc(result.Decisions, func(d homereview.Decision) bool { return d.ID == "lead:"+lead && d.LeadIntent == "prospect" }) {
 			t.Fatalf("missing resolution: %+v", result.Decisions)
 		}
 	}
 	if resolve {
+		calls := len(re.brain.Calls())
 		checkResolved(refresh(time.Hour, resolved))
+		if delta := len(re.brain.Calls()) - calls; delta != 1 {
+			t.Fatalf("retry used %d provider calls", delta)
+		}
 		return
 	}
 	mixed.ReplacementAttempted = true
