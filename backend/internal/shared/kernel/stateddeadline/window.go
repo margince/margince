@@ -39,6 +39,11 @@ type Window struct {
 // with none of these, and never guesses.
 func Request(text string, sent Day, hours Hours) (Window, bool) {
 	minute, timed := clockTime(text)
+	if !timed && clockNoon.MatchString(text) {
+		// Leave the day parser the same words for "by noon tomorrow" as for "by tomorrow".
+		text = clockNoon.ReplaceAllString(text, "by ")
+		minute, timed = 12*60, true
+	}
 	if day, ok := In(text, sent); ok {
 		return Window{Day: day, Minute: minute, Timed: timed}, true
 	}
@@ -60,7 +65,7 @@ func Request(text string, sent Day, hours Hours) (Window, bool) {
 const clockLead = `\b(?:before|by|until|till|no\s+later\s+than|deadline|due|bis|vor|spatestens|frist|fallig|truoc|han(?:\s+chot)?)\s*[:\-–]?\s*(?:(?:um|at|about|ca\.?|gegen)\s+)?`
 
 var (
-	clockNoon   = regexp.MustCompile(clockLead + `\bnoon\b`)
+	clockNoon   = regexp.MustCompile("(?i)" + clockLead + `\bnoon\b`)
 	clockColon  = regexp.MustCompile(clockLead + `(\d{1,2}):(\d{2})(?:\s*(am|pm)\b)?`)
 	clockSuffix = regexp.MustCompile(clockLead + `(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|uhr|h|gio)\b`)
 )
@@ -83,9 +88,6 @@ func clockTime(text string) (int, bool) {
 			minutes, _ = strconv.Atoi(m[2])
 		}
 		return minuteOf(atoi(m[1]), minutes, meridian)
-	}
-	if clockNoon.MatchString(folded) {
-		return 12 * 60, true
 	}
 	return 0, false
 }

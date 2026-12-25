@@ -3,15 +3,6 @@
 
 package compose
 
-// What survives the crossing from a stored activity to a queue task.
-//
-// The seam's failure mode is silent by construction: a field it stops copying
-// costs no rows and raises no error, so the lane still returns the right NUMBER
-// of tasks and each one is quietly missing a fact. The assignee is the case
-// that made this worth a test — dropped, every held task reaches the reader
-// labelled as one nobody has taken, which is the opposite of true and reads as
-// an invitation to pick up a colleague's work.
-
 import (
 	"testing"
 	"time"

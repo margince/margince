@@ -58,7 +58,7 @@ var (
 	dottedDate  = regexp.MustCompile(`(?i)` + keyword + `\s*[:\-–]?\s*(?:\w+,?\s+)?(\d{1,2})\.(\d{1,2})\.(\d{4})\b`)
 	dayMonth    = regexp.MustCompile(`(?i)` + keyword + `\s*[:\-–]?\s*(?:(?:the\s+)?\w+,?\s+)?(\d{1,2})(?:st|nd|rd|th|\.)?\s+(?:of\s+)?` + monthWord + `(?:,?\s+(\d{4}))?`)
 	monthDay    = regexp.MustCompile(`(?i)` + keyword + `\s*[:\-–]?\s*(?:\w+,?\s+)?` + monthWord + `\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?`)
-	relativeDay = regexp.MustCompile(`(?i)` + keyword + `\s*[:\-–]?\s*(?:noon\s+)?(today|tomorrow|heute|morgen|hôm nay|ngày mai|hom nay|ngay mai)\b`)
+	relativeDay = regexp.MustCompile(`(?i)` + keyword + `\s*[:\-–]?\s*(today|tomorrow|heute|morgen|hôm nay|ngày mai|hom nay|ngay mai)\b`)
 	thisWeekEnd = regexp.MustCompile(`(?i)\b(?:this\s+week|(?:by\s+)?(?:the\s+)?end\s+of\s+(?:this|the)\s+week|diese\s+woche|(?:bis\s+)?ende\s+(?:dieser|der)\s+woche|tuần\s+này|cuối\s+tuần\s+này)\b`)
 )
 
