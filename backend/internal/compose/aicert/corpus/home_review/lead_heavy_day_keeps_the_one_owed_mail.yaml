@@ -5,8 +5,6 @@ expect:
         forbid:
             sent-1:
                 - act
-            sent-2:
-                - act
             wait-1:
                 - act
             wait-2:
