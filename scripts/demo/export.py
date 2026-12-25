@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from html import escape
 from pathlib import Path
 
-from edition import LOCALES, build, person
+from edition import LOCALES, build, synthetic_name
 from guide import guide
 from mail import inbox
 
@@ -57,7 +57,7 @@ def export(locale, day, folder, port=None, records=None):
     for s in data["stories"]:
         i = s["account"]
         account = data["accounts"][i]
-        name = person(2400 + i)
+        name = synthetic_name(2400 + i)
         transcript = tr("""Buyer: We need the {doc} before we can approve the order.
 Seller: I will send it on {a}.
 Buyer: Could you also separate delivery costs?

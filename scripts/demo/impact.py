@@ -1,4 +1,4 @@
-"""Report likely rehearsal impact. A person decides whether the examples still fit."""
+"""Report likely rehearsal impact. A reviewer decides whether the examples still fit."""
 
 import os
 import subprocess

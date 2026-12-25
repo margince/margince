@@ -21,7 +21,7 @@ def guide(data, folder, port=None, records=None):
         i = int(n)
         if kind in ("account", "document"):
             return data["accounts"][i]["display_name"]
-        if kind in ("lead", "person"):
+        if kind in ("lead", "contact"):
             return data["leads" if kind == "lead" else "contacts"][i]["full_name"]
         if kind == "seat":
             return data["seats"][i]["email"]
@@ -44,7 +44,7 @@ def guide(data, folder, port=None, records=None):
         route = {
             "account": "companies",
             "lead": "leads",
-            "person": "contacts",
+            "contact": "contacts",
             "deal": "deals",
             "project": "projects",
         }

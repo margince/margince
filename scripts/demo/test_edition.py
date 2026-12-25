@@ -44,6 +44,8 @@ class Editions(unittest.TestCase):
                     for path in sorted(folder.glob("*.eml"))
                 ]
                 self.assertEqual(8, len(messages))
+                self.assertEqual(0, messages[0]["Date"].datetime.hour)
+                self.assertEqual(date(2028, 2, 29), messages[0]["Date"].datetime.date())
                 self.assertEqual(8, len(set(m["Message-ID"] for m in messages)))
                 self.assertTrue(all(m["To"] == "seat10@lattice.example" for m in messages[:7]))
                 self.assertEqual(messages[7]["From"], messages[0]["To"])
@@ -70,9 +72,9 @@ class Editions(unittest.TestCase):
                 [350, 1050, 800, 250, 25, 15],
                 [len(data[k]) for k in ("accounts", "contacts", "leads", "deals", "products", "seats")],
             )
-            people = data["contacts"] + data["leads"] + data["seats"]
-            self.assertEqual(len(people), len({c["email"] for c in people}))
-            self.assertTrue(all(c["email"].endswith(".example") for c in people))
+            identities = data["contacts"] + data["leads"] + data["seats"]
+            self.assertEqual(len(identities), len({c["email"] for c in identities}))
+            self.assertTrue(all(c["email"].endswith(".example") for c in identities))
             self.assertEqual(
                 Counter(
                     new=25,

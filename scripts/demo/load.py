@@ -8,12 +8,8 @@ from datetime import timedelta
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from edition import build
-from mail import addresses
-
-
-def zone(locale):
-    return "Europe/Berlin" if locale == "de" else "Asia/Ho_Chi_Minh"
+from edition import build, zone
+from mail import addresses, timestamp
 
 
 class Seed:
@@ -126,7 +122,7 @@ class Seed:
         print("Companies ready", flush=True)
         for n, c in enumerate(data["contacts"]):
             self.create(
-                f"person{n}",
+                f"contact{n}",
                 "contacts",
                 dict(
                     full_name=c["full_name"],
@@ -220,7 +216,7 @@ class Seed:
             key = kind + str(n)
             if key + "ready" in self.keys:
                 continue
-            links = {"contact": f"person{i}"}
+            links = {"contact": f"contact{i}"}
             if i in by_company:
                 links["deal"] = "deal" + str(by_company[i])
             if kind == "email" and 8 <= n < 48 and i % 5 == 0:
@@ -234,7 +230,7 @@ class Seed:
                 subject=event["subject"],
                 body=event["body"],
             )
-            stamp = f"{event['day']}T{event['hour']:02}:00:00Z"
+            stamp = timestamp(data, event).isoformat()
             if kind == "task":
                 body.update(due_at=stamp, assignee_id=self.keys["seat" + str(n % 8)])
             else:

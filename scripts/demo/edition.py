@@ -73,7 +73,11 @@ ENDING = [
 ]
 
 
-def person(n):
+def zone(locale):
+    return "Europe/Berlin" if locale == "de" else "Asia/Ho_Chi_Minh"
+
+
+def synthetic_name(n):
     return FIRST[n % 20] + " " + ROOT[n // 20 % 20] + ENDING[n // 400]
 
 
@@ -105,7 +109,7 @@ def build(locale, day):
             )
         )
     contacts = []
-    # Two people on each quiet account. The third is deliberately absent.
+    # Two contacts on each quiet account. The third is deliberately absent.
     quiet = set(range(1, 40, 5))
     other = [i for i in range(350) if i not in quiet]
     for n in range(1050):
@@ -117,7 +121,7 @@ def build(locale, day):
             "Director|Geschäftsführung|Giám đốc",
         ][sum(c["account"] == i for c in contacts)]
         contacts.append(
-            dict(full_name=person(n), title=tr(role), account=i, email=f"p{n}@{accounts[i]['domain']}")
+            dict(full_name=synthetic_name(n), title=tr(role), account=i, email=f"p{n}@{accounts[i]['domain']}")
         )
     deals, stories = [], []
     stages = ["Qualified"] * 20 + ["Discovery"] * 18 + ["Proposal"] * 22 + ["Negotiation"] * 15
@@ -189,7 +193,7 @@ def build(locale, day):
             dict(
                 account=i,
                 group=group,
-                full_name=person(1200 + n),
+                full_name=synthetic_name(1200 + n),
                 origin="website"
                 if n < 25
                 else "cold_outreach"
@@ -204,7 +208,7 @@ def build(locale, day):
         )
     seats = [
         dict(
-            display_name=person(2100 + i),
+            display_name=synthetic_name(2100 + i),
             email=f"seat{i}@lattice.example",
             role="manager" if i in (8, 9) else "rep",
         )

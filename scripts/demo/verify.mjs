@@ -19,7 +19,9 @@ assert.deepEqual(keys.edition.slice(0, 2), [edition.locale, edition.day]);
 const browser = await chromium.launch();
 try {
 	for (const seat of [0, 10]) {
-		const page = await browser.newPage();
+		const page = await browser.newPage({
+			viewport: { width: 1650, height: 880 },
+		});
 		const api = page.request;
 		const ready = await api.get(app + "/readyz", { maxRedirects: 0 });
 		assert.match(await ready.text(), /^ai: fake$/m);
@@ -87,6 +89,13 @@ try {
 			expires.setUTCDate(expires.getUTCDate() + 15);
 			assert.equal(offer.valid_until, expires.toISOString().slice(0, 10));
 			await visit("deals/" + keys.deal32, edition.deals[32].name);
+			await page.goto(app + "/#/deals");
+			const mine = { en: "Mine", de: "Meine", vi: "Của tôi" }[edition.locale];
+			await page.getByText(mine, { exact: true }).first().click();
+			for (const amount of [/42[.,]000/, /16[.,]000/]) {
+				await page.getByText(amount).first().waitFor();
+			}
+			await page.screenshot({ path: join(dir, "10-board.png") });
 		}
 		await api.post(app + "/v1/auth/logout", { data: {} });
 		await page.close();
@@ -104,6 +113,7 @@ try {
 				"quiet proposal",
 				"forecast Home",
 				"weighted value calculated from API probabilities",
+				"seller board shows 42000 and 16000",
 				"offer total",
 			],
 		}),

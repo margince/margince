@@ -32,18 +32,18 @@ L16 lead25 Keep the event source when adding the card|Beim Kartenimport die Mess
 L17 lead70 Schedule a follow-up and stop after a reply|Nachfassen planen und bei Antwort stoppen|Hẹn nhắc lại và dừng khi có phản hồi
 R01 account2 Distinguish sourced facts from inferred needs|Belegte Fakten von vermutetem Bedarf trennen|Tách dữ kiện có nguồn khỏi nhu cầu suy đoán
 R02 account2 Keep manual corrections on research refresh|Manuelle Korrekturen bei Aktualisierung bewahren|Giữ chỉnh sửa thủ công khi cập nhật
-R03 person3 Find a colleague with a shared buyer|Kollegen mit gemeinsamem Kunden finden|Tìm đồng nghiệp có khách hàng chung
-R04 person3 Record the introduction once|Vorstellung einmal erfassen|Ghi nhận giới thiệu một lần
+R03 contact3 Find a colleague with a shared buyer|Kollegen mit gemeinsamem Kunden finden|Tìm đồng nghiệp có khách hàng chung
+R04 contact3 Record the introduction once|Vorstellung einmal erfassen|Ghi nhận giới thiệu một lần
 R05 account7 Verify the date and source of a technology change|Datum und Quelle eines Technologiewechsels prüfen|Kiểm tra ngày và nguồn thay đổi công nghệ
 R06 account320 An unreachable domain must yield no invented facts|Für unerreichbare Domains nichts erfinden|Không bịa dữ kiện khi không truy cập được tên miền
-R07 person7 Accept a supported title and leave missing phone blank|Belegte Funktion übernehmen und Telefon leer lassen|Chấp nhận chức danh có căn cứ và để trống số điện thoại
+R07 contact7 Accept a supported title and leave missing phone blank|Belegte Funktion übernehmen und Telefon leer lassen|Chấp nhận chức danh có căn cứ và để trống số điện thoại
 R08 account1 Add the missing reviewer from the card|Fehlenden Prüfer aus der Visitenkarte ergänzen|Thêm người duyệt từ danh thiếp
-R09 person8 Preserve both affiliations and their dates|Beide Zuordnungen mit Zeitraum behalten|Giữ cả hai tổ chức và thời gian
+R09 contact8 Preserve both affiliations and their dates|Beide Zuordnungen mit Zeitraum behalten|Giữ cả hai tổ chức và thời gian
 R10 account1 Verify the last contact 83 days ago|Letzten Kontakt vor 83 Tagen prüfen|Kiểm tra liên hệ cuối cách 83 ngày
 R11 account3 Separate expansion from the original order|Erweiterung vom Erstauftrag trennen|Tách mở rộng khỏi đơn ban đầu
 R12 note0 Keep a personal note out of shared research|Persönliche Notiz aus geteilter Recherche heraushalten|Không đưa ghi chú cá nhân vào nghiên cứu chung
 R13 account12 Match the exact domain before merging|Vor Zusammenführung die Domain abgleichen|Đối chiếu tên miền trước khi gộp
-R14 person12 Import a professional profile without a duplicate|Berufsprofil ohne Dublette importieren|Nhập hồ sơ nghề nghiệp không trùng
+R14 contact12 Import a professional profile without a duplicate|Berufsprofil ohne Dublette importieren|Nhập hồ sơ nghề nghiệp không trùng
 R15 account3 Cite the request before proposing expansion|Anfrage vor Erweiterungsvorschlag belegen|Dẫn yêu cầu trước khi đề xuất mở rộng
 R16 account40 Compare customer needs with seller capabilities|Bedarf und eigene Leistungen vergleichen|So sánh nhu cầu với năng lực bên bán
 E01 email0 Draft in the buyer’s thread with the correct recipient|Im Kundenverlauf an den richtigen Empfänger schreiben|Soạn đúng chuỗi và người nhận
@@ -142,7 +142,7 @@ F07 account100 Check partner credit without double counting|Partneranteil ohne D
 F08 account101 Follow a partner opportunity to its buyer|Partnerdeal zum Käufer verfolgen|Theo cơ hội đối tác đến khách mua
 F09 deal76 Verify close currency before aggregation|Abschlusswährung vor Summierung prüfen|Kiểm tra tiền tệ trước khi cộng
 F10 account92 Keep the last known balance during an outage|Letzten bekannten Saldo bei Ausfall bewahren|Giữ số dư cuối khi mất kết nối
-Q01 seat10 Filter by this seller for €100,000 open and €58,000 weighted|Für diese Person 100.000 € offen und 58.000 € gewichtet prüfen|Lọc theo người này để xem 100.000 € mở và 58.000 € có trọng số
+Q01 seat10 Filter by this seller for €100,000 open and €58,000 weighted|Für diese Auswahl 100.000 € offen und 58.000 € gewichtet prüfen|Lọc theo người này để xem 100.000 € mở và 58.000 € có trọng số
 Q02 deal75 Verify a real win in the review period|Gewinn im Berichtszeitraum prüfen|Kiểm tra hợp đồng thắng trong kỳ
 Q03 seat10 Compare sales goal and booked revenue|Ziel und gebuchten Umsatz vergleichen|So mục tiêu và doanh thu đã ghi
 Q04 deal75 Compare past prediction with actual outcome|Frühere Prognose mit Ergebnis vergleichen|So dự báo trước với kết quả
@@ -155,9 +155,9 @@ Q10 deal1 Count executed changes separately from suggestions|Ausgeführte Änder
 Q11 deal75 Use local dates for period boundaries|Lokale Daten für Periodengrenzen verwenden|Dùng ngày địa phương cho ranh giới kỳ
 X01 account1 Search by exact company domain|Firma über genaue Domain finden|Tìm công ty bằng tên miền
 X02 lead600 Preview an import before applying it|Importvorschau vor Übernahme prüfen|Xem trước khi nhập
-X03 person1 Save a filtered call list|Gefilterte Anrufliste speichern|Lưu danh sách cuộc gọi đã lọc
-X04 person2 Compare identifiers before merging people|Kennungen vor Kontaktzusammenführung vergleichen|So mã trước khi gộp liên hệ
-X05 person3 Tag only selected contacts|Nur ausgewählte Kontakte markieren|Chỉ gắn thẻ liên hệ đã chọn
+X03 contact1 Save a filtered call list|Gefilterte Anrufliste speichern|Lưu danh sách cuộc gọi đã lọc
+X04 contact2 Compare identifiers before merging contacts|Kennungen vor Kontaktzusammenführung vergleichen|So mã trước khi gộp liên hệ
+X05 contact3 Tag only selected contacts|Nur ausgewählte Kontakte markieren|Chỉ gắn thẻ liên hệ đã chọn
 X06 call0 Record a call from a narrow screen|Anruf mobil protokollieren|Ghi cuộc gọi trên màn hình nhỏ
 X07 note0 Follow a record link with the correct access|Verweis mit passenden Rechten öffnen|Mở liên kết với đúng quyền
 X08 account322 Archive and restore one company|Eine Firma archivieren und wiederherstellen|Lưu trữ và khôi phục một công ty
@@ -173,7 +173,7 @@ A07 deal1 Suggest the next supported stage|Nächste belegte Phase vorschlagen|Đ
 A08 deal1 Explain a proposed action before approval|Vorschlag vor Freigabe erklären|Giải thích hành động trước phê duyệt
 A09 note0 Add one private note to the brief|Eine private Notiz zur Übersicht hinzufügen|Thêm một ghi chú riêng
 A10 meeting8 Find a time without dispatching invitations|Termin ohne Einladungsversand finden|Tìm giờ không gửi lời mời
-A11 person3 Find a possible introduction with evidence|Mögliche Vorstellung mit Beleg finden|Tìm lời giới thiệu có bằng chứng
+A11 contact3 Find a possible introduction with evidence|Mögliche Vorstellung mit Beleg finden|Tìm lời giới thiệu có bằng chứng
 A12 offer32 Explain the line items before revising|Positionen vor Änderung erläutern|Giải thích từng mục trước khi sửa
 A13 lead25 Preview event contacts and report duplicates|Messekontakte vorab auf Dubletten prüfen|Xem trước liên hệ sự kiện và báo trùng
 A14 lead600 Identify inactive leads without deleting|Ruhende Leads ohne Löschung erkennen|Xác định khách tiềm năng bất hoạt mà không xóa
@@ -189,12 +189,12 @@ T01 deal1 Inspect the proposed change and source together|Vorschlag mit Quelle p
 T02 seat8 Compare manager and seller access|Leitungsrechte und Vertriebsrechte vergleichen|So quyền quản lý và nhân viên
 T03 deal1 Separate approval from actual execution|Freigabe von Ausführung unterscheiden|Phân biệt phê duyệt và thực thi
 T04 deal2 Reject approval after a conflicting edit|Nach widersprüchlicher Änderung Freigabe ablehnen|Từ chối phê duyệt sau sửa đổi xung đột
-T05 person1 Verify contact source and notice|Kontaktherkunft und Hinweis prüfen|Kiểm tra nguồn liên hệ và thông báo
-T06 person2 Suppress further outreach after refusal|Nach Widerspruch weitere Ansprache sperren|Dừng liên hệ sau khi bị từ chối
+T05 contact1 Verify contact source and notice|Kontaktherkunft und Hinweis prüfen|Kiểm tra nguồn liên hệ và thông báo
+T06 contact2 Suppress further outreach after refusal|Nach Widerspruch weitere Ansprache sperren|Dừng liên hệ sau khi bị từ chối
 T07 seat0 Compare activity with recorded inference spend|Aktivität mit erfassten Modellkosten vergleichen|So hoạt động và chi phí mô hình đã ghi
 T08 seat14 Check assistant permissions before connecting|Vor Verbindung Assistentenrechte prüfen|Kiểm tra quyền trợ lý trước kết nối
 T09 deal1 Replay one event without a second action|Ereignis ohne zweite Aktion wiederholen|Phát lại sự kiện mà không lặp hành động
 T10 seat14 Confirm locale and time zone|Sprache und Zeitzone bestätigen|Xác nhận ngôn ngữ và múi giờ
-T11 person4 Check legal hold before erasure|Aufbewahrungspflicht vor Löschung prüfen|Kiểm tra nghĩa vụ lưu giữ trước khi xóa
+T11 contact4 Check legal hold before erasure|Aufbewahrungspflicht vor Löschung prüfen|Kiểm tra nghĩa vụ lưu giữ trước khi xóa
 T12 email0 Retain visible evidence during an outage|Belege bei Ausfall sichtbar lassen|Giữ bằng chứng khi mất kết nối
 T13 seat8 Check capability availability before the demonstration|Verfügbarkeit vor der Vorführung prüfen|Kiểm tra tính năng trước khi trình diễn

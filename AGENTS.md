@@ -31,8 +31,8 @@ Do not refuse or limit normal product change because an older document disagrees
 conflict, say what it costs, and keep going. If someone other than you must decide, say who, and
 open an issue labelled `status: needs-decision`.
 
-An issue's decision is a document: check each step against current code before building it, even when the
-stated problem still holds. Check every other table, screen and caller that touches what the decision changes.
+Check each step in an issue against the code and each table, screen and caller it changes.
+For a change users see, add or name a case in `scripts/demo/` and run `make demo-check`, or say why none fits.
 
 The product is **Margince**; older documents call it "Gradion CRM".
 
@@ -117,12 +117,6 @@ Every issue you open has one `priority:` and one `area:` label, plus `status:` w
 for now or already has an owner. No label means no one has looked at it yet, so an issue filed
 without labels tells the next reader something false. All the labels:
 [docs/reference/issue-labels.md](docs/reference/issue-labels.md).
-
-## Demonstrable changes
-
-For a user-visible change, extend the fictional examples in `scripts/demo/` or name the existing
-check that still proves it in the PR. Explain when no example applies. Run `make demo-check`.
-Use generated identities and reserved domains. Keep expected results separate from observations.
 
 ## Build and test
 

@@ -7,6 +7,9 @@ from email.utils import format_datetime
 from html import escape
 from itertools import islice
 
+from zoneinfo import ZoneInfo
+
+from edition import zone
 from history import history
 
 EXPECTED = [
@@ -19,6 +22,13 @@ EXPECTED = [
     "Respect the buyer’s pause.|Wartefrist beachten.|Tôn trọng yêu cầu chờ.",
     "The drawing remains due after the installation reply.|Die Zeichnung bleibt nach der Montageantwort fällig.|Sau khi trả lời về lắp đặt vẫn cần gửi bản vẽ.",
 ]
+
+
+def timestamp(data, event):
+    day = date.fromisoformat(event["day"])
+    if event["kind"] == "email" and event["index"] == 0:
+        return datetime.combine(day, time(tzinfo=ZoneInfo(zone(data["locale"]))))
+    return datetime.combine(day, time(10 if event["outbound"] else 8, tzinfo=timezone.utc))
 
 
 def addresses(data, event):
@@ -42,9 +52,7 @@ def inbox(data, folder, tr):
         msg = EmailMessage(policy=SMTP)
         msg["From"], msg["To"] = addresses(data, event)
         msg["Message-ID"] = f"<m{n}@lattice.example>"
-        msg["Date"] = format_datetime(
-            datetime.combine(date.fromisoformat(event["day"]), time(event["hour"], tzinfo=timezone.utc))
-        )
+        msg["Date"] = format_datetime(timestamp(data, event))
         msg["Subject"] = event["body"].split(".")[0] if n in (3, 4, 5) else event["subject"]
         if n in (3, 4):
             msg["Auto-Submitted"] = "auto-replied" if n == 3 else "auto-generated"

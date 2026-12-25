@@ -52,7 +52,6 @@ def history(data):
             subject=subject or tr(SUBJECTS[kind]),
             body=body,
             day=at(days),
-            hour=1 if kind == "email" and n == 0 else 10 if outbound else 8,
             outbound=outbound,
         )
 
