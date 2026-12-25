@@ -270,6 +270,10 @@ Names, numbers, labels, buttons and chips stay in the sans face. So does typed t
 
 A screen sets these words with the `Voice` component (`frontend/src/design-system/voice.tsx`): `Aleo` in a bubble, at one size everywhere. A chip before the first word names what the text is (Suggested, Summary, Insights or Update). `inline` is for a line of other words, such as a row title or a link. It draws a small bubble with no chip: the mark, then the words. `quiet` and `follows` drop the chip where the place or an earlier bubble already says it.
 
+A chip is for a bubble that stands alone, once in a card or a panel. Every repeated list uses `inline`, and so does a bubble beside other words. A panel whose heading already carries the mark uses `quiet`.
+
+The space around a bubble is one system, and `VoiceBlock` (`voiceblock.tsx`) holds it. A bubble stands 8px from its label, from the next bubble and from the quote it rests on. Its own meta line (a source, a date) stands 4px under it. The holder of the bubble keeps 16px to the buttons, a rule or the next block. A bubble is 34rem wide at most, and its wash is opaque, so it looks the same on every ground.
+
 In both bubbles, words that wrap go on under the chip or the mark. A name, a link or a citation chip inside such a sentence keeps the sans. The title of a task that Margince puts forward as a next step is in the bubble, also when a user typed or edited it. In the task's own detail outside Home, the title is in the bubble only while the words are Margince's (`subjectByMargince`).
 
 `Aleo` loads weights 400 and 700, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. A rare letter it has no glyph for comes from a system font. Margince's words are 400.

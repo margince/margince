@@ -7,6 +7,7 @@ import type { MessageKey } from "../i18n/en";
 import { Badge } from "./atoms";
 import { SparksMark } from "./sparksmark";
 import "./voice.css";
+import { wholeEnd } from "./voiceend";
 
 type VoiceElement = "p" | "span" | "div" | "li" | "h2" | "h3" | "h4";
 
@@ -71,12 +72,17 @@ export function Voice({
   ...semantics
 }: VoiceProps) {
   const t = useT();
+  const words = (
+    <span className="voice-words">
+      {typeof children === "string" ? wholeEnd(children) : children}
+    </span>
+  );
   if (inline) {
     return (
       <span className="voice" data-voice="" data-inline="" {...semantics}>
         <span className="voice-bubble">
           <SparksMark className="voice-mark" />
-          <span className="voice-words">{children}</span>
+          {words}
         </span>
       </span>
     );
@@ -103,7 +109,7 @@ export function Voice({
         )}
         {quiet && !follows && note && <span className="sr-only">{label}</span>}
         {!follows && " "}
-        <span className="voice-words">{children}</span>
+        {words}
       </span>
     </Element>
   );

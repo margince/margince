@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { en } from "../i18n/en";
 import { FocusCard, type FocusStatus, type FocusStep } from "./focuscard";
+import { wholeEnd } from "./voiceend";
 
 afterEach(cleanup);
 
@@ -28,8 +29,8 @@ const SUGGESTED = en["voiceKind.suggestion"];
 const INSIGHT = en["voiceKind.insight"];
 
 const bubblesIn = (root: ParentNode | null) =>
-  [...(root?.querySelectorAll("[data-voice]") ?? [])].map(
-    (bubble) => bubble.textContent,
+  [...(root?.querySelectorAll("[data-voice]") ?? [])].map((bubble) =>
+    bubble.textContent?.replace(/\s/g, " "),
   );
 const bubbles = () => bubblesIn(document.querySelector(".focus-card"));
 async function openBreakdown() {
@@ -45,7 +46,7 @@ describe("a step that states a fact", () => {
   it("takes the status line in the bubble, with no line of its own", () => {
     render(<FocusCard status={status} steps={[fact]} measures={measures} />);
     expect(screen.getByRole("region")).toHaveAccessibleName(
-      "Gone quiet No reply for 132 days",
+      wholeEnd("Gone quiet No reply for 132 days"),
     );
     expect(bubbles()).toEqual(["No reply for 132 days"]);
     expect(document.querySelector(".focus-card-move")).toBeNull();
@@ -202,4 +203,25 @@ it("keeps the reason of a step behind +1 more in its own row", async () => {
   );
   await userEvent.click(screen.getByRole("button", { name: "+1 more" }));
   expect(screen.getByText("Margince flags this after 7 days.")).toBeVisible();
+});
+
+it("gives a suggestion behind +1 more the mark and no chip", async () => {
+  render(
+    <FocusCard
+      status={status}
+      steps={[
+        { ...step, key: "first", kind: "urgent", title: "Call Dana" },
+        {
+          ...step,
+          says: "suggestion",
+          title: "Book a meeting with Dana Buyer",
+        },
+      ]}
+      measures={measures}
+    />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "+1 more" }));
+  const row = screen.getByText("Book a meeting with Dana Buyer").closest("li");
+  expect(row?.querySelector("[data-voice][data-inline]")).not.toBeNull();
+  expect(row?.querySelector(".voice-name")).toBeNull();
 });

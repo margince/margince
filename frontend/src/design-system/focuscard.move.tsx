@@ -80,22 +80,20 @@ function hasText(step: FocusStep, behind?: FocusBehind): boolean {
   );
 }
 
+// The chip is for the one step in the slot; a row of the list has the mark.
 function StepTitle({
   step: { title, says },
   voiced = false,
-}: Readonly<{ step: FocusStep; voiced?: boolean }>) {
-  if (says === "suggestion") {
+  listed = false,
+}: Readonly<{ step: FocusStep; voiced?: boolean; listed?: boolean }>) {
+  if (says === "suggestion" && !listed) {
     return (
       <Voice as="span" kind="suggestion">
         {title}
       </Voice>
     );
   }
-  return says === "fact" || voiced ? (
-    <Voice inline>{title}</Voice>
-  ) : (
-    <span>{title}</span>
-  );
+  return says || voiced ? <Voice inline>{title}</Voice> : <span>{title}</span>;
 }
 
 /** How late the step is, after its words wherever they stand. */
@@ -180,7 +178,7 @@ function StepRow({
     <div className="focus-card-row">
       <div className="focus-card-move-text">
         <p className="focus-card-row-title">
-          <StepTitle step={step} />
+          <StepTitle step={step} listed />
           <LateBadge late={step.late} />
         </p>
         <StepText step={step} />

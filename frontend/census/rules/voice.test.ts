@@ -45,6 +45,8 @@ describe("Margince speaks in one voice", () => {
     expect(refused(":is(.voice, .row)[data-wide] { }")).toHaveLength(2);
     expect(refused(".row > .voice:not([data-follows]) { }")).toHaveLength(2);
     expect(refused("[data-inline] .voice-words { }")).toHaveLength(1);
+    expect(refused(".row .voice-block { margin: 0; }")).toHaveLength(1);
+    expect(refused(".row > .voice-block-meta { margin: 0; }")).toHaveLength(1);
     expect(
       refused(".voicekind, .ob-voice-speaker, .voice-knowledge { }"),
     ).toEqual([]);

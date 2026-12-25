@@ -138,7 +138,7 @@
 }
 /* The gap trails the word, so a driver that wraps starts at the line's edge. */
 .focus-card-word {
-  margin-inline-end: var(--space-3);
+  margin-inline-end: var(--space-2);
   font-weight: var(--fontWeightBold);
   color: var(--focus-ink);
 }
@@ -191,7 +191,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-4);
 }
 .focus-card-move-text {
   display: flex;
@@ -279,6 +279,11 @@
 }
 .focus-card-more-list > li {
   padding-block: var(--space-2);
+}
+.focus-card-more-list > li:first-child {
+  padding-block-start: 0;
+}
+.focus-card-more-list > li + li {
   border-block-start: 1px solid var(--borderSubtle);
 }
 .focus-card-row .focus-card-detail,

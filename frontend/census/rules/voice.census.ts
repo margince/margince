@@ -4,7 +4,8 @@
 // Margince speaks in one voice, from one place.
 //
 // A screen sets Margince's words with `Voice` (design-system/voice.tsx), and
-// voice.css is the sheet that reads the voice tokens and dresses the component.
+// voice.css is the sheet that reads the voice tokens and dresses the component
+// and `VoiceBlock`, which holds the space around it.
 // A copy in a feature drifts the day the voice changes.
 
 import type { CensusRule } from "../tree";
@@ -20,7 +21,7 @@ const SERIF_READ = /var\(\s*--(fontFamilySerif)\s*[,)]/g;
 const SERIF_NAME = /(?<![\w-])Aleo(?![\w-])/g;
 const ROLE_CLASS = /(?<![\w-])t-voice(?:-[a-z]+)*(?![\w-])/g;
 const COMPONENT_SELECTOR =
-  /\.voice(?:-bubble|-name|-words|-mark)?(?![\w-])|\[data-voice(?![\w-])/g;
+  /\.voice(?:-bubble|-name|-words|-mark|-block(?:-label|-meta)?)?(?![\w-])|\[data-voice(?![\w-])/g;
 // Other components own attributes of these names, so one counts only in a
 // compound that names the voice too.
 const PROP_SELECTOR = /\[data-(?:follows|quiet|inline|wide)(?![\w-])/g;
@@ -138,5 +139,5 @@ export const rule: CensusRule = {
     ...roleClassNames(file.rel, file.text),
   ],
   advice:
-    "Set Margince's own words with <Voice as follows quiet inline> (design-system/voice.tsx); never a t-voice class, a --fontVoice* read, or a selector on the Voice's classes outside voice.css.",
+    "Set Margince's own words with <Voice as follows quiet inline> (design-system/voice.tsx); never a t-voice class, a --fontVoice* read, or a selector on the Voice's classes outside voice.css. The space around it is <VoiceBlock label meta> (design-system/voiceblock.tsx).",
 };

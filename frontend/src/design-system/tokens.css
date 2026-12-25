@@ -197,8 +197,9 @@
   /* The ink on a solid --ai. It flips with the theme, because --ai does. */
   --textOnAi: #fff;
 
-  /* The Voice bubble's own ink, on the AI tones the rest of the family wears. */
-  --voiceWash: var(--aiLight);
+  /* The Voice bubble's own ink, on the AI tones the rest of the family wears.
+     The wash is opaque, so a selected or hovered row does not grey it. */
+  --voiceWash: color-mix(in srgb, #642bb4 8%, var(--bgElevated));
   --voiceInk: #1f0e3c;
   --voiceMark: var(--ai);
 
@@ -1022,6 +1023,7 @@
   --textOnAi: #1f0e3c;
   --bgNoticeAi: color-mix(in srgb, #8d60e2 15%, var(--bgElevated));
   --borderNoticeAi: color-mix(in srgb, #8d60e2 34%, var(--bgElevated));
+  --voiceWash: color-mix(in srgb, #8d60e2 16%, var(--bgElevated));
   --voiceInk: #ece8fb;
 
   /* The five states on a dark ground. Information keeps its light base, a hue
@@ -1194,6 +1196,7 @@
     --textOnAi: #1f0e3c;
     --bgNoticeAi: color-mix(in srgb, #8d60e2 15%, var(--bgElevated));
     --borderNoticeAi: color-mix(in srgb, #8d60e2 34%, var(--bgElevated));
+    --voiceWash: color-mix(in srgb, #8d60e2 16%, var(--bgElevated));
     --voiceInk: #ece8fb;
 
     --info: #0485f7;

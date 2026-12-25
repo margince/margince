@@ -22,6 +22,9 @@
   border-block-start: 1px solid var(--borderSubtle);
   min-inline-size: 0;
 }
+.overviewrow[data-voiced] {
+  padding-block: var(--space-4);
+}
 .overviewrow:last-child {
   padding-block-end: 0;
 }
@@ -35,6 +38,9 @@
   flex-direction: column;
   gap: 2px;
   min-inline-size: 0;
+}
+.overviewrow[data-voiced] > .overviewrow-body {
+  gap: var(--space-1);
 }
 .overviewrow-title {
   font: var(--fontBody);

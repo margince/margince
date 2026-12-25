@@ -2,8 +2,12 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Voice } from "./voice";
+import { wholeEnd } from "./voiceend";
 
 afterEach(cleanup);
+
+const read = (of: Element | null | undefined) =>
+  of?.textContent?.replace(/\s/g, " ");
 
 describe("Voice", () => {
   it("says its words in a paragraph note that names Margince aloud", () => {
@@ -17,7 +21,7 @@ describe("Voice", () => {
     expect(speaker?.firstElementChild?.classList.contains("badge-ai")).toBe(
       true,
     );
-    expect(voice.querySelector(".voice-words")?.textContent).toBe(
+    expect(read(voice.querySelector(".voice-words"))).toBe(
       "Send the plan first.",
     );
   });
@@ -36,10 +40,10 @@ describe("Voice", () => {
         </Voice>
       </>,
     );
-    const read = (id: string) => screen.getByTestId(id).textContent;
-    expect(read("named")).toBe("Insights The pilot runs in two depots.");
-    expect(read("quiet")).toBe("Insights The pilot runs in two depots.");
-    expect(read("follows")).toBe("The pilot runs in two depots.");
+    const all = (id: string) => read(screen.getByTestId(id));
+    expect(all("named")).toBe("Insights The pilot runs in two depots.");
+    expect(all("quiet")).toBe("Insights The pilot runs in two depots.");
+    expect(all("follows")).toBe("The pilot runs in two depots.");
   });
 
   it("gives a list item, a heading or a span no role and hides its speaker", () => {
@@ -66,7 +70,7 @@ describe("Voice", () => {
     );
     const heading = screen.getByRole("heading", {
       level: 2,
-      name: "Call Anna about the depot plan",
+      name: wholeEnd("Call Anna about the depot plan"),
     });
     expect(heading?.getAttribute("id")).toBe("task-title");
     expect(heading?.hasAttribute("data-voice")).toBe(true);
@@ -123,9 +127,9 @@ describe("Voice", () => {
     expect(voice.querySelector(".voice-name")).toBeNull();
     const [mark, words] = voice.querySelector(".voice-bubble")?.children ?? [];
     expect(mark?.getAttribute("aria-hidden")).toBe("true");
-    expect(words?.textContent).toBe("Ask for the signed scope");
+    expect(read(words)).toBe("Ask for the signed scope");
     expect(
-      screen.getByRole("link", { name: "Ask for the signed scope" }),
+      screen.getByRole("link", { name: wholeEnd("Ask for the signed scope") }),
     ).toBeTruthy();
   });
 
@@ -166,5 +170,19 @@ describe("Voice", () => {
     );
     expect(screen.getByTestId("wide").hasAttribute("data-wide")).toBe(true);
     expect(screen.getByTestId("fit").hasAttribute("data-wide")).toBe(false);
+  });
+
+  it("keeps a short last word with the one before it, when they are a string", () => {
+    render(
+      <>
+        <Voice inline>Waiting for a first reply.</Voice>
+        <Voice inline>
+          Waiting for <b>a first reply.</b>
+        </Voice>
+      </>,
+    );
+    const [tied, mixed] = document.querySelectorAll(".voice-words");
+    expect(tied?.textContent).toBe("Waiting for a first\u00a0reply.");
+    expect(mixed?.textContent).toBe("Waiting for a first reply.");
   });
 });
