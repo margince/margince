@@ -267,7 +267,7 @@ demo-seed:
 
 demo-guide: demo-check
 	@python3 -B scripts/demo/export.py "$$(date +%F)"
-	@for lang in en de vi; do (cd .tmp/demo/$$lang && node ../../../scripts/demo/assets.mjs) || exit 1; done
+	@for lang in en de vi; do (cd .tmp/demo/$$lang && node "$(CURDIR)/scripts/demo/assets.mjs") || exit 1; done
 
 demo-verify:
 	@bash scripts/demo/verify.sh
