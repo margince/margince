@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 	"time"
 
@@ -87,7 +88,7 @@ func (r *Review) selectFacts(in Input) ([]Fact, error) {
 	r.dealEvidence = in.dealProofs()
 	prior := r.priorAdvice()
 	r.input.Facts = make([]Fact, 0, len(in.Facts))
-	leadSlots := 24
+	var quiet []string
 	for _, f := range in.Facts {
 		if _, ok := r.facts[f.ID]; ok || f.ID == "" {
 			return nil, errors.New("each source needs its own identifier")
@@ -98,18 +99,74 @@ func (r *Review) selectFacts(in Input) ([]Fact, error) {
 		r.facts[f.ID] = f
 		if !r.reuse(f, prior) {
 			if f.Kind == leadKind && !f.Obligation && f.Due == "" {
-				if leadSlots == 0 {
-					r.input.Partial = true
-					delete(r.leadEvidence, f.ID)
-					continue
-				}
-				leadSlots--
+				quiet = append(quiet, f.ID)
 			}
 			rows = append(rows, f)
 		}
 		r.input.Facts = append(r.input.Facts, f)
 	}
-	return rows, nil
+	return r.limitLeads(rows, quiet), nil
+}
+
+// Keep priority and incoming order for most slots. Rotate four slots through
+// the full stable roster so edits and reuse cannot keep resetting the queue.
+func (r *Review) limitLeads(rows []Fact, quiet []string) []Fact {
+	const limit = 24
+	if len(quiet) <= limit {
+		return rows
+	}
+	r.input.Partial = true
+	pending := make(map[string]bool, len(quiet))
+	for _, id := range quiet {
+		pending[id] = true
+	}
+	left := limit
+	take := func(id string) {
+		if left > 0 && pending[id] {
+			delete(pending, id)
+			left--
+		}
+	}
+	reserved := 0
+	if p := r.input.Prior; p != nil && p.Partial && p.Reader == r.input.Reader {
+		reserved = 4
+		for _, d := range p.Decisions {
+			if d.priority() {
+				take(d.ID)
+			}
+		}
+		r.leadOffset = max(0, p.LeadOffset)
+	}
+	for _, id := range quiet {
+		if left <= reserved {
+			break
+		}
+		take(id)
+	}
+	if left > 0 {
+		r.rotateLeads(pending, left)
+	}
+	for id := range pending {
+		delete(r.leadEvidence, id)
+	}
+	skip := func(f Fact) bool { return pending[f.ID] }
+	r.input.Facts = slices.DeleteFunc(r.input.Facts, skip)
+	return slices.DeleteFunc(rows, skip)
+}
+
+func (r *Review) rotateLeads(pending map[string]bool, slots int) {
+	roster := slices.Sorted(maps.Keys(r.leadEvidence))
+	for range roster {
+		i := r.leadOffset % len(roster)
+		r.leadOffset = i + 1
+		if id := roster[i]; pending[id] {
+			delete(pending, id)
+			slots--
+			if slots == 0 {
+				return
+			}
+		}
+	}
 }
 
 // Budget six bytes per alias without issuing labels for dropped records.

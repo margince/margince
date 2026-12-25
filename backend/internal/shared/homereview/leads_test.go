@@ -295,3 +295,51 @@ func TestAnExpiredLeadWaitReplacesItsNextStepWithoutAnotherModelCall(t *testing.
 		t.Fatalf("expired advice: %+v", d)
 	}
 }
+
+func TestBusyImportGivesEveryQuietLeadATurn(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+	in := Input{Reader: "seller"}
+	for i := range 48 {
+		in.Facts = append(in.Facts, Fact{ID: fmt.Sprintf("lead:%02d", i), Kind: leadKind})
+	}
+	seen := map[string]bool{}
+	for round := range 8 {
+		at := now.AddDate(0, 0, round)
+		in.Day = at.Format(time.DateOnly)
+		in.Revision = in.Day
+		for j := range 24 {
+			in.Facts[j].Summary = fmt.Sprintf("Revised vendor pitch %d on day %d", j, round)
+		}
+		r, err := Prepare(in, at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var body struct{ Facts []Fact }
+		if err := json.Unmarshal([]byte(r.Evidence), &body); err != nil {
+			t.Fatal(err)
+		}
+		if len(body.Facts) != 24 {
+			t.Fatalf("round %d sent %d leads", round, len(body.Facts))
+		}
+		var decisions []Decision
+		for _, f := range body.Facts {
+			decisions = append(decisions, Decision{ID: f.ID, Action: "skip", Why: "Vendor pitch."})
+		}
+		answer, err := json.Marshal(map[string]any{"first": "", "decisions": decisions})
+		if err != nil {
+			t.Fatal(err)
+		}
+		saved, err := r.Accept(answer)
+		if err != nil || !in.CanPublish(saved) {
+			t.Fatalf("round %d cannot publish: %v", round, err)
+		}
+		for _, d := range saved.Decisions {
+			seen[d.ID] = true
+		}
+		in.Prior = &saved
+	}
+	if len(seen) != len(in.Facts) {
+		t.Fatalf("reviewed %d of %d quiet leads", len(seen), len(in.Facts))
+	}
+}

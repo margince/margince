@@ -36,6 +36,7 @@ const (
 
 // Review holds the temporary aliases for one private assessment.
 type Review struct {
+	leadOffset   int
 	dealEvidence map[string]string
 	hasLeads     bool
 	reused       []Decision
@@ -198,6 +199,7 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	}
 	r.consolidate(&out)
 	out.DealEvidence = r.dealEvidence
+	out.LeadOffset = r.leadOffset
 	out.LeadEvidence = r.leadEvidence
 	r.bindSources(&out)
 	for _, fact := range r.input.Facts {
