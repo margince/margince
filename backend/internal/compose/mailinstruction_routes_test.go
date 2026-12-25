@@ -196,6 +196,23 @@ func TestStandaloneReviewGradesTheUnguidedAnswer(t *testing.T) {
 	}
 }
 
+// The independent review answers work, so its answer must not stand in for
+// the privacy answer a case grades.
+func TestAPrivacyCaseRefusesTheIndependentWorkReview(t *testing.T) {
+	t.Parallel()
+	for _, f := range ownerCases() {
+		if f.site != ownerClassify {
+			continue
+		}
+		_, err := f.Prepare([]byte(`{"body":"Salary review","grades":"privacy","ReviewWork":"no"}`), []byte(`"yes"`))
+		if err == nil || !strings.Contains(err.Error(), "grades privacy") {
+			t.Fatalf("Prepare error = %v, want the combination refused", err)
+		}
+		return
+	}
+	t.Fatal("no classification site")
+}
+
 func TestInvitationSubjectDoesNotVerifyACalendarCopy(t *testing.T) {
 	t.Parallel()
 	s := guidedSnapshot(time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC))

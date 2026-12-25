@@ -38,7 +38,7 @@ func allSettings() []config.Any {
 		blobstore.Settings(),
 		ai.Settings(),
 		[]config.Any{providerModeSetting, LicenseToken, LicenseTokenFile, RatesModelPricing},
-		captureSettings(),
+		CaptureSettings(),
 		[]config.Any{capture.QueueMail, capture.AssessMail, capture.RequireMailRevision, activities.ShowMailAttention, activities.ShowMailSuggestions},
 		UploadSettings(),
 		[]config.Any{CompanyContextRollout, WebSecurityTxt},
