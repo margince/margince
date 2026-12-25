@@ -647,3 +647,23 @@ func TestAnIntroNoteIsRefusedWhenTheTeamRulesCannotBeRead(t *testing.T) {
 		t.Fatalf("an unreadable team rules setting must refuse the note, got %v", err)
 	}
 }
+
+// voiceWatch is a model lane that records whether the caller's own notes were withheld.
+type voiceWatch struct{ withheld *bool }
+
+func (w voiceWatch) Complete(ctx context.Context, _ model.Request) (model.Response, error) {
+	*w.withheld = ai.OwnInstructionsWithheld(ctx)
+	return model.Response{}, errors.New("no reply")
+}
+
+// The colleague sends the note, so the requester's own draft notes must not shape it.
+func TestAnIntroNoteIsWrittenWithoutTheRequestersOwnNotes(t *testing.T) {
+	t.Parallel()
+	var withheld bool
+	if _, err := writeIntroNote(context.Background(), voiceWatch{&withheld}, nil, warmNote()); err != nil {
+		t.Fatal(err)
+	}
+	if !withheld {
+		t.Fatal("the requester's own notes may reach a note sent over the colleague's name")
+	}
+}
