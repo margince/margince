@@ -15,6 +15,12 @@ import {
 } from "./composesaveddraftcalls";
 import { fieldsOfDraft } from "./composesaveddraftfields";
 
+/**
+ * The Undo of a deleted draft holds the only copy of its words, so its Retry
+ * stays. The write only creates, so it never replaces a newer draft.
+ */
+export const KEEPS_THE_WORDS = { sticky: true } as const;
+
 // The toast's Delete outlives the composer it came from. So it is a plain call
 // on the client, not a mutation owned by a component that may be gone.
 export function deleteFromToast(input: {
@@ -33,8 +39,11 @@ export function deleteFromToast(input: {
       input.queryClient.setQueryData(draftKey(input.anchor), null);
       input.onDeleted();
       input.toast.show(input.t("compose.savedDraftDeleted"), {
-        action: seatUndo(input, input.t("common.undo"), () =>
-          restoreDeleted(input),
+        action: seatUndo(
+          input,
+          input.t("common.undo"),
+          () => restoreDeleted(input),
+          KEEPS_THE_WORDS,
         ),
       });
     },

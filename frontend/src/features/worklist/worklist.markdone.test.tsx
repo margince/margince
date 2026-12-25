@@ -213,6 +213,34 @@ describe("Done on a waiting row", () => {
     expect(writes(fetch)).toHaveLength(1);
   });
 
+  it("ends the Retry of a failed seat check with the next choice", async () => {
+    const user = userEvent.setup();
+    const fetch = draw();
+    fetch.mockImplementation(async (request: Request) =>
+      request.url.endsWith("/v1/me")
+        ? Response.json({}, { status: 502 })
+        : Response.json({}),
+    );
+    const done = screen.getByRole("button", {
+      name: en["worklist.disposition.verb.handled"],
+    });
+    await user.click(done);
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["worklist.disposition.undo"],
+      }),
+    );
+    await screen.findByRole("button", { name: en["common.retry"] });
+
+    await user.click(done);
+    await screen.findByRole("button", {
+      name: en["worklist.disposition.undo"],
+    });
+    expect(
+      screen.queryByRole("button", { name: en["common.retry"] }),
+    ).toBeNull();
+  });
+
   // "Not a customer" binds the whole workspace, so any member may take it back.
   it("leaves the Undo of a workspace judgement to the server", async () => {
     const user = userEvent.setup();

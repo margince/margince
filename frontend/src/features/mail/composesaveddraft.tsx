@@ -11,7 +11,7 @@ import {
 } from "react";
 import type { components } from "../../api/schema";
 import { paragraphsFrom } from "../../design-system/richtext";
-import { useOwnToast, useToast } from "../../design-system/toast";
+import { undoAction, useOwnToast, useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { problemCodeOf, problemMessageOf } from "../../lib/problem";
 import { useSeatUndo } from "../../lib/seatundo";
@@ -20,6 +20,7 @@ import { type DraftKeeper, saveOutcome, writeKept } from "./composeautosave";
 import {
   type DeletedFrom,
   deleteFromToast,
+  KEEPS_THE_WORDS,
   restoreDeleted,
 } from "./composedraftundo";
 import type { ComposeFields } from "./composefields";
@@ -285,7 +286,8 @@ export function useSavedDraft(input: {
       amend({ conflict: null });
       if (ask.quiet) return;
       savedToast.show(t("compose.savedDraftSaved"), {
-        action: seatUndo(t("compose.savedDraftDelete"), () =>
+        // No seat check: the server deletes a draft for its author alone.
+        action: undoAction(t("compose.savedDraftDelete"), () =>
           deleteFromToast({
             queryClient,
             toast,
@@ -342,16 +344,19 @@ export function useSavedDraft(input: {
       amend({ restoredKey: null, conflict: null });
       onCleared();
       toast.show(t("compose.savedDraftDeleted"), {
-        action: seatUndo(t("common.undo"), () =>
-          restoreDeleted({
-            queryClient,
-            toast,
-            t,
-            anchor: target.anchor,
-            fields: target.fields,
-            where: target.where,
-            onRestored: onRestore,
-          }),
+        action: seatUndo(
+          t("common.undo"),
+          () =>
+            restoreDeleted({
+              queryClient,
+              toast,
+              t,
+              anchor: target.anchor,
+              fields: target.fields,
+              where: target.where,
+              onRestored: onRestore,
+            }),
+          KEEPS_THE_WORDS,
         ),
       });
     },

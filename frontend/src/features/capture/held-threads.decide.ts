@@ -134,7 +134,7 @@ export function useHeldDecision(): HeldDecide {
       action: seatUndo(
         t(label),
         () => void send(notSharedSince(order, threads), false),
-        until,
+        { sticky: true, until },
       ),
       until,
     });

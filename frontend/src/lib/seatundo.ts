@@ -13,11 +13,15 @@ import { useT } from "../i18n";
 import { problemMessageOf } from "./problem";
 import { holdSeat, SeatChangedError } from "./session";
 
+type RetryLife = Pick<ToastOptions, "sticky" | "until">;
+
 /**
  * An `undoAction` whose write lands in the reader's own state. A toast can
  * outlive the session it was shown in, and the write goes to whoever is signed
- * in. So the press asks first, and does nothing for another seat. A Retry in its
- * place ends with `until`, as the message it replaces does.
+ * in. So the press asks first, and does nothing for another seat.
+ *
+ * A check that fails offers a Retry. It ends as an Undo does, by time or by a
+ * newer Undo, so it never takes back a later choice. `retry` keeps it longer.
  */
 export function seatUndo(
   {
@@ -31,7 +35,7 @@ export function seatUndo(
   }>,
   label: string,
   write: () => void,
-  until?: ToastOptions["until"],
+  retry?: RetryLife,
 ): ToastAction {
   const checkSeat = holdSeat(queryClient);
   const press = () => {
@@ -39,10 +43,9 @@ export function seatUndo(
       if (error instanceof SeatChangedError) return;
       // The press took the only way back off screen, so the refusal carries it.
       toast.show(problemMessageOf(error, t), {
+        ...retry,
         tone: "danger",
-        sticky: true,
         action: undoAction(t("common.retry"), press),
-        until,
       });
     });
   };
@@ -52,11 +55,11 @@ export function seatUndo(
 export function useSeatUndo(): (
   label: string,
   write: () => void,
-  until?: ToastOptions["until"],
+  retry?: RetryLife,
 ) => ToastAction {
   const queryClient = useQueryClient();
   const toast = useToast();
   const t = useT();
-  return (label, write, until) =>
-    seatUndo({ queryClient, toast, t }, label, write, until);
+  return (label, write, retry) =>
+    seatUndo({ queryClient, toast, t }, label, write, retry);
 }
