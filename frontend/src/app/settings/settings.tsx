@@ -18,7 +18,7 @@ import {
 // Re-exported so this module's own consumers — the tests, the stories, the
 // testkit — keep asking one module for both halves. Splitting their imports
 // would be churn that proves nothing about the split that matters, which is
-// no other shell module reaching the cards.
+// no other shell module importing this file.
 export {
   ADMIN_SEGMENT,
   SETTINGS_SCREEN,

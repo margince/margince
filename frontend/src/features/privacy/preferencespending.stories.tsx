@@ -23,6 +23,7 @@ const purposes = [
   purpose("marketing_email", "Product updates"),
   purpose("events", "Events"),
   purpose("customer_survey", "Customer surveys"),
+  purpose("partner_offers", "Partner offers"),
 ];
 
 const meta: Meta<typeof PendingConfirmations> = {
@@ -52,5 +53,5 @@ export const EveryReason: Story = drawn([
   { purpose_key: "marketing_email", reason: "confirmation_sent" },
   { purpose_key: "events", reason: "confirmation_unavailable" },
   { purpose_key: "customer_survey", reason: "cannot_grant" },
-  { purpose_key: "events", reason: "planted_unknown" },
+  { purpose_key: "partner_offers", reason: "awaiting_review" },
 ]);

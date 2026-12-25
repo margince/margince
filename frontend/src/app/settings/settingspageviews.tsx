@@ -85,8 +85,7 @@ export function PageLoading({
   );
 }
 
-// The pages drawn from features/settings alone. settings.tsx holds the pages
-// that import another feature.
+// The pages settings.tsx does not list itself.
 export const FOLDER_PAGE_VIEWS = {
   agents: page(
     () => import("./settings.aiaccess"),
