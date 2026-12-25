@@ -4,6 +4,10 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { SIGN_OFF_QUERY } from "../../features/mail/composesignoff";
+import { drawsComponent } from "../../features/settings/drawn-testing";
+import { AuditLogCard } from "../../features/settings/settings-audit";
+import { healthReport } from "../../features/settings/systemhealth.fixtures";
 import { translate } from "../../i18n";
 import { SETTINGS_PAGES, type SettingsPageId } from "../../lib/settingscatalog";
 import { settingsHref } from "../../lib/settingsrouting";
@@ -20,12 +24,8 @@ import {
   renderSettings,
   settingsBackend,
 } from "../../testing/settings.testkit";
-import { SIGN_OFF_QUERY } from "../mail/composesignoff";
-import { drawsComponent } from "./drawn-testing";
 import { SETTINGS_PAGE_VIEWS, SettingsScreen } from "./settings";
-import { AuditLogCard } from "./settings-audit";
-import { healthReport } from "./systemhealth.fixtures";
-import "./systemhealthdiagnostics";
+import "../../features/settings/systemhealthdiagnostics";
 import { en } from "../../i18n/en";
 
 // What a principal is served once an entry opens: identity on Account, rows

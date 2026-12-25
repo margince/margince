@@ -17,7 +17,6 @@ import { INTL_LOCALE } from "../../format/intllocale";
 import { type Locale, useLocale, useT } from "../../i18n";
 import { throwProblem } from "../../lib/problem";
 import { forgetHashCredential, takeHashCredential } from "../../lib/router";
-import { LinkInvalidError, RateLimitedError } from "../settings/preferences";
 import {
   CORRECTABLE,
   type CorrectableField,
@@ -30,6 +29,7 @@ import {
   explainConfirmError,
   SubscriptionConfirm,
 } from "./confirmsubscription";
+import { LinkInvalidError, RateLimitedError } from "./preferences";
 import { useMailLanguage } from "./publiclocale";
 import { DeadLinkPage, PublicPage } from "./publicpage";
 import "./confirm.css";

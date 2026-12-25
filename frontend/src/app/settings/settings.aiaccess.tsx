@@ -6,14 +6,14 @@ import { ConnectAiToolCard } from "../../components/connect-ai-tool";
 import { SectionHeader, SegmentedControl } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
 import { PanelTitleLevel } from "../../design-system/panel";
+import { ApprovalPreferencesCard } from "../../features/automations/approval-preferences";
+import { ConnectedAgentsCard } from "../../features/automations/connected-agents";
+import { AutonomySettingsCard } from "../../features/settings/autonomy-settings";
+import { AgentToolsCard } from "../../features/settings/settings-agenttools";
+import { AutonomyTiersCard } from "../../features/settings/settings-autonomytiers";
+import { PassportCard } from "../../features/settings/settings-passports";
 import { useT } from "../../i18n";
 import { AGENT_RULES_SUBPAGE } from "../../lib/settingsrouting";
-import { ApprovalPreferencesCard } from "../automations/approval-preferences";
-import { ConnectedAgentsCard } from "../automations/connected-agents";
-import { AutonomySettingsCard } from "./autonomy-settings";
-import { AgentToolsCard } from "./settings-agenttools";
-import { AutonomyTiersCard } from "./settings-autonomytiers";
-import { PassportCard } from "./settings-passports";
 import "./settings-aiaccess.css";
 
 // Every seat gets this page, ungated: a connection's authority is the reader's

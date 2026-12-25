@@ -6,8 +6,8 @@ import { Suspense } from "react";
 import { within } from "storybook/test";
 import { SettingsScreen as SettingsRoute } from "./App.screens";
 import { SettingsScreen } from "./App.settings";
+import { settingsAddress } from "./app/settings/settings";
 import { runningDataTask } from "./features/settings/datataskshealth.fixtures";
-import { settingsAddress } from "./features/settings/settings";
 import { healthReport } from "./features/settings/systemhealth.fixtures";
 import { en as englishCopy } from "./i18n/en";
 import {

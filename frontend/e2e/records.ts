@@ -19,7 +19,7 @@ import type { Screen } from "../src/lib/router";
  * before a single spec is collected.
  *
  * Pure data, therefore, and no import that reaches a React screen or a
- * stylesheet: the constraint `src/features/settings/settingscatalog.ts` states for the
+ * stylesheet: the constraint `src/lib/settingscatalog.ts` states for the
  * same reason. The `Screen` import above is type-only and erases.
  */
 export type RecordPage = {

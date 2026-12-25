@@ -3,7 +3,6 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { SettingsScreen } from "../features/settings/settings";
 import { settingsHref } from "../lib/settingsrouting";
 import {
   profileSave,
@@ -11,6 +10,7 @@ import {
   settingsBackend,
 } from "../testing/settings.testkit";
 import { AccountMenu } from "./account";
+import { SettingsScreen } from "./settings/settings";
 
 // The account menu and Settings → Account offer one appearance choice. Here
 // in the shell's folder because only the shell may import both sides.
