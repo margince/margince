@@ -5,12 +5,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en as englishCopy } from "../../i18n/en";
+import { meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   type RouteMap,
   StoryProviders,
+  storyQueryClient,
 } from "../../testing/story-utils";
 import { OwnerIdentitiesCard } from "./capture-owner-identities";
 
@@ -47,8 +49,11 @@ function story(identities: Record<string, unknown>[], routes: RouteMap = {}) {
       "GET /capture/owner-identities": () => jsonResponse({ data: identities }),
       ...routes,
     });
+    const client = storyQueryClient();
+    // The app reads the session before any card, and an Undo checks against it.
+    client.setQueryData(["me"], meFixture({}));
     return (
-      <StoryProviders>
+      <StoryProviders client={client}>
         <ToastProvider>
           <OwnerIdentitiesCard />
           <ToastRegion />
