@@ -7,7 +7,6 @@ import { plantedFindings, srcDir } from "../tree";
 import {
   CORPUS_FILE,
   foreignNames,
-  PROMISED,
   rule,
   strayIconLines,
 } from "./lineicons.census";
@@ -53,23 +52,17 @@ describe("one door to the line icons", () => {
     ).toEqual([2]);
   });
 
-  it("leaves the index and the glyphs promised to units alone", () => {
+  it("leaves the index alone", () => {
     expect(
       strayIconLines(PROBE, 'import { Mail } from "../design-system/icons";'),
-    ).toEqual([]);
-    expect(
-      strayIconLines(PROMISED, 'import { Plug } from "lucide-react";'),
     ).toEqual([]);
   });
 
   it("reports a planted import through its own corpus", () => {
     const text = 'import { Mail } from "lucide-react";\n';
-    expect(
-      plantedFindings(rule, [
-        { path: PROBE, area: "src", text },
-        { path: PROMISED, area: "src", text },
-      ]),
-    ).toEqual(["src/features/probe.tsx:1"]);
+    expect(plantedFindings(rule, [{ path: PROBE, area: "src", text }])).toEqual(
+      ["src/features/probe.tsx:1"],
+    );
   });
 
   it("refuses a second AI mark and a company's logo by name or by file", () => {

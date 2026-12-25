@@ -91,7 +91,7 @@ func goPanelSlots() []string {
 
 func TestTheFrontendEntryIconsMatchTheGoOnes(t *testing.T) {
 	t.Parallel()
-	literal := tsLiteral(t, frontendEntryIcons, "export const ENTRY_ICONS: Readonly<Record<string, LucideIcon>> = {", "};")
+	literal := tsLiteral(t, frontendEntryIcons, "export const ENTRY_ICONS: Readonly<Record<string, LineIcon>> = {", "};")
 	var inTS []string
 	for _, m := range tsKey.FindAllStringSubmatch(literal, -1) {
 		inTS = append(inTS, m[1])

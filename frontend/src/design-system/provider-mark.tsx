@@ -13,7 +13,7 @@ import "./provider-mark.css";
  * colour check in `census/rules/conformance.census.ts`, each carrying that
  * reason.
  *
- * Lucide ships no brand logos, so the marks are inline SVG. They live in the
+ * The icon set holds no brand logos, so the marks are inline SVG. They live in the
  * design system rather than in the auth screen because the mailbox-connect step
  * needs the same two (Google, Microsoft) and the network-connect step needs
  * LinkedIn: a second copy of any of these palettes is a second place for the

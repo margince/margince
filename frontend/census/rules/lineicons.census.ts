@@ -11,12 +11,6 @@ import { type CensusFile, type CensusRule, srcDir } from "../tree";
 const ICONS = join(srcDir, "design-system", "icons");
 const NAMES = join(ICONS, "names.json");
 
-/**
- * The glyphs a unit names for its entries. backend/pkg/extension promises them
- * by their Lucide names and drawings, so they stay until that surface changes.
- */
-export const PROMISED = join(srcDir, "components", "extensionentries.tsx");
-
 // Raw text: a `require`, an `import()`, an `.mdx` page or a path into
 // node_modules names the package where no import statement shows.
 const LUCIDE = /lucide-(?:react|static)|["'`/]lucide["'`/]/g;
@@ -32,10 +26,7 @@ const linesOf = (text: string, pattern: RegExp) =>
 
 export function strayIconLines(path: string, text: string): number[] {
   if (path.startsWith(ICONS)) return [];
-  return [
-    ...(path === PROMISED ? [] : linesOf(text, LUCIDE)),
-    ...linesOf(text, PAST_THE_INDEX),
-  ];
+  return [...linesOf(text, LUCIDE), ...linesOf(text, PAST_THE_INDEX)];
 }
 
 /** Names that would draw the AI mark a second time, or a company's logo. */
@@ -65,14 +56,6 @@ export const rule: CensusRule = {
     ...(corpus.filter((file) => /\/icons";/.test(file.text)).length > 100
       ? []
       : ["100 or fewer files import design-system/icons"]),
-    ...(linesOf(
-      corpus.find((file) => file.path === PROMISED)?.text ?? "",
-      LUCIDE,
-    ).length > 0
-      ? []
-      : [
-          "extensionentries.tsx imports no Lucide glyph; drop it from this rule and lucide-react from package.json",
-        ]),
   ],
   across: (corpus) => [
     ...corpus.flatMap((file) =>

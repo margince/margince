@@ -150,7 +150,7 @@ export async function fetchGrants(
 
 // A person-vs-team cue for every subject this screen names. The picker rows and
 // the who-has-access list otherwise show a bare name with no cue to its kind.
-// A Lucide glyph carries it (one silhouette for a person, a group for a team),
+// A line icon carries it (one silhouette for a person, a group for a team),
 // labelled for assistive tech because the glyphs alone are not.
 export function SubjectKindIcon({
   kind,

@@ -78,7 +78,7 @@ export const Marks: Story = {
 
 /** Each filled mark beside the line icon it can replace, both at 16px,
  * to show the two read as one size. */
-export const BesideLucide: Story = {
+export const BesideTheLineIcon: Story = {
   render: () => (
     <div className={specimenColumn}>
       {SYMBOLS.map(({ name, Mark, line: Line }) => (
