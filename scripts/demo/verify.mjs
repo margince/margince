@@ -52,13 +52,11 @@ try {
 			(await read("me")).user.id,
 			seat === "admin" ? keys.edition[2] : keys["seat" + seat],
 		);
+		const visibleText = (text, exact = true) =>
+			page.getByText(text, { exact }).filter({ visible: true }).first();
 		const visit = async (route, text) => {
 			await page.goto(app + "/#/" + route);
-			await page
-				.locator("body")
-				.getByText(text, { exact: false })
-				.first()
-				.waitFor({ timeout: 30000 });
+			await visibleText(text, false).waitFor({ timeout: 30000 });
 			await expect(page.locator("html")).toHaveAttribute(
 				"lang",
 				edition.locale,
@@ -88,21 +86,15 @@ try {
 			.getByRole("heading", { name: title, exact: true })
 			.first()
 			.waitFor({ timeout: 6000 });
-		await page
-			.getByText(reason, { exact: true })
-			.first()
-			.waitFor({ timeout: 6000 });
+		await visibleText(reason).waitFor({ timeout: 6000 });
 		if (seat === "admin") {
 			for (const deal of edition.deals.filter((d) => d.owner === "admin")) {
-				await page.getByText(deal.name, { exact: true }).first().waitFor();
+				await visibleText(deal.name).waitFor();
 			}
-			await page
-				.getByText(edition.leads[8].full_name, { exact: false })
-				.first()
-				.waitFor();
+			await visibleText(edition.leads[8].full_name, false).waitFor();
 
 			for (const name of ["Noa", "Milo", "Luca"]) {
-				await page.getByText(name, { exact: false }).first().waitFor();
+				await visibleText(name, false).waitFor();
 			}
 			await page.screenshot({
 				path: join(dir, "admin-home.png"),
@@ -111,7 +103,7 @@ try {
 			await page.goto(app + "/#/worklist");
 			const drawer = page.getByRole("dialog");
 			await drawer
-				.getByText(/9 left today|9 noch offen heute|Còn 9 việc hôm nay/)
+				.getByText(/^(9 left today|9 noch offen heute|Còn 9 việc hôm nay)$/)
 				.waitFor();
 			// A linked deal can name the company in the list and the buyer in its task.
 			const buyers = new Set(["Edda", "Milo", "Sina", "Kai", "Mira", "Toni", "Noa", "Luca", "Lena"]);
@@ -140,7 +132,7 @@ try {
 			await visit("deals/" + keys.deal0, edition.deals[0].name);
 		} else {
 			const home = await page.locator("body").innerText();
-			assert.match(home, /100[.,\s]000[.,]00/);
+			assert.match(home, /^(?:My deals · €100,000\.00|(?:Meine Deals|Deal của tôi) · 100\.000,00\s€)$/m);
 			assert.ok(home.includes(edition.deals[33].name));
 			let weighted = 0,
 				open = 0;
@@ -165,18 +157,18 @@ try {
 			await visit("deals/" + keys.deal32, edition.deals[32].name);
 			await page.goto(app + "/#/deals");
 			const mine = { en: "Mine", de: "Meine", vi: "Của tôi" }[edition.locale];
-			await page.getByText(mine, { exact: true }).first().click();
+			await visibleText(mine).click();
 			const count = {
 				en: "2 deals in Sales",
 				de: "Deals in Sales: 2",
 				vi: "2 deal trong Sales",
 			}[edition.locale];
-			await page.getByText(count, { exact: true }).first().waitFor();
+			await visibleText(count).waitFor();
 			for (const amount of [
 				/^€?42[.,]000(?:\s*€)? (expected|erwartet|dự kiến)$/,
 				/^€?16[.,]000(?:\s*€)? (expected|erwartet|dự kiến)$/,
 			]) {
-				await page.getByText(amount).first().waitFor();
+				await visibleText(amount).waitFor();
 			}
 			await page.screenshot({ path: join(dir, "10-board.png") });
 		}

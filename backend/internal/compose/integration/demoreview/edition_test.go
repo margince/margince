@@ -113,6 +113,7 @@ func TestEditionReview(t *testing.T) {
 	defer pool.Close()
 	var ok bool
 	err = pool.QueryRow(ctx, `SELECT current_database()=$1
+ AND NOT EXISTS(SELECT FROM home_review)
  AND (SELECT count(*) FROM deal)=250
  AND (SELECT count(*) FROM contact)=1200
  AND (SELECT count(*) FROM activity WHERE source_system='edition' AND kind='task')=716

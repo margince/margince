@@ -266,3 +266,8 @@ dev_seed_override() { # dsn api bucket [seed_args]
 dev_default_app_dsn() {
   printf '%s' "postgres://margince_app:margince_app_dev@localhost:15432/margince"
 }
+
+# A normal stop removes the process directory but retains the database.
+dev_edition_dir() {
+  printf '%s' "$(dev_state_root)-editions/$DEV_SLUG"
+}

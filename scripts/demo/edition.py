@@ -81,6 +81,10 @@ def synthetic_name(n):
     return FIRST[n % 20] + " " + ROOT[n // 20 % 20] + ENDING[n // 400]
 
 
+def next_workday(day):
+    return (day + timedelta(days=(1, 1, 1, 1, 3, 2, 1)[day.weekday()])).isoformat()
+
+
 def build(locale, day):
     index = LOCALES.index(locale)
 
@@ -97,7 +101,7 @@ def build(locale, day):
     def product(i):
         return tr(industry(i)[2])
 
-    dates = dict(due=at(2), wait=at(4), next_day=at((1, 1, 1, 1, 3, 2, 1)[day.weekday()]))
+    dates = dict(due=at(2), wait=at(4), next_day=next_workday(day))
     accounts = []
     for i in range(350):
         brand = ROOT[i % 20] + ENDING[i // 20]

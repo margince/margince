@@ -235,7 +235,7 @@ echo "== seed-dev: demo installation =="
 sign_in_as_admin
 
 if [[ "${1:-}" == --edition ]]; then
-  dir="$(dev_state_dir "$DEV_SLUG")/edition"
+  dir="$(dev_edition_dir)"
   export ADMIN_PASSWORD
   printf '%s\n' "$SESSION" "$ADMIN_PASSWORD" | python3 -B "$root/scripts/demo/load.py" "$port" "$language" "$dir" "$(dev_recorded_stack FE_PORT)"
   bash "$root/scripts/dev-psql.sh" 15432 "$(dev_recorded_stack DB)" -v anchor="$(cat "$dir/anchor")" < "$root/scripts/demo/history.sql"
@@ -249,7 +249,12 @@ if [[ "${1:-}" == --edition ]]; then
     fi
     sleep 5
   done
-  printf '%s\n' "$SESSION" | bash "$root/scripts/demo/review.sh"
+  reviews="$(bash "$root/scripts/dev-psql.sh" 15432 "$(dev_recorded_stack DB)" -Atc 'SELECT count(*) FROM home_review')"
+  case "$reviews" in
+    0) printf '%s\n' "$SESSION" | bash "$root/scripts/demo/review.sh" ;;
+    3) echo "Existing reviews found. Checking all three presenters." ;;
+    *) fail "Incomplete Home reviews. Use a new edition slug." ;;
+  esac
   bash "$root/scripts/demo/verify.sh"
   echo "Open $dir/index.html"
   exit 0

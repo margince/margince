@@ -3,7 +3,7 @@ set -euo pipefail
 . scripts/lib-devstate.sh
 [[ "${DEV_SLUG:-}" =~ ^fictional-demo-(en|de|vi)-[a-z0-9-]+$ ]]
 [[ "$(dev_recorded_stack DB)" == "margince_dev_$DEV_SLUG" ]]
-dir="$(dev_state_dir "$DEV_SLUG")/edition"
+dir="$(dev_edition_dir)"
 base="$(dev_default_app_dsn)"
 runner="$(mktemp -d)"
 trap 'rm -rf "$runner"' EXIT

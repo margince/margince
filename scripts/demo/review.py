@@ -6,7 +6,7 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
-from edition import LOCALES
+from edition import LOCALES, next_workday
 from history import history
 from mail import EXPECTED, addresses
 
@@ -20,6 +20,7 @@ def answers(data):
     def future(days):
         return (date.fromisoformat(data["day"]) + timedelta(days=days)).isoformat()
 
+    drawing = next_workday(date.fromisoformat(data["day"]))
     tasks = {e["index"]: e for e in history(data) if e["kind"] == "task"}
     rows = []
 
@@ -37,13 +38,13 @@ def answers(data):
         task(n, "act")
     for n in (703, 704, 705, 707, 3, 4, 708, 709, 0):
         task(n)
-    task(711, "routine", "Check both sizes now. The drawing is promised for {day}.|Beide Maße jetzt prüfen. Die Zeichnung ist für {day} zugesagt.|Kiểm tra cả hai kích thước. Đã hẹn gửi bản vẽ vào {day}.".replace("{day}", future(3)))
+    task(711, "routine", "Check both sizes now. The drawing is promised for {day}.|Beide Maße jetzt prüfen. Die Zeichnung ist für {day} zugesagt.|Kiểm tra cả hai kích thước. Đã hẹn gửi bản vẽ vào {day}.".replace("{day}", drawing))
     briefs = {
         34: "Noa needs pricing for 25 seats before tomorrow’s call. Send the annual total of €9,500 today.|Noa braucht vor dem morgigen Gespräch den Preis für 25 Plätze. Heute den Jahrespreis von 9.500 € schicken.|Noa cần giá cho 25 tài khoản trước cuộc gọi ngày mai. Gửi tổng phí năm 9.500 € hôm nay.",
         35: "Shortlist two engineers for Luca today. Include start dates so you can agree interview times tomorrow.|Heute zwei technische Profile mit Startterminen für Luca auswählen. Morgen die Interviews vereinbaren.|Chọn hai kỹ sư cho Luca hôm nay. Ghi ngày bắt đầu để chốt lịch phỏng vấn ngày mai.",
         36: "Before sending the pilot scope, ask Lena whether 100 credit checks will cover the first week.|Vor dem Angebot mit Lena klären, ob 100 Bonitätsprüfungen für die erste Woche reichen.|Trước khi gửi phạm vi thử nghiệm, hỏi Lena 100 lượt kiểm tra tín dụng có đủ cho tuần đầu không.",
         37: "Milo’s comparison was due yesterday. Show freight for one shipment and for two deliveries before the order review.|Der Vergleich für Milo war gestern fällig. Vor dem Bestelltermin die Fracht für eine und zwei Lieferungen gegenüberstellen.|Đã trễ một ngày. Gửi Milo so sánh phí vận chuyển một lần và hai đợt trước khi rà soát đơn hàng.",
-        32: "Both installations are included in the €40,000 quote. Confirm this today and send the drawing by {day}.|Beide Montagen sind im Angebot über 40.000 € enthalten. Heute bestätigen und die Zeichnung bis {day} senden.|Báo giá 40.000 € đã gồm lắp đặt cả hai dây chuyền. Xác nhận hôm nay và gửi bản vẽ trước {day}.".replace("{day}",future(3)),
+        32: "Both installations are included in the €40,000 quote. Confirm this today and send the drawing by {day}.|Beide Montagen sind im Angebot über 40.000 € enthalten. Heute bestätigen und die Zeichnung bis {day} senden.|Báo giá 40.000 € đã gồm lắp đặt cả hai dây chuyền. Xác nhận hôm nay và gửi bản vẽ trước {day}.".replace("{day}",drawing),
         33: "The rollout call is overdue. Ask Elin which site goes first and who approves deployment.|Der Anruf zum Rollout ist überfällig. Elin nach dem ersten Standort und der Freigabe fragen.|Đã trễ hẹn gọi Elin. Hỏi địa điểm triển khai đầu tiên và người phê duyệt.",
         0: "The proposal went out 83 days ago. Check who approves the trial before reopening the scope discussion.|Das Angebot ging vor 83 Tagen raus. Vor dem nächsten Gespräch klären, wer den Test freigibt.|Đã gửi đề xuất 83 ngày trước. Xác định người duyệt thử nghiệm trước khi trao đổi lại về phạm vi.",
         3: "The buyer asked to wait until {day}. Leave the proposal alone until then.|Der Kunde bittet um eine Pause bis {day}. Vorher nicht nachfassen.|Khách hàng yêu cầu đợi đến {day}. Chưa liên hệ lại trước ngày đó.".replace("{day}",future(4)),

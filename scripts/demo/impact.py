@@ -56,6 +56,7 @@ def impact(paths):
             "backend/internal/compose/",
             "frontend/src/i18n/",
             "frontend/src/components/",
+            "frontend/src/design-system/",
             "backend/migrations/",
             "frontend/src/lib/",
         ):

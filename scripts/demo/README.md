@@ -32,6 +32,8 @@ the worker running for the ledger. The loader uses the local API, records
 returned identifiers and refuses an occupied stack without its checkpoint.
 The only direct write sets historical import times on the fictional cohort.
 The printed directory holds the guide, evidence and verification screenshots.
+It survives a normal stop. To restart the same database use the same slug with
+`make dev` and `make demo-verify`. Use a new slug for a fresh edition.
 Keep these files local. Login sessions and database backups do not belong in Git.
 
 The administrator has four deals and six leads. Today in the Worklist shows

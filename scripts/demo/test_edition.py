@@ -64,11 +64,13 @@ class Editions(unittest.TestCase):
                 "frontend/src/features/leads/view.ts",
                 "backend/migrations/new.sql",
                 "frontend/src/components/form.ts",
+                "frontend/src/design-system/control.tsx",
                 "frontend/src/features/other/list.ts",
             ]
         )
         self.assertEqual({"L"}, groups)
-        self.assertEqual(3, len(unknown))
+        self.assertIn("frontend/src/design-system/", unknown)
+        self.assertEqual(4, len(unknown))
 
     def test_population(self):
         for locale in LOCALES:
@@ -150,6 +152,13 @@ class Editions(unittest.TestCase):
             for d in data["deals"]:
                 if d["stage"] not in ("Won", "Lost") and (d["owner"] in ("admin", 0, 10) or d["account"] % 8 == 0):
                     self.assertIn(d["name"], deals)
+
+    def test_drawing_promise(self):
+        for day, due in ((date(2028, 2, 28), "2028-02-29"), (date(2028, 3, 3), "2028-03-06")):
+            for locale in LOCALES:
+                data = build(locale, day)
+                self.assertIn(due, data["inbox"][7])
+                self.assertEqual({"task", "deal"}, {row["kind"] for row in answers(data) if due in row["why"]})
 
     def test_anchor(self):
         for day in [date(2027, 12, 31), date(2028, 2, 22), date(2028, 3, 25)]:
