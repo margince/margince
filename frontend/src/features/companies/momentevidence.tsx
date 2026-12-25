@@ -1,15 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// THE MOMENT'S EVIDENCE, read the same way on every record.
-//
-// The contact page and the company page both draw a lead move from the
-// server's moment, and each grew its own chip run for what it rests on: one
-// inline run under the reason on the contact page, one behind a "rests on N
-// sources" disclosure on the company page. A reader who reads both records
-// met two answers to one question, so this is the one component both hand
-// their moment's evidence to, and both now read it the same way.
-
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { interactionIcon } from "../../components/interactionchrome";

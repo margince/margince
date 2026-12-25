@@ -16,11 +16,6 @@
 // <span>; EmailEntry is a block row and cannot legally go there. One component
 // answering both would be a block element that has to promise never to be a
 // block, which is the promise nothing checks.
-//
-// Two wire shapes feed it. The shared citation carries an account's evidence;
-// the deal card's basis is DealNextBestActionEvidence, its own schema with its
-// own text field. They are adapted here rather than merged upstream, because
-// they are genuinely different rows that happen to name the same message.
 
 import {
   Citations,

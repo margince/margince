@@ -86,7 +86,7 @@
 /* A reversal and the change it reversed, as one line. The disclosure's body is
  * the ordinary timeline indented under the pair, so the two rows inside read as
  * the audit rows they are rather than as a summary of them. */
-.timeline.reversal-pair-body {
+.reversal-pair-body {
   margin-top: var(--space-2);
   padding-left: var(--space-3);
   border-left: 1px solid var(--borderSubtle);

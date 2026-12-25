@@ -14,9 +14,6 @@
 // and a reader can disagree with it. A chip that cannot say its number says
 // its rule's own words instead — never nothing, which would read as a signal
 // somebody cleared.
-//
-// Entity-agnostic: every record kind that grows signals takes this
-// strip rather than a second shaped like it.
 
 import { Badge } from "../../design-system/atoms";
 import { PanelBody } from "../../design-system/panel";
