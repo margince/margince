@@ -15,11 +15,11 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/search"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -114,7 +114,7 @@ func TestEditionReview(t *testing.T) {
 		t.Fatal(err)
 	}
 	service := compose.NewRunnerService(pool, path.AgentLoop, path.DraftReply, search.NewRetriever(search.NewStore(compose.InstallationDB(pool)), path.Embedder), slog.Default(), compose.SendPath{}, compose.WithHomeReviewer(path.HomeReview))
-	if err := service.Tick(ctx, time.Now()); err != nil {
+	if err := service.Tick(ctx, clocktest.Now(t)); err != nil {
 		t.Fatal(err)
 	}
 	var count int

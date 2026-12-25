@@ -400,7 +400,9 @@ export default defineConfig({
       // (/oauth) and the discovery documents (/.well-known) must all answer
       // on the SAME origin a client typed, or the handshake cannot resolve.
       // Preview serves the compiled /mcp-apps/ documents before the API starts.
-      "^/mcp(?:[/?]|$)": {
+      "/mcp": {
+        bypass: (request) =>
+          request.url?.startsWith("/mcp-apps/") ? request.url : undefined,
         target: proxyTarget,
         changeOrigin: false,
         secure: false,
