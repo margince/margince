@@ -47,7 +47,7 @@ R14 contact12 Import a professional profile without a duplicate|Berufsprofil ohn
 R15 account3 Cite the request before proposing expansion|Anfrage vor Erweiterungsvorschlag belegen|Dẫn yêu cầu trước khi đề xuất mở rộng
 R16 account40 Compare customer needs with seller capabilities|Bedarf und eigene Leistungen vergleichen|So sánh nhu cầu với năng lực bên bán
 E01 email0 Draft in the buyer’s thread with the correct recipient|Im Kundenverlauf an den richtigen Empfänger schreiben|Soạn đúng chuỗi và người nhận
-E02 email3 Neither absence nor bounce earns reply points|Abwesenheit und Rückläufer geben keine Antwortpunkte|Thư vắng mặt và trả lại không được điểm phản hồi
+E02 inbox3 Neither absence nor bounce earns reply points|Abwesenheit und Rückläufer geben keine Antwortpunkte|Thư vắng mặt và trả lại không được điểm phản hồi
 E03 email7 Sending the drawing resolves only that promise|Versand der Zeichnung erfüllt nur diese Zusage|Gửi bản vẽ chỉ hoàn tất lời hứa đó
 E04 message0 Promise a drawing in chat and check for one task|Zeichnung im Chat zusagen und genau eine Aufgabe prüfen|Hứa gửi bản vẽ trong tin nhắn và kiểm tra một việc
 E05 email8 Add a buyer promise and keep it separate from seller tasks|Kundenzusage ergänzen und von eigenen Aufgaben trennen|Thêm cam kết của khách và tách khỏi việc bên bán
@@ -55,7 +55,7 @@ E06 email0 Verify access before sharing the message|Vor Freigabe Leserecht prüf
 E07 email48 Refile the message and remove the old link|Nachricht umhängen und alten Verweis entfernen|Chuyển thư và xóa liên kết cũ
 E08 email50 Rehearse with an unknown sender and leave the copy unassigned|Mit unbekanntem Absender wiederholen und Kopie nicht zuordnen|Thử với người gửi lạ và để bản sao chưa gán
 E09 email2 Hide the newsletter and retain the buyer question|Rundbrief ausblenden und Kundenfrage behalten|Ẩn bản tin và giữ câu hỏi của khách
-E10 email4 Retry capture without duplicating the message|Erfassung ohne Dublette wiederholen|Thử thu lại mà không nhân đôi thư
+E10 inbox4 Retry capture without duplicating the message|Erfassung ohne Dublette wiederholen|Thử thu lại mà không nhân đôi thư
 E11 email9 Check style and one signature in the draft|Stil und genau eine Signatur im Entwurf prüfen|Kiểm tra văn phong và một chữ ký trong thư nháp
 E12 email0 Translate for the reader and retain the original|Für Leser übersetzen und Original behalten|Dịch cho người đọc và giữ bản gốc
 E13 email7 Saving a draft leaves the promise open|Gespeicherter Entwurf lässt Zusage offen|Lưu nháp vẫn giữ cam kết chưa xong
@@ -79,7 +79,7 @@ E30 offer32 Distinguish validity in 15 days from decision in eight|15 Tage Gült
 E31 message1 Complete only the request answered in chat|Nur die im Chat beantwortete Anfrage abschließen|Chỉ đóng yêu cầu đã trả lời trong tin nhắn
 E32 message2 Move one deadline without a second task|Frist verschieben ohne zweite Aufgabe|Đổi hạn mà không thêm việc
 M01 meeting8 Open the buyer brief before the meeting|Vor dem Termin Kundenübersicht öffnen|Mở tóm tắt khách trước cuộc họp
-M02 email5 Reschedule one event without a sales task|Einen Termin ohne Vertriebsaufgabe verschieben|Dời một lịch mà không tạo việc bán hàng
+M02 inbox5 Reschedule one event without a sales task|Einen Termin ohne Vertriebsaufgabe verschieben|Dời một lịch mà không tạo việc bán hàng
 M03 meeting0 Log the new transcript and separate two seller promises from one buyer promise|Neues Gespräch erfassen und zwei eigene von einer Kundenzusage trennen|Ghi biên bản mới và tách hai cam kết bên bán khỏi một cam kết khách
 M04 meeting9 Find a slot in both time zones|Freien Termin in beiden Zeitzonen finden|Tìm giờ trống ở cả hai múi giờ
 M05 meeting10 Check a guest booking without sending an invitation|Gastbuchung ohne Einladungsversand prüfen|Kiểm tra đặt lịch khách mà không gửi lời mời

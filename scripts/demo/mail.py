@@ -5,7 +5,6 @@ from email.message import EmailMessage
 from email.policy import SMTP
 from email.utils import format_datetime
 from html import escape
-from itertools import islice
 
 from zoneinfo import ZoneInfo
 
@@ -39,19 +38,19 @@ def addresses(data, event):
         owner = data["leads"][i // 5]["owner"]
     # The first eight messages form one inbox, including a colleague’s paused deal.
     seller = data["seats"][10 if n < 8 else owner]["email"]
-    if n == 4:
-        buyer = "postmaster@" + data["accounts"][i]["domain"]
     return (seller, buyer) if event["outbound"] else (buyer, seller)
 
 
 def inbox(data, folder, tr):
     title = tr("Inbox exercise|Posteingang prüfen|Kiểm tra hộp thư")
     html = [f'<section id="inbox"><h2>{title}</h2>']
-    for event in islice(history(data), 8):
+    for event in history(data, replay=True):
         n = event["index"]
         msg = EmailMessage(policy=SMTP)
         msg["From"], msg["To"] = addresses(data, event)
-        msg["Message-ID"] = f"<m{n}@lattice.example>"
+        if n == 4:
+            msg.replace_header("From", "postmaster@" + data["accounts"][event["account"]]["domain"])
+        msg["Message-ID"] = f"<exercise-{n}@lattice.example>"
         msg["Date"] = format_datetime(timestamp(data, event))
         msg["Subject"] = event["body"].split(".")[0] if n in (3, 4, 5) else event["subject"]
         if n in (3, 4):

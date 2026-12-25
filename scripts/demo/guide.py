@@ -19,6 +19,8 @@ def guide(data, folder, port=None, records=None):
     def name(key):
         kind, n = re.fullmatch(r"([a-z]+)(\d+)", key).groups()
         i = int(n)
+        if kind == "inbox":
+            return data["inbox"][i]
         if kind in ("account", "document"):
             return data["accounts"][i]["display_name"]
         if kind in ("lead", "contact"):
@@ -35,7 +37,7 @@ def guide(data, folder, port=None, records=None):
     checks = []
     for line in Path(__file__).with_name("checks.txt").read_text().splitlines():
         code, key, text = line.split(" ", 2)
-        if records is not None and key not in records:
+        if records is not None and key not in records and not key.startswith("inbox"):
             raise ValueError(f"{code} lacks {key}")
         checks.append(dict(id=code, record=key, evidence=name(key), check=tr(text)))
     (folder / "checks.json").write_text(json.dumps(checks, ensure_ascii=False, indent=2))
@@ -49,6 +51,8 @@ def guide(data, folder, port=None, records=None):
             "project": "projects",
         }
         kind = re.sub(r"\d+$", "", key)
+        if kind == "inbox":
+            return f'<a href="message-{int(key[5:])+1}.eml" download>{label}</a>'
         if kind == "document":
             return f'<a href="documents/{key[8:]}.pdf">{label}</a>'
         if kind in ("room", "offer"):

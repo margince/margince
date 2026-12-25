@@ -43,6 +43,10 @@ class Editions(unittest.TestCase):
                     BytesParser(policy=policy.default).parsebytes(path.read_bytes())
                     for path in sorted(folder.glob("*.eml"))
                 ]
+                data = build(locale, date(2028, 2, 29))
+                correspondence = {e["body"] for e in history(data) if e["kind"] == "email"}
+                self.assertTrue(correspondence.isdisjoint(data["inbox"][3:6]))
+                self.assertIn(data["inbox"][0], correspondence)
                 self.assertEqual(8, len(messages))
                 self.assertEqual(0, messages[0]["Date"].datetime.hour)
                 self.assertEqual(date(2028, 2, 29), messages[0]["Date"].datetime.date())

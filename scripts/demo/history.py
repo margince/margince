@@ -35,7 +35,7 @@ EXCHANGES = [
 ]
 
 
-def history(data):
+def history(data, *, replay=False):
     day = date.fromisoformat(data["day"])
 
     def at(days):
@@ -56,7 +56,14 @@ def history(data):
         )
 
     for i, body in enumerate(data["inbox"]):
+        # Delivery reports, absence notices and invitations are capture inputs.
+        # Filing them as buyer correspondence would manufacture engagement.
+        if i in (3, 4, 5) and not replay:
+            yield activity("email", i, 300 + i, -120 - i, tr(EXCHANGES[i - 3][0]))
+            continue
         yield activity("email", i, [40, 58, 59, 60, 61, 62, 4, 40][i], 0 if i == 0 else -1, body, i == 7)
+    if replay:
+        return
     for i, story in enumerate(data["stories"]):
         quiet = i % 5 == 1
         yield activity("email", 8 + i, i, -83 if quiet else -2, story["message"], quiet, story["title"])
