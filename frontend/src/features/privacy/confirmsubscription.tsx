@@ -27,14 +27,14 @@ import { Heading } from "../../design-system/heading";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { valueFor } from "../../lib/labelfor";
-import { labelOf } from "../../lib/preferences.logic";
 import { ProblemError, problemCode, throwProblem } from "../../lib/problem";
+import { ControllerCard } from "./confirmprivacyparts";
 import {
   explainPublicError,
   LinkInvalidError,
   RateLimitedError,
-} from "../settings/preferences";
-import { ControllerCard } from "./confirmprivacyparts";
+} from "./preferences";
+import { labelOf } from "./preferences.logic";
 import { privacyPageOf, withRightsLink } from "./privacypage";
 import { DeadLinkPage, PublicPage } from "./publicpage";
 

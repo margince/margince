@@ -3,8 +3,6 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { en } from "../../i18n/en";
-import { RequestsPanel } from "../settings/settings.privacy";
 import {
   choose,
   DSRS,
@@ -13,7 +11,9 @@ import {
   jsonResponse,
   render,
   stubRoutes,
-} from "./privacy.testkit";
+} from "../../features/privacy/privacy.testkit";
+import { en } from "../../i18n/en";
+import { RequestsPanel } from "./settings.privacy";
 
 beforeEach(() => localStorage.setItem("margince.workspaceSlug", "acme"));
 

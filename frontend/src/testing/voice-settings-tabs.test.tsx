@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SettingsScreen } from "../features/settings/settings";
+import { SettingsScreen } from "../app/settings/settings";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
 import { parseHash } from "../lib/router";

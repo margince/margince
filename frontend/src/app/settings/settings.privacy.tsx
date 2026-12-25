@@ -5,26 +5,26 @@ import { type ReactNode, useId, useMemo, useState } from "react";
 import { Button, Modal, SegmentedControl } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { Panel, PanelBody } from "../../design-system/panel";
-import { useT } from "../../i18n";
-import { useCan, useCanWriteWhileLocked } from "../../lib/capability";
-import { NOTICE_CASE_PARAM } from "../../lib/privacycaselink";
-import { useUrlParams } from "../../lib/urlstate";
-import { NoticeCasesCard } from "../privacy/noticecases";
-import { NewDsrForm, PrivacyInboxCard } from "../privacy/privacy";
+import { NoticeCasesCard } from "../../features/privacy/noticecases";
+import { NewDsrForm, PrivacyInboxCard } from "../../features/privacy/privacy";
 import {
   ConfirmSubmissionsPanel,
   useCorrections,
-} from "../privacy/privacy.corrections";
-import { ConsentPurposesCard } from "../privacy/privacy.purposes";
-import { RetentionCard } from "../privacy/retention";
-import { ArchivePurposeCard } from "./archivepurpose";
-import { ArchiveReviewCard } from "./archivereview";
-import { CustomerNoticesCard } from "./customernotices";
+} from "../../features/privacy/privacy.corrections";
+import { ConsentPurposesCard } from "../../features/privacy/privacy.purposes";
+import { RetentionCard } from "../../features/privacy/retention";
+import { ArchivePurposeCard } from "../../features/settings/archivepurpose";
+import { ArchiveReviewCard } from "../../features/settings/archivereview";
+import { CustomerNoticesCard } from "../../features/settings/customernotices";
 import {
   PinRecordAction,
   RestrictedRecordsCard,
   useRestrictedRecords,
-} from "./restrictedrecords";
+} from "../../features/settings/restrictedrecords";
+import { useT } from "../../i18n";
+import { useCan, useCanWriteWhileLocked } from "../../lib/capability";
+import { NOTICE_CASE_PARAM } from "../../lib/privacycaselink";
+import { useUrlParams } from "../../lib/urlstate";
 
 /** The governance page's panels in working order: defaults, the requests
  * that override them, then the duties nobody asked for. */

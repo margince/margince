@@ -119,6 +119,7 @@ refuses a second one while the first is in flight.
   (the list of places that decides) and `palette.tsx` (`⌘K`). After them is
   `agentrail.tsx` (the agent, at the end of the rail). Last are the advisories
   the shell itself shows (`economybanner.tsx`, `embedreindexbanner.tsx`).
+  `app/settings/` puts the settings pages together from the cards of the features.
 - **`src/lib/`**: shared code that draws nothing. `router.tsx` (hash routing),
   `urlstate.ts`, `theme.ts` and `capability.ts` live here, with problem
   decoding and the session. `lib/` never imports `app/`, `components/` or `features/`.

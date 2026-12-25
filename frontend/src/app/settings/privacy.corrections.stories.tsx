@@ -11,7 +11,7 @@ import {
   type RouteMap,
   StoryProviders,
 } from "../../testing/story-utils";
-import { RequestsPanel } from "../settings/settings.privacy";
+import { RequestsPanel } from "./settings.privacy";
 
 // WHAT CONTACTS TYPED INTO THE LINK WE MAILED THEM, and who decides it.
 //

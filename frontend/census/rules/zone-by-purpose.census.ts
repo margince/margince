@@ -762,7 +762,7 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "Proves a task's deadline reads the same day on the row and in the detail modal, which only says anything from a zone where the record's clock has already turned over.",
   },
   {
-    file: "features/automations/connected-agents.test.tsx",
+    file: "app/settings/connected-agents.test.tsx",
     why: "Proves the record/viewer split on one row, which only works by naming both zones and a boundary-straddling instant.",
   },
   {
@@ -842,15 +842,15 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "endOfDayInZone is a zone-taking function and is proven by naming one.",
   },
   {
-    file: "features/privacy/privacy.test.tsx",
+    file: "app/settings/privacy.test.tsx",
     why: "Pretends to be in a zone behind UTC to prove a DSR deadline mints and reads back on the same calendar day; the claim is unwritable without naming that zone.",
   },
   {
-    file: "features/privacy/privacy.dsr.test.tsx",
+    file: "app/settings/privacy.dsr.test.tsx",
     why: "Pretends to be in a zone behind UTC to prove a DSR opened there gets its deadline on the day the reader chose.",
   },
   {
-    file: "features/privacy/privacy.deadline.test.tsx",
+    file: "app/settings/privacy.deadline.test.tsx",
     why: "Pretends to be in a zone behind UTC to prove an earlier deadline mints at the end of the chosen day there and never passes an hour-exact deadline.",
   },
   {

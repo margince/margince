@@ -85,8 +85,7 @@ export function PageLoading({
   );
 }
 
-// The pages drawn from this folder alone. settings.tsx holds the pages that
-// import another feature, because the feature-boundary ledger names that file.
+// The pages settings.tsx does not list itself.
 export const FOLDER_PAGE_VIEWS = {
   agents: page(
     () => import("./settings.aiaccess"),
@@ -95,21 +94,24 @@ export const FOLDER_PAGE_VIEWS = {
 
   // ---- members, teams, roles and seats ----
   members: page(
-    () => import("./users-admin"),
+    () => import("../../features/settings/users-admin"),
     ({ UsersAdminCard }) => <UsersAdminCard />,
   ),
   // Its own page rather than a second card under members. Team Lead is
   // team-scoped, so this is also where an admin decides whose records a Team
   // Lead's membership hands over.
   teams: page(
-    () => import("./users-access"),
+    () => import("../../features/settings/users-access"),
     ({ TeamsCard }) => <TeamsCard />,
   ),
   // Who may merge a colleague's duplicate of a contact is a question of who may
   // change what.
   roles: page(
     () =>
-      Promise.all([import("./roles-settings"), import("./sharedmergereviews")]),
+      Promise.all([
+        import("../../features/settings/roles-settings"),
+        import("../../features/settings/sharedmergereviews"),
+      ]),
     ([{ RolesSettings }, { SharedMergeReviewsCard }]) => (
       <>
         <RolesSettings />
@@ -118,17 +120,17 @@ export const FOLDER_PAGE_VIEWS = {
     ),
   ),
   seats: page(
-    () => import("./license"),
+    () => import("../../features/settings/license"),
     ({ LicenseCard }) => <LicenseCard />,
   ),
 
   // ---- sales and data ----
   partners: page(
-    () => import("./partnerstages"),
+    () => import("../../features/settings/partnerstages"),
     ({ PartnerStagesCard }) => <PartnerStagesCard />,
   ),
   "web-forms": page(
-    () => import("./webforms"),
+    () => import("../../features/settings/webforms"),
     ({ WebFormsCard }) => <WebFormsCard />,
   ),
 
@@ -140,8 +142,8 @@ export const FOLDER_PAGE_VIEWS = {
   jurisdiction: page(
     () =>
       Promise.all([
-        import("./settings.jurisdiction"),
-        import("./controllerparticulars"),
+        import("../../features/settings/settings.jurisdiction"),
+        import("../../features/settings/controllerparticulars"),
       ]),
     ([{ JurisdictionCard }, { ControllerParticularsCard }]) => (
       <>
@@ -153,27 +155,27 @@ export const FOLDER_PAGE_VIEWS = {
   // Its own page: it answers to `audit_log`, where the privacy page answers to
   // consent and retention, and one reader can hold one without the other.
   audit: page(
-    () => import("./settings-audit"),
+    () => import("../../features/settings/settings-audit"),
     ({ AuditLogCard }) => <AuditLogCard />,
   ),
 
   // ---- system ----
   "system-health": page(
-    () => import("./settings.systemhealth"),
+    () => import("../../features/settings/settings.systemhealth"),
     ({ SystemHealthPage }, { tab }) => <SystemHealthPage view={tab} />,
   ),
   configuration: page(
-    () => import("./installation-configuration"),
+    () => import("../../features/settings/installation-configuration"),
     ({ InstallationConfigurationPage }) => <InstallationConfigurationPage />,
   ),
   // Its own page: a reindex, a queue reading and "empty the installation" were
   // three verbs on one screen, separated by nothing.
   reset: page(
-    () => import("./settings.reset"),
+    () => import("../../features/settings/settings.reset"),
     ({ ResetDataCard }) => <ResetDataCard />,
   ),
   about: page(
-    () => import("./aboutpage"),
+    () => import("../../features/settings/aboutpage"),
     ({ AboutPage }) => <AboutPage />,
   ),
 };
