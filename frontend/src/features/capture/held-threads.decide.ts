@@ -129,6 +129,8 @@ export function useHeldDecision(): HeldDecide {
       toast.show(message);
       return;
     }
+    // No seat check: it can only make the presser's own mail private, and a
+    // check that fails would leave the mail shared.
     toast.show(message, {
       ...options,
       action: undoAction(

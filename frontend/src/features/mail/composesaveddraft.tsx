@@ -19,7 +19,7 @@ import { type DraftKeeper, saveOutcome, writeKept } from "./composeautosave";
 import {
   type DeletedFrom,
   deleteFromToast,
-  restoreDeleted,
+  showDraftDeleted,
 } from "./composedraftundo";
 import type { ComposeFields } from "./composefields";
 import {
@@ -283,23 +283,20 @@ export function useSavedDraft(input: {
       amend({ conflict: null });
       if (ask.quiet) return;
       savedToast.show(t("compose.savedDraftSaved"), {
-        action: {
-          kind: "undo",
-          label: t("compose.savedDraftDelete"),
-          onAct: () => {
-            deleteFromToast({
-              queryClient,
-              toast,
-              anchor: ask.anchor,
-              id: saved.id,
-              t,
-              fields: ask.fields,
-              where: deletedFrom(ask.anchor),
-              onDeleted: onCleared,
-              onRestored: onRestore,
-            });
-          },
-        },
+        // No seat check: the server deletes a draft for its author alone.
+        action: undoAction(t("compose.savedDraftDelete"), () =>
+          deleteFromToast({
+            queryClient,
+            toast,
+            anchor: ask.anchor,
+            id: saved.id,
+            t,
+            fields: ask.fields,
+            where: deletedFrom(ask.anchor),
+            onDeleted: onCleared,
+            onRestored: onRestore,
+          }),
+        ),
       });
       onClose();
     },
@@ -343,18 +340,14 @@ export function useSavedDraft(input: {
       queryClient.setQueryData(draftKey(target.anchor), null);
       amend({ restoredKey: null, conflict: null });
       onCleared();
-      toast.show(t("compose.savedDraftDeleted"), {
-        action: undoAction(t("common.undo"), () =>
-          restoreDeleted({
-            queryClient,
-            toast,
-            t,
-            anchor: target.anchor,
-            fields: target.fields,
-            where: target.where,
-            onRestored: onRestore,
-          }),
-        ),
+      showDraftDeleted({
+        queryClient,
+        toast,
+        t,
+        anchor: target.anchor,
+        fields: target.fields,
+        where: target.where,
+        onRestored: onRestore,
       });
     },
   });

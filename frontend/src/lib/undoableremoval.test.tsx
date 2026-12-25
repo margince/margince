@@ -5,12 +5,12 @@
 
 import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider, ToastRegion } from "../design-system/toast";
 import { en } from "../i18n/en";
 import { jsonResponse, render, stubApi } from "../testing/brief.testkit";
 import { meFixture } from "../testing/mefixture";
+import { steppedClock } from "../testing/steppedclock";
 import { useUndoableRemoval } from "./undoableremoval";
 
 afterEach(cleanup);
@@ -46,12 +46,12 @@ async function undoWith(probe: () => Response) {
     </ToastProvider>,
   );
   client.setQueryData(["me"], seat("seat-a"));
-  const user = userEvent.setup();
+  const user = steppedClock();
   await user.click(screen.getByText("Remove"));
   await user.click(
     await screen.findByRole("button", { name: en["common.undo"] }),
   );
-  return { restore, client };
+  return { restore, client, user };
 }
 
 describe("the Undo of a removal, asking who is signed in", () => {
@@ -73,9 +73,18 @@ describe("the Undo of a removal, asking who is signed in", () => {
     expect(screen.queryByText(en["common.errorNoCause"])).toBeNull();
   });
 
-  it("restores nothing and says so when the server cannot tell who it is", async () => {
-    const { restore } = await undoWith(() => jsonResponse({}, 502));
+  it("offers another try when the server cannot tell who it is", async () => {
+    let answers = 0;
+    const { restore, user } = await undoWith(() => {
+      answers += 1;
+      return answers === 1
+        ? jsonResponse({}, 502)
+        : jsonResponse(seat("seat-a"));
+    });
     expect(await screen.findByText(en["common.errorNoCause"])).toBeVisible();
     expect(restore).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: en["common.retry"] }));
+    await waitFor(() => expect(restore).toHaveBeenCalledWith("row-1"));
   });
 });

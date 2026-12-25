@@ -3,10 +3,11 @@
 
 import { Button } from "../../design-system/atoms";
 import { WriteRefused } from "../../design-system/querystates";
-import { undoAction, useToast } from "../../design-system/toast";
+import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { useHideThread, useRestoreThread } from "../../lib/hiddenmail";
+import { useSeatUndo } from "../../lib/seatundo";
 
 /**
  * Hides the open email's thread as not relevant, under the visibility mark.
@@ -28,6 +29,7 @@ export function HideMailAction({
 }>) {
   const t = useT();
   const toast = useToast();
+  const seatUndo = useSeatUndo();
   const allowed = useCanWrite("activity", "update");
   const mutation = useHideThread();
   const { restore } = useRestoreThread();
@@ -40,7 +42,7 @@ export function HideMailAction({
       {
         onSuccess: () => {
           toast.show(t("hiddenMail.hidden"), {
-            action: undoAction(t("common.undo"), () => restore(threadKey)),
+            action: seatUndo(t("common.undo"), () => restore(threadKey)),
           });
           onHidden();
         },
