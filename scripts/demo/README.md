@@ -19,11 +19,12 @@ mailbox. See [the development commands](../../docs/reference/make-targets.md).
 
 ```sh
 export DEV_SLUG=fictional-demo-de-first
-make dev
+make dev-fresh
 make demo-seed
 make demo-verify
 ```
 
+Use a new slug. The fresh start clears that stack’s database and event queue.
 Start the editions one at a time. Each copies the compiled app into its own
 state directory and runs Vite preview. Restart the edition to pick up UI changes.
 Choose en, de or vi in the slug and a new suffix for each clean build. Keep

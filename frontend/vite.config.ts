@@ -399,7 +399,12 @@ export default defineConfig({
       // server's 401, so the transport (/mcp), the authorization server
       // (/oauth) and the discovery documents (/.well-known) must all answer
       // on the SAME origin a client typed, or the handshake cannot resolve.
-      "/mcp": { target: proxyTarget, changeOrigin: false, secure: false },
+      // Preview serves the compiled /mcp-apps/ documents before the API starts.
+      "^/mcp(?:[/?]|$)": {
+        target: proxyTarget,
+        changeOrigin: false,
+        secure: false,
+      },
       "/oauth": { target: proxyTarget, changeOrigin: false, secure: false },
       "/.well-known": {
         target: proxyTarget,

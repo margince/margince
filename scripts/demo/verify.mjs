@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFile, writeFile } from "node:fs/promises";
@@ -16,6 +17,15 @@ const keys = Object.fromEntries(
 		.map((line) => JSON.parse(line)),
 );
 assert.deepEqual(keys.edition.slice(0, 2), [edition.locale, edition.day]);
+const views = new URL("/mcp-apps/", app);
+const digests = await (await fetch(new URL("digests.json", views))).json();
+assert.ok(Object.keys(digests).length);
+for (const [file, digest] of Object.entries(digests)) {
+	const response = await fetch(new URL(file, views));
+	assert.equal(response.status, 200, file);
+	const content = Buffer.from(await response.arrayBuffer());
+	assert.equal(createHash("sha256").update(content).digest("hex"), digest, file);
+}
 const browser = await chromium.launch();
 try {
 	for (const seat of ["admin", 0, 10]) {
@@ -53,6 +63,7 @@ try {
 				"lang",
 				edition.locale,
 			);
+			if (seat === "admin" && route === "home") return;
 			await page.screenshot({
 				path: join(dir, seat + "-" + route.split("/")[0] + ".png"),
 				fullPage: true,

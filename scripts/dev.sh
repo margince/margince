@@ -1456,6 +1456,13 @@ up)
   MARGINCE_COMPOSITION_FRONTEND="$PWD/build/composition/frontend" \
     pnpm --dir frontend exec vite "${vite_args[@]}" > >(log_as fe) 2>&1 &
   fe_pid=$!
+  if [[ "${vite_args[0]}" == preview ]]; then
+    # The API reads the view documents only at startup.
+    if ! wait_ready "http://localhost:${fe_port}/mcp-apps/digests.json" 30 "$fe_pid"; then
+      echo "FAIL: the preview did not serve the MCP app documents" >&2
+      exit 1
+    fi
+  fi
 
   # Run the compiled binary directly (not `go run`): it starts in <1s so the
   # poll window is real, and $be_pid is the actual server process for a clean
