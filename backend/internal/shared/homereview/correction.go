@@ -79,7 +79,7 @@ func (d *Draft) Submit(r *Review, raw json.RawMessage) (json.RawMessage, error) 
 		return nil, err
 	}
 	d.alignFirst(r)
-	result, err := r.accept(d.answer)
+	result, err := r.acceptDecoded(d.answer)
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +95,7 @@ func (d *Draft) allowedGap(r *Review, answer homeAnswer) bool {
 	if len(d.events) != 1 || d.events[0].Rule != "missing" {
 		return false
 	}
-	result, err := r.accept(answer)
+	result, err := r.acceptDecoded(answer)
 	if err != nil || len(r.LeftOut(result)) != 1 || !r.input.CanPublish(result) {
 		return false
 	}

@@ -200,10 +200,10 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	if err != nil {
 		return r.Empty(), err
 	}
-	return r.accept(answer)
+	return r.acceptDecoded(answer)
 }
 
-func (r *Review) accept(answer homeAnswer) (Result, error) {
+func (r *Review) acceptDecoded(answer homeAnswer) (Result, error) {
 	out := r.result()
 	out.Partial = r.input.Partial
 	next := r.now.AddDate(0, 0, 1)

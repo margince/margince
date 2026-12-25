@@ -26,7 +26,7 @@ func (d *Draft) Retain(r *Review) (Result, bool) {
 	}
 	safe := Draft{answer: merged}
 	safe.alignFirst(r)
-	out, err := r.accept(safe.answer)
+	out, err := r.acceptDecoded(safe.answer)
 	if err != nil || len(r.LeftOut(out)) != 0 || !slices.ContainsFunc(out.Decisions, func(row Decision) bool { return !pending[row.ID] && row.hasAdvice() }) {
 		return Result{}, false
 	}
