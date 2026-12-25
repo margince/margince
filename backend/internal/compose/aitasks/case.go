@@ -229,5 +229,12 @@ const (
 	CorrectionGaveUp    = "gave_up"
 )
 
+// Correction is how a run's correction turn ended. Requested counts, by rule,
+// each refusal that asked for another reply; a broken reply counts as format.
+type Correction struct {
+	Outcome   string
+	Requested map[string]int
+}
+
 // RefusalRecoveryBand starts a candidate after a fixture-owned failed tool call.
 const RefusalRecoveryBand = "refusal_recovery"

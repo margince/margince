@@ -399,3 +399,19 @@ func TestProbeStripsCredentialsOutOfAFailureItReports(t *testing.T) {
 		t.Error("a refusal must still be reported — redaction is not silence")
 	}
 }
+
+// An agent loop site composes the agent tool registry, which reads settings
+// beyond the lane's own from the configuration the lane binds.
+func TestAProbeRunsAnAgentLoopSite(t *testing.T) {
+	var out strings.Builder
+	err := runAITaskProbe(context.Background(), []string{
+		"run", "--scenario", filepath.Join(testCorpusDir(), "home_review", "quiet_day_pushes_nothing.yaml"),
+		"--ai-fake", "--corpus", testCorpusDir(), "--json", filepath.Join(t.TempDir(), "result.json"),
+	}, &out)
+	if err != nil {
+		t.Fatalf("the probe itself must not fail on an unusable reply: %v", err)
+	}
+	if !strings.Contains(out.String(), "home_review/home_review") {
+		t.Errorf("the report must name the site:\n%s", out.String())
+	}
+}
