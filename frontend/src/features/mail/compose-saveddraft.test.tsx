@@ -17,6 +17,7 @@ import {
 } from "../../design-system/richtext-testing";
 import { pickOption } from "../../design-system/select-testing";
 import {
+  ACTION_TOAST_MS,
   ToastProvider,
   ToastRegion,
   useToast,
@@ -24,6 +25,12 @@ import {
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { installComposeClock, pressSend } from "../../testing/compose.testkit";
+import {
+  NEXT_READER,
+  READER,
+  signIn,
+  undoRefusedForSeat,
+} from "../../testing/seat.testkit";
 import {
   calls,
   composer,
@@ -352,6 +359,29 @@ describe("a saved draft", () => {
     await waitFor(() => expect(messageText("Body")).toBe(""));
   });
 
+  // The server deletes a draft for its author alone. A Retry here could wait
+  // and then delete a newer version of the draft.
+  it("is deleted from that toast without asking who is signed in", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const sent = stubRoutes({
+      "GET /me": () => jsonResponse({}, 502),
+      "PUT /mail-drafts": () => jsonResponse(SAVED),
+      "DELETE /mail-drafts/md-1": () => new Response(null, { status: 204 }),
+    });
+    render(composer(vi.fn()));
+    await waitFor(() =>
+      expect(calls(sent, "GET /mail-drafts")).toHaveLength(1),
+    );
+    writeMessage("Body", "Half written before lunch");
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+
+    expect(
+      await screen.findByText(englishCopy["compose.savedDraftDeleted"]),
+    ).toBeTruthy();
+    expect(calls(sent, "DELETE /mail-drafts/md-1")).toHaveLength(1);
+  });
+
   it("is written back by Undo after the trash deletes it, with the same words and recipients", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const onClose = vi.fn();
@@ -396,7 +426,8 @@ describe("a saved draft", () => {
       const client = new QueryClient({
         defaultOptions: { queries: { retry: false } },
       });
-      return renderHook(
+      signIn(client);
+      const hook = renderHook(
         (props: { entityId: string; open: boolean }) =>
           useSavedDraft({
             where: {
@@ -437,6 +468,7 @@ describe("a saved draft", () => {
           ),
         },
       );
+      return { ...hook, client };
     }
     const routes = (extra: Record<string, Route> = {}) =>
       stubRoutes({
@@ -456,6 +488,39 @@ describe("a saved draft", () => {
       between();
       await user.click(screen.getByRole("button", { name: "Undo" }));
     };
+
+    it("holds the words behind Retry until the seat can be checked", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      let answers = 0;
+      const sent = routes({
+        "GET /me": () => {
+          answers += 1;
+          return answers === 1 ? jsonResponse({}, 502) : jsonResponse(READER);
+        },
+      });
+      await deleteThenUndo(user, hookFor(vi.fn()));
+      await screen.findByRole("button", { name: englishCopy["common.retry"] });
+      act(() => vi.advanceTimersByTime(ACTION_TOAST_MS * 2));
+
+      await user.click(
+        screen.getByRole("button", { name: englishCopy["common.retry"] }),
+      );
+      await waitFor(() =>
+        expect(calls(sent, "PUT /mail-drafts")).toHaveLength(1),
+      );
+    });
+
+    it("keeps the words from another member who signed in meanwhile", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const sent = routes({
+        "GET /me": () => jsonResponse(NEXT_READER),
+      });
+      const hook = hookFor(vi.fn());
+      await deleteThenUndo(user, hook);
+
+      await undoRefusedForSeat(hook.client);
+      expect(calls(sent, "PUT /mail-drafts")).toHaveLength(0);
+    });
 
     it("puts the server's answer on screen while the composer is still on that record", async () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
