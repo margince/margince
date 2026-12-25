@@ -15,13 +15,17 @@ import { holdSeat, SeatChangedError } from "./session";
 
 type RetryLife = Pick<ToastOptions, "sticky" | "until">;
 
+/** The newest choice that got an Undo, for each toast region. */
+const newestChoice = new WeakMap<Toast, symbol>();
+
 /**
  * An `undoAction` whose write lands in the reader's own state. A toast can
  * outlive the session it was shown in, and the write goes to whoever is signed
  * in. So the press asks first, and does nothing for another seat.
  *
- * A check that fails offers a Retry. It ends as an Undo does, by time or by a
- * newer Undo, so it never takes back a later choice. `retry` keeps it longer.
+ * A check that fails offers a Retry, which ends as an Undo does. After a newer
+ * choice it offers none, as it could take that choice back. A `sticky` one is
+ * always offered: its caller answers for what a late press does.
  */
 export function seatUndo(
   {
@@ -38,14 +42,17 @@ export function seatUndo(
   retry?: RetryLife,
 ): ToastAction {
   const checkSeat = holdSeat(queryClient);
+  const choice = Symbol(label);
+  newestChoice.set(toast, choice);
   const press = () => {
     void checkSeat().then(write, (error: unknown) => {
       if (error instanceof SeatChangedError) return;
       // The press took the only way back off screen, so the refusal carries it.
+      const offered = retry?.sticky || newestChoice.get(toast) === choice;
       toast.show(problemMessageOf(error, t), {
         ...retry,
         tone: "danger",
-        action: undoAction(t("common.retry"), press),
+        action: offered ? undoAction(t("common.retry"), press) : undefined,
       });
     });
   };
