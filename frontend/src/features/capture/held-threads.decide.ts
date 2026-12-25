@@ -127,13 +127,16 @@ export function useHeldDecision(): HeldDecide {
       toast.show(message);
       return;
     }
+    const until: ToastOptions["until"] = (withdraw) =>
+      whenAllSharedSince(order, threads, withdraw);
     toast.show(message, {
       ...options,
       action: seatUndo(
         t(label),
         () => void send(notSharedSince(order, threads), false),
+        until,
       ),
-      until: (withdraw) => whenAllSharedSince(order, threads, withdraw),
+      until,
     });
   };
   const run = (rows: readonly HeldThread[], share: boolean) =>

@@ -213,6 +213,26 @@ describe("Done on a waiting row", () => {
     expect(writes(fetch)).toHaveLength(1);
   });
 
+  // "Not a customer" binds the whole workspace, so any member may take it back.
+  it("leaves the Undo of a workspace judgement to the server", async () => {
+    const user = userEvent.setup();
+    const fetch = draw(colleaguesRow(), NEXT_READER);
+
+    await user.click(screen.getByRole("button", { name: MENU }));
+    await user.click(
+      screen.getByRole("button", {
+        name: en["worklist.disposition.verb.not_sales"],
+      }),
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["worklist.disposition.undo"],
+      }),
+    );
+    await waitFor(() => expect(writes(fetch)).toHaveLength(2));
+    expect(writes(fetch)[1]?.url).toContain("scope=thread");
+  });
+
   it("leads the forward swipe", () => {
     const put = vi.fn();
     const offered: WorklistDisposition[] = ["handled", "snooze", "not_mine"];

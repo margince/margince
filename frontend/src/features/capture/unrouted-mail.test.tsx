@@ -18,6 +18,7 @@ import {
   signIn,
   undoRefusedForSeat,
 } from "../../testing/seat.testkit";
+import { steppedClock } from "../../testing/steppedclock";
 import {
   installFetchStub,
   jsonResponse,
@@ -166,6 +167,7 @@ it("records not mine for the address and takes it back on undo", async () => {
 });
 
 it("takes nothing back once another member is signed in", async () => {
+  const user = steppedClock();
   const restored = vi.fn(() => new Response(null, { status: 204 }));
   const client = showing({
     "GET /me": () => jsonResponse(NEXT_READER),
@@ -173,12 +175,12 @@ it("takes nothing back once another member is signed in", async () => {
     [`DELETE ${REFUSAL}`]: restored,
   });
 
-  await userEvent.click(
+  await user.click(
     await screen.findByRole("button", {
       name: `${en["unroutedMail.notMine"]}: ${INFO}`,
     }),
   );
-  await userEvent.click(
+  await user.click(
     await screen.findByRole("button", { name: en["common.undo"] }),
   );
   await undoRefusedForSeat(client);

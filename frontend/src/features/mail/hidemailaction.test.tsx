@@ -16,6 +16,7 @@ import {
   nextReaderSeen,
   READER,
 } from "../../testing/seat.testkit";
+import { steppedClock } from "../../testing/steppedclock";
 import { HideMailAction } from "./hidemailaction";
 
 afterEach(cleanup);
@@ -103,7 +104,7 @@ describe("the hide as not relevant action", () => {
         <ToastRegion />
       </ToastProvider>,
     );
-    const user = userEvent.setup();
+    const user = steppedClock();
     await user.click(await screen.findByText(en["hiddenMail.action"]));
     const undo = await screen.findByRole("button", {
       name: en["common.undo"],
