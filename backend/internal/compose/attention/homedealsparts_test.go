@@ -125,16 +125,6 @@ func TestHomeOnlyFoldsTheTaskThatTheDealActionOpens(t *testing.T) {
 	}
 }
 
-func TestHomeReviewReordersLeadsWithoutRemovingRoutineWork(t *testing.T) {
-	t.Parallel()
-	rows := []briefapi.HomeLeadRow{{Id: openapi_types.UUID{1}}, {Id: openapi_types.UUID{2}}}
-	key := "lead:" + rows[1].Id.String()
-	orderReviewedLeads(rows, &briefapi.HomeReview{First: &key, Decisions: []briefapi.HomeDecision{{Obligation: key, Action: briefapi.HomeDecisionActionAct}}})
-	if rows[0].Id[0] != 2 || rows[1].Id[0] != 1 || rows[1].Rank != 1 {
-		t.Fatalf("wrong lead order: %+v", rows)
-	}
-}
-
 func TestHomeCarriesOnlyTheRepresentedTasksConversation(t *testing.T) {
 	task := openapi_types.UUID(ids.NewV7())
 	mail := openapi_types.UUID(ids.NewV7())

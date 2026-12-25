@@ -102,12 +102,12 @@ func (d *reviewDay) availableTrigger(ctx context.Context, tx pgx.Tx, stamp revie
 		return "", err
 	}
 	var trigger string
+	var err error
 	if manual {
-		key, err := d.manual(stamp)
+		trigger, err = d.manual(stamp)
 		if err != nil {
 			return "", err
 		}
-		trigger = key
 	} else {
 		trigger = d.automatic(stamp)
 		if trigger == "" && stamp.readable() {
@@ -120,25 +120,16 @@ func (d *reviewDay) availableTrigger(ctx context.Context, tx pgx.Tx, stamp revie
 		return "", err
 	}
 	if manual {
-		if window.wait > 0 {
-			return "", &RefreshLimit{RetryAfter: window.wait}
+		if window.limit.After(d.local) {
+			return "", &RefreshLimit{RetryAfter: window.limit.Sub(d.local)}
 		}
 		return trigger, nil
 	}
-	return d.eligible(ctx, tx, trigger, stamp, window)
-}
-
-func (d reviewDay) eligible(ctx context.Context, tx pgx.Tx, trigger string, stamp reviewStamp, window reviewWindow) (string, error) {
-	if window.wait > 0 {
-		trigger = ""
+	if !window.nextCheck(d.local).IsZero() {
+		return "", nil
 	}
-	if !stamp.readable() && window.retryAt != nil {
-		if d.local.Before(*window.retryAt) {
-			return "", nil
-		}
-		if trigger == "" {
-			trigger = d.retry
-		}
+	if !window.retryAt.IsZero() && (trigger == "" || window.limit.After(d.local)) {
+		trigger = d.retry
 	}
 	if trigger == "" {
 		return "", nil
@@ -262,10 +253,9 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string,
 }
 
 type reviewWindow struct {
-	latestRetry string
-	wait        time.Duration
-	retryAt     *time.Time
-	busy        bool
+	latestRetry    string
+	limit, retryAt time.Time
+	busy           bool
 }
 
 // A zone change must not refill either allowance. The retry belongs to the
@@ -301,11 +291,10 @@ SELECT coalesce((SELECT trigger_ref FROM latest WHERE retry AND passport_id=@pas
 		return reviewWindow{}, err
 	}
 	if oldest != nil {
-		window.wait = oldest.Add(24 * time.Hour).Sub(d.local)
+		window.limit = oldest.Add(24 * time.Hour)
 	}
-	if conflict != nil {
-		at := conflict.Add(refreshCooldown)
-		window.retryAt = &at
+	if conflict != nil && !stamp.readable() {
+		window.retryAt = conflict.Add(refreshCooldown)
 	}
 	return window, nil
 }
@@ -328,16 +317,19 @@ func (r Read) NextCheck(ctx context.Context, tx pgx.Tx, now time.Time) (time.Tim
 	if err != nil || window.busy {
 		return time.Time{}, err
 	}
-	if window.retryAt != nil {
-		if window.retryAt.After(now) {
-			return *window.retryAt, nil
-		}
-		return time.Time{}, nil
+	return window.nextCheck(now), nil
+}
+
+// A superseded review has its own cooldown, even when ordinary slots are exhausted.
+func (window reviewWindow) nextCheck(now time.Time) time.Time {
+	at := window.limit
+	if !window.retryAt.IsZero() {
+		at = window.retryAt
 	}
-	if window.wait > 0 {
-		return now.Add(window.wait), nil
+	if at.After(now) {
+		return at
 	}
-	return time.Time{}, nil
+	return time.Time{}
 }
 
 // TriggerRef normalizes to UTC. Keep the seller's calendar date.

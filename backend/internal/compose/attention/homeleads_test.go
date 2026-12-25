@@ -369,7 +369,7 @@ func TestOnlyTheDisplayedLeadAttemptAbsorbsItsUrgentTask(t *testing.T) {
 func TestAHomeLeadRowCarriesTheDayTheLeadWasCreated(t *testing.T) {
 	lead := waitingLead("Contact A", 30, 50)
 	lead.CreatedAt = leadNow.Add(-7 * 24 * time.Hour)
-	row := homeLeadRow(homeLeadEntry{lead: lead, state: briefapi.HomeLeadRowStateReplyDue}, 0, leadDay())
+	row := homeLeadRow(homeLeadEntry{lead: &lead, state: briefapi.HomeLeadRowStateReplyDue}, 0, leadDay())
 	if !row.ArrivedAt.Equal(lead.CreatedAt) {
 		t.Fatalf("arrived_at = %v, want %v", row.ArrivedAt, lead.CreatedAt)
 	}
@@ -527,12 +527,64 @@ func TestOldEngagementRanksBelowAReviewedReason(t *testing.T) {
 }
 
 func TestVerifiedBuyerCanLeadTheQueueBeforePersonalReview(t *testing.T) {
-	buyer := quietEntry(contacts.HomeLead{Score: 95, HasEngagement: true, BuyerConfirmed: true, ScoreReason: new("manual:buyer_evidence:purchase")}, briefapi.HomeDecision{}, leadNow)
+	buyer := quietEntry(&contacts.HomeLead{Score: 95, HasEngagement: true, BuyerConfirmed: true, ScoreReason: new("manual:buyer_evidence:purchase")}, briefapi.HomeDecision{}, leadNow)
 	if quietPriority(buyer) != 0 {
 		t.Fatal("verified evidence was waiting for personal review")
 	}
 	buyer.decision.LeadEngagement = new(commonapi.LeadEngagementRejection)
 	if quietPriority(buyer) == 0 {
 		t.Fatal("a rejection still recommends outreach")
+	}
+}
+
+func TestHomeAndLeadsKeepFreshInquiriesAheadOfReviewedWork(t *testing.T) {
+	t.Parallel()
+	day := leadDay()
+	first, second := waitingLead("First", 10, 1), waitingLead("Second", 15, 1)
+	ordinary, chosen := waitingLead("Routine", 5, 1), waitingLead("Chosen", 30, 1)
+	first.LastInboundAt, second.LastInboundAt = &day.asOf, &day.asOf
+	sent := day.asOf.Add(-time.Hour)
+	answered := contacts.HomeLead{ID: ids.NewV7(), LastInboundAt: new(sent.Add(-time.Hour)), LastOutboundAt: &sent}
+	quiet := contacts.HomeLead{ID: ids.NewV7()}
+	key := "lead:" + second.ID.String()
+	day.review = &briefapi.HomeReview{First: &key, AsOf: &day.asOf, Decisions: []briefapi.HomeDecision{
+		{Obligation: key, Action: briefapi.HomeDecisionActionAct, Why: "Send pricing."},
+		{Obligation: "lead:" + chosen.ID.String(), Action: briefapi.HomeDecisionActionCheck, Why: "Confirm timing."},
+	}}
+	leads := []contacts.HomeLead{quiet, ordinary, second, answered, chosen, first}
+	want := []ids.UUID{first.ID, second.ID, chosen.ID, ordinary.ID, answered.ID, quiet.ID}
+	if got := LeadOrder(leads, day.asOf, day.review); !slices.Equal(got, want) {
+		t.Fatalf("Leads order %v, want %v", got, want)
+	}
+	home := homeLeadSection(leads, day)
+	if len(home.Rows) != 4 || home.Waiting == nil || len(*home.Waiting) != 1 || home.Folded == nil || home.Folded.Count != 1 {
+		t.Fatalf("work was lost or repeated: %+v", home)
+	}
+	for i, row := range home.Rows {
+		if ids.UUID(row.Id) != want[i] || row.Rank != i {
+			t.Fatalf("Home position %d: %+v", i, row)
+		}
+	}
+}
+
+func TestReviewOrderKeepsRepliesInContextAndQuietLeadsSeparate(t *testing.T) {
+	t.Parallel()
+	sent := leadNow.Add(-time.Hour)
+	answered := contacts.HomeLead{ID: ids.NewV7(), LastInboundAt: new(sent.Add(-time.Hour)), LastOutboundAt: &sent}
+	inquiry := contacts.HomeLead{ID: ids.NewV7(), LastInboundAt: &leadNow}
+	quiet := contacts.HomeLead{ID: ids.NewV7()}
+	due := waitingLead("Buyer", 10, 1)
+	leads := []contacts.HomeLead{quiet, answered, inquiry, due}
+	rows := ReviewLeadOrder(leads, leadNow)
+	if len(rows) != len(leads) {
+		t.Fatalf("review contains %d leads", len(rows))
+	}
+	for i, want := range []contacts.HomeLead{due, inquiry, answered, quiet} {
+		if rows[i].ID != want.ID || rows[i].Visible != (i < 3) {
+			t.Fatalf("unexpected review entry at %d: %+v", i, rows[i])
+		}
+	}
+	if rows[0].State != briefapi.HomeLeadRowStateReplyDue || rows[1].State != briefapi.HomeLeadRowStateAnswered || rows[2].State != "" || rows[3].State != "" {
+		t.Fatalf("unexpected review states: %+v", rows)
 	}
 }

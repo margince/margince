@@ -159,15 +159,15 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 		if err != nil {
 			return err
 		}
-		if stamp.passport != actor.PassportID {
+		if stamp.passport != actor.PassportID || stamp.attempt.Trigger != trigger {
 			return apperrors.ErrConflict
 		}
-		day, err = reviewDayTx(ctx, tx, ids.From[ids.UserKind](stamp.reader), now)
+		user := ids.From[ids.UserKind](stamp.reader)
+		day, err = reviewDayTx(ctx, tx, user, now)
 		if err != nil {
 			return err
 		}
 		spec := runner.HomeReviewSpec()
-		user := ids.From[ids.UserKind](stamp.reader)
 		ref := func(local time.Time) string { return spec.TriggerRef(calendarDate(local), user) }
 		key := ref(day.local)
 		// The queued retry may belong to a different calendar date after travel.
@@ -196,10 +196,11 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 	if err != nil {
 		return err
 	}
-	if stamp.attempt.Trigger != trigger || (!day.requestedRun(trigger) && !day.admits(trigger, stamp)) {
+	requested := day.requestedRun(trigger)
+	if !requested && !day.admits(trigger, stamp) {
 		return apperrors.ErrConflict
 	}
-	return s.assess(ctx, stamp, body, day.local, day.requestedRun(trigger))
+	return s.assess(ctx, stamp, body, day.local, requested)
 }
 
 func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte, local time.Time) (homereview.Input, error) {

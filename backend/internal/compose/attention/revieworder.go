@@ -42,19 +42,6 @@ func ReviewedRanks(review *briefapi.HomeReview) reviewRanks {
 	return ranks
 }
 
-func orderReviewedLeads(rows []briefapi.HomeLeadRow, review *briefapi.HomeReview) {
-	ranks := ReviewedRanks(review)
-	if len(ranks) == 0 {
-		return
-	}
-	slices.SortStableFunc(rows, func(a, b briefapi.HomeLeadRow) int {
-		return cmp.Compare(ranks["lead:"+b.Id.String()], ranks["lead:"+a.Id.String()])
-	})
-	for i := range rows {
-		rows[i].Rank = i
-	}
-}
-
 func (s *Service) rankReviewedWork(ctx context.Context, scope string, rows []ranked) {
 	src, ok := s.homeDeals.(personalReviewSource)
 	if !ok || scope != scopeMine || s.taskOwner != ids.Nil || s.homeAllRows || len(rows) == 0 {

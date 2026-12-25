@@ -177,6 +177,8 @@ func TestHomeReviewReplacesASupersededLastSlotOnlyOnce(t *testing.T) {
 				re.svc = racing
 				want = hiddenAdvice
 			}
+			checkNextSlot(t, re, at.Add(10*time.Minute-time.Microsecond), at.Add(10*time.Minute))
+			checkNextSlot(t, re, at.Add(10*time.Minute), time.Time{})
 			tick(re.svc, 10*time.Minute)
 			checkAdvice(t, re, at.Add(10*time.Minute), want, 3)
 			setReviewZone(t, re, "Pacific/Pago_Pago")
