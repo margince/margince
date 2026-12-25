@@ -1,9 +1,9 @@
 /* The one rule that starts an icon. motion.gen.css says what each part does, as
    --icon-move; this file says when.
 
-   An icon plays while the nearest control around it is hovered or has the
-   keyboard's focus. It stands still in a refused control, under reduced motion,
-   on a touch, and where nothing around it can be pressed.
+   An icon plays while the nearest control around it is hovered, or once the
+   reader's keys reach it. It stands still in a refused control, under reduced
+   motion, on a touch, and where nothing around it can be pressed.
 
    `data-icons-still` is the opt-out. A card, row or record link that is one
    control from edge to edge carries it, so passing over it moves nothing. A
@@ -49,7 +49,9 @@
     --icon-on: initial;
   }
 
-  /* A listbox keeps focus in its text box and marks the option instead. */
+  /* A choice keeps the focus on the input in its label. A listbox keeps it in
+     its text box, so keymoves.ts marks the option the reader's keys reached:
+     the one a list opens on was not reached. */
   :where(
     button,
     a,
@@ -62,10 +64,10 @@
     [role="tab"],
     [role="option"],
     [role="switch"]
-  ):is(:focus-visible, .is-active, .palette-row.selected):not(
+  ):is(:focus-visible, label:has(:focus-visible), [data-key-reached]):not(
     :disabled,
     [aria-disabled="true"]
-  ):not([data-icons-still]) {
+  ):not(label:has(:disabled, [aria-disabled="true"])):not([data-icons-still]) {
     --icon-on: ;
   }
 
@@ -91,7 +93,9 @@
     [role="tab"],
     [role="option"],
     [role="switch"]
-  ):hover:not(:disabled, [aria-disabled="true"]):not([data-icons-still]) {
+  ):hover:not(:disabled, [aria-disabled="true"]):not(
+    label:has(:disabled, [aria-disabled="true"])
+  ):not([data-icons-still]) {
     --icon-on: ;
   }
 }

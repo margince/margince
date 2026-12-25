@@ -252,6 +252,7 @@ function RoleRow({
         type="button"
         id={rowId}
         className="roles-row-press"
+        data-icons-still
         data-testid={`role-${role.key}`}
         aria-current={open ? "true" : undefined}
         aria-labelledby={`${id}-name`}

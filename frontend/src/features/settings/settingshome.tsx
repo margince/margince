@@ -293,6 +293,7 @@ function PageRow({
   return (
     <AppLink
       className="settings-home-row"
+      data-icons-still
       href={`#/settings/${page.id}`}
       {...(locked ? onRowFocus : {})}
       onClick={(event) => {

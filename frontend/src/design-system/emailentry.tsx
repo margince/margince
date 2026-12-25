@@ -464,6 +464,7 @@ export function EmailEntry({
       <button
         type="button"
         className="emailentry emailentry--open"
+        data-icons-still
         onClick={opener.onSelect}
         aria-pressed={opener.selected}
         disabled={opener.disabled}
@@ -480,6 +481,7 @@ export function EmailEntry({
     <button
       type="button"
       className="emailentry emailentry--open"
+      data-icons-still
       onClick={onOpen}
       aria-haspopup="dialog"
     >

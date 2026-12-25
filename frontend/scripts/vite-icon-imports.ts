@@ -14,6 +14,7 @@ function directImports(
   names: Readonly<Record<string, string>>,
 ): string[] {
   const all = list
+    .replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, "")
     .split(",")
     .map((one) => one.trim())
     .filter(Boolean);
@@ -65,12 +66,19 @@ export function directIconImports(
 
 export function iconImports(root: string): Plugin {
   const icons = join(root, "src/design-system/icons");
+  const namesFile = join(icons, "names.json");
   const names: Record<string, string> = JSON.parse(
-    readFileSync(join(icons, "names.json"), "utf8"),
+    readFileSync(namesFile, "utf8"),
   );
   return {
     name: "icon-imports",
     enforce: "pre",
+    // A served module already points at the files the old names gave.
+    configureServer: (server) => {
+      server.watcher.on("change", (file) => {
+        if (resolve(file) === namesFile) void server.restart();
+      });
+    },
     transform: {
       filter: { id: /\.tsx?$/, code: /icons";/ },
       handler: (code, id) => ({

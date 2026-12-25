@@ -265,7 +265,7 @@ export function SettingsSearchBox({
                   ref={index === active ? activeRef : undefined}
                   className={
                     index === active
-                      ? "settingssearch-hit active"
+                      ? "settingssearch-hit is-active"
                       : "settingssearch-hit"
                   }
                   href={hashWithParams(

@@ -26,6 +26,26 @@ describe("one door to the line icons", () => {
     ["a require", "probe.cjs", "const all = require('lucide-react');"],
     ["the vanilla package", "probe.ts", 'import { Mail } from "lucide";'],
     [
+      "a package of the same maker",
+      "probe.ts",
+      'import { x } from "@lucide/lab";',
+    ],
+    [
+      "another icon set",
+      "probe.tsx",
+      'import { LuMail } from "react-icons/lu";',
+    ],
+    [
+      "a scoped icon set",
+      "probe.tsx",
+      'import { IconMail } from "@tabler/icons-react";',
+    ],
+    [
+      "an icon made by hand from the factory",
+      "probe.tsx",
+      'import { lineIcon } from "../design-system/icons/lineicon";',
+    ],
+    [
       "a path into node_modules",
       "probe.ts",
       'import Mail from "../../node_modules/lucide-react/dist/esm/icons/mail.mjs";',
@@ -56,6 +76,13 @@ describe("one door to the line icons", () => {
     expect(
       strayIconLines(PROBE, 'import { Mail } from "../design-system/icons";'),
     ).toEqual([]);
+  });
+
+  it("lets only the folder itself past, not a file named like it", () => {
+    const text = 'import { icon } from "./icons/glyphs/mail.gen";';
+    const folder = join(srcDir, "design-system", "icons");
+    expect(strayIconLines(join(folder, "index.ts"), text)).toEqual([]);
+    expect(strayIconLines(`${folder}.tsx`, text)).toEqual([1]);
   });
 
   it("reports a planted import through its own corpus", () => {

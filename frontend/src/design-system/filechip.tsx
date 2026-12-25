@@ -73,6 +73,7 @@ function LinkFileChip({
   return (
     <a
       className="file-chip"
+      data-icons-still
       href={link}
       target="_blank"
       rel="noopener noreferrer"
@@ -92,7 +93,13 @@ function StoredFileChip({
   const { glyph: Glyph } = factsFor(kind);
   const onClick = useStoredFileClick(href, filename);
   return (
-    <a className="file-chip" href={href} download={filename} onClick={onClick}>
+    <a
+      className="file-chip"
+      data-icons-still
+      href={href}
+      download={filename}
+      onClick={onClick}
+    >
       <Glyph size={14} aria-hidden="true" />
       {kind && (
         <span className="file-chip-kind" aria-hidden="true">

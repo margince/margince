@@ -1790,7 +1790,7 @@
 
 /* One state for keyboard and pointer, because the list tracks one active
    option through `aria-activedescendant` whichever input moved it. */
-.settingssearch-hit.active,
+.settingssearch-hit.is-active,
 .settingssearch-hit:hover {
   background: var(--groundHover);
 }

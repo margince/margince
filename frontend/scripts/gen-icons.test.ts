@@ -71,6 +71,33 @@ describe("the generated icons", () => {
   });
 });
 
+describe("the licence of what is made from a copied file", () => {
+  const recorded = readFileSync(
+    join(ICONS, "../../../../third-party-files.txt"),
+    "utf8",
+  );
+
+  it("is named in the file and in the list the app's notice reads", () => {
+    const copied = readdirSync(join(ICONS, "pixilui"))
+      .filter((file) => file.endsWith(".svg"))
+      .map((file) => `glyphs/${file.slice(0, -4)}.gen.ts`);
+    expect(copied.length).toBeGreaterThan(150);
+    for (const path of [...copied, "motion.gen.css"]) {
+      expect(files.get(path), path).toContain(
+        "SPDX-License-Identifier: BUSL-1.1 AND MIT",
+      );
+      expect(files.get(path), path).toMatch(/Copyright.*2026 PixilUI/);
+      expect(recorded).toContain(`src/design-system/icons/${path} | `);
+    }
+  });
+
+  it("is ours alone where we drew the icon", () => {
+    const drawn = files.get("glyphs/share-sheet.gen.ts");
+    expect(drawn).toContain("SPDX-License-Identifier: BUSL-1.1\n");
+    expect(drawn).not.toContain("PixilUI");
+  });
+});
+
 describe("reading one SVG", () => {
   const line = '<path class="a" d="M4 12H20"/>';
   const move =
@@ -105,6 +132,17 @@ describe("reading one SVG", () => {
         line,
       ),
     ],
+    ["a filled root", '<svg viewBox="0 0 24 24" fill="currentColor"></svg>'],
+    ["a thinner root", '<svg viewBox="0 0 24 24" stroke-width="1.5"></svg>'],
+    [
+      "a style that is no custom property",
+      svg("", '<path style="position:fixed" d="M1 1"/>'),
+    ],
+    ["a part turned at rest", svg(`${move}.a{transform:rotate(45deg)}`, line)],
+    ["a part faint at rest", svg(`${move}.a{opacity:.4}`, line)],
+    ["a part hidden in other words", svg(`${move}.a{opacity:0.0}`, line)],
+    ["a part dashed at rest", svg(`${move}.a{stroke-dasharray:1 3}`, line)],
+    ["every path filled", svg(`${move}path{fill:red}`, line)],
     ["another grid", '<svg viewBox="0 0 48 48"><path d="M1 1"/></svg>'],
   ])("refuses %s", (_what, text) => {
     expect(() => readIcon("probe", "drawn", text)).toThrow(/^probe: /);

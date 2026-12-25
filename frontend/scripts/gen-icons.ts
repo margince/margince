@@ -8,8 +8,8 @@
 // this app never sets, and a length of its own. Only the drawing at rest and
 // the hover motion are kept, and the motion is written as shares of one token.
 //
-// The files are third-party input. An element, attribute or value this reader
-// does not know stops the run, so only paths and keyframes get through.
+// The files are third-party input. An element, attribute, resting style or value
+// this reader does not know stops the run. Only what it knows gets through.
 
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -19,6 +19,7 @@ import {
   cssOf,
   hoverAnimations,
   type Keyframes,
+  refuseUnknownRest,
   type Sheet,
   sheetOf,
 } from "./lib/icon-motion.ts";
@@ -32,6 +33,33 @@ export const ICONS = join(
 const SOURCES = ["pixilui", "drawn"] as const;
 const SPDX =
   "// SPDX-License-Identifier: BUSL-1.1\n// SPDX-FileCopyrightText: 2026 Gradion\n";
+// What is made from a copied file is under both licences, and names the holder
+// its LICENSE names.
+const [, COPIED_FROM] =
+  /^Copyright \(c\) (.+)$/m.exec(
+    readFileSync(join(ICONS, "pixilui/LICENSE"), "utf8"),
+  ) ?? [];
+if (!COPIED_FROM) throw new Error("pixilui/LICENSE names no holder");
+const SPDX_COPIED = [
+  "SPDX-License-Identifier: BUSL-1.1 AND MIT",
+  "SPDX-FileCopyrightText: 2026 Gradion",
+  `SPDX-FileCopyrightText: ${COPIED_FROM}`,
+];
+const SPDX_COPIED_MODULE = SPDX_COPIED.map((line) => `// ${line}\n`).join("");
+/** What the root of a file may set, which is how lineicon.tsx draws it. */
+const ROOT: Readonly<Record<string, RegExp>> = {
+  xmlns: /^http:\/\/www\.w3\.org\/2000\/svg$/,
+  class: /^pxi pxi-[\w-]+$/,
+  viewBox: /^0 0 24 24$/,
+  width: /^24$/,
+  height: /^24$/,
+  fill: /^none$/,
+  stroke: /^currentColor$/,
+  "stroke-width": /^2$/,
+  "stroke-linecap": /^round$/,
+  "stroke-linejoin": /^round$/,
+  "aria-hidden": /^true$/,
+};
 
 type Element = {
   tag: "g" | "path";
@@ -69,7 +97,7 @@ function element(id: string, tag: string, source: string): Element {
     if (name === "class") made.classes = value.split(" ");
     else if (name === "d" && /^[\dA-Za-z\s.,-]+$/.test(value)) made.d = value;
     else if (name === "pathLength") made.measured = value === "1";
-    else if (name === "style" && /^[\w\s:;.-]*$/.test(value))
+    else if (name === "style" && /^(?:--[a-z]+:[\w\s.-]+(?:;|$))*$/.test(value))
       made.style = Object.fromEntries(
         value
           .split(";")
@@ -110,7 +138,11 @@ function splitFile(id: string, text: string): { css: string; body: string } {
       text,
     );
   if (!file) throw new Error(`${id}: not an SVG file of the kind we copy`);
-  if (attributes(id, file[1]).get("viewBox") !== "0 0 24 24")
+  const root = attributes(id, file[1]);
+  for (const [name, value] of root)
+    if (!ROOT[name]?.test(value))
+      throw new Error(`${id}: <svg ${name}="${value}"> is not one we draw`);
+  if (!root.has("viewBox"))
     throw new Error(`${id}: an icon is drawn on a 24 by 24 grid`);
   return { css: file[2] ?? "", body: file[3] };
 }
@@ -121,15 +153,18 @@ export function readIcon(id: string, folder: string, text: string): Icon {
   const sheet = sheetOf(id, css);
   const elements = drawing(id, body);
   const moving = new Map<Element, Animation[]>();
+  const drawn = new Set<string>();
   const collect = (all: Element[]) => {
     for (const one of all) {
       if (sheet.hidden(one.classes)) continue;
+      for (const name of one.classes) drawn.add(name);
       const animations = hoverAnimations(id, sheet, one.classes, one.style);
       if (animations.length > 0) moving.set(one, animations);
       collect(one.children);
     }
   };
   collect(elements);
+  refuseUnknownRest(id, sheet, drawn);
   const total = Math.max(
     0,
     ...[...moving.values()].flat().map((a) => a.delay + a.duration * a.times),
@@ -162,7 +197,7 @@ export function readIcon(id: string, folder: string, text: string): Icon {
   const parts = partsOf(elements);
   return {
     id,
-    module: `${SPDX}// Generated from ${folder}/${id}.svg by scripts/gen-icons.ts. Do not edit.
+    module: `${folder === "pixilui" ? SPDX_COPIED_MODULE : SPDX}// Generated from ${folder}/${id}.svg by scripts/gen-icons.ts. Do not edit.
 import { lineIcon } from "../lineicon";
 
 export const icon = /* @__PURE__ */ lineIcon("${id}", ${JSON.stringify(parts)});
@@ -223,8 +258,12 @@ function refuseLooseEnds(
   const drawn = new Set(icons.map(({ id }) => id));
   const named = new Set(Object.values(names));
   const problems = [
-    ...[...named].filter((id) => !drawn.has(id)).map((id) => `${id} has no SVG`),
-    ...[...drawn].filter((id) => !named.has(id)).map((id) => `${id} has no name`),
+    ...[...named]
+      .filter((id) => !drawn.has(id))
+      .map((id) => `${id} has no SVG`),
+    ...[...drawn]
+      .filter((id) => !named.has(id))
+      .map((id) => `${id} has no name`),
   ];
   if (problems.length > 0) throw new Error(`icons: ${problems.join(", ")}`);
 }
@@ -257,7 +296,9 @@ ${exported.join("")}`,
     ],
     [
       "motion.gen.css",
-      `/* Generated by scripts/gen-icons.ts from the files in pixilui/ and drawn/.
+      `/* ${SPDX_COPIED.join("\n   ")}
+
+   Generated by scripts/gen-icons.ts from the files in pixilui/ and drawn/.
    Do not edit. motion.css holds the one rule that starts these. */
 ${icons.flatMap(({ rules }) => rules).join("")}${keyframes.join("")}`,
     ],

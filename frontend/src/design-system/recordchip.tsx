@@ -38,6 +38,7 @@ export function RecordChip({
     <button
       type="button"
       className={`record-chip record-chip-${kind}${size === "large" ? " record-chip-large" : ""}`}
+      data-icons-still
       aria-pressed={pressed}
       onClick={onPress}
     >

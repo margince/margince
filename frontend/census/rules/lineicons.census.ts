@@ -2,10 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // Every line icon comes from design-system/icons, by name. Lucide drew them
-// before, and one icon of another set beside these reads as a mistake.
+// before, and one icon of another set beside these reads as a mistake. An
+// `<svg>` written out in a screen is not seen: charts and logos are drawn so.
 
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { type CensusFile, type CensusRule, srcDir } from "../tree";
 
 const ICONS = join(srcDir, "design-system", "icons");
@@ -13,9 +14,10 @@ const NAMES = join(ICONS, "names.json");
 
 // Raw text: a `require`, an `import()`, an `.mdx` page or a path into
 // node_modules names the package where no import statement shows.
-const LUCIDE = /lucide-(?:react|static)|["'`/]lucide["'`/]/g;
+const FOREIGN_SET =
+  /lucide-(?:react|static)|["'`/]@?lucide["'`/]|["'`/](?:react-icons|react-feather|feather-icons|phosphor-react|iconoir-react|@(?:tabler\/icons|heroicons|phosphor-icons|radix-ui\/react-icons|iconify|hugeicons|remixicon|mui\/icons-material|fortawesome))(?=["'`/-])/g;
 // The build picks each drawing out of the index; the index is the one door.
-const PAST_THE_INDEX = /icons\/(?:glyphs|pixilui|drawn)\//g;
+const PAST_THE_INDEX = /icons\/(?:(?:glyphs|pixilui|drawn)\/|lineicon["'`.])/g;
 
 export const CORPUS_FILE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|mdx|css|html)$/;
 
@@ -25,8 +27,8 @@ const linesOf = (text: string, pattern: RegExp) =>
   );
 
 export function strayIconLines(path: string, text: string): number[] {
-  if (path.startsWith(ICONS)) return [];
-  return [...linesOf(text, LUCIDE), ...linesOf(text, PAST_THE_INDEX)];
+  if (path.startsWith(ICONS + sep)) return [];
+  return [...linesOf(text, FOREIGN_SET), ...linesOf(text, PAST_THE_INDEX)];
 }
 
 /** Names that would draw the AI mark a second time, or a company's logo. */

@@ -17,6 +17,7 @@ async function plant(page: Page) {
     const icon = document.querySelector(".line-icon:has([class^='icon-'])");
     if (!icon) throw new Error("the page draws no icon that moves");
     const box = document.createElement("div");
+    box.dataset.testid = "box";
     box.style.cssText =
       "position:fixed;inset:0;z-index:9999;display:grid;gap:40px;padding:40px;background:canvas";
     box.innerHTML = `
@@ -27,7 +28,11 @@ async function plant(page: Page) {
       </div>
       <div role="button" tabindex="0" data-testid="outer" style="padding:30px">
         <button data-testid="nested">${icon.outerHTML}</button>
-      </div>`;
+      </div>
+      <label data-testid="choice"><input type="radio" name="choice">${icon.outerHTML}</label>
+      <fieldset disabled>
+        <label data-testid="closed"><input type="radio" name="closed">${icon.outerHTML}</label>
+      </fieldset>`;
     document.body.append(box);
   });
 }
@@ -97,6 +102,38 @@ test("a refused control and a card that is one link stay still", async ({
   expect(await plays(card)).toBe(false);
 });
 
+test("a choice plays for its label's hover and its input's focus, unless refused", async ({
+  page,
+}) => {
+  await open(page);
+  const choice = page.getByTestId("choice");
+  await choice.hover();
+  expect(await plays(choice)).toBe(true);
+  await page.mouse.move(0, 0);
+  expect(await plays(choice)).toBe(false);
+  await page.getByTestId("nested").focus();
+  await page.keyboard.press("Tab");
+  await expect(choice.getByRole("radio")).toBeFocused();
+  expect(await plays(choice)).toBe(true);
+  await page.getByTestId("closed").hover();
+  expect(await plays(page.getByTestId("closed"))).toBe(false);
+});
+
+test("a list plays the option the arrows reach, not the one it opens on", async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByTestId("box").evaluate((box) => box.remove());
+  await page.mouse.move(0, 0);
+  await page.keyboard.press("ControlOrMeta+k");
+  const options = page.getByRole("option");
+  await expect(options.first()).toHaveAttribute("aria-selected", "true");
+  expect(await plays(options.first())).toBe(false);
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(() => plays(options.nth(1))).toBe(true);
+  expect(await plays(options.first())).toBe(false);
+});
+
 test("a control inside a hovered one waits for its own hover", async ({
   page,
 }) => {
@@ -121,5 +158,14 @@ test.describe("on a touch screen", () => {
     await open(page);
     await page.getByTestId("plain").tap();
     expect(await plays(page.getByTestId("plain"))).toBe(false);
+  });
+
+  test("a list that opens plays nothing", async ({ page }) => {
+    await open(page);
+    await page.getByTestId("box").evaluate((box) => box.remove());
+    await page.locator(".topbar-search").tap();
+    const first = page.getByRole("option").first();
+    await expect(first).toHaveAttribute("aria-selected", "true");
+    expect(await plays(first)).toBe(false);
   });
 });

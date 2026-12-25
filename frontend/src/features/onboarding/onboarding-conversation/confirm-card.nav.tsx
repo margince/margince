@@ -163,6 +163,7 @@ function NavOutstandingList({
           <button
             type="button"
             className="ob-triage-nav-item"
+            data-icons-still
             data-blocking={isBlocking ? "true" : undefined}
             onClick={() => jumpToFindings([row.field])}
           >

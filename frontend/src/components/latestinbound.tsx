@@ -405,6 +405,7 @@ export function LatestInboundLine({
     <button
       type="button"
       className="latest-line latest-line-button"
+      data-icons-still
       onClick={onOpen}
       aria-label={pressLabel ?? t("latest.line.open", { kind: label })}
     >

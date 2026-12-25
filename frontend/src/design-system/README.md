@@ -492,17 +492,28 @@ role, light beside dark), `elevation.stories.tsx`, `spacing.stories.tsx`, `motio
 #### Line icons
 
 An icon stands still, and moves only as the answer to a control. It plays once when the closest
-control around it is hovered or takes the keyboard's focus. A control is a button, a link, a menu
-row, a tab, an option or a switch. The whole motion takes `--dur-icon`, 0.4s, for every icon. It does not play in
-a refused control, on a touch, or under reduced motion. `icons/motion.css` holds the one rule.
+control around it is hovered or takes the keyboard's focus. The whole motion takes `--dur-icon`,
+0.4s, for every icon. It does not play in a refused control, on a touch, or under reduced motion.
+`icons/motion.css` holds the one rule. These count as a control:
 
-- A card, a row or a record link that is one control carries `data-icons-still`, so a pointer
+- a button, a link, a menu row, a tab, an option or a switch;
+- a `summary`, which opens a section;
+- the label of a checkbox or radio. It plays when its input has the focus, and stands still when
+  its input is disabled.
+
+Some lists keep the focus in a text box. There the option the arrow keys reach plays, and never the
+one the list opens on. `icons/keymoves.ts` marks that option.
+
+- A card, a row, a chip or a record link that is one control carries `data-icons-still`, so a pointer
   passing over it moves nothing. A control inside it still moves its own icon.
-- An icon never empties out. A part may move, or draw its line again from half; most of it stays.
-- No turn that means nothing: `BusyMark` turns, because work is in flight.
+- An icon never empties out. A part may move, or go and draw its line again, while others stay in
+  view.
+- An icon turns without end only to say that work is in flight, as `BusyMark` does.
 - A new icon is one SVG in `icons/pixilui/` (from the pinned release, listed in
   `third-party-files.txt`) or `icons/drawn/`, one line in `icons/names.json`, then `pnpm gen:icons`.
-  The script refuses anything but paths and `@keyframes`. Never edit a generated file.
+  The script refuses any element but `g` and `path`. In `@keyframes` it takes only `transform`,
+  `opacity` and `stroke-dashoffset`. It also refuses a style at rest that it does not know. Never
+  edit a generated file.
 
 ### Labels
 

@@ -289,6 +289,7 @@ function ResultGroup({
                 <button
                   type="button"
                   className="tagresult-row"
+                  data-icons-still
                   onClick={() => navigate({ screen: group.screen, id: row.id })}
                 >
                   <Icon aria-hidden />

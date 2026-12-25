@@ -80,6 +80,7 @@ export function EmailReference({
     <button
       type="button"
       className={`${shape} emailref--open`}
+      data-icons-still
       onClick={open}
       aria-haspopup="dialog"
     >

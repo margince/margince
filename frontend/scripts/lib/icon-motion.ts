@@ -41,6 +41,25 @@ const CURVES: Readonly<Record<string, string>> = {
 const ANIMATED =
   /^(?:transform|opacity|stroke-dashoffset|animation-timing-function)$/;
 const PLAIN_VALUE = /^[\w\s().,%*+-]+$/;
+/**
+ * What a drawn part may hold at rest. The module keeps none of it but the dash
+ * and the origin, so any other value would change the drawing without a word.
+ */
+const RESTING: Readonly<Record<string, RegExp>> = {
+  "transform-box": /^(?:fill-box|view-box)$/,
+  "transform-origin": PLAIN_VALUE,
+  // A first dash as long as the path draws it whole.
+  "stroke-dasharray": /^1(?: \.4)?$/,
+  // The state "resting", which is the one this app draws.
+  opacity: /^(?:1|var\(--pxi-re,1\))$/,
+  // It runs from one state to another, and the app sets none.
+  transition: /^/,
+};
+/** The same for the `<svg>` itself, whose stroke lineicon.tsx sets. */
+const RESTING_ROOT: Readonly<Record<string, RegExp>> = {
+  "stroke-width": /^var\(--pxi-stroke,1\.5\)$/,
+  overflow: /^visible$/,
+};
 
 /** Splits at separators outside parentheses. */
 function split(value: string, separator: string): string[] {
@@ -109,6 +128,11 @@ function frameText(id: string, body: string): string {
 
 const frameName = (name: string) => `icon-${name.replace(/^pxi-/, "")}`;
 
+const tailOf = (selector: string) =>
+  selector.slice(Math.max(selector.lastIndexOf(" "), 0)).trim();
+const classesOf = (tail: string) =>
+  [...tail.matchAll(/\.([\w-]+)/g)].map(([, name]) => name);
+
 /** Whether a selector for `.pxi-<id> .<part>` names one of these classes. */
 function names(
   selector: string,
@@ -116,12 +140,39 @@ function names(
   measured = false,
 ): boolean {
   return split(selector, ",").some((one) => {
-    const tail = one.slice(Math.max(one.lastIndexOf(" "), 0)).trim();
+    const tail = tailOf(one);
     if (tail === "[pathLength]") return measured;
-    return [...tail.matchAll(/\.([\w-]+)/g)].some(([, name]) =>
-      classes.includes(name),
-    );
+    return classesOf(tail).some((name) => classes.includes(name));
   });
+}
+
+/** Stops at a resting style that would draw a part some other way than we do. */
+export function refuseUnknownRest(
+  id: string,
+  sheet: Sheet,
+  drawn: ReadonlySet<string>,
+): void {
+  const known = (tail: string, property: string, value: string) => {
+    if (tail === `.pxi-${id}`) return RESTING_ROOT[property]?.test(value);
+    // Every part gets these two from motion.css.
+    if (tail === "*")
+      return /^transform-(?:box:fill-box|origin:center)$/.test(
+        `${property}:${value}`,
+      );
+    return RESTING[property]?.test(value);
+  };
+  for (const { selector, declarations: all } of sheet.rest)
+    for (const tail of split(selector, ",").map(tailOf)) {
+      const classes = classesOf(tail);
+      const isRoot = tail === `.pxi-${id}`;
+      if (classes.length > 0 && !isRoot && !classes.some((c) => drawn.has(c)))
+        continue;
+      for (const [property, value] of all)
+        if (!known(tail, property, value))
+          throw new Error(
+            `${id}: ${tail} rests at ${property}: ${value}, which we do not draw`,
+          );
+    }
 }
 
 export function sheetOf(id: string, css: string): Sheet {
@@ -146,6 +197,8 @@ export function sheetOf(id: string, css: string): Sheet {
       .join(",");
     if (selector) rest.push({ selector, declarations: declarations(body) });
   }
+  // PixilUI turns each state on with a number: done, failed, waiting, working,
+  // and resting. The app sets none, so all but resting stay at 0.
   const shownInStates = (value: string) =>
     /^(?:0|var\(--pxi-(?:do|fa|wa|wo),0\)|calc\((?:var\(--pxi-(?:do|fa|wa|wo),0\)(?: \+ )?)+\)|calc\(1 - var\(--pxi-re,1\)\))$/.test(
       value,
@@ -242,18 +295,18 @@ function animation(
     times: 1,
     fill: false,
   };
-  const times: number[] = [];
+  const durations: number[] = [];
   for (const word of split(source, " ")) {
     if (word in CURVES) made.curve = curve(id, word);
     else if (/^(?:calc|min)\(|^\d*\.?\d+m?s$/.test(word))
-      times.push(milliseconds(id, word, style));
+      durations.push(milliseconds(id, word, style));
     else if (/^\d+$/.test(word)) made.times = Number(word);
     else if (word === "both" || word === "backwards") made.fill = true;
     else if (/^[a-z][\w-]*$/.test(word) && !made.name && word !== "infinite")
       made.name = frameName(word);
     else throw new Error(`${id}: cannot read "${word}" in ${source}`);
   }
-  [made.duration = 0, made.delay = 0] = times;
+  [made.duration = 0, made.delay = 0] = durations;
   return made;
 }
 

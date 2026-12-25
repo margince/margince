@@ -197,6 +197,7 @@ export function FieldRow({
         <button
           type="button"
           className="ob-triage-row-summary"
+          data-icons-still
           aria-expanded={false}
           onClick={() => setExpanded(true)}
         >

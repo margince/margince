@@ -3,3 +3,6 @@
 
 import "./motion.gen.css";
 import "./motion.css";
+import { markKeyMoves } from "./keymoves";
+
+markKeyMoves();

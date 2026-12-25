@@ -10,6 +10,7 @@ import { createRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { rulesIn, withoutComments } from "../../testing/css";
 import { Mail } from ".";
+import { KEY_REACHED } from "./keymoves";
 
 afterEach(cleanup);
 
@@ -74,10 +75,12 @@ describe("the rule that starts an icon", () => {
       );
   });
 
-  it("plays on the keyboard's focus, and on hover only with a real pointer", () => {
+  it("plays where the reader's keys are, and on hover only with a real pointer", () => {
     expect(plays).toHaveLength(2);
     const [focus, hover] = plays;
-    expect(focus.selector).toContain(":focus-visible");
+    expect(focus.selector).toContain(
+      `:is(:focus-visible, label:has(:focus-visible), [${KEY_REACHED}])`,
+    );
     expect(hover.selector).toContain(":hover");
     expect(hover.conditions.join(" ")).toContain("hover: hover");
   });
@@ -85,6 +88,9 @@ describe("the rule that starts an icon", () => {
   it("passes over a refused control and one that opted out", () => {
     for (const { selector } of plays) {
       expect(selector).toContain(':not(:disabled, [aria-disabled="true"])');
+      expect(selector).toContain(
+        ':not(label:has(:disabled, [aria-disabled="true"]))',
+      );
       expect(selector).toContain(":not([data-icons-still])");
     }
   });
