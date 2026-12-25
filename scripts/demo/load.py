@@ -224,8 +224,9 @@ class Seed:
             links = {"contact": f"contact{i}"}
             if i in by_company:
                 links["deal"] = "deal" + str(by_company[i])
-            if kind == "email" and 8 <= n < 48 and i % 5 == 0:
-                links = {"lead": "lead" + str(i // 5)}
+            lead = i // 5 if kind == "email" and 8 <= n < 48 and i % 5 == 0 else event.get("lead")
+            if lead is not None:
+                links = {"lead": f"lead{lead}"}
             body = dict(
                 kind=kind,
                 source="api",
@@ -262,7 +263,7 @@ class Seed:
             if kind == "message":
                 body.update(channel_provider="openchannel")
             uid = self.create(key, "activities", body)
-            if kind == "task" and n >= 8:
+            if event.get("completed"):
                 self.request("activities/" + uid, dict(is_done=True), "PATCH")
             self.save(key + "ready", True)
             if n % 500 == 0:

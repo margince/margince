@@ -70,11 +70,36 @@ try {
 				.getByText(edition.leads[8].full_name, { exact: false })
 				.first()
 				.waitFor();
-			await page.getByRole("heading", { name: /Noa/ }).first().waitFor();
+			await page.getByRole("heading", { name: /Edda/ }).first().waitFor();
+			for (const name of ["Noa", "Milo", "Luca"]) {
+				await page.getByText(name, { exact: false }).first().waitFor();
+			}
 			await page.screenshot({
 				path: join(dir, "admin-home.png"),
 				fullPage: true,
 			});
+			await page.goto(app + "/#/worklist");
+			const drawer = page.getByRole("dialog");
+			await drawer
+				.getByText(/9 left today|9 noch offen heute|Còn 9 việc hôm nay/)
+				.waitFor();
+			for (const name of [
+				"Edda",
+				"Milo",
+				"Sina",
+				"Kai",
+				"Mira",
+				"Toni",
+				"Noa",
+				"Luca",
+				"Lena",
+			]) {
+				await drawer
+					.getByRole("button", { name: new RegExp(name) })
+					.first()
+					.waitFor({ timeout: 5000 });
+			}
+			await page.screenshot({ path: join(dir, "admin-worklist.png") });
 		} else if (seat === 0) {
 			await visit("leads", edition.leads[0].full_name);
 			assert.equal((await read("leads/" + keys.lead0)).origin, "website");
@@ -135,7 +160,7 @@ try {
 			verifiedAt: new Date().toISOString(),
 			locale: edition.locale,
 			checked: [
-				"default administrator Home with quote task, deals and lead",
+				"default Home and nine distinct tasks in the Worklist",
 				"seller Home",
 				"website lead",
 				"dormant lead",

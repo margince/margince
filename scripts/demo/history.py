@@ -3,8 +3,9 @@
 from datetime import date, timedelta
 
 from edition import LOCALES
+from work import WORK
 
-COUNTS = {"email": 6000, "message": 800, "meeting": 450, "call": 250, "task": 700, "note": 600}
+COUNTS = {"email": 6000, "message": 800, "meeting": 450, "call": 250, "task": 700 + len(WORK), "note": 600}
 
 SUBJECTS = {
     "meeting": "Review scope|Umfang besprechen|Thảo luận phạm vi",
@@ -98,6 +99,13 @@ def history(data, *, replay=False):
         )
     for kind, count in COUNTS.items():
         start = {"email": 48, "meeting": 8, "task": 8}.get(kind, 0)
+        if kind == "task":
+            count -= len(WORK)
+            for index, (owner, target, offset, title, detail) in enumerate(WORK, count):
+                lead = int(target[4:]) if target.startswith("lead") else None
+                account = data["leads"][lead]["account"] if lead is not None else int(target[7:])
+                row = activity(kind, index, account, offset, tr(detail), subject=tr(title))
+                yield dict(row, assignee=owner, lead=lead)
         for n in range(start, count):
             pair = n // 2
             account = 90 + pair % 260
@@ -115,4 +123,4 @@ def history(data, *, replay=False):
                 body = tr(
                     "Buyer: Can we start the trial?\nSeller: I will send the plan on {day}.|Kunde: Können wir den Test starten?\nVertrieb: Ich sende den Plan am {day}.|Khách: Ta thử nghiệm được chưa?\nBán hàng: Tôi sẽ gửi kế hoạch vào {day}."
                 ).format(day=at(-age + 2))
-            yield activity(kind, n, account, -age, body, n % 2 == 1)
+            yield dict(activity(kind, n, account, -age, body, n % 2 == 1), completed=kind == "task")

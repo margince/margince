@@ -102,7 +102,7 @@ class Editions(unittest.TestCase):
             self.assertEqual(4000000, 2 * price[0] + price[16])
             rows = list(history(data))
             self.assertEqual(
-                Counter(email=6000, message=800, meeting=450, call=250, task=700, note=600),
+                Counter(email=6000, message=800, meeting=450, call=250, task=716, note=600),
                 Counter(a["kind"] for a in rows),
             )
             self.assertEqual(len(rows), len({(a["kind"], a["index"]) for a in rows}))
@@ -120,13 +120,16 @@ class Editions(unittest.TestCase):
             self.assertEqual(4, len(deals))
             self.assertEqual(5450000, sum(d["amount_minor"] for d in deals))
             self.assertEqual(6, sum(l["owner"] == "admin" for l in data["leads"]))
-            today = [
-                e for e in history(data)
-                if e.get("assignee") == "admin" and e["day"] == data["day"]
-            ]
-            self.assertEqual(1, len(today))
-            self.assertEqual(deals[0]["account"], today[0]["account"])
-            self.assertIn(data["contacts"][today[0]["account"]]["full_name"].split()[0], today[0]["subject"])
+            tasks = [e for e in history(data) if e.get("assignee") == "admin"]
+            self.assertEqual(13, len({e["subject"] for e in tasks}))
+            self.assertEqual(2, sum(e["day"] < data["day"] for e in tasks))
+            self.assertEqual(7, sum(e["day"] == data["day"] for e in tasks))
+            for task in tasks:
+                self.assertFalse(task.get("completed"))
+                if task.get("lead") is not None:
+                    self.assertEqual("admin", data["leads"][task["lead"]]["owner"])
+                else:
+                    self.assertIn(task["account"], [d["account"] for d in deals])
 
     def test_anchor(self):
         for day in [date(2027, 12, 31), date(2028, 2, 22), date(2028, 3, 25)]:

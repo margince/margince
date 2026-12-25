@@ -31,8 +31,8 @@ The only direct write sets historical import times on the fictional cohort.
 The printed directory holds the guide, evidence and verification screenshots.
 Keep these files local. Login sessions and database backups do not belong in Git.
 
-The default administrator opens on four deals, six leads and a quote due today.
-Open the Worklist to find the quote and its contact.
+The administrator has four deals and six leads. Today in the Worklist shows
+two overdue tasks and seven due today. Another four fall on later dates.
 
 Sign in with the normal development password as `seat0@lattice.example` to
 inspect the quiet proposal and its two contacts. Open the card and transcript

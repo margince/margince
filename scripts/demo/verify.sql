@@ -22,7 +22,7 @@ WITH counts(name,actual,wanted) AS (
     ('transcripts',(SELECT count(*) FROM activity WHERE source_system='transcript'),80)
   UNION ALL
   SELECT k,(SELECT count(*) FROM activity WHERE kind=k AND source_system IN ('edition','transcript')),n
-  FROM (VALUES ('email',6000),('message',800),('meeting',450),('call',250),('task',700),('note',600)) a(k,n)
+  FROM (VALUES ('email',6000),('message',800),('meeting',450),('call',250),('task',716),('note',600)) a(k,n)
 )
 SELECT COALESCE(string_agg(name || ' ' || actual || '/' || wanted, ', ') FILTER (WHERE actual<>wanted),'') AS errors,
        bool_and(actual=wanted) AS complete FROM counts \gset
