@@ -2,12 +2,18 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { formatNumber } from "../../format/format";
-import { shortNameOf } from "../../format/nametitle";
+import { entryHeadline } from "./daily.words";
+
+export {
+  dealSaid,
+  entryHeadline,
+  entrySentence,
+  type Said,
+} from "./daily.words";
+
 import type { Locale, PluralTranslator, Translator } from "../../i18n";
-import { looksLikeEmail } from "../../lib/emailshape";
-import { actionText, dealSentence } from "../../lib/homedealrow";
+import { dealSentence } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
-import { subjectByMargince } from "../../lib/systemdisplay";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
 import { reviewWords } from "./daily.review";
@@ -20,7 +26,7 @@ import {
   namesEntry,
   type QueueEntry,
 } from "./home.queue";
-import { type HomeLeadRow, leadActionKind, leadSentence } from "./homeleadrow";
+import { type HomeLeadRow, leadSentence } from "./homeleadrow";
 
 /** How many keys a Focus round begins with. */
 export const ROUND_ROWS = 5;
@@ -42,6 +48,7 @@ export type Recommendation = Readonly<{
   id: string;
   action: "act" | "check";
   priorityOnly?: boolean;
+  live?: boolean;
   /** The review's short opening line, or its whole reason when it has none. */
   title: string;
   /** The reason after the opening line; empty when the title is the reason. */
@@ -97,7 +104,8 @@ function targetOf(
       row.id === id &&
       ((kind === "sent" && row.source === "awaiting_reply") ||
         (kind === "mail" && row.source === "customer_waiting") ||
-        (kind === "activity" && row.source === "task")),
+        (kind === "activity" &&
+          (row.source === "task" || row.source === "conversation_claim"))),
   );
   const deal = data.deals.find(
     (row) =>
@@ -271,6 +279,67 @@ export function nextRows(
   ];
 }
 
+function orderedAdvice(
+  data: HomeDeals,
+  queue: readonly QueueEntry[],
+  stale: boolean,
+): DailyAdvice {
+  const plan = data.plan;
+  const items = plan?.items ?? [];
+  const reviewed = recommendations(
+    data,
+    { coverage: "complete", decisions: items },
+    queue,
+  );
+  const byKey = new Map(reviewed.map((rec) => [rec.obligation, rec]));
+  const ordered: Recommendation[] = [];
+  const seen = new Set<string>();
+  for (const { obligation, origin } of data.priority_order ?? []) {
+    const rec =
+      origin === "reviewed"
+        ? byKey.get(obligation)
+        : liveRecommendation(data, queue, obligation);
+    if (!rec) continue;
+    const key = rec.entry?.key ?? obligation;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    ordered.push(rec);
+  }
+  if (!ordered.length && (!plan || plan.mode === "working"))
+    return { state: "pending", next: queue[0] };
+  return {
+    state: "reviewed",
+    first: ordered[0],
+    nextAvailable: false,
+    upNext: ordered.slice(1),
+    partial: data.review?.coverage === "partial",
+    previous: plan?.mode === "dated" ? plan.as_of : undefined,
+    stale,
+  };
+}
+
+function liveRecommendation(
+  data: HomeDeals,
+  queue: readonly QueueEntry[],
+  obligation: string,
+): Recommendation | undefined {
+  const named = parseObligation(obligation);
+  if (!named) return;
+  const target = targetOf(data, queue, named.kind, named.id, obligation);
+  if (!target?.item && !target?.entry) return;
+  return {
+    ...named,
+    ...target,
+    obligation,
+    action: "act",
+    live: true,
+    priorityOnly: true,
+    title: target.item?.title ?? "",
+    more: "",
+    suggestDeal: false,
+  };
+}
+
 function displayReview(data: HomeDeals | undefined): Review | undefined {
   const plan = data?.plan;
   if (!plan) return data?.review;
@@ -299,6 +368,18 @@ export function dailyFront(
   /** The last refresh failed, so the answer on screen may be old. */
   stale = false,
 ): DailyFront {
+  if (data?.priority_order) {
+    return {
+      advice: orderedAdvice(data, queue, stale),
+      urgent: [],
+      round: queue
+        .filter(
+          (e) => e.kind !== "other" || e.item.urgent || !housekeeping(e.item),
+        )
+        .slice(0, ROUND_ROWS)
+        .map((e) => e.key),
+    };
+  }
   const review = displayReview(data);
   const advice: DailyAdvice =
     !data || !review ? { state: "none" } : adviceOf(data, review, queue, stale);
@@ -336,89 +417,6 @@ export function dealGroups(deals: readonly HomeDealRow[]) {
     ),
     others: ordered.filter((row) => row.reader_role === "account_owner"),
   };
-}
-
-/** A line of words and whether Margince wrote them, so the page can set them in its voice. */
-export type Said = Readonly<{ text: string; voice: boolean }>;
-
-const writtenAs = (name: string) =>
-  looksLikeEmail(name) ? name : shortNameOf(name) || name.trim();
-
-/**
- * What an entry asks, as a headline. A call or a mail is the rule's own
- * sentence ("Write to Daniel"); a row with no such step is named by its
- * record. Other work keeps the voice of whoever wrote its title.
- */
-export function entryHeadline(
-  entry: QueueEntry,
-  t: Translator,
-  locale: Locale,
-): Said {
-  if (entry.kind === "deal") {
-    const { deal } = entry;
-    const kind = deal.action?.kind;
-    const asked =
-      entry.reviewAction !== "check" && (kind === "call" || kind === "email")
-        ? actionText(deal, t)
-        : undefined;
-    return asked
-      ? { text: asked, voice: true }
-      : { text: deal.name, voice: false };
-  }
-  if (entry.kind === "lead") {
-    const { lead } = entry;
-    const name = writtenAs(lead.name);
-    const kind = leadActionKind(lead);
-    if (kind === "email")
-      return {
-        text: t(
-          lead.state === "reply_due"
-            ? "home.action.replyLead"
-            : "home.action.email",
-          { name },
-        ),
-        voice: true,
-      };
-    if (kind === "call")
-      return { text: t("home.action.call", { name }), voice: true };
-    return { text: lead.name, voice: false };
-  }
-  // The contact goes on the meta line under it, so the step stays one clause.
-  return {
-    text: itemTitle(entry.item, t, locale, true),
-    voice: subjectByMargince(entry.item),
-  };
-}
-
-/**
- * The sentence under a headline. A deal's is Margince's reading of it; a
- * lead's is the rule's word for its state, unless the next attempt carries a
- * subject someone typed.
- */
-export function entrySentence(
-  entry: QueueEntry,
-  t: Translator,
-): Said | undefined {
-  if (entry.kind === "deal") return dealSaid(entry.deal, t);
-  if (entry.kind === "lead") {
-    const typed =
-      entry.lead.state === "attempt_due" && !!entry.lead.next_attempt?.subject;
-    return {
-      text: leadSentence(entry.lead, t),
-      voice: !typed && !!entry.lead.assessment_reason?.trim(),
-    };
-  }
-  return undefined;
-}
-
-/**
- * A deal's sentence. Margince's own reading is its voice; a task title or the
- * buyer's quoted words, which stand in for it, are not.
- */
-export function dealSaid(row: HomeDealRow, t: Translator): Said | undefined {
-  const text = dealSentence(row, t);
-  if (!text) return undefined;
-  return { text, voice: !!row.sentence.text && !row.source.email_excerpt };
 }
 
 /** Advice that leaves nothing to say: no review, or a whole, current one with no recommendation. */

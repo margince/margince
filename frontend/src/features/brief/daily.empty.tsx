@@ -16,11 +16,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { useActionRefusal } from "../../lib/writerefusal";
 import { NewTask } from "./brief.newtask";
 import { DailyCity } from "./daily.city";
-import {
-  calendarClearToday,
-  diaryNote,
-  useCalendarRange,
-} from "./daily.week.range";
+import { calendarClearToday, useCalendarRange } from "./daily.week.range";
 import { HOME_DAY_TIMING } from "./elementtiming";
 
 /**
@@ -104,7 +100,6 @@ export function DailyClearDay({
   const today = calendarDay(new Date(now), zone);
   const range = useCalendarRange(today, zone, true);
   const clear = calendarClearToday(range, today, zone);
-  const notice = diaryNote(range, t);
   useEffect(() => {
     if (reviewedAt) markJourney("home:quiet-plan");
   }, [reviewedAt]);
@@ -138,7 +133,6 @@ export function DailyClearDay({
               })}
             </p>
           )}
-          {notice && <p className="daily-foot">{notice}</p>}
           <NewTask primary />
         </div>
         <DailyCity />

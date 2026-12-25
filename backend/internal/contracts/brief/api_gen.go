@@ -812,6 +812,36 @@ func (e HiddenBacklogRowsRule) Valid() bool {
 // HiddenBacklogRowsRule Which rule these rows are behind, echoed so a client holding several reads cannot mix them up.
 type HiddenBacklogRowsRule string
 
+// Defines values for HomeDealsRefreshState.
+const (
+	HomeDealsRefreshStateFailed      HomeDealsRefreshState = "failed"
+	HomeDealsRefreshStateIdle        HomeDealsRefreshState = "idle"
+	HomeDealsRefreshStateQueued      HomeDealsRefreshState = "queued"
+	HomeDealsRefreshStateRunning     HomeDealsRefreshState = "running"
+	HomeDealsRefreshStateUnavailable HomeDealsRefreshState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealsRefreshState enum.
+func (e HomeDealsRefreshState) Valid() bool {
+	switch e {
+	case HomeDealsRefreshStateFailed:
+		return true
+	case HomeDealsRefreshStateIdle:
+		return true
+	case HomeDealsRefreshStateQueued:
+		return true
+	case HomeDealsRefreshStateRunning:
+		return true
+	case HomeDealsRefreshStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// HomeDealsRefreshState Latest personal review attempt, independent of the last published briefing.
+type HomeDealsRefreshState string
+
 // Defines values for HomeDecisionAction.
 const (
 	HomeDecisionActionAct     HomeDecisionAction = "act"
@@ -1024,6 +1054,27 @@ func (e HomePlanMode) Valid() bool {
 
 // HomePlanMode defines model for HomePlan.Mode.
 type HomePlanMode string
+
+// Defines values for HomePriorityRefOrigin.
+const (
+	HomePriorityRefOriginLive     HomePriorityRefOrigin = "live"
+	HomePriorityRefOriginReviewed HomePriorityRefOrigin = "reviewed"
+)
+
+// Valid indicates whether the value is a known member of the HomePriorityRefOrigin enum.
+func (e HomePriorityRefOrigin) Valid() bool {
+	switch e {
+	case HomePriorityRefOriginLive:
+		return true
+	case HomePriorityRefOriginReviewed:
+		return true
+	default:
+		return false
+	}
+}
+
+// HomePriorityRefOrigin defines model for HomePriorityRef.Origin.
+type HomePriorityRefOrigin string
 
 // Defines values for HomeQuietLeadPreviewBasis.
 const (
@@ -4794,8 +4845,14 @@ type HomeDeals struct {
 	// Plan Display order for Today. Only the items here may be opened independently of a visible Home row. A working plan uses live work without attributing it to AI.
 	Plan *HomePlan `json:"plan,omitempty"`
 
+	// PriorityOrder Ordered permitted recommendations and urgent live work. An empty list means no recommendations.
+	PriorityOrder *[]HomePriorityRef `json:"priority_order,omitempty"`
+
 	// Progress Recent verified sales milestones, separate from operational receipts. No acknowledgement is implied by reading this list.
 	Progress *[]HomeMilestone `json:"progress,omitempty"`
+
+	// RefreshState Latest personal review attempt, independent of the last published briefing.
+	RefreshState *HomeDealsRefreshState `json:"refresh_state,omitempty"`
 
 	// Review Personal priorities for the signed-in reader. An unavailable assessment carries no advice. Work remains available independently.
 	Review   *HomeReview       `json:"review,omitempty"`
@@ -5137,6 +5194,13 @@ type HomePlan struct {
 	AsOf  *time.Time     `json:"as_of,omitempty"`
 	Items []HomeDecision `json:"items"`
 	Mode  HomePlanMode   `json:"mode"`
+}
+
+// HomePriorityRef defines model for HomePriorityRef.
+type HomePriorityRef struct {
+	// Obligation Work identity resolved against the permitted plan or a current row.
+	Obligation string                `json:"obligation"`
+	Origin     HomePriorityRefOrigin `json:"origin"`
 }
 
 // HomeQuietLead defines model for HomeQuietLead.

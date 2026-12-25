@@ -349,6 +349,9 @@ func taskItem(task Task, asOf, until time.Time, loc *time.Location) briefapi.Att
 	if task.BusinessReply != nil {
 		item.OccurredAt = &task.BusinessReply.ReceivedAt
 	}
+	if task.PersonalPromise {
+		item.Kind = new(provenance.CommitmentTaskSource)
+	}
 	if task.WebsiteInquiry {
 		item.Kind = new(provenance.WebsiteInquirySource)
 	}

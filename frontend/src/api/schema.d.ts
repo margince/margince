@@ -68498,6 +68498,12 @@ export interface components {
             /** @enum {string} */
             kind: "advanced" | "won" | "qualified";
         };
+        HomePriorityRef: {
+            /** @description Work identity resolved against the permitted plan or a current row. */
+            obligation: string;
+            /** @enum {string} */
+            origin: "reviewed" | "live";
+        };
         /** @description Display order for Today. Only the items here may be opened independently of a visible Home row. A working plan uses live work without attributing it to AI. */
         HomePlan: {
             /** @enum {string} */
@@ -68516,6 +68522,13 @@ export interface components {
         HomeDeals: {
             review?: components["schemas"]["HomeReview"];
             plan?: components["schemas"]["HomePlan"];
+            /**
+             * @description Latest personal review attempt, independent of the last published briefing.
+             * @enum {string}
+             */
+            refresh_state?: "idle" | "queued" | "running" | "failed" | "unavailable";
+            /** @description Ordered permitted recommendations and urgent live work. An empty list means no recommendations. */
+            priority_order?: components["schemas"]["HomePriorityRef"][];
             /** @description Recent verified sales milestones, separate from operational receipts. No acknowledgement is implied by reading this list. */
             progress?: components["schemas"]["HomeMilestone"][];
             /**

@@ -72,8 +72,10 @@ const meetingHorizon = 2 * time.Hour
 // item rather than on it: the client renders an order, and the arithmetic that
 // produced it is the server's business.
 type ranked struct {
-	reviewRank   int
-	leadPosition int
+	imminentPromise bool
+	confirmedBuyer  bool
+	reviewRank      int
+	leadPosition    int
 	// offeredToReader is an unowned row the reader was asked to keep or hand on.
 	offeredToReader bool
 	item            briefapi.WorklistItem

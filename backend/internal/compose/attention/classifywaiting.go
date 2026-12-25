@@ -136,10 +136,11 @@ func classifyWaiting(waiting WaitingCustomer, asOf time.Time) ranked {
 		rankedAt = asOf
 	}
 	return ranked{
-		item:        row,
-		waitingDays: rankDays,
-		waitingRank: orderingAge(rankDays),
-		occurredAt:  rankedAt,
+		item:           row,
+		confirmedBuyer: waiting.ConfirmedRequest && row.Level == levelWaiting && row.Consequence == "buyer_waits",
+		waitingDays:    rankDays,
+		waitingRank:    orderingAge(rankDays),
+		occurredAt:     rankedAt,
 		// Whether this message is in a conversation, which decides what the
 		// reader is offered: two of the three dispositions are keyed on the
 		// thread and a threadless row can perform neither.

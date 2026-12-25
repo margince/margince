@@ -29,7 +29,27 @@ type savedReview struct {
 	Advice bool
 }
 
+type reviewAttempt struct {
+	ID       ids.UUID
+	Trigger  string
+	Attempts int
+	State    string
+}
+
+// A failed newer reservation still supersedes a slow answer.
+const (
+	runAttemptSQL    = `coalesce((SELECT ar.attempt FROM agent_run ar WHERE ar.trigger_ref=runner_job.trigger_ref),0)`
+	latestAttemptSQL = `SELECT id,trigger_ref,` + runAttemptSQL + ` AS attempts,
+ CASE WHEN status='queued' THEN 'queued'
+ WHEN status='running' AND (` + reviewBusySQL + `) THEN 'running'
+ WHEN status='done' AND EXISTS(SELECT FROM agent_run ar WHERE ar.trigger_ref=runner_job.trigger_ref AND ar.status='completed') THEN 'idle'
+ ELSE 'failed' END AS phase
+ FROM runner_job WHERE passport_id=g.passport_id AND agent_spec='home_review'
+ ORDER BY created_at DESC,id DESC LIMIT 1`
+)
+
 type reviewStamp struct {
+	attempt                    reviewAttempt
 	proof                      savedReview
 	reader, passport, revision ids.UUID
 	cursor, access, saved      [sha256.Size]byte
@@ -43,12 +63,17 @@ type reviewStamp struct {
 const reviewCursorSQL = `sha256(convert_to(concat_ws('/',g.user_id,g.passport_id,
     (` + homeDayCounterSQL + `)::bigint, (extract(epoch FROM expiry.until)*1000000)::bigint),'UTF8'))`
 
-const reviewNowParam = "now"
+const (
+	reviewCutoffParam = "cutoff"
+	reviewSpecParam   = "spec"
+	reviewNowParam    = "now"
+)
 
 const reviewGrantSQL = `
  FROM agent_standing_grant g
  JOIN passport p ON p.id=g.passport_id AND p.on_behalf_of=g.user_id
  LEFT JOIN home_review r ON r.user_id=g.user_id
+ LEFT JOIN LATERAL (` + latestAttemptSQL + `) j ON true
  CROSS JOIN LATERAL (
     SELECT COALESCE(min(expires_at),'epoch') AS until FROM record_grant
     WHERE expires_at > @now AND ((subject_type='user' AND subject_id=g.user_id)
@@ -65,7 +90,8 @@ const reviewColumnsSQL = `
     COALESCE(r.revision,'00000000-0000-0000-0000-000000000000'),
     COALESCE((extract(epoch FROM r.next_at)*1000000)::bigint,0), r.cursor_hash, coalesce(r.next_at > @now,false),
     COALESCE(r.proof, home_review_proof(r.result), '{}'::jsonb),
-    CASE WHEN @withResult THEN r.result END
+    CASE WHEN @withResult THEN r.result END,
+ coalesce(j.id,'00000000-0000-0000-0000-000000000000'),coalesce(j.trigger_ref,''),coalesce(j.attempts,0),coalesce(j.phase,'idle')
  `
 
 const reviewStampSQL = reviewColumnsSQL + reviewGrantSQL + `@teams::uuid[]` + liveReviewSQL + ` AND g.user_id=@reader`
@@ -91,7 +117,7 @@ func (s Scheduler) dueReviews(ctx context.Context, now time.Time, spec string) (
  ORDER BY g.user_id`
 	var seats []reviewSeat
 	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, query, pgx.NamedArgs{reviewNowParam: now, "spec": spec})
+		rows, err := tx.Query(ctx, query, pgx.NamedArgs{reviewNowParam: now, reviewCutoffParam: now.Add(-15 * time.Minute), reviewSpecParam: spec})
 		if err != nil {
 			return err
 		}
@@ -114,7 +140,7 @@ func (r *Read) Queue(ctx context.Context, batch *pgx.Batch, now time.Time, withR
 		(actor.ActsAsItsUser() && !actor.Scopes.Has(principal.ScopeRead)) {
 		return
 	}
-	batch.Queue(reviewStampSQL, pgx.NamedArgs{"reader": actor.UserID, "spec": runner.HomeReviewSpec().Name, reviewNowParam: now, "teams": actor.TeamIDs, "withResult": withResult}).QueryRow(func(row pgx.Row) error {
+	batch.Queue(reviewStampSQL, pgx.NamedArgs{"reader": actor.UserID, reviewSpecParam: runner.HomeReviewSpec().Name, reviewNowParam: now, reviewCutoffParam: now.Add(-15 * time.Minute), "teams": actor.TeamIDs, "withResult": withResult}).QueryRow(func(row pgx.Row) error {
 		if err := r.scan(row); err != nil {
 			return err
 		}
@@ -128,7 +154,7 @@ func (r *Read) scan(row pgx.Row) error {
 	var access int64
 	var until time.Time
 	var stamp reviewStamp
-	err := row.Scan(&stamp.reader, &stamp.passport, &current, &access, &until, &stamp.revision, &stamp.next, &cursor, &stamp.valid, &stamp.proof, &r.body)
+	err := row.Scan(&stamp.reader, &stamp.passport, &current, &access, &until, &stamp.revision, &stamp.next, &cursor, &stamp.valid, &stamp.proof, &r.body, &stamp.attempt.ID, &stamp.attempt.Trigger, &stamp.attempt.Attempts, &stamp.attempt.State)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
@@ -155,6 +181,13 @@ func readReviewStamp(ctx context.Context, tx pgx.Tx, now time.Time, withResult b
 }
 
 // Granted distinguishes a pending review from missing permission.
+func (r Read) RefreshState() string {
+	if !r.Granted() {
+		return "unavailable"
+	}
+	return r.stamp.attempt.State
+}
+
 func (r Read) Granted() bool { return !r.stamp.passport.IsZero() }
 
 // Current distinguishes a fresh assessment from the last saved advice.
@@ -216,11 +249,31 @@ func (s reviewStamp) check(ctx context.Context, tx pgx.Tx, now time.Time) error 
 	return nil
 }
 
+func (s reviewStamp) checkAttempt(ctx context.Context, tx pgx.Tx) error {
+	if err := lockReviewSeat(ctx, tx, s.reader); err != nil {
+		return err
+	}
+	var matches bool
+	err := tx.QueryRow(ctx, `SELECT COALESCE((SELECT id=@job AND `+runAttemptSQL+`=@attempts FROM runner_job
+ WHERE passport_id=@passport AND agent_spec='home_review' ORDER BY created_at DESC,id DESC LIMIT 1), @empty)`,
+		pgx.NamedArgs{"job": s.attempt.ID, "attempts": s.attempt.Attempts, "passport": s.passport, "empty": s.attempt.ID.IsZero()}).Scan(&matches)
+	if err != nil {
+		return err
+	}
+	if !matches {
+		return apperrors.ErrConflict
+	}
+	return nil
+}
+
 func (s reviewStamp) lockPublication(ctx context.Context, tx pgx.Tx, result homereview.Result, now time.Time) error {
 	actor, ok := principal.Actor(ctx)
 	if !ok || !actor.ActsAsItsUser() || actor.PassportID != s.passport || actor.UserID != s.reader ||
 		result.Reader != s.reader.String() {
 		return apperrors.ErrPermissionDenied
+	}
+	if err := s.checkAttempt(ctx, tx); err != nil {
+		return err
 	}
 	// Serialise only publication against erasure. The counter must be
 	// checked after waiting for an in-flight scrub or grant withdrawal.
@@ -230,7 +283,7 @@ func (s reviewStamp) lockPublication(ctx context.Context, tx pgx.Tx, result home
 	// Withdrawal can already hold the grant. Never wait for it while
 	// holding the passport, or take it after the publication row.
 	if _, err := tx.Exec(ctx, `SELECT id FROM agent_standing_grant WHERE user_id=@grantOwner AND agent_spec=@spec FOR SHARE NOWAIT`,
-		pgx.NamedArgs{"grantOwner": s.reader, "spec": runner.HomeReviewSpec().Name}); err != nil {
+		pgx.NamedArgs{"grantOwner": s.reader, reviewSpecParam: runner.HomeReviewSpec().Name}); err != nil {
 		if storekit.IsLockTimeout(err) {
 			return apperrors.ErrConflict
 		}
@@ -316,7 +369,7 @@ func (s Scheduler) ReviewCounts(ctx context.Context, now time.Time) (ReviewCount
 	var counts ReviewCounts
 	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, reviewColumnsSQL+fleetGrantSQL, pgx.NamedArgs{
-			reviewNowParam: now, "spec": runner.HomeReviewSpec().Name, "withResult": false,
+			reviewNowParam: now, reviewCutoffParam: now.Add(-15 * time.Minute), reviewSpecParam: runner.HomeReviewSpec().Name, "withResult": false,
 		})
 		if err != nil {
 			return err

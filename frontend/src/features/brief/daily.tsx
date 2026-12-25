@@ -34,7 +34,7 @@ import { dailyFront, isClearDay } from "./daily.model";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
-import { DailyPrepared, DailyRefresh } from "./daily.refresh";
+import { DailyPreparation } from "./daily.refresh";
 import { DailyWeek } from "./daily.week";
 import { diaryNote, useCalendarRange } from "./daily.week.range";
 import { DailyMoved, DailyWin } from "./daily.win";
@@ -185,18 +185,10 @@ function FrontPage({
       {idle && <CustomerPaymentsCard />}
     </>
   );
-  if (
+  const quiet =
     data &&
     (!data.plan || data.plan.mode === "quiet") &&
-    isClearDay(data, front, queue.length, read.refreshFailed)
-  )
-    return (
-      <DailyClearDay
-        checkedAt={data.as_of}
-        reviewedAt={data.plan?.as_of}
-        aside={aside}
-      />
-    );
+    isClearDay(data, front, queue.length, read.refreshFailed);
   return (
     <HomeSections
       parts={{
@@ -209,7 +201,13 @@ function FrontPage({
           />
         ),
         win: <DailyWin data={data} />,
-        work_queue: (
+        work_queue: quiet ? (
+          <DailyClearDay
+            checkedAt={data.as_of}
+            reviewedAt={data.plan?.as_of}
+            aside={null}
+          />
+        ) : (
           <DailyPriority
             data={data}
             front={front}
@@ -217,9 +215,13 @@ function FrontPage({
             stale={read.refreshFailed}
           />
         ),
-        pipeline: <DailyDeals data={data} read={read} aside={aside} />,
-        leads: <DailyLeads data={data} read={read} />,
-        other_work: <DailyOther data={data} read={read} />,
+        pipeline: quiet ? (
+          aside
+        ) : (
+          <DailyDeals data={data} read={read} aside={aside} />
+        ),
+        leads: quiet ? null : <DailyLeads data={data} read={read} />,
+        other_work: quiet ? null : <DailyOther data={data} read={read} />,
       }}
     />
   );
@@ -374,16 +376,7 @@ export function DailyHead({
             </span>
             {data && (
               <span className="daily-prepared">
-                {!folded &&
-                data.review &&
-                data.review.coverage !== "unavailable" ? (
-                  <DailyRefresh
-                    key={data.review.as_of}
-                    prepared={<DailyPrepared data={data} />}
-                  />
-                ) : (
-                  <DailyPrepared data={data} />
-                )}
+                <DailyPreparation data={data} folded={folded} />
               </span>
             )}
           </p>

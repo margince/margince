@@ -13,21 +13,16 @@ package sellerday
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
-
-// homeVersionBackstop is how long a Home with no raised counter keeps one
-// version. Home also shows what no trigger raises: system issues, approvals and
-// what the clock alone changes (a due time passing). Each of those reaches the
-// screen at the latest this long after it changed. A seller with
-// an idle tab costs one build in this time and one statement a minute.
-const homeVersionBackstop = 10 * time.Minute
 
 const homeDayCounterSQL = `(SELECT COALESCE(sum(v.version), 0) FROM home_day_version v WHERE v.seller_id = g.user_id)
 	  + (SELECT COALESCE(sum(e.version), 0) FROM home_day_version_everyone e)`
@@ -40,14 +35,15 @@ const homeDayCounterSQL = `(SELECT COALESCE(sum(v.version), 0) FROM home_day_ver
 // Once it passes, the next live expiry is another number. $2 is the backstop
 // seconds, $3 the instant of the read, $4 the reader's teams.
 // Bump the first tag field when a cached Home would lack fields the screen needs.
-const homeVersionSQL = `
-SELECT concat_ws('-', '7', $1::uuid::text,
+var homeVersionSQL = `
+SELECT concat_ws('-', '8', $1::uuid::text,
     (SELECT concat_ws('/',o.revision,extract(epoch FROM o.reviewed_at),jsonb_array_length(o.choices))
        FROM home_priority_order o WHERE o.user_id=$1::uuid),
     ` + homeDayCounterSQL + `,
-    (SELECT concat_ws('-', 'active', r.revision,extract(epoch FROM r.reviewed_at),encode(r.cursor_hash,'hex'),extract(epoch FROM r.next_at),r.next_at>$3::timestamptz)
+    (SELECT concat_ws('-', 'active',j.phase, r.revision,extract(epoch FROM r.reviewed_at),encode(r.cursor_hash,'hex'),extract(epoch FROM r.next_at),r.next_at>$3::timestamptz)
        FROM agent_standing_grant g
        JOIN passport p ON p.id=g.passport_id AND p.on_behalf_of=g.user_id
+       LEFT JOIN LATERAL (` + strings.ReplaceAll(latestAttemptSQL, "@cutoff", "($3::timestamptz - interval '15 minutes')") + `) j ON true
        LEFT JOIN home_review r ON r.user_id=g.user_id AND r.passport_id=g.passport_id
       WHERE g.user_id=$1::uuid AND g.agent_spec='home_review' AND g.state='granted'
         AND p.revoked_at IS NULL AND p.expires_at>greatest($3,clock_timestamp()) AND 'read'=ANY(p.scopes)),
@@ -75,6 +71,6 @@ func HomeVersion(ctx context.Context, pool *pgxpool.Pool, now time.Time) (string
 	var version string
 	// pool-exempt: one read of the reader's own counter row, so a minute's poll costs one statement and no transaction. No row is written and no audit row describes it.
 	err := pool.QueryRow(ctx, homeVersionSQL, actor.UserID,
-		int64(homeVersionBackstop/time.Second), now.UTC(), teams).Scan(&version)
+		int64(attention.HomeVersionBackstop/time.Second), now.UTC(), teams).Scan(&version)
 	return version, err
 }

@@ -124,7 +124,7 @@ export function buildQueue(
   if (!data) return [];
   const active = activeDecisions(data.review);
   const ranks = new Map<string, number>();
-  for (const { obligation } of active) {
+  for (const { obligation } of data.priority_order ?? active) {
     if (!ranks.has(obligation)) ranks.set(obligation, ranks.size);
   }
   const deals = dealEntries(data.deals, active);
@@ -246,7 +246,8 @@ export function reviewKey(entry: QueueEntry): string {
     const { source, id } = entry.item;
     if (source === "awaiting_reply") return `sent:${id}`;
     if (source === "customer_waiting") return `mail:${id}`;
-    if (source === "task") return `activity:${id}`;
+    if (source === "task" || source === "conversation_claim")
+      return `activity:${id}`;
   }
   return entry.key;
 }

@@ -125,3 +125,17 @@ func TestATaskDroppedFromAPageLeavesTheOthersTheirOwnPositions(t *testing.T) {
 		t.Fatalf("positions = %+v, want p1 and p3", got)
 	}
 }
+
+func TestPersonalPromiseRequiresReadableSourceAndAssignee(t *testing.T) {
+	holder := ids.NewV7()
+	row := storedTask(&holder, nil)
+	row.SourceSystem = new("commitment")
+	row.SourceActivityId = new(openapi_types.UUID(ids.NewV7()))
+	if !taskFromActivity(row, holder, time.Time{}).PersonalPromise || taskFromActivity(row, ids.NewV7(), time.Time{}).PersonalPromise {
+		t.Fatal("personal promise must follow its holder")
+	}
+	row.ContentState = new(commonapi.ActivityContentStateWithheld)
+	if taskFromActivity(row, holder, time.Time{}).PersonalPromise {
+		t.Fatal("withheld promise promoted")
+	}
+}

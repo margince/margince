@@ -7,9 +7,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -275,6 +277,74 @@ func TestNoAllowanceForTheCorrectionStillLeavesTheVerifiedOrder(t *testing.T) {
 		}
 		if err != nil || !out.Partial || out.First != "order" || !in.CanPublish(out) {
 			t.Fatalf("lost verified order on %v: %+v %v", failure, out, err)
+		}
+	}
+}
+
+func TestHomeKeepsVerifiedLeadAtReadLimit(t *testing.T) {
+	now, in := reviewMorning()
+	in.Facts[1].Record = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d02"
+	in.Facts = append(in.Facts, homereview.Fact{ID: "scope", Kind: "lead", Record: "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d01", Summary: "Vendor pitch"})
+	const pitch = `{"final":{"first":"f1","decisions":[{"id":"f3","action":"skip","why":"Vendor pitch."},{"id":"f1","action":"act","why":"Deliver the signed order today."},{"id":"f2","action":"routine","why":"Review the independent draft."}]}}`
+	first, err := runHome(t, now, in, `{"tool":"read_record","args":{"id":"r2","record_type":"activity"}}`, pitch)
+	if err != nil || len(first.Reads) != 1 {
+		t.Fatalf("initial proof: %v %v", first.Reads, err)
+	}
+	in.Prior = &first
+	in.Revision = "draft revised"
+	in.Facts[1].Summary = "Review revised draft"
+	prior, err := runHome(t, now.Add(time.Minute), in, `{"tool":"read_record","args":{"id":"r1","record_type":"deal"}}`, orderReview)
+	if err != nil || len(prior.Reads) != 2 {
+		t.Fatalf("two proofs: %v %v", prior.Reads, err)
+	}
+	for turn := 2; turn < 8; turn++ {
+		in.Prior = &prior
+		in.Revision = now.Add(time.Duration(turn) * time.Minute).String()
+		in.Facts[1].Summary = "Review draft " + in.Revision
+		out, err := runHome(t, now.Add(time.Duration(turn)*time.Minute), in, orderReview)
+		if err != nil || !out.Inherited || !slices.Equal(out.Reads, prior.Reads) || len(out.Decisions) != 3 || !in.CanPublish(out) {
+			t.Fatalf("turn %d: %+v %v", turn, out, err)
+		}
+		prior = out
+	}
+}
+
+func TestHomeProofReplayAcrossTheQuietLeadWindow(t *testing.T) {
+	now, in := reviewMorning()
+	lead := homereview.Fact{ID: "scope", Kind: "lead", Record: "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d01", Summary: "Buyer needs scope by noon"}
+	in.Facts = append(in.Facts, lead)
+	first, err := runHome(t, now, in, `{"tool":"read_record","args":{"id":"r2","record_type":"lead"}}`, leadReview)
+	if err != nil || len(first.Reads) != 1 {
+		t.Fatalf("initial read %v: %v", first.Reads, err)
+	}
+	surface := agentLoopToolSurface{answers: []agentLoopToolAnswer{{Tool: "read_record", Result: json.RawMessage(`{"title":"Signed order"}`)}}}
+	service := RunnerService{home: runner.New(surface, agentLoopReplay{})}
+	in.Prior = &first
+	in.Revision = "portfolio changed"
+	for _, position := range []int{1, 24, 25, 100, 0} {
+		in.Facts = in.Facts[:2]
+		for i := 1; i <= 100; i++ {
+			f := homereview.Fact{ID: fmt.Sprintf("lead:%d", i), Kind: "lead", Summary: "Vendor pitch"}
+			if position == i {
+				f = lead
+			}
+			in.Facts = append(in.Facts, f)
+		}
+		review, err := homereview.Prepare(in, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, offered := review.Record(first.Reads[0].Ref); offered != (position > 0 && position <= 24) {
+			t.Fatalf("unexpected offer at %d", position)
+		}
+		verify := service.homeReadCheck(t.Context(), now, in)
+		if verify(first.Reads) != (position != 0) {
+			t.Fatalf("unexpected replay at position %d", position)
+		}
+		changed := slices.Clone(first.Reads)
+		changed[0].Digest = strings.Repeat("0", 64)
+		if verify(changed) {
+			t.Fatal("accepted changed response")
 		}
 	}
 }

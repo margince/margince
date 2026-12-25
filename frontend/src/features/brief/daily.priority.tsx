@@ -424,7 +424,7 @@ export function DailyPriority({
   return (
     <div className="daily-front" data-single={upNext.length === 0 || undefined}>
       <div className="daily-front-lead">
-        {first && (
+        {first && !first.live && (
           <Heading size="small" as="h2" className="daily-review-summary">
             {reviewSummary(advice, t, plural, locale)}
           </Heading>

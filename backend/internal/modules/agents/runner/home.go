@@ -207,6 +207,9 @@ func (r *Runner) VerifyHomeReads(ctx context.Context, job Job, reads []homerevie
 		return false
 	}
 	for i, read := range reads {
+		if !job.Home.AdmitReplay(read.Ref) {
+			return false
+		}
 		args, err := json.Marshal(map[string]string{"id": read.Ref, "record_type": read.Kind})
 		if err != nil {
 			return false

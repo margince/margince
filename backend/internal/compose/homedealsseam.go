@@ -70,6 +70,8 @@ func newHomeDealSource(pool *pgxpool.Pool, now func() time.Time) homeDealSource 
 
 // homeFacts is everything the rows are built from, read before any row is made.
 type homeFacts struct {
+	mailCovered   bool
+	refresh       *briefapi.HomeDealsRefreshState
 	noPublication bool
 	priorities    attention.HomePriorities
 	progress      *[]briefapi.HomeMilestone
@@ -157,7 +159,7 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, on
 	}
 	return attention.HomeDealsRead{
 		Review: &f.priorities.Review, Progress: f.progress, Rows: rows, Currency: base, TotalMinor: total, MaskedLeftOut: masked, Unpriced: unpriced,
-		NoPublication: f.noPublication, BriefGeneratedAt: f.brief, Failed: failed, WorkNext: workNext,
+		MailCovered: f.mailCovered, RefreshState: f.refresh, NoPublication: f.noPublication, BriefGeneratedAt: f.brief, Failed: failed, WorkNext: workNext,
 	}, nil
 }
 
@@ -275,7 +277,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 		if parts.details {
 			part("brief", func() error {
 				brief, err := briefs.HomeBriefTx(ctx, tx, f.reader, f.now)
-				f.brief, f.sent = brief.GeneratedAt, brief.Sent
+				f.brief, f.sent, f.mailCovered = brief.GeneratedAt, brief.Sent, brief.MailCovered
 				return err
 			})
 		}
@@ -414,7 +416,18 @@ func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, parts homeRea
 	var review sellerday.Read
 	var events []briefapi.HomeMilestone
 	if parts.details {
-		brief.Queue(&batch, f.reader, f.now)
+		var covered []ids.UUID
+		if parts.progress {
+			covered = make([]ids.UUID, 0, len(f.deals))
+			for _, deal := range f.deals {
+				if deal.OwnerID != nil && *deal.OwnerID == f.reader {
+					covered = append(covered, deal.ID)
+				}
+			}
+		}
+		if err := brief.Queue(ctx, &batch, f.reader, f.now, covered); err != nil {
+			return err
+		}
 	}
 	review.Queue(ctx, &batch, f.now, true)
 	if parts.progress {
@@ -428,7 +441,7 @@ func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, parts homeRea
 	if err := tx.SendBatch(ctx, &batch).Close(); err != nil {
 		return err
 	}
-	f.brief, f.sent = brief.GeneratedAt, brief.Sent
+	f.brief, f.sent, f.mailCovered = brief.GeneratedAt, brief.Sent, brief.MailCovered
 	if parts.progress {
 		f.progress = &events
 	}
@@ -449,6 +462,8 @@ func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, parts homeRea
 			priorities.Review.NextReview = &at
 		}
 	}
+	state := briefapi.HomeDealsRefreshState(review.RefreshState())
+	f.refresh = &state
 	f.noPublication = parts.details && !brief.HasOrder && priorities.Review.AsOf == nil
 	f.priorities = priorities
 	return nil

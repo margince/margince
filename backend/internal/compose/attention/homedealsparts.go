@@ -88,7 +88,7 @@ func sortHomeDay(
 		}
 		// Home needs the live task's urgency and controls even when the
 		// review describes its parent. The drawer groups exact task IDs.
-		if item.Source == sourceTask && item.Urgent != nil && *item.Urgent {
+		if item.Source == sourceTask && (hasReason(item, "promised") || item.Urgent != nil && *item.Urgent) {
 			if item.Subject != nil && item.Subject.Type == subjectLead && represented[item.Id] {
 				continue
 			}
@@ -99,6 +99,10 @@ func sortHomeDay(
 			if !represented[item.Id] {
 				other = append(other, item)
 			}
+			continue
+		}
+		if waitingBuyer(item) {
+			other = append(other, item)
 			continue
 		}
 		if ownedByDealRow(item, owned) {

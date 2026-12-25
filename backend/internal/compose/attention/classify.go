@@ -176,11 +176,12 @@ func classifyCommitment(item briefapi.AttentionItem, asOf time.Time) ranked {
 	}
 	row.Because = appendReadOnly(row, briefapi.WorklistItemActionsComplete)
 	return ranked{
-		ownerRef:   unassigned(),
-		item:       row,
-		deadlineAt: deadlineOf(item.DueAt),
-		overdue:    overdueAt(item.DueAt, asOf),
-		occurredAt: occurredOf(item, asOf),
+		imminentPromise: promiseDue(row, asOf),
+		ownerRef:        unassigned(),
+		item:            row,
+		deadlineAt:      deadlineOf(item.DueAt),
+		overdue:         overdueAt(item.DueAt, asOf),
+		occurredAt:      occurredOf(item, asOf),
 	}
 }
 
@@ -314,6 +315,9 @@ func classifyTask(item briefapi.AttentionItem, asOf time.Time) ranked {
 		row.Overdue = &late
 	}
 	row.Because = appendDueReason(row.Because, item, pastDue)
+	if item.Kind != nil && *item.Kind == provenance.CommitmentTaskSource {
+		row.Because = append(row.Because, reason("promised", nil))
+	}
 	// Nobody has taken it. The same fact the lead lane states, and this lane
 	// has a whole scope devoted to surfacing it — a sweep of unowned work whose
 	// rows could not say that was what they were.
@@ -322,10 +326,11 @@ func classifyTask(item briefapi.AttentionItem, asOf time.Time) ranked {
 	}
 	row.Because = appendReadOnly(row, briefapi.WorklistItemActionsComplete)
 	out := ranked{
-		item:       row,
-		deadlineAt: deadlineOf(item.DueAt),
-		overdue:    late,
-		occurredAt: occurredOf(item, asOf),
+		imminentPromise: promiseDue(row, asOf),
+		item:            row,
+		deadlineAt:      deadlineOf(item.DueAt),
+		overdue:         late,
+		occurredAt:      occurredOf(item, asOf),
 		// The assignee the lane read, which is the same fact the reason above
 		// states in words. Absent means nobody has taken it — the state the
 		// unassigned scope exists to surface — and the two must agree: a row

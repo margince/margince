@@ -723,3 +723,18 @@ describe("live tasks alongside a saved review", () => {
     ).toHaveLength(1);
   });
 });
+
+it("shows the server's live priority without attributing it to a review", () => {
+  const task = { ...taskRow(id(1), "Submit pricing"), urgent: true };
+  const data = homeDeals([], [task], {
+    priority_order: [{ origin: "live", obligation: `activity:${id(1)}` }],
+  });
+  const front = frontOf(data);
+  expect(front.advice).toMatchObject({
+    first: { live: true, priorityOnly: true, item: task },
+  });
+  expect(front.urgent).toEqual([]);
+  const empty = frontOf({ ...data, priority_order: [] });
+  expect(empty.urgent).toEqual([]);
+  expect(empty.advice).not.toHaveProperty("first");
+});

@@ -21,11 +21,24 @@ import (
 // NeedsModel excludes leads whose current evidence has already been assessed.
 func (r *Review) NeedsModel() bool { return len(r.input.Facts) > len(r.reused) }
 
+// CanReadRecord reserves room for inherited proofs before offering a new read.
+func (r *Review) CanReadRecord() bool {
+	inherited := 0
+	if len(r.reused) > 0 && r.input.Prior != nil {
+		inherited = len(r.input.Prior.Reads)
+	}
+	return inherited+len(r.Reads) < MaxReadProofs
+}
+
+func (in Input) reusableLeads(now time.Time) bool {
+	p := in.Prior
+	return p != nil && p.Reader == in.Reader && p.SourcesKnown() && !p.At.After(now) && len(p.LeadEvidence) > 0 && p.replayable()
+}
+
 // VerifyLeadReads checks aliases that may change even within one day.
 func (in Input) VerifyLeadReads(ctx context.Context, now time.Time, check func(context.Context, time.Time, Input) func([]ReadProof) bool) Input {
 	p := in.Prior
-	if check == nil || p == nil || p.Reader != in.Reader || !p.SourcesKnown() || p.At.After(now) ||
-		len(p.LeadEvidence) == 0 || !p.UsedTools || !p.replayable() || len(p.Reads) >= MaxReadProofs {
+	if check == nil || !in.reusableLeads(now) || !p.UsedTools {
 		return in
 	}
 	// Verification needs all current facts, including leads that would
@@ -39,14 +52,7 @@ func (in Input) VerifyLeadReads(ctx context.Context, now time.Time, check func(c
 
 func (in Input) leadAdvice(now time.Time) map[string]Decision {
 	p := in.Prior
-	if p == nil || !p.SourcesKnown() || p.Reader != in.Reader || p.At.After(now) || len(p.LeadEvidence) == 0 {
-		return nil
-	}
-	// Never carry unverifiable prose or crowd out the new review's record.
-	if !p.replayable() || len(p.Reads) >= MaxReadProofs {
-		return nil
-	}
-	if p.UsedTools && !in.verifiedLeadReads {
+	if !in.reusableLeads(now) || (p.UsedTools && !in.verifiedLeadReads) {
 		return nil
 	}
 	out := make(map[string]Decision, len(p.LeadEvidence))

@@ -97,6 +97,22 @@ var rankSteps = []rankStep{
 		},
 	},
 	{
+		name: "commitment",
+		decides: func(a, b ranked) (bool, bool) {
+			left, right := a.priorityClass(), b.priorityClass()
+			return left != right, left < right
+		},
+		explain: func(a, b ranked) briefapi.WorklistComparison {
+			if a.imminentPromise {
+				return briefapi.WorklistComparison{Comparator: briefapi.WorklistComparisonComparatorDeadline}
+			}
+			if a.item.Level == b.item.Level {
+				return briefapi.WorklistComparison{Comparator: briefapi.WorklistComparisonComparatorLevel}
+			}
+			return briefapi.WorklistComparison{Comparator: briefapi.WorklistComparisonComparatorLevel, Mine: levelValue(a.item.Level), Theirs: levelValue(b.item.Level)}
+		},
+	},
+	{
 		name:    "order",
 		decides: func(a, b ranked) (bool, bool) { return a.reviewRank != b.reviewRank, a.reviewRank > b.reviewRank },
 		explain: func(ranked, ranked) briefapi.WorklistComparison {

@@ -200,10 +200,10 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 	if err != nil {
 		return err
 	}
-	if !day.requestedRun(trigger) && !day.admits(trigger, stamp) {
+	if stamp.attempt.Trigger != trigger || (!day.requestedRun(trigger) && !day.admits(trigger, stamp)) {
 		return apperrors.ErrConflict
 	}
-	return s.assess(ctx, stamp, body, day.local)
+	return s.assess(ctx, stamp, body, day.local, day.requestedRun(trigger))
 }
 
 func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte, local time.Time) (homereview.Input, error) {
@@ -358,17 +358,24 @@ func (s Scheduler) restore(ctx context.Context, stamp reviewStamp, day reviewDay
 	})
 }
 
-func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, local time.Time) error {
+func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, local time.Time, requested bool) error {
 	input, err := s.evidence(ctx, stamp, body, local)
 	if err != nil {
 		return err
 	}
 	// The runner bounds the whole review. The router bounds each model attempt.
-	result, err := s.Review(ctx, local, input)
+	candidate, replacement := input, false
+	if requested {
+		candidate, replacement, err = input.Replacement(local)
+		if err != nil {
+			return err
+		}
+	}
+	result, err := s.Review(ctx, local, candidate)
 	if err != nil {
 		return err
 	}
-	if !input.CanPublish(result) {
+	if !input.CanPublish(result) || (replacement && !input.CoversReplacement(result)) {
 		return errors.New("review did not cover the submitted work")
 	}
 	// The reviewer already checked every read on reuse. Confirm its cursor
@@ -409,7 +416,7 @@ func (s Scheduler) verifyAfterChange(ctx context.Context, prior reviewStamp, loc
 	if err != nil {
 		return reviewStamp{}, err
 	}
-	if fresh.valid || fresh.reader != prior.reader || fresh.passport != prior.passport || fresh.revision != prior.revision || fresh.next != prior.next {
+	if fresh.attempt.ID != prior.attempt.ID || fresh.attempt.Attempts != prior.attempt.Attempts || fresh.valid || fresh.reader != prior.reader || fresh.passport != prior.passport || fresh.revision != prior.revision || fresh.next != prior.next {
 		return reviewStamp{}, apperrors.ErrConflict
 	}
 	current, err := s.evidence(ctx, fresh, nil, local)

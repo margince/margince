@@ -714,6 +714,9 @@ func TestHomeReviewRefreshReplacesOnlyAfterSuccess(t *testing.T) {
 		if err != nil {
 			return err
 		}
+		if state := read.RefreshState(); state != "failed" {
+			t.Errorf("after failed refresh, state = %q, want failed", state)
+		}
 		got, ok, err := read.Result()
 		if err == nil && (!ok || got.First == "" || !got.At.Equal(now)) {
 			t.Errorf("last reviewed priority or time lost after failed refresh: %t %v", ok, got.At)

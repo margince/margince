@@ -498,6 +498,8 @@ func TestEveryRowNamesTheStepThatActuallyDecidedIt(t *testing.T) {
 // pin though it orders on the level.
 func namesStep(comparator briefapi.WorklistComparisonComparator, step string) bool {
 	switch step {
+	case "commitment":
+		return comparator == briefapi.WorklistComparisonComparatorDeadline || comparator == briefapi.WorklistComparisonComparatorLevel
 	case "occurrence":
 		// The contract's word for "the older one leads".
 		return comparator == briefapi.WorklistComparisonComparatorWaitingDays
@@ -772,4 +774,52 @@ func TestAPinRaisesTheRowItNamesAndNoOther(t *testing.T) {
 	if rows[1].item.Level == levelPinned {
 		t.Error("pinning a waiting message also raised the task sharing its id")
 	}
+}
+
+func TestImminentCommitmentAndConfirmedBuyer(t *testing.T) {
+	buyer := candidate("buyer", levelWaiting)
+	buyer.item.Source = sourceWaiting
+	buyer.item.Consequence = "buyer_waits"
+	buyer.confirmedBuyer = true
+	buyer.reviewRank = 10
+	for _, delta := range []time.Duration{-time.Minute, 30 * time.Minute, 30*time.Minute + time.Second, 6 * time.Hour} {
+		due := rankInstant.Add(delta)
+		promise := classifyCommitment(briefapi.AttentionItem{Id: "promise", Source: "conversation_claim", DueAt: &due}, rankInstant)
+		want := delta <= 30*time.Minute
+		if less(promise, buyer) != want || less(buyer, promise) == want {
+			t.Fatalf("commitment due in %v lost precedence", delta)
+		}
+		home := briefapi.HomeDeals{AsOf: rankInstant, OtherWork: []briefapi.WorklistItem{buyer.item, promise.item}}
+		if changesBeforeBackstop(home) != (delta > promiseWindow && delta <= promiseWindow+HomeVersionBackstop) {
+			t.Fatalf("unexpected conditional cache eligibility at %v", delta)
+		}
+		order := homeOrder(home)
+		if len(order) == 0 || (order[0].Obligation == "activity:promise") != want {
+			t.Fatalf("order at %v: %+v", delta, order)
+		}
+	}
+}
+
+func TestPersonalPromiseInPlannedTasks(t *testing.T) {
+	due := rankInstant.Add(30 * time.Minute)
+	task := Task{PersonalPromise: true, Commitment: true, DueAt: &due, DueHasTime: true}
+	check := func(now time.Time, want bool) {
+		t.Helper()
+		row := classifyTask(taskItem(task, now, now.Add(24*time.Hour), time.UTC), now)
+		order := homeOrder(briefapi.HomeDeals{AsOf: now, OtherWork: []briefapi.WorklistItem{row.item}})
+		if row.imminentPromise != want || (len(order) > 0) != want {
+			t.Fatalf("at %v: promotion %t order %v, want %t", now, row.imminentPromise, order, want)
+		}
+	}
+	check(rankInstant.Add(-time.Second), false)
+	check(rankInstant, true)
+	task.MayBeDone = &commonapi.WorklistMayBeDone{}
+	check(rankInstant, false)
+	task.MayBeDone = nil
+	task.DueHasTime = false
+	task.DueIntent = &commonapi.IntentTime{WallClock: "2026-08-25"}
+	check(rankInstant.Add(time.Hour), false)
+	check(rankInstant.AddDate(0, 0, 1), true)
+	task.PersonalPromise = false
+	check(rankInstant.AddDate(0, 0, 1), false)
 }
