@@ -118,7 +118,11 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.P
 	return s.reserve(runCtx, now, trigger, ref)
 }
 
-func reviewCleanupActive(ctx context.Context, tx pgx.Tx, now time.Time) (bool, error) {
+func (d reviewDay) reviewCleanupActive(ctx context.Context, tx pgx.Tx, stamp reviewStamp, trigger string) (bool, error) {
+	if stamp.authorized() || (d.last == nil && trigger != d.retry) {
+		return false, nil
+	}
+	now := d.local
 	// If cleanup removed this review, wait for the burst to end
 	// before spending the next hourly slot.
 	var first, latest *time.Time

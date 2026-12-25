@@ -119,25 +119,12 @@ func (d *reviewDay) availableTrigger(ctx context.Context, tx pgx.Tx, stamp revie
 		d.busy = window.busy
 		return "", err
 	}
-	if manual {
-		if window.limit.After(d.local) {
-			return "", &RefreshLimit{RetryAfter: window.limit.Sub(d.local)}
-		}
-		return trigger, nil
+	trigger, err = window.allowedTrigger(d.local, trigger, d.retry, manual)
+	if err != nil || manual || trigger == "" {
+		return trigger, err
 	}
-	if !window.nextCheck(d.local).IsZero() {
-		return "", nil
-	}
-	if !window.retryAt.IsZero() && (trigger == "" || window.limit.After(d.local)) {
-		trigger = d.retry
-	}
-	if trigger == "" {
-		return "", nil
-	}
-	if !stamp.authorized() && (d.last != nil || trigger == d.retry) {
-		if clearing, err := reviewCleanupActive(ctx, tx, d.local); err != nil || clearing {
-			return "", err
-		}
+	if clearing, err := d.reviewCleanupActive(ctx, tx, stamp, trigger); err != nil || clearing {
+		return "", err
 	}
 	return trigger, nil
 }
@@ -318,6 +305,23 @@ func (r Read) NextCheck(ctx context.Context, tx pgx.Tx, now time.Time) (time.Tim
 		return time.Time{}, err
 	}
 	return window.nextCheck(now), nil
+}
+
+// A manual request cannot spend the separate retry reserved for a superseded review.
+func (window reviewWindow) allowedTrigger(now time.Time, trigger, retry string, manual bool) (string, error) {
+	limited := window.limit.After(now)
+	switch {
+	case manual && limited:
+		return "", &RefreshLimit{RetryAfter: window.limit.Sub(now)}
+	case manual:
+		return trigger, nil
+	case !window.nextCheck(now).IsZero():
+		return "", nil
+	case !window.retryAt.IsZero() && (trigger == "" || limited):
+		return retry, nil
+	default:
+		return trigger, nil
+	}
 }
 
 // A superseded review has its own cooldown, even when ordinary slots are exhausted.

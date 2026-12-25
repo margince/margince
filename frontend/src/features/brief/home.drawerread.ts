@@ -7,6 +7,7 @@ import { useNow } from "../../format/now";
 import { readersOwn } from "../../lib/homedealrow";
 import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
+import { WORKLIST_VIEW_PARAM } from "../../lib/worklistrouting";
 import { dailyFront } from "./daily.model";
 import { leadKey } from "./daily.quiet";
 import { focusRound, type Round, useRoundStart } from "./daily.round";
@@ -14,17 +15,26 @@ import { everySourceAnswered } from "./home.model";
 import { isDecision, type QueueEntry } from "./home.queue";
 import { type QueueGroup, queueGroups } from "./home.queuegroups";
 
-export type DrawerView =
-  | "focus"
-  | "today"
-  | "deals"
-  | "leads"
-  | "decisions"
-  | "waiting"
-  | "system";
+export const DRAWER_LISTS = [
+  "focus",
+  "today",
+  "deals",
+  "leads",
+  "decisions",
+  "waiting",
+] as const;
+export const DRAWER_VIEWS = [...DRAWER_LISTS, "system"] as const;
 
-/** A tab of the drawer that lists rows. */
-export type ListView = Exclude<DrawerView, "system">;
+export type ListView = (typeof DRAWER_LISTS)[number];
+export type DrawerView = (typeof DRAWER_VIEWS)[number];
+
+/** The tab the address names, reading an older filter as its tab; anything else is Today. */
+export function drawerViewOf(params: ReadonlyMap<string, string>): DrawerView {
+  const asked = params.get(WORKLIST_VIEW_PARAM);
+  const filter = params.get("filter");
+  if (filter === "system" || filter === "decisions") return filter;
+  return DRAWER_VIEWS.find((view) => view === asked) ?? "today";
+}
 
 /** A sent mail whose reply has not come, as Home's Other work files it under Waiting. */
 const awaitsReply = (entry: QueueEntry): boolean =>

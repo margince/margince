@@ -37,8 +37,11 @@ import {
   useKeepRow,
 } from "./home.drawerplace";
 import {
+  DRAWER_LISTS,
+  DRAWER_VIEWS,
   type DrawerRead,
   type DrawerView,
+  drawerViewOf,
   groupsOf,
   type ListView,
   rowsOf,
@@ -54,25 +57,6 @@ import { HomeSystem, useSystemRows } from "./home.system";
 import { FocusPane } from "./home.workpane";
 import "./home.drawer.css";
 
-const LISTS: readonly ListView[] = [
-  "focus",
-  "today",
-  "deals",
-  "leads",
-  "decisions",
-  "waiting",
-];
-
-const VIEWS: readonly DrawerView[] = [...LISTS, "system"];
-
-/** The tab the address names, reading an older filter as its tab; anything else is Today. */
-function drawerViewOf(params: ReadonlyMap<string, string>): DrawerView {
-  const asked = params.get(WORKLIST_VIEW_PARAM);
-  const filter = params.get("filter");
-  if (filter === "system" || filter === "decisions") return filter;
-  return VIEWS.find((view) => view === asked) ?? "today";
-}
-
 function HomeDrawerTabs({
   read,
   view,
@@ -84,7 +68,7 @@ function HomeDrawerTabs({
   // A System read that did not answer in full keeps its tab, so it is not
   // taken for a clear one.
   const system = issues > 0 || (data && data.system.state.state !== "loaded");
-  const options = system ? VIEWS : LISTS;
+  const options = system ? DRAWER_VIEWS : DRAWER_LISTS;
   const count = (list: ListView) => rowsOf(list, read).length;
   return (
     <RecordTabs

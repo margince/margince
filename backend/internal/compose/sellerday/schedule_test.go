@@ -541,3 +541,28 @@ func TestHistoricalLeadNotesAreReviewedOnceWithoutCreatingWork(t *testing.T) {
 		t.Fatalf("change missed: %v", err)
 	}
 }
+
+func TestRollingWindowReservesSupersededRetry(t *testing.T) {
+	now := time.Date(2026, time.January, 10, 12, 0, 0, 0, time.UTC)
+	later := now.Add(time.Minute)
+	window := reviewWindow{limit: later, retryAt: now}
+	trigger, err := window.allowedTrigger(now, "manual", "retry", true)
+	limit, ok := err.(*RefreshLimit)
+	if trigger != "" || !ok || limit.RetryAfter != time.Minute {
+		t.Fatalf("manual refresh got %q, %v, want a one-minute wait", trigger, err)
+	}
+	for _, tc := range []struct {
+		at         time.Time
+		slot, want string
+	}{
+		{now.Add(-time.Second), "regular", ""},
+		{now, "regular", "retry"},
+		{later, "regular", "regular"},
+		{later, "", "retry"},
+	} {
+		got, err := window.allowedTrigger(tc.at, tc.slot, "retry", false)
+		if err != nil || got != tc.want {
+			t.Errorf("at %v with %q got %q, %v, want %q", tc.at, tc.slot, got, err, tc.want)
+		}
+	}
+}
