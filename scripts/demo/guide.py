@@ -3,10 +3,28 @@
 import json
 import re
 from html import escape
+from itertools import groupby
 from pathlib import Path
 
 from edition import LOCALES
 from history import history
+
+
+TOPICS = {
+    "H": "Home|Startseite|Trang chủ",
+    "L": "Leads|Leads|Khách hàng tiềm năng",
+    "R": "Research|Recherche|Nghiên cứu",
+    "E": "Email|E-Mail|Email",
+    "M": "Meetings|Termine|Cuộc họp",
+    "D": "Deals|Deals|Thương vụ",
+    "P": "Pipeline|Pipeline|Quy trình bán hàng",
+    "O": "Offers|Angebote|Báo giá",
+    "F": "Delivery and billing|Projekte und Abrechnung|Dự án và thanh toán",
+    "Q": "Forecast|Prognose|Dự báo",
+    "X": "Find records|Datensätze finden|Tìm hồ sơ",
+    "A": "Assistant and MCP|Assistent und MCP|Trợ lý và MCP",
+    "T": "Automation and access|Automatisierung und Zugriff|Tự động hóa và quyền truy cập",
+}
 
 
 def guide(data, folder, port=None, records=None):
@@ -29,8 +47,10 @@ def guide(data, folder, port=None, records=None):
             return data["seats"][i]["email"]
         if kind == "product":
             return data["products"][i]["name"]
-        if kind in ("deal", "offer", "room", "contract", "project"):
-            return data["deals"][i + (75 if kind in ("contract", "project") else 0)]["name"]
+        if kind == "project":
+            return data["accounts"][data["deals"][75 + i]["account"]]["display_name"]
+        if kind in ("deal", "offer", "room", "contract"):
+            return data["deals"][i + (75 if kind == "contract" else 0)]["name"]
         return events[key]["body"]
 
     events = {a["kind"] + str(a["index"]): a for a in history(data)}
@@ -42,7 +62,20 @@ def guide(data, folder, port=None, records=None):
         checks.append(dict(id=code, record=key, evidence=name(key), check=tr(text)))
     (folder / "checks.json").write_text(json.dumps(checks, ensure_ascii=False, indent=2))
 
+    # Cookies are shared across ports. Keep each language off the other sessions.
+    app = f'http://{data["locale"]}.localhost:{int(port)}/#' if records is not None else None
+
+    def destination(key):
+        if key not in events:
+            return key
+        links = events[key]["links"]
+        entity = next(kind for kind in ("lead", "deal", "contact") if kind in links)
+        return entity + str(links[entity])
+
     def link(key, label):
+        if key == "home":
+            return f'<a href="{app}/home">{label}</a>' if app else label
+        key = destination(key)
         route = {
             "account": "companies",
             "lead": "leads",
@@ -58,9 +91,12 @@ def guide(data, folder, port=None, records=None):
         if kind in ("room", "offer"):
             key = "deal" + key[len(kind) :]
             kind = "deal"
+        if kind == "contract":
+            key = "deal" + str(75 + int(key[8:]))
+            kind = "deal"
         if records is None or kind not in route:
             return label
-        return f'<a href="http://localhost:{int(port)}/#/{route[kind]}/{records[key]}">{label}</a>'
+        return f'<a href="{app}/{route[kind]}/{records[key]}">{label}</a>'
 
     out = [
         '<section id="checks"><h2>' + tr("Rehearsal checks|Prüfpunkte|Các bước kiểm tra") + "</h2>",
@@ -70,9 +106,20 @@ def guide(data, folder, port=None, records=None):
         )
         + "</p>",
     ]
-    for c in checks:
-        out.append(
-            f'<p id="{c["id"]}"><b>{c["id"]}</b> · {escape(c["check"])}<br><small>{link(c["record"], escape(c["evidence"]))}</small></p>'
-        )
+    nav = []
+    for code, rows in groupby(checks, key=lambda item: item["id"][0]):
+        topic = tr(TOPICS[code])
+        nav.append(f'<a href="#topic-{code}">{topic}</a>')
+        out.append(f'<h3 id="topic-{code}">{topic} <a href="#checks">↑</a></h3>')
+        for row in rows:
+            key = row["record"]
+            label = escape(row["evidence"])
+            if key in events:
+                label = escape(name(destination(key))) + " · " + label
+            out.append(
+                f'<p id="{row["id"]}"><b>{row["id"]}</b> · {escape(row["check"])}'
+                f'<br><small>{link(key, label)}</small></p>'
+            )
+    out.insert(1, "<nav>" + " ".join(nav) + "</nav>")
     out.append("</section>")
     return link, out
