@@ -7,6 +7,8 @@ import { Heading } from "../../design-system/heading";
 import { SaveBar } from "../../design-system/savebar";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
+import { PreferenceRow } from "./preferencerow";
 import {
   type Draft,
   dirtyKeys,
@@ -16,11 +18,9 @@ import {
   rowIsOn,
   subjectMayGrant,
   toChoices,
-} from "../../lib/preferences.logic";
-import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
-import { DeadLinkPage, PublicPage } from "../privacy/publicpage";
-import { PreferenceRow } from "./preferencerow";
+} from "./preferences.logic";
 import { type ChoiceOutcome, PendingConfirmations } from "./preferencespending";
+import { DeadLinkPage, PublicPage } from "./publicpage";
 import "./preferences.css";
 
 // The public, anonymous email preference center (G-6, B-E11.32): the page a

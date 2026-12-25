@@ -17,8 +17,9 @@ import {
   srcDir,
 } from "../tree";
 
-const settingsDir = join(srcDir, "features", "settings");
-const settingsScreen = join(settingsDir, "settings.tsx");
+const screenDir = join(srcDir, "app", "settings");
+const cardsDir = join(srcDir, "features", "settings");
+const settingsScreen = join(screenDir, "settings.tsx");
 
 // Every card the settings screen drew before its pages were split.
 export const CARDS_THE_REGISTER_REACHED = [
@@ -75,9 +76,10 @@ export const CARDS_THE_REGISTER_REACHED = [
   "ResetDataCard",
 ];
 
-const inSettings = (path: string) => path.startsWith(settingsDir + sep);
+const inSettings = (path: string) =>
+  [screenDir, cardsDir].some((dir) => path.startsWith(dir + sep));
 
-/** The files settings.tsx reaches by imports inside its own folder. */
+/** The files settings.tsx reaches by imports inside the two settings folders. */
 function reachedFromScreen(tree: CensusTree): CensusFile[] {
   const inTree = (path: string) => tree.at(path) !== undefined;
   const visited = new Map<string, CensusFile>();

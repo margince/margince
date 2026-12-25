@@ -2,7 +2,6 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SettingsRail } from "../../app/shell";
 import { armHoverIntent } from "../../design-system/hoverintent-testing";
 import { translate } from "../../i18n";
 import type { Route } from "../../lib/router";
@@ -18,6 +17,7 @@ import {
   renderSettings,
   settingsNavBackend,
 } from "../../testing/settings.testkit";
+import { SettingsRail } from "../shell";
 import { SettingsScreen } from "./settings";
 
 // Addressing a settings page the rail did not offer.

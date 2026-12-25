@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 import type { ReviewActions } from "../../lib/reviewactions";
 import type { Route } from "../../lib/router";
 import type { SettingsPageId } from "../../lib/settingscatalog";
-import "./settings.css";
-import { SettingsPage } from "./settingspage";
+import "../../features/settings/settings.css";
+import { SettingsPage } from "../../features/settings/settingspage";
 import {
   FOLDER_PAGE_VIEWS,
   lazyPageCode,
@@ -18,7 +18,7 @@ import {
 // Re-exported so this module's own consumers — the tests, the stories, the
 // testkit — keep asking one module for both halves. Splitting their imports
 // would be churn that proves nothing about the split that matters, which is
-// `src/app/**` no longer reaching the cards.
+// no other shell module reaching the cards.
 export {
   ADMIN_SEGMENT,
   SETTINGS_SCREEN,
@@ -26,7 +26,7 @@ export {
   settingsAddress,
   settingsRouteTab,
   useSettingsSection,
-} from "./settingsnav";
+} from "../../features/settings/settingsnav";
 
 /** What each catalog page draws, by page id. */
 export const SETTINGS_PAGE_VIEWS = {
@@ -35,8 +35,8 @@ export const SETTINGS_PAGE_VIEWS = {
   account: page(
     () =>
       Promise.all([
-        import("./account-settings"),
-        import("../automations/overnight-grant"),
+        import("../../features/settings/account-settings"),
+        import("../../features/automations/overnight-grant"),
       ]),
     ([{ AccountSettings }, { OvernightGrantCard }]) => (
       <>
@@ -50,8 +50,8 @@ export const SETTINGS_PAGE_VIEWS = {
   notifications: page(
     () =>
       Promise.all([
-        import("./notification-settings"),
-        import("../brief/briefdelivery"),
+        import("../../features/settings/notification-settings"),
+        import("../../features/brief/briefdelivery"),
       ]),
     ([{ NotificationSettingsCard }, { BriefDeliveryPanel }]) => (
       <NotificationSettingsCard
@@ -62,7 +62,7 @@ export const SETTINGS_PAGE_VIEWS = {
     ),
   ),
   meetings: page(
-    () => import("../booking/meeting-settings"),
+    () => import("../../features/booking/meeting-settings"),
     ({ MeetingSettings }, { tab }) => (
       <MeetingSettings
         part={tab === "availability" || tab === "guests" ? tab : "links"}
@@ -70,7 +70,7 @@ export const SETTINGS_PAGE_VIEWS = {
     ),
   ),
   voice: page(
-    () => import("../voice-knowledge/voice-dna"),
+    () => import("../../features/voice-knowledge/voice-dna"),
     ({ VoiceDnaCard }, { tab }) => <VoiceDnaCard tab={tab} />,
   ),
   // What you are connected to, and what those connections did with your mail.
@@ -79,12 +79,12 @@ export const SETTINGS_PAGE_VIEWS = {
   connections: page(
     () =>
       Promise.all([
-        import("../capture/capture-owner-identities"),
-        import("../import/linkedin-import"),
-        import("../automations/extension-units"),
-        import("../capture/capture-activity"),
-        import("../capture/connectors"),
-        import("./messengersignin"),
+        import("../../features/capture/capture-owner-identities"),
+        import("../../features/import/linkedin-import"),
+        import("../../features/automations/extension-units"),
+        import("../../features/capture/capture-activity"),
+        import("../../features/capture/connectors"),
+        import("../../features/settings/messengersignin"),
       ]),
     (
       [
@@ -116,13 +116,13 @@ export const SETTINGS_PAGE_VIEWS = {
   company: page(
     () =>
       Promise.all([
-        import("./legalentities"),
-        import("../sign-in/installation-settings"),
-        import("./rates"),
-        import("./taxrates"),
-        import("./followupsettings"),
-        import("../mail/signaturetemplatecard"),
-        import("../companies/company-context"),
+        import("../../features/settings/legalentities"),
+        import("../../features/sign-in/installation-settings"),
+        import("../../features/settings/rates"),
+        import("../../features/settings/taxrates"),
+        import("../../features/settings/followupsettings"),
+        import("../../features/mail/signaturetemplatecard"),
+        import("../../features/companies/company-context"),
       ]),
     (
       [
@@ -157,9 +157,9 @@ export const SETTINGS_PAGE_VIEWS = {
   authentication: page(
     () =>
       Promise.all([
-        import("./oauth-apps-card"),
-        import("../automations/oauth-app"),
-        import("../sign-in/sign-in-methods"),
+        import("../../features/settings/oauth-apps-card"),
+        import("../../features/automations/oauth-app"),
+        import("../../features/sign-in/sign-in-methods"),
       ]),
     (
       [{ OAuthAppsCard }, { UnitOAuthAppCards }, { SignInMethodsCard }],
@@ -181,12 +181,12 @@ export const SETTINGS_PAGE_VIEWS = {
   deals: page(
     () =>
       Promise.all([
-        import("./acquisitionsources"),
-        import("./lossreasons"),
-        import("../deals/reviewtemplates"),
-        import("./legalreviewsettings"),
-        import("../sign-in/installation-settings"),
-        import("./settings.pipelines"),
+        import("../../features/settings/acquisitionsources"),
+        import("../../features/settings/lossreasons"),
+        import("../../features/deals/reviewtemplates"),
+        import("../../features/settings/legalreviewsettings"),
+        import("../../features/sign-in/installation-settings"),
+        import("../../features/settings/settings.pipelines"),
       ]),
     (
       [
@@ -214,7 +214,7 @@ export const SETTINGS_PAGE_VIEWS = {
       }),
   ),
   leads: page(
-    () => import("../leads/leadvocab"),
+    () => import("../../features/leads/leadvocab"),
     ({ LeadOriginsCard, LeadDisqualifyReasonsCard, LeadHandlingCard }) => (
       <>
         <LeadOriginsCard />
@@ -226,9 +226,9 @@ export const SETTINGS_PAGE_VIEWS = {
   records: page(
     () =>
       Promise.all([
-        import("../lists/tagadmin"),
-        import("../records/recordroles"),
-        import("../records/customfields"),
+        import("../../features/lists/tagadmin"),
+        import("../../features/records/recordroles"),
+        import("../../features/records/customfields"),
       ]),
     (
       [{ TagVocabularyCard }, { RecordRolesCard }, { CustomFieldsAdmin }],
@@ -242,8 +242,8 @@ export const SETTINGS_PAGE_VIEWS = {
   products: page(
     () =>
       Promise.all([
-        import("../deals/products"),
-        import("../deals/offertemplates"),
+        import("../../features/deals/products"),
+        import("../../features/deals/offertemplates"),
       ]),
     ([{ ProductsAdmin }, { OfferTemplatesAdmin }]) => (
       <>
@@ -259,11 +259,11 @@ export const SETTINGS_PAGE_VIEWS = {
   capture: page(
     () =>
       Promise.all([
-        import("../capture/own-domains"),
-        import("../capture/consumer-mail-domains"),
-        import("../capture/blocked-domains"),
+        import("../../features/capture/own-domains"),
+        import("../../features/capture/consumer-mail-domains"),
+        import("../../features/capture/blocked-domains"),
         import("../../components/capture-settings"),
-        import("./internalmailsettings"),
+        import("../../features/settings/internalmailsettings"),
         import("../../components/mail-sharing"),
       ]),
     (
@@ -294,14 +294,14 @@ export const SETTINGS_PAGE_VIEWS = {
   integrations: page(
     () =>
       Promise.all([
-        import("./financesource"),
-        import("./webhooks"),
-        import("../capture/connectors"),
-        import("./messagingaccountgroups"),
-        import("./sharedmailboxes"),
-        import("../automations/extension-units"),
-        import("../capture/integrations-provider"),
-        import("./whatsappsignupapp"),
+        import("../../features/settings/financesource"),
+        import("../../features/settings/webhooks"),
+        import("../../features/capture/connectors"),
+        import("../../features/settings/messagingaccountgroups"),
+        import("../../features/settings/sharedmailboxes"),
+        import("../../features/automations/extension-units"),
+        import("../../features/capture/integrations-provider"),
+        import("../../features/settings/whatsappsignupapp"),
       ]),
     (
       [
@@ -343,11 +343,11 @@ export const SETTINGS_PAGE_VIEWS = {
       }),
   ),
   knowledge: page(
-    () => import("../voice-knowledge/knowledge"),
+    () => import("../../features/voice-knowledge/knowledge"),
     ({ KnowledgeCard }) => <KnowledgeCard />,
   ),
   import: page(
-    () => import("../import/import"),
+    () => import("../../features/import/import"),
     ({ ImportCard }, { route }) => <ImportCard subpage={route?.id2} />,
   ),
 
@@ -357,11 +357,11 @@ export const SETTINGS_PAGE_VIEWS = {
   models: page(
     () =>
       Promise.all([
-        import("../ai/ai-routing"),
-        import("../ai/ai-tasks"),
-        import("./followupsettings"),
-        import("../ai/ai-price-sync"),
-        import("../ai/ai-provider-keys"),
+        import("../../features/ai/ai-routing"),
+        import("../../features/ai/ai-tasks"),
+        import("../../features/settings/followupsettings"),
+        import("../../features/ai/ai-price-sync"),
+        import("../../features/ai/ai-provider-keys"),
       ]),
     (
       [
@@ -386,16 +386,16 @@ export const SETTINGS_PAGE_VIEWS = {
       }),
   ),
   mcp: page(
-    () => import("../automations/agent-clients"),
+    () => import("../../features/automations/agent-clients"),
     ({ McpCards }) => <McpCards />,
   ),
   usage: page(
     () =>
       Promise.all([
-        import("../automations/agentallowances"),
-        import("../automations/agentusage"),
-        import("../ai/aiusage"),
-        import("../ai/ai-admin"),
+        import("../../features/automations/agentallowances"),
+        import("../../features/automations/agentusage"),
+        import("../../features/ai/aiusage"),
+        import("../../features/ai/ai-admin"),
       ]),
     (
       [
@@ -417,23 +417,24 @@ export const SETTINGS_PAGE_VIEWS = {
       }),
   ),
   "model-calls": page(
-    () => import("../ai/aicalls"),
+    () => import("../../features/ai/aicalls"),
     ({ AiCallsCard }) => <AiCallsCard />,
   ),
   automations: page(
-    () => import("../automations/automations"),
+    () => import("../../features/automations/automations"),
     ({ AutomationsAdmin }, { tab }) => (
       <AutomationsAdmin view={tab === "library" ? "library" : "mine"} />
     ),
   ),
   extensions: page(
-    () => import("../automations/extension-access"),
+    () => import("../../features/automations/extension-access"),
     ({ ExtensionAccessCard }) => <ExtensionAccessCard />,
   ),
 } satisfies Record<SettingsPageId, ReturnType<typeof page>>;
 
 const VoiceIntakeHost = lazyPageCode(async () => ({
-  default: (await import("../voice-knowledge/voice-dna")).VoiceIntakeHost,
+  default: (await import("../../features/voice-knowledge/voice-dna"))
+    .VoiceIntakeHost,
 }));
 
 export function tabContent(

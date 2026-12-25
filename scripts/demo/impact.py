@@ -51,6 +51,8 @@ def impact(paths):
                     groups.update(GROUPS[name])
                 else:
                     unknown.add(prefix + name)
+        if path.startswith("frontend/src/app/settings/"):
+            groups.update(GROUPS["settings"])
         for area in (
             "backend/api/",
             "backend/internal/compose/",

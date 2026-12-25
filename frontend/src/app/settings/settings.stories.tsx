@@ -5,6 +5,15 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { use } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { pickOption } from "../../design-system/select-testing";
+import { PipelinesCard } from "../../features/settings/settings.pipelines";
+import { SettingsPage } from "../../features/settings/settingspage";
+import {
+  COMPANY_CONTEXT_OFF,
+  EVERY_GRANT,
+  NOTIFICATION_ROUTES,
+  UNUSED_INSTALLATION_ROUTES,
+} from "../../features/settings/settingspages.fixtures";
+import { healthReport } from "../../features/settings/systemhealth.fixtures";
 import { en as englishCopy } from "../../i18n/en";
 import type { Route } from "../../lib/router";
 import type { SettingsPageId } from "../../lib/settingscatalog";
@@ -24,16 +33,7 @@ import {
 import { healthSessionRoutes } from "../../testing/systemhealth.session-fixtures";
 import { HealthSessionPage } from "../../testing/systemhealth-session";
 import { SettingsScreen, settingsAddress } from "./settings";
-import { PipelinesCard } from "./settings.pipelines";
-import { SettingsPage } from "./settingspage";
-import {
-  COMPANY_CONTEXT_OFF,
-  EVERY_GRANT,
-  NOTIFICATION_ROUTES,
-  UNUSED_INSTALLATION_ROUTES,
-} from "./settingspages.fixtures";
 import { PageLoading } from "./settingspageviews";
-import { healthReport } from "./systemhealth.fixtures";
 
 // The settings entries and the cards each one carries. Every story installs the
 // fetch stub those cards read through, so the render is deterministic and

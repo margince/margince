@@ -10,12 +10,12 @@ import {
   jsonResponse,
   StoryProviders,
 } from "../../testing/story-utils";
-import { explainPublicError, RateLimitedError } from "../settings/preferences";
 import {
   SubscriptionConfirm,
   SubscriptionConfirmBody,
 } from "./confirmsubscription";
-import "../settings/preferences.css";
+import { explainPublicError, RateLimitedError } from "./preferences";
+import "./preferences.css";
 import "./confirm.css";
 import { en as englishCopy } from "../../i18n/en";
 

@@ -11,10 +11,13 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pickOption } from "../../design-system/select-testing";
+import {
+  dueAtOf,
+  earlierDueFault,
+} from "../../features/privacy/privacy.deadline";
 import { LocaleProvider } from "../../i18n";
 import { meFixture } from "../../testing/mefixture";
-import { RequestsPanel } from "../settings/settings.privacy";
-import { dueAtOf, earlierDueFault } from "./privacy.deadline";
+import { RequestsPanel } from "./settings.privacy";
 
 // The deadline of a manual subject request. The server computes it and the form
 // shows it. The form sends a date only when the officer chose an earlier one.

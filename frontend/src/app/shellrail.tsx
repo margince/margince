@@ -441,7 +441,7 @@ export function WorkspaceRail({
  * The rail on a settings route, carrying the settings level.
  *
  * Which settings entries exist for a principal is a grant question. Grants
- * belong to the screen whose cards ask for them (features/settings/settings.tsx); the
+ * belong to the screen whose cards ask for them (app/settings/settings.tsx); the
  * shell only ever receives a finished section. Mounted on that route alone, so
  * no other screen pays for the visibility probes the hook makes.
  */

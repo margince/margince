@@ -62,13 +62,14 @@ class Editions(unittest.TestCase):
         groups, unknown = impact(
             [
                 "frontend/src/features/leads/view.ts",
+                "frontend/src/app/settings/page.tsx",
                 "backend/migrations/new.sql",
                 "frontend/src/components/form.ts",
                 "frontend/src/design-system/control.tsx",
                 "frontend/src/features/other/list.ts",
             ]
         )
-        self.assertEqual({"L"}, groups)
+        self.assertEqual({"L", "T"}, groups)
         self.assertIn("frontend/src/design-system/", unknown)
         self.assertEqual(4, len(unknown))
 

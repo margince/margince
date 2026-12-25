@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { drawsComponent } from "../../features/settings/drawn-testing";
 import { SETTINGS_PAGES, type SettingsPageId } from "../../lib/settingscatalog";
-import { drawsComponent } from "./drawn-testing";
 import { SETTINGS_PAGE_VIEWS } from "./settings";
 
 // Every catalog page renders something, and nothing renders that is not a page.
