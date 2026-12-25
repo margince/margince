@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import { en, type MessageKey } from "../../i18n/en";
-import { ProblemError, problemMessageOf } from "../../lib/problem";
+import { en, type MessageKey } from "../i18n/en";
 import { captureValueMessage } from "./capturevalue";
+import { ProblemError, problemMessageOf } from "./problem";
 
 const t = (key: MessageKey) => en[key];
 
