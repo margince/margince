@@ -125,7 +125,12 @@ const analytics = entryChunks("analytics", entries.analytics);
 // Home is the screen most loads open on, and bootstrap.ts fetches its chunk
 // early on Home. Ranked below startup and Analytics, it takes none of their modules.
 const home = entryChunks("home", entries.home, 5);
-const homeDrawer = entryChunks("home-drawer", entries.homeDrawer, 4);
+// The drawer opens on demand and uses the full catalog. Keep it outside initialEntries.
+const homeDrawer = entryChunks(
+  "home-drawer",
+  [join(frontendRoot, "src/features/brief/home.drawer.tsx")],
+  4,
+);
 
 // Classifying the suite reads every test file, so only a test run pays for it.
 const sourceScans = process.env.VITEST ? await compilerTests(frontendRoot) : [];

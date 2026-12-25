@@ -15,7 +15,6 @@ export function initialEntries(root: string) {
     ],
     analytics: [join(root, "src/App.analytics.tsx")],
     home: [join(root, "src/features/brief/brief.tsx")],
-    homeDrawer: [join(root, "src/features/brief/home.drawer.tsx")],
   };
 }
 
