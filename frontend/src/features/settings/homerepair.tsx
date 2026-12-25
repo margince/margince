@@ -20,6 +20,13 @@ import { useCanWrite } from "../../lib/capability";
 import { unwrap } from "../../lib/problem";
 import { useReviewActions } from "../../lib/reviewactions";
 import { useViewerZone } from "../../lib/viewerzone";
+import {
+  DealSinceField,
+  dealScope,
+  previewWaits,
+  RepairDeal,
+  ReviewConfiguration,
+} from "./homerepair.deal";
 
 type Review = components["schemas"]["HomeRepairReview"];
 type Task = components["schemas"]["HomeRepairTask"];
@@ -221,6 +228,23 @@ function RepairSuggestion({ task }: Readonly<{ task: Task }>) {
   );
 }
 
+function RepairRow({ task }: Readonly<{ task: Task }>) {
+  const t = useT();
+  if (task.source === "suggestion") return <RepairSuggestion task={task} />;
+  if (task.source === "approval") return <RepairApproval task={task} />;
+  if (task.source !== "deal") return <RepairTask task={task} />;
+  return (
+    <RepairDeal
+      task={task}
+      reason={t(
+        HOME_REPAIR_REASON_LABELS[task.reason] ??
+          "homeRepair.reason.unverified",
+      )}
+      action={t(actionLabels[task.action] ?? "homeRepair.keepReview")}
+    />
+  );
+}
+
 export function HomeRepairControls({
   version,
   canActivate,
@@ -233,6 +257,7 @@ export function HomeRepairControls({
   const mayReclassify = useCanWrite("activity", "update");
   const mayArchiveTasks = useCanWrite("activity", "delete");
   const [source, setSource] = useState<RepairSource>("task");
+  const [since, setSince] = useState("");
   const preview = useMutation({
     mutationFn: async ({
       after,
@@ -243,7 +268,12 @@ export function HomeRepairControls({
     }) =>
       unwrap(
         await api.POST("/admin/home-repair/preview", {
-          body: { limit: 25, after, source },
+          body: {
+            limit: 25,
+            after,
+            source,
+            ...dealScope(source, since),
+          },
         }),
       ),
   });
@@ -287,6 +317,7 @@ export function HomeRepairControls({
         review.counts.reclassify,
         review.counts.revalidate,
         review.counts.normalize,
+        review.counts.correct,
       ].reduce<number>((total, count) => total + (count ?? 0), 0)
     : 0;
   return (
@@ -300,6 +331,7 @@ export function HomeRepairControls({
           { value: "suggestion", label: t("homeRepair.suggestions") },
           { value: "verdict", label: t("homeRepair.classifications") },
           { value: "settlement", label: t("homeRepair.settlements") },
+          { value: "deal", label: t("homeRepair.deals") },
         ]}
         label={t("homeRepair.kind")}
         onChange={(next) => {
@@ -308,12 +340,13 @@ export function HomeRepairControls({
           activate.reset();
         }}
       />
+      <DealSinceField source={source} value={since} onChange={setSince} />
       {version < 1 && <p>{t("dataTasks.blocked.waiting_for_worker")}</p>}
       <ActionRow>
         <Button
           variant="ghost"
           pending={preview.isPending}
-          disabled={activate.isPending}
+          disabled={previewWaits(source, since, activate.isPending)}
           onClick={() => {
             activate.reset();
             preview.mutate({ source });
@@ -355,16 +388,11 @@ export function HomeRepairControls({
             count={review.counts.normalize}
             label="homeRepair.normalizeSummary"
           />
+          <ReviewConfiguration configuration={review.configuration} />
           <SettingList>
-            {review.tasks.map((task) =>
-              task.source === "suggestion" ? (
-                <RepairSuggestion key={task.id} task={task} />
-              ) : task.source === "approval" ? (
-                <RepairApproval key={task.id} task={task} />
-              ) : (
-                <RepairTask key={task.id} task={task} />
-              ),
-            )}
+            {review.tasks.map((task) => (
+              <RepairRow key={task.id} task={task} />
+            ))}
           </SettingList>
           {canActivate && !sourcePermission && (
             <p>
