@@ -3,13 +3,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { cleanup, screen } from "@testing-library/react";
+import { createRef } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import type { HomeDeals } from "../../lib/homedeals";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { homeDeals } from "../../testing/home.fixtures";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
-import { HomeDrawerTabs } from "./home.drawer";
+import { HomeDrawer } from "./home.drawer";
 import { HomeSystem } from "./home.system";
 
 afterEach(() => {
@@ -152,7 +153,7 @@ it("keeps the System tab for a read that did not answer in full", async () => {
     issues: [],
     state: { state: "partial", failed_sources: ["mail"] },
   });
-  render(<HomeDrawerTabs />);
+  render(<HomeDrawer title={en["brief.queue.title"]} body={createRef()} />);
   expect(await screen.findByRole("button", { name: /^System/ })).toBeTruthy();
 });
 

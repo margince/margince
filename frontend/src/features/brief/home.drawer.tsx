@@ -3,6 +3,7 @@
 
 import { ArrowRight } from "lucide-react";
 import {
+  type ReactNode,
   type RefObject,
   useEffect,
   useLayoutEffect,
@@ -10,6 +11,7 @@ import {
   useRef,
 } from "react";
 import { Button } from "../../design-system/atoms";
+import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { useT } from "../../i18n";
 import { markJourney } from "../../lib/journeymarks";
@@ -50,8 +52,6 @@ import { HomeSystem } from "./home.system";
 import { FocusPane } from "./home.workpane";
 import "./home.drawer.css";
 
-export type { DrawerView } from "./home.drawerread";
-
 const LISTS: readonly ListView[] = [
   "focus",
   "today",
@@ -64,26 +64,24 @@ const LISTS: readonly ListView[] = [
 const VIEWS: readonly DrawerView[] = [...LISTS, "system"];
 
 /** The tab the address names, reading an older filter as its tab; anything else is Today. */
-export function drawerViewOf(params: ReadonlyMap<string, string>): DrawerView {
+function drawerViewOf(params: ReadonlyMap<string, string>): DrawerView {
   const asked = params.get(WORKLIST_VIEW_PARAM);
   const filter = params.get("filter");
   if (filter === "system" || filter === "decisions") return filter;
   return VIEWS.find((view) => view === asked) ?? "today";
 }
 
-/** Focus, Today, Deals, Leads, Decisions, Waiting and System, each with how many it holds. */
-export function HomeDrawerTabs() {
+function HomeDrawerTabs({
+  read,
+  view,
+}: Readonly<{ read: DrawerRead; view: DrawerView }>) {
   const t = useT();
-  const [params] = useUrlParams();
-  const read = useDrawerRead();
   const { data } = read;
-  const view = drawerViewOf(params);
   const leaveCall = useLeaveCall();
   const issues = data?.system.issues.length ?? 0;
-  // A System read that did not answer in full keeps its tab, so it is not
-  // taken for a clear one.
+  // An incomplete read must not hide the System tab.
   const system = issues > 0 || (data && data.system.state.state !== "loaded");
-  const options = system ? [...LISTS, "system" as const] : LISTS;
+  const options = system ? VIEWS : LISTS;
   const count = (list: ListView) => rowsOf(list, read).length;
   return (
     <RecordTabs
@@ -132,23 +130,6 @@ function arrowStep(event: KeyboardEvent, drawer: HTMLElement | null): number {
 const TYPING = "input, textarea, select, [contenteditable='true']";
 
 /**
- * The queue on the left and the selected item on the right. The arrow keys move
- * in the queue and do nothing in a text field. Enter does what the control that
- * has focus does and nothing else.
- */
-export function HomeDrawerBody({
-  view,
-}: Readonly<{
-  view: DrawerView;
-}>) {
-  const [params] = useUrlParams();
-  if (view === "system") return <HomeSystem />;
-  // The list is the tab the tabs mark, so the two never disagree.
-  const listed = drawerViewOf(params);
-  return <HomeQueue view={listed === "system" ? "today" : listed} />;
-}
-
-/**
  * What a sent mail does to the queue: the panel goes to the row below, or above
  * on the last one. Home may list the finished deal again at once. A deal with
  * another open request keeps the panel, and so does a row the seller moved to
@@ -168,14 +149,12 @@ function afterSend(
   };
 }
 
-/** A draft starts on the reader's press, for the row the panel shows. */
 function startOn(panel: PinnedPanel, selected: QueueEntry | undefined) {
   return (generate: boolean) => {
     if (selected) panel.startDraft(selected, generate);
   };
 }
 
-/** Skip leaves the row as it is and moves on; nothing is marked done. */
 function DrawerSkip({
   shown,
   next,
@@ -417,7 +396,12 @@ function QueuePanel({
   );
 }
 
-function HomeQueue({ view }: Readonly<{ view: ListView }>) {
+export function HomeDrawer({
+  title,
+  body,
+}: Readonly<{ title: ReactNode; body: RefObject<HTMLDivElement | null> }>) {
+  const [params] = useUrlParams();
+  const view = drawerViewOf(params);
   const read = useDrawerRead();
   const { replaceParams } = useAddressWriters();
   const leave = useLeaveCall();
@@ -427,8 +411,23 @@ function HomeQueue({ view }: Readonly<{ view: ListView }>) {
       replaceParams(withoutQueue());
     }
   }, [read.withdrawn, leave, replaceParams]);
-  if (!read.data || read.withdrawn) return null;
-  return <AuthorisedQueue read={read} view={view} />;
+  return (
+    <>
+      <DrawerHead className="home-drawer-head">
+        {title}
+        <HomeDrawerTabs read={read} view={view} />
+      </DrawerHead>
+      <DrawerBody className="home-drawer-host" ref={body}>
+        {read.data &&
+          !read.withdrawn &&
+          (view === "system" ? (
+            <HomeSystem />
+          ) : (
+            <AuthorisedQueue read={read} view={view} />
+          ))}
+      </DrawerBody>
+    </>
+  );
 }
 
 function AuthorisedQueue({
