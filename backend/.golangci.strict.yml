@@ -19,6 +19,7 @@ run:
     - livesmoke
     - bench
     - browser
+    - demoseed
     - e2e_llm
     - voicelive
     - rolesweep
