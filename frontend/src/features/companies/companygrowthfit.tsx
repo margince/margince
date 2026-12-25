@@ -157,14 +157,13 @@ export function GrowthFitPanel({
       : undefined;
 
   const ruled = writtenByRule(readable?.generated_by);
+  const byModel = readable?.generated_by === "model";
   return (
     <Panel
       className="co-worth"
       title={t("co.growthFit.title")}
       help={t("co.growthFit.help")}
-      // Text put together by rule is no model's, so it takes neither the tint
-      // nor an AI badge.
-      tone={ruled ? undefined : "ai"}
+      tone={byModel ? "ai" : undefined}
       // The same shape the account brief beside it keeps: the "as of" stamp
       // reads as the header's own fact — when this reading was assembled —
       // while who wrote it and the verb to have it written again sit together
@@ -179,7 +178,7 @@ export function GrowthFitPanel({
               servedFrom={readable.served_from}
             />
           )}
-          {readable && !ruled && <AiTag />}
+          {byModel && <AiTag />}
         </>
       }
       footer={

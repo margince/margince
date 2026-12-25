@@ -18,11 +18,9 @@ import { Voice } from "./voice";
 export type FocusBehind = Readonly<{ why?: ReactNode; driver?: ReactNode }>;
 
 /**
- * The step in the slot: its line, what the reader needs before they act, and
- * its verbs. A step that states a fact has no line here, since the status line
- * says it. `behind` is given on a card with no Breakdown to hold it, and is
- * plain there, since the face holds one bubble. `voiced` gives that bubble to
- * open work, when the status line leaves it free.
+ * The step in the slot. A step that states a fact has no line here, since the
+ * status line says it. `behind` is given on a card with no Breakdown to hold
+ * it, and is plain, since the face holds one bubble.
  */
 export function LeadStep({
   step,

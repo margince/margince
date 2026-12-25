@@ -94,6 +94,26 @@ describe.each(["model", "deterministic"] as const)(
       expect(await bubbleOf(REASON)).not.toBeNull();
     });
 
+    it("keeps a reason of no named writer in one piece", async () => {
+      const reason = "The last exchange was 19 days ago. Book a meeting.";
+      show(
+        card({
+          generated_by: writer,
+          next: move({
+            reason,
+            recommendation: {
+              deal_id: "demo-deal",
+              rule: "meeting_request",
+              policy_version: "1",
+              basis_fingerprint: "b1",
+              checked_at: "2030-01-15T06:00:00Z",
+            },
+          }),
+        }),
+      );
+      expect(await bubbleOf(reason)).not.toBeNull();
+    });
+
     it("draws Home's sentence in the bubble, with no count of sources", async () => {
       const made_by = writer === "model" ? "model" : "rule";
       show(card({ home_row: homeRow(made_by) }));

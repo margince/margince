@@ -8,6 +8,7 @@ import { GeneratedText } from "../../design-system/generatedtext";
 import { Voice } from "../../design-system/voice";
 import { useT } from "../../i18n";
 import { displayedTitle } from "../../lib/systemdisplay";
+import { titleByMargince } from "../../lib/worklistvoice";
 
 export function RowName({
   title,
@@ -24,8 +25,8 @@ export function RowName({
 }>) {
   const t = useT();
   const original = item && displayedTitle(item);
-  // The task's own words and the record after them ("Send the offer · Alice").
-  // The step Margince puts forward reads in its voice; the record's name stays a name.
+  // A task's own words and the record after them ("Send the offer · Alice"):
+  // the record's name stays outside the bubble.
   const said = (subject: string, rest = "") => (
     <>
       <Voice inline>{subject}</Voice>
@@ -48,8 +49,10 @@ export function RowName({
           ? said(original, title.slice(original.length))
           : said(title)}
       </GeneratedText>
-    ) : (
+    ) : !item || titleByMargince(item, title) ? (
       said(title)
+    ) : (
+      title
     );
   const name = open ? (
     <Button

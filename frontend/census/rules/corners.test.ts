@@ -9,6 +9,7 @@ import {
   aliasOf,
   blocks,
   ladder,
+  offTheFours,
   PHONE,
   phoneRungBlocks,
   radii,
@@ -23,18 +24,21 @@ describe("the ladder itself", () => {
   );
 
   it("runs in fours", () => {
-    for (const [name, value] of ladder(tokens)) {
-      if (name === "--r-full" || aliasOf(value)) {
-        continue;
-      }
-      const px = Number(value.replace("px", ""));
-      expect(
-        Number.isInteger(px) && px % 4 === 0,
-        `${name} is ${value}. The ladder runs in fours, ` +
-          `so that a corner is a rung a reader can name rather than a number ` +
-          `somebody liked.`,
-      ).toBe(true);
-    }
+    expect(
+      offTheFours(ladder(tokens)),
+      `The ladder runs in fours, so that a corner is a rung a reader can name ` +
+        `rather than a number somebody liked.`,
+    ).toEqual([]);
+  });
+
+  it("reports every odd value but the bubble's and its chip's own", () => {
+    const planted = (css: string) => offTheFours(ladder(css));
+    expect(planted("--r-voice: 14px; --r-aichip: 9px; --r-sm: 8px;")).toEqual(
+      [],
+    );
+    expect(
+      planted("--r-card: 14px; --r-voice: 13px; --r-aichip: 14px;"),
+    ).toEqual(["--r-card: 14px", "--r-voice: 13px", "--r-aichip: 14px"]);
   });
 
   it("aliases a rung only to a rung the ladder sizes itself", () => {

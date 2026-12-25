@@ -78,19 +78,32 @@ func (s *Service) rankReviewedWork(ctx context.Context, scope string, cursor wor
 	return new(true)
 }
 
-// reviewDecides says whether a review rank still counts once the leads are back
-// in their own order. A lead's rank then only places it against other work, so
-// it counts in a band that holds some.
+// reviewDecides says whether a review rank separates two rows that the pin and
+// the band leave level. Leads go back to their own order, so two of them never
+// count as such a pair.
 func reviewDecides(rows []ranked) bool {
-	leads := reorderedLeads(rows)
-	otherWork := map[string]bool{}
-	for i, row := range rows {
-		if !slices.Contains(leads, i) {
-			otherWork[bandOfRow(row)] = true
-		}
+	type place struct {
+		pinned bool
+		band   string
 	}
-	return slices.ContainsFunc(rows, func(row ranked) bool {
-		return row.reviewRank > 0 && otherWork[bandOfRow(row)]
+	placeOf := func(row ranked) place {
+		return place{pinned: row.item.Level == levelPinned, band: bandOfRow(row)}
+	}
+	leads := reorderedLeads(rows)
+	otherWork := map[place]int{}
+	for _, row := range rows {
+		if len(leads) > 0 && row.leadPosition > 0 {
+			continue
+		}
+		at := placeOf(row)
+		if rank, seen := otherWork[at]; seen && rank != row.reviewRank {
+			return true
+		}
+		otherWork[at] = row.reviewRank
+	}
+	return slices.ContainsFunc(leads, func(i int) bool {
+		rank, seen := otherWork[placeOf(rows[i])]
+		return seen && rank != rows[i].reviewRank
 	})
 }
 

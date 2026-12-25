@@ -66,7 +66,7 @@ async function dealWithDetails(name: string) {
 async function lead() {
   const article = await waitFor(() => {
     const found = document
-      .querySelector(".daily-lead-title, .daily-strip-title")
+      .querySelector('.daily-lead-title, [data-testid="daily-strip-title"]')
       ?.closest<HTMLElement>(".daily-lead, .daily-strip");
     if (!found) throw new Error("the lead is not drawn");
     return found;

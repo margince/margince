@@ -19,6 +19,7 @@ import {
   type SectionState,
   SurfaceState,
 } from "../../design-system/surfacestate";
+import { Voice } from "../../design-system/voice";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { openAnalyticsSection } from "../../lib/analytics.address";
@@ -134,14 +135,14 @@ export function WeekStepper() {
  * Without one, the head's counted sentence opens the report instead.
  */
 function WeeklyNarrative({ review }: Readonly<{ review: WeeklyReview }>) {
-  const t = useT();
   if (!review.narrated_at || !review.narrative) {
     return null;
   }
   return (
-    <Card as="div" className="brief-report-narrative">
-      <SparksGlyph label={t("co.assistant.aiTag")} />
-      <p>{review.narrative}</p>
+    <Card as="div">
+      <Voice kind="summary" data-testid="weekly-narrative">
+        {review.narrative}
+      </Voice>
     </Card>
   );
 }

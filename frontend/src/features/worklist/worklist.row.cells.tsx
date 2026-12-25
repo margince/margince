@@ -2,13 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
+import { DealSay } from "../../components/dealsay";
 import { TaskMeta } from "../../components/taskmeta";
 import { Badge } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
-import { Voice } from "../../design-system/voice";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { isUnprepared } from "../../lib/meetingreadiness";
+import { detailWords } from "../../lib/worklistvoice";
 import { PinnedMark } from "./worklist.pinmark";
 import { RowCaptions, useListed } from "./worklist.row.captions";
 import type { RowReadings } from "./worklist.row.compact";
@@ -136,7 +137,7 @@ export function RowText({
           it is the line that decides. Typed values travel in other fields. */}
       {detail && (
         <div className="worklist-row-detail">
-          <Voice inline>{detail}</Voice>
+          <DealSay words={detailWords(item, detail, t)} inline />
         </div>
       )}
       {sample.length > 0 && (

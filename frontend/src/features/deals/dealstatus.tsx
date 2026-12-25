@@ -440,12 +440,7 @@ function useDealMoveFocus(
       // The deal's ladder already weighs its requests, so its move keeps
       // the slot over what just came in.
       kind: "urgent",
-      ...moveWords(
-        move.reason,
-        move.recommendation?.rule,
-        // A card stored before the field names one writer for all its words.
-        move.reason_by ?? card.generated_by,
-      ),
+      ...moveWords(move.reason, move.recommendation?.rule, move.reason_by),
       ...(move.blocked_reason ? {} : dealMoveVerbs(dealId, card, move)),
       snooze: setAsideSnooze(snooze, setAside),
     },

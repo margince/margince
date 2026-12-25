@@ -313,7 +313,6 @@ export const AWaitingBuyerWithEveryVerb: Story = {
       level: 1,
       consequence: "buyer_waits",
       title: "Re: pricing for the retrofit",
-      detail: "“Can you confirm the lead time before Friday?”",
       because: [{ kind: "waiting_days", value: { kind: "days", days: 4 } }],
       actions: ["open", "reply"],
       dispositions: ["handled", "snooze", "not_mine", "not_sales"],
@@ -408,7 +407,7 @@ export const APromiseWithItsEvidence: Story = {
       level: 2,
       consequence: "promise_breaks",
       title: "Send the retrofit quote",
-      detail: "“I’ll get the quote over to you by Thursday.”",
+      detail: "I’ll get the quote over to you by Thursday.",
       because: [],
       actions: ["open"],
       subject: {

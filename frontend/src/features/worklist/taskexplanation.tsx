@@ -85,8 +85,11 @@ export function TaskExplanationSections({
     );
   }
   const parts = explanationParts(explanation.data?.sentences ?? []);
+  const byModel = explanation.data?.generated_by === "model";
   const said = (sentences: BriefSentence[]) => (
-    <AiReveal text={sentences.map((s) => s.text).join(" ")}>
+    <AiReveal
+      text={byModel ? sentences.map((s) => s.text).join(" ") : undefined}
+    >
       <SentenceList
         kind="insight"
         sentences={sentences}
@@ -153,7 +156,9 @@ export function TaskStory({
   if (story.length === 0) return null;
   const text = story.map((sentence) => sentence.text).join(" ");
   return (
-    <AiReveal text={text}>
+    <AiReveal
+      text={explanation.data?.generated_by === "model" ? text : undefined}
+    >
       <div className="task-home-story">
         <Voice kind="insight">{text}</Voice>
       </div>

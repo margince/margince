@@ -62,6 +62,24 @@ function serving(body: unknown) {
   );
 }
 
+it("claims no model in its head before the writer is known", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => new Promise<Response>(() => undefined)),
+  );
+  show();
+  expect(
+    (await screen.findByText(en["co.dossier.title"])).closest(".panel-ai"),
+  ).toBeNull();
+  cleanup();
+  serving({ ...DESCRIBED, generated_by: "model" });
+  show();
+  await screen.findByText("What they offer: load-shifting software.");
+  expect(
+    screen.getByText(en["co.dossier.title"]).closest(".panel-ai"),
+  ).not.toBeNull();
+});
+
 function show() {
   return render(
     <QueryClientProvider

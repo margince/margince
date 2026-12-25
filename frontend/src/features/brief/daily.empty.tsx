@@ -54,7 +54,8 @@ export function DailyStrip({
           size="large"
           as="h2"
           id={titleId}
-          className={loading ? "t-editorial" : "daily-strip-title t-editorial"}
+          className="t-editorial"
+          data-testid={loading ? undefined : "daily-strip-title"}
           elementtiming={titleId && !loading ? HOME_DAY_TIMING : undefined}
         >
           {title}

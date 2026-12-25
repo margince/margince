@@ -25,6 +25,22 @@ export function ladder(tokens: string): Map<string, string> {
   return found;
 }
 
+// A bubble and its chip follow the height of their line, not the box ladder.
+const LINE_ROUNDED = new Map([
+  ["--r-voice", "14px"],
+  ["--r-aichip", "9px"],
+]);
+
+/** Each sized rung that is not a multiple of four, save the two of the Voice. */
+export function offTheFours(rungs: ReadonlyMap<string, string>): string[] {
+  const inFours = (value: string) => Number(value.replace("px", "")) % 4 === 0;
+  return [...rungs]
+    .filter(([name]) => name !== "--r-full")
+    .filter(([name, value]) => LINE_ROUNDED.get(name) !== value)
+    .filter(([, value]) => !aliasOf(value) && !inFours(value))
+    .map(([name, value]) => `${name}: ${value}`);
+}
+
 type AtRule = { text: string; start: number; end: number };
 
 /** Every at-rule opened by `prelude`, each read to its own closing brace. */

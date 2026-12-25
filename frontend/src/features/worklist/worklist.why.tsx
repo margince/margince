@@ -34,6 +34,7 @@ import {
   saidByTheWhenLine,
 } from "../../lib/worklistcopy";
 import { codedDetail } from "../../lib/worklistreader";
+import { quotesMessage } from "../../lib/worklistvoice";
 import {
   storyParts,
   TaskExplanationSections,
@@ -50,8 +51,6 @@ import { saysOpen } from "./worklistask";
 import { happenedLines, todoLine, useHappenedClock } from "./worklisthappened";
 
 import "./worklist.why.css";
-
-const QUOTED_SOURCE = "conversation_claim";
 
 export function WorklistWhy({
   item,
@@ -265,9 +264,7 @@ function RowWhy({
             </ul>
           )}
           {detail &&
-            // Only a promise's detail is verbatim source evidence, quoted from a
-            // message; every other detail is the product's explanation.
-            (item.source === QUOTED_SOURCE ? (
+            (quotesMessage(item) ? (
               <figure className="worklist-why-quote">
                 <figcaption className="t-caption">
                   {t("worklist.why.detail")}

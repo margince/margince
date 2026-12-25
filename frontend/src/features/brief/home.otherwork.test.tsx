@@ -60,6 +60,25 @@ it("gives the voice to the review's reason on a lead owed a reply", () => {
   expect(voiceOf("The buyer asked for a quote.")).not.toBeNull();
 });
 
+it("quotes a promise's message and leaves a mail's subject plain", () => {
+  show({
+    ...taskRow("c1", "Send the referral list"),
+    source: "conversation_claim",
+    detail: "You get the list by Tuesday.",
+  });
+  expect(voiceOf("Send the referral list")).not.toBeNull();
+  expect(voiceOf("“You get the list by Tuesday.”")).toBeNull();
+  cleanup();
+  show({
+    ...taskRow("m1", "Prices for 25 licences"),
+    source: "customer_waiting",
+    category: "customer_waiting",
+    why,
+  });
+  expect(voiceOf("Prices for 25 licences")).toBeNull();
+  expect(voiceOf(why.text)).not.toBeNull();
+});
+
 it("gives the voice to an approval's reason", () => {
   show({
     ...taskRow("a1", "Move the deal"),

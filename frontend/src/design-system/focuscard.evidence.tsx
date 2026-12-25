@@ -4,7 +4,6 @@
 import { ArrowRight } from "lucide-react";
 import { type ReactNode, useCallback, useId, useRef, useState } from "react";
 import { useT } from "../i18n";
-import { writtenByRule } from "../lib/writtenby";
 import { Badge } from "./atoms";
 import type { FocusEvidence } from "./focuscard.steps";
 import { type FoldEnds, useFold } from "./fold";
@@ -27,7 +26,7 @@ export function EvidenceLine({
         {evidence.byMargince && (
           <Badge
             job="category"
-            tone={writtenByRule(evidence.writtenBy) ? undefined : "ai"}
+            tone={evidence.writtenBy === "model" ? "ai" : undefined}
           >
             {t("agentJob.margince")}
           </Badge>

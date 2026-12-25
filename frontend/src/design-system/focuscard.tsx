@@ -44,16 +44,10 @@ export { FocusCardSkeleton } from "./focuscard.skeleton";
 export * from "./focuscard.steps";
 
 /**
- * The top of a record's Overview. The status line heads it, with the Breakdown
- * at its end. The next step follows with the verbs that settle it, then the
- * evidence, up to four signals and the timeline. The step is the best ranked
- * of `steps`; the others wait behind "+N more". The face holds one bubble, for
- * what Margince says there: a step's fact in the status line, else its
- * suggestion, else the driver, else the open work it puts forward. The driver
- * is plain beside a suggestion, and waits in the Breakdown when a fact took its
- * place. A `statement` replaces every verb
- * for a reader who may not take them. With no step the card says so (`empty`)
- * and offers `add`; `empty={null}` draws no slot.
+ * The top of a record's Overview. The face holds one bubble, for what Margince
+ * says there: a step's fact in the status line, else its suggestion, else the
+ * driver, else the open work it puts forward. A `statement` replaces every verb
+ * for a reader who may not take them, and `empty={null}` draws no slot.
  */
 export function FocusCard({
   status,

@@ -1466,6 +1466,7 @@
     .core-rim,
     .daily-cal-day[data-past] .daily-cal-axis,
     .daily-cal-day[data-today] .daily-cal-axis,
+    .daily-lead-card,
     .focus-card[data-reveal]:not([data-light="neutral"])
       > .focus-card-pane:not(.focus-card-ghost),
     .meterbar span,

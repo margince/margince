@@ -184,6 +184,20 @@ test.each(["model", "deterministic"] as const)(
   },
 );
 
+test.each(["model", "deterministic"] as const)(
+  "only a model's words arrive under the violet band, not a %s text's",
+  async (writer) => {
+    const words = `The buyer asked for terms, ${writer}.`;
+    openHome({}, TASK, {
+      ...EXPLANATION,
+      generated_by: writer,
+      sentences: [sentence("fact", words, "a-2", "Terms")],
+    });
+    const story = await screen.findByText(words);
+    expect(story.closest("[data-ai-reveal]") !== null).toBe(writer === "model");
+  },
+);
+
 test("an undated task shows no deadline, and an agent's task no badge in the head", async () => {
   openHome({ title: "Check the plan acceptance" });
 

@@ -9,6 +9,7 @@ import { actionText, type DealWords, dealWords } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
+import { detailWords, titleByMargince } from "../../lib/worklistvoice";
 import { reviewWords } from "./daily.review";
 import { everySourceAnswered } from "./home.model";
 import {
@@ -47,7 +48,7 @@ export type Recommendation = Readonly<{
   more: string;
   /** The buyer's own words, which stand beside the reason and never in it. */
   quote?: string;
-  /** The title is a record's own name, which is no step to say. */
+  /** The title is a record's own name or a typed subject, which is no step to say. */
   named?: boolean;
   entry?: QueueEntry;
   deal?: HomeDealRow;
@@ -244,17 +245,16 @@ export function priorityWords(
   locale: Locale,
 ): Recommendation {
   if (!rec.priorityOnly) return rec;
-  const name = rec.item ? undefined : (rec.lead?.name ?? rec.deal?.name);
-  const title = rec.item
-    ? itemTitle(rec.item, t, locale, true)
-    : (name ?? rec.title);
-  const { said, quote }: DealWords = rec.item?.detail
-    ? { said: rec.item.detail }
+  const { item } = rec;
+  const name = item ? undefined : (rec.lead?.name ?? rec.deal?.name);
+  const title = item ? itemTitle(item, t, locale, true) : (name ?? rec.title);
+  const { said, quote }: DealWords = item?.detail
+    ? detailWords(item, item.detail, t)
     : recordWords(rec, t);
   return {
     ...rec,
     title,
-    named: name !== undefined,
+    named: item ? !titleByMargince(item, title) : name !== undefined,
     more: said && said !== title ? said : "",
     quote,
   };
@@ -362,12 +362,12 @@ export function dealGroups(deals: readonly HomeDealRow[]) {
 const writtenAs = (name: string) =>
   looksLikeEmail(name) ? name : shortNameOf(name) || name.trim();
 
-/** A row's headline. `named` is a record's own name, which is no step to say. */
+/** A row's headline. `named` is a record's own name or a typed subject, which is no step to say. */
 export type Headline = Readonly<{ text: string; named?: boolean }>;
 
 /**
  * What an entry asks, as a headline. A call or a mail is catalog text ("Write
- * to Daniel"); a row with no such step is named by its record.
+ * to Daniel"); a row with no such step is named by its record or its subject.
  */
 export function entryHeadline(
   entry: QueueEntry,
@@ -399,8 +399,17 @@ export function entryHeadline(
     if (kind === "call") return { text: t("home.action.call", { name }) };
     return { text: lead.name, named: true };
   }
-  // The contact goes on the meta line under it, so the step stays one clause.
-  return { text: itemTitle(entry.item, t, locale, true) };
+  return itemHeadline(entry.item, t, locale);
+}
+
+// The contact goes on the meta line under it, so the step stays one clause.
+function itemHeadline(
+  item: WorklistItem,
+  t: Translator,
+  locale: Locale,
+): Headline {
+  const text = itemTitle(item, t, locale, true);
+  return titleByMargince(item, text) ? { text } : { text, named: true };
 }
 
 /** Advice that leaves nothing to say: no review, or a whole, current one with no recommendation. */

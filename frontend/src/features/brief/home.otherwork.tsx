@@ -8,6 +8,7 @@ import { useMe } from "../../lib/session";
 import { subjectByMargince } from "../../lib/systemdisplay";
 import { itemTitle } from "../../lib/worklistcopy";
 import { noticeDetail } from "../../lib/worklistreader";
+import { detailWords, titleByMargince } from "../../lib/worklistvoice";
 import { openQueue } from "./brief.queue";
 import { kindWord } from "./home.kind";
 import { rowKey, useWhen } from "./home.otherdue";
@@ -41,14 +42,20 @@ export function OtherRow({
     item.source === "task" && subjectByMargince(item) && mail?.includes("@")
       ? why?.replace(mail, mail.replace(/\s*\([^()\s]+@[^()\s]+\)/gu, ""))
       : why;
+  const title = itemTitle(item, t, locale);
+  const served = noticeDetail(item, viewer, t);
+  const { said, quote } = served
+    ? detailWords(item, served, t)
+    : { said: detail, quote: undefined };
   return (
     <HomeRow
       mark="other"
-      title={itemTitle(item, t, locale)}
-      titleVoice
+      title={title}
+      titleVoice={titleByMargince(item, title)}
       onTitle={show}
       context={t(kindWord(item))}
-      sentence={noticeDetail(item, viewer, t) ?? detail}
+      sentence={said}
+      quote={quote}
       due={due}
       urgent={item.overdue}
       action={action}

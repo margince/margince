@@ -49,6 +49,7 @@ it("sets the move aside, and the Undo puts it back", async () => {
           : {
               action: "draft_email",
               reason: REASON,
+              reason_by: "deterministic",
               evidence: [],
               fingerprint: FINGERPRINT,
             },
@@ -114,6 +115,7 @@ it("tells a reader who may not change the deal that the set-aside is theirs alon
         next: {
           action: "draft_email",
           reason: REASON,
+          reason_by: "deterministic",
           evidence: [],
           fingerprint: FINGERPRINT,
         },
@@ -169,6 +171,7 @@ it("offers a read seat no set-aside, since the server refuses its POST", async (
         next: {
           action: "draft_email",
           reason: REASON,
+          reason_by: "deterministic",
           evidence: [],
           fingerprint: FINGERPRINT,
         },

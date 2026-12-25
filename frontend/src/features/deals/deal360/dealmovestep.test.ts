@@ -46,6 +46,20 @@ describe("the words of a deal's move", () => {
     });
   });
 
+  it("keeps a reason whole when nothing says who wrote it", () => {
+    const reason = "The last exchange was 19 days ago. Book a meeting.";
+    expect(moveWords(reason, "meeting_request", undefined).title).toBe(reason);
+  });
+
+  it("keeps the typed subject whole on a reminder to review a thread", () => {
+    const reason =
+      "Review whether this thread needs a follow-up: Offer v2. Signed copy";
+    expect(moveWords(reason, "request_reminder", "deterministic")).toEqual({
+      title: reason,
+      says: "fact",
+    });
+  });
+
   it.each([undefined, "a_newer_rule"])(
     "claims no more than a fact for the rule %s",
     (rule) => {

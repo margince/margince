@@ -1053,7 +1053,7 @@
   min-block-size: 24px;
   min-inline-size: 24px;
   color: var(--textSecondary);
-  font: var(--fontDailyMeta);
+  font: var(--fontDailyMeta); /* ds:ignore small print, as the foot it ends */
 }
 
 /* ---- Other work ---- */

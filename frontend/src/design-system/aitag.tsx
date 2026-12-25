@@ -12,7 +12,7 @@ import { Badge } from "./atoms";
 export function AiTag() {
   const t = useT();
   return (
-    <Badge job="category" tone="ai" detail={t("co.assistant.aiTag")}>
+    <Badge job="category" tone="ai" detail={t("aiBadge.assisted")}>
       {t("aiBadge.ai")}
     </Badge>
   );

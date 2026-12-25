@@ -141,11 +141,14 @@ function DetailedBadge({
   detail,
   children,
 }: Readonly<{ className: string; detail: string; children: ReactNode }>) {
-  const tooltip = useDetailTooltip<HTMLSpanElement>(detail, false);
+  const { ref, trigger, tip } = useDetailTooltip<HTMLSpanElement>(
+    detail,
+    false,
+  );
   return (
-    <span ref={tooltip.ref} className={className} {...tooltip.trigger}>
+    <span ref={ref} className={className} {...trigger}>
       {children} <span className="sr-only">{detail}</span>
-      {tooltip.tip}
+      {tip}
     </span>
   );
 }

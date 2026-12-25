@@ -3,6 +3,7 @@
 
 import { Lock, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
+import { DealSay } from "../../components/dealsay";
 import { AppLink } from "../../design-system/applink";
 import { PanelRow } from "../../design-system/panel";
 import { Voice, type VoiceKind } from "../../design-system/voice";
@@ -31,6 +32,8 @@ export type HomeRowProps = Readonly<{
   owner?: string;
   /** What Margince says about the row. */
   sentence?: string;
+  /** Somebody else's own words or name, plain beside the sentence. */
+  quote?: string;
   /** What the sentence is to the reader; a reading unless the caller says. */
   sentenceKind?: VoiceKind;
   /** The one source line: who wrote it and when. */
@@ -124,6 +127,7 @@ export function HomeRow({
   forecast,
   owner,
   sentence,
+  quote,
   sentenceKind = "insight",
   source,
   notes,
@@ -175,6 +179,7 @@ export function HomeRow({
           <RowFlags stateLabel={stateLabel} fresh={fresh} flag={flag} />
         </div>
         {sentence && !quiet && <Voice kind={sentenceKind}>{sentence}</Voice>}
+        <DealSay words={{ quote }} />
         {source && <p className="home-row-source">{source}</p>}
         {notes?.map((note) => (
           <p key={note.text} className="home-row-note" data-tone={note.tone}>

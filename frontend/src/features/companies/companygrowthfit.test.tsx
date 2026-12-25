@@ -110,6 +110,13 @@ function showPending() {
   );
 }
 
+it("claims no model in its head before the writer is known", () => {
+  showPending();
+  expect(
+    screen.getByText(en["co.growthFit.title"]).closest(".panel-ai"),
+  ).toBeNull();
+});
+
 describe("the wait for the assessment", () => {
   afterEach(() => {
     vi.useRealTimers();

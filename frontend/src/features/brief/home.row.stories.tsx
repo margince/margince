@@ -180,6 +180,20 @@ export const AccountOwner: Story = {
   },
 };
 
+/** A promise the reader made: the step in the bubble, the quoted mail plain. */
+export const PromiseQuoted: Story = {
+  args: {
+    mark: "other",
+    title: "Send the referral list",
+    titleVoice: true,
+    onTitle: () => {},
+    context: "Task",
+    quote: "“You get the list by Tuesday.”",
+    due: "Today",
+    aside: <Button variant="ghost">Done</Button>,
+  },
+};
+
 export const OtherWork: Story = {
   args: {
     mark: "review",

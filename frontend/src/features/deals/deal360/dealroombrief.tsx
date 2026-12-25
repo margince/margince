@@ -66,7 +66,7 @@ export function RoomBrief({
   return (
     <Panel
       title={t("roomtab.brief.title")}
-      tone={writtenByRule(brief.data?.generated_by) ? undefined : "ai"}
+      tone={brief.data?.generated_by === "model" ? "ai" : undefined}
       footer={brief.data ? <WrittenBy by={brief.data.generated_by} /> : null}
     >
       <PanelBody>
@@ -132,7 +132,11 @@ export function BriefSentences({
   );
   return (
     <AiReveal
-      text={brief.sentences.map((sentence) => sentence.text).join("\n")}
+      text={
+        brief.generated_by === "model"
+          ? brief.sentences.map((sentence) => sentence.text).join("\n")
+          : undefined
+      }
     >
       {list}
     </AiReveal>

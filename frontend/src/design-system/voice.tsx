@@ -8,7 +8,7 @@ import { Badge } from "./atoms";
 import { SparksMark } from "./sparksmark";
 import "./voice.css";
 
-export type VoiceElement = "p" | "span" | "div" | "li" | "h2" | "h3" | "h4";
+type VoiceElement = "p" | "span" | "div" | "li" | "h2" | "h3" | "h4";
 
 // What the words are to the reader, named on the chip before them. A new kind is one
 // member here and one label key in each catalog.
@@ -50,7 +50,7 @@ type Inline = Said & {
   kind?: never;
 };
 
-export type VoiceProps = Readonly<Bubble | Inline>;
+type VoiceProps = Readonly<Bubble | Inline>;
 
 // A paragraph or block of its own is a note, and its speaker is read. Inside a
 // heading, a list item or a line, no role, so the words alone name what holds them.

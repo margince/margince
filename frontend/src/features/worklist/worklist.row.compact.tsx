@@ -5,12 +5,13 @@
 // Details expose supporting evidence; sorting diagnostics stay off the agenda.
 
 import type { ReactNode } from "react";
+import { DealSay } from "../../components/dealsay";
 import { Badge } from "../../design-system/atoms";
 import { Popover } from "../../design-system/popover";
 import { useTruncationTooltip } from "../../design-system/tooltip";
-import { Voice } from "../../design-system/voice";
 import { useT } from "../../i18n";
 import { isUnprepared } from "../../lib/meetingreadiness";
+import { detailWords } from "../../lib/worklistvoice";
 import { PinnedMark } from "./worklist.pinmark";
 import type { WorklistItem } from "./worklist.queries";
 import { RowName } from "./worklist.rowname";
@@ -100,7 +101,7 @@ export function CompactRowLine({
   if (readings.detail && item.source !== "notice") {
     rest.push(
       <div key="detail">
-        <Voice inline>{readings.detail}</Voice>
+        <DealSay words={detailWords(item, readings.detail, t)} inline />
       </div>,
     );
   }
@@ -144,7 +145,7 @@ export function CompactRowLine({
       )}
       {item.source === "notice" && readings.detail && (
         <div>
-          <Voice inline>{readings.detail}</Voice>
+          <DealSay words={detailWords(item, readings.detail, t)} inline />
         </div>
       )}
       <VerdictLine verdict={item.verdict} zone={zone} />

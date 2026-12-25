@@ -7012,13 +7012,14 @@ type Worklist struct {
 	OptionalRelationshipsMoreAvailable *bool `json:"optional_relationships_more_available,omitempty"`
 
 	// OrderedByReview True when the reader's personal review, which a model writes, took part in the
-	// order of `queue`: at least one of the ranked rows stands where it does by a rank
-	// from it. Pins and the urgency bands still come before that rank, and fixed rules
+	// order of `queue`: its rank separates at least two rows that pins and the urgency
+	// bands leave level. Those two still come before that rank, and fixed rules
 	// decide the rest. New website inquiries keep their own order among themselves, so a
 	// rank on them counts only against other work in the same band. Absent
 	// when fixed rules alone gave the order: no review ran, it named none of these rows,
-	// it could not be read, or the read is not of the reader's own day. Only the first
-	// page of a walk carries it, so a client keeps the answer that page gave.
+	// each row it named had no other row to compare with, it could not be read, or the
+	// read is not of the reader's own day. Only the first page of a walk carries it, so
+	// a client keeps the answer that page gave.
 	OrderedByReview *bool `json:"ordered_by_review,omitempty"`
 
 	// PlanCoverage Whose weekly plans this read looked at, present only when `scope` is `team` or `all`.

@@ -5528,7 +5528,6 @@ export const en = {
   "approval.field.limit": "Limit",
   "approval.field.allowance": "Requested",
   "co.assistant.title": "Ask about this company",
-  "co.assistant.aiTag": "AI-assisted",
   "co.ask.title": "Ask Margince",
   "co.ask.q.whats_open": "What is open here?",
   "co.ask.q.meeting_prep": "Prepare for a meeting",
@@ -13522,6 +13521,7 @@ export const en = {
   "voiceKind.update": "Update",
   // The words of an AI badge. The sentence behind each is the badge's `detail`.
   "aiBadge.ai": "AI",
+  "aiBadge.assisted": "AI-assisted",
   "aiBadge.answer": "Answer",
   "aiBadge.draft": "Draft",
   "aiBadge.agent": "Agent",

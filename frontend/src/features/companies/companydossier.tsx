@@ -140,9 +140,7 @@ export function DossierPanel({
     <Panel
       title={t("co.dossier.title")}
       footer={footer}
-      // Text put together by rule is no model's, so it takes neither the tint
-      // nor the bubble's chip.
-      tone={ruled ? undefined : "ai"}
+      tone={readable?.generated_by === "model" ? "ai" : undefined}
     >
       {hasBody && (
         <PanelBody className="co-brief-body">

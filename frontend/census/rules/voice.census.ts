@@ -6,16 +6,6 @@
 // A screen sets Margince's words with `Voice` (design-system/voice.tsx), and
 // voice.css is the sheet that reads the voice tokens and dresses the component.
 // A copy in a feature drifts the day the voice changes.
-//
-// Four spellings bring a copy back:
-//  (a) a read of a `--fontVoice*` token anywhere but tokens.css and voice.css,
-//      or of `--fontFamilySerif` anywhere but tokens.css and base.css (the
-//      Daily's editorial furniture, which is no voice);
-//  (b) the serif's name ("Aleo") anywhere
-//      but tokens.css and the font faces that load it;
-//  (c) a `t-voice` class name anywhere under src/, tests and comments included;
-//  (d) a stylesheet other than voice.css that selects the component's classes
-//      or attributes, which would change its look past its props.
 
 import type { CensusRule } from "../tree";
 
@@ -109,7 +99,7 @@ export function roleClassNames(file: string, text: string): string[] {
   );
 }
 
-// A test naming a token is its assertion, so only (c) reads a test; a `.d.ts`
+// A test naming a token is its assertion, so only the old class name is read there; a `.d.ts`
 // sets no face.
 const SOURCE = /\.(css|html|mdx|[cm]?[jt]sx?)$/;
 const NOT_SHIPPED = /\.test\.[cm]?[jt]sx?$/;
