@@ -77,11 +77,11 @@ it("keeps a privacy duty whole: what it rests on, its deadline and its three way
     "notice.acq.mailboxHistory",
     "notice.rule.art14",
     "notice.ruleHint.art14",
-    "notice.due",
     "notice.unassigned",
   ] as const)
     expect(screen.getByText(en[fact])).toBeTruthy();
   expect(screen.getByText(/Via Gmail$/)).toBeTruthy();
+  expect(screen.getByText(/^due 28/)).toBeTruthy();
 });
 
 it("heads a waiting mail with who wrote it and opens their words before the fold", async () => {

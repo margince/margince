@@ -4,6 +4,7 @@
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import type { components } from "../../api/schema";
+import { listedRecord } from "../../components/itemhead";
 import { useTaskUpdate } from "../../components/taskactions";
 import type { TaskHomeLook } from "../../components/taskdetail.home";
 import { WorkText } from "../../components/worktext";
@@ -166,28 +167,6 @@ const Body = ({
 
 function TaskDismiss({ item }: Readonly<{ item: WorklistItem }>) {
   return useOtherVerbs(item, () => {}, undefined, undefined, true).aside;
-}
-
-/** The record the list names the task by, and its company, so both stand before the task is read. */
-function listedRecord({
-  subject,
-  contact,
-  deal_company: dealCompany,
-}: WorklistItem): Pick<TaskHomeLook, "subject" | "company"> {
-  const named = subject?.label && subject.type !== "activity";
-  const record =
-    !named && contact?.label
-      ? { type: "contact" as const, id: contact.id, label: contact.label }
-      : subject;
-  const employer = contact?.employer && {
-    id: contact.employer.company_id,
-    name: contact.employer.company_name,
-  };
-  const company = dealCompany ?? employer;
-  return {
-    subject: record,
-    company: company && company.id !== record?.id ? company : undefined,
-  };
 }
 
 export function HomeTaskPane({

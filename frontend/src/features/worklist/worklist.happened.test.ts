@@ -6,7 +6,7 @@ import type { Locale, Translator } from "../../i18n";
 import { translate } from "../../i18n";
 import { consequenceLine } from "./worklist.consequence";
 import { row } from "./worklist.fixtures";
-import { happenedLines, todoLine } from "./worklisthappened";
+import { eventLines, happenedLines, todoLine } from "./worklisthappened";
 
 const t: Translator = (key, params) => translate("en", key, params);
 
@@ -184,12 +184,9 @@ describe("the reason a row's maker wrote down", () => {
     });
   });
 
-  it("is not said twice where the task's own panel already reads it", () => {
+  it("stands alone where the pane already dates the row", () => {
     const task = row({ due_at: "2026-11-16T12:00:00Z", why });
-    expect(happenedLines(task, t, clock, true)).toEqual({
-      lines: ["It is due on 16 Nov."],
-      told: true,
-    });
+    expect(eventLines(task, t, clock, true)).toEqual([why.text]);
   });
 });
 

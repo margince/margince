@@ -10,14 +10,12 @@
 // drawn, because no sentence here may fit any other task.
 
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import { openCitation } from "../../components/citationroute";
 import {
   type BriefSentence,
   Citations,
   type Cited,
-  SentenceList,
 } from "../../components/citations";
 import { AiPending } from "../../design-system/aipending";
 import { AiReveal } from "../../design-system/aireveal";
@@ -60,62 +58,6 @@ export function explanationParts(
     stakes: sentences.filter((s) => s.nature === "assessment"),
     next: sentences.filter((s) => s.nature === "recommendation"),
   };
-}
-
-/** The sections a task's details draw, in the panel's own section shape. */
-export function TaskExplanationSections({
-  taskId,
-  section,
-  todo,
-}: Readonly<{
-  taskId: string;
-  section: (heading: string, children: ReactNode) => ReactNode;
-  // The row's verbs and request check: under the recommendation's heading when
-  // there is one, else on their own, since no heading names them.
-  todo?: ReactNode;
-}>) {
-  const t = useT();
-  const explanation = useTaskExplanation(taskId);
-  const openerFor = useSourceOpener();
-  const onOpenEmail = (id: string) => openerFor({ id, kind: "email" })?.();
-  if (explanation.isPending) {
-    return section(
-      t("worklist.why.happened"),
-      <AiPending label={t("worklist.why.writing")} lines={3} />,
-    );
-  }
-  const parts = explanationParts(explanation.data?.sentences ?? []);
-  const byModel = explanation.data?.generated_by === "model";
-  const said = (kind: VoiceKind, sentences: BriefSentence[]) => (
-    <AiReveal
-      text={byModel ? sentences.map((s) => s.text).join(" ") : undefined}
-    >
-      <SentenceList
-        kind={kind}
-        natures={false}
-        sentences={sentences}
-        onOpenRecord={openCitation}
-        onOpenEmail={onOpenEmail}
-      />
-    </AiReveal>
-  );
-  return (
-    <>
-      {parts.happened.length > 0 &&
-        section(t("worklist.why.happened"), said("update", parts.happened))}
-      {parts.stakes.length > 0 &&
-        section(t("worklist.why.consequence"), said("insight", parts.stakes))}
-      {parts.next.length > 0
-        ? section(
-            t("worklist.why.todo"),
-            <>
-              {said("suggestion", parts.next)}
-              {todo && <div className="worklist-why-todo">{todo}</div>}
-            </>,
-          )
-        : todo}
-    </>
-  );
 }
 
 /** A block that puts a step forward is a suggestion; any other is a reading. */

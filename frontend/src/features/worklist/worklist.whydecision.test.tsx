@@ -9,9 +9,9 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { ToastProvider } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
+import { ItemDetailModal } from "./taskdetailmodal";
 import { row } from "./worklist.fixtures";
 import { WorklistRow } from "./worklist.row";
-import { WorklistWhy } from "./worklist.why";
 
 // A decision row holds one button; its details carry the whole decision.
 
@@ -92,7 +92,7 @@ it("offers the decision on the row, and reads the proposal only when asked", () 
 
 it("answers the decision in its details instead of opening a second drawer", async () => {
   serve();
-  draw(<WorklistWhy item={decision} answer />);
+  draw(<ItemDetailModal item={decision} onClose={() => {}} />);
 
   expect(await screen.findByText("Follow up on Acme Rollout")).toBeTruthy();
   expect(screen.getByRole("button", { name: /reject/i })).toBeTruthy();

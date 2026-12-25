@@ -3,8 +3,10 @@
 
 import type { ReactNode } from "react";
 import { Disclosure } from "../design-system/disclosure";
+import { FactLine } from "../design-system/factline";
 import { Heading } from "../design-system/heading";
-import { useT } from "../i18n";
+import { sentenceStart } from "../format/sentencestart";
+import { useLocale, useT } from "../i18n";
 import "./workdetail.css";
 
 // The parts of a piece of work beside its list, in the one order every kind of
@@ -47,6 +49,26 @@ export function WorkDetailDue({ due }: Readonly<{ due: WorkDue }>) {
     >
       {due.text}
     </span>
+  );
+}
+
+/** Why now as one line of facts: what happened, for how long, and what else counts. */
+export function WorkDetailNow({
+  facts,
+  late,
+}: Readonly<{ facts: readonly string[]; late: boolean }>) {
+  const { locale } = useLocale();
+  const [first, ...rest] = facts;
+  if (!first) return null;
+  // A reason is written for the middle of a line, and any fact can open this one.
+  return (
+    <div
+      className="work-detail-due t-caption"
+      data-testid="why-now"
+      data-late={late || undefined}
+    >
+      <FactLine facts={[sentenceStart(first, locale), ...rest]} />
+    </div>
   );
 }
 

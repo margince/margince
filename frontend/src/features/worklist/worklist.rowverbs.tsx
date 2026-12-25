@@ -2,8 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Fragment, type ReactNode } from "react";
+import { WorkDetailVerbs } from "../../components/workdetail";
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { MenuGroup } from "../../design-system/overflowmenu";
+import { QuietVerbs } from "../../design-system/verbvolume";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { salesActions } from "../../lib/salesactions";
@@ -50,6 +52,65 @@ type RowActsProps = Readonly<{
  * The menu keeps the row to one line, and loses nothing that can be done now.
  */
 export function RowActs(props: RowActsProps) {
+  const { verbs, lead, ...rest } = useRowVerbs(props);
+  return (
+    <>
+      {lead?.node}
+      <RowMenu
+        {...props}
+        {...rest}
+        rest={verbs.filter((each) => each !== lead)}
+      />
+    </>
+  );
+}
+
+/**
+ * The same verbs where a drawer has the room: each side by side, the first one
+ * filled, and the menu with what puts the row down or looks into it.
+ * `linked` are the addresses the head links already.
+ */
+export function DetailActs({
+  linked,
+  ...props
+}: RowActsProps & Readonly<{ linked: readonly string[] }>) {
+  const { item, href, answer = {}, step = {} } = props;
+  const { verbs, routed, named, write } = useRowVerbs(props);
+  const { records, pages } = useRowWays(item, {
+    href,
+    routed,
+    step,
+    named: [...named, ...linked],
+  });
+  const [first, ...others] = verbs;
+  return (
+    <WorkDetailVerbs>
+      {first?.node}
+      <QuietVerbs>
+        {others.map(({ key, node }) => (
+          <Fragment key={key}>{node}</Fragment>
+        ))}
+        {answer.equals}
+        {records.map((way) => (
+          <WayLink key={way.href} {...way} />
+        ))}
+        {pages}
+        <RowMenu
+          {...props}
+          answer={{ menu: answer.menu }}
+          rest={[]}
+          routed={[]}
+          href={undefined}
+          named={records.map((way) => way.href).concat(linked)}
+          write={write}
+          allowPin={false}
+        />
+      </QuietVerbs>
+    </WorkDetailVerbs>
+  );
+}
+
+function useRowVerbs(props: RowActsProps) {
   const { item, href, answer = {}, step = {}, onReview, onOpenEmail } = props;
   const write = useRowPutDown(item);
   const review = item.batch && onReview;
@@ -81,19 +142,54 @@ export function RowActs(props: RowActsProps) {
     verb("refusedMove", move === "refused" && prepared),
     verb("refusedDraft", answer.refused),
   ].flat();
-  const lead = answeredBelow ? undefined : verbs[0];
-  return (
-    <>
-      {lead?.node}
-      <RowMenu
-        {...props}
-        rest={verbs.filter((each) => each !== lead)}
-        routed={routed}
-        named={[routedLead?.destination, record ? href : undefined]}
-        write={write}
-      />
-    </>
+  return {
+    verbs,
+    lead: answeredBelow ? undefined : verbs[0],
+    routed,
+    /** The addresses a verb of its own already leads to. */
+    named: [routedLead?.destination, record ? href : undefined],
+    write,
+  };
+}
+
+/** The records and pages the row leads to, each once, past those `named`. */
+function useRowWays(
+  item: WorklistItem,
+  {
+    href,
+    routed,
+    step,
+    named,
+  }: Readonly<{
+    href: string | undefined;
+    routed: readonly RoutedVerb[];
+    step: RowStep;
+    named: readonly (string | undefined)[];
+  }>,
+) {
+  const ways = useRecordWays(item);
+  // A row can lead to a page that none of its verbs names.
+  const led: RoutedVerb[] = href
+    ? [...routed, { action: "open", destination: href }]
+    : [...routed];
+  const pages = led.filter(
+    ({ destination }, at) =>
+      !named.includes(destination) &&
+      !ways.some((way) => way.href === destination) &&
+      led.findIndex((way) => way.destination === destination) === at,
   );
+  return {
+    records: ways.filter(
+      (way) => !named.includes(way.href) && !namedByStep(way, step),
+    ),
+    pages: pages.map((way) => (
+      <RoutedLink
+        key={way.action}
+        way={way}
+        label={item.business_reply && "worklist.businessReply.history"}
+      />
+    )),
+  };
 }
 
 /** Every verb the line does not show: act, put down, look into, organise, hand back. */
@@ -114,25 +210,11 @@ function RowMenu({
   Readonly<{
     rest: readonly Verb[];
     routed: readonly RoutedVerb[];
-    /** The addresses a verb of its own already leads to. */
     named: readonly (string | undefined)[];
     write: PutDown;
   }>) {
   const t = useT();
-  const ways = useRecordWays(item);
-  const records = ways.filter(
-    (way) => !named.includes(way.href) && !namedByStep(way, step),
-  );
-  // A row can lead to a page that none of its verbs names.
-  const led: RoutedVerb[] = href
-    ? [...routed, { action: "open", destination: href }]
-    : [...routed];
-  const pages = led.filter(
-    ({ destination }, at) =>
-      !named.includes(destination) &&
-      !ways.some((way) => way.href === destination) &&
-      led.findIndex((way) => way.destination === destination) === at,
-  );
+  const { records, pages } = useRowWays(item, { href, routed, step, named });
   const handOff = handsOffTask(item) ? onHandOff : undefined;
   const pins = allowPin && !item.batch;
   const holds = [
@@ -166,13 +248,7 @@ function RowMenu({
         {records.map((way) => (
           <WayLink key={way.href} {...way} />
         ))}
-        {pages.map((way) => (
-          <RoutedLink
-            key={way.action}
-            way={way}
-            label={item.business_reply && "worklist.businessReply.history"}
-          />
-        ))}
+        {pages}
         <NativeChatLine item={item} />
       </MenuGroup>
       <MenuGroup>

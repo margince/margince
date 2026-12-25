@@ -33,17 +33,6 @@
 }
 
 /* With the section's own 8 this is the 16 from a bubble to what is asked. */
-.worklist-why-section > .worklist-why-todo {
-  margin-block-start: var(--space-2);
-}
-.worklist-why-todo {
-  display: grid;
-  gap: var(--space-2);
-}
-.worklist-why-todo > p {
-  margin: 0;
-}
-
 .worklist-why-happened {
   list-style: none;
   margin: 0;
@@ -52,8 +41,18 @@
   gap: var(--space-1);
 }
 
-/* In a task's pane the reasons are its first section, under their own heading. */
-.worklist-why-plain {
+.worklist-thread {
   display: grid;
   gap: var(--space-3);
+}
+
+.worklist-thread-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.worklist-detail-ask {
+  margin: 0;
 }

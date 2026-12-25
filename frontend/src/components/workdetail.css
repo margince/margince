@@ -130,3 +130,22 @@
     min-block-size: var(--controlHeight);
   }
 }
+
+/* In a drawer of its own the parts stand as in the pane: no rule under the
+   head, whose name and figure keep clear of the close button. */
+.modal-drawer:not(.modal-drawer-wide) > .drawer-head.work-detail {
+  margin-block-end: 0;
+  padding-block-end: var(--space-4);
+  border-block-end: 0;
+}
+
+.modal > .drawer-head > .work-detail-head {
+  padding-inline-end: calc(
+    var(--modal-corner, var(--controlHeight)) +
+    var(--space-4)
+  );
+}
+
+.drawer-body.work-detail {
+  align-content: start;
+}

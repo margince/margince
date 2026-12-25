@@ -17,9 +17,7 @@ import { useActivity } from "../../lib/activityread";
 import { useCanWrite } from "../../lib/capability";
 import { useViewerZone } from "../../lib/viewerzone";
 import { rowHref } from "../../lib/worklistcopy";
-import { itemWorkWords, useWorkWords } from "../../lib/workrow";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
-import { WorklistWhy } from "./worklist.why";
 
 // Task and meeting row ids are activity ids; other lanes must name their activity explicitly.
 export function rowActivityId(item: WorklistItem): string | undefined {
@@ -53,6 +51,9 @@ const TaskDetailModal = lazy(async () => ({
 }));
 const ItemDetailModal = lazy(async () => ({
   default: (await import("./taskdetailmodal")).ItemDetailModal,
+}));
+const RowMeetingAbout = lazy(async () => ({
+  default: (await import("./taskdetailmodal")).RowMeetingAbout,
 }));
 const OpenEmailDrawer = lazyWhenAsked(
   async () => ({
@@ -101,7 +102,9 @@ export function useRowSource(item: WorklistItem): Readonly<{
     // on every window focus, once for each row a reader ever opened.
     drawer: opened && (
       <Suspense fallback={null}>
-        {source === undefined && <NamedDetail item={item} onClose={close} />}
+        {source === undefined && (
+          <ItemDetailModal item={item} onClose={close} />
+        )}
         {source !== undefined && item.source === "task" && (
           <OpenTaskSource activityId={source} item={item} onClose={close} />
         )}
@@ -118,15 +121,6 @@ export function useRowSource(item: WorklistItem): Readonly<{
       </Suspense>
     ),
   };
-}
-
-/** The row's drawer, headed by whom the row names. */
-function NamedDetail({
-  item,
-  onClose,
-}: Readonly<{ item: WorklistItem; onClose: () => void }>) {
-  const { who } = itemWorkWords(item, useWorkWords());
-  return <ItemDetailModal item={item} title={who} onClose={onClose} />;
 }
 
 function OpenTaskSource({
@@ -189,7 +183,7 @@ function SourceDrawer({
         zone={zone}
         onClose={onClose}
         activity={read.data}
-        about={<WorklistWhy item={item} answer />}
+        about={<RowMeetingAbout item={item} />}
       />
     </>
   );

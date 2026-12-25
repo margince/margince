@@ -9,7 +9,7 @@ import {
 } from "../../testing/story-utils";
 import { row } from "./worklist.fixtures";
 import type { WorklistItem } from "./worklist.queries";
-import { WorklistWhy } from "./worklist.why";
+import { BatchMembers, RowReasons, TaskWhyFolded } from "./worklist.why";
 
 // What the server wrote about the task, each part citing the task itself.
 const EXPLANATION = {
@@ -35,10 +35,10 @@ const EXPLANATION = {
   ],
 };
 
-// A row's Details: what happened, why now, what waiting costs, what to do.
-const meta: Meta<typeof WorklistWhy> = {
+// The reasons in a row's details: what happened, why now, what the row asks.
+const meta: Meta<typeof RowReasons> = {
   title: "Records/Worklist/Why",
-  component: WorklistWhy,
+  component: RowReasons,
   parameters: { layout: "padded" },
   decorators: [
     (Story) => {
@@ -58,7 +58,7 @@ const meta: Meta<typeof WorklistWhy> = {
   ],
 };
 export default meta;
-type Story = StoryObj<typeof WorklistWhy>;
+type Story = StoryObj<typeof RowReasons>;
 
 const ALICE = {
   id: "0198c4f1-2b6a-7c3d-9e0f-00000000a11c",
@@ -88,6 +88,7 @@ const TASK: WorklistItem = row({
 /** The due day is told once; the rank comparisons are left out. */
 export const Task: Story = {
   args: { item: TASK },
+  render: ({ item }) => <TaskWhyFolded item={item} factsOnly={false} />,
 };
 
 export const TaskDark: Story = {
@@ -172,6 +173,7 @@ export const OnlyRanked: Story = {
 
 /** A request reminder Margince cannot check says why, and names our reply. */
 export const RequestNotChecked: Story = {
+  ...Task,
   args: {
     item: {
       ...TASK,
@@ -189,6 +191,7 @@ export const RequestNotChecked: Story = {
 
 /** A folded group names a few members, how many more it holds, and one Review button. */
 export const FoldedGroup: Story = {
+  render: ({ item }) => <BatchMembers item={item} />,
   args: {
     item: row({
       id: "domain_questions",

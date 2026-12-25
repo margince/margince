@@ -3,7 +3,6 @@
 
 import { Fragment, type ReactNode, useState } from "react";
 import { MayBeDone } from "../../components/maybedone";
-import { subjectChipped } from "../../components/taskmeta";
 import { WorkText } from "../../components/worktext";
 import { Button } from "../../design-system/atoms";
 import { QuietVerbs } from "../../design-system/verbvolume";
@@ -17,7 +16,6 @@ import {
   readerTask,
   rowHref,
 } from "../../lib/worklistcopy";
-import { emailNamesRow } from "../../lib/worklistemailrow";
 import { businessReplyTitle } from "./worklist.businessreply";
 import { PutDownByThumb } from "./worklist.dispositions";
 import { ReassignForm } from "./worklist.manager";
@@ -29,6 +27,7 @@ import { useRowLine } from "./worklist.row.words";
 import { useRowStep } from "./worklist.rowstep";
 import { RowActs } from "./worklist.rowverbs";
 import { useAssessmentLabel, VerdictLine } from "./worklist.verdict";
+import { emailNamesRow } from "./worklistemailrow";
 import "./worklist.row.css";
 
 /** The marks of the companies a list names, by id. */
@@ -261,6 +260,8 @@ function useRowName(item: WorklistItem): string {
     named,
     t,
     locale,
-    subjectChipped(named) && !briefSubjectLabel(named),
+    Boolean(named.subject?.label) &&
+      named.subject?.type !== "activity" &&
+      !briefSubjectLabel(named),
   );
 }

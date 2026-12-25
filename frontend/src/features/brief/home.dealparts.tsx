@@ -149,7 +149,7 @@ export function DealPaneFacts({
     <DealSummary
       id={deal.id}
       pane={{
-        amountShown: amountOf(deal, words.locale)?.kind === "amount",
+        shown: amountOf(deal, words.locale)?.kind === "amount" ? ["value"] : [],
         more: [...dealFactsOf(deal, words), ...own],
       }}
     />

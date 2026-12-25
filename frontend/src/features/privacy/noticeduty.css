@@ -3,10 +3,14 @@
   margin-block: var(--space-3);
 }
 
-/* The three ways to discharge a privacy-notice duty, side by side. */
 .notice-duty-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gapActions);
-  margin-top: var(--space-3);
+  margin-block-start: var(--space-3);
+}
+
+.notice-duty-actions:empty {
+  display: none;
+}
+
+.notice-duty-say {
+  margin: 0;
 }

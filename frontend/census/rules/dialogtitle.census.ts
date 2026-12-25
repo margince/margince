@@ -35,7 +35,14 @@ const EXCEPTIONS: readonly Readonly<{
   file: string;
   classes: string;
   reason: string;
-}>[] = [];
+}>[] = [
+  {
+    file: "components/workdetail.tsx",
+    classes: "",
+    reason:
+      "The name shares its line with a figure, and the .work-detail grid holds the space under that line.",
+  },
+];
 export type Title = { where: string; classes: string[]; owner: string | null };
 
 function hostClasses(n: ts.Node) {

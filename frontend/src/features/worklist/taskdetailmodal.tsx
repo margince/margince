@@ -2,61 +2,63 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ComponentProps, type ReactNode, useId } from "react";
+import { listedRecord, useItemHead } from "../../components/itemhead";
 import {
   TaskDetailDialog,
   TaskDetailPanel,
 } from "../../components/taskactions";
-import { TaskMeta } from "../../components/taskmeta";
-import { TheirMessage } from "../../components/theirmessage";
-import { WorkDetailFold, WorkDetailVerbs } from "../../components/workdetail";
+import type { TaskHomeLook } from "../../components/taskdetail.home";
+import { WorkDetailHead } from "../../components/workdetail";
 import { WorkText } from "../../components/worktext";
 import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
-import { Heading } from "../../design-system/heading";
 import { useActivity } from "../../lib/activityread";
 import { useSourceOpener } from "../../lib/opensource";
-import { useRecordHref } from "../../lib/recordhref";
 import { useViewerZone } from "../../lib/viewerzone";
-import {
-  briefSubjectLabel,
-  contactHref,
-  employerOf,
-  partyName,
-  rowHref,
-  subjectHref,
-} from "../../lib/worklistcopy";
+import { itemWorkWords, useWorkWords } from "../../lib/workrow";
 import {
   ActivityDetailPane,
   OpenActivityDrawer,
 } from "../voice-knowledge/activitydrawer";
+import { ItemBody, MeetingAbout, RowDetailActs, WhyNowSay } from "./itemdetail";
 import { TaskSources, TaskStory, useTaskSourceCount } from "./taskexplanation";
-import { PaneFacts, WorklistPane } from "./worklist.pane";
-import { ConversationPanel } from "./worklist.pane.conversation";
 import type { WorklistItem } from "./worklist.queries";
-import { useRecordWays, WayLink } from "./worklist.row.ways";
-import { useRowLine } from "./worklist.row.words";
-import {
-  RowVerbs,
-  RowWhyFolded,
-  TaskWhyFolded,
-  WorklistWhy,
-} from "./worklist.why";
+import { opensMessage, useWhyNow } from "./worklist.row.words";
+import { RowVerbs, TaskWhyFolded } from "./worklist.why";
 
-/** A task opened where it was listed, with its source one click away. */
+/**
+ * A task opened where it was listed, with its source one click away. From a row
+ * of the Worklist it reads as in Home's panel; a record page has no row.
+ */
 export function TaskDetailModal({
   item,
   ...props
-}: Omit<ComponentProps<typeof TaskDetailDialog>, "openerFor" | "why"> &
+}: Omit<ComponentProps<typeof TaskDetailDialog>, "openerFor" | "why" | "home"> &
   // The row the task was opened from, when it was opened from one.
   Readonly<{ item?: WorklistItem }>) {
   const openerFor = useSourceOpener();
-  return (
-    <TaskDetailDialog
-      {...props}
-      openerFor={openerFor}
-      why={item && <WorklistWhy item={item} groundsShown plain />}
-    />
-  );
+  if (item)
+    return <RowTaskModal {...props} item={item} openerFor={openerFor} />;
+  return <TaskDetailDialog {...props} openerFor={openerFor} />;
+}
+
+function RowTaskModal({
+  item,
+  ...props
+}: Omit<ComponentProps<typeof TaskDetailDialog>, "why" | "home"> &
+  Readonly<{ item: WorklistItem }>) {
+  const { who, step, time } = itemWorkWords(item, useWorkWords());
+  const home = useTaskLook(item, props.contactMode, {
+    // Without a title on the row the task's own subject names it.
+    title: item.title && <WorkText item={item} text={step ?? who} />,
+    when: time && {
+      text: time.spoken,
+      urgent: time.late === true,
+      at: item.due_at,
+    },
+    ...listedRecord(item),
+  });
+  return <TaskDetailDialog {...props} home={home} />;
 }
 
 /**
@@ -66,53 +68,43 @@ export function TaskDetailModal({
 export function TaskDetailPane({
   item,
   ...props
-}: PaneProps & Readonly<{ item?: WorklistItem }>) {
+}: Omit<ComponentProps<typeof TaskDetailPanel>, "openerFor" | "why" | "home"> &
+  Readonly<{ item?: WorklistItem; home: TaskHomeLook }>) {
   const openerFor = useSourceOpener();
-  if (props.home && item) {
+  if (item)
     return <HomeTaskDetail {...props} item={item} openerFor={openerFor} />;
-  }
-  return (
-    <TaskDetailPanel
-      {...props}
-      openerFor={openerFor}
-      why={item && <WorklistWhy item={item} groundsShown plain />}
-    />
-  );
+  return <TaskDetailPanel {...props} openerFor={openerFor} />;
 }
 
-type PaneProps = Omit<
-  ComponentProps<typeof TaskDetailPanel>,
-  "openerFor" | "why"
->;
-
-/**
- * A queue task on Home. Its explanation splits into the story and the rest,
- * both read from the one cached explanation.
- */
 function HomeTaskDetail({
   item,
   home,
   ...props
-}: PaneProps &
-  Readonly<{
-    item: WorklistItem;
-    openerFor: ComponentProps<typeof TaskDetailPanel>["openerFor"];
-  }>) {
-  const own = useActivity(props.activityId).data?.source_activity_id;
+}: ComponentProps<typeof TaskDetailPanel> &
+  Readonly<{ item: WorklistItem; home: TaskHomeLook }>) {
+  const look = useTaskLook(item, props.contactMode, home);
+  return <TaskDetailPanel {...props} home={look} />;
+}
+
+/**
+ * What the list adds to the task's own details. Its explanation splits into the
+ * story and the rest, both read from the one cached explanation.
+ */
+function useTaskLook(
+  item: WorklistItem,
+  contactMode: ComponentProps<typeof TaskDetailPanel>["contactMode"],
+  look: TaskHomeLook,
+): TaskHomeLook {
+  const own = useActivity(item.id).data?.source_activity_id;
   const sourceCount = useTaskSourceCount(item.id, own);
-  const factsOnly = props.contactMode === "none";
-  return (
-    <TaskDetailPanel
-      {...props}
-      home={{
-        ...home,
-        story: <TaskStory taskId={item.id} factsOnly={factsOnly} />,
-        why: <TaskWhyFolded item={item} factsOnly={factsOnly} />,
-        sources: <TaskSources taskId={item.id} own={own} />,
-        sourceCount,
-      }}
-    />
-  );
+  const factsOnly = contactMode === "none";
+  return {
+    ...look,
+    story: <TaskStory taskId={item.id} factsOnly={factsOnly} />,
+    why: <TaskWhyFolded item={item} factsOnly={factsOnly} />,
+    sources: <TaskSources taskId={item.id} own={own} />,
+    sourceCount,
+  };
 }
 
 /**
@@ -129,57 +121,27 @@ export function MeetingDetailModal({
       activityId={item.id}
       zone={zone}
       onClose={onClose}
-      about={<WorklistWhy item={item} answer />}
+      about={<RowMeetingAbout item={item} />}
     />
   );
 }
 
-// The pin is the list's own mark, and the source's state is on the row.
-const ON_ITS_OWN = { allowPin: false, opensMail: false, unavailable: false };
-
-/** The ways a row leads that no chip above links: a record with no name, a page that is no record. */
-function UnnamedWays({ item }: Readonly<{ item: WorklistItem }>) {
-  const listed = useRecordHref();
-  const records = useRecordWays(item);
-  const { contact, subject } = item;
-  // A brief item's chips leave out the record that heads it.
-  const about =
-    subject?.label && !briefSubjectLabel(item) ? subjectHref(item) : undefined;
-  const linked = [
-    contact?.label && contactHref(contact),
-    contact && employerOf(contact)?.href,
-    about,
-  ].map((href) => href && listed(href));
-  const page = rowHref(item);
-  const ways = records.some((way) => way.href === (page && listed(page)))
-    ? records
-    : [
-        ...records,
-        ...(page
-          ? [{ href: listed(page), label: "worklist.verb.open" as const }]
-          : []),
-      ];
-  const unnamed = ways.filter((way) => !linked.includes(way.href));
-  if (unnamed.length === 0) return null;
+/** What the list row says of its meeting or message, with the row's own verbs. */
+export function RowMeetingAbout({ item }: Readonly<{ item: WorklistItem }>) {
+  const why = useWhyNow(item);
   return (
-    <div className="form-actions">
-      {unnamed.map((way) => (
-        <WayLink key={way.href} {...way} />
-      ))}
-    </div>
+    <MeetingAbout item={item} why={why} acts={<RowDetailActs item={item} />} />
   );
 }
 
 /** What a row asks, opened beside the list with the reads its answer needs. */
 export function ItemDetailModal({
   item,
-  title,
   onClose,
-}: Readonly<{ item: WorklistItem; title: string; onClose: () => void }>) {
+}: Readonly<{ item: WorklistItem; onClose: () => void }>) {
   const titleId = useId();
-  const listed = useRecordHref();
-  // The list may cut its second line; here it stands whole.
-  const { detail } = useRowLine(item, ON_ITS_OWN);
+  const why = useWhyNow(item);
+  const head = useItemHead(item);
   return (
     <Modal
       open
@@ -190,21 +152,17 @@ export function ItemDetailModal({
       // The verbs arrive with a read, so the first control on opening is no answer.
       initialFocusTo={() => document.getElementById(titleId)}
     >
-      <DrawerHead>
-        <Heading size="large" id={titleId} className="t-h2" tabIndex={-1}>
-          {title}
-        </Heading>
-        {detail && (
-          <p className="t-body">
-            <WorkText item={item} text={detail} />
-          </p>
-        )}
-        <TaskMeta item={item} link={listed} />
+      <DrawerHead className="work-detail">
+        <WorkDetailHead titleId={titleId} {...head} />
+        <WhyNowSay item={item} why={why} />
       </DrawerHead>
-      <DrawerBody className="form-stack">
+      <DrawerBody className="work-detail">
         {/* The drawer covers the list, so it answers the row in place. */}
-        <WorklistPane item={item} answer />
-        <UnnamedWays item={item} />
+        <ItemBody
+          item={item}
+          acts={<RowDetailActs item={item} />}
+          face={{ now: true, waits: why.waits }}
+        />
       </DrawerBody>
     </Modal>
   );
@@ -231,52 +189,18 @@ export function WorklistDetailPane({
   beside?: ReactNode;
 }>) {
   const zone = useViewerZone();
-  if (item.source === "customer_waiting" && item.email_summary)
+  const why = useWhyNow(item);
+  const acts = <RowVerbs item={item} beside={beside} />;
+  if (item.source === "meeting" || item.source === "meeting_outcome")
     return (
-      <WaitingMailPane item={item} mail={item.email_summary} beside={beside} />
-    );
-  return (
-    <>
-      {item.source === "meeting" || item.source === "meeting_outcome" ? (
-        <ActivityDetailPane
-          activityId={item.id}
-          zone={zone}
-          about={<WorklistWhy item={item} answer plain />}
-        />
-      ) : (
-        <WorklistPane item={item} answer />
-      )}
-      <WorkDetailVerbs>{beside}</WorkDetailVerbs>
-    </>
-  );
-}
-
-/** A customer waits for our reply: their words, the answer, who they are, then the rest folded. */
-function WaitingMailPane({
-  item,
-  mail,
-  beside,
-}: Readonly<{
-  item: WorklistItem;
-  mail: NonNullable<WorklistItem["email_summary"]>;
-  beside?: ReactNode;
-}>) {
-  return (
-    <>
-      <TheirMessage
-        id={mail.activity_id}
-        name={partyName(item)}
-        wrote={{ at: mail.occurred_at, precision: mail.occurred_precision }}
+      <ActivityDetailPane
+        activityId={item.id}
+        zone={zone}
+        about={<MeetingAbout item={item} why={why} acts={acts} />}
       />
-      <WorkDetailVerbs>
-        <RowVerbs item={item} />
-        {beside}
-      </WorkDetailVerbs>
-      <PaneFacts item={item} />
-      <WorkDetailFold>
-        <RowWhyFolded item={item} />
-        <ConversationPanel activityId={mail.activity_id} />
-      </WorkDetailFold>
-    </>
+    );
+  // The host's own line counts a customer's wait over their open message.
+  return (
+    <ItemBody item={item} acts={acts} face={{ waits: opensMessage(item) }} />
   );
 }

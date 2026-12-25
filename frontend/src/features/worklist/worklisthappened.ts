@@ -136,20 +136,28 @@ export function happenedLines(
   item: WorklistItem,
   t: T,
   clock: Clock,
-  // The surface already prints the reason above, as a task's own panel does.
-  groundsShown = false,
 ): Readonly<{ lines: string[]; told: boolean }> {
   const why = groundsLine(item);
   const event = ownEvent(item, t, clock);
-  const lines = [
-    groundsShown ? null : why,
-    event,
-    ...recordLines(item, t, clock),
-  ].filter((line): line is string => Boolean(line));
+  const lines = [why, event, ...recordLines(item, t, clock)].filter(
+    (line): line is string => Boolean(line),
+  );
   // A deal at risk has no event of its own; its figures are what happened.
   const dealTold =
     item.source === "deal_at_risk" && dealLine(item, t, clock) !== null;
   return { lines, told: why !== null || event !== null || dealTold };
+}
+
+/** The trigger the row's maker wrote down, and the row's own event unless the pane dates it already. */
+export function eventLines(
+  item: WorklistItem,
+  t: T,
+  clock: Clock,
+  dated: boolean,
+): string[] {
+  return [groundsLine(item), dated ? null : ownEvent(item, t, clock)].filter(
+    (line): line is string => Boolean(line),
+  );
 }
 
 /** The deal's figures and the last contact each way, which a task's own story leaves out. */
@@ -216,6 +224,31 @@ function wholeAsk(
 ): string | null {
   if (WHOLE_ASKS.has(ask)) return t(ask);
   return isOutcomeAsk(ask) ? outcomeAsk(item, t, told) : null;
+}
+
+// Asks that name the step itself, which no title says.
+const STEP_ASKS: ReadonlySet<MessageKey> = new Set<MessageKey>([
+  "worklist.ask.booking_health",
+  "worklist.ask.capture_health",
+  "worklist.ask.capture_health.calendar",
+  "worklist.ask.dsr",
+  "worklist.ask.recipient_suggestion",
+]);
+
+/**
+ * What the reader should know or do that neither the row's title nor its
+ * reasons say: an ask that stands whole, or a fault's recovery step.
+ */
+export function adviceLine(item: WorklistItem, t: T): string | null {
+  const meeting = meetingAsk(item, t);
+  if (meeting) return meeting;
+  const ask = askKey(item);
+  const whole = ask && wholeAsk(item, ask, t, true);
+  if (whole) return whole;
+  const advice = adviceFor(item);
+  if (!advice) return ask && STEP_ASKS.has(ask) ? t(ask) : null;
+  const name = todoName(item);
+  return advice.named && name ? t(advice.named, { name }) : t(advice.bare);
 }
 
 /**

@@ -256,12 +256,6 @@
 /* The contact the pane is about: their chip and their name, on one line, as the
    panel's title. The name is a link, so the pair has to sit on a baseline the
    heading's own type sets rather than on the chip's. */
-.worklist-pane-head {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 /* The guardrail over the queue's own hiding rules. A diagnostic behind a
    disclosure, so it is quiet by default and legible when opened. */
 .worklist-hidden {

@@ -3,7 +3,6 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 import { greetingNameOf } from "../../format/greetingname";
-import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { APPROVAL_PARAM } from "../../lib/approvalhref";
 import { useCan } from "../../lib/capability";
@@ -22,7 +21,6 @@ import {
   loadWorklistScreen,
   openQueue,
 } from "./brief.queue";
-import { taskName } from "./brief.taskcard";
 import { shownAddress } from "./brief.teamselect";
 import { addressFrom, paramsFor } from "./brief.view";
 import { DailyEdition, DailyHead } from "./daily";
@@ -145,20 +143,10 @@ function FocusDetails({
   item: WorklistItem;
   onClose: () => void;
 }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const viewer = useMe(false).data?.user;
   if (item.source === "meeting_outcome") {
     return <MeetingDetailModal item={item} onClose={onClose} />;
   }
-  return (
-    <ItemDetailModal
-      item={item}
-      // Named as the card names it, so the drawer says what it is about.
-      title={taskName(item, viewer, t, locale)}
-      onClose={onClose}
-    />
-  );
+  return <ItemDetailModal item={item} onClose={onClose} />;
 }
 
 const loadDetails = () => import("../worklist/taskdetailmodal");

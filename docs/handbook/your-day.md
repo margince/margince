@@ -58,7 +58,7 @@ The item open in the Worklist panel says what happened, what to do next and its 
 
 A meeting stays on the calendar and in your history. You can log what happened from the meeting. The meeting alone adds no task. A task Margince made for you quotes the message that made it, and never a sentence that would fit any task. A reminder about a quiet contact, company, deal or lead says so, and asks you to get in touch and then press **Done**. Also called: what is this task, where did this task come from.
 
-The **Why this is on your list** section in the details answers in four parts. **What happened** says the event, its day and who it is with, and for a contact the last contact each way. **Why now** lists the facts that put the row on your list. **If nothing is done** says what waiting costs, such as a contact who keeps waiting. **What to do** names the next step and who it is with. The title on the row and in the details says what is wrong, such as a deal that has gone quiet.
+The details start with the record, its company and, for a deal, its value. The line under the name says why the row is on your list and for how long, such as "Has gone quiet for 87 days". Then come the buttons, and the facts: for a contact the last contact each way, for a deal its stage and close date. **Why this is on your list, and sources** opens what is left to say, such as the messages behind the row. It is not there when nothing is left.
 
 ### How do I hand a task on to a colleague?
 To hand a task on in Margince, press **More actions** on its Worklist row and choose **Reassign**.

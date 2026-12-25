@@ -13,7 +13,7 @@ import {
 
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
-import { INTL_LOCALE } from "../../format/intllocale";
+import { sentenceStart } from "../../format/sentencestart";
 import { type Locale, useLocale, useT } from "../../i18n";
 import { throwProblem } from "../../lib/problem";
 import { forgetHashCredential, takeHashCredential } from "../../lib/router";
@@ -460,9 +460,4 @@ function NewsQuestion({
       </div>
     </Card>
   );
-}
-
-/** A sentence that opens with a filled-in word starts with a capital. */
-export function sentenceStart(word: string, locale: Locale): string {
-  return word.charAt(0).toLocaleUpperCase(INTL_LOCALE[locale]) + word.slice(1);
 }

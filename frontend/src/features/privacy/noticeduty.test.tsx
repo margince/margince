@@ -135,8 +135,7 @@ describe("a privacy-notice duty in the Worklist", () => {
     const writes = stubDuty();
     const { user } = await openDuty();
 
-    expect(await screen.findByText(en["noticeDuty.title"])).toBeTruthy();
-    expect(screen.getByText(en["noticeDuty.what"])).toBeTruthy();
+    expect(await screen.findByText(en["noticeDuty.what"])).toBeTruthy();
     expect(
       await screen.findByRole("button", {
         name: en["noticeDuty.askConfirm"],
@@ -201,7 +200,7 @@ describe("a privacy-notice duty in the Worklist", () => {
   it("starts on the drawer's title and gives focus back to the row on close", async () => {
     stubDuty();
     const { user, opener, drawer } = await openDuty();
-    await screen.findByText(en["noticeDuty.title"]);
+    await screen.findByText(en["noticeDuty.what"]);
     expect(document.activeElement).toBe(
       within(drawer).getByRole("heading", {
         name: "Steve Leichsenring",
@@ -224,7 +223,7 @@ describe("a privacy-notice duty in the Worklist", () => {
 
   it("says what the deadline rests on: how, when, who recorded it, and the rule", async () => {
     stubDuty();
-    await openDuty();
+    const { drawer } = await openDuty();
 
     const recorded = await screen.findByText(/Via Gmail$/);
     const facts = recorded.closest("dl");
@@ -239,7 +238,10 @@ describe("a privacy-notice duty in the Worklist", () => {
     ).toBeTruthy();
     expect(within(facts).getByText(en["notice.rule.art14"])).toBeTruthy();
     expect(within(facts).getByText(en["notice.ruleHint.art14"])).toBeTruthy();
-    expect(within(facts).getByText(en["notice.due"])).toBeTruthy();
+    // The deadline itself heads them.
+    expect(
+      drawer.querySelector('[data-testid="why-now"]')?.textContent,
+    ).toMatch(/due (Saturday )?28 February/);
   });
 
   it("says a duty with no evidence row has none, rather than a bare date", async () => {

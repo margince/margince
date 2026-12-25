@@ -48,6 +48,8 @@ export type WorkRowWords = Readonly<{
   who: string;
   /** The record `who` names. A deal's mark is its company's. */
   recordId?: string;
+  /** What to do or what happened, without the company `what` adds. */
+  step?: string;
   what?: string;
   mark?: WorkMark;
   time?: WorkTime;
@@ -271,25 +273,33 @@ const titleOf = (item: WorklistItem, { t, locale, viewer }: WorkWords) =>
   itemTitle(readerTask(sentenceTitled(item), viewer, t), t, locale, true);
 
 /** What to do about the record in `who`, without its name said again. */
+// Whose company the row says beside the step: the person's it is with.
+const WITH_COMPANY: ReadonlySet<WorklistItem["source"]> = new Set<
+  WorklistItem["source"]
+>([
+  "customer_waiting",
+  "awaiting_reply",
+  "meeting",
+  "meeting_follow_up",
+  "meeting_outcome",
+]);
+
+const companyBeside = ({ source, contact }: WorklistItem) =>
+  WITH_COMPANY.has(source) ? contact?.employer?.company_name : undefined;
+
 function stepOf(item: WorklistItem, words: WorkWords): string | undefined {
   const { t } = words;
   switch (item.source) {
     case "customer_waiting":
     case "awaiting_reply":
       // The message's subject as it stands: the group says who waits.
-      return joined(
-        displayedTitle(item)?.trim() || kindTitle(item, t),
-        item.contact?.employer?.company_name,
-      );
+      return displayedTitle(item)?.trim() || kindTitle(item, t);
     case "meeting":
     case "meeting_follow_up":
     case "meeting_outcome":
-      return joined(
-        displayedTitle(item)?.trim()
-          ? titleOf(item, words)
-          : kindTitle(item, t),
-        item.contact?.employer?.company_name,
-      );
+      return displayedTitle(item)?.trim()
+        ? titleOf(item, words)
+        : kindTitle(item, t);
     case "brief_item":
       return (
         briefContextTitle(item) ?? item.verdict?.line ?? t(eyebrowKeyFor(item))
@@ -334,10 +344,12 @@ export function itemWorkWords(
   const time = itemTime(item, words);
   const mark = whoOf(item);
   if (mark) {
-    const what = stepOf(item, words);
+    const step = stepOf(item, words);
+    const what = joined(step, companyBeside(item));
     return {
       who: mark.name,
       recordId: mark.identity,
+      step: step === mark.name ? undefined : step,
       what: what === mark.name ? undefined : what,
       mark: companyMark(item, mark) ?? mark,
       time,
@@ -345,5 +357,6 @@ export function itemWorkWords(
   }
   const who = titleOf(item, words);
   const what = item.batch ? undefined : kindOf(item, words);
-  return { who, what: what === who ? undefined : what, time };
+  const step = what === who ? undefined : what;
+  return { who, step, what: step, time };
 }

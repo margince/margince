@@ -116,10 +116,6 @@ export const companyZoneSites: { file: string; why: string }[] = [
     why: "A task's due day is the server's bucket, counted on the company's clock (decision B1), so the due-day sentence reads that clock; every other time in the details is the reader's.",
   },
   {
-    file: "components/taskmeta.tsx",
-    why: "The task chip line's due day is the server's bucket, counted on the company's clock (decision B1), so the due-day text reads that clock; every other time on the line is the reader's.",
-  },
-  {
     file: "mail-history/window-picker.tsx",
     why: "The server supplies the calendar day the import window starts on, counted on the company's clock.",
   },

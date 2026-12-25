@@ -368,7 +368,6 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "changes.team.ownerless.deal",
   // The same loanword, naming the record an approval's evidence came from.
   "decision.evidenceSource.deal",
-  "worklist.pane.deal",
   "worklist.gap.deal",
 
   // "Cc" is the mail header itself, which vi writes as the Latin abbreviation

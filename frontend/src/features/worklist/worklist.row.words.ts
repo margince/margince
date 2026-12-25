@@ -5,6 +5,9 @@
 // on its second line what the reader could not tell from the time and the title.
 
 import { formatActivityWhen } from "../../format/activitywhen";
+import { formatNumber } from "../../format/format";
+import { translatePlural } from "../../i18n";
+import type { DealWords } from "../../lib/homedealrow";
 import { valueFor } from "../../lib/labelfor";
 import { itemKind } from "../../lib/workkind";
 import {
@@ -18,12 +21,14 @@ import { noticeDetail, sharedResponsibility } from "../../lib/worklistreader";
 import { type KnownReason, known } from "../../lib/worklistreasoncensus";
 import { detailWords } from "../../lib/worklistvoice";
 import {
+  entryWait,
   itemWorkWords,
   useWorkWords,
   type WorkRowWords,
   type WorkWords,
 } from "../../lib/workrow";
 import { businessReplyAccount } from "./worklist.businessreply";
+import { consequenceLine } from "./worklist.consequence";
 import { useDepartedOwner } from "./worklist.departedowner";
 import { namedMembers } from "./worklist.destinations";
 import { hostText } from "./worklist.meetingparties";
@@ -157,7 +162,9 @@ export function useRowLine(
     under ? undefined : said,
     namedMembers(item).join(" · "),
     item.move?.reason,
-    reasonBeside(item, words, time !== undefined),
+    // The one worth a glance. What a deal is worth is in its details.
+    reasonsBeside(item, words, time !== undefined).find(({ money }) => !money)
+      ?.text,
     time ? undefined : dateBeside(item, words),
     hostText(item, viewer?.id, t),
     sharedResponsibility(item, locale, t),
@@ -175,6 +182,90 @@ export function useRowLine(
     // A changed meeting asks its question whole.
     note: under ? said : meetingAsk(item, t),
   };
+}
+
+/** Why the row is on the list, whole, for a drawer that is headed by its record. */
+export type WhyNow = Readonly<{
+  facts: readonly string[];
+  late: boolean;
+  /** The source's own sentence. */
+  said: DealWords;
+  /** The line counts the wait or the silence, so nothing below dates it again. */
+  waits: boolean;
+}>;
+
+// Faults whose title says what happened, so the day beside it tells the event.
+const TITLED_EVENTS: ReadonlySet<WorklistItem["source"]> = new Set([
+  "automation_run",
+  "bounce",
+  "failed_approval",
+  "undelivered",
+]);
+
+export function useWhyNow(item: WorklistItem): WhyNow {
+  const words = useWorkWords();
+  const { t, locale, viewer } = words;
+  const departed = useDepartedOwner(item, t);
+  const { who, step, time } = itemWorkWords(item, words);
+  const wait = entryWait({ kind: "other", item }, words);
+  const quiet = quietFor(item, words);
+  // The open message says its own subject and its own words.
+  const message = opensMessage(item);
+  // A quiet contact's date is among the facts, as the last contact.
+  const dated =
+    time || item.source === "relationship_decay"
+      ? undefined
+      : dateBeside(item, words);
+  const facts = [
+    item.business_reply && businessReplyAccount(item, words),
+    quiet ?? (message ? undefined : step),
+    wait?.text ?? (quiet ? undefined : time?.spoken),
+    aboutActivity(item),
+    preparationWords(item, t),
+    item.move?.reason,
+    ...reasonsBeside(item, words, time !== undefined).map(({ text }) => text),
+    // The served reason for it already says that a legal deadline runs.
+    item.because.some(({ kind }) => kind === "legal_deadline")
+      ? undefined
+      : consequenceLine(item, t),
+    dated,
+    hostText(item, viewer?.id, t),
+    sharedResponsibility(item, locale, t),
+    departed,
+  ].filter(
+    (fact): fact is string => Boolean(fact) && !who.includes(fact || " "),
+  );
+  const detail = message ? undefined : noticeDetail(item, viewer, t);
+  return {
+    facts: [...new Set(facts)],
+    late: wait?.late ?? time?.late === true,
+    said:
+      detail && detail !== item.verdict?.line && !facts.includes(detail)
+        ? detailWords(item, detail, t)
+        : {},
+    waits:
+      Boolean(wait ?? quiet) ||
+      item.source === "awaiting_reply" ||
+      item.source === "relationship_decay" ||
+      (dated !== undefined && TITLED_EVENTS.has(item.source)),
+  };
+}
+
+/** A customer's message, which the details open in place. */
+export const opensMessage = (item: WorklistItem): boolean =>
+  item.source === "customer_waiting" && Boolean(item.email_summary);
+
+// The deal's silence and its days, in one phrase.
+function quietFor(
+  { source, kind, deal }: WorklistItem,
+  { locale }: WorkWords,
+): string | undefined {
+  const days = deal?.quiet_days;
+  if (source !== "deal_at_risk" || kind === "close_overdue" || !days)
+    return undefined;
+  return translatePlural(locale, "workRow.quietFor", days, {
+    days: formatNumber(days, locale),
+  });
 }
 
 // The message or the meeting a row is about, which has no mark of its own.
@@ -206,26 +297,25 @@ const reasonRank = (reason: WorklistItem["because"][number]) => {
   return tellsMore(reason.kind) === true ? 1 : 2;
 };
 
-// The one reason worth a reader's glance.
-function reasonBeside(
+// The reasons that say what the time and the title do not, the first to know first.
+function reasonsBeside(
   item: WorklistItem,
   { t, locale, zone }: WorkWords,
   timed: boolean,
-): string | undefined {
-  const [first] = phrasedReasons(item, timed)
-    .filter(({ kind, value }) => {
-      // What a deal is worth is in its details.
-      if (value?.kind === "money") return false;
+): readonly Readonly<{ text: string; money: boolean }>[] {
+  return phrasedReasons(item, timed)
+    .filter(({ kind }) => {
       // A quiet deal's time is how long it has been quiet.
       if (kind === "quiet_days" && item.source === "deal_at_risk" && timed)
         return false;
       const tells = tellsMore(kind);
       return tells === "untimed" ? !timed : tells;
     })
-    .sort((a, b) => reasonRank(a) - reasonRank(b));
-  return first
-    ? (reasonText(first, t, locale, zone, partyName(item)) ?? undefined)
-    : undefined;
+    .sort((a, b) => reasonRank(a) - reasonRank(b))
+    .flatMap((reason) => {
+      const text = reasonText(reason, t, locale, zone, partyName(item));
+      return text ? [{ text, money: reason.value?.kind === "money" }] : [];
+    });
 }
 
 // A date that is no deadline of the reader's: when a notice's change was made,

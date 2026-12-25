@@ -2,13 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Heading } from "../../design-system/heading";
 import {
   jsonResponse,
   StoryProviders,
   stubWithSession,
 } from "../../testing/story-utils";
-import { TaskExplanationSections } from "./taskexplanation";
+import { TaskStory } from "./taskexplanation";
 import "./worklist.why.css";
 
 const said = (text: string, nature: string) => ({
@@ -17,21 +16,14 @@ const said = (text: string, nature: string) => ({
   evidence: [{ entity_type: "activity", entity_id: "task-1" }],
 });
 
-// One task's reason in the three sections its details draw.
-const meta: Meta<typeof TaskExplanationSections> = {
+// What the explanation says first: the source's fact and the next step.
+const meta: Meta<typeof TaskStory> = {
   title: "Records/Worklist/Task explanation",
-  component: TaskExplanationSections,
+  component: TaskStory,
   parameters: { layout: "padded" },
   args: {
     taskId: "task-1",
-    section: (heading, children) => (
-      <section className="worklist-why-section">
-        <Heading size="small" as="h3">
-          {heading}
-        </Heading>
-        {children}
-      </section>
-    ),
+    factsOnly: false,
   },
   decorators: [
     (Story, { parameters }) => {
@@ -66,4 +58,4 @@ const meta: Meta<typeof TaskExplanationSections> = {
 };
 export default meta;
 
-export const Written: StoryObj<typeof TaskExplanationSections> = {};
+export const Written: StoryObj<typeof TaskStory> = {};

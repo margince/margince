@@ -561,9 +561,10 @@ it.each(["customer_waiting", "meeting", "meeting_outcome"] as const)(
     } else await openDrawer();
     const panel = document.querySelector(".home-focus") as HTMLElement;
     await waitFor(() =>
-      expect(panel.querySelector(".worklist-why")).toBeTruthy(),
+      expect(
+        panel.querySelector(meeting ? ".emaildetail__body" : ".worklist-why"),
+      ).toBeTruthy(),
     );
-    if (meeting) expect(panel.querySelector(".emaildetail__body")).toBeTruthy();
     if (source === "meeting_outcome") {
       expect(
         within(panel).getByRole("button", { name: /^It happened/ }),

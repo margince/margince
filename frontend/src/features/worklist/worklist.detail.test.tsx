@@ -303,5 +303,5 @@ it("opens a privacy duty's own drawer from its row", async () => {
     .setup()
     .click(await screen.findByRole("button", { name: "Alice" }));
   const drawer = await screen.findByRole("dialog", { name: "Alice" });
-  expect(await within(drawer).findByText(en["noticeDuty.title"])).toBeTruthy();
+  expect(await within(drawer).findByText(en["noticeDuty.what"])).toBeTruthy();
 });

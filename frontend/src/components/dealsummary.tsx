@@ -18,8 +18,10 @@ type Deal = NonNullable<ReturnType<typeof useDeal>["data"]>;
 
 /** How a pane that heads itself with the deal draws the facts. */
 type InPane = Readonly<{
-  /** The pane's head already says the amount. */
-  amountShown: boolean;
+  /** The facts the pane already says elsewhere: its head the amount, its line the silence. */
+  shown: readonly ("value" | "last")[];
+  /** Whether the facts name the deal, since nothing above them does. */
+  named?: boolean;
   /** Facts the pane knows from elsewhere, after the deal's own. */
   more: readonly Fact[];
 }>;
@@ -69,11 +71,21 @@ function DealFacts({ deal, pane }: Readonly<{ deal: Deal; pane?: InPane }>) {
     <FactList
       grid
       facts={[
-        ...facts.filter((fact) => !(pane.amountShown && fact.key === "value")),
+        ...(pane.named && deal.name
+          ? [{ key: "deal", term: t("search.kind.deal"), value: deal.name }]
+          : []),
+        ...facts.filter(({ key }) => !isShown(key, deal, pane.shown)),
         ...pane.more,
       ]}
     />
   );
+}
+
+// A withheld amount stands in no head, so its fact stays.
+function isShown(key: string, deal: Deal, shown: InPane["shown"]): boolean {
+  if (key === "value")
+    return shown.includes("value") && !dealAmountWithheld(deal);
+  return key === "last" && shown.includes("last");
 }
 
 // A fact the deal does not carry is left out rather than drawn blank.

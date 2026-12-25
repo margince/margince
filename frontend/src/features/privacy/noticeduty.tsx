@@ -10,9 +10,10 @@
 // the place it is raised is a duty nobody discharges.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { api } from "../../api/client";
 import { EntityRef } from "../../components/entityref";
+import { WorkDetailFacts, WorkDetailVerbs } from "../../components/workdetail";
 import { Button, EmptyState } from "../../design-system/atoms";
 import { type Fact, FactList } from "../../design-system/factlist";
 import { Panel, PanelBody } from "../../design-system/panel";
@@ -56,7 +57,13 @@ const DUTY_READS = [
 
 export function NoticeDuty(
   props: Readonly<
-    { item: WorklistItem; contactId: string } | { caseId: string }
+    | {
+        item: WorklistItem;
+        contactId: string;
+        /** The contact's own facts, after the duty's. */
+        facts?: ReactNode;
+      }
+    | { caseId: string }
   >,
 ) {
   const readerZone = useViewerZone();
@@ -83,11 +90,7 @@ export function NoticeDuty(
   });
   const contactId =
     "contactId" in props ? props.contactId : duty.data?.contact_id;
-  const owed = duty.data
-    ? !isNoticeResolved(duty.data.state) &&
-      duty.data.state !== "queued" &&
-      duty.data.state !== "source_review"
-    : item !== undefined;
+  const owed = duty.data ? isOwed(duty.data) : item !== undefined;
   const canAct = contactId && duty.data && owed;
   const [excusing, setExcusing] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -144,45 +147,77 @@ export function NoticeDuty(
     );
   }
   if (duty.data?.state === "source_review")
-    return <NoticeSourceReview key={duty.data.id} duty={duty.data} />;
+    return (
+      <NoticeSourceReview
+        key={duty.data.id}
+        duty={duty.data}
+        headed={item !== undefined}
+      />
+    );
+  const facts = dutyFacts(item, duty.data, t, locale, readerZone);
+  const what = owed && (
+    <p className="notice-duty-say">{t("noticeDuty.what")}</p>
+  );
+  const how = owed && <p className="t-caption">{t("noticeDuty.how")}</p>;
+  const actions = (
+    <NoticeDutyActions
+      done={done}
+      canAct={Boolean(canAct)}
+      mayWrite={mayWrite}
+      mayExcuse={mayExcuse}
+      t={t}
+      preview={preview}
+      onExcuse={() => setExcusing(true)}
+    />
+  );
+  const dialogs = (
+    <>
+      {contactId && (
+        <ControllerMailDialog
+          contactId={contactId}
+          kind={mailKind}
+          open={previewing}
+          onClose={() => setPreviewing(false)}
+          onSent={reportSent}
+        />
+      )}
+      <ExcuseModal
+        open={excusing}
+        onClose={() => setExcusing(false)}
+        onConfirm={(state, note) => excuse.mutate({ state, note })}
+        pending={excuse.isPending}
+        error={excuse.isError ? problemMessageOf(excuse.error, t) : null}
+      />
+    </>
+  );
+  if ("item" in props)
+    return (
+      <>
+        {what}
+        {actions}
+        {how}
+        <WorkDetailFacts>
+          <FactList grid facts={facts} />
+          {props.facts}
+        </WorkDetailFacts>
+        {dialogs}
+      </>
+    );
   return (
     <Panel title={noticeDutyTitle(duty.data, owed, t)}>
       <PanelBody>
-        {owed && <p>{t("noticeDuty.what")}</p>}
-        <FactList
-          className="notice-duty-facts"
-          facts={dutyFacts(item, duty.data, t, locale, readerZone)}
-        />
-        {owed && <p className="t-caption">{t("noticeDuty.how")}</p>}
-        <NoticeDutyActions
-          done={done}
-          canAct={Boolean(canAct)}
-          mayWrite={mayWrite}
-          mayExcuse={mayExcuse}
-          t={t}
-          preview={preview}
-          onExcuse={() => setExcusing(true)}
-        />
-        {contactId && (
-          <ControllerMailDialog
-            contactId={contactId}
-            kind={mailKind}
-            open={previewing}
-            onClose={() => setPreviewing(false)}
-            onSent={reportSent}
-          />
-        )}
-        <ExcuseModal
-          open={excusing}
-          onClose={() => setExcusing(false)}
-          onConfirm={(state, note) => excuse.mutate({ state, note })}
-          pending={excuse.isPending}
-          error={excuse.isError ? problemMessageOf(excuse.error, t) : null}
-        />
+        {what}
+        <FactList className="notice-duty-facts" facts={facts} />
+        {how}
+        <div className="notice-duty-actions">{actions}</div>
+        {dialogs}
       </PanelBody>
     </Panel>
   );
 }
+
+const isOwed = ({ state }: NoticeCase): boolean =>
+  !isNoticeResolved(state) && state !== "queued" && state !== "source_review";
 
 function noticeDutyTitle(
   duty: NoticeCase | undefined,
@@ -216,7 +251,7 @@ function NoticeDutyActions({
   if (done) return <p role="status">{done}</p>;
   if (!canAct) return null;
   return (
-    <div className="notice-duty-actions">
+    <WorkDetailVerbs>
       {mayWrite && (
         <>
           <Button
@@ -235,7 +270,7 @@ function NoticeDutyActions({
         </>
       )}
       {mayExcuse && <Button onClick={onExcuse}>{t("noticeDuty.end")}</Button>}
-    </div>
+    </WorkDetailVerbs>
   );
 }
 
@@ -306,7 +341,8 @@ function deadlineFacts(
     : item && item.source === "notice_case"
       ? item.due_at
       : undefined;
-  if (due) {
+  // A pane says the date in its own line; the worst case it rests on is said here.
+  if (due && !(item && !acquisition?.deadline_is_upper_bound)) {
     facts.push({
       key: "due",
       term: t(

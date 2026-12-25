@@ -154,10 +154,11 @@ describe("a waiting row on the queue", () => {
     await pressInRowMenu(en["worklist.row.details"]);
     const drawer = await screen.findByRole("dialog", { name: "Dana Buyer" });
     expect(
-      within(drawer).getByRole("heading", {
-        name: en["worklist.why.title"],
-      }),
+      within(drawer).getByRole("region", { name: "Dana Buyer wrote" }),
     ).toBeTruthy();
+    expect(
+      drawer.querySelector('[data-testid="why-now"]')?.textContent,
+    ).toMatch(/^Waiting /);
   });
 
   it("leaves a waiting chat on the plain title it had", async () => {
