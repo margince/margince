@@ -11,8 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/platform/auth"
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -37,7 +36,7 @@ type HomeBrief struct {
 func HomeBriefTx(ctx context.Context, tx pgx.Tx, userID ids.UUID, now time.Time) (HomeBrief, error) {
 	var batch pgx.Batch
 	var out HomeBrief
-	if err := out.Queue(ctx, &batch, userID, now, nil); err != nil {
+	if err := out.Queue(ctx, &batch, userID, now, false); err != nil {
 		return out, err
 	}
 	err := tx.SendBatch(ctx, &batch).Close()
@@ -45,13 +44,13 @@ func HomeBriefTx(ctx context.Context, tx pgx.Tx, userID ids.UUID, now time.Time)
 }
 
 // Queue lets Home fetch the brief and the current assessment in one trip.
-func (out *HomeBrief) Queue(ctx context.Context, batch *pgx.Batch, userID ids.UUID, now time.Time, deals []ids.UUID) error {
+func (out *HomeBrief) Queue(ctx context.Context, batch *pgx.Batch, userID ids.UUID, now time.Time, checkMail bool) error {
 	args := []any{userID, now.UTC()}
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	covered := "false"
-	if deals != nil {
+	if checkMail {
 		var err error
-		covered, err = mailCoveredSQL(ctx, deals, arg)
+		covered, err = activities.ConfirmedMailCoveredSQL(ctx, userID, arg)
 		if err != nil {
 			return err
 		}
@@ -82,20 +81,4 @@ func (out *HomeBrief) Queue(ctx context.Context, batch *pgx.Batch, userID ids.UU
 		return nil
 	})
 	return nil
-}
-
-// Home only needs the waiting queue when a confirmed request could be
-// outside the seller's own deals. The queue still checks each visible card.
-func mailCoveredSQL(ctx context.Context, deals []ids.UUID, arg func(any) int) (string, error) {
-	if !auth.ReadGranted(ctx, "activity") {
-		return "true", nil
-	}
-	content, err := auth.ActivityMessageContentClause(ctx, "a", arg)
-	if err != nil {
-		return "", err
-	}
-	return fmt.Sprintf(`NOT EXISTS (SELECT FROM activity a WHERE a.archived_at IS NULL
-	AND a.kind IN ('email','message') AND %s
-	AND NOT EXISTS (SELECT FROM activity_link l WHERE l.activity_id=a.id AND l.deal_id=ANY($%d::uuid[]))
-	AND (%s))`, storekit.AsksUsClause("a"), arg(deals), content), nil
 }

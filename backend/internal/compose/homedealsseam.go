@@ -92,7 +92,7 @@ type homeFacts struct {
 	asked    map[ids.UUID]activities.HomeHolder
 	contacts map[ids.UUID]contacts.HomeContact
 	guards   map[ids.UUID]consent.ChannelGuards
-	touches  map[ids.UUID]commonapi.Activity
+	touches  map[ids.UUID]homeTouch
 	// lastExchange is when the newest call, mail or meeting happened on each
 	// deal, by anyone and in either direction. Nil when that read failed.
 	lastExchange map[ids.UUID]time.Time
@@ -338,7 +338,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 // among the reader's three newest interactions on it.
 func (h homeDealSource) colleagueTouches(
 	ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, now time.Time, reader ids.UUID,
-) (map[ids.UUID]commonapi.Activity, map[ids.UUID]time.Time, error) {
+) (map[ids.UUID]homeTouch, map[ids.UUID]time.Time, error) {
 	limit := 3
 	lists, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
 		Kinds: relstrength.InteractionKinds(), InteractionsAsOf: &now, Limit: &limit, AuthorsOnly: true,
@@ -346,7 +346,7 @@ func (h homeDealSource) colleagueTouches(
 	if err != nil {
 		return nil, nil, err
 	}
-	out := map[ids.UUID]commonapi.Activity{}
+	out := map[ids.UUID]homeTouch{}
 	newest := map[ids.UUID]time.Time{}
 	for id, list := range lists {
 		for _, a := range list.Activities {
@@ -355,8 +355,8 @@ func (h homeDealSource) colleagueTouches(
 			}
 		}
 		for _, a := range list.Activities {
-			if by, ok := homeColleagueBy(a, reader); ok && by != reader {
-				out[id] = a
+			if by, ok := homeColleagueBy(a); ok && by != reader {
+				out[id] = homeTouch{by: by, kind: a.Kind, at: a.OccurredAt}
 				break
 			}
 		}
@@ -416,16 +416,7 @@ func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, parts homeRea
 	var review sellerday.Read
 	var events []briefapi.HomeMilestone
 	if parts.details {
-		var covered []ids.UUID
-		if parts.progress {
-			covered = make([]ids.UUID, 0, len(f.deals))
-			for _, deal := range f.deals {
-				if deal.OwnerID != nil && *deal.OwnerID == f.reader {
-					covered = append(covered, deal.ID)
-				}
-			}
-		}
-		if err := brief.Queue(ctx, &batch, f.reader, f.now, covered); err != nil {
+		if err := brief.Queue(ctx, &batch, f.reader, f.now, parts.progress); err != nil {
 			return err
 		}
 	}

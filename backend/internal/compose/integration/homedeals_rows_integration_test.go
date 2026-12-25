@@ -338,3 +338,51 @@ func TestHomeDistinguishesTheTaskAssigneeFromTheAccountOwner(t *testing.T) {
 		t.Errorf("a hidden task reached Home: %+v", hidden.Source)
 	}
 }
+
+func TestHomePromotesBothBuyerRequestsOnOneDeal(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	mail := newHomeMail(t, e, e.Rep1)
+	at := time.Date(2026, 9, 14, 8, 0, 0, 0, time.UTC)
+	deal := e.SeedDeal(t, "Expansion", pipeline, open, &e.Rep1)
+	quote := mail.ask(deal, "Can you send the revised quote by 12:00?", at)
+	references := mail.ask(deal, "Please send two reference customers by 15:00.", at.Add(time.Minute))
+	now := at.Add(2 * time.Hour)
+	stored := newStoredEnv(t, e, now)
+	check := func(stage string) {
+		t.Helper()
+		home := homeDealsAt(t, e, stored.perms, now)
+		row := homeRowsOf(home)[deal]
+		sources := map[string]string{}
+		for _, item := range home.OtherWork {
+			if item.Source == briefapi.WorklistItemSourceTask && item.SourceRecord != nil {
+				sources["activity:"+item.Id] = "mail:" + item.SourceRecord.Id.String()
+			}
+		}
+		if home.PriorityOrder == nil {
+			t.Fatalf("missing priorities or source for the deal: %+v", row.Source)
+		}
+		seen := map[string]int{}
+		for _, priority := range *home.PriorityOrder {
+			key := priority.Obligation
+			if key == "deal:"+deal.String() && row.Source.Ref != nil {
+				key = "mail:" + row.Source.Ref.Id.String()
+			}
+			if source, ok := sources[key]; ok {
+				key = source
+			}
+			seen[key]++
+		}
+		for _, id := range []ids.UUID{quote, references} {
+			if seen["mail:"+id.String()] != 1 {
+				t.Errorf("%s: want one priority for request %s, got %v", stage, id, seen)
+			}
+		}
+	}
+	check("confirmed")
+	mail.classify(now)
+	check("classified")
+	stored.recompute(t, []ids.UUID{deal})
+	check("stored")
+}

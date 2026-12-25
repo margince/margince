@@ -19,7 +19,7 @@ import (
 
 // homeParts is what only a Home read sets on its copy of the service.
 type homeParts struct {
-	// homeShape answers only what Home draws (cut).
+	// Neither Home read walks the backlog or asks for counts beyond the page.
 	homeShape bool
 	// homeAllRows answers every ranked row, with no page and no cursor, for the
 	// read that sorts the day into Home's sections.

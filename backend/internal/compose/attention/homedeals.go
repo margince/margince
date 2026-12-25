@@ -256,7 +256,7 @@ func (noBriefing) Queue(context.Context, time.Time) ([]BriefEntry, bool, time.Ti
 // carries them. Each is left unbound on a copy, so the shared service and
 // GET /worklist are untouched.
 func (s *Service) forOtherWork() Service {
-	whole := *s
+	whole := *s.ShapedForHome()
 	whole.homeAllRows = true
 	whole.briefing = noBriefing{}
 	whole.atRisk = nil

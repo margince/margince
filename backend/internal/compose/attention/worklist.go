@@ -470,7 +470,7 @@ func (s *Service) cut(
 	day briefapi.Attention, bounded map[briefapi.WorklistItemSource]bool,
 	missing []briefapi.WorklistSourceUnavailable,
 ) ([]ranked, bool, int, walkState, *backlogCursor, []briefapi.WorklistSourceUnavailable) {
-	if s.homeAllRows || s.homeShape {
+	if s.homeShape {
 		return s.homeCut(rows, day.AsOf), false, 0, walkState{}, nil, nil
 	}
 	shown, more, reached, walk := s.pageOf(

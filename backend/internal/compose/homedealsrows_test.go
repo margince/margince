@@ -100,14 +100,14 @@ func TestABuyersWordsLoggedByAColleagueAreNoColleagueTouch(t *testing.T) {
 		}}
 	}
 	for _, kind := range []commonapi.ActivityKind{commonapi.ActivityKindEmail, commonapi.ActivityKindMessage} {
-		if by, ok := homeColleagueBy(logged(kind, commonapi.ActivityDirectionInbound), ids.UUID{}); ok {
+		if by, ok := homeColleagueBy(logged(kind, commonapi.ActivityDirectionInbound)); ok {
 			t.Errorf("an inbound %s is credited to %v", kind, by)
 		}
-		if by, ok := homeColleagueBy(logged(kind, commonapi.ActivityDirectionOutbound), ids.UUID{}); !ok || by != logger {
+		if by, ok := homeColleagueBy(logged(kind, commonapi.ActivityDirectionOutbound)); !ok || by != logger {
 			t.Errorf("an outbound %s is credited to %v, want the colleague who sent it", kind, by)
 		}
 	}
-	if by, ok := homeColleagueBy(logged(commonapi.ActivityKindCall, commonapi.ActivityDirectionInbound), ids.UUID{}); !ok || by != logger {
+	if by, ok := homeColleagueBy(logged(commonapi.ActivityKindCall, commonapi.ActivityDirectionInbound)); !ok || by != logger {
 		t.Errorf("a call the colleague took is credited to %v, want the colleague", by)
 	}
 }
