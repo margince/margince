@@ -406,6 +406,13 @@ export const InATableCell: Story = {
   globals: { viewport: { value: "phone" } },
   render: () => (
     <table data-testid="table" style={{ inlineSize: "100%" }}>
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Deal</th>
+          <th>Note</th>
+        </tr>
+      </thead>
       <tbody>
         <tr>
           <td style={{ whiteSpace: "nowrap" }}>21 Dec, 14:00</td>
