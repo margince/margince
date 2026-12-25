@@ -226,6 +226,18 @@ func assigningPrincipal(ctx context.Context) (*ids.UUID, *string) {
 }
 
 func (s *Store) ApplyTag(ctx context.Context, tagID ids.TagID, entityType string, entityID ids.UUID) (taggableRow, error) {
+	return s.applyTag(ctx, tagID, entityType, entityID, false)
+}
+
+// ApplyTagKeepingRemoval is ApplyTag for an automated filing: it has the same
+// authorization checks, but a tag a human removed from the record answers
+// ErrConflict and stays removed.
+func (s *Store) ApplyTagKeepingRemoval(ctx context.Context, tagID ids.TagID, entityType string, entityID ids.UUID) error {
+	_, err := s.applyTag(ctx, tagID, entityType, entityID, true)
+	return err
+}
+
+func (s *Store) applyTag(ctx context.Context, tagID ids.TagID, entityType string, entityID ids.UUID, keepRemoval bool) (taggableRow, error) {
 	// Required by the contract, true only if checked: the zero UUID would reach
 	// the row-scope link gate and answer not-found for a record nobody named.
 	if err := httperr.RequireBodyID(entityIDField, entityID); err != nil {
@@ -253,7 +265,7 @@ func (s *Store) ApplyTag(ctx context.Context, tagID ids.TagID, entityType string
 	var out taggableRow
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var applyErr error
-		out, applyErr = applyTagTx(ctx, tx, tagID, entityType, entityID, nil)
+		out, applyErr = applyTagWithRemovalPolicyTx(ctx, tx, tagID, entityType, entityID, nil, keepRemoval)
 		return applyErr
 	})
 	return out, err

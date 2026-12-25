@@ -83,7 +83,10 @@ func (s *Sink) adjustChatCounterparty(ctx context.Context, rec connector.Normali
 	if name := strings.TrimSpace(out.DisplayName); name != "" {
 		req.DisplayName = name
 	}
-	req.LabelIDs = parseLabelIDs(out.LabelIDs)
+	// A held message files no label: the contact is shared, and a label could reflect the held content.
+	if !out.Hold {
+		req.LabelIDs = parseLabelIDs(out.LabelIDs)
+	}
 	return req, out.Hold, changes
 }
 

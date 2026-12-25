@@ -193,3 +193,12 @@ func TestALabelsOnlyAnswerRecordsNoSettingsFiling(t *testing.T) {
 		t.Errorf("filing = %+v, want the failure", got)
 	}
 }
+
+func TestAHeldAnswerFilesNoLabels(t *testing.T) {
+	var seen ChatView
+	changed := []HookChange{{Unit: "u", Result: HookChanged, Declared: true}}
+	got := adjust(answering(ChatCounterparty{Hold: true, LabelIDs: []string{ids.NewV7().String()}}, changed, &seen))
+	if len(got.LabelIDs) != 0 || !got.LinkOnly {
+		t.Errorf("request = %+v, want a link-only request with no labels", got)
+	}
+}
