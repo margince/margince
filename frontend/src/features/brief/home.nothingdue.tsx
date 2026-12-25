@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { components } from "../../api/schema";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Voice } from "../../design-system/voice";
@@ -12,13 +11,11 @@ import { itemTitle } from "../../lib/worklistcopy";
 import { useWhen } from "./home.otherdue";
 import type { Commitment } from "./home.queue";
 
-type WorklistItem = components["schemas"]["WorklistItem"];
-
 /** The title and the time of the next commitment. */
 export function commitmentWords(
   next: Commitment,
   words: RowWords,
-  whenOther: (item: WorklistItem, now: number) => string | undefined,
+  whenOther: ReturnType<typeof useWhen>,
 ): Readonly<{ title: string; when: string }> {
   const { deal, item, lead } = next;
   if (lead) {
@@ -45,7 +42,7 @@ export function commitmentWords(
   if (!item) return { title: "", when: "" };
   return {
     title: itemTitle(item, words.t, words.locale),
-    when: whenOther(item, words.now) ?? "",
+    when: whenOther(item)?.text ?? "",
   };
 }
 

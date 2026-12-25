@@ -94,16 +94,24 @@ func leadFlowSQL(ctx context.Context) string {
 // Our outreach can already have stopped the first-response clock. A later
 // buyer message needs attention without reopening that deadline. A message
 // logged by date alone counts only from the next date on. Its date cannot show
-// that it followed a response on that same day.
+// that it followed a response on that same day. leadWroteSince is the same rule.
 func leadWroteAgainSQL(ctx context.Context, arg func(any) int) string {
 	if !auth.ReadGranted(ctx, "activity") {
 		return scopeNoRows
 	}
 	begun := occurredday.BegunSQL("a", storekit.SQLf("$%d::timestamptz", arg(slaNow(ctx))))
 	return `(CASE WHEN ` + workableLead + ` AND first_response_at IS NOT NULL AND colleague_test_at IS NULL
- THEN COALESCE((SELECT NOT ` + relstrength.WeWroteSQL("a") + ` OR ` + auth.WebFormInquirySQL("a") + leadExchanges + `
- AND ` + occurredday.FromSQL("a", "lead.first_response_at") + ` AND ` + begun + `
- ORDER BY a.occurred_at DESC,a.id DESC LIMIT 1),FALSE) ELSE FALSE END)`
+ THEN COALESCE((SELECT max(begins) FILTER (WHERE theirs AND begins >= lead.first_response_at) > COALESCE(max(ends) FILTER (WHERE NOT theirs),'-infinity')
+ FROM (SELECT NOT ` + relstrength.WeWroteSQL("a") + ` OR ` + auth.WebFormInquirySQL("a") + ` AS theirs, ` +
+		occurredday.StartSQL("a") + ` AS begins, ` + occurredday.ProvenSQL("a") + ` AS ends` + leadExchanges + `
+ AND ` + begun + `) exchange),FALSE) ELSE FALSE END)`
+}
+
+// leadWroteSince reports whether a message of the lead is known to follow our
+// reply. The message begins at from at the earliest, and the reply is over at
+// over at the latest.
+func leadWroteSince(from, over *time.Time) bool {
+	return from != nil && over != nil && from.After(*over)
 }
 
 const dormantAge = 60 * 24 * time.Hour
@@ -127,18 +135,19 @@ type leadAssessment struct {
 	sharedEmail                                *time.Time
 	sharedPrecision, inboundPrecision          *commonapi.OccurredPrecision
 	met                                        *time.Time
-	inboundFrom                                *time.Time
+	// inboundFrom is the latest start of a message, outboundOver the latest end of a reply.
+	inboundFrom, outboundOver *time.Time
 }
 
 func (v *leadAssessment) scan() pgtype.CompositeFields {
-	return pgtype.CompositeFields{&v.clean, &v.imported, &v.capture, &v.last, &v.inbound, &v.outbound, &v.failed, &v.automatic, &v.activityIDs, &v.inboundIDs, &v.upcoming, &v.sharedEmail, &v.sharedPrecision, &v.inboundPrecision, &v.met, &v.inboundFrom}
+	return pgtype.CompositeFields{&v.clean, &v.imported, &v.capture, &v.last, &v.inbound, &v.outbound, &v.failed, &v.automatic, &v.activityIDs, &v.inboundIDs, &v.upcoming, &v.sharedEmail, &v.sharedPrecision, &v.inboundPrecision, &v.met, &v.inboundFrom, &v.outboundOver}
 }
 
 // Home also needs the latest citations. Both reads use the same activity
 // scan and exclude copies to a lead from the conversation clocks.
 func leadAssessmentSQL(ctx context.Context, home bool, arg func(any) int) string {
 	if !auth.ReadGranted(ctx, "activity") {
-		return `ROW(NULL::boolean,FALSE,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::uuid[],NULL::uuid[],NULL::uuid,NULL::timestamptz,NULL::text,NULL::text,NULL::timestamptz,NULL::timestamptz)`
+		return `ROW(NULL::boolean,FALSE,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::uuid[],NULL::uuid[],NULL::uuid,NULL::timestamptz,NULL::text,NULL::text,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz)`
 	}
 	asOf := storekit.SQLf("$%d::timestamptz", arg(slaNow(ctx)))
 	begun := occurredday.BegunSQL("a", asOf)
@@ -160,7 +169,7 @@ func leadAssessmentSQL(ctx context.Context, home bool, arg func(any) int) string
 	return `(SELECT ROW((` + cleanLead + `),` + importedLead + `,max(created_at),max(occurred_at) FILTER (WHERE elapsed),
         max(occurred_at) FILTER (WHERE mark='inbound'), max(occurred_at) FILTER (WHERE mark='outbound'),
         max(occurred_at) FILTER (WHERE mark='failed'),max(occurred_at) FILTER (WHERE mark='automatic'),` + citations + "," + occurredday.LatestPrecisionSQL("", "mark='inbound'") + `,` + met + `,
-        max(` + occurredday.StartAtSQL("occurred_at", "occurred_precision") + `) FILTER (WHERE mark='inbound'))
+        max(` + occurredday.StartSQL("touches") + `) FILTER (WHERE mark='inbound'),max(` + occurredday.ProvenSQL("touches") + `) FILTER (WHERE mark='outbound'))
         FROM (SELECT a.id,a.kind,a.created_at,a.occurred_at,a.occurred_precision,` + begun + ` AS elapsed,` + ahead + ` AS ahead,` + upcoming + ` AS upcoming,` + meeting + ` AS proven_meeting,` + leadTouchMark(begun, shared) + ` AS mark` + assessmentActivities + ` OFFSET 0) touches)`
 }
 
@@ -200,7 +209,7 @@ func (v leadAssessment) status(created, now time.Time) commonapi.LeadAssessmentS
 		return commonapi.LeadAssessmentStatusProspect
 	}
 	// An out-of-office notice or failed delivery cannot answer a buyer.
-	if v.inbound != nil && (v.outbound == nil || !v.inbound.Before(*v.outbound)) {
+	if v.inbound != nil && (v.outbound == nil || leadWroteSince(v.inboundFrom, v.outboundOver)) {
 		return commonapi.LeadAssessmentStatusReview
 	}
 	var latest *time.Time

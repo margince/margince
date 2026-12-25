@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
-import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useMe } from "../../lib/session";
 import { subjectByMargince } from "../../lib/systemdisplay";
@@ -31,8 +30,7 @@ export function OtherRow({
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const now = useNow(60_000);
-  const due = useWhen()(item, now);
+  const due = useWhen()(item);
   const show = () => openQueue(rowKey(item));
   const { action, aside } = useOtherVerbs(item, show, onHold);
   const viewer = useMe(false).data?.user;
@@ -53,8 +51,8 @@ export function OtherRow({
       onTitle={show}
       context={t(kindWord(item))}
       words={words}
-      due={due}
-      urgent={item.overdue}
+      due={due?.text}
+      urgent={due?.late ?? item.overdue}
       action={action}
       aside={aside}
     />

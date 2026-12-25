@@ -193,6 +193,8 @@ export const AWaitingRowsMenuInGroups: Story = {
       en["worklist.disposition.snoozeForDays_other"].replace("{value}", "7"),
       en["worklist.disposition.snoozeUntil.reply"],
       "|",
+      en["notifications.action.openDeal"],
+      "|",
       en["worklist.verb.pin"],
       "|",
       en["worklist.disposition.verb.not_mine"],

@@ -37,13 +37,13 @@ export function dealDue(
   const { due } = row;
   const text = dueText(row, words);
   if (!due || !text) return undefined;
-  const passed = due.owner !== "margince" && Date.parse(due.at) < words.now;
+  const late = dealLate(row, words.now);
   return {
     text:
-      passed && !due.window_passed
+      late && !due.window_passed
         ? withDaysLate(text, due.at, due.has_time, words)
         : text,
-    late: dealLate(row, words.now),
+    late,
   };
 }
 

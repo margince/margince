@@ -27,9 +27,9 @@ func (r reviewSaying) PersonalReview(context.Context) (briefapi.HomeReview, erro
 	return r.review, r.err
 }
 
-func reviewOf(coverage briefapi.HomeReviewCoverage, action briefapi.HomeDecisionAction, deal ids.UUID) briefapi.HomeReview {
+func reviewOf(action briefapi.HomeDecisionAction, deal ids.UUID) briefapi.HomeReview {
 	return briefapi.HomeReview{
-		Coverage:  coverage,
+		Coverage:  briefapi.HomeReviewCoverageComplete,
 		Decisions: []briefapi.HomeDecision{{Obligation: "deal:" + deal.String(), Action: action}},
 	}
 }
@@ -48,7 +48,7 @@ func TestAWorklistSaysOnItsFirstPageThatTheReviewTookPartInItsOrder(t *testing.T
 	deals := []ids.UUID{ids.NewV7(), ids.NewV7(), ids.NewV7()}
 	day := ownedDealsDay(readerOf(ctx), deals...)
 	svc := &Service{homeDeals: reviewSaying{review: reviewOf(
-		briefapi.HomeReviewCoverageComplete, briefapi.HomeDecisionActionAct, deals[2])}}
+		briefapi.HomeDecisionActionAct, deals[2])}}
 
 	first := svc.worklistFrom(ctx, day, scopeMine, "", 2, waitingRead{}, worklistCursor{}, nil)
 
@@ -75,11 +75,8 @@ func TestAWorklistClaimsNoReviewThatRankedNoneOfItsRows(t *testing.T) {
 	t.Parallel()
 	ctx := readerAt(principal.RowScopeAll)
 	deal, beside, colleague := ids.NewV7(), ids.NewV7(), ids.NewV7()
-	const (
-		complete = briefapi.HomeReviewCoverageComplete
-		act      = briefapi.HomeDecisionActionAct
-	)
-	ranking := reviewSaying{review: reviewOf(complete, act, deal)}
+	const act = briefapi.HomeDecisionActionAct
+	ranking := reviewSaying{review: reviewOf(act, deal)}
 	for name, tc := range map[string]struct {
 		svc   Service
 		scope string
@@ -90,8 +87,8 @@ func TestAWorklistClaimsNoReviewThatRankedNoneOfItsRows(t *testing.T) {
 		"no review is wired":         {scope: scopeMine},
 		"the review read failed":     {svc: Service{homeDeals: reviewSaying{review: ranking.review, err: errors.New("no answer")}}, scope: scopeMine},
 		"the review is pending":      {svc: Service{homeDeals: reviewSaying{review: briefapi.HomeReview{Coverage: briefapi.HomeReviewCoveragePending}}}, scope: scopeMine},
-		"it found only routine work": {svc: Service{homeDeals: reviewSaying{review: reviewOf(complete, briefapi.HomeDecisionActionRoutine, deal)}}, scope: scopeMine},
-		"it ranked other work":       {svc: Service{homeDeals: reviewSaying{review: reviewOf(complete, act, ids.NewV7())}}, scope: scopeMine},
+		"it found only routine work": {svc: Service{homeDeals: reviewSaying{review: reviewOf(briefapi.HomeDecisionActionRoutine, deal)}}, scope: scopeMine},
+		"it ranked other work":       {svc: Service{homeDeals: reviewSaying{review: reviewOf(act, ids.NewV7())}}, scope: scopeMine},
 		"the scope is all":           {svc: Service{homeDeals: ranking}, scope: scopeAll},
 		"the day is a colleague's":   {svc: Service{homeDeals: ranking, taskOwner: colleague}, scope: scopeMine, owner: colleague},
 	} {
@@ -117,7 +114,7 @@ func TestARankCountsOnlyAgainstARowThePinAndTheBandLeaveLevel(t *testing.T) {
 	ctx := readerAt(principal.RowScopeAll)
 	reviewed := ids.NewV7()
 	svc := &Service{homeDeals: reviewSaying{review: reviewOf(
-		briefapi.HomeReviewCoverageComplete, briefapi.HomeDecisionActionAct, reviewed)}}
+		briefapi.HomeDecisionActionAct, reviewed)}}
 	about := func(deal ids.UUID, level int) ranked {
 		row := candidate(deal.String(), level)
 		row.item.Subject = subjectOf("deal", deal)

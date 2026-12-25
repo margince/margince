@@ -224,15 +224,10 @@ func homeLeadState(lead contacts.HomeLead, day homeLeadDay) (briefapi.HomeLeadRo
 		return taskState(lead, day)
 	case lead.OwesReply:
 		return briefapi.HomeLeadRowStateReplyDue, true
-	case wroteAgain(lead):
+	case lead.WroteAgain():
 		return briefapi.HomeLeadRowStateAnswered, true
 	}
 	return taskState(lead, day)
-}
-
-// wroteAgain says the lead wrote after the last message sent to them.
-func wroteAgain(lead contacts.HomeLead) bool {
-	return lead.LastOutboundAt != nil && lead.WroteAfter(*lead.LastOutboundAt)
 }
 
 func taskState(lead contacts.HomeLead, day homeLeadDay) (briefapi.HomeLeadRowState, bool) {
@@ -247,7 +242,7 @@ func taskState(lead contacts.HomeLead, day homeLeadDay) (briefapi.HomeLeadRowSta
 // it owes nothing and shows only as waiting for an answer.
 func repliedToday(lead contacts.HomeLead, day homeLeadDay) bool {
 	sent := lead.LastOutboundAt
-	if sent == nil || lead.LastInboundAt == nil || lead.WroteAfter(*sent) {
+	if sent == nil || lead.LastInboundAt == nil || lead.WroteAgain() {
 		return false
 	}
 	return sent.In(day.loc).Format(time.DateOnly) == day.asOf.In(day.loc).Format(time.DateOnly)
@@ -317,7 +312,7 @@ func firstReplyOrder(a, b replyOrder) int {
 // A repeat inquiry deserves a day in view even when it calls for no sales reply.
 func freshInquiry(l contacts.HomeLead, now time.Time) *time.Time {
 	at := l.LastInboundAt
-	if at == nil || at.After(now) || !at.After(now.Add(-24*time.Hour)) || (l.LastOutboundAt != nil && !l.WroteAfter(*l.LastOutboundAt)) {
+	if at == nil || at.After(now) || !at.After(now.Add(-24*time.Hour)) || (l.LastOutboundAt != nil && !l.WroteAgain()) {
 		return nil
 	}
 	if l.FirstResponseAt != nil && !l.WroteAfter(*l.FirstResponseAt) {
@@ -368,7 +363,7 @@ func quietLeadPriority(lead contacts.HomeLead, d briefapi.HomeDecision, now time
 	switch {
 	case outsideSales(d.LeadIntent), contacts.LeadNotice(commonapi.LeadAssessmentStatus(lead.AssessmentStatus)):
 		return 0
-	case lead.RecentEnquiry(now) && (lead.LastOutboundAt == nil || wroteAgain(lead)):
+	case lead.RecentEnquiry(now) && (lead.LastOutboundAt == nil || lead.WroteAgain()):
 		return 4
 	case lead.NextTaskDueAt != nil, lead.NextTaskSubject != nil, lead.UpcomingMeeting != nil:
 		return 3

@@ -45,8 +45,11 @@ func TestDealRowsNameTheDealsCompanyInOneRead(t *testing.T) {
 		}
 	}
 	rows := []briefapi.WorklistItem{
-		about(subjectDeal, deal), about(subjectDeal, deal), about(subjectDeal, hidden),
-		about(subjectCompany, company), {Id: "no-record", Source: "task"},
+		about(subjectDeal, deal),
+		about(subjectDeal, deal),
+		about(subjectDeal, hidden),
+		about(subjectCompany, company),
+		{Id: "no-record", Source: "task"},
 	}
 	var asked [][]ids.UUID
 	svc := (&Service{}).WithRowBatch(func(_ context.Context, want RowRequest) (RowFacts, error) {

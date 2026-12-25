@@ -27,9 +27,10 @@ export function useEntryWhen() {
     }
     // An undated task has no deadline to show, so the line leaves it out.
     const undated = entry.item.source === "task" && !entry.item.due_at;
+    const due = undated ? undefined : whenOther(entry.item);
     return {
-      text: undated ? undefined : whenOther(entry.item, now),
-      urgent: entry.item.overdue === true,
+      text: due?.text,
+      urgent: due?.late ?? entry.item.overdue === true,
       at: entry.item.due_at ?? null,
     };
   };

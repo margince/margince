@@ -9,6 +9,7 @@ package contacts
 // one that snapshots the mail seats the open-task rule reads.
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"time"
@@ -20,7 +21,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -69,11 +69,13 @@ type HomeLead struct {
 	FirstResponseAt      *time.Time
 	LastInboundAt        *time.Time
 	LastInboundPrecision *commonapi.OccurredPrecision
-	// InboundFrom is the latest instant the lead is known to have written from. It
-	// is set only when LastInboundAt names a date alone.
+	// InboundFrom is when their newest message can begin at the earliest, which
+	// differs from LastInboundAt for one logged by date alone.
 	InboundFrom    *time.Time
 	InboundIDs     []ids.UUID
 	LastOutboundAt *time.Time
+	// OutboundOver is when our newest reply is over at the latest.
+	OutboundOver *time.Time
 	// LastMeetingAt is the newest meeting, held or booked, that proves engagement.
 	LastMeetingAt *time.Time
 	// BuyerConfirmed outlives a masked override reason, which blanks ScoreReason.
@@ -102,14 +104,14 @@ func (l HomeLead) RecentEnquiry(now time.Time) bool {
 	return withinDormantAge(l.LastInboundAt, now)
 }
 
-// WroteAfter reports whether the lead wrote after sent. As in leadWroteAgainSQL,
-// a message logged by date alone counts only from the next date on.
-func (l HomeLead) WroteAfter(sent time.Time) bool {
-	from := l.LastInboundAt
-	if l.InboundFrom != nil {
-		from = l.InboundFrom
-	}
-	return from != nil && from.After(sent)
+// WroteAfter reports whether the lead wrote after at.
+func (l HomeLead) WroteAfter(at time.Time) bool {
+	return leadWroteSince(cmp.Or(l.InboundFrom, l.LastInboundAt), &at)
+}
+
+// WroteAgain reports whether the lead wrote after our newest reply.
+func (l HomeLead) WroteAgain() bool {
+	return leadWroteSince(cmp.Or(l.InboundFrom, l.LastInboundAt), cmp.Or(l.OutboundOver, l.LastOutboundAt))
 }
 
 // CurrentEngagement limits how long a message or meeting can raise a quiet lead.
@@ -344,9 +346,7 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 	l.InboundIDs = assessment.inboundIDs
 	l.FirstResponseAt = firstResponseAt
 	l.LastInboundPrecision = assessment.inboundPrecision
-	if occurredday.IsStatedDay(assessment.inboundPrecision) {
-		l.InboundFrom = assessment.inboundFrom
-	}
+	l.InboundFrom, l.OutboundOver = assessment.inboundFrom, assessment.outboundOver
 	if l.OwesReply {
 		l.Deadline, l.SLAState = leadSLAFields(now, policy, clock, firstResponseAt, nil)
 	}

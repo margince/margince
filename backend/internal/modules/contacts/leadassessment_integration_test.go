@@ -78,24 +78,44 @@ func TestADatedMessageFollowsOurReplyOnlyFromTheNextDateOn(t *testing.T) {
 	date := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
 	at := date.AddDate(0, 0, 1)
 	ctx := e.assessmentReader(t, at)
+	dayBefore := time.Date(2026, 3, 9, 9, 0, 0, 0, loc)
+	byDate := func(id ids.ActivityID) { e.mustExec(t, `UPDATE activity SET occurred_precision='day' WHERE id=$1`, id) }
 	for name, tc := range map[string]struct {
 		replied time.Time
-		again   bool
+		// second is a later reply of ours, and dated says it is known by its date alone.
+		second time.Time
+		dated  bool
+		// wrote is their message at a known time; without it they wrote on the date.
+		wrote time.Time
+		again bool
 	}{
-		"early the same date":      {replied: time.Date(2026, 3, 10, 1, 0, 0, 0, loc)},
-		"late the date before":     {replied: time.Date(2026, 3, 9, 23, 0, 0, 0, loc), again: true},
-		"after the anchor of noon": {replied: time.Date(2026, 3, 10, 22, 0, 0, 0, loc)},
+		"early the same date":               {replied: time.Date(2026, 3, 10, 1, 0, 0, 0, loc)},
+		"late the date before":              {replied: time.Date(2026, 3, 9, 23, 0, 0, 0, loc), again: true},
+		"after the anchor of noon":          {replied: time.Date(2026, 3, 10, 22, 0, 0, 0, loc)},
+		"second reply early the same date":  {replied: dayBefore, second: time.Date(2026, 3, 10, 1, 0, 0, 0, loc)},
+		"dated second reply, time on date":  {replied: dayBefore, second: occurredday.Anchor(date), dated: true, wrote: time.Date(2026, 3, 10, 22, 0, 0, 0, loc)},
+		"dated second reply, next date on":  {replied: dayBefore, second: occurredday.Anchor(date.AddDate(0, 0, -1)), dated: true, wrote: time.Date(2026, 3, 10, 1, 0, 0, 0, loc), again: true},
+		"dated second reply, dated message": {replied: dayBefore, second: occurredday.Anchor(date), dated: true},
 	} {
-		lead := e.assessmentLead(t, name[:4]+"@example.test", "manual", date.AddDate(0, 0, -7))
+		lead := e.assessmentLead(t, ids.NewV7().String()+"@example.test", "manual", date.AddDate(0, 0, -7))
 		e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "outbound", at: tc.replied})
-		message := e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "inbound", at: occurredday.Anchor(date)})
-		e.mustExec(t, `UPDATE activity SET occurred_precision='day' WHERE id=$1`, message)
+		if !tc.second.IsZero() {
+			reply := e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "outbound", at: tc.second})
+			if tc.dated {
+				byDate(reply)
+			}
+		}
+		if tc.wrote.IsZero() {
+			byDate(e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "inbound", at: occurredday.Anchor(date)}))
+		} else {
+			e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "inbound", at: tc.wrote})
+		}
 		e.mustExec(t, `UPDATE lead SET first_response_at = $2 WHERE id = $1`, lead, tc.replied)
 		row, listed := e.assessmentHome(ctx, t, at)[lead.UUID]
 		if !listed || row.LastOutboundAt == nil || row.LastInboundAt == nil {
 			t.Fatalf("%s: the reader's Home lacks the lead, our reply or their message: %+v", name, row)
 		}
-		if got := row.WroteAfter(*row.LastOutboundAt); got != tc.again {
+		if got := row.WroteAgain(); got != tc.again {
 			t.Errorf("%s: Home says they wrote again %v, want %v", name, got, tc.again)
 		}
 		view, err := e.store.GetLead(ctx, lead, storekit.LiveOnly)
@@ -104,6 +124,13 @@ func TestADatedMessageFollowsOurReplyOnlyFromTheNextDateOn(t *testing.T) {
 		}
 		if view.ReplyDue == nil || *view.ReplyDue != tc.again {
 			t.Errorf("%s: the lead page's reply_due is not %v", name, tc.again)
+		}
+		status := commonapi.LeadAssessmentStatusWaiting
+		if tc.again {
+			status = commonapi.LeadAssessmentStatusReview
+		}
+		if row.AssessmentStatus != string(status) || view.AssessmentStatus == nil || *view.AssessmentStatus != status {
+			t.Errorf("%s: Home says %q, want %q there and on the lead page", name, row.AssessmentStatus, status)
 		}
 	}
 }

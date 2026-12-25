@@ -27143,6 +27143,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "workRow.time.lateFull_one": "trễ {days} ngày, hạn {date}",
   "workRow.time.lateFull_other": "trễ {days} ngày, hạn {date}",
   "workRow.time.lateToday": "trễ, hạn hôm nay lúc {time}",
+  "workRow.time.lateSinceToday": "trễ từ hôm nay",
   "workRow.time.days": "{days} ngày",
   "workRow.time.they_one": "Họ đã viết {days} ngày trước, {date}",
   "workRow.time.they_other": "Họ đã viết {days} ngày trước, {date}",

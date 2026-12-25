@@ -27891,6 +27891,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "workRow.time.lateFull_one": "{days} Tag verspätet, fällig am {date}",
   "workRow.time.lateFull_other": "{days} Tage verspätet, fällig am {date}",
   "workRow.time.lateToday": "Verspätet, heute um {time} fällig",
+  "workRow.time.lateSinceToday": "seit heute verspätet",
   "workRow.time.days": "{days} T",
   "workRow.time.they_one": "Nachricht vor {days} Tag erhalten, am {date}",
   "workRow.time.they_other": "Nachricht vor {days} Tagen erhalten, am {date}",

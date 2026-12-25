@@ -60,6 +60,16 @@ it("gives the voice to the review's reason on a lead owed a reply", () => {
   expect(voiceOf("The buyer asked for a quote.")).not.toBeNull();
 });
 
+it("shows the deadline of an introduction request", () => {
+  show({
+    ...taskRow("i1", "Introduce Ana to our finance team"),
+    source: "introduction_request",
+    due_at: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    overdue: true,
+  });
+  expect(screen.getByText(/^2 days late, due/)).toBeTruthy();
+});
+
 it("quotes a promise's message and leaves a mail's subject plain", () => {
   show({
     ...taskRow("c1", "Send the referral list"),

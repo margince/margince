@@ -171,7 +171,7 @@ test("sales won and three quarter readings precede a readable outlook at 1366×7
     "outlook heading",
     outlook.getByRole("heading", { name: de["analytics.outlook.sales"] }),
   );
-  await expect(outlook.locator(".analytics-outlook-prose p")).toHaveCount(2);
+  await expect(outlook.locator("[data-voice]")).toHaveCount(2);
   await expect(
     page.getByRole("region", { name: "Zusammenfassung" }),
   ).toHaveCount(0);
@@ -201,7 +201,7 @@ test("the complete outlook stays readable on a phone with keyboard evidence acce
   const outlook = page.getByRole("region", {
     name: de["analytics.outlook.sales"],
   });
-  await expect(outlook.locator(".analytics-outlook-prose p")).toHaveCount(2);
+  await expect(outlook.locator("[data-voice]")).toHaveCount(2);
   const records = outlook.getByRole("button", {
     name: de["analytics.outlook.records"],
   });

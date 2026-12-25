@@ -6,7 +6,6 @@ import { useId, useState } from "react";
 import type { components } from "../../api/schema";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
-import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useHoldsOperatorSeat } from "../../lib/capability";
 import type { HomeDeals } from "../../lib/homedeals";
@@ -102,7 +101,6 @@ export function DailyOther({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const now = useNow(60_000);
   const when = useWhen();
   const titleId = useId();
   // Undo can bring back the last row after its fold has left the page.
@@ -183,7 +181,7 @@ export function DailyOther({
         <p className="daily-foot">
           {plural("home.other.later", later.length, {
             count: formatNumber(later.length, locale),
-            when: when(next, now) ?? "",
+            when: when(next)?.text ?? "",
           })}
         </p>
       )}

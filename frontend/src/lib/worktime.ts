@@ -204,8 +204,8 @@ function itemDue(item: WorklistItem, words: RowWords): WorkTime | undefined {
 }
 
 /** A legal deadline counts in days, and can be the latest day the duty allows. */
-function noticeTime(item: WorklistItem, words: RowWords): WorkTime | undefined {
-  const at = item.source === "notice_case" ? item.due_at : undefined;
+function legalTime(item: WorklistItem, words: RowWords): WorkTime | undefined {
+  const at = item.source === "meeting" ? undefined : item.due_at;
   if (!at) return undefined;
   const { t, locale, zone, now } = words;
   const late = item.overdue === true;
@@ -214,16 +214,23 @@ function noticeTime(item: WorklistItem, words: RowWords): WorkTime | undefined {
     words,
     "worklist.when.due",
   );
-  if (!item.acquisition?.deadline_is_upper_bound) return time;
-  const latest = t("notice.latestBy", { date: dayInFull(at, zone, words) });
   const days = daysAgo(at, zone, now);
-  const spoken =
-    late && days > 0
-      ? `${latest}, ${translatePlural(locale, "co.next.daysLate", days, {
-          days: formatNumber(days, locale),
-        })}`
-      : latest;
-  return { ...time, spoken };
+  // The server knows the hour: a deadline of today can have passed.
+  const sinceToday = late && days <= 0;
+  const passed = sinceToday
+    ? t("workRow.time.lateSinceToday")
+    : late &&
+      translatePlural(locale, "co.next.daysLate", days, {
+        days: formatNumber(days, locale),
+      });
+  const { text } = time;
+  if (item.acquisition?.deadline_is_upper_bound) {
+    const latest = t("notice.latestBy", { date: dayInFull(at, zone, words) });
+    return passed
+      ? { text, spoken: `${latest}, ${passed}`, late }
+      : { text, spoken: latest };
+  }
+  return sinceToday && passed ? { text, spoken: passed, late } : time;
 }
 
 /** The message an item's wait counts from. */
@@ -317,10 +324,10 @@ export function itemTime(
         : undefined;
     case "deal_at_risk":
       return quietTime(item, words);
-    case "notice_case":
-      return noticeTime(item, words);
-    case "conversation_claim":
     case "dsr":
+    case "notice_case":
+      return legalTime(item, words);
+    case "conversation_claim":
     case "introduction_request":
     case "lead_response":
     case "task":

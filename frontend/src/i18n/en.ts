@@ -27356,6 +27356,7 @@ export const en = {
   "workRow.time.lateFull_one": "{days} day late, due {date}",
   "workRow.time.lateFull_other": "{days} days late, due {date}",
   "workRow.time.lateToday": "Late, due today at {time}",
+  "workRow.time.lateSinceToday": "late since today",
   "workRow.time.days": "{days} d",
   "workRow.time.they_one": "They wrote {days} day ago, on {date}",
   "workRow.time.they_other": "They wrote {days} days ago, on {date}",

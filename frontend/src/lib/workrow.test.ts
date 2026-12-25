@@ -137,6 +137,30 @@ describe("the time of a row", () => {
     });
   });
 
+  it("keeps a legal deadline late on the day it passed, as the server says", () => {
+    const passed = { due_at: "2026-12-25T08:00:00Z", overdue: true };
+    const late = { text: "today", spoken: "late since today", late: true };
+    for (const source of ["notice_case", "dsr"] as const)
+      expect(itemWorkWords(item(source, passed), words).time).toEqual(late);
+    const acquisition = {
+      deadline_is_upper_bound: true,
+    } as WorklistItem["acquisition"];
+    expect(
+      itemWorkWords(item("notice_case", { ...passed, acquisition }), words)
+        .time,
+    ).toEqual({
+      ...late,
+      spoken: "By Friday 25 December at the latest, late since today",
+    });
+  });
+
+  it("dates a data request by its day, with no clock", () => {
+    expect(
+      itemWorkWords(item("dsr", { due_at: "2026-12-28T13:37:00Z" }), words)
+        .time,
+    ).toEqual({ text: "28 Dec", spoken: "due Monday 28 December" });
+  });
+
   it("counts a task by the company's day and takes lateness from the server", () => {
     const due = {
       due_at: "2026-12-21T22:59:59Z",

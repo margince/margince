@@ -2,11 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
-import { useLocale, useT } from "../../i18n";
-import { useCompanyZone } from "../../lib/companyzone";
 import type { RowWords } from "../../lib/homedealrow";
-import { useViewerZone } from "../../lib/viewerzone";
+import { useRowWords } from "../../lib/rowwords";
 import { whenText } from "../../lib/worklistcopyreasons";
+import { itemTime } from "../../lib/worktime";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -27,24 +26,25 @@ export function earliest(
   return first;
 }
 
-/** When the row comes due, in the Worklist's own words for its kind of time. */
+/** When the row comes due and whether that is late, in the words of the Worklist. */
 export function otherDue(
   item: WorklistItem,
-  { t, locale, zone, companyZone, now }: RowWords,
-): string | undefined {
-  return (
-    whenText(item, t, locale, zone, companyZone, new Date(now)) ?? undefined
-  );
+  words: RowWords,
+): Readonly<{ text: string; late: boolean }> | undefined {
+  // A quiet deal's date is its close, and its time counts the silence. A task's
+  // words here also name the zone a colleague agreed its time in.
+  const listed =
+    item.due_at && item.source !== "deal_at_risk" && item.source !== "task"
+      ? itemTime(item, words)
+      : undefined;
+  if (listed) return { text: listed.spoken, late: listed.late === true };
+  const { t, locale, zone, companyZone, now } = words;
+  const text = whenText(item, t, locale, zone, companyZone, new Date(now));
+  return text ? { text, late: item.overdue === true } : undefined;
 }
 
-/** `otherDue` for a component: the reader's words and zones are read here. */
-export function useWhen(): (
-  item: WorklistItem,
-  now: number,
-) => string | undefined {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const companyZone = useCompanyZone();
-  return (item, now) => otherDue(item, { t, locale, zone, companyZone, now });
+/** `otherDue` for a component. */
+export function useWhen() {
+  const words = useRowWords();
+  return (item: WorklistItem) => otherDue(item, words);
 }

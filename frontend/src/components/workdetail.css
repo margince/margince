@@ -28,8 +28,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 var(--space-2);
+  gap: var(--space-2);
   color: var(--textSecondary);
+}
+
+/* A pointer target is 24px high. It grows upwards, clear of the name's own link. */
+.work-detail-above > a {
+  margin-block-start: calc(-1 * var(--space-2));
+  padding-block-start: var(--space-2);
 }
 
 /* The name is the way to the record, and says so when pointed at or focused. */

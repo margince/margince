@@ -44,7 +44,7 @@ func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) briefapi.HomeLe
 			row.NextAttempt.SubjectBySystem = new(lead.NextTaskBySystem)
 		}
 	}
-	if wroteAgain(lead) {
+	if lead.WroteAgain() {
 		row.WroteAgain = new(true)
 	}
 	return row
