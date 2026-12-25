@@ -127,12 +127,10 @@ func (s *Service) homePlan(ctx context.Context, home *briefapi.HomeDeals, leads 
 	}
 	live := planTargets(home, leads)
 	plan := s.selectPlan(ctx, home, live)
-	if plan.Mode == briefapi.HomePlanModeDated {
-		s.fillMissingLeadNames(ctx, plan.Items, live)
-		for i, item := range plan.Items {
-			if name := live[item.Obligation].name; item.Headline == nil && name != "" && !strings.HasPrefix(item.Why, name) {
-				plan.Items[i].Why = name + " — " + item.Why
-			}
+	s.fillMissingLeadNames(ctx, plan.Items, live)
+	for i, item := range plan.Items {
+		if name := live[item.Obligation].name; item.Headline == nil && name != "" && !strings.HasPrefix(item.Why, name) {
+			plan.Items[i].Why = name + " — " + item.Why
 		}
 	}
 	return plan

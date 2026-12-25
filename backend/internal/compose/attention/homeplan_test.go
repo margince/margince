@@ -146,7 +146,7 @@ func TestTruncatedMailCannotConfirmAnEmptyPlan(t *testing.T) {
 	}
 }
 
-func TestDatedTasksKeepTheirNamesOnDealCards(t *testing.T) {
+func TestTasksKeepTheirNamesBetweenReviews(t *testing.T) {
 	t.Parallel()
 	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	review := &briefapi.HomeReview{Coverage: briefapi.HomeReviewCoveragePending, AsOf: &at}
@@ -157,9 +157,15 @@ func TestDatedTasksKeepTheirNamesOnDealCards(t *testing.T) {
 		home.Deals = append(home.Deals, commonapi.HomeDealRow{Id: openapi_types.UUID(ids.NewV7()), Action: action})
 		review.Decisions = append(review.Decisions, briefapi.HomeDecision{Obligation: "activity:" + task.String(), Action: briefapi.HomeDecisionActionCheck, Why: "Review this."})
 	}
-	plan := (&Service{}).homePlan(t.Context(), home, nil, false)
-	if len(plan.Items) != 2 || plan.Items[0].Why != "Check delivery — Review this." || plan.Items[1].Why != "Confirm terms — Review this." {
-		t.Fatalf("ambiguous tasks: %+v", plan)
+	for _, coverage := range []briefapi.HomeReviewCoverage{briefapi.HomeReviewCoverageComplete, briefapi.HomeReviewCoveragePending} {
+		review.Coverage = coverage
+		plan := (&Service{}).homePlan(t.Context(), home, nil, false)
+		if len(plan.Items) != 2 || plan.Items[0].Why != "Check delivery — Review this." || plan.Items[1].Why != "Confirm terms — Review this." {
+			t.Fatalf("ambiguous tasks: %+v", plan)
+		}
+		if review.Decisions[0].Why != "Review this." || review.Decisions[1].Why != "Review this." {
+			t.Fatal("display names changed the published review")
+		}
 	}
 }
 
