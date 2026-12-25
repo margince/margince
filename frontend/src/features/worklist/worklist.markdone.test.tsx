@@ -3,10 +3,14 @@
 
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ToastProvider, ToastRegion } from "../../design-system/toast";
+import {
+  ACTION_TOAST_MS,
+  ToastProvider,
+  ToastRegion,
+} from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import {
@@ -15,6 +19,7 @@ import {
   signIn,
   undoRefusedForSeat,
 } from "../../testing/seat.testkit";
+import { steppedClock } from "../../testing/steppedclock";
 import { rowMenuName } from "../../testing/worklist.testkit";
 import { swipeActions } from "./worklist.dispositions";
 import type { WorklistDisposition, WorklistItem } from "./worklist.queries";
@@ -196,7 +201,7 @@ describe("Done on a waiting row", () => {
   });
 
   it("puts nothing back once another member is signed in", async () => {
-    const user = userEvent.setup();
+    const user = steppedClock();
     const fetch = draw(colleaguesRow(), NEXT_READER);
 
     await user.click(
@@ -214,7 +219,7 @@ describe("Done on a waiting row", () => {
   });
 
   it("ends the Retry of a failed seat check with the next choice", async () => {
-    const user = userEvent.setup();
+    const user = steppedClock();
     const fetch = draw();
     fetch.mockImplementation(async (request: Request) =>
       request.url.endsWith("/v1/me")
@@ -241,9 +246,50 @@ describe("Done on a waiting row", () => {
     ).toBeNull();
   });
 
+  it("keeps the Undo of a newer choice when an older one fails late", async () => {
+    const user = steppedClock();
+    const fetch = draw();
+    let failCheck = () => {};
+    fetch.mockImplementation(async (request: Request) => {
+      if (request.url.endsWith("/v1/me")) {
+        await new Promise<void>((resolve) => {
+          failCheck = resolve;
+        });
+        return Response.json({}, { status: 502 });
+      }
+      return Response.json({});
+    });
+    const done = screen.getByRole("button", {
+      name: en["worklist.disposition.verb.handled"],
+    });
+    await user.click(done);
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["worklist.disposition.undo"],
+      }),
+    );
+    await user.click(done);
+    const undo = en["worklist.disposition.undo"];
+    await screen.findByRole("button", { name: undo });
+
+    await act(async () => {
+      failCheck();
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(screen.getByRole("button", { name: undo })).toBeTruthy();
+
+    // The failure is still said, after it, and offers nothing to press.
+    act(() => vi.advanceTimersByTime(ACTION_TOAST_MS));
+    expect(screen.getByRole("status").textContent).not.toBe("");
+    expect(screen.queryByRole("button", { name: undo })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: en["common.retry"] }),
+    ).toBeNull();
+  });
+
   // "Not a customer" binds the whole workspace, so any member may take it back.
   it("leaves the Undo of a workspace judgement to the server", async () => {
-    const user = userEvent.setup();
+    const user = steppedClock();
     const fetch = draw(colleaguesRow(), NEXT_READER);
 
     await user.click(screen.getByRole("button", { name: MENU }));
