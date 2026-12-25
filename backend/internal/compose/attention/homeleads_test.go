@@ -12,6 +12,7 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
 var leadNow = time.Date(2026, 8, 31, 9, 0, 0, 0, time.UTC)
@@ -74,6 +75,13 @@ func TestHomeLeadsFoldWhatOwesNothingToday(t *testing.T) {
 	if got.Folded == nil || got.Folded.Count != 2 || got.Folded.NextDueAt == nil || !got.Folded.NextDueAt.Equal(*tomorrow.NextTaskDueAt) {
 		t.Fatalf("folded = %+v, want two leads and tomorrow's date", got.Folded)
 	}
+	for _, hasTime := range []bool{false, true} {
+		tomorrow.NextTaskHasTime = hasTime
+		folded := homeLeadSection([]contacts.HomeLead{tomorrow}, leadDay()).Folded
+		if folded.NextDueHasTime == nil || *folded.NextDueHasTime != hasTime {
+			t.Errorf("the next task has a time: %v, the fold says %v", hasTime, folded.NextDueHasTime)
+		}
+	}
 }
 
 func TestHomeLeadsNeverCapTwelveDueToday(t *testing.T) {
@@ -98,6 +106,27 @@ func TestAnAnsweredLeadComesBackWhenItWritesAgain(t *testing.T) {
 	lead.LastInboundAt, lead.LastOutboundAt = &sent, &back
 	if got := homeLeadSection([]contacts.HomeLead{lead}, leadDay()); len(got.Rows) != 0 {
 		t.Fatalf("a lead we answered last is a row: %+v", got.Rows)
+	}
+}
+
+func TestAMessageLoggedByDateAloneCountsOnlyFromTheNextDateOn(t *testing.T) {
+	t.Parallel()
+	sent := leadNow.Add(-time.Hour)
+	today := occurredday.AnchorIn(leadNow, time.UTC)
+	lead := contacts.HomeLead{
+		ID: ids.NewV7(), Name: "logged by date", LastOutboundAt: &sent, LastInboundAt: &today,
+		LastInboundPrecision: new(commonapi.OccurredPrecisionOccurredPrecisionDay), InboundFrom: new(occurredday.Begins(today, time.UTC)),
+	}
+	day := leadDay()
+	day.asOf = today.Add(time.Hour)
+	got := homeLeadSection([]contacts.HomeLead{lead}, day)
+	if len(got.Rows) != 0 || got.Waiting == nil || len(*got.Waiting) != 1 {
+		t.Fatalf("a message dated on the day of our reply: rows %+v, waiting %+v, want one lead that waits", got.Rows, got.Waiting)
+	}
+	yesterday := sent.AddDate(0, 0, -1)
+	lead.LastOutboundAt = &yesterday
+	if got := homeLeadSection([]contacts.HomeLead{lead}, day); len(got.Rows) != 1 || got.Rows[0].WroteAgain == nil {
+		t.Fatalf("a message dated the day after our reply: rows %+v, want one that wrote again", got.Rows)
 	}
 }
 

@@ -33,6 +33,7 @@
 /* A group's heading sticks under the head, whose height the head reports. The
    day is a layer of its own, so a heading pushed up passes behind the head. */
 .worklist-embedded .worklist-day {
+  --workHeadClear: calc(var(--worklist-head, 0px) + var(--space-10));
   position: relative;
   z-index: 0;
 }

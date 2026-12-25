@@ -7,6 +7,9 @@ package attention
 // draws the company's mark. One read for every deal the page names.
 
 import (
+	"context"
+	"fmt"
+
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
@@ -35,6 +38,20 @@ func dealsOn(rows []briefapi.WorklistItem) []ids.UUID {
 		named = append(named, id)
 	}
 	return named
+}
+
+// nameDealCompanies is the deal pass for rows added after the page's own batch.
+func (s *Service) nameDealCompanies(ctx context.Context, rows []briefapi.WorklistItem) error {
+	named := dealsOn(rows)
+	if s.rowBatch == nil || len(named) == 0 {
+		return nil
+	}
+	facts, err := s.rowBatch(ctx, RowRequest{Deals: named})
+	if err != nil {
+		return fmt.Errorf("attention: naming the companies of the reviewed deals: %w", err)
+	}
+	applyDealCompanies(rows, facts.DealCompanies)
+	return nil
 }
 
 func applyDealCompanies(rows []briefapi.WorklistItem, companies map[ids.UUID]CompanyName) {

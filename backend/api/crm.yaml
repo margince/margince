@@ -93460,6 +93460,7 @@ components:
           description: 'Recent leads with no action due. The full count can exceed the number shown.'
           items: { $ref: '#/components/schemas/HomeQuietLead' }
         next_due_at: { type: [string, 'null'], format: date-time, description: 'The earliest open task among them. Null when none has one.' }
+        next_due_has_time: { type: boolean, description: 'False when that task is due by its day alone, on the company calendar. Absent without `next_due_at`, and from a server older than this field.' }
     HomeQuietLead:
       type: object
       required: [id, name, score]
@@ -95300,7 +95301,7 @@ components:
           $ref: '#/components/schemas/WorklistCompanyFacts'
         deal_company:
           allOf: [{ $ref: '#/components/schemas/WorklistDealCompany' }]
-          description: 'The company of the deal in `subject`. Absent on every other row, for a deal with no company, and where the reader may not read the deal or its company.'
+          description: 'The company of the deal in `subject`. Absent on every other row, for a deal with no company, and where the reader may not read the deal or its company. Also absent where a field mask withholds the deal''s company from the reader.'
         host:
           allOf:
             - $ref: '#/components/schemas/WorklistOwner'

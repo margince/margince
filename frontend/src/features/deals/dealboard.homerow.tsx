@@ -4,18 +4,15 @@
 import { DealSay } from "../../components/dealsay";
 import { DealAction } from "../../components/homedealaction";
 import { FactLine } from "../../design-system/factline";
-import { useNow } from "../../format/now";
-import { useLocale, useT } from "../../i18n";
 import {
   dealStateWord,
   dealWords,
   displayState,
   dueText,
-  type RowWords,
   sourceFacts,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
-import { useViewerZone } from "../../lib/viewerzone";
+import { useRowWords } from "../../lib/rowwords";
 import { openTaskOnHome } from "./dealstatus";
 import "./dealboard.homerow.css";
 
@@ -27,11 +24,8 @@ import "./dealboard.homerow.css";
  * holds the reader's field mask.
  */
 export function BoardHomeRow({ row }: Readonly<{ row: HomeDealRow }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
-  const words: RowWords = { t, locale, zone, now };
+  const words = useRowWords();
+  const { t } = words;
   const source = sourceFacts(row, words);
   const due = dueText(row, words);
   return (

@@ -87,6 +87,56 @@ describe("the time of a row", () => {
     });
   });
 
+  it("never makes the reader late for a deadline on a colleague's deal", () => {
+    const row = dealRow("d1", "act_now", {
+      due: { at: "2026-12-21T22:59:59Z", has_time: false, owner: "seller" },
+      reader_role: "viewer",
+    });
+    expect(dealWorkWords(row, words).time).toEqual({
+      text: "21 Dec",
+      spoken: "due Monday 21 December",
+    });
+  });
+
+  it("says that the buyer's window ended, which counts no days", () => {
+    const row = dealRow("d1", "act_now", {
+      source: { kind: "request", party: { id: "p", name: "Mira Weber" } },
+      due: {
+        at: "2026-12-21T10:00:00Z",
+        has_time: true,
+        owner: "buyer",
+        window_passed: true,
+      },
+    });
+    const { time } = dealWorkWords(row, words);
+    expect(time).toMatchObject({ text: "21 Dec", late: true });
+    expect(time?.spoken).toMatch(/^Mira’s window ended: 21/);
+  });
+
+  it("dates a legal deadline by its day, and says when it is only the latest one", () => {
+    const duty = (over: Partial<WorklistItem>) =>
+      itemWorkWords(item("notice_case", over), words).time;
+    const exact = duty({ due_at: "2026-12-28T13:37:00Z" });
+    expect(exact).toEqual({
+      text: "28 Dec",
+      spoken: "due Monday 28 December",
+    });
+    const acquisition = {
+      deadline_is_upper_bound: true,
+    } as WorklistItem["acquisition"];
+    expect(duty({ due_at: "2026-12-28T13:37:00Z", acquisition })).toEqual({
+      text: "28 Dec",
+      spoken: "By Monday 28 December at the latest",
+    });
+    expect(
+      duty({ due_at: "2026-12-21T13:37:00Z", acquisition, overdue: true }),
+    ).toEqual({
+      text: "4 d late",
+      spoken: "By Monday 21 December at the latest, 4 days late",
+      late: true,
+    });
+  });
+
   it("counts a task by the company's day and takes lateness from the server", () => {
     const due = {
       due_at: "2026-12-21T22:59:59Z",

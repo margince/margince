@@ -71,7 +71,7 @@ The task leaves your list once the change is saved ("Reassigned"). Only tasks ca
 A task nobody holds offers **Take it** on its row or in the row's **More actions**, whether or not you could change it before. Switch **Whose work** to **Unassigned**, press **Take it**, and the task moves to **Mine** ("Assigned to you"). The owner of the record the task is filed under is told, and can give the task to someone else. If someone took it first, or it fails: "Could not take this task." Also called: take a task, claim a task, assign to me.
 
 ### How do I remove something from my worklist?
-To take an item off your Worklist in Margince, press **Done** on its row. When the row shows another action, such as **Draft reply**, **Done** is in **More actions** at the end of the row. **Not mine** and **Not a customer** are always there.
+To take an item off your Worklist in Margince, press **Done** on its row. When the row shows another action, such as **Draft reply**, **Done** is in **More actions** at the end of the row. **Not mine** and **Not a customer** are in **More actions** too, where a row offers them.
 1. Open **Home** → **Open Worklist** → **Open full Worklist** and find the row.
 2. Press **Done** if you handled it another way, such as by phone. Look in **More actions** when the row shows another action.
 3. Or press **More actions** and choose **Not mine** if someone else should answer, or **Not a customer**.
@@ -79,7 +79,7 @@ To take an item off your Worklist in Margince, press **Done** on its row. When t
 
 A follow-up, future meeting, deal risk or system problem can offer **Done** to clear your list.
 
-A deal suggestion opens on why it is there, such as a close date within 2 weeks. It offers its next action, or **Open deal**, plus **Mark handled**. On the open card, **Mark handled**, **Snooze** and **Dismiss** are under **More actions**. Marking it handled clears the suggestion; it does not change the deal.
+A deal suggestion opens on why it is there, such as a close date within 2 weeks. Its row offers its next action, or **Open deal**. **Mark handled**, **Snooze** and **Dismiss** are under **More actions**. Marking it handled clears the suggestion; it does not change the deal.
 
 To clear several rows, press **Select** and tick them. **Complete** finishes ticked tasks and promises; **Take off my list** clears the rest. One **Undo** brings them all back. **Cancel** or Esc ends the choice and puts you back on **Select**.
 

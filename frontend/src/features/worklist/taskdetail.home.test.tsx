@@ -20,7 +20,7 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { TaskDetailPane } from "./taskdetailmodal";
+import { TaskDetailModal, TaskDetailPane } from "./taskdetailmodal";
 import type { WorklistItem } from "./worklist.queries";
 
 afterEach(() => {
@@ -332,4 +332,50 @@ test("marks a dated deadline late by the day it names, not by its stored instant
   expect(
     document.querySelector(".work-detail-due")?.hasAttribute("data-late"),
   ).toBe(true);
+});
+
+test("a question about who may read a conversation offers its answers, and no Done", async () => {
+  installFetchStub({
+    "GET /me": meRoute({
+      activity: ["read", "update"],
+      deal: ["read", "update"],
+    }),
+    "GET /activities/mail-1": () =>
+      jsonResponse({ id: "mail-1", kind: "email", thread_key: "thread-a" }),
+    "GET /activities/mail-1/email-presentation": () => jsonResponse({}, 404),
+    "GET /activities/task-1/task-explanation": () => jsonResponse(EXPLANATION),
+    "GET /deals/d-1": () =>
+      jsonResponse({ id: "d-1", owner_id: "u-2", writable: true }),
+    "GET /activities/task-1": () =>
+      jsonResponse({
+        ...TASK,
+        source_system: "holder_review",
+        source_activity_id: "mail-1",
+        held_conversation_answers: ["share", "keep_private", "not_about_deal"],
+      }),
+  });
+  render(
+    <StoryProviders>
+      <TaskDetailModal
+        activityId="task-1"
+        item={ROW}
+        readOnly={false}
+        onClose={() => {}}
+        update={
+          {
+            mutate: () => {},
+            isPending: false,
+          } as unknown as Parameters<typeof TaskDetailModal>[0]["update"]
+        }
+      />
+    </StoryProviders>,
+  );
+  const answer = await screen.findByRole("button", {
+    name: en["task.held.keepPrivate"],
+  });
+  await screen.findByText(STORY);
+  expect(answer.isConnected).toBe(true);
+  expect(
+    screen.queryByRole("button", { name: en["tasks.complete"] }),
+  ).toBeNull();
 });

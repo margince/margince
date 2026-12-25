@@ -94,7 +94,7 @@ export function DoNext() {
       )}
       {state === "ready" &&
         items.map((item) => (
-          <WorkRow key={`${item.source}-${item.id}`} item={item} />
+          <AttentionRow key={`${item.source}-${item.id}`} item={item} />
         ))}
     </Panel>
   );
@@ -102,7 +102,7 @@ export function DoNext() {
 
 // One Worklist item in the Worklist's own words: its title, the reasons it is
 // here, the clock it races, and the record it opens.
-function WorkRow({ item }: Readonly<{ item: WorklistItem }>) {
+function AttentionRow({ item }: Readonly<{ item: WorklistItem }>) {
   const t = useT();
   const { locale } = useLocale();
   const recordZone = useCompanyZone();

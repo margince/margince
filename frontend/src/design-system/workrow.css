@@ -247,6 +247,12 @@ button.work-row-way {
   outline-offset: -2px;
 }
 
+/* What the keyboard reaches stops under the sticky head, not behind it. A cut
+   line is one stop too, because a browser lets the keyboard scroll it. */
+.work-row-plain :is(a, button, input, summary, span) {
+  scroll-margin-block-start: var(--workHeadClear, var(--space-10));
+}
+
 /* On one line with its actions, a title alone stands level with them. */
 @container work-group (min-width: 36.0625rem) {
   .work-row-plain[data-bare] > :not(.work-row-open) {

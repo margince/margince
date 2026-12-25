@@ -5,7 +5,7 @@
 // then why now, and what they wrote or what is to decide. The verbs and the facts
 // follow, then one fold for what none of these say.
 
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { DealSay } from "../../components/dealsay";
 import { linkedRecords } from "../../components/itemhead";
 import { TheirMessage } from "../../components/theirmessage";
@@ -127,7 +127,7 @@ export function ItemBody({
         item={item}
         quiet={face.waits && item.source === "deal_at_risk"}
       />
-      <ItemFold item={item} face={face} />
+      <ItemFold key={item.id} item={item} face={face} />
     </>
   );
 }
@@ -141,11 +141,13 @@ function ItemFold({
   );
   const reasons = useRowReasons(item, { ...face, records: facts });
   const thread = item.email_summary?.activity_id;
+  const [open, setOpen] = useState(false);
   if (!reasons && !thread) return null;
   return (
-    <WorkDetailFold>
+    <WorkDetailFold open={open} onToggle={setOpen}>
       {reasons}
-      {thread && <ConversationPanel activityId={thread} />}
+      {/* A fold mounts what it holds, and a thread is read only once asked for. */}
+      {open && thread && <ConversationPanel activityId={thread} />}
     </WorkDetailFold>
   );
 }

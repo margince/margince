@@ -11,7 +11,6 @@ import { GeneratedText } from "../../design-system/generatedtext";
 import { Heading } from "../../design-system/heading";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatDate, formatNumber } from "../../format/format";
-import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useActivity } from "../../lib/activityread";
 import { useCompanyZone } from "../../lib/companyzone";
@@ -33,7 +32,7 @@ import {
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
-import { useViewerZone } from "../../lib/viewerzone";
+import { useRowWords } from "../../lib/rowwords";
 import { DealGo, DealName } from "./daily.dealactions";
 import { useShownDeals } from "./daily.deals.shown";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
@@ -291,12 +290,8 @@ function useRowKit(
   rows: readonly HomeDealRow[],
   linked: string | undefined,
 ) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
+  const words = useRowWords();
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
-  const words: RowWords = { t, locale, zone, now };
   const facts = new Map(rows.map((row) => [row.id, dealCopy(row, words)]));
   const expandable = rows
     .filter((row) => (facts.get(row.id)?.details.length ?? 0) > 0)

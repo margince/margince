@@ -165,7 +165,7 @@ export function foldedLeadText(
   const later = next
     ? words.plural("home.leads.later", folded.count, {
         count,
-        when: whenText(next, true, words),
+        when: whenText(next, folded.next_due_has_time ?? true, words),
       })
     : words.plural("home.leads.laterUndated", folded.count, { count });
   const rows = folded.entries;

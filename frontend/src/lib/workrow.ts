@@ -7,15 +7,13 @@
 import { avatarKindOf } from "../design-system/avatarfallback";
 import type { WorkMark, WorkTime } from "../design-system/workrow";
 import type { ActivityMoment } from "../format/activitywhen";
-import { useNow } from "../format/now";
-import { type Translator, useLocale, useT } from "../i18n";
-import { useCompanyZone } from "./companyzone";
-import { dealSentence, dealStateWord } from "./homedealrow";
+import type { Translator } from "../i18n";
+import { dealSentence, dealStateWord, type RowWords } from "./homedealrow";
 import type { HomeDealRow } from "./homedeals";
 import { valueFor } from "./labelfor";
+import { useRowWords } from "./rowwords";
 import { useMe } from "./session";
 import { displayedTitle } from "./systemdisplay";
-import { useViewerZone } from "./viewerzone";
 import { leadAwaitsReply, type WorkEntry } from "./workkind";
 import {
   briefContextTitle,
@@ -34,14 +32,13 @@ import {
   itemTime,
   sinceTime,
   stepTime,
-  type TimeWords,
   waitText,
 } from "./worktime";
 
 type HomeLeadRow = Extract<WorkEntry, { kind: "lead" }>["lead"];
 
 /** The reader's words, clock and zones, and the reader. */
-export type WorkWords = TimeWords & Readonly<{ viewer?: Viewer }>;
+export type WorkWords = RowWords & Readonly<{ viewer?: Viewer }>;
 
 /** A row of work in words. `mark` is absent for work with no record. */
 export type WorkRowWords = Readonly<{
@@ -55,15 +52,11 @@ export type WorkRowWords = Readonly<{
   time?: WorkTime;
 }>;
 
-/** The reader's words for a list of rows. The clock moves once a minute. */
+/** `useRowWords`, and the reader. */
 export function useWorkWords(): WorkWords {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const companyZone = useCompanyZone();
+  const words = useRowWords();
   const viewer = useMe(false).data?.user;
-  const now = useNow(60_000);
-  return { t, locale, zone, companyZone, viewer, now };
+  return { ...words, viewer };
 }
 
 export function entryWords(entry: WorkEntry, words: WorkWords): WorkRowWords {

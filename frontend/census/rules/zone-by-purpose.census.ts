@@ -68,6 +68,10 @@ export function code(path: string, source: string): string {
 // cannot stand in for.
 const pinnedZones: { file: string; why: string }[] = [
   {
+    file: "features/brief/home.duezone.test.ts",
+    why: "A deadline with no time keeps the company's day: a reader in Tokyo against a company in Berlin tells the two calendars apart.",
+  },
+  {
     file: "lib/workrow.test.ts",
     why: "A task is late by the company's day and a mail known by its date keeps it: readers in Ho Chi Minh City and Auckland against a company in Berlin show both.",
   },

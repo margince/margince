@@ -13,7 +13,7 @@ import {
 
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
-import { sentenceStart } from "../../format/sentencestart";
+import { openingCase } from "../../format/collate";
 import { type Locale, useLocale, useT } from "../../i18n";
 import { throwProblem } from "../../lib/problem";
 import { forgetHashCredential, takeHashCredential } from "../../lib/router";
@@ -67,8 +67,7 @@ function marketingQuestion(
     served?.ask ??
     t("confirm.marketing.ask", {
       controller:
-        controllerName ??
-        sentenceStart(t("confirm.controllerFallback"), locale),
+        controllerName ?? openingCase(t("confirm.controllerFallback"), locale),
     });
   return {
     ask,

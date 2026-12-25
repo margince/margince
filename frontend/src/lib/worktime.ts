@@ -23,12 +23,9 @@ import {
   formatTimeOfDay,
 } from "../format/format";
 import { translatePlural } from "../i18n";
-import type { RowWords } from "./homedealrow";
+import { dueText, type RowWords, readersOwn } from "./homedealrow";
 import type { HomeDealRow } from "./homedeals";
 import type { WorklistItem } from "./worklisttypes";
-
-/** `RowWords` with the company's zone, whose calendar a task with no time keeps. */
-export type TimeWords = RowWords & Readonly<{ companyZone: string }>;
 
 type Moment = Readonly<{
   at: string;
@@ -146,7 +143,7 @@ export function sinceTime(
 /** The due time of a deal's or a lead's next step. */
 export function stepTime(
   due: Readonly<{ at: string; hasTime: boolean; late?: boolean }>,
-  words: TimeWords,
+  words: RowWords,
   key: WhenKey = "worklist.when.due",
 ): WorkTime {
   return moment(
@@ -156,19 +153,36 @@ export function stepTime(
   );
 }
 
+/** Whether a deal's deadline makes the reader late: Margince's own check and a colleague's do not. */
+export const dealLate = (row: HomeDealRow, now: number): boolean =>
+  !!row.due &&
+  row.due.owner !== "margince" &&
+  readersOwn(row) &&
+  Date.parse(row.due.at) < now;
+
 export function dealTime(
-  { due }: HomeDealRow,
-  words: TimeWords,
+  row: HomeDealRow,
+  words: RowWords,
 ): WorkTime | undefined {
+  const { due } = row;
   if (!due) return undefined;
   const step = { at: due.at, hasTime: due.has_time };
-  // Margince's own check is no deadline of the reader's.
-  return due.owner === "margince"
-    ? stepTime({ ...step, late: false }, words, "home.due.margince")
-    : stepTime(step, words);
+  const late = dealLate(row, words.now);
+  // A window the buyer gave has ended, which no count of days late describes.
+  if (due.window_passed)
+    return {
+      text: stepTime({ ...step, late: false }, words).text,
+      spoken: dueText(row, words) ?? "",
+      late,
+    };
+  return stepTime(
+    { ...step, late },
+    words,
+    due.owner === "margince" ? "home.due.margince" : undefined,
+  );
 }
 
-function itemDue(item: WorklistItem, words: TimeWords): WorkTime | undefined {
+function itemDue(item: WorklistItem, words: RowWords): WorkTime | undefined {
   // A meeting's `due_at` is its start, which `meetingTime` reads.
   const due = item.source === "meeting" ? undefined : item.due_at;
   if (!due) return undefined;
@@ -189,6 +203,29 @@ function itemDue(item: WorklistItem, words: TimeWords): WorkTime | undefined {
   );
 }
 
+/** A legal deadline counts in days, and can be the latest day the duty allows. */
+function noticeTime(item: WorklistItem, words: RowWords): WorkTime | undefined {
+  const at = item.source === "notice_case" ? item.due_at : undefined;
+  if (!at) return undefined;
+  const { t, locale, zone, now } = words;
+  const late = item.overdue === true;
+  const time = moment(
+    { at, hasTime: false, zone, late },
+    words,
+    "worklist.when.due",
+  );
+  if (!item.acquisition?.deadline_is_upper_bound) return time;
+  const latest = t("notice.latestBy", { date: dayInFull(at, zone, words) });
+  const days = daysAgo(at, zone, now);
+  const spoken =
+    late && days > 0
+      ? `${latest}, ${translatePlural(locale, "co.next.daysLate", days, {
+          days: formatNumber(days, locale),
+        })}`
+      : latest;
+  return { ...time, spoken };
+}
+
 /** The message an item's wait counts from. */
 export function itemMessage({
   occurred_at: at,
@@ -203,7 +240,7 @@ export function itemMessage({
 
 function itemSince(
   item: WorklistItem,
-  words: TimeWords,
+  words: RowWords,
   from: "they" | "you",
 ): WorkTime | undefined {
   const message = itemMessage(item);
@@ -216,7 +253,7 @@ function itemSince(
 /** When a meeting is or was. It is a fact, so it is never late. */
 function meetingTime(
   meeting: ActivityMoment,
-  words: TimeWords,
+  words: RowWords,
   key: "worklist.when.starts" | "worklist.when.scheduled",
 ): WorkTime {
   const { at, precision } = meeting;
@@ -238,7 +275,7 @@ function meetingTime(
 /** How long a quiet deal has been quiet. It is a fact, so it is never late. */
 function quietTime(
   { kind, deal }: WorklistItem,
-  { t, locale }: TimeWords,
+  { t, locale }: RowWords,
 ): WorkTime | undefined {
   const days = deal?.quiet_days;
   if (!days || kind === "close_overdue") return undefined;
@@ -254,7 +291,7 @@ function quietTime(
 /** The time of a Worklist item, or nothing for one that races no clock. */
 export function itemTime(
   item: WorklistItem,
-  words: TimeWords,
+  words: RowWords,
 ): WorkTime | undefined {
   switch (item.source) {
     case "customer_waiting":
@@ -280,11 +317,12 @@ export function itemTime(
         : undefined;
     case "deal_at_risk":
       return quietTime(item, words);
+    case "notice_case":
+      return noticeTime(item, words);
     case "conversation_claim":
     case "dsr":
     case "introduction_request":
     case "lead_response":
-    case "notice_case":
     case "task":
     case "weekly_commitment":
       return itemDue(item, words);

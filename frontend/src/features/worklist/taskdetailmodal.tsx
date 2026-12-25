@@ -141,7 +141,7 @@ export function ItemDetailModal({
 }: Readonly<{ item: WorklistItem; onClose: () => void }>) {
   const titleId = useId();
   const why = useWhyNow(item);
-  const head = useItemHead(item);
+  const { head } = useItemHead(item);
   return (
     <Modal
       open

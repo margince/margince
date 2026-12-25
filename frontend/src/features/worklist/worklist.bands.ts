@@ -54,18 +54,12 @@ export function todayGroups(queue: readonly WorklistItem[]): TodayGroup[] {
   ];
 }
 
-/**
- * The groups that earn a heading, which is a narrower set than the wire's.
- *
- * `overdue` and `today` are deliberately absent: they draw under the band's own
- * heading. They have no copy key, and the type says so. `none` heads the
- * undated backlog, after the dated upcoming work.
- */
+/** The due groups Upcoming heads. `none` is the undated backlog, after the dated work. */
 export type HeadedDueGroup = "tomorrow" | "this_week" | "later" | "none";
 
-/** One run of rows inside a band that share a due group. */
+/** One run of Upcoming's rows that share a due group. */
 export type DueRun = {
-  /** Absent on rows carrying no deadline, which draw under no sub-heading. */
+  /** Absent for work that is overdue, due today or in no group. */
   group?: HeadedDueGroup;
   items: [WorklistItem, ...WorklistItem[]];
 };
@@ -76,15 +70,8 @@ export function dueRunHeading(group: HeadedDueGroup) {
 }
 
 /**
- * A band's rows split into consecutive runs by the day their work is due.
- *
- * Consecutive, never regrouped: the server ranks the queue and the page draws
- * the order it is given, so this only ever names a boundary the ranking already
- * put there. Sorting here would let the page disagree with the counts above it.
- *
- * Overdue and today's work carry no sub-heading — the band's own heading
- * already says that is what it is — so only the runs a reader would otherwise
- * mistake for today get one.
+ * Upcoming's rows as consecutive runs by the day their work is due. The server
+ * ranks the rows, so a run only names a boundary the ranking already put there.
  */
 export function dueRuns(items: readonly WorklistItem[]): DueRun[] {
   const runs: DueRun[] = [];
@@ -100,12 +87,7 @@ export function dueRuns(items: readonly WorklistItem[]): DueRun[] {
   return runs;
 }
 
-/**
- * Which groups earn a heading of their own.
- *
- * A row with no group, an overdue one and today's all draw under the band
- * heading, so they share one unlabelled run rather than three.
- */
+// Work that is overdue, due today or in no group shares one run with no heading.
 function headedDueGroup(
   group: WorklistItem["due_group"],
 ): HeadedDueGroup | undefined {

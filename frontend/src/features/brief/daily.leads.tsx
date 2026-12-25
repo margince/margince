@@ -17,7 +17,6 @@ import {
   formatNumber,
   identifierNumber,
 } from "../../format/format";
-import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { DealWords } from "../../lib/homedealrow";
 import type { HomeDeals } from "../../lib/homedeals";
@@ -29,6 +28,7 @@ import {
   nonBuyer,
 } from "../../lib/leadassessment";
 import { routeHash } from "../../lib/router";
+import { useRowWords } from "../../lib/rowwords";
 import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
@@ -77,11 +77,9 @@ function LeadCardWords({
   mark,
   front,
 }: Readonly<{ row: HomeLeadRow; mark: ReactNode; front: boolean }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
-  const due = leadDueText(row, { t, locale, zone, now });
+  const words = useRowWords();
+  const { t, now } = words;
+  const due = leadDueText(row, words);
   const assessment = leadAssessment(row, t);
   const said = <DealSay words={leadWords(row, t)} inline />;
   const unread =

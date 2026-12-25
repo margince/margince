@@ -93,7 +93,7 @@ export const companyZoneSites: { file: string; why: string }[] = [
     "features/voice-knowledge/activitydrawer.tsx",
     "lib/companyzone.tsx",
     "features/brief/home.otherdue.ts",
-    "lib/workrow.ts",
+    "lib/rowwords.ts",
   ].map((file) => ({ file, why: DATE_ONLY_TASK })),
   ...[
     "features/companies/companymeetings.tsx",

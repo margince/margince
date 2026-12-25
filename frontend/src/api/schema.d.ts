@@ -68938,6 +68938,8 @@ export interface components {
              * @description The earliest open task among them. Null when none has one.
              */
             next_due_at?: string | null;
+            /** @description False when that task is due by its day alone, on the company calendar. Absent without `next_due_at`, and from a server older than this field. */
+            next_due_has_time?: boolean;
         };
         HomeQuietLead: {
             readonly last_inbound_precision?: components["schemas"]["OccurredPrecision"];
@@ -70647,7 +70649,7 @@ export interface components {
              */
             recipients?: components["schemas"]["WorklistContactFacts"][];
             company?: components["schemas"]["WorklistCompanyFacts"];
-            /** @description The company of the deal in `subject`. Absent on every other row, for a deal with no company, and where the reader may not read the deal or its company. */
+            /** @description The company of the deal in `subject`. Absent on every other row, for a deal with no company, and where the reader may not read the deal or its company. Also absent where a field mask withholds the deal's company from the reader. */
             deal_company?: components["schemas"]["WorklistDealCompany"];
             /**
              * @description Who hosted the meeting a `meeting` or `meeting_outcome` row is about. That

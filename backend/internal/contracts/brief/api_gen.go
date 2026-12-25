@@ -5112,6 +5112,9 @@ type HomeLeadsFolded struct {
 
 	// NextDueAt The earliest open task among them. Null when none has one.
 	NextDueAt *time.Time `json:"next_due_at,omitempty"`
+
+	// NextDueHasTime False when that task is due by its day alone, on the company calendar. Absent without `next_due_at`, and from a server older than this field.
+	NextDueHasTime *bool `json:"next_due_has_time,omitempty"`
 }
 
 // HomeMilestone defines model for HomeMilestone.
@@ -7708,7 +7711,7 @@ type WorklistItem struct {
 	// risk-adjusted figure the API does not compute.
 	Deal *WorklistDealFacts `json:"deal,omitempty"`
 
-	// DealCompany The company of the deal in `subject`. Absent on every other row, for a deal with no company, and where the reader may not read the deal or its company.
+	// DealCompany The company of the deal in `subject`. Absent on every other row, for a deal with no company, and where the reader may not read the deal or its company. Also absent where a field mask withholds the deal's company from the reader.
 	DealCompany *WorklistDealCompany `json:"deal_company,omitempty"`
 
 	// Destination Which SCREEN this row belongs on. The server decides it once, and every count,

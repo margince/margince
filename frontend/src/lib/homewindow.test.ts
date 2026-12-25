@@ -11,6 +11,7 @@ const words = {
   t,
   locale: "en",
   zone: "UTC",
+  companyZone: "UTC",
   now: Date.parse("2026-12-14T11:01:00Z"),
 } as never;
 

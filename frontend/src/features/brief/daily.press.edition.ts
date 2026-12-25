@@ -56,6 +56,7 @@ export type PressWords = Readonly<{
   plural: PluralTranslator;
   locale: Locale;
   zone: string;
+  companyZone: string;
   now: number;
   date: string;
   edition: string;

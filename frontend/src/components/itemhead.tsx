@@ -7,15 +7,13 @@
 import type { ComponentProps, ReactNode } from "react";
 import type { components } from "../api/schema";
 import { AppLink } from "../design-system/applink";
-import { formatMoneyWhole } from "../format/format";
-import { useLocale } from "../i18n";
 import { dealAmountWithheld } from "../lib/dealamount";
 import { useDeal } from "../lib/dealread";
 import { useRecordHref } from "../lib/recordhref";
 import { itemTitle, subjectHref } from "../lib/worklistcopy";
 import { itemWorkWords, useWorkWords } from "../lib/workrow";
 import type { TaskHomeLook } from "./taskdetail.home";
-import type { WorkDetailHead } from "./workdetail";
+import { DealAmountMark, type WorkDetailHead } from "./workdetail";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 type Subject = components["schemas"]["AttentionSubject"];
@@ -99,21 +97,31 @@ export function useItemNames(item: WorklistItem) {
   };
 }
 
-/** What `WorkDetailHead` draws for a row: its records, each once, and its deal's value. */
+/** `useItemNames`, and what `WorkDetailHead` draws: each record once, and the deal's value. */
 export function useItemHead(
   item: WorklistItem,
   /** What kind of row it is, where the host's list does not say. */
   kind?: string,
-): Pick<ComponentProps<typeof WorkDetailHead>, "above" | "title" | "mark"> {
-  const { who, record, linked, dealId } = useItemNames(item);
+): Pick<ReturnType<typeof useItemNames>, "title" | "who"> &
+  Readonly<{
+    head: Pick<
+      ComponentProps<typeof WorkDetailHead>,
+      "above" | "title" | "mark"
+    >;
+  }> {
+  const { title, who, record, linked, dealId } = useItemNames(item);
   const above: ReactNode[] = linked
     .filter((other) => other !== record)
     .map((other) => <RecordLink key={other.id} record={other} />);
   if (kind) above.unshift(<span key="kind">{kind}</span>);
   return {
-    above: above.length > 0 && above,
-    title: record ? <RecordLink record={record} /> : who,
-    mark: dealId && <DealAmount id={dealId} item={item} />,
+    title,
+    who,
+    head: {
+      above: above.length > 0 && above,
+      title: record ? <RecordLink record={record} /> : who,
+      mark: dealId && <DealAmount id={dealId} item={item} />,
+    },
   };
 }
 
@@ -122,14 +130,7 @@ function DealAmount({
   id,
   item,
 }: Readonly<{ id: string; item: WorklistItem }>) {
-  const { locale } = useLocale();
   const { data } = useDeal(id);
-  const { amount_minor: minor, currency } = data ?? item.deal ?? {};
-  if (minor == null || !currency || (data && dealAmountWithheld(data)))
-    return null;
-  return (
-    <span className="work-detail-amount t-num">
-      {formatMoneyWhole(minor, currency, locale)}
-    </span>
-  );
+  if (data && dealAmountWithheld(data)) return null;
+  return <DealAmountMark amount={data ?? item.deal} />;
 }

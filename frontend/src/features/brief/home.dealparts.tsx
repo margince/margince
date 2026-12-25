@@ -3,13 +3,13 @@
 
 import type { ReactNode } from "react";
 import { DealSummary } from "../../components/dealsummary";
-import { WorkDetailHead } from "../../components/workdetail";
+import { DealAmountMark, WorkDetailHead } from "../../components/workdetail";
 import { AppLink } from "../../design-system/applink";
 import { FactLine } from "../../design-system/factline";
 import type { Fact } from "../../design-system/factlist";
 import { formatDateTime } from "../../format/format";
 import { formatElapsed } from "../../format/now";
-import { type Translator, useLocale, useT } from "../../i18n";
+import { type Translator, useT } from "../../i18n";
 import {
   amountOf,
   colleagueNotes,
@@ -34,8 +34,6 @@ export function DealHead({
   check = false,
 }: Readonly<{ deal: HomeDealRow; check?: boolean }>) {
   const t = useT();
-  const { locale } = useLocale();
-  const amount = amountOf(deal, locale);
   const { company } = deal;
   const state = check ? checkLabel(deal, t) : stateNote(deal, t);
   return (
@@ -61,11 +59,7 @@ export function DealHead({
         </>
       }
       title={<AppLink href={dealHref(deal)}>{deal.name}</AppLink>}
-      mark={
-        amount?.kind === "amount" && (
-          <span className="work-detail-amount t-num">{amount.text}</span>
-        )
-      }
+      mark={!deal.amount_masked && <DealAmountMark amount={deal.amount} />}
     />
   );
 }

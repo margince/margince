@@ -38,6 +38,19 @@ it("goes by its own words where it has no record, and says them once", () => {
   expect(screen.getAllByText("Update the forecast")).toHaveLength(1);
 });
 
+it("keeps a short title that the record's name happens to hold", () => {
+  renderWithQueryClient(
+    <WorklistRow
+      item={row({
+        title: "Call",
+        subject: { type: "contact", id: "c-1", label: "Mia Callahan" },
+      })}
+      owner=""
+    />,
+  );
+  expect(screen.getByText("Call")).toBeTruthy();
+});
+
 it("says when what it is about cannot be opened", () => {
   renderWithQueryClient(
     <WorklistRow

@@ -31,8 +31,7 @@ import type { DealMoveFocus } from "./dealstatus";
 // and those facts by the state word, and its action is the step's verb.
 
 /** Home's words, and what counts how late a task is. */
-export type DealRowWords = RowWords &
-  Readonly<{ plural: PluralTranslator; companyZone: string }>;
+export type DealRowWords = RowWords & Readonly<{ plural: PluralTranslator }>;
 
 /** The source and labelled due time, as one line. */
 function rowFacts(row: HomeDealRow, words: RowWords): ReactNode {

@@ -105,6 +105,7 @@ it("uses a colleague's known name only for the same ID", () => {
     t: (k, p) => translate("en", k, p),
     locale: "en",
     zone: browserZone(),
+    companyZone: browserZone(),
     now: Date.parse(at),
   });
   expect(lines[0]?.text).toContain("Sam Example");

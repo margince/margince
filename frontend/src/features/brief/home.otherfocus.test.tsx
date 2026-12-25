@@ -81,7 +81,32 @@ it("keeps a privacy duty whole: what it rests on, its deadline and its three way
   ] as const)
     expect(screen.getByText(en[fact])).toBeTruthy();
   expect(screen.getByText(/Via Gmail$/)).toBeTruthy();
-  expect(screen.getByText(/^due 28/)).toBeTruthy();
+  expect(screen.getByText(/late, due .*28 February/)).toBeTruthy();
+});
+
+it("shows the deadline of an introduction request, as the list does", async () => {
+  stubApi({
+    "GET /me": () => jsonResponse(meFixture()),
+    "GET /contacts/c1/360": () => jsonResponse({}, 404),
+    "GET /deals/d1": () => jsonResponse({}, 404),
+  });
+  const item: WorklistItem = {
+    ...mail,
+    id: "i1",
+    source: "introduction_request",
+    title: "Introduce Ana to our finance team",
+    occurred_at: undefined,
+    email_summary: undefined,
+    due_at: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    overdue: true,
+  };
+  render(
+    <OtherItemFocus
+      entry={{ kind: "other", key: "introduction_request:i1", item }}
+    />,
+  );
+  const due = await screen.findByText(/^2 days late, due/);
+  expect(due.hasAttribute("data-late")).toBe(true);
 });
 
 it("heads a waiting mail with who wrote it and opens their words before the fold", async () => {

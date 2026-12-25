@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { calendarDay } from "../format/calendarday";
+import { calendarDay, taskDueZone } from "../format/calendarday";
 import { calendarDaysUntil } from "../format/daysuntil";
 import {
   formatDueCompact,
@@ -39,6 +39,8 @@ export type RowWords = Readonly<{
   t: Translator;
   locale: Locale;
   zone: string;
+  /** Whose calendar a deadline with no time keeps. */
+  companyZone: string;
   now: number;
 }>;
 
@@ -85,8 +87,9 @@ function sourceName(row: HomeDealRow) {
 export function whenText(
   at: string,
   hasTime: boolean,
-  { t, locale, zone, now }: RowWords,
+  { t, locale, zone: reader, companyZone, now }: RowWords,
 ): string {
+  const zone = taskDueZone(hasTime, reader, companyZone);
   const sameDay =
     calendarDay(new Date(at), zone) === calendarDay(new Date(now), zone);
   if (sameDay) {

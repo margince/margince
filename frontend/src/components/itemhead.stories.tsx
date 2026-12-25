@@ -15,7 +15,7 @@ import { WorkDetailHead } from "./workdetail";
 type WorklistItem = components["schemas"]["WorklistItem"];
 
 function Head({ item }: Readonly<{ item: WorklistItem }>) {
-  return <WorkDetailHead {...useItemHead(item)} />;
+  return <WorkDetailHead {...useItemHead(item).head} />;
 }
 
 const meta: Meta<typeof Head> = {

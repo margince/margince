@@ -30,8 +30,7 @@ export function earliest(
 /** When the row comes due, in the Worklist's own words for its kind of time. */
 export function otherDue(
   item: WorklistItem,
-  { t, locale, zone, now }: RowWords,
-  companyZone: string,
+  { t, locale, zone, companyZone, now }: RowWords,
 ): string | undefined {
   return (
     whenText(item, t, locale, zone, companyZone, new Date(now)) ?? undefined
@@ -47,5 +46,5 @@ export function useWhen(): (
   const { locale } = useLocale();
   const zone = useViewerZone();
   const companyZone = useCompanyZone();
-  return (item, now) => otherDue(item, { t, locale, zone, now }, companyZone);
+  return (item, now) => otherDue(item, { t, locale, zone, companyZone, now });
 }

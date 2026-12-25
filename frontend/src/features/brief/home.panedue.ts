@@ -5,29 +5,23 @@ import type { WorkDue } from "../../components/workdetail";
 import { taskDueZone } from "../../format/calendarday";
 import { calendarDaysBetween, formatNumber } from "../../format/format";
 import { translatePlural } from "../../i18n";
-import {
-  dueText,
-  type RowWords,
-  readersOwn,
-  whenText,
-} from "../../lib/homedealrow";
+import { dueText, type RowWords, whenText } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
-import type { TimeWords } from "../../lib/worktime";
+import { dealLate } from "../../lib/worktime";
 import { type HomeLeadRow, leadDueText, leadQueueAt } from "./homeleadrow";
-
-// A date without a time is the company's day, as the row beside the pane reads it.
-const inDueZone = (words: TimeWords, hasTime: boolean): RowWords => ({
-  ...words,
-  zone: taskDueZone(hasTime, words.zone, words.companyZone),
-});
 
 /** A passed day says by how many days, counted in the zone the date is drawn in. */
 function withDaysLate(
   text: string,
   at: string,
-  { locale, zone, now }: RowWords,
+  hasTime: boolean,
+  { locale, zone, companyZone, now }: RowWords,
 ): string {
-  const days = calendarDaysBetween(new Date(at), new Date(now), zone);
+  const days = calendarDaysBetween(
+    new Date(at),
+    new Date(now),
+    taskDueZone(hasTime, zone, companyZone),
+  );
   return days > 0
     ? `${text} · ${translatePlural(locale, "co.next.daysLate", days, {
         days: formatNumber(days, locale),
@@ -36,26 +30,27 @@ function withDaysLate(
 }
 
 /** The deal's deadline over its words. Margince's own check is never late. */
-export function dealDue(row: HomeDealRow, all: TimeWords): WorkDue | undefined {
-  if (!row.due) return undefined;
-  const words = inDueZone(all, row.due.has_time);
+export function dealDue(
+  row: HomeDealRow,
+  words: RowWords,
+): WorkDue | undefined {
+  const { due } = row;
   const text = dueText(row, words);
-  if (!text) return undefined;
-  const passed =
-    row.due.owner !== "margince" && Date.parse(row.due.at) < words.now;
+  if (!due || !text) return undefined;
+  const passed = due.owner !== "margince" && Date.parse(due.at) < words.now;
   return {
     text:
-      passed && !row.due.window_passed
-        ? withDaysLate(text, row.due.at, words)
+      passed && !due.window_passed
+        ? withDaysLate(text, due.at, due.has_time, words)
         : text,
-    late: passed && readersOwn(row),
+    late: dealLate(row, words.now),
   };
 }
 
 /** The clock of the first reply, where the lead has one running. */
 export function replyTarget(
   lead: HomeLeadRow,
-  words: TimeWords,
+  words: RowWords,
 ): string | undefined {
   const at = leadQueueAt(lead);
   return at && at !== lead.next_attempt?.at
@@ -66,12 +61,11 @@ export function replyTarget(
 /** When the lead's follow-up task is due. */
 export function attemptDue(
   { next_attempt: attempt }: HomeLeadRow,
-  all: TimeWords,
+  words: RowWords,
 ): WorkDue | undefined {
   if (!attempt?.at) return undefined;
-  const words = inDueZone(all, attempt.has_time);
-  const when = whenText(attempt.at, attempt.has_time, words);
-  const due = words.t("home.due.task", { when });
-  const late = Date.parse(attempt.at) < words.now;
-  return { text: late ? withDaysLate(due, attempt.at, words) : due, late };
+  const { at, has_time: hasTime } = attempt;
+  const due = words.t("home.due.task", { when: whenText(at, hasTime, words) });
+  const late = Date.parse(at) < words.now;
+  return { text: late ? withDaysLate(due, at, hasTime, words) : due, late };
 }

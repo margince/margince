@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -68,8 +69,11 @@ type HomeLead struct {
 	FirstResponseAt      *time.Time
 	LastInboundAt        *time.Time
 	LastInboundPrecision *commonapi.OccurredPrecision
-	InboundIDs           []ids.UUID
-	LastOutboundAt       *time.Time
+	// InboundFrom is the latest instant the lead is known to have written from. It
+	// is set only when LastInboundAt names a date alone.
+	InboundFrom    *time.Time
+	InboundIDs     []ids.UUID
+	LastOutboundAt *time.Time
 	// LastMeetingAt is the newest meeting, held or booked, that proves engagement.
 	LastMeetingAt *time.Time
 	// BuyerConfirmed outlives a masked override reason, which blanks ScoreReason.
@@ -96,6 +100,16 @@ func (l HomeLead) Historical(now time.Time) bool {
 // seller's own mail say nothing about whether the buyer has been in touch.
 func (l HomeLead) RecentEnquiry(now time.Time) bool {
 	return withinDormantAge(l.LastInboundAt, now)
+}
+
+// WroteAfter reports whether the lead wrote after sent. As in leadWroteAgainSQL,
+// a message logged by date alone counts only from the next date on.
+func (l HomeLead) WroteAfter(sent time.Time) bool {
+	from := l.LastInboundAt
+	if l.InboundFrom != nil {
+		from = l.InboundFrom
+	}
+	return from != nil && from.After(sent)
 }
 
 // CurrentEngagement limits how long a message or meeting can raise a quiet lead.
@@ -330,6 +344,9 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 	l.InboundIDs = assessment.inboundIDs
 	l.FirstResponseAt = firstResponseAt
 	l.LastInboundPrecision = assessment.inboundPrecision
+	if occurredday.IsStatedDay(assessment.inboundPrecision) {
+		l.InboundFrom = assessment.inboundFrom
+	}
 	if l.OwesReply {
 		l.Deadline, l.SLAState = leadSLAFields(now, policy, clock, firstResponseAt, nil)
 	}

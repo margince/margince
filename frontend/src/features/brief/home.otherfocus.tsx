@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { DealSay } from "../../components/dealsay";
-import { useItemHead, useItemNames } from "../../components/itemhead";
+import { useItemHead } from "../../components/itemhead";
 import { WorkDetailDue, WorkDetailHead } from "../../components/workdetail";
 import { useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
@@ -10,6 +10,7 @@ import type { DealWords } from "../../lib/homedealrow";
 import type { WorklistItem } from "../../lib/worklisttypes";
 import { titleByMargince } from "../../lib/worklistvoice";
 import { entryWait, useWorkWords } from "../../lib/workrow";
+import { itemTime } from "../../lib/worktime";
 import { Quiet } from "./brief.deferred";
 import { loadTaskPanes } from "./home.focus";
 import { kindWord } from "./home.kind";
@@ -41,16 +42,23 @@ export function OtherItemFocus({
   const t = useT();
   const { item } = entry;
   const when = useWhen()(item, words.now);
+  // A quiet deal's date is its close, and its time counts the silence.
+  const time =
+    item.due_at && item.source !== "deal_at_risk"
+      ? itemTime(item, words)
+      : undefined;
   const { aside } = useOtherVerbs(item, () => {});
-  const { title, who } = useItemNames(item);
   // The other kinds are what the list's heading says; a notice has kinds of its own.
-  const head = useItemHead(
+  const { head, title, who } = useItemHead(
     item,
     item.source === "notice" ? t(kindWord(item)) : undefined,
   );
   const wait = entryWait(entry, words);
+  // The list's own clock where it draws one, else a date that is no deadline.
   const due =
-    wait ?? (when ? { text: when, late: item.overdue === true } : undefined);
+    wait ??
+    (time && { text: time.spoken, late: time.late === true }) ??
+    (when ? { text: when, late: item.overdue === true } : undefined);
   // An open message carries its own subject.
   const said =
     title !== who && !(wait && item.email_summary) ? title : undefined;

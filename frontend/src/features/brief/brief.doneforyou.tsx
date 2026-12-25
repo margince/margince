@@ -42,9 +42,8 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
 import { ChangeRow, CLOSE_LOST } from "./brief.doneforyou.change";
 import { DealCard, undoableBundle } from "./brief.doneforyou.deal";
-import { DONE_DEAL_PARAM } from "./daily.pages";
-import "./brief.feed.css";
 import { DailyDone, DoneLines } from "./daily.done";
+import { DONE_DEAL_PARAM } from "./daily.pages";
 import { useSourceNames } from "./home.currency";
 
 /** How many changed deals Home shows before "See all". */

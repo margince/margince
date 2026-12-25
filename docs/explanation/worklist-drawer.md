@@ -21,7 +21,7 @@ The Worklist drawer opens from Home. How the day is ranked is in [home-and-workl
 
 The Home read has no team or owner views, so those still show the Worklist screen inside the drawer (`queue_scope`, `owner`, the redirect from `#/worklist/<owner>`).
 
-The System tab draws the read's own `system.issues` (`home.system.tsx`). Issues with the same kind, title and **Fix** address are one row with their failures added up. The tab counts the rows.
+The System tab draws the read's own `system.issues` (`home.system.tsx`). Issues with the same kind, title, messaging channel, cause and **Fix** address are one row with their failures added up. The tab counts the rows.
 
 Each row names its kind, and **Fix** opens the screen that fixes it, on its record where it has one. A messaging account names its channel and the cause System health counts it under. Its **Fix** opens its row under Messaging accounts. A reader who cannot open that screen gets System health instead (`home.systemfix.ts`).
 

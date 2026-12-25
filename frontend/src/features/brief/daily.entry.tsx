@@ -1,22 +1,17 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useNow } from "../../format/now";
-import { useLocale, useT } from "../../i18n";
 import { isUrgent, whenText } from "../../lib/homedealrow";
-import { useViewerZone } from "../../lib/viewerzone";
+import { useRowWords } from "../../lib/rowwords";
 import { useWhen } from "./home.otherdue";
 import type { QueueEntry } from "./home.queue";
 import { leadDueText, replyOverdue } from "./homeleadrow";
 
 /** An entry's deadline as one line of words, and whether it has passed. */
 export function useEntryWhen() {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
+  const words = useRowWords();
+  const { now } = words;
   const whenOther = useWhen();
-  const words = { t, locale, zone, now };
   return (entry: QueueEntry) => {
     if (entry.kind === "lead")
       return {

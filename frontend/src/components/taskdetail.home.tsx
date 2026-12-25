@@ -26,6 +26,7 @@ import { taskTypeLabel, taskTypeOf } from "../lib/tasktype";
 import { isWebsiteInquiryTask } from "../lib/websiteinquiries";
 import { subjectHref } from "../lib/worklistcopy";
 import { EntityRef } from "./entityref";
+import { HOLDER_REVIEW } from "./heldconversation";
 import { mostSpecificFirst, RecordLinkChips } from "./recordlinks";
 import { TaskAssignee } from "./taskassignee";
 import { useTaskDueWords } from "./taskdetailmeta";
@@ -351,7 +352,9 @@ export function TaskHomeVerbs({
         {canAct && (
           <span ref={own} className="task-detail-own">
             <TaskQuickActions
-              showComplete={!next.pending}
+              showComplete={
+                !next.pending && task.source_system !== HOLDER_REVIEW
+              }
               completeLabel={
                 isWebsiteInquiryTask(task)
                   ? t("inquiry.markHandled")

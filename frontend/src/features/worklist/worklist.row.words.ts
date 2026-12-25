@@ -171,9 +171,7 @@ export function useRowLine(
     departed,
     allowPin && isPinned(item) ? t("worklist.pinnedMark") : undefined,
     unavailable ? t("worklist.sourceUnavailable") : undefined,
-  ].filter(
-    (part): part is string => Boolean(part) && !who.includes(part ?? ""),
-  );
+  ].filter((part): part is string => tellsMoreThan({ who, mark }, part));
   return {
     who,
     mark,
@@ -183,6 +181,12 @@ export function useRowLine(
     note: under ? said : meetingAsk(item, t),
   };
 }
+
+// A row's own title can hold what a part says. A record's name says nothing of the work.
+const tellsMoreThan = (
+  { who, mark }: Pick<WorkRowWords, "who" | "mark">,
+  part: string | false | null | undefined,
+) => Boolean(part) && (mark ? part !== who : !who.includes(part || " "));
 
 /** Why the row is on the list, whole, for a drawer that is headed by its record. */
 export type WhyNow = Readonly<{
@@ -206,7 +210,7 @@ export function useWhyNow(item: WorklistItem): WhyNow {
   const words = useWorkWords();
   const { t, locale, viewer } = words;
   const departed = useDepartedOwner(item, t);
-  const { who, step, time } = itemWorkWords(item, words);
+  const { who, step, mark, time } = itemWorkWords(item, words);
   const wait = entryWait({ kind: "other", item }, words);
   const quiet = quietFor(item, words);
   // The open message says its own subject and its own words.
@@ -232,9 +236,7 @@ export function useWhyNow(item: WorklistItem): WhyNow {
     hostText(item, viewer?.id, t),
     sharedResponsibility(item, locale, t),
     departed,
-  ].filter(
-    (fact): fact is string => Boolean(fact) && !who.includes(fact || " "),
-  );
+  ].filter((fact): fact is string => tellsMoreThan({ who, mark }, fact));
   const detail = message ? undefined : noticeDetail(item, viewer, t);
   return {
     facts: [...new Set(facts)],

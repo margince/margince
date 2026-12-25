@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -61,6 +62,50 @@ func (e *promoteConsentEnv) assessmentHome(ctx context.Context, t *testing.T, at
 		t.Fatal(err)
 	}
 	return out
+}
+
+// The Home row and leadWroteAgainSQL must agree on a message logged by date alone.
+func TestADatedMessageFollowsOurReplyOnlyFromTheNextDateOn(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	const zone = "Asia/Ho_Chi_Minh"
+	e.mustExec(t, `INSERT INTO setting (key, value) VALUES ('installation.timezone', to_jsonb($1::text))
+		ON CONFLICT (key) DO UPDATE SET value = excluded.value`, zone)
+	loc, err := time.LoadLocation(zone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	date := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
+	at := date.AddDate(0, 0, 1)
+	ctx := e.assessmentReader(t, at)
+	for name, tc := range map[string]struct {
+		replied time.Time
+		again   bool
+	}{
+		"early the same date":      {replied: time.Date(2026, 3, 10, 1, 0, 0, 0, loc)},
+		"late the date before":     {replied: time.Date(2026, 3, 9, 23, 0, 0, 0, loc), again: true},
+		"after the anchor of noon": {replied: time.Date(2026, 3, 10, 22, 0, 0, 0, loc)},
+	} {
+		lead := e.assessmentLead(t, name[:4]+"@example.test", "manual", date.AddDate(0, 0, -7))
+		e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "outbound", at: tc.replied})
+		message := e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "inbound", at: occurredday.Anchor(date)})
+		e.mustExec(t, `UPDATE activity SET occurred_precision='day' WHERE id=$1`, message)
+		e.mustExec(t, `UPDATE lead SET first_response_at = $2 WHERE id = $1`, lead, tc.replied)
+		row, listed := e.assessmentHome(ctx, t, at)[lead.UUID]
+		if !listed || row.LastOutboundAt == nil || row.LastInboundAt == nil {
+			t.Fatalf("%s: the reader's Home lacks the lead, our reply or their message: %+v", name, row)
+		}
+		if got := row.WroteAfter(*row.LastOutboundAt); got != tc.again {
+			t.Errorf("%s: Home says they wrote again %v, want %v", name, got, tc.again)
+		}
+		view, err := e.store.GetLead(ctx, lead, storekit.LiveOnly)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if view.ReplyDue == nil || *view.ReplyDue != tc.again {
+			t.Errorf("%s: the lead page's reply_due is not %v", name, tc.again)
+		}
+	}
 }
 
 func TestLeadAssessmentDormantFilterMatchesDetailAndHome(t *testing.T) {

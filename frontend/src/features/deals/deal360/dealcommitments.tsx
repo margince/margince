@@ -15,9 +15,8 @@ import {
   OverviewRow,
   OverviewText,
 } from "../../../design-system/overviewcard";
-import { foldForMatch } from "../../../format/collate";
+import { foldForMatch, openingCase } from "../../../format/collate";
 import { formatDate, formatMoneyWhole } from "../../../format/format";
-import { sentenceStart } from "../../../format/sentencestart";
 import { type Locale, useLocale, useT } from "../../../i18n";
 import { DEAL_COMMITMENTS_KEY } from "../../../lib/activitykeys";
 import { useCanWrite } from "../../../lib/capability";
@@ -110,7 +109,7 @@ function withoutSpeaker(body: string, speaker: string, locale: Locale): string {
   if (rest === "") {
     return body;
   }
-  return sentenceStart(rest, locale);
+  return openingCase(rest, locale);
 }
 
 function CommitmentRow({

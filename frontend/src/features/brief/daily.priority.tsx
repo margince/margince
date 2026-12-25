@@ -13,19 +13,18 @@ import { Heading } from "../../design-system/heading";
 import { Voice } from "../../design-system/voice";
 import { formatNumber } from "../../format/format";
 import { formatDateTime } from "../../format/format.dates";
-import { useNow } from "../../format/now";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import {
   amountOf,
   type DealWords,
   dealHref,
-  type RowWords,
   sourceFacts,
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
 import { useOpenSource } from "../../lib/opensource";
 import { routeHash } from "../../lib/router";
+import { useRowWords } from "../../lib/rowwords";
 import { settingsHref } from "../../lib/settingsrouting";
 import { taskHref } from "../../lib/taskreminders";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -68,11 +67,8 @@ function openWords(entry: QueueEntry, t: Translator): string {
 }
 
 /** The source a deal recommendation stands on, linked when it can be opened. */
-function DealSource({
-  deal,
-  words,
-}: Readonly<{ deal: HomeDealRow; words: RowWords }>) {
-  const facts = sourceFacts(deal, words);
+function DealSource({ deal }: Readonly<{ deal: HomeDealRow }>) {
+  const facts = sourceFacts(deal, useRowWords());
   if (facts.length === 0) return null;
   const ref = deal.source.ref;
   const href = ref ? subjectHref({ subject: ref }) : undefined;
@@ -221,10 +217,8 @@ function LeadStory({
   rec,
   nextAvailable,
 }: Readonly<{ rec: Recommendation; nextAvailable: boolean }>) {
-  const t = useT();
   const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
+  const t = useT();
   const deal =
     rec.deal ?? (rec.entry?.kind === "deal" ? rec.entry.deal : undefined);
   const lead =
@@ -257,7 +251,7 @@ function LeadStory({
         <div className="daily-lead-go">
           <RecommendationGo rec={rec} />
           {rec.suggestDeal && lead && <LeadDealReview lead={lead} />}
-          {deal && <DealSource deal={deal} words={{ t, locale, zone, now }} />}
+          {deal && <DealSource deal={deal} />}
         </div>
       </div>
       {deal && <LeadFacts deal={deal} />}

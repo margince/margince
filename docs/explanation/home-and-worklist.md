@@ -201,7 +201,7 @@ scope, Done, view and filter steps as the top. The reader's Done marks are read 
 
 Every tail row heads the last band, `more` (`pastTheRanking`), so a walk never reopens a band. Tail rows
 carry no `above_next`, and the ranked row above the first one claims no order over it. The client draws a
-heading per run and adds each page after the last, so a row already drawn keeps its place and its number.
+heading per run of one band. Our own mails that wait for an answer form one group after Now. A later page can add to it.
 
 The cursor carries where each source stopped, and binds the same scope, owner, view and filter as before. The list ends when
 every source in the tail is read to its end. A source that fails while the tail loads is named in

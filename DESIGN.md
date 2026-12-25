@@ -921,8 +921,8 @@ write.
 Every other page is the same shell. It has the top bar, a title in the display face, one facts line,
 and verbs with the more button. It has five readings where the page has figures, and panes below. Each has its own content:
 
-- the **Worklist**: one list in order of need, with a kind column (what happened / why now / what is
-  at risk / the verb). It has scope and filter pills, the side pane about the selected row, and the
+- the **Worklist**: one list in order of need, in groups. Each row names who, what to do, when and
+  one verb, and a press on it opens its details over the list. It has scope and filter pills and the
   team board;
 - **Reports**: three reports, with "Explain this number" opening the plan and the rows on a violet
   dashed pane;

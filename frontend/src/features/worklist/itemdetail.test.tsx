@@ -2,7 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import {
@@ -20,6 +27,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+type Routes = Parameters<typeof installFetchStub>[0];
+
 const QUIET_DEAL = row({
   id: "deal-1",
   source: "deal_at_risk",
@@ -33,8 +42,9 @@ const QUIET_DEAL = row({
   ],
 });
 
-function open(item: WorklistItem) {
+function open(item: WorklistItem, routes: Routes = {}) {
   installFetchStub({
+    ...routes,
     "GET /me": meRoute({ contact: ["read"], deal: ["read"] }),
     "GET /deals/d1": () =>
       jsonResponse({
@@ -108,4 +118,30 @@ it("names the deal and its value among the facts where the head names somebody",
   expect(facts).toContain("Pilot rollout");
   expect(facts).toContain("50,800");
   expect(document.querySelector(".work-detail-amount")).toBeNull();
+});
+
+it("reads the whole conversation only once its fold is opened", async () => {
+  const thread = vi.fn(() => jsonResponse({}, 404));
+  const drawer = open(
+    row({
+      id: "wait-2",
+      source: "customer_waiting",
+      title: "The new date",
+      contact: { id: "c1", label: "Ana Kessler" },
+      email_summary: {
+        activity_id: "mail-1",
+        counterparty: "Ana Kessler",
+        occurred_at: "2026-12-22T09:00:00Z",
+        occurred_precision: "instant",
+      } as WorklistItem["email_summary"],
+    }),
+    {
+      "GET /activities/mail-1/email-presentation": thread,
+      "GET /activities/mail-1": () => jsonResponse({}, 404),
+    },
+  );
+  const fold = await drawer.findByText(en["home.pane.why"]);
+  expect(thread).not.toHaveBeenCalled();
+  await userEvent.click(fold);
+  await waitFor(() => expect(thread).toHaveBeenCalledTimes(1));
 });

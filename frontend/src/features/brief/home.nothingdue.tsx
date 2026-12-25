@@ -6,22 +6,18 @@ import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Voice } from "../../design-system/voice";
 import { formatDateTime } from "../../format/format";
-import { useNow } from "../../format/now";
-import { useLocale, useT } from "../../i18n";
-import { whenText } from "../../lib/homedealrow";
-import { useViewerZone } from "../../lib/viewerzone";
+import { type RowWords, whenText } from "../../lib/homedealrow";
+import { useRowWords } from "../../lib/rowwords";
 import { itemTitle } from "../../lib/worklistcopy";
 import { useWhen } from "./home.otherdue";
 import type { Commitment } from "./home.queue";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
-type Words = Parameters<typeof whenText>[2];
-
 /** The title and the time of the next commitment. */
 export function commitmentWords(
   next: Commitment,
-  words: Words,
+  words: RowWords,
   whenOther: (item: WorklistItem, now: number) => string | undefined,
 ): Readonly<{ title: string; when: string }> {
   const { deal, item, lead } = next;
@@ -33,9 +29,10 @@ export function commitmentWords(
     };
   }
   if (next.folded) {
+    const { next_due_at: due, next_due_has_time: hasTime } = next.folded;
     return {
       title: words.t("home.leads.title"),
-      when: whenText(next.folded, true, words),
+      when: due ? whenText(due, hasTime ?? true, words) : "",
     };
   }
   if (deal) {
@@ -65,14 +62,10 @@ export function HomeNothingDue({
   next: Commitment | undefined;
   answered: boolean;
 }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
+  const words = useRowWords();
+  const { t, locale, zone } = words;
   const whenOther = useWhen();
-  const words = next
-    ? commitmentWords(next, { t, locale, zone, now }, whenOther)
-    : null;
+  const coming = next && commitmentWords(next, words, whenOther);
   return (
     <div className="home-focus-empty">
       <Heading size="large" as="h2">
@@ -89,9 +82,9 @@ export function HomeNothingDue({
           </ErrorLine>
         </div>
       )}
-      {words && (
+      {coming && (
         <div className="home-focus-say">
-          <Voice kind="update">{t("home.drawer.next", words)}</Voice>
+          <Voice kind="update">{t("home.drawer.next", coming)}</Voice>
         </div>
       )}
       {!answered && (

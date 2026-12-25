@@ -5,7 +5,8 @@ import type { ReactNode } from "react";
 import { Disclosure } from "../design-system/disclosure";
 import { FactLine } from "../design-system/factline";
 import { Heading } from "../design-system/heading";
-import { sentenceStart } from "../format/sentencestart";
+import { openingCase } from "../format/collate";
+import { formatMoneyWhole } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import "./workdetail.css";
 
@@ -38,6 +39,22 @@ export function WorkDetailHead({
   );
 }
 
+/** A deal's amount at the end of its head, or nothing without one. */
+export function DealAmountMark({
+  amount,
+}: Readonly<{
+  amount?: Readonly<{ amount_minor?: number | null; currency?: string | null }>;
+}>) {
+  const { locale } = useLocale();
+  const { amount_minor: minor, currency } = amount ?? {};
+  if (minor == null || !currency) return null;
+  return (
+    <span className="work-detail-amount t-num">
+      {formatMoneyWhole(minor, currency, locale)}
+    </span>
+  );
+}
+
 export type WorkDue = Readonly<{ text: string; late: boolean }>;
 
 /** Why now: the deadline over the words that say what to do. */
@@ -67,7 +84,7 @@ export function WorkDetailNow({
       data-testid="why-now"
       data-late={late || undefined}
     >
-      <FactLine facts={[sentenceStart(first, locale), ...rest]} />
+      <FactLine facts={[openingCase(first, locale), ...rest]} />
     </div>
   );
 }

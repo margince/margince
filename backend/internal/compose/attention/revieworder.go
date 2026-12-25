@@ -6,6 +6,7 @@ package attention
 import (
 	"cmp"
 	"context"
+	"errors"
 	"log/slog"
 	"slices"
 	"strings"
@@ -169,9 +170,11 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *briefapi.Worklist,
 	if start < len(day.Queue) {
 		added := day.Queue[start:]
 		const contactNames = "contact_names"
-		err := s.degradable(ctx, contactNames, laneBudget, func(ctx context.Context) error { return s.labelContacts(ctx, added) })
+		err := s.degradable(ctx, contactNames, laneBudget, func(ctx context.Context) error {
+			return errors.Join(s.labelContacts(ctx, added), s.nameDealCompanies(ctx, added))
+		})
 		if err != nil {
-			slog.WarnContext(ctx, "reading reviewed offer contacts", "error", err)
+			slog.WarnContext(ctx, "naming reviewed offers", "error", err)
 			day.SourcesUnavailable = append(day.SourcesUnavailable, briefapi.WorklistSourceUnavailable{Source: contactNames, Reason: briefapi.WorklistSourceUnavailableReasonFailed, ContributesRows: new(false)})
 		}
 		if issue := s.nameTheEmployers(ctx, added); issue != nil {
