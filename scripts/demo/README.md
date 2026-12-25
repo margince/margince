@@ -47,9 +47,9 @@ Sign in with the normal development password as `seat0@lattice.example` to
 inspect the quiet proposal and its two contacts. Open the card and transcript
 in the guide. The third contact stays absent until the exercise. Use
 `seat10@lattice.example` to inspect the two forecast deals and the offer.
-Start from the printed guide. Its Home link and records use a separate
+Open the printed guide in Chromium. Its Home link and records use a separate
 localhost name per language, so switching languages keeps each sign-in.
-Use separate browser profiles for two sellers in the same language.
+Use separate browser profiles for two sellers or stacks in the same language.
 Each story title opens its lead or deal. For an activity, the link opens
 the linked lead, deal or contact where you can inspect its history.
 The last seat starts at setup.
