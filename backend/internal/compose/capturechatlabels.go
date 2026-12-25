@@ -12,9 +12,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// fileChatLabels files a chat contact under the labels a chat hook chose. A
-// label is a word the workspace already defines: an unknown or retired id is
-// refused by the tag store and skipped, and none is ever created. A label
+// fileChatLabels files a chat contact under the labels a chat hook chose.
+// A label is a word the workspace already defines. The tag store refuses an
+// unknown or retired id, which is skipped, and none is ever created. A label
 // changes who reads nothing. A label a human
 // removed stays removed: that conflict is a skip. A failure is logged and never fails the capture.
 func (p contactsEnsurer) fileChatLabels(ctx context.Context, contact ids.ContactID, labels []ids.UUID) {

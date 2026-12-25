@@ -188,7 +188,7 @@ func TestALabelsOnlyAnswerRecordsNoSettingsFiling(t *testing.T) {
 	if got := chatFilingOf(changed, chatApplied{}); got != nil {
 		t.Errorf("filing = %+v, want none", got)
 	}
-	failed := append(changed, HookChange{Unit: "b", Result: HookFailed})
+	failed := slices.Concat(changed, []HookChange{{Unit: "b", Result: HookFailed}})
 	if got := chatFilingOf(failed, chatApplied{}); got == nil || got.Result != string(HookFailed) {
 		t.Errorf("filing = %+v, want the failure", got)
 	}
