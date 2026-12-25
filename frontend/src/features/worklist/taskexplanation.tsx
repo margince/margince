@@ -22,7 +22,7 @@ import {
 import { AiPending } from "../../design-system/aipending";
 import { AiReveal } from "../../design-system/aireveal";
 import { Button } from "../../design-system/atoms";
-import { Voice } from "../../design-system/voice";
+import { Voice, type VoiceKind } from "../../design-system/voice";
 import { useT } from "../../i18n";
 import { useOpenSource, useSourceOpener } from "../../lib/opensource";
 import { unwrap } from "../../lib/problem";
@@ -86,12 +86,13 @@ export function TaskExplanationSections({
   }
   const parts = explanationParts(explanation.data?.sentences ?? []);
   const byModel = explanation.data?.generated_by === "model";
-  const said = (sentences: BriefSentence[]) => (
+  const said = (kind: VoiceKind, sentences: BriefSentence[]) => (
     <AiReveal
       text={byModel ? sentences.map((s) => s.text).join(" ") : undefined}
     >
       <SentenceList
-        kind="insight"
+        kind={kind}
+        natures={false}
         sentences={sentences}
         onOpenRecord={openCitation}
         onOpenEmail={onOpenEmail}
@@ -101,20 +102,29 @@ export function TaskExplanationSections({
   return (
     <>
       {parts.happened.length > 0 &&
-        section(t("worklist.why.happened"), said(parts.happened))}
+        section(t("worklist.why.happened"), said("update", parts.happened))}
       {parts.stakes.length > 0 &&
-        section(t("worklist.why.consequence"), said(parts.stakes))}
+        section(t("worklist.why.consequence"), said("insight", parts.stakes))}
       {parts.next.length > 0
         ? section(
             t("worklist.why.todo"),
             <>
-              {said(parts.next)}
-              {todo}
+              {said("suggestion", parts.next)}
+              {todo && <div className="worklist-why-todo">{todo}</div>}
             </>,
           )
         : todo}
     </>
   );
+}
+
+/** A block that puts a step forward is a suggestion; any other is a reading. */
+export function explanationKind(
+  sentences: readonly BriefSentence[],
+): VoiceKind {
+  return sentences.some((s) => s.nature === "recommendation")
+    ? "suggestion"
+    : "insight";
 }
 
 export type TaskStoryParts = Readonly<{
@@ -160,7 +170,7 @@ export function TaskStory({
       text={explanation.data?.generated_by === "model" ? text : undefined}
     >
       <div className="task-home-story">
-        <Voice kind="insight">{text}</Voice>
+        <Voice kind={explanationKind(story)}>{text}</Voice>
       </div>
     </AiReveal>
   );

@@ -12,6 +12,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { wholeEnd } from "../../design-system/voiceend";
 import { en } from "../../i18n/en";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { hideHomeRows } from "../../lib/homerows";
@@ -91,7 +92,11 @@ async function openDrawer() {
 const titles = (queue: HTMLElement) =>
   within(queue)
     .queryAllByRole("button")
-    .map((row) => row.querySelector(".daily-entry-name")?.textContent);
+    .map((row) =>
+      row
+        .querySelector(".daily-entry-name")
+        ?.textContent?.replaceAll("\u00a0", " "),
+    );
 
 it("lists the earliest deadline first, then the rest in Home's order, and none of the waiting", async () => {
   answer(
@@ -147,7 +152,7 @@ it("sets each row as its step, then the company with its deadline at the end, ev
   expect(meta?.lastElementChild?.classList).toContain("daily-entry-due");
   expect(written?.querySelector("[data-voice]")).not.toBeNull();
   expect(typed?.querySelector("[data-voice]")).not.toBeNull();
-  expect(filed?.textContent).toContain("Reply to Felix");
+  expect(filed?.textContent).toContain(wholeEnd("Reply to Felix"));
   expect(filed?.querySelector("[data-voice]")).not.toBeNull();
   expect(deal?.querySelector("[data-voice]")).toBeNull();
   expect(typed?.querySelector(".daily-entry-name")).not.toBeNull();

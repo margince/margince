@@ -259,16 +259,25 @@ export function dealStateWord(row: HomeDealRow, t: Translator): string {
   return stateWord(displayState(row), t);
 }
 
-/** A deal row's sentence: Margince's words, and the buyer's own, quoted from `email_excerpt`. */
-export type DealWords = Readonly<{ said?: string; quote?: string }>;
+/** What a row says, by whose words they are. */
+export type DealWords = Readonly<{
+  /** Margince's words. */
+  said?: string;
+  /** They put a step forward, where they otherwise read how things stand. */
+  step?: boolean;
+  /** An absence, a limit, a fault or a bare source: nobody is speaking. */
+  plain?: string;
+  /** The buyer's own words, quoted from `email_excerpt`. */
+  quote?: string;
+}>;
 
 /** `dealWords` as one line of text. */
 export function dealSentence(
   row: HomeDealRow,
   t: Translator,
 ): string | undefined {
-  const { said, quote } = dealWords(row, t);
-  return [said, quote].filter(Boolean).join(" · ") || undefined;
+  const { said, plain, quote } = dealWords(row, t);
+  return [said, plain, quote].filter(Boolean).join(" · ") || undefined;
 }
 
 export function dealWords(row: HomeDealRow, t: Translator): DealWords {
@@ -278,7 +287,35 @@ export function dealWords(row: HomeDealRow, t: Translator): DealWords {
     const quote = t("commitment.quote", { quote: excerpt });
     return row.pause_ends_at ? { said: text, quote } : { quote };
   }
-  return { said: ownWords(row) };
+  const words = ownWords(row);
+  if (words === text && isPlainFact(row)) return { plain: words };
+  return { said: words, step: asksForAStep(row, words) };
+}
+
+// The server's rules word a waiting row with no source as "no next step" or as
+// activity the reader may not open, and a failed send as the fault it is.
+function isPlainFact(row: HomeDealRow): boolean {
+  const { source, sentence } = row;
+  if (sentence.made_by !== "rule") return false;
+  if (source.delivery_issue) return true;
+  return (
+    row.state === "waiting" &&
+    source.kind !== "exchange" &&
+    !row.pause_ends_at &&
+    !row.expected_close_past
+  );
+}
+
+function asksForAStep(row: HomeDealRow, words: string | undefined): boolean {
+  const task = row.source.task_title;
+  if (task && words?.startsWith(task)) return true;
+  return (
+    row.sentence.made_by === "rule" &&
+    !row.expected_close_past &&
+    (row.state === "suggested" ||
+      row.state === "review" ||
+      row.due?.window_passed === true)
+  );
 }
 
 function ownWords(row: HomeDealRow): string | undefined {

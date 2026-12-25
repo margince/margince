@@ -1,6 +1,8 @@
 /** @vitest-environment happy-dom */
+
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { wholeEnd } from "../../design-system/voiceend";
 import { formatDateAbbrev, formatDateTime } from "../../format/format";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
@@ -881,8 +883,10 @@ describe("BriefScreen — figures whose source had not started", () => {
     ]);
     // The headline names the gap instead of reading the zeros as a quiet week.
     const glance = screen.getByTestId("brief-glance");
-    expect(glance.textContent).toContain(en["brief.week.beforeHistory"]);
-    expect(glance.textContent).not.toContain(en["brief.week.quiet"]);
+    expect(glance.textContent).toContain(
+      wholeEnd(en["brief.week.beforeHistory"]),
+    );
+    expect(glance.textContent).not.toContain(wholeEnd(en["brief.week.quiet"]));
   });
 
   it("keeps a partly recorded figure, its money line and its qualifier", async () => {

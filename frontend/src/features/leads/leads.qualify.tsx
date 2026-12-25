@@ -19,6 +19,7 @@ import { Heading } from "../../design-system/heading";
 import { MoneyInput } from "../../design-system/moneyinput";
 import { Select } from "../../design-system/select";
 import { Voice } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import { formatMoney } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useDealReviewHref } from "../../lib/leaddealreview";
@@ -399,21 +400,11 @@ function QualificationForm({
         </div>
       )}
 
-      <section className="lead-qualify-block">
-        <Heading size="xsmall" as="h3">
-          {t("lead.qualify.why")}
-        </Heading>
-        {reviewDeal && (
-          <>
-            <Voice kind="insight">{lead.assessment_reason}</Voice>
-            <p>{t("lead.intent.dealOptions")}</p>
-          </>
-        )}
-        {startedWithReview && !reviewDeal && (
-          <p role="status">{t("lead.intent.withdrawn")}</p>
-        )}
-        <p>{reasonSentence(lead, t, locale, zone)}</p>
-      </section>
+      <QualifyWhy
+        reviewed={reviewDeal ? lead.assessment_reason : undefined}
+        withdrawn={startedWithReview && !reviewDeal}
+        reason={reasonSentence(lead, t, locale, zone)}
+      />
       <Field label={t("lead.evidenceNote")}>
         {(control) => (
           <Textarea
@@ -424,6 +415,36 @@ function QualificationForm({
         )}
       </Field>
     </ConfirmModal>
+  );
+}
+
+/** Why the lead qualifies: the review's words while it stands, then the signal. */
+function QualifyWhy({
+  reviewed,
+  withdrawn,
+  reason,
+}: Readonly<{ reviewed?: string; withdrawn: boolean; reason: string }>) {
+  const t = useT();
+  return (
+    <section
+      className="lead-qualify-block"
+      data-voiced={reviewed ? true : undefined}
+    >
+      <VoiceBlock
+        label={
+          <Heading size="xsmall" as="h3">
+            {t("lead.qualify.why")}
+          </Heading>
+        }
+      >
+        {reviewed && <Voice kind="insight">{reviewed}</Voice>}
+      </VoiceBlock>
+      <div className="lead-qualify-block">
+        {reviewed && <p>{t("lead.intent.dealOptions")}</p>}
+        {withdrawn && <p role="status">{t("lead.intent.withdrawn")}</p>}
+        <p>{reason}</p>
+      </div>
+    </section>
   );
 }
 

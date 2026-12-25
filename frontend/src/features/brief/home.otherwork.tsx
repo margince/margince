@@ -44,9 +44,7 @@ export function OtherRow({
       : why;
   const title = itemTitle(item, t, locale);
   const served = noticeDetail(item, viewer, t);
-  const { said, quote } = served
-    ? detailWords(item, served, t)
-    : { said: detail, quote: undefined };
+  const words = served ? detailWords(item, served, t) : { said: detail };
   return (
     <HomeRow
       mark="other"
@@ -54,8 +52,7 @@ export function OtherRow({
       titleVoice={titleByMargince(item, title)}
       onTitle={show}
       context={t(kindWord(item))}
-      sentence={said}
-      quote={quote}
+      words={words}
       due={due}
       urgent={item.overdue}
       action={action}

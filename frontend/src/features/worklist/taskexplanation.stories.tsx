@@ -9,6 +9,7 @@ import {
   stubWithSession,
 } from "../../testing/story-utils";
 import { TaskExplanationSections } from "./taskexplanation";
+import "./worklist.why.css";
 
 const said = (text: string, nature: string) => ({
   text,
@@ -24,7 +25,7 @@ const meta: Meta<typeof TaskExplanationSections> = {
   args: {
     taskId: "task-1",
     section: (heading, children) => (
-      <section>
+      <section className="worklist-why-section">
         <Heading size="small" as="h3">
           {heading}
         </Heading>
@@ -55,7 +56,9 @@ const meta: Meta<typeof TaskExplanationSections> = {
       );
       return (
         <StoryProviders>
-          <Story />
+          <div className="worklist-why">
+            <Story />
+          </div>
         </StoryProviders>
       );
     },

@@ -11,6 +11,7 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
+import { LeadInquiryCard } from "./leadcards";
 import type { Lead } from "./leads";
 import { LeadOverviewPane } from "./leads.overview";
 import { useLeadPatch } from "./leads.patch";
@@ -95,21 +96,46 @@ export const Default: Story = {
 
 const reason = "The buyer asked for a quote on twelve vans.";
 
+const inquiry = {
+  id: "m1",
+  kind: "email",
+  direction: "inbound",
+  subject: "Quote for twelve vans",
+  body: "Could you send us a quote?",
+  occurred_at: "2026-06-05T08:00:00Z",
+};
+
+/** With no Focus card beside it, the inquiry card says the reason over the message. */
+export const InquiryWithReason: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /me": meRoute({ lead: ["read"], activity: ["read"] }),
+      "GET /activities/m1": () => jsonResponse(inquiry),
+    });
+    return (
+      <StoryProviders>
+        <LeadInquiryCard
+          lead={{
+            ...lead,
+            assessment_reason: reason,
+            last_inbound_id: "m1",
+            last_inbound_at: "2026-06-05T08:00:00Z",
+          }}
+          thread={thread}
+          onOpenEmail={() => undefined}
+        />
+      </StoryProviders>
+    );
+  },
+};
+
 /** The review's reason stands in the Focus card alone; the inquiry card keeps the message. */
 export const ReviewedInquiry: Story = {
   render: () => {
     installFetchStub({
       "GET /me": meRoute({ lead: ["read", "update"], activity: ["read"] }),
       "GET /lead-disqualify-reasons": () => jsonResponse({ data: [] }),
-      "GET /activities/m1": () =>
-        jsonResponse({
-          id: "m1",
-          kind: "email",
-          direction: "inbound",
-          subject: "Quote for twelve vans",
-          body: "Could you send us a quote?",
-          occurred_at: "2026-06-05T08:00:00Z",
-        }),
+      "GET /activities/m1": () => jsonResponse(inquiry),
     });
     return (
       <StoryProviders>

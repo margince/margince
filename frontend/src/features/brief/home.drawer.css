@@ -41,11 +41,6 @@
   cursor: pointer;
 }
 
-/* One size for every step, so the queue keeps one rhythm whoever wrote each row. */
-.home-q .daily-entry-name {
-  font: var(--fontBodyLarge);
-}
-
 .home-q .daily-entry-meta > :first-child {
   min-inline-size: 0;
   overflow: hidden;
@@ -144,11 +139,14 @@
   font-weight: var(--fontWeightBold);
 }
 
-.home-focus-say {
-  margin: var(--space-2) 0 0;
+/* Centred apart from its heading, so it takes no `VoiceBlock` label. */
+.home-focus-empty > .home-focus-say {
+  margin-block-start: var(--space-2);
 }
 
 .home-focus-body > .worklist-why-plain {
+  display: grid;
+  gap: var(--space-2);
   padding-block: var(--space-4);
 }
 
@@ -160,7 +158,7 @@
   display: grid;
   gap: var(--space-2);
   justify-items: start;
-  margin-top: var(--space-6);
+  margin-top: var(--space-4);
 }
 
 /* The call control and the number beside it, which is plain text to copy. */

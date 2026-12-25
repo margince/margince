@@ -36,6 +36,7 @@ import {
 import { codedDetail } from "../../lib/worklistreader";
 import { quotesMessage } from "../../lib/worklistvoice";
 import {
+  explanationKind,
   storyParts,
   TaskExplanationSections,
   useTaskExplanation,
@@ -204,7 +205,7 @@ export function TaskWhyFolded({
       )}
       {rest.length > 0 && (
         <SentenceList
-          kind="insight"
+          kind={explanationKind(rest)}
           sentences={rest}
           onOpenRecord={openCitation}
           natures={false}

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Voice } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { isUrgent, whenText } from "../../lib/homedealrow";
@@ -79,21 +80,25 @@ export function DailyEntryLine({
   const end = status ?? due.text;
   const { text, named } = entryHeadline(entry, t, locale);
   return (
-    <>
+    <VoiceBlock
+      as="span"
+      meta={
+        <span className="daily-entry-meta">
+          <span>{entryAbout(entry, text)}</span>
+          {end && (
+            <span
+              className="daily-entry-due t-num"
+              data-urgent={(!status && due.urgent) || undefined}
+            >
+              {end}
+            </span>
+          )}
+        </span>
+      }
+    >
       <span className="daily-entry-name">
         {named ? text : <Voice inline>{text}</Voice>}
       </span>
-      <span className="daily-entry-meta">
-        <span>{entryAbout(entry, text)}</span>
-        {end && (
-          <span
-            className="daily-entry-due t-num"
-            data-urgent={(!status && due.urgent) || undefined}
-          >
-            {end}
-          </span>
-        )}
-      </span>
-    </>
+    </VoiceBlock>
   );
 }

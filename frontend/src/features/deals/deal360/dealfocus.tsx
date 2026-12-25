@@ -243,6 +243,7 @@ function closedStatus(
       word: verdict?.word ?? "",
       tone: verdict?.tone ?? "neutral",
       driver: verdict?.sentence,
+      typed: verdict?.typed,
     },
     fromRecords: true,
     note: verdict?.note

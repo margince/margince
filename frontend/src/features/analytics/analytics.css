@@ -207,9 +207,16 @@
   gap: var(--space-2);
   max-width: 75ch;
 }
+.analytics-outlook-reading {
+  display: grid;
+  gap: var(--space-4);
+}
 .analytics-outlook-more > .disclosure {
   /* ds:ignore the panel body's own padding ends the panel under its last line */
   margin-bottom: 0;
+}
+.analytics-outlook-more > .disclosure > .disclosure-body {
+  margin-top: var(--space-2);
 }
 
 .analytics-pair > .panel {

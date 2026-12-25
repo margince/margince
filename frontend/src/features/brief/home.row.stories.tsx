@@ -32,7 +32,9 @@ type Story = StoryObj<typeof HomeRow>;
 const base = {
   title: "Pilot rollout",
   context: "Nordlicht Energie",
-  sentence: "Asked for the revised terms before the board meets on Thursday.",
+  words: {
+    said: "Asked for the revised terms before the board meets on Thursday.",
+  },
   source: "Request from Mira Berger, 08:12",
   amount: { kind: "amount", text: "€48,000" },
 } as const;
@@ -58,7 +60,7 @@ export const TitledByMargince: Story = {
     titleVoice: true,
     titleHref: "#/tasks/1",
     selected: true,
-    sentence: undefined,
+    words: undefined,
     mark: "suggested",
     due: "Tomorrow",
     action: call,
@@ -70,7 +72,7 @@ export const Suggested: Story = {
     ...base,
     mark: "suggested",
     stateLabel: "Suggested",
-    sentence: "Opened the proposal three times since Monday.",
+    words: { said: "Opened the proposal three times since Monday." },
     source: "Buying signals",
     due: "Margince checks again: tomorrow",
     action: <Button>Call Mira</Button>,
@@ -82,13 +84,24 @@ export const Review: Story = {
     ...base,
     mark: "review",
     stateLabel: "Review",
-    sentence: "The offer needs your sign-off before it goes out.",
+    words: { said: "The offer needs your sign-off before it goes out." },
     action: <Button>Review</Button>,
   },
 };
 
 export const Fresh: Story = {
   args: { ...ActNow.args, fresh: true },
+};
+
+/** Nothing is known, so nobody speaks. */
+export const NothingRecorded: Story = {
+  args: {
+    ...base,
+    mark: "waiting",
+    stateLabel: "Waiting",
+    words: { plain: "No next step recorded." },
+    source: undefined,
+  },
 };
 
 export const QuietWaiting: Story = {
@@ -120,8 +133,9 @@ export const LongGermanName: Story = {
       "Rahmenvertrag Instandhaltungsdienstleistungen für die Wasserversorgungsanlagen Nord",
     context:
       "Stadtwerke Oberhausen-Rheinland Verkehrs- und Versorgungsgesellschaft",
-    sentence:
-      "Fragt nach den überarbeiteten Konditionen vor der Aufsichtsratssitzung.",
+    words: {
+      said: "Fragt nach den überarbeiteten Konditionen vor der Aufsichtsratssitzung.",
+    },
     due: "Frau Weißenfels wollte: vor 11:00",
     action: <Button variant="primary">Frau Weißenfels anrufen</Button>,
   },
@@ -137,8 +151,9 @@ export const QuietLongGerman: Story = {
       "Rahmenvertrag Instandhaltungsdienstleistungen für die Wasserversorgungsanlagen Nord",
     context:
       "Stadtwerke Oberhausen-Rheinland Verkehrs- und Versorgungsgesellschaft",
-    sentence:
-      "Die Käuferseite ist am Zug. Frau Weißenfels prüft die überarbeiteten Konditionen und meldet sich nach der Aufsichtsratssitzung, die für kommenden Donnerstag angesetzt ist.",
+    words: {
+      said: "Die Käuferseite ist am Zug. Frau Weißenfels prüft die überarbeiteten Konditionen und meldet sich nach der Aufsichtsratssitzung, die für kommenden Donnerstag angesetzt ist.",
+    },
     due: "Margince prüft erneut: Do. 3. Sept.",
     onTitle: () => undefined,
   },
@@ -188,7 +203,7 @@ export const PromiseQuoted: Story = {
     titleVoice: true,
     onTitle: () => {},
     context: "Task",
-    quote: "“You get the list by Tuesday.”",
+    words: { quote: "“You get the list by Tuesday.”" },
     due: "Today",
     aside: <Button variant="ghost">Done</Button>,
   },

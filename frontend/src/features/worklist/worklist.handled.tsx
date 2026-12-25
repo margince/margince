@@ -36,6 +36,7 @@ import {
   SurfaceState,
 } from "../../design-system/surfacestate";
 import { Voice } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
@@ -167,21 +168,25 @@ export function HandledForYouPanel() {
                     header: t("worklist.handled.what"),
                     render: (row: Receipt) => {
                       const actor = receiptActor(row, t);
+                      const basis = receiptBasis(row, t, locale);
                       return (
                         <div className="worklist-handled-what">
-                          <Voice inline>
-                            {receiptSummary(row, t, locale, readerZone)}
-                          </Voice>
-                          {actor && (
-                            <p className="t-caption">
-                              {t("home.change.by", { actor })}
-                            </p>
-                          )}
-                          {receiptBasis(row, t, locale) && (
-                            <p className="t-caption">
-                              {receiptBasis(row, t, locale)}
-                            </p>
-                          )}
+                          <VoiceBlock
+                            meta={
+                              (actor || basis) && (
+                                <>
+                                  {actor && (
+                                    <div>{t("home.change.by", { actor })}</div>
+                                  )}
+                                  {basis && <div>{basis}</div>}
+                                </>
+                              )
+                            }
+                          >
+                            <Voice inline>
+                              {receiptSummary(row, t, locale, readerZone)}
+                            </Voice>
+                          </VoiceBlock>
                           <ReceiptDetail receipt={row} />
                         </div>
                       );

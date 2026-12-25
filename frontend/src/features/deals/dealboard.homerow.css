@@ -1,9 +1,10 @@
 /* A pipeline card's recommendation, from Home's row of the deal. Tokens only. */
 
 /* The card's foot: Margince's sentence, then the state and its facts as one
-   line of small print. The card's own gap sets it off; the bubble is its edge. */
+   line of small print. It stands 16 under the card's own lines, which are 12 apart. */
 .deal-card .deal-home {
   display: flex;
+  margin-block-start: calc(var(--space-4) - var(--space-3));
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-2);
@@ -17,9 +18,14 @@
   min-width: 0;
 }
 
-.deal-card .deal-home-meta > * + *::before {
+/* The dot ends a fact, so a wrapped line never starts with one. The Focus card
+   puts it before. */
+.deal-card .deal-home-fact::before {
+  content: none;
+}
+.deal-card .deal-home-meta > :not(:last-child)::after {
   content: "·";
-  margin-inline-end: var(--space-1);
+  margin-inline-start: var(--space-1);
   color: var(--textSecondary);
 }
 

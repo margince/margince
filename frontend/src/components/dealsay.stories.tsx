@@ -30,3 +30,20 @@ export const Quoted: Story = { args: { words: { quote } } };
 export const SaidAndQuoted: Story = { args: { words: { said, quote } } };
 
 export const InARow: Story = { args: { words: { said, quote }, inline: true } };
+
+export const InARowWithItsSource: Story = {
+  args: {
+    words: { said: "Send the revised scope", step: true },
+    inline: true,
+    meta: "Task created 21 Dec",
+  },
+};
+
+export const Step: Story = {
+  args: { words: { said: "Send the revised scope", step: true } },
+};
+
+/** Nothing is recorded, so nobody speaks. */
+export const NothingRecorded: Story = {
+  args: { words: { plain: "No next step recorded." }, inline: true },
+};

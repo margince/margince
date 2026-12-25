@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+
 import {
   cleanup,
   render as renderLibrary,
@@ -8,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
+import { wholeEnd } from "../../design-system/voiceend";
 import { translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { readingsDay, taskRow } from "../../testing/brief.fixtures";
@@ -50,7 +52,7 @@ describe("a row opened from the Worklist drawer", () => {
       "GET /worklist": () => jsonResponse(readingsDay({}, [aboutWeber])),
     });
     render(<BriefQueue />);
-    await screen.findByRole("button", { name: "Call Weber" });
+    await screen.findByRole("button", { name: wholeEnd("Call Weber") });
     await userEvent
       .setup()
       .click(
@@ -72,7 +74,7 @@ describe("a row opened from the Worklist drawer", () => {
     window.location.hash = "#/worklist?filter=tasks";
     stub(worklistDay({ queue: [aboutWeber] }));
     renderWorklist();
-    await screen.findByRole("button", { name: "Call Weber" });
+    await screen.findByRole("button", { name: wholeEnd("Call Weber") });
     await userEvent
       .setup()
       .click(

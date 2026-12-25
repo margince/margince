@@ -269,7 +269,9 @@ it("keeps the whole of a long German company and deal name, so two rows stay apa
           quiet
           title={`${prefix} ${tail}`}
           context="Donaueschingen"
-          sentence="Die Käuferseite ist am Zug, und es liegt noch nichts Neues vor."
+          words={{
+            said: "Die Käuferseite ist am Zug, und es liegt noch nichts Neues vor.",
+          }}
         />
       ))}
     </div>,

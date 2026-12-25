@@ -1,7 +1,9 @@
 /** @vitest-environment happy-dom */
+
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { wholeEnd } from "../../design-system/voiceend";
 import { en as englishCopy } from "../../i18n/en";
 import { rowHref } from "../../lib/worklistcopy";
 import {
@@ -65,8 +67,10 @@ it.each(["task", "meeting", "meeting_outcome", "conversation_claim"] as const)(
     const title = screen.getByRole("button", {
       name:
         source === "meeting_outcome"
-          ? "Record the outcome of Discuss pricing"
-          : "Discuss pricing",
+          ? wholeEnd("Record the outcome of Discuss pricing")
+          : source === "meeting"
+            ? "Discuss pricing"
+            : wholeEnd("Discuss pricing"),
     });
     title.focus();
     await user.keyboard("{Enter}");
@@ -130,7 +134,9 @@ it("reads an unnamed source and explains a current denial without exposing its i
       />
     </StoryProviders>,
   );
-  await user.click(screen.getByRole("button", { name: "Review next step" }));
+  await user.click(
+    screen.getByRole("button", { name: wholeEnd("Review next step") }),
+  );
   expect(
     await screen.findByText(englishCopy["activity.detail.withheldReason"]),
   ).toBeTruthy();
@@ -189,7 +195,9 @@ it.each(["default", "compact"] as const)(
     );
     expect(
       // A compact row has no chip line, so its title still names Mira.
-      screen.getByRole("button", { name: named }),
+      screen.getByRole("button", {
+        name: named.replace("Send pricing", wholeEnd("Send pricing")),
+      }),
     ).toBeTruthy();
     await user.click(
       screen.getByRole("button", {
@@ -235,7 +243,9 @@ it.each([false, true])(
         />
       </StoryProviders>,
     );
-    await user.click(screen.getByRole("button", { name: "Review next step" }));
+    await user.click(
+      screen.getByRole("button", { name: wholeEnd("Review next step") }),
+    );
     expect(
       await screen.findByText("Source context remains readable."),
     ).toBeTruthy();

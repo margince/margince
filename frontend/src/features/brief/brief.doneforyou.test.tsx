@@ -1,8 +1,10 @@
 /** @vitest-environment happy-dom */
+
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { wholeEnd } from "../../design-system/voiceend";
 import { en } from "../../i18n/en";
 import type { Receipt } from "../../lib/handled";
 import { homeDoneKey } from "../../lib/homedone";
@@ -202,6 +204,25 @@ it("reads what changed, why and the customer's words apart", async () => {
   expect(within(third).queryByText(en["brief.done.noReason"])).toBeNull();
 });
 
+it("says a reason once where the drawn summary already ends in it", async () => {
+  routes([change(1, 0, { headline: undefined })], [bundle(1, [auditId(1)])]);
+  render(<DoneForYou />);
+  await screen.findByRole("link", { name: "Deal 1" });
+  await userEvent.setup().click(dealToggle("Deal 1"));
+  const card = dealToggle("Deal 1").closest("li");
+  expect(card?.querySelectorAll("[data-voice]")).toHaveLength(1);
+  expect(card?.textContent?.split(wholeEnd("reason 1.0")).length).toBe(2);
+});
+
+it("puts a change and its reason in one bubble", async () => {
+  routes([change(1)], [bundle(1, [auditId(1)])]);
+  render(<DoneForYou />);
+  await screen.findByRole("link", { name: "Deal 1" });
+  await userEvent.setup().click(dealToggle("Deal 1"));
+  const bubble = screen.getByText("reason 1.0").closest("[data-voice]");
+  expect(bubble?.textContent).toContain(wholeEnd("Closed as lost"));
+});
+
 it("keeps an older server's summary whole and claims no missing reason", async () => {
   routes(
     [change(1, 0, { headline: undefined, reason: undefined })],
@@ -211,7 +232,7 @@ it("keeps an older server's summary whole and claims no missing reason", async (
   await screen.findByRole("link", { name: "Deal 1" });
   const head = dealToggle("Deal 1");
   expect(head.closest("li")?.textContent).toContain(
-    "Closed as lost — reason 1.0",
+    wholeEnd("Closed as lost — reason 1.0"),
   );
   expect(screen.queryByText(en["brief.done.noReason"])).toBeNull();
 });

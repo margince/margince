@@ -5,6 +5,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { wholeEnd } from "../../design-system/voiceend";
 import { LocaleProvider } from "../../i18n";
 import { meFixture } from "../../testing/mefixture";
 import { RowName } from "./worklist.rowname";
@@ -81,7 +82,7 @@ it("retains the linked record's name beside a translated task title", async () =
   const voice = subject.closest("[data-voice]");
   expect(voice).not.toBeNull();
   expect(voice?.parentElement?.textContent).toContain(
-    "Review the contract · Example Contact",
+    `${wholeEnd("Review the contract")} · Example Contact`,
   );
   expect(screen.queryByText("Den Vertrag prüfen")).toBeNull();
 });

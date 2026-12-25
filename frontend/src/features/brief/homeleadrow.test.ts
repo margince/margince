@@ -6,6 +6,7 @@ import {
   leadMark,
   leadQueueAt,
   leadSentence,
+  leadWords,
   replyTimerText,
 } from "./homeleadrow";
 
@@ -74,6 +75,15 @@ describe("the lead sentence", () => {
       `Call about the quote · ${reason}`,
     );
   });
+});
+
+it("says a lead with no assessment in nobody's voice", () => {
+  const t = (key: keyof typeof en) => en[key];
+  const row = leadRow("a", { state: "attempt_due", next_attempt: undefined });
+  expect(leadWords(row, t)).toEqual({ plain: en["lead.assessment.reviewWhy"] });
+  expect(
+    leadWords({ ...row, assessment_reason: "Asked for a price." }, t),
+  ).toEqual({ said: "Asked for a price." });
 });
 
 it("shows a personal review without inventing an attempt or deadline", () => {

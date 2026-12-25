@@ -7,7 +7,7 @@ import { formatSpan } from "../../format/now";
 import type { Locale, PluralTranslator, Translator } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { recordRoute } from "../../lib/entity";
-import type { HomeMark, RowWords } from "../../lib/homedealrow";
+import type { DealWords, HomeMark, RowWords } from "../../lib/homedealrow";
 import { whenText } from "../../lib/homedealrow";
 import {
   allowsReplyClock,
@@ -74,23 +74,44 @@ export function replyTimerText(
 
 /** The row's one sentence. The task the lead waits on leads the review's reason. */
 export function leadSentence(row: HomeLeadRow, t: Translator): string {
+  const { said, plain } = leadWords(row, t);
+  return said ?? plain ?? "";
+}
+
+/** The same sentence, by whether Margince says it or nothing is known yet. */
+export function leadWords(row: HomeLeadRow, t: Translator): DealWords {
   const why = row.assessment_reason?.trim();
   const reason = why ? (leadAssessment(row, t)?.driver ?? why) : undefined;
   const task =
     (row.state === "attempt_due" && row.next_attempt?.subject) || undefined;
-  if (reason)
-    return task && task !== reason ? [task, reason].join(" · ") : reason;
-  return task ?? leadStateText(row, t);
+  if (task)
+    return {
+      said: reason && task !== reason ? [task, reason].join(" · ") : task,
+      step: true,
+    };
+  if (reason) return { said: reason };
+  return leadStateWords(row, t);
 }
 
-function leadStateText(row: HomeLeadRow, t: Translator): string {
-  if (!allowsReplyClock(row)) {
-    const assessment = leadAssessment(row, t);
-    if (assessment) return assessment.driver;
-  }
+/** Whether the lead's only assessment is that there is none yet. */
+export function unassessed(
+  row: Pick<HomeLeadRow, "assessment_reason" | "assessment_status">,
+): boolean {
+  return (
+    !row.assessment_reason?.trim() &&
+    (row.assessment_status ?? "review") === "review"
+  );
+}
+
+function leadStateWords(row: HomeLeadRow, t: Translator): DealWords {
+  const assessment = allowsReplyClock(row) ? undefined : leadAssessment(row, t);
+  if (assessment)
+    return unassessed(row)
+      ? { plain: assessment.driver }
+      : { said: assessment.driver };
   if (row.state === "attempt_due" && !row.next_attempt)
-    return t("lead.assessment.reviewWhy");
-  return t(`home.lead.sentence.${row.state}` as MessageKey);
+    return { plain: t("lead.assessment.reviewWhy") };
+  return { said: t(`home.lead.sentence.${row.state}` as MessageKey) };
 }
 
 const CHANNELS = new Set([

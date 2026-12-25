@@ -26,20 +26,20 @@ const item = (
   ...over,
 });
 
-// Whose words each kind's served title and detail are. A new kind fails the
+// Whose words each kind's served title and detail are; a fault has no speaker. A new kind fails the
 // build here until somebody decides both.
-type Words = "margince" | "theirs";
+type Words = "margince" | "theirs" | "nobody";
 const WHOSE: Readonly<Record<Kind, Readonly<{ title: Words; detail: Words }>>> =
   {
-    ai_work_health: { title: "margince", detail: "theirs" },
+    ai_work_health: { title: "nobody", detail: "nobody" },
     approval: { title: "margince", detail: "margince" },
-    automation_run: { title: "margince", detail: "margince" },
+    automation_run: { title: "nobody", detail: "nobody" },
     awaiting_reply: { title: "margince", detail: "margince" },
     batch: { title: "margince", detail: "margince" },
-    booking_health: { title: "margince", detail: "margince" },
-    bounce: { title: "margince", detail: "margince" },
+    booking_health: { title: "nobody", detail: "nobody" },
+    bounce: { title: "nobody", detail: "nobody" },
     brief_item: { title: "margince", detail: "margince" },
-    capture_health: { title: "margince", detail: "theirs" },
+    capture_health: { title: "nobody", detail: "nobody" },
     contact_case: { title: "margince", detail: "margince" },
     conversation_claim: { title: "margince", detail: "theirs" },
     customer_waiting: { title: "theirs", detail: "margince" },
@@ -48,7 +48,7 @@ const WHOSE: Readonly<Record<Kind, Readonly<{ title: Words; detail: Words }>>> =
     dedupe_candidate: { title: "margince", detail: "margince" },
     domain_question: { title: "theirs", detail: "margince" },
     dsr: { title: "margince", detail: "margince" },
-    failed_approval: { title: "margince", detail: "margince" },
+    failed_approval: { title: "nobody", detail: "nobody" },
     introduction_request: { title: "margince", detail: "theirs" },
     lead_response: { title: "margince", detail: "margince" },
     meeting: { title: "theirs", detail: "margince" },
@@ -60,7 +60,7 @@ const WHOSE: Readonly<Record<Kind, Readonly<{ title: Words; detail: Words }>>> =
     relationship_decay: { title: "margince", detail: "margince" },
     tag_suggestion: { title: "margince", detail: "margince" },
     task: { title: "margince", detail: "margince" },
-    undelivered: { title: "theirs", detail: "margince" },
+    undelivered: { title: "nobody", detail: "nobody" },
     weekly_commitment: { title: "margince", detail: "margince" },
   };
 const kinds = Object.keys(WHOSE) as Kind[];
@@ -72,9 +72,17 @@ describe("whose words a worklist row shows", () => {
   it.each(kinds)("knows whose title and detail a %s row has", (kind) => {
     const row = item(kind, { title: "Pricing v2" });
     expect(saidTitle(row)).toBe(WHOSE[kind].title === "margince");
-    expect("said" in detailWords(row, "The words", t)).toBe(
-      WHOSE[kind].detail === "margince",
-    );
+    const field = { margince: "said", theirs: "quote", nobody: "plain" };
+    expect(Object.keys(detailWords(row, "The words", t))).toEqual([
+      field[WHOSE[kind].detail],
+    ]);
+  });
+
+  it("leaves a group of failures plain", () => {
+    const row = item("batch", {
+      batch: { key: "system_incident", count: 3, label: "Mail sync" },
+    });
+    expect(saidTitle(row)).toBe(false);
   });
 
   it("says a catalog title where the kind was served none", () => {

@@ -110,6 +110,9 @@
   flex-direction: column;
   gap: var(--space-2);
 }
+.lead-qualify-block[data-voiced] {
+  gap: var(--space-4);
+}
 
 /* Folds on the track, not a media query: what runs out is the dialog's width.
    On a phone a paired Select is narrower than the pipeline name it shows. */
@@ -156,6 +159,11 @@
   }
 }
 
+.lead-inquiry-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
 /* The lead's own words in "What they asked for", held to a few lines. */
 .lead-inquiry {
   display: -webkit-box;

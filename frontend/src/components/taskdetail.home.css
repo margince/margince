@@ -27,7 +27,8 @@
 }
 
 .task-detail-head.task-home > .task-home-title {
-  margin: var(--space-2) 0 var(--space-3);
+  display: flex;
+  margin: var(--space-2) 0 var(--space-4);
 }
 
 .task-home-links {
@@ -50,7 +51,7 @@
 .task-home-story {
   max-inline-size: 54ch;
   margin: 0;
-  padding-block: var(--space-5) var(--space-4);
+  padding-block: var(--space-4);
 }
 
 .task-detail-head.task-home > .ai-pending {

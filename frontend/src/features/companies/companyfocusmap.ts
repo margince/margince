@@ -56,6 +56,7 @@ export function companyFocusStatus(
       word: t(verdict.word),
       tone: verdict.tone,
       driver: sentence,
+      typed: (verdict.absent && sentence === verdict.sentence) || undefined,
       // A rating's reason is a row of the Breakdown already.
       repeated:
         (verdict.dimension && sentence === verdict.sentence) || undefined,

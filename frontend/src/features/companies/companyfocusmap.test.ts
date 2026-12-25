@@ -117,6 +117,21 @@ describe("companyFocusStatus", () => {
     ).toBe("lastContact");
   });
 
+  it("sets an absence as plain text, and a model's line in its place in the voice", () => {
+    const verdict = {
+      word: "co.verdict.new",
+      tone: "neutral",
+      sentence: "No shared activity yet.",
+      absent: true,
+    } as const;
+    expect(companyFocusStatus(verdict, verdict.sentence, t).status.typed).toBe(
+      true,
+    );
+    expect(
+      companyFocusStatus(verdict, "They ask for a price.", t).status.typed,
+    ).toBeUndefined();
+  });
+
   it("repeats no model's line, which says more than the rating's reason", () => {
     const { status } = companyFocusStatus(
       {

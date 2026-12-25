@@ -67,14 +67,16 @@ function Frame({ row }: Readonly<{ row: HomeDealRow }>) {
     <StoryProviders>
       <ChannelReplyHost>
         <div className="home-focus">
-          {entry?.kind === "deal" && (
-            <DealFocus
-              entry={entry}
-              mailed={false}
-              onDial={() => {}}
-              onOpenTask={() => {}}
-            />
-          )}
+          <div className="home-focus-body">
+            {entry?.kind === "deal" && (
+              <DealFocus
+                entry={entry}
+                mailed={false}
+                onDial={() => {}}
+                onOpenTask={() => {}}
+              />
+            )}
+          </div>
         </div>
       </ChannelReplyHost>
     </StoryProviders>

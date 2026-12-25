@@ -54,22 +54,30 @@ function DealEvidence({
 }>) {
   const cites = task !== undefined && deal.source.ref?.id === task;
   const row = cites ? besideTheTask(deal) : deal;
-  const { said, quote } = row ? dealWords(row, words.t) : {};
+  const say = row ? dealWords(row, words.t) : {};
   const source = sourceText(deal, words);
   const cited = deal.source.ref
     ? subjectHref({ subject: deal.source.ref })
     : undefined;
   const age = sourceAge(deal, words);
-  if (!said && !quote && !source && !age) return null;
+  if (!say.said && !say.plain && !say.quote && !source && !age) return null;
   return (
     <WhyFrame plain>
-      <DealSay words={{ said, quote }} />
-      {source && (
-        <p className="t-caption">
-          {cited ? <AppLink href={cited}>{source}</AppLink> : source}
-        </p>
-      )}
-      {age && <p className="t-caption">{age}</p>}
+      <DealSay
+        words={say}
+        meta={
+          (source || age) && (
+            <>
+              {source && (
+                <div>
+                  {cited ? <AppLink href={cited}>{source}</AppLink> : source}
+                </div>
+              )}
+              {age && <div>{age}</div>}
+            </>
+          )
+        }
+      />
     </WhyFrame>
   );
 }

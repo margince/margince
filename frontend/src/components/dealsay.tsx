@@ -3,36 +3,50 @@
 
 import type { ReactNode } from "react";
 import { Voice } from "../design-system/voice";
+import { VoiceBlock } from "../design-system/voiceblock";
 import type { DealWords } from "../lib/homedealrow";
 import "./dealsay.css";
 
 /**
- * A deal row's sentence: Margince's words in the bubble, the buyer's own quoted
- * as plain text.
+ * What a row or a detail says: Margince's words in the bubble, the buyer's own
+ * quoted as plain text, and an absence, a fault or a source as quiet text.
  */
 export function DealSay({
-  words: { said, quote },
+  words: { said, step = false, plain, quote },
   inline = false,
+  follows = false,
+  label,
+  meta,
   children,
 }: Readonly<{
   words: DealWords;
   /** Spans only and no chip, for a row or a card; a detail pane leaves it out. */
   inline?: boolean;
+  /** The bubble carries on one that stands right above it. */
+  follows?: boolean;
+  /** What stands over the words: their heading or a row of badges. */
+  label?: ReactNode;
+  /** The words' own line under them: their source, when they are due. */
+  meta?: ReactNode;
   /** Margince's words as the caller draws them, such as a translated title. */
   children?: ReactNode;
 }>) {
-  if (!said && !quote) return null;
-  if (inline)
-    return (
-      <span className="deal-say">
-        {said && <Voice inline>{children || said}</Voice>}
-        {quote && <span className="deal-say-quote">{quote}</span>}
-      </span>
-    );
+  const Quiet = inline ? "span" : "p";
+  const Block = inline ? "span" : "div";
+  if (!said && !plain && !quote && !label)
+    return meta ? <Block className="t-caption">{meta}</Block> : null;
   return (
-    <div className="deal-say">
-      {said && <Voice kind="insight">{children || said}</Voice>}
-      {quote && <p className="deal-say-quote">{quote}</p>}
-    </div>
+    <VoiceBlock as={Block} label={label} meta={meta}>
+      {said &&
+        (inline ? (
+          <Voice inline>{children || said}</Voice>
+        ) : (
+          <Voice kind={step ? "suggestion" : "insight"} follows={follows}>
+            {children || said}
+          </Voice>
+        ))}
+      {plain && <Quiet className="deal-say-plain">{plain}</Quiet>}
+      {quote && <Quiet className="deal-say-quote">{quote}</Quiet>}
+    </VoiceBlock>
   );
 }

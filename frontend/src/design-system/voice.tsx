@@ -35,8 +35,6 @@ type Bubble = Said & {
   // is named once, on the first.
   follows?: boolean;
   quiet?: boolean;
-  // The bubble fills its holder's inline size instead of fitting its words.
-  wide?: boolean;
   inline?: false;
 };
 
@@ -47,7 +45,6 @@ type Inline = Said & {
   as?: never;
   follows?: never;
   quiet?: never;
-  wide?: never;
   kind?: never;
 };
 
@@ -67,7 +64,6 @@ export function Voice({
   follows = false,
   quiet = false,
   inline = false,
-  wide = false,
   kind,
   ...semantics
 }: VoiceProps) {
@@ -95,7 +91,6 @@ export function Voice({
       data-voice=""
       data-follows={follows || undefined}
       data-quiet={quiet || undefined}
-      data-wide={wide || undefined}
       role={note ? "note" : undefined}
       {...semantics}
     >

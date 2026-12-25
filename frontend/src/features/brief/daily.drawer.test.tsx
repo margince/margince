@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { stubClipboard } from "../../design-system/clipboard-testing";
 import { messageText } from "../../design-system/richtext-testing";
+import { wholeEnd } from "../../design-system/voiceend";
 import { en } from "../../i18n/en";
 import type { HomeDealRow } from "../../lib/homedeals";
 import {
@@ -460,7 +461,10 @@ it("lists the work that waits on someone else under Waiting, and says when there
       [...queueList().querySelectorAll(".daily-entry-name")].map(
         (row) => row.textContent,
       ),
-    ).toEqual([expect.stringContaining("The revised quote"), "Deal w"]),
+    ).toEqual([
+      expect.stringContaining(wholeEnd("The revised quote")),
+      "Deal w",
+    ]),
   );
   expect(within(queueList()).queryByText("Deal b")).toBeNull();
 });

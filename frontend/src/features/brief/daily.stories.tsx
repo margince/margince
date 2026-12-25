@@ -473,9 +473,13 @@ function InterruptedRound() {
       {advice.state === "reviewed" && advice.first && (
         <Kicker rec={advice.first} />
       )}
-      {queue.map((entry) => (
-        <DailyEntryLine key={entry.key} entry={entry} when={when} />
-      ))}
+      <ul className="daily-next-list">
+        {queue.map((entry) => (
+          <li key={entry.key} className="daily-next-row">
+            <DailyEntryLine entry={entry} when={when} />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

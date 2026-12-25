@@ -3,6 +3,7 @@
 
 import { Heading } from "../../design-system/heading";
 import { Voice } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { colleagueNotes, dealStateWord } from "../../lib/homedealrow";
@@ -36,14 +37,15 @@ export function HomePinnedFocus({
       <div className="home-focus-meta">
         <span className="home-focus-who">{pinned.contact}</span>
       </div>
-      <div className="home-focus-title">
-        <Heading size="large" as="h2" tabIndex={-1}>
-          {pinned.target.name}
-        </Heading>
-      </div>
-      <div className="home-focus-say">
+      <VoiceBlock
+        label={
+          <Heading size="large" as="h2" tabIndex={-1}>
+            {pinned.target.name}
+          </Heading>
+        }
+      >
         <Voice kind="insight">{pinned.said}</Voice>
-      </div>
+      </VoiceBlock>
       <div className="home-focus-go" role="status">
         <p className="home-row-held">
           {reads

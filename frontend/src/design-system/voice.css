@@ -47,15 +47,8 @@ span.voice {
   fill: var(--voiceMark);
 }
 
-.voice[data-wide] {
-  display: flex;
-  inline-size: 100%;
-}
-.voice:is([data-wide], [data-inline]) > .voice-bubble {
+.voice[data-inline] > .voice-bubble {
   flex: 1;
-}
-.voice[data-wide] > .voice-bubble {
-  max-inline-size: none;
 }
 
 /* The mark is a word of the first line, as the chip is, and starts where the

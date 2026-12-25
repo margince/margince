@@ -19,7 +19,7 @@
 /* The panel reads top to bottom as sections, each under its own eyebrow. */
 .worklist-why {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-6);
 }
 
 .worklist-why-section {
@@ -29,6 +29,16 @@
 }
 
 .worklist-why-section > p {
+  margin: 0;
+}
+
+/* With the section's own 8 this is the 16 from a bubble to what is asked. */
+.worklist-why-todo {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+.worklist-why-todo > p {
   margin: 0;
 }
 

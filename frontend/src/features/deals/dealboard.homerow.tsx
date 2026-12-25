@@ -36,16 +36,21 @@ export function BoardHomeRow({ row }: Readonly<{ row: HomeDealRow }>) {
   );
   return (
     <span className="deal-home" data-state={displayState(row)}>
-      <DealSay words={dealWords(row, t)} inline />
-      {/* The state leads the small print, so a column scans by it. */}
-      <span className="deal-home-meta">
-        <span className="deal-home-state">{dealStateWord(row, t)}</span>
-        {facts.map((line) => (
-          <span key={line} className="deal-home-fact">
-            {line}
+      <DealSay
+        words={dealWords(row, t)}
+        inline
+        meta={
+          // The state leads the small print, so a column scans by it.
+          <span className="deal-home-meta">
+            <span className="deal-home-state">{dealStateWord(row, t)}</span>
+            {facts.map((line) => (
+              <span key={line} className="deal-home-fact">
+                {line}
+              </span>
+            ))}
           </span>
-        ))}
-      </span>
+        }
+      />
       <span className="deal-home-action">
         <DealAction
           row={row}

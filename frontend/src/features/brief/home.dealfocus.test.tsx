@@ -4,6 +4,7 @@
 
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { wholeEnd } from "../../design-system/voiceend";
 import { en } from "../../i18n/en";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
@@ -60,7 +61,7 @@ it("says the task once, in the step, and keeps where it came from", async () => 
   show(cited());
   await waitFor(() =>
     expect(document.querySelector(".task-home-title")?.textContent).toContain(
-      TITLE,
+      wholeEnd(TITLE),
     ),
   );
   expect(screen.getAllByText(TITLE)).toHaveLength(1);

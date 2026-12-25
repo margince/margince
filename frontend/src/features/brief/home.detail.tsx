@@ -165,12 +165,14 @@ export function HomeDealDetail({
           {row.company?.name}
         </span>
       </div>
-      <div className="home-focus-title">
-        <Heading size="large" as="h2" tabIndex={-1}>
-          {row.name}
-        </Heading>
-      </div>
-      <DealSay words={dealWords(row, t)} />
+      <DealSay
+        words={dealWords(row, t)}
+        label={
+          <Heading size="large" as="h2" tabIndex={-1}>
+            {row.name}
+          </Heading>
+        }
+      />
       <HomeForecast row={row} />
       {refused && <p className="home-held-note">{refused}</p>}
       <div className="home-verbs">

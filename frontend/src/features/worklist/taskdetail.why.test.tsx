@@ -4,6 +4,7 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
+import { wholeEnd } from "../../design-system/voiceend";
 import { en } from "../../i18n/en";
 import { OpenSourceProvider } from "../../lib/opensource";
 import {
@@ -158,7 +159,7 @@ test("a task's details say what happened, what it costs and what to do, from its
     expect(
       heading
         .closest("section")
-        ?.textContent?.includes(EXPLANATION.sentences[i]?.text ?? ""),
+        ?.textContent?.includes(wholeEnd(EXPLANATION.sentences[i]?.text ?? "")),
     ).toBe(true);
   }
 });

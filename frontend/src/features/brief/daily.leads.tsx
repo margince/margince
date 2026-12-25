@@ -3,13 +3,14 @@
 
 import { ArrowRight } from "lucide-react";
 import { type ReactNode, useId } from "react";
+import { DealSay } from "../../components/dealsay";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { LeadArrival } from "../../components/leadinquiry";
 import { LeadSpam } from "../../components/leadspam";
 import { AppLink } from "../../design-system/applink";
 import { Card } from "../../design-system/atoms";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { Voice } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import { activityDay } from "../../format/activitywhen";
 import {
   formatDayMonth,
@@ -18,6 +19,7 @@ import {
 } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
+import type { DealWords } from "../../lib/homedealrow";
 import type { HomeDeals } from "../../lib/homedeals";
 import { valueFor } from "../../lib/labelfor";
 import {
@@ -41,22 +43,30 @@ import {
   type HomeLeadRow,
   leadDueText,
   leadHref,
-  leadSentence,
   leadSourceText,
   leadsInHomeOrder,
+  leadWords,
   replyOverdue,
+  unassessed,
 } from "./homeleadrow";
 import { useHomeLeadScore } from "./homeleadscore";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
 
-/** What Margince says about a lead, as the last line of its card. */
-function LeadSay({ children }: Readonly<{ children: string }>) {
+/** The lead by name, when it came in, and one line of facts. */
+function LeadWho({
+  row,
+  facts,
+}: Readonly<{
+  row: HomeLeadRow | Prospects[number];
+  facts: readonly (string | false | null | undefined)[];
+}>) {
+  const line = facts.filter(Boolean).join(" · ");
   return (
-    <span className="daily-lead-say">
-      <Voice as="span" kind="insight" wide>
-        {children}
-      </Voice>
+    <span className="daily-lead-who">
+      <span className="daily-lead-name">{row.name}</span>
+      <LeadArrival lead={row} />
+      {line && <span className="daily-lead-company">{line}</span>}
     </span>
   );
 }
@@ -73,7 +83,7 @@ function LeadCardWords({
   const now = useNow(60_000);
   const due = leadDueText(row, { t, locale, zone, now });
   const assessment = leadAssessment(row, t);
-  const said = <LeadSay>{leadSentence(row, t)}</LeadSay>;
+  const said = <DealSay words={leadWords(row, t)} inline />;
   const unread =
     front && missingAssessment(row) && row.state === "reply_due"
       ? row.last_inbound_id
@@ -94,24 +104,17 @@ function LeadCardWords({
           </span>
         )}
       </span>
-      <span className="daily-lead-name">{row.name}</span>
-      <LeadArrival lead={row} />
-      {(row.company || row.unassigned) && (
-        <span className="daily-lead-company">
-          {[row.company, row.unassigned && t("home.lead.unassigned")]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
-      )}
-      {unread ? (
-        <ActivityExcerpt
-          id={unread}
-          fallback={said}
-          className="daily-lead-say"
-        />
-      ) : (
-        said
-      )}
+      <VoiceBlock
+        as="span"
+        label={
+          <LeadWho
+            row={row}
+            facts={[row.company, row.unassigned && t("home.lead.unassigned")]}
+          />
+        }
+      >
+        {unread ? <ActivityExcerpt id={unread} fallback={said} /> : said}
+      </VoiceBlock>
     </>
   );
 }
@@ -281,6 +284,10 @@ function QuietLeadCard({
       : basis
         ? t(basis)
         : (assessment?.driver ?? t("lead.assessment.reviewWhy"));
+  const words: DealWords =
+    unassessed(row) && !shared && !basis
+      ? { plain: explanation }
+      : { said: explanation };
 
   return (
     <li>
@@ -301,14 +308,11 @@ function QuietLeadCard({
             </span>
             {score.mark}
           </span>
-          <span className="daily-lead-name">{row.name}</span>
-          <LeadArrival lead={row} />
-          {(row.title || row.company) && (
-            <span className="daily-lead-company">
-              {[row.title, row.company].filter(Boolean).join(" · ")}
-            </span>
-          )}
-          <LeadSay>{explanation}</LeadSay>
+          <DealSay
+            words={words}
+            inline
+            label={<LeadWho row={row} facts={[row.title, row.company]} />}
+          />
         </AppLink>
       </Card>
     </li>
@@ -396,7 +400,7 @@ export function DailyLeads({
         <SectionHead id={titleId} title={t("daily.page.leads")} />
         <DailyStrip
           title={t("daily.leads.empty")}
-          note={t("daily.leads.emptyNote")}
+          words={{ said: t("daily.leads.emptyNote"), step: true }}
           action={<DailyAdd kind="lead" />}
         />
       </section>

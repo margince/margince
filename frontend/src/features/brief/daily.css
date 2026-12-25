@@ -437,7 +437,11 @@
   font-weight: var(--fontWeightMedium);
 }
 .daily-lead-title {
-  margin: var(--space-3) 0 var(--space-2);
+  margin: var(--space-2) 0;
+}
+/* A flex line, so the title's tall type adds nothing over the bubble. */
+.daily-lead-step {
+  display: flex;
 }
 .daily-lead-dek {
   margin: 0;
@@ -513,13 +517,17 @@
     color: var(--accent);
   }
 }
-/* One entry's line, on the front page and in the Daily Worklist alike. */
+/* One entry's line, on the front page and in the Daily Worklist alike. A flex
+   line, so the type around a bubble adds nothing to its height. */
 .daily-entry-name {
+  display: flex;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
 }
 /* The headline outweighs the reason that shares its bubble. */
-.daily-entry-name strong {
+.daily-next-row strong {
   font-weight: var(--fontWeightBold);
 }
 .daily-entry-meta {
@@ -716,8 +724,6 @@
 .daily-deal-main {
   min-inline-size: 0;
 }
-/* Margince's sentence, the deadline and the opened facts share one 8px step,
-   the step the pipeline card uses under its sentence. */
 .daily-deal-reason {
   display: flex;
   flex-direction: column;
@@ -759,13 +765,14 @@
 .daily-deal-meta {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-1) var(--space-3);
-  margin: 0;
+  white-space: normal;
   color: var(--textSecondary);
   font: var(--fontDailyMeta);
 }
 .daily-deal-more {
+  padding-block: 0;
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -929,11 +936,10 @@
 .daily-lead-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
   flex: 1;
   inline-size: 100%;
   padding: calc(var(--space-3) + var(--space-1) / 2) var(--space-4)
-    calc(var(--space-2) + var(--space-1) / 2); /* ds:ignore the lead card sits its title higher than a card inset */
+    var(--space-4); /* ds:ignore the lead card sits its title higher than a card inset */
   border: 0;
   border-radius: inherit;
   background: none;
@@ -978,7 +984,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-block-start: var(--space-3);
+  margin-block-start: auto;
+  padding-block-start: var(--space-4);
 }
 @media (hover: hover) {
   .daily .daily-lead-shell:hover:not(.daily-lead-held) {
@@ -1016,6 +1023,11 @@
 .daily-lead-due {
   color: var(--textSecondary);
 }
+.daily-lead-who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
 .daily-lead-name {
   font: var(--fontDailyLabel);
 }
@@ -1024,14 +1036,10 @@
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
 }
-.daily-lead-say {
-  margin-block-start: var(--space-1);
-  flex: 1;
-}
 .daily-lead-foot {
   flex-wrap: wrap;
   row-gap: 0;
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-2);
   color: var(--textSecondary);
   pointer-events: none;
 }
@@ -1212,21 +1220,16 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3) var(--space-6);
+  gap: var(--space-4) var(--space-6);
   margin-block: var(--space-4);
   padding: var(--space-5) var(--space-6);
 }
-.daily-strip-words {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-  min-inline-size: 0;
-}
-.daily-strip-words > :is(.heading, .daily-strip-quote) {
-  margin: 0;
-}
 
 /* A front-page section with nothing in it: one ruled line and the way to add. */
+.daily-empty-line > p {
+  margin: 0;
+  color: var(--textSecondary);
+}
 .daily-empty-line {
   display: flex;
   flex-wrap: wrap;
@@ -1263,13 +1266,18 @@
   flex: none;
 }
 .heading[data-size].daily-clear-title {
-  margin: var(--space-4) 0 var(--space-3);
+  /* The display face hangs lower than its line, so it gives the bubble 4 more. */
+  margin: var(--space-4) 0 var(--space-1);
   font: var(--fontDisplayMedium);
   text-wrap: balance;
 }
 .daily-clear-note {
-  max-inline-size: 41ch;
-  margin: 0 0 var(--space-5);
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+.daily-clear-note > .daily-foot {
+  margin: 0;
 }
 .daily-city {
   display: block;

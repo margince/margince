@@ -209,24 +209,6 @@
 .co-brief-foot > .co-brief-meta {
   flex: 1 1 14rem;
 }
-.co-brief-read {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-/* The block's leading claim: the one sentence a reader takes away, set as a
-   claim rather than as the first item of a list. The hairline under it is the
-   card-to-content seam this block owns — it divides the read from the working,
-   which is two pieces of CONTENT, so it stops at the body's own padding.
-   It takes no rung of its own: the lead is the first line of the panel's
-   CONTENT, and drawn at a heading size it outranked the title of the panel it
-   sits in. */
-.co-brief-lead {
-  margin: 0;
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--borderSubtle);
-  color: var(--textPrimary);
-}
 
 /* Edges and intervals are `.panel-row`'s, so a move starts where every row does.
    No ground or hover fill: the spark claims authorship; only its verbs are targets. */
@@ -324,15 +306,6 @@
 .co-move-basis-head {
   display: block;
 }
-/* Collected citations START their own row under the prose instead of trailing
-   a sentence, so they drop the inline gap that separates a chip from the words
-   before it. Kept, it indents the first chip against the paragraph above it,
-   and two left edges that nearly agree read as a mistake rather than a
-   hierarchy. */
-.co-brief-sources > .co-brief-cites {
-  margin-inline-start: 0;
-}
-
 .co-move-basis > .co-brief-cites {
   margin-inline-start: 0;
 }
@@ -431,7 +404,7 @@
 .co-ask-answer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-4);
   margin-top: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--aiMed);
@@ -607,16 +580,15 @@
   gap: var(--space-5);
   align-items: start;
 }
-.co-worth-column > .t-eyebrow {
-  display: block;
-  margin-bottom: var(--space-2);
-}
 
 @media (max-width: 640px) {
   .co-worth-split,
   .co-worth-row {
     grid-template-columns: 1fr;
     row-gap: var(--space-2);
+  }
+  .co-worth-split {
+    row-gap: var(--space-6);
   }
 }
 

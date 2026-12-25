@@ -326,27 +326,6 @@ export const Kinds: Story = {
   },
 };
 
-// A bubble that fills its holder, as on a pipeline card, even for a short line.
-export const Wide: Story = {
-  render: () => (
-    <div data-testid="holder" style={{ inlineSize: "16rem" }}>
-      <Voice kind="insight" wide>
-        No next step recorded.
-      </Voice>
-    </div>
-  ),
-  play: async ({ canvasElement }) => {
-    // browser: layout, the wide bubble spans its holder's whole inline size
-    const holder = await within(canvasElement).findByTestId("holder");
-    const bubble = holder.querySelector(".voice-bubble");
-    if (!(bubble instanceof HTMLElement)) throw new Error("no bubble drawn");
-    await expect(bubble.getBoundingClientRect().width).toBeCloseTo(
-      holder.getBoundingClientRect().width,
-      0,
-    );
-  },
-};
-
 // The chip keeps the first line to itself when the first word has no room there.
 export const NarrowColumn: Story = {
   render: () => (
@@ -469,24 +448,20 @@ export const LongLine: Story = {
       <span>
         <Voice inline>{LONG_LINE}</Voice>
       </span>
-      <Voice kind="insight" wide>
-        {LONG_LINE}
-      </Voice>
     </div>
   ),
   play: async ({ canvasElement }) => {
-    // browser: layout, 544px at most unless wide, both marks 13px in
+    // browser: layout, 544px at most, both marks 13px in
     const column = await within(canvasElement).findByTestId("column");
-    const [chipped, inline, wide] = [
-      ...column.querySelectorAll(".voice-bubble"),
-    ].map((bubble) => {
-      const box = bubble.getBoundingClientRect();
-      const mark = bubble.querySelector("svg")?.getBoundingClientRect();
-      return { width: box.width, mark: (mark?.left ?? 0) - box.left };
-    });
+    const [chipped, inline] = [...column.querySelectorAll(".voice-bubble")].map(
+      (bubble) => {
+        const box = bubble.getBoundingClientRect();
+        const mark = bubble.querySelector("svg")?.getBoundingClientRect();
+        return { width: box.width, mark: (mark?.left ?? 0) - box.left };
+      },
+    );
     await expect(chipped?.width).toBeLessThanOrEqual(544);
     await expect(inline?.width).toBeLessThanOrEqual(544);
-    await expect(wide?.width).toBeCloseTo(960, 0);
     await expect(inline?.mark).toBeCloseTo(chipped?.mark ?? 0, 1);
   },
 };

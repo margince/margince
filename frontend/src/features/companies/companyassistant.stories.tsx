@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { userEvent, within } from "storybook/test";
+import { en } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -59,4 +61,18 @@ export const Default: Story = {
 export const DefaultDark: Story = {
   ...Default,
   globals: { theme: "dark" },
+};
+
+/** The answer on its plate: the question, the reply, its sources, its date. */
+export const Answered: Story = {
+  ...Default,
+  play: async ({ canvasElement }) => {
+    // state: only a press asks the question
+    await userEvent.click(
+      await within(canvasElement).findByRole("button", {
+        name: en["co.ask.q.whats_open"],
+      }),
+    );
+    await within(canvasElement).findByText(/Two open deals/);
+  },
 };

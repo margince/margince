@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
+import { wholeEnd } from "../../design-system/voiceend";
 import { en } from "../../i18n/en";
 import { recordNamesRoutes } from "../../testing/recordnames.testkit";
 import {
@@ -161,7 +162,7 @@ test("the head reads as the queue row, with the story under it", async () => {
 
   const title = await screen.findByRole("heading", {
     level: 2,
-    name: "Check the plan acceptance",
+    name: wholeEnd("Check the plan acceptance"),
   });
   expect(title.querySelector("[data-voice]")).not.toBeNull();
   expect(await screen.findByText(en["task.type.review"])).toBeTruthy();

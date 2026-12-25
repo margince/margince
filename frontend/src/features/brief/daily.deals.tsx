@@ -53,10 +53,14 @@ function dealCopy(row: HomeDealRow, words: RowWords) {
     ...softNotes(row, words.t).map((note) => note.text),
     heldText(row, words),
   ].filter((fact): fact is string => !!fact);
-  const details = [...new Set(facts)].filter((fact) => fact !== sentence.said);
+  const details = [...new Set(facts)].filter(
+    (fact) => fact !== (sentence.said ?? sentence.plain),
+  );
   // The dated source stays current when a meeting's relative date has expired.
   const said =
-    sentence.said || sentence.quote ? sentence : { said: details.shift() };
+    sentence.said || sentence.plain || sentence.quote
+      ? sentence
+      : { plain: details.shift() };
   return { said, details };
 }
 
@@ -143,7 +147,7 @@ function DealMeta({
   const { t, now } = kit.words;
   const due = dueText(row, kit.words);
   return (
-    <p className="daily-deal-meta">
+    <span className="daily-deal-meta">
       <CloseDate row={row} words={kit.words} />
       {due && <span data-urgent={isUrgent(row, now) || undefined}>{due}</span>}
       {opens && (
@@ -158,7 +162,7 @@ function DealMeta({
           {open ? <Minus aria-hidden="true" /> : <Plus aria-hidden="true" />}
         </button>
       )}
-    </p>
+    </span>
   );
 }
 
@@ -196,20 +200,23 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
         </p>
       </div>
       <div className="daily-deal-reason">
-        {(said.said || said.quote) && (
-          <div className="daily-deal-say">
-            <DealSay words={said} inline>
-              {task && said.said && <TaskTitle id={task} title={said.said} />}
-            </DealSay>
-          </div>
-        )}
-        <DealMeta
-          row={row}
-          kit={kit}
-          open={open}
-          opens={opens}
-          controls={detailsId}
-        />
+        <div className="daily-deal-say">
+          <DealSay
+            words={said}
+            inline
+            meta={
+              <DealMeta
+                row={row}
+                kit={kit}
+                open={open}
+                opens={opens}
+                controls={detailsId}
+              />
+            }
+          >
+            {task && said.said && <TaskTitle id={task} title={said.said} />}
+          </DealSay>
+        </div>
         {open && (
           <ul className="daily-deal-details" id={detailsId}>
             {details.map((fact) => (
@@ -458,7 +465,7 @@ function EmptyDeals({ full }: Readonly<{ full: boolean }>) {
   return full ? (
     <DailyStrip
       title={title}
-      note={t("daily.deals.emptyNote")}
+      words={{ said: t("daily.deals.emptyNote"), step: true }}
       action={action}
     />
   ) : (

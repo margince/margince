@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+/** @vitest-environment happy-dom */
+
 // Answering a waiting buyer from the row that named the wait.
 //
 // The row a rep meets most often is somebody who wrote and nobody answered, and
 // it used to send them to the record to press Reply there.
 
-/** @vitest-environment happy-dom */
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { wholeEnd } from "../../design-system/voiceend";
 import { en } from "../../i18n/en";
 import { draftButton } from "../../testing/composedraft.testkit";
 import {
@@ -236,7 +238,9 @@ describe("a meeting the reader has sent nothing after", () => {
     renderWorklist();
 
     // The title links the deal, so the row needs no Open of its own.
-    const title = await screen.findByRole("link", { name: /Pricing review/ });
+    const title = await screen.findByRole("link", {
+      name: new RegExp(wholeEnd("Pricing review")),
+    });
     expect(title.getAttribute("href")).toContain(
       "01a05500-0000-7000-8000-0000000000e1",
     );

@@ -61,15 +61,14 @@ function IssueRow({ issue }: Readonly<{ issue: Issue }>) {
       mark="other"
       title={title}
       context={provider ? t(provider) : kind}
-      sentenceKind="update"
-      sentence={
-        concern
+      words={{
+        plain: concern
           ? t(concern)
           : plural("worklist.batch.system_incident", issue.occurrences, {
               cause: title,
               count: formatNumber(issue.occurrences, locale),
-            })
-      }
+            }),
+      }}
       action={
         <AppLink
           className="btn btn-primary"

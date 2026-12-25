@@ -526,7 +526,12 @@
 .brief-done-change:not([data-state="open"])::before {
   border-color: var(--borderStrong);
 }
-.brief-done-change > .brief-done-reason,
+.brief-done-change strong {
+  font-weight: var(--fontWeightBold);
+}
+.brief-done-reason {
+  display: block;
+}
 .brief-done-change > .brief-done-quote,
 .brief-done-change > .brief-done-controls {
   grid-column: 1 / -1;
@@ -544,6 +549,7 @@
 }
 /* A change's own verbs sit as one quiet line; its Details opens under them. */
 .brief-done-controls {
+  margin-block-start: var(--space-2);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -590,6 +596,7 @@
   }
   .brief-done-when {
     grid-row: 2;
+    margin-block-start: calc(var(--space-1) - var(--space-2));
   }
   .brief-done-verbs {
     display: grid;

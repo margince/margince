@@ -14,6 +14,7 @@ import {
   type FocusStep,
 } from "../../design-system/focuscard";
 import { Panel, PanelBody } from "../../design-system/panel";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import { useNow } from "../../format/now";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
@@ -221,6 +222,8 @@ export function unreadHead(
         ? { word: t("deal.stalledBadge"), tone: "warning" }
         : { word: t("standing.notAssessed"), tone: "neutral" }),
       sentence,
+      // A read that did not load is a fault, not Margince's word.
+      typed: Boolean(sentence),
     },
     sources: { by: "records" },
   };
@@ -289,6 +292,9 @@ function Briefing({
   const rest = because.length > 1 ? { sentences: because.slice(1) } : undefined;
   const folded = [card.blocker, card.buyer, rest].some(hasSentences);
   const ruled = writtenByRule(card.generated_by);
+  // The first section's chip says it for the panel.
+  const chipped = hasSentences(card.story);
+  const folds = { quiet: ruled || chipped, natures: ruled };
   return (
     // What has happened and where that leaves things, in prose with its
     // sources. The blocker, the buyer and the rest of the reasoning sit behind
@@ -312,6 +318,7 @@ function Briefing({
       <SignalStrip signals={coverage.signals} />
       <Section
         quiet={ruled}
+        natures={ruled}
         section={card.story}
         onOpenRecord={openCitation}
         onOpenEmail={onOpenEmail}
@@ -321,7 +328,7 @@ function Briefing({
         <details className="deal360-fold">
           <summary>{t("deal360.readFull")}</summary>
           <Section
-            quiet={ruled}
+            {...folds}
             heading={t("deal360.blocker")}
             section={card.blocker}
             onOpenRecord={openCitation}
@@ -329,7 +336,7 @@ function Briefing({
             tone="warning"
           />
           <Section
-            quiet={ruled}
+            {...folds}
             heading={t("deal360.buyer")}
             section={card.buyer}
             onOpenRecord={openCitation}
@@ -337,7 +344,7 @@ function Briefing({
           />
           {/* Its first line is already the verdict's sentence. */}
           <Section
-            quiet={ruled}
+            {...folds}
             section={rest}
             onOpenRecord={openCitation}
             onOpenEmail={onOpenEmail}
@@ -365,6 +372,7 @@ function Section({
   tone,
   lead,
   quiet,
+  natures,
 }: Readonly<{
   heading?: string;
   section: DealStatusCardSection | undefined;
@@ -375,27 +383,34 @@ function Section({
   // The brief's opening block leads with its judgement, the way every other
   // written reading on a record does.
   lead?: boolean;
-  // A rule put the sentences together, so no chip calls them a summary.
+  // A rule put the sentences together, or the panel already has its one chip.
   quiet: boolean;
+  natures: boolean;
 }>) {
   if (!hasSentences(section)) {
     return null;
   }
   return (
     <PanelBody>
-      {heading ? (
-        <p className={tone === "warning" ? "deal360-warning" : undefined}>
-          {heading}
-        </p>
-      ) : null}
-      <SentenceList
-        kind="summary"
-        quiet={quiet}
-        sentences={section.sentences}
-        onOpenRecord={onOpenRecord}
-        onOpenEmail={onOpenEmail}
-        leadWithJudgement={lead}
-      />
+      <VoiceBlock
+        label={
+          heading && (
+            <p className={tone === "warning" ? "deal360-warning" : undefined}>
+              {heading}
+            </p>
+          )
+        }
+      >
+        <SentenceList
+          kind="summary"
+          quiet={quiet}
+          natures={natures}
+          sentences={section.sentences}
+          onOpenRecord={onOpenRecord}
+          onOpenEmail={onOpenEmail}
+          leadWithJudgement={lead}
+        />
+      </VoiceBlock>
     </PanelBody>
   );
 }

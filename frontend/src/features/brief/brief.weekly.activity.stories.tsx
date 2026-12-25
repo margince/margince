@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { StoryProviders } from "../../testing/story-utils";
 import { WeekActivity } from "./brief.weekly.activity";
+import "./brief.weekly.css";
 
 // The weekly report's activity columns, with a counted line that names the
 // busiest day under them.

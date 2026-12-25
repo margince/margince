@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { DealSay } from "../../components/dealsay";
 import { LeadArrival, LeadInquiry } from "../../components/leadinquiry";
 import { LeadSpam } from "../../components/leadspam";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
-import { Voice } from "../../design-system/voice";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { isLeadNotice, leadAssessment } from "../../lib/leadassessment";
@@ -17,8 +17,8 @@ import { LeadAction } from "./homeleadaction";
 import {
   leadDueText,
   leadHref,
-  leadSentence,
   leadSourceText,
+  leadWords,
   replyOverdue,
 } from "./homeleadrow";
 import { useHomeLeadScore } from "./homeleadscore";
@@ -61,16 +61,20 @@ export function LeadFocus({
           </span>
         )}
       </div>
-      <div className="home-focus-title" {...score.focusProps}>
-        <Heading size="large" as="h2" tabIndex={-1}>
-          {lead.name}
-        </Heading>
-        {score.mark}
-      </div>
-      <LeadArrival lead={lead} />
-      <div className="home-focus-say">
-        <Voice kind="insight">{leadSentence(lead, t)}</Voice>
-      </div>
+      <DealSay
+        words={leadWords(lead, t)}
+        label={
+          <>
+            <div className="home-focus-title" {...score.focusProps}>
+              <Heading size="large" as="h2" tabIndex={-1}>
+                {lead.name}
+              </Heading>
+              {score.mark}
+            </div>
+            <LeadArrival lead={lead} />
+          </>
+        }
+      />
       {lead.last_inbound_id && (
         <LeadInquiry key={lead.last_inbound_id} id={lead.last_inbound_id} />
       )}

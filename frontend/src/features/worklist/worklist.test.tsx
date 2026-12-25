@@ -5,6 +5,7 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { wholeEnd } from "../../design-system/voiceend";
 import { en } from "../../i18n/en";
 import {
   installFetchStub,
@@ -338,7 +339,7 @@ describe("what the ranked queue tells a reader", () => {
     // pages twenty at a time, so the page alone left an officer with no sign
     // of which row they were sent to read.
     const request = await screen.findByRole("link", {
-      name: en["worklist.untitled.dsr"],
+      name: wholeEnd(en["worklist.untitled.dsr"]),
     });
     const dsr = "01a05500-0000-7000-8000-00000000dddd";
     expect(request.getAttribute("href")).toBe(
@@ -387,8 +388,8 @@ describe("what the ranked queue tells a reader", () => {
     const titles = Array.from(
       container.querySelectorAll(".worklist-row-title"),
     ).map((node) => node.textContent ?? "");
-    expect(titles[0]).toContain("Closing tomorrow");
-    expect(titles[1]).toContain("Closing later");
+    expect(titles[0]).toContain(wholeEnd("Closing tomorrow"));
+    expect(titles[1]).toContain(wholeEnd("Closing later"));
   });
 
   it("never prints the database's own words at a reader", async () => {
@@ -712,7 +713,7 @@ describe("a lead still owed its first reply", () => {
 
     expect(
       await screen.findByRole("link", {
-        name: en["worklist.untitled.lead_response"],
+        name: wholeEnd(en["worklist.untitled.lead_response"]),
       }),
     ).toBeTruthy();
   });
@@ -724,7 +725,7 @@ describe("a lead still owed its first reply", () => {
     renderWorklist();
 
     const link = await screen.findByRole("link", {
-      name: "Get back to new lead Weber GmbH",
+      name: wholeEnd("Get back to new lead Weber GmbH"),
     });
     expect(link.getAttribute("href")).toBe(
       "/#/leads/11111111-2222-4333-8444-555555555555",

@@ -78,10 +78,12 @@ export function LeadInquiryCard({
           ) : undefined
         }
       >
-        {!reviewShown && lead.assessment_reason && (
-          <Voice kind="insight">{lead.assessment_reason}</Voice>
-        )}
-        <LeadInquiry key={latest} id={latest} expanded />
+        <div className="lead-inquiry-card">
+          {!reviewShown && lead.assessment_reason && (
+            <Voice kind="insight">{lead.assessment_reason}</Voice>
+          )}
+          <LeadInquiry key={latest} id={latest} expanded />
+        </div>
       </OverviewCard>
     );
   }

@@ -20,7 +20,7 @@ import {
   namesEntry,
   type QueueEntry,
 } from "./home.queue";
-import { type HomeLeadRow, leadActionKind, leadSentence } from "./homeleadrow";
+import { type HomeLeadRow, leadActionKind, leadWords } from "./homeleadrow";
 
 /** How many keys a Focus round begins with. */
 export const ROUND_ROWS = 5;
@@ -46,6 +46,10 @@ export type Recommendation = Readonly<{
   title: string;
   /** The reason after the opening line; empty when the title is the reason. */
   more: string;
+  /** The reason is a step of its own, not a reading. */
+  step?: boolean;
+  /** An absence or a fault, which stands where the reason would. */
+  plain?: string;
   /** The buyer's own words, which stand beside the reason and never in it. */
   quote?: string;
   /** The title is a record's own name or a typed subject, which is no step to say. */
@@ -226,12 +230,13 @@ export type NextRow = Pick<
   "kind" | "id" | "obligation" | "title" | "entry" | "deal" | "lead" | "item"
 > &
   (
-    | (Pick<Recommendation, "more" | "quote" | "named" | "action"> & {
+    | (Pick<Recommendation, "more" | "plain" | "quote" | "named" | "action"> & {
         worklist?: false;
       })
     | {
         worklist: true;
         more?: never;
+        plain?: never;
         quote?: never;
         named?: never;
         action?: never;
@@ -248,7 +253,7 @@ export function priorityWords(
   const { item } = rec;
   const name = item ? undefined : (rec.lead?.name ?? rec.deal?.name);
   const title = item ? itemTitle(item, t, locale, true) : (name ?? rec.title);
-  const { said, quote }: DealWords = item?.detail
+  const { said, step, plain, quote }: DealWords = item?.detail
     ? detailWords(item, item.detail, t)
     : recordWords(rec, t);
   return {
@@ -256,6 +261,8 @@ export function priorityWords(
     title,
     named: item ? !titleByMargince(item, title) : name !== undefined,
     more: said && said !== title ? said : "",
+    step,
+    plain,
     quote,
   };
 }
@@ -265,7 +272,7 @@ export function recordWords(
   { deal, lead }: Readonly<{ deal?: HomeDealRow; lead?: HomeLeadRow }>,
   t: Translator,
 ): DealWords {
-  if (lead) return { said: leadSentence(lead, t) };
+  if (lead) return leadWords(lead, t);
   return deal ? dealWords(deal, t) : {};
 }
 

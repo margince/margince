@@ -16,6 +16,7 @@ import { useNow } from "../../format/now";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import {
   amountOf,
+  type DealWords,
   dealHref,
   type RowWords,
   sourceText,
@@ -181,7 +182,9 @@ function LeadText({
         size="large"
         as="h3"
         id={titleId}
-        className="daily-lead-title"
+        className={
+          rec.named ? "daily-lead-title" : "daily-lead-title daily-lead-step"
+        }
         elementtiming={HOME_DAY_TIMING}
       >
         {rec.named ? (
@@ -192,9 +195,9 @@ function LeadText({
           </Voice>
         )}
       </Heading>
-      {rec.more || rec.quote ? (
+      {rec.more || rec.plain || rec.quote ? (
         <div className="daily-lead-dek">
-          <DealSay words={{ said: rec.more, quote: rec.quote }} />
+          <DealSay words={{ ...rec, said: rec.more }} follows={!rec.named} />
         </div>
       ) : rec.item?.source === "task" ? (
         <ActivityExcerpt
@@ -279,13 +282,14 @@ function QuietLead({
   const plural = usePlural();
   const { locale } = useLocale();
   const countId = useId();
+  const steps: DealWords = { said: t("homeReview.steps"), step: true };
   if (pending && !data)
     return (
       <DailyStrip
         titleId="brief-loading"
         loading
         title={t("common.loading")}
-        note={t("homeReview.steps")}
+        words={steps}
         action={
           <AppLink href={routeHash({ screen: "worklist" })}>
             {t("home.workThrough")}
@@ -294,23 +298,24 @@ function QuietLead({
       />
     );
   const next = front.advice.state === "pending" ? front.advice.next : undefined;
-  const { said, quote } =
+  const words =
     next && next.kind !== "other" && !stale && data?.plan?.mode !== "working"
       ? recordWords(
           next.kind === "deal" ? { deal: next.deal } : { lead: next.lead },
           t,
         )
-      : {};
+      : steps;
   return (
     <DailyStrip
       titleId="brief-today"
       title={quietWords(t, plural, locale, data, front, stale)}
-      note={
+      words={
         data?.plan?.mode === "quiet"
           ? undefined
-          : said || (quote ? undefined : t("homeReview.steps"))
+          : words.said || words.plain || words.quote
+            ? words
+            : steps
       }
-      quote={data?.plan?.mode === "quiet" ? undefined : quote}
       action={
         work > 0 ? (
           <>

@@ -78,6 +78,7 @@ export function leadFocusStatus(
         word: ended.word,
         tone: ended.tone,
         driver: ended.sentence,
+        typed: true,
       },
       note: ended.note,
     };
@@ -138,6 +139,7 @@ function engagedStatus(lead: Lead, ctx: ReadingContext): LeadFocusStatus {
         word: t("lead.focus.unconfirmed"),
         tone: "neutral",
         driver: t("lead.focus.engagedUnbacked"),
+        typed: true,
       },
     };
   }

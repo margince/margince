@@ -123,6 +123,20 @@ it("draws the state, sentence, source, due time and action of Home's row", () =>
   expect(mine.getByRole("link", { name: /^Call Mira/ })).toBeInTheDocument();
 });
 
+it("says that nothing is recorded in plain words, not in the bubble", () => {
+  const nothing = {
+    ...homeRow,
+    state: "waiting",
+    sentence: { ...homeRow.sentence, text: "No next step recorded." },
+    source: { kind: "none" },
+    due: undefined,
+    action: undefined,
+  } as HomeDealRow;
+  show(new Map([["d1", nothing]]));
+  const words = within(card("d1")).getByText("No next step recorded.");
+  expect(words.closest("[data-voice]")).toBeNull();
+});
+
 it("sets a buyer's quote as plain text, not as words of Margince's", () => {
   const source = {
     ...homeRow.source,

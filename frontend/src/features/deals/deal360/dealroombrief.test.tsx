@@ -60,5 +60,10 @@ it.each(["model", "deterministic"] as const)(
     expect(said.closest("[data-voice]")).not.toBeNull();
     expect(await violetHead()).toBe(writer === "model");
     expect(said.closest("[data-ai-reveal]") !== null).toBe(writer === "model");
+    // One mark: the model's chip, or the foot that names the rule.
+    expect(document.querySelectorAll(".badge")).toHaveLength(1);
+    expect(document.querySelector(".voice-name") !== null).toBe(
+      writer === "model",
+    );
   },
 );

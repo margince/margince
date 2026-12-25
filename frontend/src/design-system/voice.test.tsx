@@ -157,21 +157,6 @@ describe("Voice", () => {
     ).toBe(label);
   });
 
-  it("marks a wide bubble, and only when asked", () => {
-    render(
-      <>
-        <Voice kind="insight" wide data-testid="wide">
-          One
-        </Voice>
-        <Voice kind="insight" data-testid="fit">
-          Two
-        </Voice>
-      </>,
-    );
-    expect(screen.getByTestId("wide").hasAttribute("data-wide")).toBe(true);
-    expect(screen.getByTestId("fit").hasAttribute("data-wide")).toBe(false);
-  });
-
   it("keeps a short last word with the one before it, when they are a string", () => {
     render(
       <>

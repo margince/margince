@@ -229,7 +229,7 @@ describe("how well this company fits what we sell", () => {
     ).toBeTruthy();
   });
 
-  it("marks an assessment apart from a fact, and cites both", async () => {
+  it("names no kind before a sentence under the panel's one mark, and cites each", async () => {
     await show({
       ...ABSTAINED,
       band: "strong",
@@ -256,16 +256,13 @@ describe("how well this company fits what we sell", () => {
     });
 
     expect(screen.getByText(en["co.growthFit.positive"])).toBeTruthy();
-    // A judgment that read as a stored fact would be the one claim the reader
-    // could not check, so only the assessment carries a label. The nature word
-    // sits in the sentence's own line with a trailing colon
-    // (NatureBadge, components/citations.list.tsx). So the matcher needs only the
-    // word, not the exact rendered text.
-    expect(screen.getByText(/Assessment/)).toBeTruthy();
-    // "Fact" is the label a fact WOULD carry if facts were labelled, so its
-    // absence is what proves the badge is reserved for judgments. Asserting a
-    // string the panel never renders under any nature would prove nothing.
-    expect(screen.queryByText("Fact")).toBeNull();
+    const said = [...document.querySelectorAll("[data-voice]")];
+    expect(said).toHaveLength(2);
+    for (const bubble of said) {
+      expect(bubble.querySelector(".voice-name")).toBeNull();
+      expect(bubble.querySelector(".co-brief-nature")).toBeNull();
+      expect(bubble.querySelector(".co-brief-cites")).not.toBeNull();
+    }
   });
 
   it("distinguishes a payload it cannot read from a company it knows nothing about", async () => {

@@ -11,6 +11,7 @@
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { wholeEnd } from "../../design-system/voiceend";
 import { en } from "../../i18n/en";
 import {
   day,
@@ -291,7 +292,9 @@ describe("a row's verbs are one line with the row's menu last", () => {
     );
     expect(verbsToRecord).toHaveLength(1);
     expect(
-      screen.getByRole("button", { name: /^Send the proposal/ }),
+      screen.getByRole("button", {
+        name: new RegExp(`^${wholeEnd("Send the proposal")}`),
+      }),
     ).toBeTruthy();
   });
 

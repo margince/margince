@@ -13,6 +13,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { wholeEnd } from "../../design-system/voiceend";
 import { en } from "../../i18n/en";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { meetingRow } from "../../testing/brief.fixtures";
@@ -290,14 +291,14 @@ it("opens the task drawer on Enter and completes nothing, there or on the row", 
   await user.keyboard("{Enter}");
   const drawer = await screen.findByRole("dialog");
   await waitFor(() =>
-    expect(drawer.textContent).toContain("Send the contract"),
+    expect(drawer.textContent).toContain(wholeEnd("Send the contract")),
   );
   expect(
     drawer.querySelector(".home-q[aria-current='true']")?.textContent,
-  ).toContain("Send the contract");
+  ).toContain(wholeEnd("Send the contract"));
   await user.keyboard("{Enter}");
   const title = await screen.findAllByRole("button", {
-    name: "Send the contract",
+    name: wholeEnd("Send the contract"),
   });
   title[0]?.focus();
   await user.keyboard("{Enter}");
@@ -590,7 +591,9 @@ it("links the first action to its record without turning a progress event into a
   expect(
     story.getByRole("link", { name: "Ines Brandt" }).getAttribute("href"),
   ).toContain(id);
-  expect(story.getByRole("heading", { level: 3 }).textContent).toContain(why);
+  expect(story.getByRole("heading", { level: 3 }).textContent).toContain(
+    wholeEnd(why),
+  );
   expect(
     story.getByRole("button", { name: en["daily.priority.inquiry"] }),
   ).toBeTruthy();
@@ -790,7 +793,9 @@ it("keeps a generated task without repeating an invitation address", async () =>
   await openFolds();
   expect(await screen.findByText("Call Sam")).toBeTruthy();
   expect(document.body.textContent).not.toContain("sam@example.test");
-  expect(document.body.textContent).toContain("Buyer needs it Friday.");
+  expect(document.body.textContent).toContain(
+    wholeEnd("Buyer needs it Friday."),
+  );
 });
 
 it("keeps a colleague's waiting assessment and explains the reviewed probability without fetching the deal", async () => {
@@ -886,10 +891,14 @@ it("shows a live urgent task under Up next even without an AI pick", async () =>
     next.getByText("Confirm delivery date").closest("[data-voice]"),
   ).not.toBeNull();
   expect(screen.queryByText(en["daily.priority.quiet"])).toBeNull();
-  await userEvent
-    .setup()
-    .click(next.getByRole("button", { name: /Confirm delivery date/ }));
+  await userEvent.setup().click(
+    next.getByRole("button", {
+      name: new RegExp(wholeEnd("Confirm delivery date")),
+    }),
+  );
   const drawer = await screen.findByRole("dialog");
-  await waitFor(() => expect(drawer.textContent).toContain(task.title));
+  await waitFor(() =>
+    expect(drawer.textContent).toContain(wholeEnd(task.title ?? "")),
+  );
   expect(window.location.hash).toContain("queue=1");
 });

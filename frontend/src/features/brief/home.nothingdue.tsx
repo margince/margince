@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
+import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Voice } from "../../design-system/voice";
 import { formatDateTime } from "../../format/format";
@@ -81,11 +82,11 @@ export function HomeNothingDue({
       </Heading>
       {failed && (
         <div className="home-focus-say">
-          <Voice kind="update">
+          <ErrorLine standing>
             {t("home.state.failedDelivery")} · {failed}
             {staleSince !== undefined &&
               ` · ${t("state.staleAsOf", { when: formatDateTime(new Date(staleSince).toISOString(), locale, zone) })}`}
-          </Voice>
+          </ErrorLine>
         </div>
       )}
       {words && (
@@ -95,7 +96,7 @@ export function HomeNothingDue({
       )}
       {!answered && (
         <div className="home-focus-say">
-          <Voice kind="update">{t("home.sentence.unread")}</Voice>
+          <ErrorLine standing>{t("home.sentence.unread")}</ErrorLine>
         </div>
       )}
     </div>

@@ -70,6 +70,7 @@ export function DealMarginceChangesCard({
         )}
         {changes.map((change) => (
           <OverviewRow
+            voiced
             key={change.id}
             title={
               <Voice inline>{receiptSummary(change, t, locale, zone)}</Voice>

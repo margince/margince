@@ -30,7 +30,7 @@ export function RowName({
   const said = (subject: string, rest = "") => (
     <>
       <Voice inline>{subject}</Voice>
-      {rest}
+      {rest && <span className="worklist-row-rest">{rest}</span>}
     </>
   );
   const text =
