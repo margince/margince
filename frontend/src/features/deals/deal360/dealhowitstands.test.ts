@@ -101,6 +101,7 @@ describe("a closed deal's verdict", () => {
       word: t("deals.statusWon"),
       sentence: t("deal.standing.closedOn", { date: "13 May" }),
       tone: "success",
+      typed: true,
     });
   });
 
@@ -119,6 +120,7 @@ describe("a closed deal's verdict", () => {
       sentence: t("deal.standing.closedOn", { date: "13 May" }),
       note: "Budget frozen",
       tone: "neutral",
+      typed: true,
     });
   });
 
@@ -168,6 +170,7 @@ describe("a closed deal's verdict", () => {
       word: t("deals.statusWon"),
       sentence: `${t("deal.standing.closedOn", { date: "13 May" })} · ${t("deals.winReasonPurchaseOrder")}`,
       tone: "success",
+      typed: true,
     });
   });
 

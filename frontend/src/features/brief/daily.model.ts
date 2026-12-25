@@ -1,22 +1,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { formatNumber } from "../../format/format";
-import { entryHeadline } from "./daily.words";
-
-export {
-  dealSaid,
-  entryHeadline,
-  entrySentence,
-  type Said,
-} from "./daily.words";
-
-import type { Locale, PluralTranslator, Translator } from "../../i18n";
-import { dealSentence } from "../../lib/homedealrow";
+import { shortNameOf } from "../../format/nametitle";
+import type { Locale, Translator } from "../../i18n";
+import { looksLikeEmail } from "../../lib/emailshape";
+import { actionText, type DealWords, dealWords } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { workKey } from "../../lib/homerows";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
+import { detailWords, titleByMargince } from "../../lib/worklistvoice";
 import { reviewWords } from "./daily.review";
 import { everySourceAnswered } from "./home.model";
 import {
@@ -31,7 +24,7 @@ import {
   type QueueEntry,
   queueKeys,
 } from "./home.queue";
-import { type HomeLeadRow, leadSentence } from "./homeleadrow";
+import { type HomeLeadRow, leadActionKind, leadWords } from "./homeleadrow";
 
 /** How many keys a Focus round begins with. */
 export const ROUND_ROWS = 5;
@@ -65,6 +58,14 @@ export type Recommendation = Readonly<
     title: string;
     /** The reason after the opening line; empty when the title is the reason. */
     more: string;
+    /** The reason is a step of its own, not a reading. */
+    step?: boolean;
+    /** An absence or a fault, which stands where the reason would. */
+    plain?: string;
+    /** The buyer's own words, which stand beside the reason and never in it. */
+    quote?: string;
+    /** The title is a record's own name or a typed subject, which is no step to say. */
+    named?: boolean;
     suggestDeal: boolean;
   }
 >;
@@ -247,10 +248,17 @@ export type NextRow = Pick<
   "kind" | "id" | "obligation" | "title" | "entry" | "deal" | "lead" | "item"
 > &
   (
-    | (Pick<Recommendation, "more" | "action" | "priorityOnly"> & {
+    | (Pick<Recommendation, "more" | "plain" | "quote" | "named" | "action"> & {
         worklist?: false;
       })
-    | { worklist: true; more?: never; action?: never }
+    | {
+        worklist: true;
+        more?: never;
+        plain?: never;
+        quote?: never;
+        named?: never;
+        action?: never;
+      }
   );
 
 // A saved order can outlive the text. Describe it from the current permitted row.
@@ -260,17 +268,30 @@ export function priorityWords(
   locale: Locale,
 ): Recommendation {
   if (!rec.priorityOnly) return rec;
-  const title = rec.item
-    ? itemTitle(rec.item, t, locale, true)
-    : (rec.lead?.name ?? rec.deal?.name ?? rec.title);
-  const detail =
-    rec.item?.detail ??
-    (rec.lead
-      ? leadSentence(rec.lead, t)
-      : rec.deal
-        ? dealSentence(rec.deal, t)
-        : undefined);
-  return { ...rec, title, more: detail && detail !== title ? detail : "" };
+  const { item } = rec;
+  const name = item ? undefined : (rec.lead?.name ?? rec.deal?.name);
+  const title = item ? itemTitle(item, t, locale, true) : (name ?? rec.title);
+  const { said, step, plain, quote }: DealWords = item?.detail
+    ? detailWords(item, item.detail, t)
+    : recordWords(rec, t);
+  return {
+    ...rec,
+    title,
+    named: item ? !titleByMargince(item, title) : name !== undefined,
+    more: said && said !== title ? said : "",
+    step,
+    plain,
+    quote,
+  };
+}
+
+/** What a lead or a deal says on Home: Margince's words, and the buyer's own beside them. */
+export function recordWords(
+  { deal, lead }: Readonly<{ deal?: HomeDealRow; lead?: HomeLeadRow }>,
+  t: Translator,
+): DealWords {
+  if (lead) return leadWords(lead, t);
+  return deal ? dealWords(deal, t) : {};
 }
 
 export function nextRows(
@@ -329,6 +350,59 @@ export function dailyFront(
   };
 }
 
+export const writtenAs = (name: string) =>
+  looksLikeEmail(name) ? name : shortNameOf(name) || name.trim();
+
+/** A row's headline. `named` is a record's own name or a typed subject, which is no step to say. */
+export type Headline = Readonly<{ text: string; named?: boolean }>;
+
+/**
+ * What an entry asks, as a headline. A call or a mail is catalog text ("Write
+ * to Daniel"); a row with no such step is named by its record or its subject.
+ */
+export function entryHeadline(
+  entry: QueueEntry,
+  t: Translator,
+  locale: Locale,
+): Headline {
+  if (entry.kind === "deal") {
+    const { deal } = entry;
+    const kind = deal.action?.kind;
+    const asked =
+      entry.reviewAction !== "check" && (kind === "call" || kind === "email")
+        ? actionText(deal, t)
+        : undefined;
+    return asked ? { text: asked } : { text: deal.name, named: true };
+  }
+  if (entry.kind === "lead") {
+    const { lead } = entry;
+    const name = writtenAs(lead.name);
+    const kind = leadActionKind(lead);
+    if (kind === "email")
+      return {
+        text: t(
+          lead.state === "reply_due"
+            ? "home.action.replyLead"
+            : "home.action.email",
+          { name },
+        ),
+      };
+    if (kind === "call") return { text: t("home.action.call", { name }) };
+    return { text: lead.name, named: true };
+  }
+  return itemHeadline(entry.item, t, locale);
+}
+
+// The contact goes on the meta line under it, so the step stays one clause.
+function itemHeadline(
+  item: WorklistItem,
+  t: Translator,
+  locale: Locale,
+): Headline {
+  const text = itemTitle(item, t, locale, true);
+  return titleByMargince(item, text) ? { text } : { text, named: true };
+}
+
 /** Advice that leaves nothing to say: no review, or a whole, current one with no recommendation. */
 function adviceIsQuiet(advice: DailyAdvice): boolean {
   if (advice.state === "none") return true;
@@ -375,32 +449,4 @@ export function isClearDay(
     (leads.waiting?.length ?? 0) === 0 &&
     (leads.dormant_count ?? 0) === 0
   );
-}
-
-/** The quiet lead's title: why nothing is marked first, in the order that matters. */
-export function quietWords(
-  t: Translator,
-  plural: PluralTranslator,
-  locale: Locale,
-  data: HomeDeals | undefined,
-  front: DailyFront,
-  stale: boolean,
-): string {
-  const { advice, urgent } = front;
-  if (stale || !data || !everySourceAnswered(data.sections))
-    return t("home.sentence.unread");
-  if (advice.state === "pending")
-    return advice.next
-      ? entryHeadline(advice.next, t, locale).text
-      : t("homeReview.pending");
-  if (urgent.length) return t("daily.priority.openTasks");
-  if (advice.state === "unavailable") return t("homeReview.unavailable");
-  const unassessed = data.deals.filter((row) => row.assessment_pending).length;
-  if (unassessed > 0)
-    return plural("daily.priority.unassessed", unassessed, {
-      count: formatNumber(unassessed, locale),
-    });
-  const bounced = data.deals.find((row) => row.source.delivery_issue);
-  if (bounced) return t("daily.priority.undelivered", { name: bounced.name });
-  return t("daily.priority.quiet");
 }

@@ -24,7 +24,10 @@ export function EvidenceLine({
     >
       <p className="focus-card-evidence-head">
         {evidence.byMargince && (
-          <Badge job="category" tone="ai">
+          <Badge
+            job="category"
+            tone={evidence.writtenBy === "model" ? "ai" : undefined}
+          >
             {t("agentJob.margince")}
           </Badge>
         )}

@@ -100,12 +100,12 @@ button.evidence-chip:hover:where(:not(:disabled, [aria-disabled="true"])) {
 }
 
 /* The agent's row: a staged proposal is visibly NOT yet real. Its ground, its
-   dashed indigo edge and its corner are the panel-ai family's and are declared
-   once in panel.css, beside the panel a machine wrote — indigo is a fact about
+   dashed violet edge and its corner are the panel-ai family's and are declared
+   once in panel.css, beside the panel a machine wrote — violet is a fact about
    who wrote something, never a mood, and one claim is one declaration. What
    follows is only what the ROW puts on that box. */
 .staging-card .staged-value {
-  color: var(--aiText);
+  color: var(--ai);
 }
 /* The line a reader takes the row in by, set off from the meta above it and
    in the display face: it is the row's one headline. */
@@ -249,9 +249,9 @@ button.evidence-chip:hover:where(:not(:disabled, [aria-disabled="true"])) {
   transition-duration: var(--dur-tap);
 }
 
-/* A relay send's tag and its From line wrap as one unit in a narrow column,
-   so neither runs past the row's edge. */
-.provenance-relay {
+/* A tag and the words beside it wrap as one unit in a narrow column, so
+   neither runs past the row's edge. */
+.provenance-line {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -259,7 +259,7 @@ button.evidence-chip:hover:where(:not(:disabled, [aria-disabled="true"])) {
   min-inline-size: 0;
   max-inline-size: 100%;
 }
-.provenance-relay > .t-caption {
+.provenance-line > .t-caption {
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }

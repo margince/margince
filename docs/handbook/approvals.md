@@ -39,7 +39,7 @@ or a list of fields does not tell you what you are confirming.
 ## Answering approvals
 
 ### How do I approve an action in Margince?
-To approve a proposed change in Margince, open **Home** and show the **Worklist**. Find the approval row and choose **Decide**, then **Approve**. The open card on **Home** shows the proposal too, and its **View details** answers it.
+To approve a proposed change in Margince, open **Home** and show the **Worklist**. Find the approval row and choose **Decide**, then **Approve**. Or press the row: its details show the proposal and answer it too.
 1. Open **Home** and choose **Show Worklist** if it is hidden.
 2. Open the **Decisions** tab to see only approvals.
 3. On the row, choose **Decide**. The **Your decision** panel opens.
@@ -178,8 +178,8 @@ An approval card in Margince holds four things:
 1. **What is proposed**: the change itself, in full.
 2. **The evidence it was formed on**: the records, the passage, the part of the text.
 3. **How confident** the proposal is: high, medium or low.
-4. **Who proposed it**: the agent, tagged "Automated by {agent}", with the
-   action it was trying to take.
+4. **Who proposed it**: the agent, tagged **Agent**, with the action it was trying to
+   take. Point at the tag to read "Automated by {agent}".
 
 Nothing has happened yet. The card is a request, not a receipt. **Approval
 detail** shows when it was **Asked** and **Decided**, and **Technical details**

@@ -1,6 +1,8 @@
 /** @vitest-environment happy-dom */
+
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { wholeEnd } from "../../design-system/voiceend";
 import { formatDateAbbrev, formatDateTime } from "../../format/format";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
@@ -445,17 +447,12 @@ describe("BriefScreen — the week's sentence", () => {
     const sentence = await screen.findByText(
       "Weber signed; two promises slipped to this week.",
     );
-    const weekly = within(weeklySection());
-    expect(
-      weekly.getByRole("img", { name: en["co.assistant.aiTag"] }),
-    ).toBeTruthy();
+    const voice = sentence.closest<HTMLElement>("[data-voice]");
+    expect(voice).not.toBeNull();
+    expect(voice?.textContent).toContain(en["voiceKind.summary"]);
     // The mark is on the sentence, not the report. The figures are worked out
     // without a model, and a mark over them would claim a model wrote them.
-    const marked = weeklySection().querySelector(".brief-report-narrative");
-    expect(marked?.contains(sentence)).toBe(true);
-    expect(
-      marked?.textContent?.includes(en["brief.weekly.tasksDelivered"]),
-    ).toBe(false);
+    expect(voice?.textContent).not.toContain(en["brief.weekly.tasksDelivered"]);
   });
 
   it("says no pass ran, rather than showing nothing", async () => {
@@ -474,9 +471,8 @@ describe("BriefScreen — the week's sentence", () => {
     expect(screen.queryByTestId("weekly-narrative")).toBeNull();
     // The mirror of the marked case: no model wrote anything here, so nothing
     // wears the mark that says one did.
-    expect(weeklySection().querySelector(".brief-report-narrative")).toBeNull();
     expect(
-      within(weeklySection()).queryByText(en["co.assistant.aiTag"]),
+      within(weeklySection()).queryByText(en["voiceKind.summary"]),
     ).toBeNull();
   });
 
@@ -882,8 +878,10 @@ describe("BriefScreen — figures whose source had not started", () => {
     ]);
     // The headline names the gap instead of reading the zeros as a quiet week.
     const glance = screen.getByTestId("brief-glance");
-    expect(glance.textContent).toContain(en["brief.week.beforeHistory"]);
-    expect(glance.textContent).not.toContain(en["brief.week.quiet"]);
+    expect(glance.textContent).toContain(
+      wholeEnd(en["brief.week.beforeHistory"]),
+    );
+    expect(glance.textContent).not.toContain(wholeEnd(en["brief.week.quiet"]));
   });
 
   it("keeps a partly recorded figure, its money line and its qualifier", async () => {

@@ -1,5 +1,5 @@
-/* The wait for a machine's answer: the indigo tile breathing, and rows of
-   indigo and green specks drifting where the answer's lines will stand. When
+/* The wait for a machine's answer: the violet tile breathing, and rows of
+   violet and green specks drifting where the answer's lines will stand. When
    the words land, AiReveal (aireveal.css) carries them in. Every animated
    property is opacity or transform, and the reduced-motion answer is at the end of the file so document order cannot
    undo it. */
@@ -30,13 +30,12 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-/* The sentence is the agent's, so it takes the agent's ink — over the page
-   ground, not the tint, where --aiText reads without failing contrast. */
+/* The sentence is the agent's, so it takes the agent's ink. */
 .aipending-body .pending-note {
-  color: var(--aiText);
+  color: var(--ai);
 }
 /* The answer's lines, drawn as specks instead of grey bars: two offset rows
-   in the agent's indigo and the brand green, drifting, and thinning out at
+   in the agent's violet and the brand green, drifting, and thinning out at
    the line's end. PendingBody keeps the lines' ragged widths and heights.
    The drift moves a layer one shared period (13px x 19px = 247px) wider
    than the line, by transform, so it never repaints while the model works. */

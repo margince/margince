@@ -8,7 +8,16 @@ import { useLeadDisqualifyReasons } from "../lib/leaddisqualifyreasons";
 import { problemMessageOf } from "../lib/problem";
 import { invalidateRetiredRecord } from "../lib/recordwritekeys";
 
-export function LeadSpam({ id }: Readonly<{ id: string }>) {
+export function LeadSpam({
+  id,
+  name,
+  variant = "ghost",
+}: Readonly<{
+  id: string;
+  /** The lead, for a list where each row draws this same word. */
+  name?: string | null;
+  variant?: "ghost" | "link";
+}>) {
   const update = useCanWrite("lead", "update");
   const can = useCanWrite("lead", "delete") && update;
   const reasons = useLeadDisqualifyReasons(can);
@@ -39,8 +48,9 @@ export function LeadSpam({ id }: Readonly<{ id: string }>) {
   if (!can || !reason) return null;
   return (
     <Button
-      variant="ghost"
+      variant={variant}
       action="disqualify"
+      aria-label={name ? t("lead.spamNamed", { name }) : undefined}
       pending={close.isPending}
       onClick={() =>
         close.mutate({ leadId: id, reasonId: reason.id, note: null })

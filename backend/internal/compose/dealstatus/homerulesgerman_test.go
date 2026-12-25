@@ -80,8 +80,8 @@ func TestEveryHomeRuleSentenceReadsGermanForEveryStateAndSource(t *testing.T) {
 			for _, kind := range sources {
 				for _, due := range []*time.Time{nil, &ahead, &past} {
 					shown := Shown{State: state, DueAt: due, Source: Source{Kind: kind}}
-					german := HomeSentence("de", now, loc, shown, 2, withheld)
-					english := HomeSentence("en", now, loc, shown, 2, withheld)
+					german := HomeSentence("de", now, loc, shown, 2, withheld).Text
+					english := HomeSentence("en", now, loc, shown, 2, withheld).Text
 					if german == "" || german == english {
 						t.Errorf("%s/%s/withheld=%v: German %q, English %q", state, kind, withheld, german, english)
 					}

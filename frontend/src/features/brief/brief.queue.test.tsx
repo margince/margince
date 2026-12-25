@@ -85,13 +85,8 @@ it("opens as wide as this browser last left it, and remembers each press", async
   expect(window.location.hash).toBe("#/home?queue=1");
 });
 
-// A review row is not excluded as non-selling work: it can be taken in hand
-// like any other. What it opens INTO differs by surface — the queue's own page
-// draws the record's pane beside it (worklist.detail.test.tsx), the drawer
-// draws none, because the row already names whom it is about and a drawer has
-// no third of its width to spend saying it twice.
-it("takes a review row in hand, and opens no column beside it", async () => {
-  const user = userEvent.setup();
+// The row opens its own drawer, so the queue spends no width on a column.
+it("opens a review row over the queue, and no column beside it", async () => {
   window.location.hash = "#/home?queue=1&queue_scope=team&queue_view=system";
   const review: components["schemas"]["WorklistItem"] = {
     ...taskRow("privacy", "Review the disclosure"),
@@ -102,20 +97,10 @@ it("takes a review row in hand, and opens no column beside it", async () => {
   };
   stubApi({
     "GET /worklist": () => jsonResponse(readingsDay({}, [review])),
-    "GET /contacts/contact/360": () =>
-      jsonResponse({ type: "not_found", title: "Not found", status: 404 }, 404),
   });
   render(<BriefQueue />);
-  await user.click(
-    await screen.findByRole("button", {
-      name: /Show details for 1, Review the disclosure/,
-    }),
-  );
-  expect(window.location.hash).toContain("selected=notice_case-privacy");
-  expect(
-    screen.queryByRole("complementary", { name: en["worklist.pane.title"] }),
-    "the drawer spent a third of its width repeating the row above it",
-  ).toBeNull();
+  expect(await screen.findByRole("button", { name: "Alice" })).toBeTruthy();
+  expect(screen.queryByRole("complementary")).toBeNull();
 });
 
 it("keeps optional reconnections reachable in the team view of the queue drawer", async () => {

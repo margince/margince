@@ -4,6 +4,7 @@
 import { CalendarDays } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../api/schema";
+import { AiTag } from "../design-system/aitag";
 import { Badge } from "../design-system/atoms";
 import { ChipFace, chipClass } from "../design-system/chipface";
 import { Popover } from "../design-system/popover";
@@ -56,9 +57,7 @@ export function TaskDetailMeta({
       {task.is_done && <Badge tone="success">{t("tasks.isDone")}</Badge>}
       {/* A task an agent wrote says so, so a reader knows it was read out of
           a conversation rather than typed by a colleague. */}
-      {provenanceOf(task.captured_by).kind === "agent" && (
-        <Badge tone="ai">{t("co.assistant.aiTag")}</Badge>
-      )}
+      {provenanceOf(task.captured_by).kind === "agent" && <AiTag />}
     </div>
   );
 }

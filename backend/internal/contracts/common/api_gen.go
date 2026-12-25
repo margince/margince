@@ -14659,7 +14659,10 @@ type HomeDealRow struct {
 type HomeDealSentence struct {
 	MadeAt time.Time              `json:"made_at"`
 	MadeBy HomeDealSentenceMadeBy `json:"made_by"`
-	Text   string                 `json:"text"`
+
+	// StatesAbsence True when the sentence only says that something is not recorded, not assessed or not readable, so a client draws it as plain text. Absent otherwise, and from a server older than this field.
+	StatesAbsence *bool  `json:"states_absence,omitempty"`
+	Text          string `json:"text"`
 }
 
 // HomeDealSoftSignal A softer readiness signal the buyer gave, named with the message it came from.

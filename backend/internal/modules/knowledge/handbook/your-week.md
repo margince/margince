@@ -14,8 +14,8 @@ counts are what they were.
 Its title is the week it covers, under the calendar week. The line under the title says when the
 report was frozen. At the end of the calendar week's line, the two arrows **Earlier week** and
 **Later week** step through the weeks that have a report. When Margince wrote about the week, a
-card first in the report holds those words, in your own language, marked as written by AI. The
-report's parts are:
+card first in the report holds those words, in your own language. They stand in a box
+marked **Summary**. The report's parts are:
 - **Closed deals**: the deals won and lost, each with what it closed at, and a bar of won against
   lost.
 - **Pipeline movement**: the deals that changed stage, and the stage each reached.

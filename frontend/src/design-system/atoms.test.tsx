@@ -10,6 +10,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { stable } from "../format/collate";
 import { verticalPlacement } from "./anchored";
 import {
+  Card,
   Checkbox,
   Field,
   Modal,
@@ -953,4 +954,17 @@ it("sizes a textarea to its text, three lines to fifteen", () => {
   expect(css.indexOf(".textarea {")).toBeLessThan(
     css.indexOf("@supports (field-sizing: content) {"),
   );
+});
+
+it("names a card by its visible heading, so a renamed heading renames the card", () => {
+  render(
+    <Card ariaLabelledBy="moved-title">
+      <Heading size="medium" id="moved-title">
+        What you moved forward
+      </Heading>
+    </Card>,
+  );
+  expect(
+    screen.getByRole("region", { name: "What you moved forward" }),
+  ).toBeTruthy();
 });

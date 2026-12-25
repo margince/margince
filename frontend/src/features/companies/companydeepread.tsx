@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { watchStartedAiRun } from "../../app/ai-activity";
+import { AiTag } from "../../design-system/aitag";
 import { Badge, Button, Skeleton } from "../../design-system/atoms";
 import {
   ModelWorkError,
@@ -424,11 +425,11 @@ export function DeepReadPanel({ companyId }: Readonly<{ companyId: string }>) {
   const offering = shownReadId === null;
 
   return (
-    // The badge and not the tint: this zone OFFERS an AI verb, while its body
-    // is the crawl's own status — indigo would claim a machine wrote that.
+    // The badge and not the tint: this zone offers an AI verb. Its body is the
+    // crawl's own status, and violet would claim a machine wrote that.
     <Panel
       title={t(offering ? "deepread.title" : "deepread.titleRead")}
-      titleAction={<Badge tone="ai">{t("co.assistant.aiTag")}</Badge>}
+      titleAction={<AiTag />}
       actions={
         <Button
           pending={start.isPending}

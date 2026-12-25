@@ -1,6 +1,6 @@
 /* The arrival of machine-written words. Two animations on one element: a soft
    edge wipes the block in from the top, and the text is painted with a band of
-   indigo and green that slides on until the page's ink has crossed it. The
+   violet and green that slides on until the page's ink has crossed it. The
    colour is the element's own background clipped to its text, so every line
    and every child is coloured by one moving layer, not one per word. The
    attribute comes off when the colour ends (aireveal.tsx), and the block is
@@ -9,10 +9,10 @@
   background-image: linear-gradient(
     100deg,
     var(--textPrimary) 0 33.4%,
-    var(--aiText) 45%,
+    var(--ai) 45%,
     var(--accentText) 58%,
-    color-mix(in oklab, var(--aiText) 55%, var(--accentText)) 72%,
-    var(--aiText) 86%,
+    color-mix(in oklab, var(--ai) 55%, var(--accentText)) 72%,
+    var(--ai) 86%,
     var(--accentText) 100%
   );
   background-size: 300% 100%;

@@ -20,12 +20,13 @@ import {
 } from "../../testing/home.fixtures";
 import {
   dailyFront,
-  dealSaid,
   entryHeadline,
   isClearDay,
   nextRows,
+  priorityWords,
   ROUND_ROWS,
   recommendations,
+  recordWords,
 } from "./daily.model";
 import { reviewSummary } from "./daily.review";
 import { buildQueue, taskContactMode } from "./home.queue";
@@ -322,6 +323,56 @@ describe("the front page's recommendations", () => {
     expect(mixed.rows[0]?.more).not.toContain("Withheld");
   });
 
+  it("names a saved deal by its record and keeps the buyer's quote beside the reason", () => {
+    const row = dealRow(id(4), "act_now", {
+      source: { kind: "request", email_excerpt: "Can we start in February?" },
+    });
+    const rec = {
+      obligation: `deal:${id(4)}`,
+      kind: "deal" as const,
+      id: id(4),
+      action: "check" as const,
+      title: "Older words",
+      more: "",
+      deal: row,
+      suggestDeal: false,
+    };
+    expect(
+      priorityWords({ ...rec, priorityOnly: true }, t, "en"),
+    ).toMatchObject({
+      title: row.name,
+      named: true,
+      more: "",
+      quote: "“Can we start in February?”",
+    });
+    expect(priorityWords(rec, t, "en")).toBe(rec);
+  });
+
+  it("names a saved mail by its subject and keeps a saved task's step", () => {
+    const rec = (item: WorklistItem) => ({
+      obligation: `mail:${item.id}`,
+      kind: "mail" as const,
+      id: item.id,
+      action: "check" as const,
+      priorityOnly: true,
+      title: "Older words",
+      more: "",
+      item,
+      suggestDeal: false,
+    });
+    const mail = {
+      ...taskRow(id(7), "Prices for 25 licences"),
+      source: "customer_waiting" as const,
+    };
+    expect(priorityWords(rec(mail), t, "en")).toMatchObject({
+      title: "Prices for 25 licences",
+      named: true,
+    });
+    expect(
+      priorityWords(rec(taskRow(id(8), "Call Ana")), t, "en"),
+    ).toMatchObject({ title: "Call Ana", named: false });
+  });
+
   it("titles a pick with its short headline and keeps the rest of the reason", () => {
     const data = morning(
       [
@@ -465,17 +516,31 @@ describe("the Focus round a front page proposes", () => {
   });
 });
 
-it("sets a mail step in Margince's voice and a bare record name in the reader's", () => {
+it("words a call or a mail as its step, and names a row without one by its record", () => {
   const write = dealRow("a", "act_now", {
     action: { kind: "email", label: { verb: "Write", object: "Ana" } },
   });
   const plain = dealRow("b", "review", { action: undefined });
   expect(
     entryHeadline({ kind: "deal", key: "deal:a", deal: write }, t, "en"),
-  ).toEqual({ text: "Write to Ana", voice: true });
+  ).toEqual({ text: "Write to Ana" });
   expect(
     entryHeadline({ kind: "deal", key: "deal:b", deal: plain }, t, "en"),
-  ).toEqual({ text: plain.name, voice: false });
+  ).toEqual({ text: plain.name, named: true });
+});
+
+it("names a row by a typed subject, and a task by its step", () => {
+  const meeting = {
+    ...taskRow("m", "Quarterly review"),
+    source: "meeting" as const,
+  };
+  const headlineOf = (item: WorklistItem) =>
+    entryHeadline({ kind: "other", key: "other", item }, t, "en");
+  expect(headlineOf(meeting)).toEqual({
+    text: "Quarterly review",
+    named: true,
+  });
+  expect(headlineOf(taskRow("a", "Call Ana"))).toEqual({ text: "Call Ana" });
 });
 
 it("asks for a lead by the name after a title, or the whole name of a title alone", () => {
@@ -500,8 +565,11 @@ it("keeps the buyer's quoted words out of Margince's voice", () => {
       email_excerpt: "Can we move the start to February?",
     },
   });
-  expect(dealSaid(quoted, t)?.voice).toBe(false);
-  expect(dealSaid(dealRow("b", "act_now"), t)?.voice).toBe(true);
+  const wordsOf = (deal: typeof quoted) => recordWords({ deal }, t);
+  expect(wordsOf(quoted)).toEqual({
+    quote: "“Can we move the start to February?”",
+  });
+  expect(wordsOf(dealRow("b", "act_now")).quote).toBeUndefined();
 });
 
 describe("isClearDay", () => {

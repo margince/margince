@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "../../design-system/atoms";
 import { Panel, PanelBody } from "../../design-system/panel";
+import { WorkGroup } from "../../design-system/workrow";
 import { useT } from "../../i18n";
 import { worklistKey } from "../../lib/workkeys";
 import { readRelationships } from "../../lib/worklistday";
@@ -84,14 +85,11 @@ function RelationshipChoices({
         <QuietDismissAll rows={choices.optional_relationships ?? []} />
       }
     >
-      {choices.optional_relationships?.map((item) => (
-        <WorklistRow
-          key={rowIdentity(item)}
-          item={item}
-          density="compact"
-          owner={owner}
-        />
-      ))}
+      <WorkGroup open>
+        {(choices.optional_relationships ?? []).map((item) => (
+          <WorklistRow key={rowIdentity(item)} item={item} owner={owner} />
+        ))}
+      </WorkGroup>
       {choices.optional_relationships_more_available && (
         <PanelBody>
           <p className="t-caption">{t("worklist.relationships.more")}</p>

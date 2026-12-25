@@ -151,11 +151,10 @@ const ToastSessionContext = createContext<() => void>(() => {});
 /**
  * The default controls are a no-op, and deliberately not a throw.
  *
- * A screen rendered in isolation — a story, a unit test, the login path before
- * the shell mounts — has no region listening, and the reasoning
- * `app/attention.tsx` gives applies unchanged: publishing into nothing is right
- * there. What made the old design unsafe was that PRODUCTION could be in that
- * state too. It cannot now: `census/rules/conformance.behaviour.census.ts` holds the
+ * A screen rendered in isolation (a story, a unit test, the login path before
+ * the shell mounts) has no region listening. As in `lib/attention.tsx`,
+ * publishing into nothing is right there. What made the old design unsafe was
+ * that PRODUCTION could be in that state too. It cannot now: `census/rules/conformance.behaviour.census.ts` holds the
  * provider and the region to one file each, the way `UnsavedGuard` is held to
  * `App.tsx`.
  */
@@ -166,7 +165,8 @@ const NO_REGION: Toast = { show: () => 0, dismiss: () => {} };
  * on screen holds the region. An undo is the only way back, and a refusal says a
  * write failed. Anything arriving queues behind it, but a refusal goes ahead of
  * all except waiting refusals. A newer undo replaces the older one wherever it
- * waits, and never a refusal. Otherwise the newest message wins.
+ * waits, and never a refusal. A failed undo that comes back to a newer one
+ * waits behind it without its Retry. Otherwise the newest message wins.
  */
 export function ToastProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [queue, setQueue] = useState<readonly ToastMessage[]>([]);
@@ -251,7 +251,13 @@ function enqueue(
   const isUndo = (message: ToastMessage) =>
     message.action?.kind === "undo" && !isRefusal(message);
   const replacing = { ...arriving, replacedShown: waiting.length > 0 };
-  if (isUndo(arriving) && waiting.some(isUndo)) {
+  const undo = waiting.find(isUndo);
+  if (isUndo(arriving) && undo) {
+    // A failed undo's Retry comes late: an undo here is for a newer choice,
+    // unless it is itself a Retry.
+    if (arriving.tone === "danger" && undo.tone !== "danger") {
+      return [...waiting, { ...arriving, action: null }];
+    }
     return waiting.map((message, at) =>
       isUndo(message) ? (at === 0 ? replacing : arriving) : message,
     );

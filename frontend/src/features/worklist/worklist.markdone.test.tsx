@@ -3,12 +3,23 @@
 
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ToastProvider, ToastRegion } from "../../design-system/toast";
+import {
+  ACTION_TOAST_MS,
+  ToastProvider,
+  ToastRegion,
+} from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import {
+  NEXT_READER,
+  READER,
+  signIn,
+  undoRefusedForSeat,
+} from "../../testing/seat.testkit";
+import { steppedClock } from "../../testing/steppedclock";
 import { rowMenuName } from "../../testing/worklist.testkit";
 import { swipeActions } from "./worklist.dispositions";
 import type { WorklistDisposition, WorklistItem } from "./worklist.queries";
@@ -40,7 +51,7 @@ async function sentBody(
   fetch: ReturnType<typeof vi.fn>,
   call = 0,
 ): Promise<Record<string, unknown>> {
-  const [input] = fetch.mock.calls[call] ?? [];
+  const input = writes(fetch)[call];
   expect(input, "nothing was sent").toBeInstanceOf(Request);
   return JSON.parse(await (input as Request).clone().text()) as Record<
     string,
@@ -49,27 +60,41 @@ async function sentBody(
 }
 
 function sentTo(fetch: ReturnType<typeof vi.fn>, call = 0): string {
-  const [input] = fetch.mock.calls[call] ?? [];
+  const input = writes(fetch)[call];
   return `${(input as Request).method} ${new URL((input as Request).url).pathname}`;
 }
 
-function draw(item: WorklistItem = colleaguesRow()) {
+/** Every request but the reads: an Undo asks who is signed in before it writes. */
+function writes(fetch: ReturnType<typeof vi.fn>): Request[] {
+  return fetch.mock.calls
+    .map(([input]) => input as Request)
+    .filter(({ method }) => method !== "GET");
+}
+
+let client: QueryClient;
+
+function draw(item: WorklistItem = colleaguesRow(), reader = READER) {
   const fetch = vi.fn(
-    async () =>
-      new Response("{}", {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      }),
+    async (request: Request) =>
+      new Response(
+        request.url.endsWith("/v1/me") ? JSON.stringify(reader) : "{}",
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
   );
   vi.stubGlobal("fetch", fetch);
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+  client = signIn(
+    new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    }),
+  );
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ToastProvider>
-          <RowActs item={item} title={TITLE} href={undefined} owner="" />
+          <RowActs item={item} title={TITLE} href={undefined} />
           <ToastRegion />
         </ToastProvider>
       </LocaleProvider>
@@ -167,10 +192,119 @@ describe("Done on a waiting row", () => {
     await user.click(
       screen.getByRole("button", { name: en["worklist.disposition.undo"] }),
     );
-    expect(sentTo(fetch, 1)).toBe("POST /v1/worklist/done/undo");
+    await waitFor(() =>
+      expect(sentTo(fetch, 1)).toBe("POST /v1/worklist/done/undo"),
+    );
     expect(await sentBody(fetch, 1)).toEqual({
       rows: [{ source: "deal_at_risk", row_id: deal.id }],
     });
+  });
+
+  it("puts nothing back once another member is signed in", async () => {
+    const user = steppedClock();
+    const fetch = draw(colleaguesRow(), NEXT_READER);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: en["worklist.disposition.verb.handled"],
+      }),
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["worklist.disposition.undo"],
+      }),
+    );
+    await undoRefusedForSeat(client);
+    expect(writes(fetch)).toHaveLength(1);
+  });
+
+  it("ends the Retry of a failed seat check with the next choice", async () => {
+    const user = steppedClock();
+    const fetch = draw();
+    fetch.mockImplementation(async (request: Request) =>
+      request.url.endsWith("/v1/me")
+        ? Response.json({}, { status: 502 })
+        : Response.json({}),
+    );
+    const done = screen.getByRole("button", {
+      name: en["worklist.disposition.verb.handled"],
+    });
+    await user.click(done);
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["worklist.disposition.undo"],
+      }),
+    );
+    await screen.findByRole("button", { name: en["common.retry"] });
+
+    await user.click(done);
+    await screen.findByRole("button", {
+      name: en["worklist.disposition.undo"],
+    });
+    expect(
+      screen.queryByRole("button", { name: en["common.retry"] }),
+    ).toBeNull();
+  });
+
+  it("keeps the Undo of a newer choice when an older one fails late", async () => {
+    const user = steppedClock();
+    const fetch = draw();
+    let failCheck = () => {};
+    fetch.mockImplementation(async (request: Request) => {
+      if (request.url.endsWith("/v1/me")) {
+        await new Promise<void>((resolve) => {
+          failCheck = resolve;
+        });
+        return Response.json({}, { status: 502 });
+      }
+      return Response.json({});
+    });
+    const done = screen.getByRole("button", {
+      name: en["worklist.disposition.verb.handled"],
+    });
+    await user.click(done);
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["worklist.disposition.undo"],
+      }),
+    );
+    await user.click(done);
+    const undo = en["worklist.disposition.undo"];
+    await screen.findByRole("button", { name: undo });
+
+    await act(async () => {
+      failCheck();
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(screen.getByRole("button", { name: undo })).toBeTruthy();
+
+    // The failure is still said, after it, and offers nothing to press.
+    act(() => vi.advanceTimersByTime(ACTION_TOAST_MS));
+    expect(screen.getByRole("status").textContent).not.toBe("");
+    expect(screen.queryByRole("button", { name: undo })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: en["common.retry"] }),
+    ).toBeNull();
+  });
+
+  // "Not a customer" binds the whole workspace, so any member may take it back.
+  it("leaves the Undo of a workspace judgement to the server", async () => {
+    const user = steppedClock();
+    const fetch = draw(colleaguesRow(), NEXT_READER);
+
+    await user.click(screen.getByRole("button", { name: MENU }));
+    await user.click(
+      screen.getByRole("button", {
+        name: en["worklist.disposition.verb.not_sales"],
+      }),
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["worklist.disposition.undo"],
+      }),
+    );
+    await waitFor(() => expect(writes(fetch)).toHaveLength(2));
+    expect(writes(fetch)[1]?.url).toContain("scope=thread");
   });
 
   it("leads the forward swipe", () => {

@@ -85,11 +85,16 @@ describe("companyFocusStatus", () => {
     ["commercial", "pipeline"],
     ["payment", "revenue"],
   ] as const)(
-    "lights the signal a %s rating is read from",
+    "lights the signal a %s rating is read from, whose reason the Breakdown repeats",
     (dimension, key) => {
       expect(
         companyFocusStatus(
-          { word: "co.health.rating.atRisk", tone: "danger", dimension },
+          {
+            word: "co.health.rating.atRisk",
+            tone: "danger",
+            dimension,
+            sentence: "Payment is overdue.",
+          },
           "Payment is overdue.",
           t,
         ),
@@ -98,6 +103,7 @@ describe("companyFocusStatus", () => {
           word: "At risk",
           tone: "danger",
           driver: "Payment is overdue.",
+          repeated: true,
         },
         driving: key,
       });
@@ -109,6 +115,35 @@ describe("companyFocusStatus", () => {
       companyFocusStatus({ word: "co.verdict.new", tone: "neutral" }, "x", t)
         .driving,
     ).toBe("lastContact");
+  });
+
+  it("sets an absence as plain text, and a model's line in its place in the voice", () => {
+    const verdict = {
+      word: "co.verdict.new",
+      tone: "neutral",
+      sentence: "No shared activity yet.",
+      absent: true,
+    } as const;
+    expect(companyFocusStatus(verdict, verdict.sentence, t).status.typed).toBe(
+      true,
+    );
+    expect(
+      companyFocusStatus(verdict, "They ask for a price.", t).status.typed,
+    ).toBeUndefined();
+  });
+
+  it("repeats no model's line, which says more than the rating's reason", () => {
+    const { status } = companyFocusStatus(
+      {
+        word: "co.health.rating.atRisk",
+        tone: "danger",
+        dimension: "payment",
+        sentence: "Payment is overdue.",
+      },
+      "They asked for a new payment date.",
+      t,
+    );
+    expect(status.repeated).toBeUndefined();
   });
 });
 

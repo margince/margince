@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { WorklistItem } from "../../lib/worklisttypes";
-import { askedReason, askKey } from "./worklistask";
+import { askKey } from "./worklistask";
 
 function briefItem(over: Partial<WorklistItem> = {}): WorklistItem {
   return {
@@ -26,7 +26,6 @@ describe("a brief item's ask", () => {
       because: [{ kind: "no_next_step" }, { kind: "closing_soon" }],
     });
     expect(askKey(item)).toBe("worklist.ask.brief.closing_soon");
-    expect(askedReason(item)).toBe("closing_soon");
   });
 
   it("keeps the stalled signal as the only generic reason", () => {
@@ -40,7 +39,6 @@ describe("a brief item's ask", () => {
     (kind) => {
       const item = briefItem({ kind, because: [{ kind: "quiet_days" }] });
       expect(askKey(item)).toBeNull();
-      expect(askedReason(item)).toBeUndefined();
     },
   );
 
@@ -54,7 +52,6 @@ describe("a brief item's ask", () => {
   ] as const)("has no stock sentence for a %s row", (source) => {
     const item = briefItem({ source, because: [{ kind: "closing_soon" }] });
     expect(askKey(item)).toBeNull();
-    expect(askedReason(item)).toBeUndefined();
   });
 
   it("keeps the exceptions a task and a meeting still ask", () => {

@@ -7,6 +7,7 @@ import {
 import { MeetingBriefDrawer } from "./drawer";
 import {
   briefEmpty,
+  briefGerman,
   briefManager,
   briefModel,
   briefModelPlan,
@@ -71,7 +72,7 @@ export const Ready: Story = {
 };
 
 // The same facts with a model lane behind them. The head's writer badge turns
-// indigo and the headline's label takes the ✦; nothing else moves.
+// violet and the headline's label takes the ✦; nothing else moves.
 export const ModelWritten: Story = {
   render: () => drawer(() => jsonResponse(briefModel)),
 };
@@ -161,6 +162,13 @@ export const PreparedDark: Story = {
 
 export const PreparedPhone: Story = {
   render: () => drawer(() => jsonResponse(briefPrepared)),
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
+// Long German words, which must wrap inside a 390px sheet.
+export const GermanPhone: Story = {
+  render: () => drawer(() => jsonResponse(briefGerman)),
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
 };

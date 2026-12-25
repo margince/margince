@@ -9,12 +9,13 @@ import {
   emailDetailKey,
   readEmailPresentation,
 } from "../../design-system/emailmessage";
-import { Panel, PanelBody } from "../../design-system/panel";
+import { Eyebrow } from "../../design-system/eyebrow";
 import { formatActivityWhen } from "../../format/activitywhen";
 import { useLocale, useT } from "../../i18n";
 import { useSourceOpener } from "../../lib/opensource";
 import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
+import "./worklist.why.css";
 
 /**
  * The messages behind a row, read through the email drawer's own thread
@@ -29,6 +30,7 @@ export function ConversationPanel({
   const viewerUserId = useViewerId();
   const openerFor = useSourceOpener();
   const reader = useId();
+  const headingId = useId();
   // A message's content is an authorization result, so it is asked for on every
   // open, never kept, and never drawn from what another surface read.
   const read = useQuery({
@@ -44,25 +46,24 @@ export function ConversationPanel({
     contentState: read.data?.access.content_state,
   });
   return (
-    <Panel
-      title={t("worklist.pane.conversation")}
-      titleAction={
-        open && (
-          <Button variant="ghost" onClick={open}>
+    <section className="worklist-thread" aria-labelledby={headingId}>
+      <div className="worklist-thread-head">
+        <Eyebrow as="h3" size="xsmall" id={headingId}>
+          {t("worklist.pane.conversation")}
+        </Eyebrow>
+        {open && (
+          <Button variant="link" onClick={open}>
             {t("worklist.pane.openEmail")}
           </Button>
-        )
-      }
-    >
-      <PanelBody>
-        <ThreadState
-          read={read}
-          formatWhen={(at, precision) =>
-            formatActivityWhen(at, precision, locale, zone)
-          }
-          viewerUserId={viewerUserId}
-        />
-      </PanelBody>
-    </Panel>
+        )}
+      </div>
+      <ThreadState
+        read={read}
+        formatWhen={(at, precision) =>
+          formatActivityWhen(at, precision, locale, zone)
+        }
+        viewerUserId={viewerUserId}
+      />
+    </section>
   );
 }

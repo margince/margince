@@ -11,7 +11,7 @@ import {
 // first import costs seconds; inside a case it races the case's own waiters.
 import "./features/brief/brief";
 import "./App.settings";
-import "./features/settings/settings";
+import "./app/settings/settings";
 import "./features/sign-in/forcedmfa";
 import "./features/voice-knowledge/search";
 import { en as englishCopy } from "./i18n/en";

@@ -172,7 +172,7 @@
 
 /* The mark: a ring on the rail, cut out of the hairline by the ground it is
    filled with. Strong for something that was said, quiet for something that
-   merely changed, indigo for a change the agent made. */
+   merely changed, violet for a change the agent made. */
 .timeline .tl-dot {
   position: absolute;
   inset-block-start: calc(var(--tl-line) - 5px);

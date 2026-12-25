@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import type { Glyph } from "../../design-system/materialsymbols";
 import { Panel } from "../../design-system/panel";
 import "./brief.reportcard.css";
 
@@ -10,7 +10,7 @@ import "./brief.reportcard.css";
 export function ReportTitle({
   icon: Icon,
   children,
-}: Readonly<{ icon: LucideIcon; children: ReactNode }>) {
+}: Readonly<{ icon: Glyph; children: ReactNode }>) {
   return (
     <span className="brief-report-card-title">
       <Icon aria-hidden="true" />
@@ -30,7 +30,7 @@ export function ReportCard({
   footer,
   children,
 }: Readonly<{
-  icon: LucideIcon;
+  icon: Glyph;
   title: string;
   aside?: ReactNode;
   footer?: ReactNode;

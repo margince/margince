@@ -18,6 +18,7 @@ import {
   row,
   type WorklistItem,
 } from "../../testing/worklist.testkit";
+import { rowDetail } from "./worklist.row.testing";
 
 afterEach(() => {
   cleanup();
@@ -148,9 +149,9 @@ describe("a notice about an activity", () => {
     renderUpdates([mailNotice]);
 
     const name = await screen.findByRole("button", {
-      name: "Summary updated · Pricing for Q4",
+      name: "Summary updated",
     });
-    expect(name).toHaveAttribute("aria-haspopup", "dialog");
+    expect(rowDetail()).toBe("Pricing for Q4");
     await userEvent.setup().click(name);
 
     const drawer = await screen.findByRole("dialog");
@@ -178,7 +179,7 @@ describe("a notice about an activity", () => {
 
     await userEvent.setup().click(
       await screen.findByRole("button", {
-        name: "Summary updated · Quarterly review",
+        name: "Summary updated",
       }),
     );
 
@@ -203,7 +204,7 @@ describe("a notice about an activity", () => {
     ]);
     await user.click(
       await screen.findByRole("button", {
-        name: "Summary updated · Quarterly review",
+        name: "Summary updated",
       }),
     );
     await screen.findByText("We agreed on the rollout.");
@@ -223,9 +224,11 @@ describe("a notice about an activity", () => {
     const fetchMock = stubServer();
     renderUpdates([notice({ subject: { type: "activity", id: MAIL_ID } })]);
 
-    await userEvent
-      .setup()
-      .click(await screen.findByRole("button", { name: "Summary updated" }));
+    await userEvent.setup().click(
+      await screen.findByRole("button", {
+        name: "Summary updated",
+      }),
+    );
     await screen.findByText("Here is the price list.");
     expect(readsOf(fetchMock, `/activities/${MAIL_ID}`)).toBe(1);
   });

@@ -9,6 +9,7 @@ import {
   OverviewList,
   OverviewRow,
 } from "../../../design-system/overviewcard";
+import { Voice } from "../../../design-system/voice";
 import { formatDayMonth } from "../../../format/format";
 import { type Translator, useLocale, useT } from "../../../i18n";
 import {
@@ -69,11 +70,10 @@ export function DealMarginceChangesCard({
         )}
         {changes.map((change) => (
           <OverviewRow
+            voiced
             key={change.id}
             title={
-              <span className="t-voice">
-                {receiptSummary(change, t, locale, zone)}
-              </span>
+              <Voice inline>{receiptSummary(change, t, locale, zone)}</Voice>
             }
             sub={
               <>

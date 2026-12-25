@@ -10,6 +10,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { wholeEnd } from "../../design-system/voiceend";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import {
@@ -130,6 +131,11 @@ function focusStep(): HTMLElement {
   return step;
 }
 
+// The status line, where a move that states a fact stands.
+function statusLine(): HTMLElement {
+  return screen.getByRole("heading", { level: 2 });
+}
+
 function show(view: Contact360, moment?: ContactMoment) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -157,6 +163,27 @@ describe("the move the panel leads with", () => {
     // The server's reason and no other: the facts in it are what a rep
     // judges, and the account brief reads the same moment the same way.
     expect(screen.getByText(PROMISE.why_now)).toBeTruthy();
+  });
+
+  it("says a missing next step once: its first fact by the word, the rest behind", async () => {
+    const user = userEvent.setup();
+    show(VIEW, {
+      ...PROMISE,
+      claim_key: "moment:missing_next_step",
+      rule: "missing_next_step",
+      headline: "No next step on the open deal",
+      why_now: "The deal is open and no meeting is recorded. Their role is X.",
+      evidence: [{ type: "relationship_change", label: "The deal" }],
+    });
+
+    expect(statusLine().textContent).toBe(
+      wholeEnd("No next step The deal is open and no meeting is recorded."),
+    );
+    expect(screen.queryByText("Their role is X.")).toBeNull();
+    await user.click(
+      screen.getByRole("button", { name: en["focus.measures"] }),
+    );
+    expect(screen.getByText("Their role is X.")).toBeTruthy();
   });
 
   it("says how late the promise it is about is, against the read's own date", () => {
@@ -277,13 +304,18 @@ describe("the day's work on a contact", () => {
   // A relationship with nothing recorded is not a quiet one: the panel's own
   // line claims that nothing needs the reader, and a record nobody has
   // written anything about gives it no basis for that claim.
-  it("says what a thin relationship HAS, and how far the reading reached", () => {
+  it("says what a thin relationship HAS, and how far the reading reached", async () => {
+    const user = userEvent.setup();
     show(VIEW, THIN);
 
-    // The status names the rule; the step gives the reason, not the name again.
+    // The word names the rule; the fact beside it is the reason, not the name
+    // again.
     expect(screen.getByText(THIN.headline)).toBeTruthy();
-    expect(within(focusStep()).getByText(THIN.why_now)).toBeTruthy();
+    expect(within(statusLine()).getByText(THIN.why_now)).toBeTruthy();
     expect(screen.queryByText(en["today.quiet"])).toBeNull();
+    await user.click(
+      screen.getByRole("button", { name: en["focus.measures"] }),
+    );
     expect(screen.getByText(en["contact.overview.coverage"])).toBeTruthy();
     expect(screen.queryByText(en["co.suggest.byline"])).toBeNull();
   });
@@ -558,11 +590,12 @@ describe("the face of the move's verb", () => {
     },
   };
 
-  it("wears indigo where the press has the model draft the mail", () => {
+  it("carries the ✦ and no fill where the press has the model draft the mail", () => {
     show(VIEW, FOLLOW_UP);
 
     const draft = screen.getByRole("button", { name: "Draft a follow-up" });
-    expect(draft.classList.contains("btn-ai")).toBe(true);
+    expect(draft.classList.contains("btn-aiQuiet")).toBe(true);
+    expect(draft.classList.contains("btn-primary")).toBe(false);
   });
 
   it("keeps the accent where the press only opens a form", () => {
@@ -577,7 +610,8 @@ describe("the face of the move's verb", () => {
     });
 
     const log = screen.getByRole("button", { name: "Log an interaction" });
-    expect(log.classList.contains("btn-ai")).toBe(false);
+    expect(log.classList.contains("btn-primary")).toBe(true);
+    expect(log.querySelector(".sparks-mark")).toBeNull();
   });
 });
 
@@ -650,7 +684,7 @@ it("shows a privacy duty in place of the quiet answer and opens its review actio
   expect(
     screen.getByText(en["contact.moment.rule.privacy_notice_due"]),
   ).not.toBeNull();
-  expect(within(focusStep()).getByText(privacy.why_now)).toBeTruthy();
+  expect(within(statusLine()).getByText(privacy.why_now)).toBeTruthy();
   expect(
     screen.queryByRole("button", {
       name: en["worklist.disposition.verb.notNow"],

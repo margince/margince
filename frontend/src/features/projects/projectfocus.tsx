@@ -133,7 +133,8 @@ export function ProjectFocusCard({
           key: "rate",
           kind: "task",
           title: t("project.focus.rate"),
-          sub: t("project.standing.unassessed"),
+          says: "suggestion",
+          why: t("project.standing.unassessed"),
           action: (
             <Button reasonId={refusedReasonId} onClick={onRate}>
               {t("project.focus.rateVerb")}
@@ -146,7 +147,11 @@ export function ProjectFocusCard({
   );
   return (
     <FocusCard
-      status={{ ...focus.status, driver: line.verdict.sentence }}
+      status={{
+        ...focus.status,
+        driver: line.verdict.sentence,
+        typed: line.sources ? undefined : focus.status.typed,
+      }}
       modelSources={
         line.sources?.by === "model" ? line.sources.count : undefined
       }

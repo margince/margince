@@ -21,6 +21,7 @@ import { taskWriteKeys } from "../lib/activitykeys";
 import type { EntityKind } from "../lib/entity";
 import { UNKNOWN_VALUE_LABEL } from "../lib/labelfor";
 import { latestInboundQuery } from "../lib/latestinbound.queries";
+import { momentSays } from "../lib/momentsays";
 import { useSourceOpener } from "../lib/opensource";
 import { unwrap } from "../lib/problem";
 import { readStored, STORAGE_KEYS, writeStored } from "../lib/storage";
@@ -183,7 +184,8 @@ export function colleagueWorkStep(
     key: `moment-${moment.rule}-colleagues`,
     kind: "task",
     title: moment.headline,
-    sub: moment.why_now,
+    says: momentSays(moment),
+    why: moment.why_now,
     open: onOpen && (
       <Button variant="ghost" onClick={onOpen}>
         {moment.recommended_action.label}

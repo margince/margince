@@ -38,7 +38,6 @@ import {
   Search,
   Send,
   ShieldCheck,
-  Sparkles,
   Trash2,
   UserRound,
   Users,
@@ -160,8 +159,8 @@ const INKS: ReadonlyArray<Readonly<{ token: string; usage: string }>> = [
   },
   { token: "--accentText", usage: "Brand and primary action." },
   {
-    token: "--aiText",
-    usage: "A machine did this. Indigo is a claim about provenance.",
+    token: "--ai",
+    usage: "A machine did this. Violet is a claim about provenance.",
   },
   { token: "--infoText", usage: "Information, and work in flight." },
   { token: "--successText", usage: "A favourable outcome." },
@@ -202,7 +201,6 @@ export const Color: Story = {
 };
 
 const LIBRARY = {
-  Sparkles,
   X,
   Mail,
   ChevronDown,
@@ -380,8 +378,8 @@ export const UsageRules: Story = {
       >
         <li>
           A status or tone mark that stands alone is a filled Material symbol,
-          from <code>materialsymbols.tsx</code>, except the lucide{" "}
-          <code>Sparkles</code> that marks AI. A line icon in a control or a
+          from <code>materialsymbols.tsx</code>, except the{" "}
+          <code>SparksMark</code> that marks AI. A line icon in a control or a
           verb is lucide. No emoji, no pictographic character, no image standing
           in for a glyph.
         </li>
@@ -403,8 +401,10 @@ export const UsageRules: Story = {
           <code>ACTION_ICONS</code>, or none does.
         </li>
         <li>
-          Sparkles marks an agent, and it is always drawn solid. Indigo glyphs
-          mean a machine did it, and nothing a human wrote wears one.
+          The sparks mark an agent, and they are always drawn solid. In the slot
+          of a line icon the mark is <code>SparksGlyph</code>, which keeps the
+          slot's box and draws itself smaller inside it. Violet glyphs mean a
+          machine did it, and nothing a human wrote wears one.
         </li>
         <li>
           Colour a glyph with a text token and let the words say the meaning.

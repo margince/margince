@@ -394,14 +394,23 @@ function DiffSide({
   );
 }
 
-// The agent passport a change was made under, by name: an agent's identity,
-// so the provenance tone. The design system has no lookups, so the caller
-// resolves the name; without one the chip says "An agent" and never an id.
-export function PassportChip({ name }: Readonly<{ name?: string }>) {
+// The agent passport a change was made under: the "Agent" chip, and the name
+// beside it. The name is plain text, since a chip's capitals would respell it. The caller
+// resolves the name; without one the chip stands alone, and never shows an id.
+// `bare` is the name alone, beside a tag that already says "Agent".
+export function PassportChip({
+  name,
+  bare,
+}: Readonly<{ name?: string; bare?: boolean }>) {
   const t = useT();
+  const named = name?.trim();
+  if (bare) return named ? <span>{named}</span> : null;
   return (
-    <span title={t("history.passport")}>
-      <Badge tone="ai">{name?.trim() || t("history.passportUnnamed")}</Badge>
+    <span className="provenance-line">
+      <Badge job="category" tone="ai" detail={t("history.passport")}>
+        {t("aiBadge.agent")}
+      </Badge>
+      {named && <span>{named}</span>}
     </span>
   );
 }

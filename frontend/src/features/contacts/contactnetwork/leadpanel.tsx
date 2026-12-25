@@ -5,7 +5,7 @@
 // ways in, as one card.
 //
 // The move reads by its place at the top, its rank and its one filled button,
-// not by a tinted band. Nothing here is machine-authored, so the indigo AI
+// not by a tinted band. Nothing here is machine-authored, so the violet AI
 // treatment never appears.
 
 import type { components } from "../../../api/schema";
@@ -17,9 +17,9 @@ import { relayMemberFor } from "../../../design-system/provenanceof";
 import { StrengthMeter } from "../../../design-system/strengthmeter";
 import { formatNumber } from "../../../format/format";
 import { type Locale, useLocale, usePlural, useT } from "../../../i18n";
+import { BAND_BADGE } from "../../../lib/companygraph";
 import { labelFor } from "../../../lib/labelfor";
 import { useMe, useViewerId } from "../../../lib/session";
-import { BAND_BADGE } from "../companygraph";
 import { lastContactBucket, RouteList, useOwnRoute } from "../contactroutes";
 import { ReceiptList } from "./receipts";
 

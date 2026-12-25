@@ -6,6 +6,7 @@ package attention
 import (
 	"cmp"
 	"context"
+	"errors"
 	"log/slog"
 	"slices"
 	"strings"
@@ -42,20 +43,57 @@ func ReviewedRanks(review *briefapi.HomeReview) reviewRanks {
 	return ranks
 }
 
-func (s *Service) rankReviewedWork(ctx context.Context, scope string, rows []ranked) {
+// rankReviewedWork gives each row its rank in the reader's personal review, and
+// answers the page's `ordered_by_review`. A later page answers nothing, because
+// it follows the order its first page froze.
+func (s *Service) rankReviewedWork(ctx context.Context, scope string, cursor worklistCursor, rows []ranked) *bool {
 	src, ok := s.homeDeals.(personalReviewSource)
 	if !ok || scope != scopeMine || s.taskOwner != ids.Nil || s.homeAllRows || len(rows) == 0 {
-		return
+		return nil
 	}
 	review, err := src.PersonalReview(ctx)
 	if err != nil {
 		slog.WarnContext(ctx, "Worklist could not read personal priorities", "error", err)
-		return
+		return nil
 	}
 	ranks := ReviewedRanks(&review)
 	for i, row := range rows {
 		rows[i].reviewRank = ranks.work(row.item)
 	}
+	if cursor != (worklistCursor{}) || !reviewDecides(rows) {
+		return nil
+	}
+	return new(true)
+}
+
+// reviewDecides says whether a review rank separates two rows that the pin and
+// the band leave level. Leads go back to their own order, so two of them never
+// count as such a pair.
+func reviewDecides(rows []ranked) bool {
+	type place struct {
+		pinned bool
+		band   string
+	}
+	placeOf := func(row *ranked) place {
+		return place{pinned: row.item.Level == levelPinned, band: bandOfRow(row)}
+	}
+	leads := reorderedLeads(rows)
+	otherWork := map[place]int{}
+	for i := range rows {
+		row := &rows[i]
+		if len(leads) > 0 && row.leadPosition > 0 {
+			continue
+		}
+		at := placeOf(row)
+		if rank, seen := otherWork[at]; seen && rank != row.reviewRank {
+			return true
+		}
+		otherWork[at] = row.reviewRank
+	}
+	return slices.ContainsFunc(leads, func(i int) bool {
+		rank, seen := otherWork[placeOf(&rows[i])]
+		return seen && rank != rows[i].reviewRank
+	})
 }
 
 type reviewRanks map[string]int
@@ -125,9 +163,11 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *briefapi.Worklist,
 	if start < len(day.Queue) {
 		added := day.Queue[start:]
 		const contactNames = "contact_names"
-		err := s.degradable(ctx, contactNames, laneBudget, func(ctx context.Context) error { return s.labelContacts(ctx, added) })
+		err := s.degradable(ctx, contactNames, laneBudget, func(ctx context.Context) error {
+			return errors.Join(s.labelContacts(ctx, added), s.nameDealCompanies(ctx, added))
+		})
 		if err != nil {
-			slog.WarnContext(ctx, "reading reviewed offer contacts", "error", err)
+			slog.WarnContext(ctx, "naming reviewed offers", "error", err)
 			day.SourcesUnavailable = append(day.SourcesUnavailable, briefapi.WorklistSourceUnavailable{Source: contactNames, Reason: briefapi.WorklistSourceUnavailableReasonFailed, ContributesRows: new(false)})
 		}
 		if issue := s.nameTheEmployers(ctx, added); issue != nil {

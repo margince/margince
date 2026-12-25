@@ -15,7 +15,7 @@
 
 .home-worknext {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin: 0;
   padding: var(--space-2) var(--space-4) var(--space-3);
   list-style: none;
@@ -27,13 +27,9 @@
   color: var(--textSecondary);
 }
 
-.home-worknext-row {
-  display: flex;
+.home-worknext-deal {
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-1) var(--space-3);
-}
-
-.home-worknext-reason {
-  color: var(--textSecondary);
 }

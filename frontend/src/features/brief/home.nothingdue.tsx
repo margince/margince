@@ -1,26 +1,20 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { components } from "../../api/schema";
+import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
+import { Voice } from "../../design-system/voice";
 import { formatDateTime } from "../../format/format";
-import { useNow } from "../../format/now";
-import { useLocale, useT } from "../../i18n";
-import { whenText } from "../../lib/homedealrow";
-import { useViewerZone } from "../../lib/viewerzone";
+import { type RowWords, whenText } from "../../lib/homedealrow";
+import { useRowWords } from "../../lib/rowwords";
 import { itemTitle } from "../../lib/worklistcopy";
-import { useWhen } from "./home.otherdue";
+import { itemDueWhen } from "../../lib/worktime";
 import type { Commitment } from "./home.queue";
-
-type WorklistItem = components["schemas"]["WorklistItem"];
-
-type Words = Parameters<typeof whenText>[2];
 
 /** The title and the time of the next commitment. */
 export function commitmentWords(
   next: Commitment,
-  words: Words,
-  whenOther: (item: WorklistItem, now: number) => string | undefined,
+  words: RowWords,
 ): Readonly<{ title: string; when: string }> {
   const { deal, item, lead } = next;
   if (lead) {
@@ -31,9 +25,10 @@ export function commitmentWords(
     };
   }
   if (next.folded) {
+    const { next_due_at: due, next_due_has_time: hasTime } = next.folded;
     return {
       title: words.t("home.leads.title"),
-      when: whenText(next.folded, true, words),
+      when: due ? whenText(due, hasTime ?? true, words) : "",
     };
   }
   if (deal) {
@@ -46,8 +41,15 @@ export function commitmentWords(
   if (!item) return { title: "", when: "" };
   return {
     title: itemTitle(item, words.t, words.locale),
-    when: whenOther(item, words.now) ?? "",
+    when: itemDueWhen(item, words),
   };
+}
+
+/** "Next: Call Weber, 18 Dec." A German date can end in a dot of its own. */
+export function comingSentence(next: Commitment, words: RowWords): string {
+  return words
+    .t("home.drawer.next", commitmentWords(next, words))
+    .replace(/\.{2}$/, ".");
 }
 
 /** An empty queue says what comes next, and says "all clear" only when every source answered. */
@@ -63,14 +65,9 @@ export function HomeNothingDue({
   next: Commitment | undefined;
   answered: boolean;
 }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
-  const whenOther = useWhen();
-  const words = next
-    ? commitmentWords(next, { t, locale, zone, now }, whenOther)
-    : null;
+  const words = useRowWords();
+  const { t, locale, zone } = words;
+  const coming = next && comingSentence(next, words);
   return (
     <div className="home-focus-empty">
       <Heading size="large" as="h2">
@@ -79,21 +76,23 @@ export function HomeNothingDue({
           : t("home.drawer.nothingNow")}
       </Heading>
       {failed && (
-        <p className="home-focus-say t-voice-lead">
-          {t("home.state.failedDelivery")} · {failed}
-          {staleSince !== undefined &&
-            ` · ${t("state.staleAsOf", { when: formatDateTime(new Date(staleSince).toISOString(), locale, zone) })}`}
-        </p>
+        <div className="home-focus-say">
+          <ErrorLine standing>
+            {t("home.state.failedDelivery")} · {failed}
+            {staleSince !== undefined &&
+              ` · ${t("state.staleAsOf", { when: formatDateTime(new Date(staleSince).toISOString(), locale, zone) })}`}
+          </ErrorLine>
+        </div>
       )}
-      {words && (
-        <p className="home-focus-say t-voice-lead">
-          {t("home.drawer.next", words)}
-        </p>
+      {coming && (
+        <div className="home-focus-say">
+          <Voice kind="update">{coming}</Voice>
+        </div>
       )}
       {!answered && (
-        <p className="home-focus-say t-voice-lead">
-          {t("home.sentence.unread")}
-        </p>
+        <div className="home-focus-say">
+          <ErrorLine standing>{t("home.sentence.unread")}</ErrorLine>
+        </div>
       )}
     </div>
   );

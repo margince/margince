@@ -7,6 +7,7 @@ package contacts
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -21,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -61,6 +63,157 @@ func (e *promoteConsentEnv) assessmentHome(ctx context.Context, t *testing.T, at
 		t.Fatal(err)
 	}
 	return out
+}
+
+// stampFirstResponse records the activity as the subscriber does when it is captured.
+func (e *promoteConsentEnv) stampFirstResponse(ctx context.Context, t *testing.T, activity ids.ActivityID) {
+	t.Helper()
+	e.mustExec(t, `UPDATE activity SET captured_by=$2 WHERE id=$1`, activity, "human:"+e.user.String())
+	touches, err := e.store.leadResponseTouches(ctx, activity)
+	if err != nil || len(touches) != 1 || !isFirstResponseActivity(touches[0]) {
+		t.Fatalf("the reply is no first response: %+v, %v", touches, err)
+	}
+	if set, err := e.store.RecordLeadFirstResponse(ctx, touches[0].lead, touches[0].respondedAt); err != nil || !set {
+		t.Fatalf("stamping the first response: set %v, %v", set, err)
+	}
+}
+
+// The rule reads only the mails that can decide it, however long the history is.
+func TestWroteAgainLeavesOldMailUnread(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	at := clocktest.Now(t).Truncate(time.Second)
+	ctx := e.assessmentReader(t, at)
+	lead := e.assessmentLead(t, "long@example.test", "manual", at.AddDate(-1, 0, 0))
+	for i := range 40 {
+		e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "inbound", at: at.AddDate(0, -6, i)})
+	}
+	first := e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "outbound", at: at.AddDate(0, 0, -2)})
+	e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "inbound", at: at.Add(-time.Hour)})
+	e.stampFirstResponse(ctx, t, first)
+	args := []any{lead}
+	rule := leadWroteAgainSQL(ctx, func(v any) int { args = append(args, v); return len(args) })
+	var plan string
+	err := e.store.tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, "EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, FORMAT JSON) SELECT "+rule+" FROM lead WHERE id=$1", args...).Scan(&plan)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var nodes []struct {
+		Plan planNode `json:"Plan"` //nolint:tagliatelle // Postgres's EXPLAIN key, not ours to rename
+	}
+	if err := json.Unmarshal([]byte(plan), &nodes); err != nil || len(nodes) != 1 {
+		t.Fatalf("reading the plan: %v", err)
+	}
+	loops := nodes[0].Plan.loopsOver("activity_participant")
+	if loops == 0 || loops > 10 {
+		t.Errorf("the participants were read %.0f times for two mails that decide", loops)
+	}
+}
+
+// loopsOver is the most often one scan of the relation ran.
+func (n planNode) loopsOver(relation string) float64 {
+	most := 0.0
+	if n.Relation == relation {
+		most = n.Loops
+	}
+	for _, child := range n.Plans {
+		most = max(most, child.loopsOver(relation))
+	}
+	return most
+}
+
+// The Home row and leadWroteAgainSQL must agree on a message logged by date alone.
+func TestADatedMessageFollowsOurReplyOnlyFromTheNextDateOn(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	const zone = "Asia/Ho_Chi_Minh"
+	e.mustExec(t, `INSERT INTO setting (key, value) VALUES ('installation.timezone', to_jsonb($1::text))
+		ON CONFLICT (key) DO UPDATE SET value = excluded.value`, zone)
+	loc, err := time.LoadLocation(zone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	date := time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC)
+	at := date.AddDate(0, 0, 1)
+	ctx := e.assessmentReader(t, at)
+	dayBefore := time.Date(2026, 3, 9, 9, 0, 0, 0, loc)
+	byDate := func(id ids.ActivityID) { e.mustExec(t, `UPDATE activity SET occurred_precision='day' WHERE id=$1`, id) }
+	for name, tc := range map[string]struct {
+		replied time.Time
+		// second is a later reply of ours, and dated says it is known by its date alone.
+		second time.Time
+		dated  bool
+		// wrote is their message at a known time; without it they wrote on the date.
+		wrote time.Time
+		// byCall says we answered in a call; firstDated that the first reply is known by its date.
+		byCall, firstDated bool
+		// createdLate says the lead record was made after both messages.
+		createdLate, again bool
+	}{
+		"a call, then a message":            {replied: dayBefore, byCall: true, again: true},
+		"a call after the message":          {replied: time.Date(2026, 3, 10, 22, 0, 0, 0, loc), byCall: true, wrote: time.Date(2026, 3, 10, 9, 0, 0, 0, loc)},
+		"lead created after both":           {replied: dayBefore, createdLate: true, again: true},
+		"lead created after, reply last":    {replied: time.Date(2026, 3, 10, 22, 0, 0, 0, loc), createdLate: true},
+		"dated first reply, same date":      {replied: occurredday.Anchor(date), firstDated: true, wrote: time.Date(2026, 3, 10, 22, 0, 0, 0, loc)},
+		"dated first reply, dated next day": {replied: occurredday.Anchor(date.AddDate(0, 0, -1)), firstDated: true, again: true},
+		"early the same date":               {replied: time.Date(2026, 3, 10, 1, 0, 0, 0, loc)},
+		"late the date before":              {replied: time.Date(2026, 3, 9, 23, 0, 0, 0, loc), again: true},
+		"after the anchor of noon":          {replied: time.Date(2026, 3, 10, 22, 0, 0, 0, loc)},
+		"second reply early the same date":  {replied: dayBefore, second: time.Date(2026, 3, 10, 1, 0, 0, 0, loc)},
+		"dated second reply, time on date":  {replied: dayBefore, second: occurredday.Anchor(date), dated: true, wrote: time.Date(2026, 3, 10, 22, 0, 0, 0, loc)},
+		"dated second reply, next date on":  {replied: dayBefore, second: occurredday.Anchor(date.AddDate(0, 0, -1)), dated: true, wrote: time.Date(2026, 3, 10, 1, 0, 0, 0, loc), again: true},
+		"dated second reply, dated message": {replied: dayBefore, second: occurredday.Anchor(date), dated: true},
+	} {
+		created := date.AddDate(0, 0, -7)
+		if tc.createdLate {
+			created = at.Add(-time.Hour)
+		}
+		lead := e.assessmentLead(t, ids.NewV7().String()+"@example.test", "manual", created)
+		kind := "email"
+		if tc.byCall {
+			kind = "call"
+		}
+		first := e.seedEvidence(t, &lead, evidenceSeed{kind: kind, direction: "outbound", at: tc.replied})
+		if tc.firstDated {
+			byDate(first)
+		}
+		if !tc.second.IsZero() {
+			reply := e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "outbound", at: tc.second})
+			if tc.dated {
+				byDate(reply)
+			}
+		}
+		if tc.wrote.IsZero() {
+			byDate(e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "inbound", at: occurredday.Anchor(date)}))
+		} else {
+			e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "inbound", at: tc.wrote})
+		}
+		e.stampFirstResponse(ctx, t, first)
+		row, listed := e.assessmentHome(ctx, t, at)[lead.UUID]
+		if !listed || row.FirstResponseAt == nil || row.LastInboundAt == nil {
+			t.Fatalf("%s: the reader's Home lacks the lead, our reply or their message: %+v", name, row)
+		}
+		if got := row.WroteAgain(); got != tc.again {
+			t.Errorf("%s: Home says they wrote again %v, want %v", name, got, tc.again)
+		}
+		view, err := e.store.GetLead(ctx, lead, storekit.LiveOnly)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if view.ReplyDue == nil || *view.ReplyDue != tc.again {
+			t.Errorf("%s: the lead page's reply_due is not %v", name, tc.again)
+		}
+		// The status reads the mail alone, and a call is none.
+		status := commonapi.LeadAssessmentStatusWaiting
+		if tc.again || tc.byCall {
+			status = commonapi.LeadAssessmentStatusReview
+		}
+		if row.AssessmentStatus != string(status) || view.AssessmentStatus == nil || *view.AssessmentStatus != status {
+			t.Errorf("%s: Home says %q, want %q there and on the lead page", name, row.AssessmentStatus, status)
+		}
+	}
 }
 
 func TestLeadAssessmentDormantFilterMatchesDetailAndHome(t *testing.T) {

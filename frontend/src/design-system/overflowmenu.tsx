@@ -92,7 +92,7 @@ function walkItems(event: ReactKeyboardEvent<HTMLDivElement>) {
 // A row's lead: its verb's glyph, or the turning mark in its place. An AI
 // verb's variant draws ✦ in place of a glyph.
 const LEAD =
-  ":scope > .action-glyph, :scope > .busy-mark, :scope > .lucide-sparkles";
+  ":scope > .action-glyph, :scope > .busy-mark, :scope > .sparks-mark";
 
 /**
  * Where the rows as drawn break the menu's contract, one sentence each. Read

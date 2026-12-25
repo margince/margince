@@ -131,15 +131,14 @@ function LitEdge({
     // Read once per mount rather than per frame: a theme change remounts this
     // (the signal clears on unmount), and `getComputedStyle` is a layout read
     // with no business in a draw loop.
-    // The AI hue and the orb's own working tones, so the lit window and the orb
+    // The orb's own working tones, so the lit window and the orb
     // inside it are one object rather than two decorations. --teal used to open
     // this run and cannot any more: trust.css spends it on HUMAN provenance, and
     // an edge that says a machine is working has no business starting there.
     // Amber stays as the one warm stop, for the same reason the orb keeps it.
-    // Literal tokens only, no --orbBody: that one is declared as var(--ai) and a
-    // hue this seam cannot parse draws mid-grey rather than failing.
+    // Not --ai: it pales in dark, and the edge is one light in both themes.
     const hues: EdgeHues = [
-      readHue("--ai"),
+      readHue("--orbBody"),
       readHue("--orbMid"),
       readHue("--orbGlow"),
       readHue("--orbBright"),

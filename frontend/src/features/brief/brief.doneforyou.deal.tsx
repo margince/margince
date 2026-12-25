@@ -10,6 +10,8 @@ import { BundleUndo, bundleKinds } from "../../components/marginchanges";
 import { AppLink } from "../../design-system/applink";
 import { Badge, Card, Checkbox } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
+import { Voice } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import {
   formatDayMonth,
   formatMoneyWhole,
@@ -74,10 +76,7 @@ export function DealCard({
         {/* The name and the tick sit beside the summary, not in it: a link or a
             checkbox inside the toggle is a control inside a control. */}
         <div className="brief-done-fold-wrap">
-          <span
-            className="brief-done-name t-voice-story"
-            aria-current={current || undefined}
-          >
+          <span className="brief-done-name" aria-current={current || undefined}>
             {pick && (
               <Checkbox
                 className="brief-done-pick"
@@ -102,7 +101,7 @@ export function DealCard({
                 <span className="brief-done-chips">
                   {value && <Badge>{value}</Badge>}
                   {total > 1 && (
-                    <Badge tone="ai">
+                    <Badge>
                       {plural("brief.done.changeCount", total, {
                         count: formatNumber(total, locale),
                       })}
@@ -146,14 +145,16 @@ export function DealCard({
           </Disclosure>
         </div>
         {!open && newest && (
-          <p className="brief-done-what t-voice-story">
-            <ChangeWhat receipt={newest} />
-          </p>
+          <VoiceBlock>
+            <Voice inline>
+              <ChangeWhat receipt={newest} />
+            </Voice>
+          </VoiceBlock>
         )}
         {deal.receipts.length === 0 && deal.unloaded > 0 && (
-          <p className="brief-done-what t-voice-story">
-            {bundleKinds(deal.kinds, t)}
-          </p>
+          <VoiceBlock>
+            <Voice inline>{bundleKinds(deal.kinds, t)}</Voice>
+          </VoiceBlock>
         )}
       </Card>
     </li>

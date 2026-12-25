@@ -1,0 +1,16 @@
+/* What the duty's deadline rests on, set apart from the sentence above it. */
+.notice-duty-facts {
+  margin-block: var(--space-3);
+}
+
+.notice-duty-actions {
+  margin-block-start: var(--space-3);
+}
+
+.notice-duty-actions:empty {
+  display: none;
+}
+
+.notice-duty-say {
+  margin: 0;
+}

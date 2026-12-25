@@ -27,6 +27,7 @@ import {
   useAddressWriters,
   useUrlParams,
 } from "../../lib/urlstate";
+import { WorklistReturnScope } from "../../lib/worklist.return";
 import {
   drawerOpen,
   QUEUE_ITEM_PARAM,
@@ -34,7 +35,6 @@ import {
 } from "../../lib/worklistrouting";
 import { drawerScope } from "../worklist/worklist.address";
 import { worklistFilterFrom } from "../worklist/worklist.header";
-import { WorklistReturnScope } from "../worklist/worklist.return";
 import { Pending } from "./brief.deferred";
 import { useLeaveCall } from "./home.pinned";
 import "./brief.css";
@@ -209,6 +209,14 @@ export function BriefQueue() {
         closeQueue();
       }}
       labelledBy={titleId}
+      // The tab that is open, not the first one in the strip.
+      initialFocusTo={() =>
+        document
+          .getElementById(titleId)
+          ?.parentElement?.querySelector<HTMLElement>(
+            '[aria-pressed="true"]',
+          ) ?? null
+      }
       intent="drawer-reading"
       span={span}
       onSpanChange={changeSpan}

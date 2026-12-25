@@ -12,11 +12,10 @@
 // text and never as markup, so the containment property stated there holds
 // for every node built here too.
 //
-// NO GLYPHS. The app's callout icon and the Sparkles on an AI badge are SVG,
-// and an SVG element is only built through its namespace URI — a string the
-// admission check refuses in a view, as it refuses every absolute URL. So a
-// view's callout and AI badge carry their meaning in their words alone, which
-// the components already guarantee they do.
+// No glyphs. The app's callout icon and the sparks on an AI badge are SVG. An SVG
+// element is built only through its namespace URI. The admission check refuses that
+// string in a view, as it refuses every absolute URL. So a view's callout and AI
+// badge carry their meaning in their words alone, as the components guarantee.
 
 import {
   type AvatarKind,

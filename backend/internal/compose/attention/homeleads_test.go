@@ -12,6 +12,7 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
 var leadNow = time.Date(2026, 8, 31, 9, 0, 0, 0, time.UTC)
@@ -74,6 +75,13 @@ func TestHomeLeadsFoldWhatOwesNothingToday(t *testing.T) {
 	if got.Folded == nil || got.Folded.Count != 2 || got.Folded.NextDueAt == nil || !got.Folded.NextDueAt.Equal(*tomorrow.NextTaskDueAt) {
 		t.Fatalf("folded = %+v, want two leads and tomorrow's date", got.Folded)
 	}
+	for _, hasTime := range []bool{false, true} {
+		tomorrow.NextTaskHasTime = hasTime
+		folded := homeLeadSection([]contacts.HomeLead{tomorrow}, leadDay()).Folded
+		if folded.NextDueHasTime == nil || *folded.NextDueHasTime != hasTime {
+			t.Errorf("the next task has a time: %v, the fold says %v", hasTime, folded.NextDueHasTime)
+		}
+	}
 }
 
 func TestHomeLeadsNeverCapTwelveDueToday(t *testing.T) {
@@ -92,12 +100,61 @@ func TestAnAnsweredLeadComesBackWhenItWritesAgain(t *testing.T) {
 	sent, back := leadNow.Add(-2*time.Hour), leadNow.Add(-time.Hour)
 	lead := contacts.HomeLead{ID: ids.NewV7(), Name: "wrote back", LastOutboundAt: &sent, LastInboundAt: &back}
 	got := homeLeadSection([]contacts.HomeLead{lead}, leadDay())
-	if len(got.Rows) != 1 || got.Rows[0].State != briefapi.HomeLeadRowStateAnswered {
-		t.Fatalf("rows = %+v, want one answered row", got.Rows)
+	if len(got.Rows) != 1 || got.Rows[0].State != briefapi.HomeLeadRowStateAnswered || got.Rows[0].WroteAgain == nil || !*got.Rows[0].WroteAgain {
+		t.Fatalf("rows = %+v, want one answered row that wrote again", got.Rows)
 	}
 	lead.LastInboundAt, lead.LastOutboundAt = &sent, &back
 	if got := homeLeadSection([]contacts.HomeLead{lead}, leadDay()); len(got.Rows) != 0 {
 		t.Fatalf("a lead we answered last is a row: %+v", got.Rows)
+	}
+}
+
+func TestAMessageLoggedByDateAloneCountsOnlyFromTheNextDateOn(t *testing.T) {
+	t.Parallel()
+	sent := leadNow.Add(-time.Hour)
+	today := occurredday.AnchorIn(leadNow, time.UTC)
+	lead := contacts.HomeLead{
+		ID: ids.NewV7(), Name: "logged by date", LastOutboundAt: &sent, LastInboundAt: &today,
+		LastInboundPrecision: new(commonapi.OccurredPrecisionOccurredPrecisionDay), InboundFrom: new(occurredday.Begins(today, time.UTC)),
+	}
+	day := leadDay()
+	day.asOf = today.Add(time.Hour)
+	got := homeLeadSection([]contacts.HomeLead{lead}, day)
+	if len(got.Rows) != 0 || got.Waiting == nil || len(*got.Waiting) != 1 {
+		t.Fatalf("a message dated on the day of our reply: rows %+v, waiting %+v, want one lead that waits", got.Rows, got.Waiting)
+	}
+	yesterday := sent.AddDate(0, 0, -1)
+	lead.LastOutboundAt = &yesterday
+	if got := homeLeadSection([]contacts.HomeLead{lead}, day); len(got.Rows) != 1 || got.Rows[0].WroteAgain == nil {
+		t.Fatalf("a message dated the day after our reply: rows %+v, want one that wrote again", got.Rows)
+	}
+}
+
+func TestARecentInquiryNobodyWroteToBeforeIsNoSecondMessage(t *testing.T) {
+	t.Parallel()
+	wrote := leadNow.Add(-time.Hour)
+	lead := contacts.HomeLead{ID: ids.NewV7(), Name: "first inquiry", LastInboundAt: &wrote}
+	got := homeLeadSection([]contacts.HomeLead{lead}, leadDay())
+	if len(got.Rows) != 1 || got.Rows[0].State != briefapi.HomeLeadRowStateAnswered || got.Rows[0].WroteAgain != nil {
+		t.Fatalf("rows = %+v, want one answered row with no second message", got.Rows)
+	}
+}
+
+func TestAnAttemptSaysWhetherMarginceWroteItsSubject(t *testing.T) {
+	t.Parallel()
+	attempt := func(subject *string, bySystem bool) *bool {
+		lead := dueAttempt("Buyer", -5, 30)
+		lead.NextTaskSubject, lead.NextTaskBySystem = subject, bySystem
+		return homeLeadRow(homeLeadEntry{lead: &lead, state: briefapi.HomeLeadRowStateAttemptDue}, 0, leadDay()).NextAttempt.SubjectBySystem
+	}
+	if got := attempt(new("Follow up"), true); got == nil || !*got {
+		t.Errorf("Margince's subject: %v, want true", got)
+	}
+	if got := attempt(new("Call Anna"), false); got == nil || *got {
+		t.Errorf("a typed subject: %v, want false", got)
+	}
+	if got := attempt(nil, true); got != nil {
+		t.Errorf("a withheld subject: %v, want nothing", *got)
 	}
 }
 
@@ -400,6 +457,23 @@ func TestFreshInquiryPrecedesDeadlinesWithoutAskingForAVendorReply(t *testing.T)
 	day.asOf = leadNow.Add(24 * time.Hour)
 	if got := homeLeadSection([]contacts.HomeLead{pitch}, day); len(got.Rows) != 0 {
 		t.Fatal("old pitch stayed at the front")
+	}
+}
+
+func TestALeadThatWritesAfterOurCallNeedsAReplyPastTheFirstDay(t *testing.T) {
+	t.Parallel()
+	called, wrote := leadNow.Add(-5*24*time.Hour), leadNow.Add(-3*24*time.Hour)
+	lead := waitingLead("called", 60, 50)
+	lead.OwesReply, lead.Deadline, lead.SLAState = false, nil, nil
+	lead.CreatedAt = leadNow.Add(-6 * 24 * time.Hour)
+	lead.FirstResponseAt, lead.LastInboundAt = &called, &wrote
+	got := homeLeadSection([]contacts.HomeLead{lead}, leadDay())
+	if len(got.Rows) != 1 || got.Rows[0].WroteAgain == nil || !*got.Rows[0].WroteAgain {
+		t.Fatalf("a message after our call is folded: %+v", got)
+	}
+	lead.FirstResponseAt, lead.LastInboundAt = &wrote, &called
+	if got := homeLeadSection([]contacts.HomeLead{lead}, leadDay()); len(got.Rows) != 0 {
+		t.Fatalf("a message our call answered asks for a reply: %+v", got.Rows)
 	}
 }
 

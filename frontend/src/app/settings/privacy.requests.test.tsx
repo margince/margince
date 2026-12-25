@@ -1,0 +1,637 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+/** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  cleanup,
+  renderHook,
+  render as rtlRender,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { pickOption } from "../../design-system/select-testing";
+import { answerText } from "../../features/privacy/privacy.answer";
+import {
+  type DataSubjectRequest,
+  DsrDetail,
+} from "../../features/privacy/privacy.requests";
+import {
+  HIDDEN,
+  json,
+  NAMED,
+  type Patched,
+  stub,
+} from "../../features/privacy/privacy.requests.testkit";
+import { LocaleProvider, useT } from "../../i18n";
+import { en } from "../../i18n/en";
+import { RequestsPanel } from "./settings.privacy";
+
+function render(ui: ReactNode = <RequestsPanel />) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return rtlRender(
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial="en">{ui}</LocaleProvider>
+    </QueryClientProvider>,
+  );
+}
+
+function renderDrawer(dsr: DataSubjectRequest) {
+  return render(
+    <DsrDetail
+      dsr={dsr}
+      titleId="dsr-title"
+      nowMs={Date.parse("2026-07-15T00:00:00Z")}
+      onClose={() => {}}
+      onFulfilErasure={() => {}}
+    />,
+  );
+}
+
+// The subject's value in the drawer's fact list.
+async function subjectFact(): Promise<HTMLElement> {
+  const term = await screen.findByText(en["privacy.subject"], {
+    selector: "dt",
+  });
+  const value = term.nextElementSibling;
+  if (!(value instanceof HTMLElement)) throw new Error("no subject value");
+  return value;
+}
+
+beforeEach(() => localStorage.setItem("margince.workspaceSlug", "acme"));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("the subject-request table", () => {
+  it("names a resolved subject, withholds a hidden one, and keeps an external one as written", async () => {
+    stub();
+    render();
+
+    expect(
+      await screen.findByRole("button", { name: "Lena Hoffmann" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: en["notice.recordUnavailable"] }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "partner-ref-0042@acme.test" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(HIDDEN.subject_ref)).toBeNull();
+  });
+
+  it("reads kinds and statuses in words, the filter included", async () => {
+    stub();
+    render();
+
+    const row = (await screen.findByText("Lena Hoffmann")).closest("tr");
+    if (!(row instanceof HTMLElement)) throw new Error("no row");
+    expect(
+      within(row).getByText(en["privacy.kindErasure"]),
+    ).toBeInTheDocument();
+    expect(
+      within(row).getByText(en["privacy.statusInProgress"]),
+    ).toBeInTheDocument();
+    const filter = screen.getByRole("group", {
+      name: en["privacy.facetLabel"],
+    });
+    expect(
+      within(filter).getByRole("button", { name: en["privacy.statusOpen"] }),
+    ).toBeInTheDocument();
+    expect(within(filter).queryByText("in progress")).toBeNull();
+  });
+
+  it("says on Open request that the subject is required, and sends nothing", async () => {
+    const create = vi.fn(() => json(NAMED, 201));
+    stub(create);
+    render();
+
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: en["privacy.newRequest"] }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await pickOption(
+      user,
+      within(dialog).getByLabelText(en["privacy.kind"]),
+      en["privacy.kindRectify"],
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: en["privacy.openRequest"] }),
+    );
+
+    expect(
+      within(dialog).getByText(`${en["privacy.subjectRef"]} is required.`),
+    ).toBeInTheDocument();
+    expect(document.activeElement).toBe(
+      within(dialog).getByLabelText(`${en["privacy.subjectRef"]} *`),
+    );
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("keeps Enter in the contact search from submitting the form", async () => {
+    const create = vi.fn(() => json(NAMED, 201));
+    stub(create);
+    const base = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = input instanceof Request ? input : null;
+        const url = new URL(request ? request.url : String(input), "http://t");
+        if (url.pathname.endsWith("/contacts")) {
+          return json({
+            data: [{ id: "c-anna", full_name: "Anna Weber" }],
+            page: { next_cursor: null, has_more: false },
+          });
+        }
+        return base(input, init);
+      }),
+    );
+    render();
+
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: en["privacy.newRequest"] }),
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    await pickOption(
+      user,
+      dialog.getByLabelText(en["privacy.kind"]),
+      en["privacy.kindErasure"],
+    );
+    const search = await dialog.findByRole("combobox", { name: "Contact" });
+    await user.type(search, "anna");
+    await user.click(await dialog.findByRole("option", { name: "Anna Weber" }));
+    await user.type(search, "ben");
+
+    const enter = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    });
+    expect(search.dispatchEvent(enter)).toBe(false);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("puts a refused due date beside its field", async () => {
+    stub(() =>
+      json(
+        {
+          title: "Unprocessable Entity",
+          status: 422,
+          code: "validation_error",
+          details: {
+            errors: [
+              { field: "due_at", code: "required", message: "required" },
+            ],
+          },
+        },
+        422,
+      ),
+    );
+    render();
+
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: en["privacy.newRequest"] }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await pickOption(
+      user,
+      within(dialog).getByLabelText(en["privacy.kind"]),
+      en["privacy.kindRectify"],
+    );
+    await user.type(
+      within(dialog).getByLabelText(`${en["privacy.subjectRef"]} *`),
+      "anna@acme.test",
+    );
+    await within(dialog).findByText(en["jurisdiction.rule.gdpr"], {
+      exact: false,
+    });
+    await user.type(
+      within(dialog).getByLabelText(en["privacy.receivedAt"]),
+      "2026-09-01",
+    );
+    const due = within(dialog).getByLabelText(en["privacy.earlierDue"]);
+    await user.type(due, "2026-09-30");
+    await user.click(
+      within(dialog).getByRole("button", { name: en["privacy.openRequest"] }),
+    );
+
+    expect(
+      await within(dialog).findByText(/choose a date before/i),
+    ).toBeInTheDocument();
+    expect(due).toHaveAttribute("aria-invalid", "true");
+  });
+});
+
+describe("the subject-request drawer", () => {
+  it("links a contact subject to the contact", async () => {
+    stub();
+    renderDrawer(NAMED);
+
+    await waitFor(async () =>
+      expect(
+        within(await subjectFact()).getByRole("link", {
+          name: "Lena Hoffmann",
+        }),
+      ).toHaveAttribute(
+        "href",
+        `/r/contacts/${NAMED.subject_ref}#/contacts/${NAMED.subject_ref}`,
+      ),
+    );
+  });
+
+  it("links a lead subject to the lead, never to a contact of the same id", async () => {
+    stub();
+    renderDrawer({
+      ...NAMED,
+      subject_label: "Jonas Berg",
+      subject_kind: "lead",
+    });
+
+    await waitFor(async () =>
+      expect(
+        within(await subjectFact()).getByRole("link", { name: "Jonas Berg" }),
+      ).toHaveAttribute("href", `/#/leads/${NAMED.subject_ref}`),
+    );
+  });
+
+  it("names an unresolved subject neutrally and links nowhere", async () => {
+    stub();
+    renderDrawer(HIDDEN);
+
+    const value = await subjectFact();
+    expect(value).toHaveTextContent(en["notice.recordUnavailable"]);
+    expect(within(value).queryByRole("link")).toBeNull();
+    expect(screen.queryByText(HIDDEN.subject_ref)).toBeNull();
+  });
+
+  it("hands a request back to nobody as a null assignee", async () => {
+    const patched: Patched[] = [];
+    stub(undefined, patched);
+    renderDrawer({ ...NAMED, assignee_id: "u-1" });
+
+    const user = userEvent.setup();
+    const picker = await screen.findByRole("combobox", {
+      name: en["privacy.assignee"],
+    });
+    await within(picker).findByText("Anna Weber");
+    await pickOption(user, picker, en["notice.unassigned"]);
+
+    await waitFor(() => expect(patched).toHaveLength(1));
+    expect(patched[0]).toEqual({
+      path: `/v1/data-subject-requests/${NAMED.id}`,
+      body: { assignee_id: null, expected_updated_at: NAMED.updated_at },
+    });
+  });
+});
+
+it("shows the retained proof on a closed request", async () => {
+  stub();
+  renderDrawer({
+    ...NAMED,
+    status: "fulfilled",
+    proof: {
+      request_number: "DSR-2026-0042",
+      request_kind: "erasure",
+      result: "fulfilled",
+      identity_check: "id_document",
+      requester_email: "subject@demo.test",
+      received_at: "2026-07-01T00:00:00Z",
+      answered_at: "2026-07-12T10:00:00Z",
+      keep_until: "2030-01-01T00:00:00Z",
+      erased_counts: { contact: 1, activity: 2 },
+      erased_counts_known: true,
+      erased_uncounted: [],
+    },
+  });
+  expect(await screen.findByText("DSR-2026-0042")).toBeVisible();
+  expect(screen.getByText("subject@demo.test")).toBeVisible();
+  expect(screen.getByText(en["privacy.proofErasureChanges"])).toBeVisible();
+});
+
+it("counts no erasure changes on a fulfilled access request", async () => {
+  stub();
+  renderDrawer({
+    ...NAMED,
+    kind: "access",
+    status: "fulfilled",
+    proof: {
+      request_number: "DSR-2026-0043",
+      request_kind: "access",
+      result: "fulfilled",
+      identity_check: "id_document",
+      requester_email: "subject@demo.test",
+      received_at: "2026-07-01T00:00:00Z",
+      answered_at: "2026-07-12T10:00:00Z",
+      keep_until: "2030-01-01T00:00:00Z",
+      erased_counts: {},
+      erased_counts_known: true,
+      erased_uncounted: [],
+    },
+  });
+  expect(await screen.findByText("DSR-2026-0043")).toBeVisible();
+  expect(screen.queryByText(en["privacy.proofErasureChanges"])).toBeNull();
+});
+
+it("prefills the identity check for a request opened through its confirm link", async () => {
+  stub();
+  renderDrawer({ ...NAMED, kind: "access", identity_verified: true });
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole("button", { name: en["privacy.fulfil"] }),
+  );
+  expect(
+    screen.getByRole("combobox", { name: en["privacy.identityCheck"] })
+      .textContent,
+  ).toContain(en["privacy.identityCheck.confirm_link"]);
+});
+
+// A refetch can bring the request back retired while its drawer is open. The
+// answer drafted before then may name who asked, so no later write carries it.
+describe("a request retired while its drawer is open", () => {
+  const DRAFTED: DataSubjectRequest = {
+    ...NAMED,
+    kind: "access",
+    status: "open",
+    resolution: "Sent the package to Lena Hoffmann.",
+    identity_verified: true,
+  };
+  const RETIRED: DataSubjectRequest = {
+    ...DRAFTED,
+    subject_ref: "erased+d1",
+    subject_label: null,
+    subject_kind: null,
+    subject_erased: true,
+    resolution: "erased",
+    resolution_removed: true,
+  };
+
+  function renderRetiring(first: DataSubjectRequest = DRAFTED) {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const drawer = (dsr: DataSubjectRequest) => (
+      <DsrDetail
+        dsr={dsr}
+        titleId="dsr-title"
+        nowMs={Date.parse("2026-07-15T00:00:00Z")}
+        onClose={() => {}}
+        onFulfilErasure={() => {}}
+      />
+    );
+    const view = rtlRender(drawer(first), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>
+          <LocaleProvider initial="en">{children}</LocaleProvider>
+        </QueryClientProvider>
+      ),
+    });
+    return (next: DataSubjectRequest = RETIRED) => view.rerender(drawer(next));
+  }
+
+  async function answerBox() {
+    return screen.findByRole("textbox", { name: en["privacy.resolution"] });
+  }
+
+  // Mutation: keep the draft across the retirement and the old answer is sent.
+  it("sends no answer drafted before the retirement", async () => {
+    const patched: Patched[] = [];
+    stub(undefined, patched);
+    const user = userEvent.setup();
+    const retire = renderRetiring();
+    expect(await answerBox()).toHaveValue(DRAFTED.resolution);
+
+    retire();
+    expect(await answerBox()).toHaveValue("");
+    await user.click(
+      await screen.findByRole("button", { name: en["privacy.inProgress"] }),
+    );
+
+    await waitFor(() => expect(patched).toHaveLength(1));
+    expect(patched[0]?.body).toEqual({
+      status: "in_progress",
+      expected_updated_at: NAMED.updated_at,
+    });
+  });
+
+  it("sends an answer typed after the retirement", async () => {
+    const patched: Patched[] = [];
+    stub(undefined, patched);
+    const retire = renderRetiring();
+    await answerBox();
+
+    retire();
+    const user = userEvent.setup();
+    await user.type(await answerBox(), "Nothing left to send.");
+    await user.click(
+      await screen.findByRole("button", { name: en["privacy.inProgress"] }),
+    );
+
+    await waitFor(() => expect(patched).toHaveLength(1));
+    expect(patched[0]?.body).toEqual({
+      status: "in_progress",
+      resolution: "Nothing left to send.",
+      expected_updated_at: NAMED.updated_at,
+    });
+  });
+
+  // Mutation: reset only the answer and the address typed before is sent.
+  it("sends no requester address typed before the retirement", async () => {
+    const patched: Patched[] = [];
+    stub(undefined, patched);
+    const retire = renderRetiring();
+    const user = userEvent.setup();
+    await user.type(
+      await screen.findByRole("textbox", {
+        name: en["privacy.requesterEmail"],
+      }),
+      "lena.hoffmann@example.com",
+    );
+
+    retire();
+    await user.type(await answerBox(), "Nothing left to send.");
+    await user.click(
+      await screen.findByRole("button", { name: en["privacy.fulfil"] }),
+    );
+
+    await waitFor(() => expect(patched).toHaveLength(1));
+    expect(patched[0]?.body).not.toHaveProperty("requester_email");
+  });
+
+  // A case with no answer yet keeps none through the retirement. The flag on the
+  // subject is then what tells the drawer that a typed draft went stale.
+  //
+  // Mutation: reset only on a changed answer and the typed draft is sent.
+  it("sends no draft typed on an unanswered case before the retirement", async () => {
+    const patched: Patched[] = [];
+    stub(undefined, patched);
+    const refresh = renderRetiring({ ...DRAFTED, resolution: null });
+    const user = userEvent.setup();
+    await user.type(await answerBox(), "Sent the package to Lena Hoffmann.");
+
+    refresh({ ...RETIRED, resolution: null, resolution_removed: false });
+    expect(await answerBox()).toHaveValue("");
+    await user.click(
+      await screen.findByRole("button", { name: en["privacy.inProgress"] }),
+    );
+
+    await waitFor(() => expect(patched).toHaveLength(1));
+    expect(patched[0]?.body).toEqual({
+      status: "in_progress",
+      expected_updated_at: NAMED.updated_at,
+    });
+  });
+
+  // Another officer answers the retired case. Their answer, never the one drafted
+  // before the retirement, fills the box, whether or not this drawer saw the
+  // retirement first.
+  //
+  // Mutation: keep the draft once the flag clears and the old answer is sent.
+  it.each([
+    ["after the retirement was seen", [RETIRED]],
+    ["when the first refresh already holds it", []],
+  ])("shows a newer answer %s", async (_case, before) => {
+    const patched: Patched[] = [];
+    stub(undefined, patched);
+    const user = userEvent.setup();
+    const refresh = renderRetiring();
+    await answerBox();
+
+    for (const dsr of before) refresh(dsr);
+    refresh({
+      ...RETIRED,
+      resolution: "Nothing held.",
+      resolution_removed: false,
+    });
+    expect(await answerBox()).toHaveValue("Nothing held.");
+    await user.click(
+      await screen.findByRole("button", { name: en["privacy.inProgress"] }),
+    );
+
+    await waitFor(() => expect(patched).toHaveLength(1));
+    expect(patched[0]?.body).toEqual({
+      status: "in_progress",
+      resolution: "Nothing held.",
+      expected_updated_at: NAMED.updated_at,
+    });
+  });
+});
+
+// A colleague saves an answer while this drawer holds a typed one. The typed
+// answer stays, and nothing is sent until the officer picks one of the two.
+describe("closing a request with the requester's address", () => {
+  const ACCESS: DataSubjectRequest = {
+    ...NAMED,
+    kind: "access",
+    identity_verified: true,
+  };
+  const notEmail = `Enter a full address for ${en["privacy.requesterEmail"]}, like name@company.com.`;
+
+  async function closeWith(address: string) {
+    const user = userEvent.setup();
+    await user.type(
+      await screen.findByRole("textbox", { name: en["privacy.resolution"] }),
+      "Sent the export.",
+    );
+    const email = screen.getByRole("textbox", {
+      name: en["privacy.requesterEmail"],
+    });
+    await user.type(email, address);
+    await user.click(
+      screen.getByRole("button", { name: en["privacy.fulfil"] }),
+    );
+    return { user, email };
+  }
+
+  it("refuses an address that is not one on its field, before sending", async () => {
+    const patched: Patched[] = [];
+    stub(undefined, patched);
+    renderDrawer(ACCESS);
+
+    const { user, email } = await closeWith("not-an-email");
+
+    expect(await screen.findByText(notEmail)).toBeVisible();
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(email).toHaveFocus());
+    expect(patched).toHaveLength(0);
+
+    await user.type(email, "@acme.test");
+    expect(screen.queryByText(notEmail)).toBeNull();
+    expect(email).not.toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("sends an address the server takes, an apostrophe in it included", async () => {
+    const patched: Patched[] = [];
+    stub(undefined, patched);
+    renderDrawer(ACCESS);
+
+    await closeWith("o'brien@example.com");
+
+    await waitFor(() => expect(patched).toHaveLength(1));
+    expect(patched[0]?.body).toMatchObject({
+      requester_email: "o'brien@example.com",
+    });
+    expect(screen.queryByText(notEmail)).toBeNull();
+  });
+
+  it("puts the server's refusal of the address on its field, once", async () => {
+    const patched: Patched[] = [];
+    stub(undefined, patched, () =>
+      json(
+        {
+          title: "Unprocessable Entity",
+          status: 422,
+          code: "validation_error",
+          detail:
+            "`requester_email` must be an email address but the value sent was not accepted",
+          details: {
+            errors: [
+              {
+                field: "requester_email",
+                code: "email_malformed",
+                message: "`requester_email` must be an email address",
+              },
+            ],
+          },
+        },
+        422,
+      ),
+    );
+    renderDrawer(ACCESS);
+
+    const { email } = await closeWith("asker@acme.test");
+
+    await waitFor(() => expect(patched).toHaveLength(1));
+    expect(await screen.findAllByText(notEmail)).toHaveLength(1);
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByText(/requester_email/)).toBeNull();
+  });
+});
+
+// Only a fulfilled erasure writes the fixed words; a rejection's answer is the
+// officer's own, even when it reads "erased".
+it("translates the fixed answer of a fulfilled erasure only", () => {
+  const { result } = renderHook(() => useT(), {
+    wrapper: ({ children }) => (
+      <LocaleProvider initial="en">{children}</LocaleProvider>
+    ),
+  });
+  const erasure = { ...NAMED, kind: "erasure" as const, resolution: "erased" };
+  expect(answerText({ ...erasure, status: "fulfilled" }, result.current)).toBe(
+    en["privacy.erasureAnswer.erased"],
+  );
+  expect(answerText({ ...erasure, status: "rejected" }, result.current)).toBe(
+    "erased",
+  );
+});

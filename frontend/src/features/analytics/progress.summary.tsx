@@ -5,7 +5,6 @@ import "./analytics.css";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
-import { WrittenBy } from "../../components/citations.list";
 import { AiPending } from "../../design-system/aipending";
 import { Button, StatCard } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
@@ -89,13 +88,11 @@ export function ProgressSummary({
         title={t("progress.summary")}
         tone="ai"
         flatHead
-        className="analytics-outlook"
         titleAction={
           <Button variant="ghost" onClick={refresh} pending={query.isFetching}>
             {t("progress.summary.refresh")}
           </Button>
         }
-        footer={<WrittenBy by={summary.generated_by} />}
       >
         <PanelBody>
           <OutlookProse

@@ -6,13 +6,9 @@ import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
 import { day, renderWorklist, row, stub } from "../../testing/worklist.testkit";
+import { pressInRowMenu, rowMenuLines } from "./worklist.row.testing";
 
-// The standing line on a deal row.
-//
-// The row it exists for said "draft a reply" over a deal and nothing about the
-// deal. Whether that reply is chasing a live buyer or reopening something cold
-// changes what the rep writes, and the row made them open the deal page to find
-// out.
+// An earlier assessment of a deal, opened from the row's menu.
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -55,6 +51,9 @@ describe("the standing beside the step", () => {
       }),
     );
     renderWorklist();
+    await screen.findByText("no activity for 41 days");
+    expect(screen.queryByText("Blocked")).toBeNull();
+    await pressInRowMenu(/^Earlier assessment · .*31/);
 
     expect(await screen.findByText("Blocked")).toBeTruthy();
     expect(
@@ -64,11 +63,8 @@ describe("the standing beside the step", () => {
         ?.classList.contains("badge-danger"),
     ).toBe(false);
     expect(screen.getByText("Legal has not returned the DPA.")).toBeTruthy();
-    // The assessment is history: it stays shut behind its dated summary.
-    const opener = screen
-      .getByText(/^Earlier assessment · /)
-      .closest("summary");
-    expect(opener?.getAttribute("aria-expanded")).toBe("false");
+    await pressInRowMenu(englishCopy["worklist.verdict.hide"]);
+    expect(screen.queryByText("Blocked")).toBeNull();
   });
 
   // The night's finding is prose about the deal and carries no standing word.
@@ -85,6 +81,7 @@ describe("the standing beside the step", () => {
       }),
     );
     renderWorklist();
+    await pressInRowMenu(englishCopy["worklist.verdict.believes"]);
 
     expect(
       await screen.findByText(
@@ -103,45 +100,13 @@ describe("the standing beside the step", () => {
     stub(day({ queue: [dealRow(null)] }));
     renderWorklist();
 
+    await screen.findByText(/has gone quiet/);
     expect(
-      await screen.findByText("Fleet retrofit has gone quiet"),
-    ).toBeTruthy();
-    expect(screen.queryByText(/^Earlier assessment/)).toBeNull();
+      (await rowMenuLines()).filter((line) =>
+        line.startsWith(englishCopy["worklist.verdict.believes"]),
+      ),
+    ).toEqual([]);
     // The deterministic explanation is still there.
     expect(screen.getByText(/41/)).toBeTruthy();
-  });
-
-  it("dates the earlier assessment, so a stale one can be told", async () => {
-    stub(
-      day({
-        queue: [
-          dealRow({
-            standing: "cold",
-            line: "Quiet since June.",
-            source: "deal_status",
-            as_of: "2026-08-24T06:42:00Z",
-          }),
-        ],
-      }),
-    );
-    renderWorklist();
-
-    expect(await screen.findByText(/^Earlier assessment · \d/)).toBeTruthy();
-  });
-
-  it("names no date for an assessment with no instant", async () => {
-    stub(
-      day({
-        queue: [
-          dealRow({ line: "Quiet since June.", source: "brief_finding" }),
-        ],
-      }),
-    );
-    renderWorklist();
-
-    expect(await screen.findByText("Quiet since June.")).toBeTruthy();
-    expect(
-      screen.getByText(englishCopy["worklist.verdict.believes"]),
-    ).toBeTruthy();
   });
 });

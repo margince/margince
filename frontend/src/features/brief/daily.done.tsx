@@ -4,6 +4,7 @@
 import { type ReactNode, useId } from "react";
 import { bundleKinds } from "../../components/marginchanges";
 import { AppLink } from "../../design-system/applink";
+import { Voice } from "../../design-system/voice";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { Receipt } from "../../lib/handled";
@@ -86,27 +87,28 @@ export function DoneLines({ data }: Readonly<{ data: HomeDone }>) {
     <ul className="daily-done-lines" aria-label={t("brief.done.dealsLabel")}>
       {rows.map(({ id, name, latest, kinds, count }) => (
         <li key={id}>
-          <AppLink
-            className="daily-done-line t-voice-story"
-            href={dailyChangeHref(id)}
-          >
-            <span title={name}>{name}</span>{" "}
-            <span>
-              {latest?.review?.reversed || latest?.undo?.reversed ? (
-                <>· {t("brief.changes.undone")}</>
-              ) : latest ? (
-                <ChangeWhat receipt={latest} inline />
-              ) : (
-                <>· {bundleKinds(kinds, t)}</>
-              )}
-            </span>{" "}
-            {count > 1 && (
-              <span>
-                {plural("lists.changes.more", count - 1, {
-                  count: formatNumber(count - 1, locale),
-                })}
+          <AppLink className="daily-done-line" href={dailyChangeHref(id)}>
+            <Voice inline>
+              <span className="daily-done-parts">
+                <span title={name}>{name}</span>{" "}
+                <span>
+                  {latest?.review?.reversed || latest?.undo?.reversed ? (
+                    <>· {t("brief.changes.undone")}</>
+                  ) : latest ? (
+                    <ChangeWhat receipt={latest} inline />
+                  ) : (
+                    <>· {bundleKinds(kinds, t)}</>
+                  )}
+                </span>{" "}
+                {count > 1 && (
+                  <span>
+                    {plural("lists.changes.more", count - 1, {
+                      count: formatNumber(count - 1, locale),
+                    })}
+                  </span>
+                )}
               </span>
-            )}
+            </Voice>
           </AppLink>
         </li>
       ))}

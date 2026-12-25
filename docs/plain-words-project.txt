@@ -189,6 +189,7 @@ broken
 broker
 brought
 browser
+bubble
 budget
 bug
 build
@@ -658,7 +659,6 @@ grips
 ground
 group
 grow
-growth
 guard
 guardrail
 guess
@@ -684,7 +684,6 @@ hash
 have
 head
 heading
-headline
 health
 hear
 height
@@ -739,7 +738,6 @@ inc
 include
 indents
 indicators
-indigo
 industry
 inert
 inference
@@ -801,7 +799,6 @@ keycaps
 keyset
 kickoff
 kind
-kit
 know
 knowledge
 known
@@ -1213,7 +1210,6 @@ ran
 range
 rank
 rare
-rarest
 rate
 raw
 raycast
@@ -1673,6 +1669,7 @@ view
 viewer's
 viewport
 violation
+violet
 visible
 visit
 visual

@@ -82,7 +82,7 @@ export const WithIntro: StoryObj = {
             The stages a lead moves through before it becomes a deal.
           </PanelIntro>
         </PanelBody>
-        <PanelRow>Enquiry</PanelRow>
+        <PanelRow>Inquiry</PanelRow>
         <PanelRow>Qualified</PanelRow>
       </Panel>
 
@@ -391,31 +391,27 @@ export const StateTones: Story = {
   ),
 };
 
-// tone="ai": the panel a MACHINE wrote or read. It is the same lead geometry
-// again, in the --ai family, and it says something different from the other
-// two: not "this is the ask" or "this is the bad news" but "Margince produced
-// this". That is why it is not a third accent — indigo carries one meaning
-// across the whole product, so a panel takes it only when a machine really did
-// write or read what is inside.
+// tone="ai": a panel a machine wrote or read. It has the lead geometry again, in
+// the --ai family. It is no third accent: violet has one meaning across the
+// product, so a panel takes it only when a machine did the work inside.
 //
-// The two halves of the indigo vocabulary in one head, because they answer
-// different questions and a surface usually needs both: `tone="ai"` says a
-// machine wrote the BODY, and the `Badge tone="ai"` in the band says this panel
-// offers an AI verb — the "AI-assisted" tag the assistant surface carries, in
-// the header rather than beside the rows, so a reader finds it in the same place
-// on every such panel. The verb itself is `aiQuiet` and not `ai`: on ground the
-// family has already tinted, a filled indigo control reads as the panel's call
-// to action when it is its footnote.
+// The head shows both halves of the violet vocabulary, which answer different
+// questions. `tone="ai"` says a machine wrote the body. The `Badge tone="ai"` in
+// the band says this panel offers an AI verb. The verb is `aiQuiet` and not
+// `ai`, since a filled control reads as the call to action and this is a footnote.
 //
-// Check it in both themes. --aiText lifts on dark (a pale indigo) while
-// --aiLight and --aiMed stay the same translucent indigo, so the title's
-// contrast against the band — and the badge's against the same band — is the
-// thing to look at twice.
+// Check it in both themes. --ai lifts on dark, and --aiLight and --aiMed take a
+// larger share of theirs. Look twice at the contrast of the title and the badge
+// against the band.
 export const AiTone: Story = {
   args: {
     tone: "ai",
     title: "Brandt Automotive GmbH · 360",
-    titleAction: <Badge tone="ai">AI-assisted</Badge>,
+    titleAction: (
+      <Badge job="category" tone="ai" detail="AI-assisted">
+        AI
+      </Badge>
+    ),
     actions: <Button variant="aiQuiet">Read it again</Button>,
     children: (
       <>
@@ -429,16 +425,18 @@ export const AiTone: Story = {
   },
 };
 
-// A tone TINTS, and nothing else: put this beside `WithTitleAction` and the two
-// bands are the same height and the two titles the same size. What differs is
-// the ground, the hairline's colour and the title's colour — the indigo head
-// used to hug its own content and so stood at a height of its own on a page of
-// panels.
+// A tone tints, and nothing else. Beside `WithTitleAction`, the two bands are the
+// same height and the two titles the same size. Only the ground, the hairline's
+// colour and the title's colour differ.
 export const AiToneRowsOnly: Story = {
   args: {
     tone: "ai",
     title: "What changed on this account",
-    titleAction: <Badge tone="ai">AI-assisted</Badge>,
+    titleAction: (
+      <Badge job="category" tone="ai" detail="AI-assisted">
+        AI
+      </Badge>
+    ),
     children: (
       <>
         <PanelRow>Two contacts left the buying group in July.</PanelRow>
@@ -958,7 +956,7 @@ export const FlatHeadWithAMarkedVerb: Story = {
       title="Files"
       titleAction={
         <>
-          <Button variant="ai">Read the thread</Button>
+          <Button variant="aiQuiet">Read the thread</Button>
           <Button>Attach</Button>
         </>
       }

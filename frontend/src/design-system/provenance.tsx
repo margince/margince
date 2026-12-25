@@ -97,17 +97,22 @@ export function ProvenanceTag({
   renderUser?: (userId: string) => ReactNode;
 }>) {
   const t = useT();
-  // Indigo is the claim that a model wrote it, so only the agent arm wears it.
+  // Violet is the claim that a model wrote it, so only the agent arm wears it.
   // A connector copies what a mailbox already held and a system job runs a
   // rule nobody inferred: drawn in the AI tone, either would tell a reader a
   // model decided something. Every other arm is the neutral badge, told apart
   // by its words.
+  if (provenance.kind === "agent") {
+    return (
+      <Badge job="category" tone="ai" detail={agentLabel(provenance, t)}>
+        {t("aiBadge.agent")}
+      </Badge>
+    );
+  }
   const relay = provenance.kind === "system" && Boolean(provenance.relay);
   const tag = (
     // A relay tag's last words say whom it was for, so it wraps, never cuts.
-    <Badge tone={provenance.kind === "agent" ? "ai" : "default"} wrap={relay}>
-      {provenanceLabel(provenance, t, renderUser)}
-    </Badge>
+    <Badge wrap={relay}>{provenanceLabel(provenance, t, renderUser)}</Badge>
   );
   const from =
     provenance.kind === "system" ? provenance.relay?.fromAddress : null;
@@ -115,7 +120,7 @@ export function ProvenanceTag({
     return tag;
   }
   return (
-    <span className="provenance-relay">
+    <span className="provenance-line">
       {tag}
       <span className="t-caption">
         {t("trust.relayFrom", { address: from })}
@@ -135,16 +140,8 @@ export function provenanceLabel(
   renderUser: ((userId: string) => ReactNode) | undefined,
 ): ReactNode {
   switch (provenance.kind) {
-    case "agent": {
-      const agent = agentName(provenance, t);
-      const name = provenance.forName;
-      if (name) {
-        return agent
-          ? t("trust.agentFor", { agent, name })
-          : t("trust.agentUnnamedFor", { name });
-      }
-      return agent ? t("trust.agentTag", { agent }) : t("trust.agentUnnamed");
-    }
+    case "agent":
+      return agentLabel(provenance, t);
     case "system":
       return systemLabel(provenance, t);
     case "connector":
@@ -160,6 +157,20 @@ export function provenanceLabel(
     case "human":
       return humanLabel(provenance, t, renderUser);
   }
+}
+
+function agentLabel(
+  provenance: Extract<Provenance, { kind: "agent" }>,
+  t: Translator,
+): string {
+  const agent = agentName(provenance, t);
+  const name = provenance.forName;
+  if (name) {
+    return agent
+      ? t("trust.agentFor", { agent, name })
+      : t("trust.agentUnnamedFor", { name });
+  }
+  return agent ? t("trust.agentTag", { agent }) : t("trust.agentUnnamed");
 }
 
 /**

@@ -5,7 +5,7 @@ import { Field, Textarea, TextInput } from "../../design-system/atoms";
 import { useT } from "../../i18n";
 
 // The notice the form shows under it at the point of collection, and the
-// policy it links to. Both are optional: an enquiry needs a notice, not consent.
+// policy it links to. Both are optional: an inquiry needs a notice, not consent.
 export function PrivacyNoticeFields({
   notice,
   policy,

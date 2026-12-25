@@ -47,22 +47,6 @@
   display: flex;
   gap: var(--gapActions);
 }
-/* Margince's own sentence about the week, the report's opening line. */
-.brief-report-narrative {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.brief-report-narrative > svg {
-  flex: none;
-  inline-size: var(--space-4);
-  block-size: var(--space-4);
-  color: var(--aiText);
-}
-.brief-report-narrative > p {
-  margin: 0;
-  font-weight: var(--fontWeightMedium);
-}
 /* The headline figures, as one plate of tiles with a rule between them. The
    rules are each tile's own top and start edge. The grid steps out by one
    rule so the panel clips the outer ones, and a wrapped row keeps its rules. */
@@ -278,7 +262,7 @@
 /* The rep's own work per day: stacked columns beside a key that totals each kind. */
 .brief-weekly-activity {
   display: grid;
-  margin-block-end: var(--space-3);
+  margin-block-end: var(--space-4);
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: var(--space-5);

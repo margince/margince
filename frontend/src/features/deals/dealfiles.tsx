@@ -111,7 +111,7 @@ export function DealFiles({
           mayWrite ? (
             <>
               <Button
-                variant="ai"
+                variant="aiQuiet"
                 disabled={capturing}
                 onClick={() => setCapturing(true)}
               >

@@ -19,6 +19,7 @@ import { readingsDay } from "../../testing/brief.fixtures";
 import {
   emptyPage,
   jsonResponse,
+  type Routes,
   render,
   stubApi,
 } from "../../testing/brief.testkit";
@@ -30,6 +31,7 @@ import {
 } from "../../testing/meetingoutcome.testkit";
 import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
+import { loadHomeDrawer } from "./brief.queue";
 import { loadTaskPanes } from "./home.focus";
 
 // The task pane's chunks load once, here. A case then waits on its render, not
@@ -59,8 +61,8 @@ const task = (id: string, title: string) => ({
   actions: ["complete", "open"] as ("complete" | "open")[],
 });
 
-function answer(body: ReturnType<typeof homeDeals>) {
-  return stubApi({ "GET /home/deals": () => jsonResponse(body) });
+function answer(body: ReturnType<typeof homeDeals>, routes: Routes = {}) {
+  return stubApi({ "GET /home/deals": () => jsonResponse(body), ...routes });
 }
 
 /** Opens the drawer on its Today list, from the front page's own Worklist link. */
@@ -82,11 +84,9 @@ async function openDrawer() {
   return { user, button, queue };
 }
 
-/** Each row's first line: the step it asks for. */
+/** Each row's first line: who or which record it is about. */
 const titles = (queue: HTMLElement) =>
-  within(queue)
-    .queryAllByRole("button")
-    .map((row) => row.querySelector(".daily-entry-name")?.textContent);
+  [...queue.querySelectorAll(".work-row-title")].map((row) => row.textContent);
 
 it("lists the earliest deadline first, then the rest in Home's order, and none of the waiting", async () => {
   answer(
@@ -112,36 +112,37 @@ it("lists the earliest deadline first, then the rest in Home's order, and none o
   expect(within(queue).queryByText("€12,000")).toBeNull();
 });
 
-it("sets each row as its step, then the company with its deadline at the end, in Margince's voice where Margince wrote it", async () => {
+it("sets each row as its record, then what to do, and the time at the end, with no bubble", async () => {
   answer(
     homeDeals(
-      [dealRow("a", "act_now", due(30))],
+      [
+        dealRow("a", "act_now", {
+          ...due(30),
+          source: { kind: "task", task_title: "Send the revised offer" },
+        }),
+      ],
       [
         {
-          ...task("t1", "How did the call with Felix go?"),
-          system_display: {
-            locale: "en",
-            generated_parts: ["subject"],
-            subject_by_system: true,
-          },
+          ...task("t1", "Book the room"),
+          subject: { type: "company", id: "co-9", label: "Northlake Energy" },
         },
-        task("t2", "Book the room"),
+        task("t2", "Update the forecast"),
       ],
     ),
   );
   render(<BriefScreen />);
   const { queue } = await openDrawer();
-  const [deal, written, typed] = within(queue).getAllByRole("button");
-  const meta = deal?.querySelector(".daily-entry-meta");
-  expect(deal?.querySelector(".daily-entry-name")?.textContent).toBe("Deal a");
-  expect(meta?.firstElementChild?.textContent).toContain("Company a");
-  expect(meta?.lastElementChild?.classList).toContain("daily-entry-due");
-  expect(
-    written?.querySelector(".daily-entry-name")?.classList.contains("t-voice"),
-  ).toBe(true);
-  expect(
-    typed?.querySelector(".daily-entry-name")?.classList.contains("t-voice"),
-  ).toBe(false);
+  const lines = [...queue.querySelectorAll(".work-row")].map((row) => [
+    row.querySelector(".work-row-title")?.textContent,
+    row.querySelector(".work-row-detail")?.textContent,
+    row.querySelector(".work-row-time") !== null,
+  ]);
+  expect(lines).toEqual([
+    ["Deal a", "Send the revised offer", true],
+    ["Northlake Energy", "Book the room", false],
+    ["Update the forecast", undefined, false],
+  ]);
+  expect(queue.querySelector("[data-voice]")).toBeNull();
 });
 
 it("holds as many rows as the button counts and sends no read when it opens", async () => {
@@ -235,6 +236,21 @@ it("leaves the arrow keys alone in a text area inside the drawer and on the page
   expect(window.location.hash).toBe(before);
 });
 
+it("puts focus on the open tab, not on the first one, when the drawer opens", async () => {
+  await loadHomeDrawer();
+  answer(homeDeals([dealRow("a", "act_now")]));
+  render(<BriefScreen />);
+  await screen.findAllByRole("button", { name: en["home.workThrough"] });
+  window.location.hash = "#/home?queue=1&queue_view=deals";
+  await screen.findByRole("dialog");
+  await waitFor(() =>
+    expect(document.activeElement?.textContent).toContain(
+      en["daily.drawer.deals"],
+    ),
+  );
+  expect(document.activeElement?.getAttribute("aria-pressed")).toBe("true");
+});
+
 it("returns focus to the opener after the drawer is closed with its own button", async () => {
   answer(homeDeals([dealRow("a", "act_now")]));
   render(<BriefScreen />);
@@ -302,7 +318,7 @@ it("sends nothing and finishes nothing when Enter is pressed in a task's view", 
   const open = await waitFor(() => {
     const main = screen
       .getByRole("dialog")
-      .querySelector<HTMLElement>(".home-task h2");
+      .querySelector<HTMLElement>(".home-focus h2");
     if (!main) throw new Error("the panel has no task view");
     return main;
   });
@@ -387,6 +403,8 @@ it("shows the System tab only when there are system issues, and Decisions as a c
         },
       },
     ),
+    // The pane beside the list opens the decision.
+    { "GET /approvals/a1": () => jsonResponse({}, 404) },
   );
   render(<BriefScreen />);
   const { user, queue } = await openDrawer();
@@ -541,9 +559,10 @@ it.each(["customer_waiting", "meeting", "meeting_outcome"] as const)(
     } else await openDrawer();
     const panel = document.querySelector(".home-focus") as HTMLElement;
     await waitFor(() =>
-      expect(panel.querySelector(".worklist-why")).toBeTruthy(),
+      expect(
+        panel.querySelector(meeting ? ".emaildetail__body" : ".worklist-why"),
+      ).toBeTruthy(),
     );
-    if (meeting) expect(panel.querySelector(".emaildetail__body")).toBeTruthy();
     if (source === "meeting_outcome") {
       expect(
         within(panel).getByRole("button", { name: /^It happened/ }),
@@ -645,9 +664,7 @@ it("draws the reader's own System tab from Home's read, and the Worklist's Syste
   );
   render(<BriefScreen />);
   window.location.hash = "#/home?queue=1&queue_view=system";
-  expect(
-    await screen.findByText("Discovery calls failed 2 times"),
-  ).toBeTruthy();
+  expect(await screen.findByText("Discovery calls")).toBeTruthy();
   expect(calls.some((call) => call.path === "/worklist")).toBe(false);
   window.location.hash = "#/home?queue=1&queue_scope=mine&queue_view=system";
   await waitFor(() =>
@@ -881,14 +898,14 @@ it.each([
     render(<BriefScreen />);
     const { user } = await openDrawer();
     const panel = await waitFor(() => {
-      const home = document.querySelector<HTMLElement>(".home-task");
-      if (!home?.querySelector(".task-home-verbs"))
+      const home = document.querySelector<HTMLElement>(".home-focus");
+      if (!home?.querySelector(".work-detail-verbs"))
         throw new Error("the panel has no task verbs yet");
       return home;
     });
     await waitFor(() =>
       expect(
-        panel.querySelector(".task-home-verbs .task-next-pending"),
+        panel.querySelector(".work-detail-verbs .task-next-pending"),
       ).toBeNull(),
     );
     const row = within(panel).queryAllByRole("link", {

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { WorkGroup } from "../../design-system/workrow";
 import { taskRow } from "../../testing/brief.fixtures";
 import {
   installFetchStub,
@@ -9,7 +10,7 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { RowTaskStep } from "./worklist.rowstep";
+import { WorklistRow } from "./worklist.row";
 
 // The step a queue row offers for its task's type, read from the task and its
 // contact as Home's card reads them.
@@ -48,12 +49,16 @@ export const ReachOut: Story = {
     });
     return (
       <StoryProviders>
-        <RowTaskStep
-          item={{
-            ...taskRow("task-1", "Send Ines the updated schedule"),
-            task_type: "reach_out",
-          }}
-        />
+        <WorkGroup heading="Now">
+          <WorklistRow
+            key="task-1"
+            owner=""
+            item={{
+              ...taskRow("task-1", "Send Ines the updated schedule"),
+              task_type: "reach_out",
+            }}
+          />
+        </WorkGroup>
       </StoryProviders>
     );
   },

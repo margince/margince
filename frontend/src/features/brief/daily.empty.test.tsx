@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { wholeEnd } from "../../design-system/voiceend";
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -109,7 +110,7 @@ it("shows why a contact is non-sales and distinguishes a lead with no saved asse
   renderHome();
   const host = await screen.findByRole("link", { name: /Host/ });
   expect(host.getAttribute("href")).toContain("leads/a");
-  expect(host.textContent).toContain("An invitation to speak.");
+  expect(host.textContent).toContain(wholeEnd("An invitation to speak."));
   expect(screen.getByRole("link", { name: /Other/ }).textContent).toContain(
     "2024",
   );
@@ -172,7 +173,7 @@ it("explains each open lead in the order supplied by the server", async () => {
             {
               id: "c",
               preview: true,
-              name: "Recent enquiry",
+              name: "Recent inquiry",
               preview_basis: "inquiry",
               score: 15,
               assessment_status: "review",
@@ -190,10 +191,10 @@ it("explains each open lead in the order supplied by the server", async () => {
   expect(screen.getByRole("link", { name: /Old import/ })).toHaveTextContent(
     en["lead.assessment.reviewWhy"],
   );
-  expect(document.querySelectorAll("#home-leads .daily-lead-say")).toHaveLength(
+  expect(document.querySelectorAll("#home-leads .daily-lead-who")).toHaveLength(
     3,
   );
-  expect(screen.getByRole("link", { name: /Recent enquiry/ })).toBeTruthy();
+  expect(screen.getByRole("link", { name: /Recent inquiry/ })).toBeTruthy();
   expect(screen.getByText(en["daily.leads.inquiry"])).toBeTruthy();
 });
 
@@ -214,7 +215,9 @@ it.each([
     const note = document.querySelector(".daily-clear-note");
     if (notice) expect(await screen.findByText(notice)).toBeTruthy();
     else await screen.findByText(new RegExp(en["daily.clear.calendar"]));
-    expect(note?.textContent?.includes(en["daily.clear.calendar"])).toBe(clear);
+    expect(
+      note?.textContent?.includes(wholeEnd(en["daily.clear.calendar"])),
+    ).toBe(clear);
   },
 );
 
@@ -289,7 +292,7 @@ it("only recommends reviewed commercial history and explains the suggested actio
   expect(card.getAttribute("href")).toContain("#/leads/older");
   expect(card.textContent).toContain(en["daily.leads.revisit"]);
   expect(card.textContent).toContain("VP Sales");
-  expect(card.textContent).toContain("Ask if it is still planned.");
+  expect(card.textContent).toContain(wholeEnd("Ask if it is still planned."));
   expect(screen.queryByText("Title only")).toBeNull();
 });
 
@@ -345,7 +348,7 @@ it("shows networking context and open leads without suggesting a purchase", asyn
   );
   for (const card of document.querySelectorAll("#home-leads .daily-lead-card"))
     expect(
-      card.querySelector(".daily-lead-say")?.textContent?.trim(),
+      card.querySelector("[data-voice], .deal-say-plain")?.textContent?.trim(),
     ).toBeTruthy();
 });
 

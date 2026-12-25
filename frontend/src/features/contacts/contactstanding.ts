@@ -26,6 +26,8 @@ type RelationshipChange = components["schemas"]["ContactRelationshipChange"];
 export type ContactVerdict = Readonly<{
   word: string;
   sentence?: string;
+  /** The sentence says nothing is recorded, which is not Margince speaking. */
+  absent?: boolean;
   tone: ReadingTone;
   /** The change the sentence was read under: the newest one that agrees with
    *  the tone the sentence was chosen for. The ring's caption draws this one,
@@ -71,6 +73,7 @@ export function contactVerdict(
     return {
       word: t(`contact.moment.rule.${moment.rule}`),
       sentence: bandSentence(view, t, change),
+      absent: silent(view, change),
       tone,
       change,
     };
@@ -89,6 +92,7 @@ export function contactVerdict(
     return {
       word: bucketLabel(strength.bucket, t),
       sentence: t("contact.verdict.noExchange"),
+      absent: true,
       tone: "neutral",
     };
   }
@@ -98,6 +102,7 @@ export function contactVerdict(
   return {
     word: bucketLabel(strength.bucket, t),
     sentence: bandSentence(view, t, change),
+    absent: silent(view, change),
     tone: bandTone(strength.bucket),
     change,
   };
@@ -141,6 +146,18 @@ export function changeUnder(
     }
   }
   return newest;
+}
+
+// Whether the band's sentence is that nobody has written.
+function silent(
+  view: Contact360,
+  change: RelationshipChange | undefined,
+): true | undefined {
+  const direction = view.relationship_direction ?? "none";
+  return (
+    (!change && direction === "none" && !omitted(view, "last_touch")) ||
+    undefined
+  );
 }
 
 function bandSentence(

@@ -198,10 +198,10 @@ func TestAnyBuyerSignalThatCountsEmptiesTheWorkNextList(t *testing.T) {
 
 func TestQuietDealKeepsItsSourceInsteadOfAnExplanationOfInaction(t *testing.T) {
 	t.Parallel()
-	row := commonapi.HomeDealRow{Id: openapi_types.UUID{1}, Source: commonapi.HomeDealSource{At: &signalsNow}, Sentence: commonapi.HomeDealSentence{Text: "Review the message."}}
+	row := commonapi.HomeDealRow{Id: openapi_types.UUID{1}, Source: commonapi.HomeDealSource{At: &signalsNow}, Sentence: commonapi.HomeDealSentence{Text: "No next step recorded.", StatesAbsence: new(true)}}
 	p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(row), Action: "skip", Why: "No open obligation."}}}, true)
 	p.Describe(&row, time.Time{})
-	if p.Review.Decisions[0].Why != "" || row.Sentence.Text != "" || row.Source.At != &signalsNow || row.Action != nil {
+	if p.Review.Decisions[0].Why != "" || row.Sentence.Text != "" || row.Sentence.StatesAbsence != nil || row.Source.At != &signalsNow || row.Action != nil {
 		t.Fatalf("idle review replaced the source: %+v", row)
 	}
 }

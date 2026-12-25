@@ -172,6 +172,9 @@ importers:
 
   frontend:
     dependencies:
+      '@fontsource/aleo':
+        specifier: 5.3.1
+        version: 5.3.1
       '@fontsource/be-vietnam-pro':
         specifier: 5.3.1
         version: 5.3.1
@@ -181,15 +184,12 @@ importers:
       '@fontsource/geist-mono':
         specifier: 5.3.1
         version: 5.3.1
-      '@fontsource/newsreader':
-        specifier: 5.3.1
-        version: 5.3.1
       '@fontsource/outfit':
         specifier: 5.3.1
         version: 5.3.1
       '@tanstack/react-query':
         specifier: ^5.101.2
-        version: 5.108.8(@types/react@19.3.4)(react@19.3.1)
+        version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
       lucide-react:
         specifier: ^1.23.0
         version: 1.46.0(react@19.3.1)
@@ -740,6 +740,9 @@ packages:
       '@noble/hashes':
         optional: true
 
+  '@fontsource/aleo@5.3.1':
+    resolution: {integrity: sha512-eUHzQ631tGUO+eI6H42BVyelgvgyqEAAHlsOu5LD8NKYq/5knLDoZ3ao8P53lcqdS6Qfm+MRTfKDKO30BgeXlQ==}
+
   '@fontsource/be-vietnam-pro@5.3.1':
     resolution: {integrity: sha512-IRgg84p2LEwImHh9JfPUdBPouFkanusHC5ADv9wabs3jhjwkOmCQuihK1SIksvgTcuP31fttcKV6ghbICE5uvw==}
 
@@ -748,9 +751,6 @@ packages:
 
   '@fontsource/geist@5.3.1':
     resolution: {integrity: sha512-6qMzazwZ7/0dEGlaMOdLrTa79YpWIEs/OLQ7OOD2K2dSnAguZj08gcVa6/6rviX7Gp+OLMaUYRpA8xnW37A0+w==}
-
-  '@fontsource/newsreader@5.3.1':
-    resolution: {integrity: sha512-J5p6/1kMOBRwz09Jg+7S2TI3nIe/zYrIIW9ZK1LA4Xm2onRR2vd5BYMoisQ3/jeu/i9bzbTuf6i8b6BJCrdRdw==}
 
   '@fontsource/outfit@5.3.1':
     resolution: {integrity: sha512-lawNhYEgHNDe6Bm99TPkCOa/rzVN19NAbU5NlM4wo04xpNBI1tguR2kdlRR0v8AldQbgBPyZN5Z9DequdfbVxA==}
@@ -1527,11 +1527,11 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
-  '@tanstack/query-core@5.108.8':
-    resolution: {integrity: sha512-oApytzRNEEVTo+dA+a0vWyhFyQ5ohCo/4en6mSbm6pAdfB1jt2UAlIndfQXdaIyiup9RC8c5kd7UoRzQqQWUkQ==}
+  '@tanstack/query-core@5.108.9':
+    resolution: {integrity: sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==}
 
-  '@tanstack/react-query@5.108.8':
-    resolution: {integrity: sha512-SR6awJE2mGumbo3n2qRa77YNYkMAczyeuDPuHPhnXGZNb5V48zEz2w2i9Lk9vXFwqNU6IAuOnkSGC8ytft5erg==}
+  '@tanstack/react-query@5.108.9':
+    resolution: {integrity: sha512-YXyY8FDAJhBCoHvvHjbNCHsjIOgUMNMMmzrV+SMGzkMrLtxFOgPP7C0bvtEOQhYFmNqWVQa07xf93IbaX8aiww==}
     peerDependencies:
       '@types/react': ^18 || ^19
       react: ^18 || ^19
@@ -3372,13 +3372,13 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
+  '@fontsource/aleo@5.3.1': {}
+
   '@fontsource/be-vietnam-pro@5.3.1': {}
 
   '@fontsource/geist-mono@5.3.1': {}
 
   '@fontsource/geist@5.3.1': {}
-
-  '@fontsource/newsreader@5.3.1': {}
 
   '@fontsource/outfit@5.3.1': {}
 
@@ -3968,11 +3968,11 @@ snapshots:
       tailwindcss: 4.3.5
       vite: 8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)
 
-  '@tanstack/query-core@5.108.8': {}
+  '@tanstack/query-core@5.108.9': {}
 
-  '@tanstack/react-query@5.108.8(@types/react@19.3.4)(react@19.3.1)':
+  '@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1)':
     dependencies:
-      '@tanstack/query-core': 5.108.8
+      '@tanstack/query-core': 5.108.9
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.4

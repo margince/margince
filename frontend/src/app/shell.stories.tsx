@@ -10,7 +10,6 @@ import {
   Mic,
   Plug,
   ShieldCheck,
-  Sparkles,
   UserRound,
   UsersRound,
   Wrench,
@@ -21,6 +20,7 @@ import type { components } from "../api/schema";
 import { PageHeadAction } from "../components/pageheadaction";
 import { Button, Card } from "../design-system/atoms";
 import { SlotFill } from "../design-system/portalslot";
+import { SparksGlyph } from "../design-system/sparksmark";
 import { ViewTabs } from "../design-system/viewtabs";
 import {
   AnalyticsViewsSlot,
@@ -516,7 +516,7 @@ const SETTINGS_SECTION: NavSection = {
     {
       headingKey: "settings.group.ai",
       items: [
-        { id: "models", labelKey: "settings.tab.models", icon: Sparkles },
+        { id: "models", labelKey: "settings.tab.models", icon: SparksGlyph },
       ],
     },
     {

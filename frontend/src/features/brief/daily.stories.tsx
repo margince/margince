@@ -28,7 +28,6 @@ import { DailyCity } from "./daily.city";
 import { DailyDeals } from "./daily.deals";
 import { DailyRoundHead } from "./daily.drawer";
 import { DailyClearDay } from "./daily.empty";
-import { DailyEntryLine, useEntryWhen } from "./daily.entry";
 import { Kicker } from "./daily.kicker";
 import { DailyLeads } from "./daily.leads";
 import { dailyFront } from "./daily.model";
@@ -216,15 +215,76 @@ export const WithoutProgress: Story = {
   args: { day: { ...dailyDay, progress: [] } },
 };
 
+/** Opens the edition on one of its section pages. */
+const onPage = (page: string) => () => {
+  window.location.hash = `#/?daily=${page}`;
+  return () => {
+    window.location.hash = "";
+  };
+};
+
 /** The Deals section: every deal across the paper, without the recap. */
 export const DealsSection: Story = {
   args: { day: forecastDay },
-  beforeEach: () => {
-    window.location.hash = "#/?daily=deals";
-    return () => {
-      window.location.hash = "";
-    };
+  beforeEach: onPage("deals"),
+};
+
+/** The Meetings section: its title over the day's meetings. */
+export const MeetingsSection: Story = { beforeEach: onPage("meetings") };
+
+/** A reader who may close a lead has Spam in each card's foot; a card whose review asks for it offers the deal check. */
+export const LeadsSectionWithVerbs: Story = {
+  args: {
+    day: {
+      ...dailyDay,
+      leads: {
+        rows: [
+          leadRow("lead-1", { name: "Jonas Petersen" }),
+          leadRow("lead-2", {
+            name: "Mira Vogel",
+            lead_intent: "buyer",
+            suggest_deal: true,
+            assessment_status: "review",
+            assessment_reason: "The buyer asked for a quote on twelve vans.",
+          }),
+        ],
+      },
+    },
   },
+  beforeEach: ({ args }) => {
+    installFetchStub({
+      "GET /me": meRoute({
+        lead: ["read", "update", "delete"],
+        deal: ["read", "create"],
+      }),
+      "GET /home/deals": () => jsonResponse(args.day),
+      "GET /activities": () =>
+        jsonResponse({ data: [], page: { has_more: false } }),
+      "GET /lead-disqualify-reasons": () =>
+        jsonResponse({
+          data: [
+            {
+              id: "spam",
+              active: true,
+              label_key: "leadReasons.builtin.duplicate_or_spam",
+              label: "Duplicate or spam",
+            },
+          ],
+        }),
+    });
+    return onPage("leads")();
+  },
+};
+
+/** An empty section page keeps its title over the band that says so. */
+export const LeadsSectionEmpty: Story = {
+  args: { day: { ...dailyDay, leads: { rows: [], dormant_count: 0 } } },
+  beforeEach: onPage("leads"),
+};
+
+export const MeetingsSectionEmpty: Story = {
+  args: { day: { ...dailyDay, meetings: [] } },
+  beforeEach: onPage("meetings"),
 };
 
 export const NoActionDue: Story = {
@@ -389,7 +449,6 @@ export const DayPeek: Story = {
 export const DayPeekPhone: Story = { ...DayPeek, tags: ["uat-phone"] };
 
 function InterruptedRound() {
-  const when = useEntryWhen();
   const { advice, queue } = dailyFront(dailyDay);
   return (
     <div className="daily">
@@ -404,9 +463,6 @@ function InterruptedRound() {
       {advice.state === "reviewed" && advice.first && (
         <Kicker rec={advice.first} />
       )}
-      {queue.map((entry) => (
-        <DailyEntryLine key={entry.key} entry={entry} when={when} />
-      ))}
     </div>
   );
 }

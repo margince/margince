@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { parseSource } from "../../scripts/lib/source-tree";
 import { plantedFindings, srcDir } from "../tree";
 import {
+  AI_CHIP,
   cssFindings,
   inlineFindings,
   RESETS,
@@ -63,6 +64,40 @@ describe("the gate sees what it claims to see", () => {
         "@media print {\n  sub {\n    line-height: 0;\n  }\n}",
       ),
     ).toEqual([`${sheet}:3: line-height: 0`]);
+  });
+
+  it("lets the AI chip's one rule set its capitals, and nothing beside it", () => {
+    const chip = "letter-spacing: 0.02em;\n  text-transform: uppercase;";
+    const both = (file: string) => [
+      `${file}:2: letter-spacing: 0.02em`,
+      `${file}:3: text-transform: uppercase`,
+    ];
+    const drawn = (selector: string, file: string = AI_CHIP.file) =>
+      cssFindings(file, `${selector} {\n  ${chip}\n}`);
+    expect(drawn(AI_CHIP.selector)).toEqual([]);
+    // Another selector in the same sheet, one listed beside the chip's, one
+    // narrower than it, and the chip's own rule in another sheet.
+    for (const selector of [
+      ".badge",
+      ".badge-ai",
+      ".badge.badge-ai, .badge-info",
+      ".badge.badge-ai > .badge-label",
+    ]) {
+      expect(drawn(selector), selector).toEqual(both(AI_CHIP.file));
+    }
+    expect(drawn(AI_CHIP.selector, sheet)).toEqual(both(sheet));
+    // The chip's rule, saying anything else by value.
+    for (const declaration of [
+      "letter-spacing: 0.1em",
+      "text-transform: capitalize",
+      "font-size: 10px",
+      "line-height: 12px",
+    ]) {
+      expect(
+        cssFindings(AI_CHIP.file, `${AI_CHIP.selector} { ${declaration}; }`),
+        declaration,
+      ).toEqual([`${AI_CHIP.file}:1: ${declaration}`]);
+    }
   });
 
   it("takes a type token as a font shorthand and refuses a spelled one", () => {

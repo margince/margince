@@ -65,8 +65,8 @@
      covers it completely when it exists, so animating it would be a
      full-viewport repaint nobody can see. On the surface itself rather than on
      a pseudo-element, which would have to sit either over the words or under
-     the ground. Its tint is the live ground's, the agent's indigo. */
-  --authWash: color-mix(in srgb, var(--ai) 12%, transparent);
+     the ground. Its tint is the live ground's, the agent's violet. */
+  --authWash: color-mix(in srgb, var(--orbBody) 12%, transparent);
   background:
     radial-gradient(48% 44% at 24% 30%, var(--authWash), transparent 72%),
     radial-gradient(

@@ -12,6 +12,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { OverflowMenu } from "../design-system/atoms";
 import { ToastProvider, ToastRegion } from "../design-system/toast";
 import { en as englishCopy } from "../i18n/en";
 import type { GrantSpec } from "../testing/mefixture";
@@ -82,6 +83,26 @@ it("lists the colleagues and hands the lead to the one picked", async () => {
     ),
   );
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+it("leads its line with a glyph in a menu, and draws none on a row", async () => {
+  stub({});
+  const glyphs = () =>
+    screen
+      .getAllByRole("button", { name: PICK })
+      .map((button) => button.querySelector(".action-glyph") !== null);
+  show(
+    <OverflowMenu label="More" glyphs="action">
+      <AssignButton type="lead" id="l-1" name="Jonas Weber" />
+    </OverflowMenu>,
+  );
+  await userEvent.click(await screen.findByRole("button", { name: "More" }));
+  await screen.findByRole("button", { name: PICK });
+  expect(glyphs()).toEqual([true]);
+  cleanup();
+  show();
+  await screen.findByRole("button", { name: PICK });
+  expect(glyphs()).toEqual([false]);
 });
 
 it("names the colleague who already has the lead, and lists nobody", async () => {

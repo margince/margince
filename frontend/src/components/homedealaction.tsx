@@ -25,6 +25,7 @@ function ActionIcon({ kind }: Readonly<{ kind: string }>) {
 export function dealConversation(
   row: HomeDealRow,
   onOpenTask: (taskId: string) => void,
+  filled?: boolean,
 ) {
   if (
     !row.private_check &&
@@ -41,6 +42,7 @@ export function dealConversation(
         subject={row.action.task_subject}
         move={row.action.follow_up_move}
         onOpenTask={onOpenTask}
+        filled={filled}
       />
     );
   }
@@ -58,6 +60,7 @@ export function DealAction({
   className,
   onPress,
   fallback,
+  draftFilled,
 }: Readonly<{
   row: HomeDealRow;
   onOpen: () => void;
@@ -66,9 +69,11 @@ export function DealAction({
   /** Home's row: the press opens the drawer on this deal, whatever the action is. */
   onPress?: () => void;
   fallback?: boolean;
+  /** The draft is the panel's one main step, so it is filled as a call is. */
+  draftFilled?: boolean;
 }>) {
   const t = useT();
-  const conversation = dealConversation(row, onOpenTask);
+  const conversation = dealConversation(row, onOpenTask, draftFilled);
   if (conversation) return conversation;
   const label =
     actionText(row, t) ?? (fallback ? t("deal.openDeal") : undefined);

@@ -6,9 +6,14 @@ import { stable } from "../format/collate";
 /** The frontend's `src/`, which every path below is relative to. */
 export const SRC_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-// The folders screen code can live in: the shared parts, a fork's screens and
-// the features. A guard with a shorter list would miss some and still pass.
-export const SCREEN_ROOTS = ["components", "custom", "features"];
+// The folders screen code can live in: the settings pages, the shared parts, a
+// fork's screens and the features. A guard with a shorter list would miss some and still pass.
+export const SCREEN_ROOTS = [
+  "app/settings",
+  "components",
+  "custom",
+  "features",
+];
 
 // screenFiles lists every `.tsx` under the screen folders at any depth, minus
 // tests, testkits and stories, as paths relative to `src/` with forward slashes.

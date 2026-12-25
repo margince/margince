@@ -346,6 +346,27 @@ export const OpenDealPhone: Story = {
   tags: ["uat-phone"],
 };
 
+/** Why Margince made the change, under what it changed. */
+export const ChangeWithReason: Story = {
+  render: () => {
+    stub([]);
+    return (
+      <StoryProviders>
+        <ol className="brief-done-changes">
+          <ChangeRow
+            receipt={{
+              ...automaticStageReceipt,
+              reason: "The customer confirmed the scope and requested a quote.",
+              reason_kind: "inference",
+            }}
+            asOf="2026-09-13T08:00:00Z"
+          />
+        </ol>
+      </StoryProviders>
+    );
+  },
+};
+
 export const ChangeStep: Story = {
   render: () => {
     stub([]);

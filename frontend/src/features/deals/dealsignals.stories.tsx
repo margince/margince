@@ -9,8 +9,8 @@ import {
   jsonResponse,
   StoryProviders,
 } from "../../testing/story-utils";
-import { SignalStrip } from "../records/record360";
 import { useDealSignals } from "./dealsignals";
+import { SignalStrip } from "./verdict";
 
 type DealCoverage = components["schemas"]["DealCoverage"];
 

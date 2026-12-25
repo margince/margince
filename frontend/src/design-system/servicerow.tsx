@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { type BADGE_TONES, Badge } from "./atoms";
+import type { Glyph } from "./materialsymbols";
 import "./servicerow.css";
 
 /**
@@ -38,7 +38,7 @@ export function ServiceRow({
   testId,
   children,
 }: Readonly<{
-  icon: LucideIcon;
+  icon: Glyph;
   name: string;
   /** What the service is for, and a quiet fact such as the last sync. */
   caption?: ReactNode;

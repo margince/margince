@@ -6,6 +6,7 @@ import { get } from "node:http";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { brotliDecompressSync } from "node:zlib";
 import { createServer } from "vite";
 import { expect, it } from "vitest";
 import spaConfig from "../vite.config";
@@ -24,8 +25,8 @@ type Face = {
   range: string;
 };
 
-function descriptor(block: string, name: string): string {
-  const value = new RegExp(`${name}:\\s*([^;]+);`).exec(block)?.[1];
+function descriptor(block: string, name: string, absent?: string): string {
+  const value = new RegExp(`${name}:\\s*([^;]+);`).exec(block)?.[1] ?? absent;
   if (value === undefined) throw new Error(`a @font-face has no ${name}`);
   return value.replace(/\s+/g, " ").trim();
 }
@@ -36,7 +37,7 @@ function faces(css: string, source: (src: string) => string): Face[] {
     style: descriptor(block, "font-style"),
     weight: descriptor(block, "font-weight"),
     file: source(descriptor(block, "src")),
-    range: descriptor(block, "unicode-range").replace(/\s/g, ""),
+    range: descriptor(block, "unicode-range", "").replace(/\s/g, ""),
   }));
 }
 
@@ -53,16 +54,17 @@ it("declares every subset of each face it loads, as its @fontsource package does
   const loaded = new Set(
     own.map((face) => `${PACKAGED_FILE.exec(face.file)?.[1]}/${face.weight}`),
   );
-  const packaged = [...loaded].flatMap((sheet) =>
-    faces(
+  const packaged = [...loaded].flatMap((sheet) => {
+    const family = sheet.split("/")[0];
+    return faces(
       readFileSync(resolvePackaged(`@fontsource/${sheet}.css`), "utf8"),
       (src) => {
         const file = /url\(\.\/files\/([\w-]+\.woff2)\)/.exec(src)?.[1];
         if (file === undefined) throw new Error(`${sheet} names no woff2`);
-        return `@fontsource/${sheet.split("/")[0]}/files/${file}`;
+        return `@fontsource/${family}/files/${file}`;
       },
-    ),
-  );
+    );
+  });
   const byFile = (a: Face, b: Face) => stable(a.file, b.file);
   expect([...own].sort(byFile)).toEqual(packaged.sort(byFile));
 });
@@ -83,19 +85,86 @@ it("sets Vietnamese headings in a face that loads the Vietnamese subset", () => 
   expect(vietnameseWeights.sort(stable)).toEqual(["400", "500", "700"]);
 });
 
-// The serif sets Margince's own sentences in every shipped locale. Newsreader
-// ships Latin, Latin Extended and Vietnamese, so Vietnamese keeps the serif and
-// Home needs no per-language switch the way the heading face does.
+/** The code points a woff2 file maps to a glyph, read off its cmap table. */
+function mappedCodePoints(file: string): Set<number> {
+  const font = readFileSync(file);
+  let at = 48;
+  const base128 = () => {
+    let value = 0;
+    for (;;) {
+      const byte = font[at++];
+      value = value * 128 + (byte & 0x7f);
+      if (byte < 0x80) return value;
+    }
+  };
+  let offset = 0;
+  let cmapAt = -1;
+  for (let left = font.readUInt16BE(12); left > 0; left--) {
+    const flags = font[at++];
+    const tag = flags & 0x3f;
+    if (tag === 0x3f) at += 4;
+    const length = base128();
+    const version = flags >> 6;
+    // glyf (10) and loca (11) are transformed unless version 3, others unless 0.
+    const transformed =
+      tag === 10 || tag === 11 ? version !== 3 : version !== 0;
+    if (tag === 0) cmapAt = offset;
+    offset += transformed ? base128() : length;
+  }
+  const cmap = brotliDecompressSync(
+    font.subarray(at, at + font.readUInt32BE(20)),
+  ).subarray(cmapAt);
+  const points = new Set<number>();
+  for (let table = 0; table < cmap.readUInt16BE(2); table++) {
+    const sub = cmap.subarray(cmap.readUInt32BE(8 + table * 8));
+    if (sub.readUInt16BE(0) === 12) {
+      for (let group = 0; group < sub.readUInt32BE(12); group++) {
+        const [first, last, glyph] = [16, 20, 24].map((field) =>
+          sub.readUInt32BE(field + group * 12),
+        );
+        for (let code = first; code <= last; code++)
+          if (glyph + code - first) points.add(code);
+      }
+    }
+    if (sub.readUInt16BE(0) === 4) {
+      const segments = sub.readUInt16BE(6) / 2;
+      for (let s = 0; s < segments; s++) {
+        const end = sub.readUInt16BE(14 + 2 * s);
+        const start = sub.readUInt16BE(16 + 2 * segments + 2 * s);
+        const delta = sub.readInt16BE(16 + 4 * segments + 2 * s);
+        const rangeAt = 16 + 6 * segments + 2 * s;
+        const rangeOffset = sub.readUInt16BE(rangeAt);
+        for (let code = start; code <= end && code < 0xffff; code++) {
+          const raw = rangeOffset
+            ? sub.readUInt16BE(rangeAt + rangeOffset + 2 * (code - start))
+            : code;
+          if (raw && (raw + delta) & 0xffff) points.add(code);
+        }
+      }
+    }
+  }
+  return points;
+}
+
+// The serif sets Margince's own sentences in every shipped locale. So Vietnamese
+// keeps it, and Home needs no switch by language as the heading face does.
 it("sets the serif in a face that has every letter of every shipped locale", async () => {
-  const ranges = own
-    .filter((face) => face.family === "Newsreader")
-    .flatMap((face) => face.range.split(","))
-    .map((part) => {
-      const [low, high = low] = part.replace(/U\+/g, "").split("-");
-      return [Number.parseInt(low, 16), Number.parseInt(high, 16)] as const;
-    });
-  const covered = (code: number) =>
-    ranges.some(([low, high]) => code >= low && code <= high);
+  const glyphs = new Map(
+    ["400", "700"].map((weight) => {
+      const files = own.filter(
+        (face) => face.family === "Aleo" && face.weight === weight,
+      );
+      expect(files).not.toHaveLength(0);
+      return [
+        weight,
+        new Set(
+          files.flatMap((face) => [
+            ...mappedCodePoints(resolvePackaged(face.file)),
+          ]),
+        ),
+      ];
+    }),
+  );
   const letters = /[\p{L}\p{M}]/u;
   const uncovered = new Set<string>();
   for (const [name, load] of [
@@ -106,20 +175,14 @@ it("sets the serif in a face that has every letter of every shipped locale", asy
     for (const value of Object.values(await load())) {
       for (const char of value) {
         const code = char.codePointAt(0) ?? 0;
-        if (letters.test(char) && !covered(code))
-          uncovered.add(`${name} ${char}`);
+        if (!letters.test(char)) continue;
+        for (const [weight, drawn] of glyphs) {
+          if (!drawn.has(code)) uncovered.add(`${name} ${weight} ${char}`);
+        }
       }
     }
   }
   expect([...uncovered].sort(stable)).toEqual([]);
-  const subsets = own
-    .filter((face) => face.family === "Newsreader")
-    .map((face) => face.file.replace(/.*newsreader-|-\d+-normal.*/g, ""));
-  expect([...new Set(subsets)].sort(stable)).toEqual([
-    "latin",
-    "latin-ext",
-    "vietnamese",
-  ]);
   const tokens = readFileSync(
     join(frontendRoot, "src/design-system/tokens.css"),
     "utf8",

@@ -1,4 +1,4 @@
-import { type LucideIcon, Sparkles } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type {
   CSSProperties,
   ElementType,
@@ -6,6 +6,8 @@ import type {
   ReactNode,
 } from "react";
 import { Heading, type HeadingElement, type HeadingSize } from "./heading";
+import { SparksMark } from "./sparksmark";
+import { useDetailTooltip } from "./tooltip";
 import { useWaited } from "./waited";
 import "./badge.css";
 import "./atoms.css";
@@ -74,17 +76,16 @@ type BadgeVariant<Job> = [Extract<Job, "category">] extends [never]
   : "soft";
 
 // One leading mark, a glyph, the `live` dot or a caller's own `mark` (a tag's
-// tone dot); an `ai` badge's is Sparkles. Every mark sits outside the label, so
+// tone dot); an `ai` badge's is the sparks. Every mark sits outside the label, so
 // the badge's gap spaces it and a truncating label never clips it.
 type NoMark = { icon?: never; live?: never; dot?: never; mark?: never };
+type Plain = { tone?: PlainTone; detail?: never };
 type BadgeMark =
-  | ({ tone?: PlainTone } & Omit<NoMark, "icon"> & { icon?: LucideIcon })
-  | ({ tone?: PlainTone } & Omit<NoMark, "live" | "dot"> & {
-        live?: boolean;
-        dot?: boolean;
-      })
-  | ({ tone?: PlainTone } & Omit<NoMark, "mark"> & { mark?: ReactNode })
-  | ({ tone: "ai" } & NoMark);
+  | (Plain & Omit<NoMark, "icon"> & { icon?: LucideIcon })
+  | (Plain & Omit<NoMark, "live" | "dot"> & { live?: boolean; dot?: boolean })
+  | (Plain & Omit<NoMark, "mark"> & { mark?: ReactNode })
+  // `detail` is the sentence behind a one-word label: a tip, read out after it.
+  | ({ tone: "ai"; detail?: string } & NoMark);
 
 export function Badge<Job extends BadgeJob | undefined = undefined>({
   job,
@@ -95,6 +96,7 @@ export function Badge<Job extends BadgeJob | undefined = undefined>({
   dot,
   mark,
   wrap,
+  detail,
   children,
 }: Readonly<
   {
@@ -106,7 +108,7 @@ export function Badge<Job extends BadgeJob | undefined = undefined>({
 >) {
   // `live` is true AS THE PAGE IS READ: the one place motion is a fact.
   const provenance = tone === "ai";
-  const Icon = provenance ? Sparkles : icon;
+  const Icon = provenance ? SparksMark : icon;
   const classes = [
     "badge",
     variant === "primary" && "badge-primary",
@@ -114,8 +116,8 @@ export function Badge<Job extends BadgeJob | undefined = undefined>({
     job && `badge-${job}`,
     wrap && "badge-wrap",
   ].filter(Boolean);
-  return (
-    <span className={classes.join(" ")}>
+  const drawn = (
+    <>
       {live && !provenance && <span className="badge-live-dot" aria-hidden />}
       {dot && !live && !provenance && (
         <span className="badge-dot" aria-hidden />
@@ -123,14 +125,37 @@ export function Badge<Job extends BadgeJob | undefined = undefined>({
       {Icon && <Icon size={12} aria-hidden="true" />}
       {!provenance && mark}
       <span className="badge-label">{children}</span>
+    </>
+  );
+  return detail ? (
+    <DetailedBadge className={classes.join(" ")} detail={detail}>
+      {drawn}
+    </DetailedBadge>
+  ) : (
+    <span className={classes.join(" ")}>{drawn}</span>
+  );
+}
+
+function DetailedBadge({
+  className,
+  detail,
+  children,
+}: Readonly<{ className: string; detail: string; children: ReactNode }>) {
+  const { ref, trigger, tip } = useDetailTooltip<HTMLSpanElement>(
+    detail,
+    false,
+  );
+  return (
+    <span ref={ref} className={className} {...trigger}>
+      {children} <span className="sr-only">{detail}</span>
+      {tip}
     </span>
   );
 }
 
-// StatCard lives in statcard.tsx — a reading, its meter and its evidence
-// popover are one concept, and beside its own story they are findable. It is
-// re-exported here because thirty callers import it from `atoms`, and moving a
-// component is not a reason to move its address.
+// StatCard lives in statcard.tsx, beside its own story. It is re-exported here
+// because thirty callers import it from `atoms`, and moving a component is not a
+// reason to move its address.
 export { StatCard } from "./statcard";
 
 // The element a card wraps its content in. A card is a section of the page by
@@ -159,6 +184,7 @@ export function Card({
   style,
   id,
   ariaLabel,
+  ariaLabelledBy,
   role,
   testId,
   onSubmit,
@@ -180,6 +206,8 @@ export function Card({
   // Naming the card makes it a region a screen reader can land on and list;
   // spelled out rather than spread so the prop reads the same at every call.
   ariaLabel?: string;
+  // The id of the card's visible heading, so its name cannot drift from it.
+  ariaLabelledBy?: string;
   // A card that ANNOUNCES itself: an advisory the app raises while the reader is
   // elsewhere on the page has to reach a screen reader without stealing focus,
   // and that is a live region on the card itself — wrapping it in one would add
@@ -198,6 +226,7 @@ export function Card({
       style={style}
       id={id}
       aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
       role={role}
       data-testid={testId}
       onSubmit={onSubmit}

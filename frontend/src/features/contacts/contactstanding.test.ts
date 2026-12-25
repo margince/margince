@@ -132,6 +132,7 @@ describe("contactVerdict", () => {
     ).toEqual({
       word: "No shared interactions yet",
       sentence: t("contact.verdict.noExchange"),
+      absent: true,
       tone: "neutral",
     });
   });

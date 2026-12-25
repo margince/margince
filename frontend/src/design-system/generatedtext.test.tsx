@@ -16,6 +16,8 @@ import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
 import { meFixture } from "../testing/mefixture";
 import { GeneratedText } from "./generatedtext";
+import { Voice } from "./voice";
+import { wholeEnd } from "./voiceend";
 
 const id = "11111111-1111-4111-8111-111111111111";
 const original = "Den Vertrag prüfen";
@@ -138,6 +140,38 @@ it("never shows retained translated data after a fresh access check refuses it",
   await screen.findByRole("button", { name: en["readerRendering.show"] });
   expect(screen.queryByText(translated)).toBeNull();
   expect(screen.getByText(original)).toBeTruthy();
+});
+
+it("keeps the end of a title whole in a bubble, translated or not, and nowhere else", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => answer(200, rendering)),
+  );
+  const title = (generated: boolean) => (
+    <GeneratedText
+      inline
+      activityId={id}
+      display={
+        generated ? { ...display, generated_parts: ["subject"] } : undefined
+      }
+    >
+      {original}
+    </GeneratedText>
+  );
+  const { container } = render(
+    <QueryClientProvider client={client()}>
+      <LocaleProvider initial="en">
+        <Voice inline>{title(true)}</Voice>
+        <Voice inline>{title(false)}</Voice>
+        <p>{title(false)}</p>
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+  await screen.findByText(translated);
+  const [shown, own] = container.querySelectorAll(".voice-words");
+  expect(shown?.textContent).toContain(wholeEnd(translated));
+  expect(own?.textContent).toBe(wholeEnd(original));
+  expect(container.querySelector("p")?.textContent).toBe(original);
 });
 
 it("does not request generated text until the row is visible", async () => {

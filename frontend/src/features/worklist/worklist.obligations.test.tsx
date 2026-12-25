@@ -15,9 +15,6 @@ describe("one obligation is drawn once", () => {
   // The top row is the one thing to do next, and the page says so once. A focus
   // card could draw that row, and a Next-up list the three after it. A reader
   // counting their morning would then count the first four rows twice.
-  //
-  // The first row is selected on arrival instead, which puts it in the context
-  // pane without drawing it again.
   it("draws the top row once, not once on a card and once in the queue", async () => {
     stub(
       day({
@@ -42,7 +39,7 @@ describe("one obligation is drawn once", () => {
     );
     renderWorklist();
 
-    expect(await screen.findAllByText(/Northstar renewal/)).toHaveLength(1);
+    expect(await screen.findAllByText("Northstar")).toHaveLength(1);
   });
 
   // Review work is judgement the queue collects, not a rep's next action. It
@@ -92,8 +89,8 @@ describe("one obligation is drawn once", () => {
 // strip and as a queue row. Three drawings of one thing are not emphasis: a
 // reader counts their morning wrong, and a rep meets the same customer twice.
 //
-// Counted over every `.worklist-row-title` on the page, not within its list
-// items. The duplication this guards against renders outside the queue's <ol>,
+// Counted over every `.work-row-title` on the page, not within its list
+// items. The duplication this guards against renders outside the queue's list,
 // as a card above it drawing the top row again. A walk over <li> elements would
 // filter out the one shape of the defect the test is named for.
 //
@@ -124,7 +121,7 @@ describe("every obligation is drawn once", () => {
     // Over the whole page, not over its list items. The focus card this test
     // keeps away draws its copy outside any <li>. Walking list items would
     // filter the duplicate out and pass while the screen shows it.
-    const drawn = [...container.querySelectorAll(".worklist-row-title")].map(
+    const drawn = [...container.querySelectorAll(".work-row-title")].map(
       (title) => title.textContent ?? "",
     );
     const seen = new Map<string, number>();

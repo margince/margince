@@ -1,5 +1,5 @@
-/* Home's drawer draws the queue in Home's own language: each row is a card on
-   the drawer's ground, and the day's panel gives up its frame and band. */
+/* Home's drawer holds the list as one column: a head that stays, then groups of
+   rows on the drawer's own ground. The panels under the day give up their frame. */
 .worklist-embedded .worklist-day > .panel {
   border: 0;
   box-shadow: none;
@@ -9,38 +9,41 @@
 .worklist-embedded .worklist-day > .panel > .panel-head {
   background: transparent;
 }
-.worklist-embedded .worklist-band,
-.worklist-embedded .worklist-due-run {
-  padding-inline: 0;
+
+/* A row's own inset gives its hover ground room, so the words of a row stand on
+   the drawer's edge line. */
+.worklist-embedded .worklist-day .work-group {
+  margin-inline: calc(-1 * var(--space-3));
 }
-.worklist-embedded .worklist-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+/* A group heading brings its own space above. */
+.worklist-embedded .worklist-day > .work-group + .work-group {
+  margin-block-start: 0;
 }
-.worklist-embedded .worklist-list > li > .worklist-row {
-  border: 1px solid var(--groundEdge);
-  border-radius: var(--r-md);
-  background: var(--ground);
-  box-shadow: var(--shadow-rest);
+@media (min-width: 721px) {
+  .worklist-embedded .worklist-day > .work-group:first-child {
+    margin-block-start: calc(-1 * var(--space-4));
+  }
 }
-/* A card carries its own edge, so the hairline between list rows goes. */
-.worklist-embedded .worklist-list > li > .worklist-row::before {
-  content: none;
+@media (max-width: 720px) {
+  .worklist-embedded .worklist-day > :first-child:not(.work-group) {
+    margin-block-start: var(--space-4);
+  }
 }
-/* The row in hand is ringed rather than barred, as a card is. */
-.worklist-embedded .worklist-list > li > .worklist-row-selected {
-  border-color: var(--textSecondary);
+
+/* A group's heading sticks under the head, whose height the head reports. The
+   day is a layer of its own, so a heading pushed up passes behind the head. */
+.worklist-embedded .worklist-day {
+  --workHeadClear: calc(var(--worklist-head, 0px) + var(--space-10));
+  position: relative;
+  z-index: 0;
 }
-/* A row here names the work; its preview and last contact are in its details. */
-.worklist-embedded .worklist-list .emailentry__preview,
-.worklist-embedded .worklist-list .worklist-row-touch {
-  display: none;
+.worklist-embedded .work-group-head[data-sticky] {
+  inset-block-start: calc(var(--worklist-head, 0px) - var(--space-5));
 }
 
 /* The drawer's head: the view tabs with whose work at their end, then one bar
-   with the kind of work and the view's count. The tabs' own margin spaces them,
-   so the head is a block rather than the page head's gapped stack. */
+   with the kind of work, the view's count and Select. The tabs' own margin
+   spaces them, so the head is a block rather than the page head's stack. */
 .worklist-embedded .worklist-drawerhead {
   display: flow-root;
 }
@@ -58,9 +61,9 @@
 }
 .worklist-embedded .worklist-typebar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
 }
 .worklist-embedded .worklist-typemenu {
   inline-size: auto;
@@ -71,126 +74,21 @@
   font: var(--fontBodySmall);
   color: var(--textSecondary);
 }
-
-/* The day's head carries its title and badge together and Select at its far
-   end, on the cards' own inset. Once rows are picked the bar takes its own line. */
-.worklist-embedded .worklist-day > .panel-ai > .panel-head {
-  padding-inline: 0;
-}
-.worklist-embedded .worklist-day > .panel-ai > .panel-head > .panel-title {
-  margin-inline-end: 0;
-}
-.worklist-embedded .worklist-day > .panel-ai > .panel-head > .worklist-select {
+.worklist-embedded .worklist-typemenu + .worklist-lead,
+.worklist-tools {
   margin-inline-start: auto;
 }
-.worklist-embedded .worklist-band {
-  margin-block: var(--space-3) var(--space-2);
+.worklist-typemenu + .worklist-lead + .worklist-tools {
+  margin-inline-start: 0;
 }
-
-/* The verbs sit under the work, so the title and its chips keep the card's
-   width. Once the drawer has room they stand beside it, centred on the row:
-   one line of work and its answer, as Home's design draws the list. */
-.worklist-embedded .worklist-list > li > .worklist-row {
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: var(--space-3);
+.worklist-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
-.worklist-embedded .worklist-list > li > .worklist-row > .worklist-row-acts,
-.worklist-embedded .worklist-list > li > .worklist-row > :nth-child(n + 4) {
-  grid-column: 2 / -1;
-}
-@container (min-width: 36rem) {
-  .worklist-embedded .worklist-list > li > .worklist-row {
-    grid-template-columns: minmax(0, 1fr) fit-content(
-        var(--worklist-acts-w, 32rem)
-      );
-    align-items: center;
+@media (max-width: 720px) {
+  .worklist-embedded .worklist-typebar {
+    column-gap: var(--space-2);
   }
-  /* The order is the list's own; the number adds nothing beside it. */
-  .worklist-embedded
-    .worklist-list
-    > li
-    > .worklist-row
-    > :is(.worklist-rank, .worklist-rank-select) {
-    display: none;
-  }
-  .worklist-embedded .worklist-list > li > .worklist-row > .worklist-row-text,
-  .worklist-embedded .worklist-list > li > .worklist-row > :nth-child(n + 4) {
-    grid-column: 1;
-  }
-  .worklist-embedded .worklist-list > li > .worklist-row > .worklist-row-acts {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: center;
-  }
-}
-
-/* The whole card opens the row's details: the title's own button reaches over
-   it, and the card's other controls stand above that reach. The row keeps
-   those layers to itself, so they never rise over the drawer's sticky head. */
-.worklist-embedded .worklist-list > li > .worklist-row {
-  isolation: isolate;
-}
-.worklist-embedded
-  .worklist-list
-  > li
-  > .worklist-row
-  .worklist-row-title
-  > .btn[aria-haspopup="dialog"]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-/* A pressed button moves, or dims under reduced motion. Either would hold its
-   reach to its own size, so the release would miss it and open nothing. */
-.worklist-embedded
-  .worklist-list
-  > li
-  > .worklist-row
-  .worklist-row-title
-  > .btn[aria-haspopup="dialog"]:active:not(:disabled, [aria-disabled="true"]) {
-  transform: none;
-  filter: none;
-}
-/* The rank stays under: its label promises the details. */
-.worklist-embedded
-  .worklist-list
-  > li
-  > .worklist-row
-  :is(.worklist-row-acts, .worklist-may-be-done, a, button, label, summary):not(
-    .worklist-row-title > .btn[aria-haspopup="dialog"],
-    .worklist-rank-select,
-    .worklist-row-acts *,
-    .worklist-may-be-done *
-  ) {
-  position: relative;
-  z-index: 1;
-}
-
-/* A card reads as Home's design draws it: the title, then one quiet line of
-   what it is and whom it concerns. Its chips give up their pills for text. */
-.worklist-embedded .worklist-list > li > .worklist-row {
-  padding-inline: var(--space-4);
-  box-shadow: none;
-}
-.worklist-embedded .worklist-list .task-meta {
-  column-gap: var(--space-1);
-  row-gap: 0;
-}
-.worklist-embedded .worklist-list .task-meta > .chip {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--textSecondary);
-}
-.worklist-embedded .worklist-list .task-meta > .chip > svg {
-  display: none;
-}
-.worklist-embedded .worklist-list .task-meta > .chip + .chip::before {
-  content: "·";
-  color: var(--textSecondary);
-}
-.worklist-embedded .worklist-list .task-meta > .chip-link:hover {
-  color: var(--textPrimary);
-  text-decoration: underline;
 }

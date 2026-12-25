@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/compose/company360 backend/internal/compose/companybrief backend/internal/compose/companydossier backend/internal/compose/companyscan backend/internal/compose/jobs_accountscan.go backend/internal/modules/contacts/companylogo.go backend/internal/modules/contacts/companyroster.go backend/internal/modules/contacts/company_counts.go backend/internal/modules/contacts/contact_list.go frontend/src/features/companies frontend/src/features/records/record360 backend/api/crm.yaml -->
+<!-- describes: backend/internal/compose/company360 backend/internal/compose/companybrief backend/internal/compose/companydossier backend/internal/compose/companyscan backend/internal/compose/jobs_accountscan.go backend/internal/modules/contacts/companylogo.go backend/internal/modules/contacts/companyroster.go backend/internal/modules/contacts/company_counts.go backend/internal/modules/contacts/contact_list.go frontend/src/features/companies frontend/src/components/company360.css frontend/src/components/record360.css frontend/src/lib/moment.ts frontend/src/lib/companygraph.ts backend/api/crm.yaml -->
 # The company record page: one gated read, text per viewer, named gaps
 
 The account page a rep opens on a company. It shows who works there, what is open, what moved, and what
@@ -342,7 +342,7 @@ someone confirms it. Marking an empty account `degraded` would raise a warning o
 written to yet. That is every account on the day it is added.
 
 **The page.** While the read runs, the needs list keeps the rules' rows. It draws the `AiPending` row
-above them (the moving indigo tile, and lines of the answer still being drawn). It polls every three
+above them (the moving violet tile, and lines of the answer still being drawn). It polls every three
 seconds until the row settles.
 
 Then the merged list replaces the own rows of the 360. The foot says who wrote them, how many
@@ -590,7 +590,7 @@ long run. See [composition-layer.md](composition-layer.md).
 | The account scan: row, rail carrier, the rule for `ensure`, merge | `backend/internal/compose/companyscan/{store,service}.go` |
 | The account scan's job, and its wiring into both roles | `backend/internal/compose/jobs_accountscan.go` |
 | The visit baseline (`user_record_view`) | `backend/internal/compose/company360/viewbaseline.go` |
-| The account card, the row every record page draws it as, and the moment vocabulary they read it with | `backend/internal/compose/company360/moment.go`, `frontend/src/features/records/record360/today.tsx`, `frontend/src/features/records/record360/moment.ts` |
+| The account card, the row the page draws it as, and the moment vocabulary the contact page shares | `backend/internal/compose/company360/moment.go`, `frontend/src/features/companies/today.tsx`, `frontend/src/lib/moment.ts` |
 | The live record poll, and which reads it knows | `frontend/src/app/queryclient.ts`, `frontend/src/lib/activitykeys.ts` |
 | The connections graph | `backend/internal/compose/company360/{graph,graphreads,graphplace,graphourside}.go` |
 | HTTP transport | `backend/internal/compose/company360/handlers.go` |
@@ -605,8 +605,8 @@ long run. See [composition-layer.md](composition-layer.md).
 | The ruling on who owns which table | `backend/gates/tableownership_test.go` |
 | The screen | `frontend/src/features/companies/companies.tsx` (`CompanyScreen`) |
 | The scan on the page: `ensure` on open, poll, the pending row | `frontend/src/features/companies/accountscan.tsx`, `companytoday.tsx` |
-| Data layer + cards in the right rail | `frontend/src/features/companies/company360.tsx`, `company360.css` |
-| The connections view to compare | `frontend/src/features/contacts/coverageexplorer.tsx` on the Contacts tab, with `companygraph.ts` as its read |
+| Data layer + cards in the right rail | `frontend/src/features/companies/company360.tsx`, `frontend/src/components/company360.css` |
+| The connections view to compare | `frontend/src/features/companies/companycontacts/coverageexplorer.tsx` on the Contacts tab, with `frontend/src/lib/companygraph.ts` as its read |
 | Header actions (new deal, tag, list) | `frontend/src/features/companies/companyactions.tsx` |
 
 ## Where to go next

@@ -50,15 +50,7 @@ func sortByRank(rows []ranked) {
 	sort.SliceStable(rows, func(i, j int) bool { return less(&rows[i], &rows[j]) })
 	// Preserve the positions of other work and the urgency bands. Comparing
 	// lead positions inside less would make a mixed order non-transitive.
-	var slots []int
-	for i := range rows {
-		if rows[i].leadPosition > 0 {
-			slots = append(slots, i)
-		}
-	}
-	if len(slots) < 2 {
-		return
-	}
+	slots := reorderedLeads(rows)
 	leads := make([]ranked, len(slots))
 	for i, slot := range slots {
 		leads[i] = rows[slot]
@@ -69,6 +61,21 @@ func sortByRank(rows []ranked) {
 	for i, slot := range slots {
 		rows[slot] = leads[i]
 	}
+}
+
+// reorderedLeads is where the leads stand that sortByRank puts back in their
+// own order. One lead alone has no other to trade places with.
+func reorderedLeads(rows []ranked) []int {
+	var slots []int
+	for i := range rows {
+		if rows[i].leadPosition > 0 {
+			slots = append(slots, i)
+		}
+	}
+	if len(slots) < 2 {
+		return nil
+	}
+	return slots
 }
 
 // The two filter values that are not a category.

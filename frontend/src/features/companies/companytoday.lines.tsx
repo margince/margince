@@ -1,16 +1,17 @@
 import type { ReactNode } from "react";
+import { WrittenBy } from "../../components/citations";
 import { EntityRef } from "../../components/entityref";
 import { MeetingOthers } from "../../components/meetingothers";
 import { Badge } from "../../design-system/atoms";
 import { formatDateTimeAbbrev, formatNumber } from "../../format/format";
 import type { Locale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { TodoRow, WrittenBy } from "../records/record360";
 import { type AccountScan, scanHasSettled, scanIsLive } from "./accountscan";
 import type { nextCommitmentLine } from "./company360";
 import type { Company360 } from "./companytoday";
 import { byStrengthThenId } from "./companytodayverbs";
-import "./company360.css";
+import { TodoRow } from "./today";
+import "../../components/company360.css";
 
 // The band under the rows: what the brief as a whole is counting down to, and
 // what the advice could not show. Undefined when there is neither: Panel
@@ -143,7 +144,7 @@ export function manualMoveRows({
             name={recipient.full_name}
           />
         }
-        // Not indigo: the composer opens empty and waits for the rep to say
+        // Not violet: the composer opens empty and waits for the rep to say
         // what the message is for, so the press itself starts no model.
         verb={{
           label: t("today.draft.act"),

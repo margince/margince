@@ -7,7 +7,7 @@
 .chip.commitment-review-chip {
   background: var(--aiLight);
   border-color: var(--aiMed);
-  color: var(--aiText);
+  color: var(--ai);
 }
 button.chip.commitment-review-chip:hover:where(
   :not(:disabled, [aria-disabled="true"])

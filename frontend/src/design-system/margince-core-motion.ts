@@ -20,8 +20,8 @@ import type { MarginceCoreState } from "./margince-core";
  *  - `ingest`  the intake: grain leaving the ribbons and streaming to the
  *              centre, fading as it arrives. This is the one state that reads
  *              as material going IN rather than the object being busy.
- *  - `tint`    how far the indigo palette collapses to `tintCol`. Only the two
- *              states that STOP leave the indigo, which is what keeps the three
+ *  - `tint`    how far the violet palette collapses to `tintCol`. Only the two
+ *              states that STOP leave the violet, which is what keeps the three
  *              live ones readable as one run.
  *  - `tintCol` the colour it collapses to, looked at only when `tint` is above
  *              zero. The states that never tint still declare one, so the eased

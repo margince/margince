@@ -57,7 +57,7 @@ const ACTIONS: Readonly<
 };
 
 /** What each outcome is called, counted and toned. Green wrote a contact, amber
- * asks the reader to choose, indigo waits on a reading a model made. */
+ * asks the reader to choose, violet waits on a reading a model made. */
 export const OUTCOMES: Readonly<
   Record<
     Outcome,

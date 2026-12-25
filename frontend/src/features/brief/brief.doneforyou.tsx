@@ -42,9 +42,8 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
 import { ChangeRow, CLOSE_LOST } from "./brief.doneforyou.change";
 import { DealCard, undoableBundle } from "./brief.doneforyou.deal";
-import { DONE_DEAL_PARAM } from "./daily.pages";
-import "./brief.feed.css";
 import { DailyDone, DoneLines } from "./daily.done";
+import { DONE_DEAL_PARAM } from "./daily.pages";
 import { useSourceNames } from "./home.currency";
 
 /** How many changed deals Home shows before "See all". */
@@ -177,16 +176,16 @@ function OtherDealChanges({
       <Card as="article" key={receipt.id} className="brief-done-deal">
         {href ? (
           <AppLink
-            className="brief-done-name t-voice-story"
+            className="brief-done-name"
             aria-current={(linked === "selected" && index === 0) || undefined}
             href={href}
           >
             {receipt.subject?.label}
           </AppLink>
         ) : (
-          <span className="brief-done-name t-voice-story">
+          <p className="brief-done-name">
             {receipt.subject?.label || t("worklist.handled.hiddenRecord")}
-          </span>
+          </p>
         )}
         <ol className="brief-done-changes">
           <ChangeRow receipt={receipt} asOf={data.as_of} />

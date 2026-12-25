@@ -62,6 +62,24 @@ function serving(body: unknown) {
   );
 }
 
+it("claims no model in its head before the writer is known", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => new Promise<Response>(() => undefined)),
+  );
+  show();
+  expect(
+    (await screen.findByText(en["co.dossier.title"])).closest(".panel-ai"),
+  ).toBeNull();
+  cleanup();
+  serving({ ...DESCRIBED, generated_by: "model" });
+  show();
+  await screen.findByText("What they offer: load-shifting software.");
+  expect(
+    screen.getByText(en["co.dossier.title"]).closest(".panel-ai"),
+  ).not.toBeNull();
+});
+
 function show() {
   return render(
     <QueryClientProvider
@@ -101,11 +119,12 @@ describe("what this company is", () => {
 
     // The block's leading claim is pulled out of the list and set as the
     // block's own opening line; the rest follow underneath in written order.
-    // Both are still rendered — the lead is a promotion, never a drop.
     const lead = await screen.findByText(
       /What they offer: load-shifting software/,
     );
-    expect(lead.closest(".co-brief-lead")).not.toBeNull();
+    expect(lead.closest(".co-brief-lead [data-voice]")).not.toBeNull();
+    // A rule wrote them, so no chip names a kind.
+    expect(document.querySelector(".voice-name")).toBeNull();
     // The sentences, not every row: the card renders one collected sources row
     // underneath them, which is a receipt rather than a claim.
     const sentences = screen

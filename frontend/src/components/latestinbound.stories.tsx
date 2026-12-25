@@ -125,7 +125,10 @@ function OnRecord({
   );
 }
 
-const ACTIVE = { word: "Active", tone: "neutral" } as const;
+const ACTIVE = {
+  word: "Active",
+  tone: "neutral",
+} as const;
 
 // The item as a record's Focus card takes it, beside the page's own steps.
 function JustInCard({

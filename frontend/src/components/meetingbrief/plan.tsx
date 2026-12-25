@@ -3,14 +3,17 @@
 // One surface, no panels. The outcome to earn is the headline and what they
 // asked for sits under it. The moves follow as one numbered run.
 
-import { Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { Badge } from "../../design-system/atoms";
 import { Heading, type HeadingElement } from "../../design-system/heading";
+import { SparksGlyph } from "../../design-system/sparksmark";
+import { Voice, type VoiceKind } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { firstCitations, SentenceList } from "../citations";
+import { PlainFact, PlainFacts } from "./plainfacts";
 import { GlanceLine, sectionOf } from "./sections";
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
@@ -29,23 +32,28 @@ type Opens = Readonly<{ onOpenRecord: OpenRecord; onOpenEmail?: OpenEmail }>;
 // One cited claim, with its receipts. The brief's own renderer rather than a
 // second spelling of a citation.
 function Claim({
+  kind,
   sentence,
   onOpenRecord,
   onOpenEmail,
-  headline,
-}: Opens & Readonly<{ sentence: BriefSentence; headline?: boolean }>) {
+}: Opens &
+  Readonly<{
+    kind: VoiceKind;
+    sentence: BriefSentence;
+  }>) {
   return (
     <SentenceList
+      quiet
+      kind={kind}
       sentences={[sentence]}
       onOpenRecord={onOpenRecord}
       onOpenEmail={onOpenEmail}
       natures={false}
-      headline={headline}
     />
   );
 }
 
-// A part's small label. Indigo with the ✦ where the model wrote the part, so the
+// A part's small label. Violet with the ✦ where the model wrote the part, so the
 // claim of authorship rides the label instead of a tinted box around it.
 export function Mark({
   children,
@@ -62,7 +70,7 @@ export function Mark({
       as={as}
       className={tone ? `mb-mark mb-mark-${tone}` : "mb-mark"}
     >
-      {tone === "ai" && <Sparkles aria-hidden="true" />}
+      {tone === "ai" && <SparksGlyph />}
       {children}
     </Heading>
   );
@@ -76,24 +84,26 @@ export function Headline({
   onOpenEmail,
 }: Opens & Readonly<{ brief: MeetingBrief }>) {
   const t = useT();
-  const objective = brief.plan?.objective;
-  if (objective) {
+  const plan = brief.plan;
+  const objective = plan?.objective;
+  if (plan && objective) {
     return (
-      <section className="mb-headline">
-        <Mark tone={brief.plan?.generated_by === "model" ? "ai" : undefined}>
-          {t("contact.meeting.objective")}
-        </Mark>
-        <div className="mb-headline-text">
+      <section data-testid="meeting-headline">
+        <VoiceBlock
+          label={
+            <Mark tone={plan.generated_by === "model" ? "ai" : undefined}>
+              {t("contact.meeting.objective")}
+            </Mark>
+          }
+        >
           <Claim
+            kind="suggestion"
             sentence={objective.sentence}
             onOpenRecord={onOpenRecord}
             onOpenEmail={onOpenEmail}
-            headline
           />
-        </div>
-        <p className="mb-sub">
-          <span className="t-voice">{objective.caveat}</span>
-        </p>
+          <Voice inline>{objective.caveat}</Voice>
+        </VoiceBlock>
       </section>
     );
   }
@@ -102,21 +112,24 @@ export function Headline({
     return null;
   }
   return (
-    <section className="mb-headline">
-      <Mark tone={brief.generated_by === "model" ? "ai" : undefined}>
-        {t("contact.meeting.goal")}
-      </Mark>
-      <div className="mb-headline-text">
+    <section data-testid="meeting-headline">
+      <VoiceBlock
+        label={
+          <Mark tone={brief.generated_by === "model" ? "ai" : undefined}>
+            {t("contact.meeting.goal")}
+          </Mark>
+        }
+      >
         <SentenceList
+          quiet
+          kind="suggestion"
           natures={false}
           sourcesOnce
           sentences={goal.sentences}
           onOpenRecord={onOpenRecord}
           onOpenEmail={onOpenEmail}
-          leadWithJudgement
-          headline
         />
-      </div>
+      </VoiceBlock>
     </section>
   );
 }
@@ -141,22 +154,14 @@ export function About({ brief }: Readonly<{ brief: MeetingBrief }>) {
         {t("contact.meeting.about")}
       </Mark>
       {plan?.intent && (
-        <div className="mb-statement">
-          <SentenceList
-            sentences={[plan.intent.sentence]}
-            natures={false}
-            citations="none"
-          />
-        </div>
+        <PlainFacts sentences={[plan.intent.sentence]} sources={false} />
       )}
       {/* Only a plan can say nobody stated a request. A brief without one
           came from a server that does not look. */}
       {plan && !plan.intent && (
         <p className="mb-sub">{t("contact.meeting.aboutUnstated")}</p>
       )}
-      <div className="mb-glance">
-        <GlanceLine brief={brief} />
-      </div>
+      <GlanceLine brief={brief} />
     </section>
   );
 }
@@ -203,13 +208,19 @@ export function PlanRun({
           <li>
             {number(1)}
             <div>
-              <Mark tone={tone} as="h4">
-                {t("contact.meeting.openWith")}
-              </Mark>
-              <Claim
-                sentence={{ ...plan.opening, evidence: openingCites ?? [] }}
-                {...opens}
-              />
+              <VoiceBlock
+                label={
+                  <Mark tone={tone} as="h4">
+                    {t("contact.meeting.openWith")}
+                  </Mark>
+                }
+              >
+                <Claim
+                  kind="suggestion"
+                  sentence={{ ...plan.opening, evidence: openingCites ?? [] }}
+                  {...opens}
+                />
+              </VoiceBlock>
             </div>
           </li>
         )}
@@ -217,23 +228,31 @@ export function PlanRun({
           <li key={question.ask}>
             {number(first + index)}
             <div>
-              {index === 0 && (
-                <Mark tone={tone} as="h4">
-                  {t("contact.meeting.questions")}
-                </Mark>
-              )}
-              <p className="mb-q">{question.ask}</p>
-              <Claim
-                sentence={{
-                  text: question.why,
-                  evidence: questionCites[index] ?? [],
-                }}
-                {...opens}
-              />
-              <p className="mb-sub">
-                <em>{t("contact.meeting.question.listenFor")}</em>{" "}
-                <span className="t-voice">{question.listen_for}</span>
-              </p>
+              <VoiceBlock
+                label={
+                  <>
+                    {index === 0 && (
+                      <Mark tone={tone} as="h4">
+                        {t("contact.meeting.questions")}
+                      </Mark>
+                    )}
+                    <p className="mb-q">{question.ask}</p>
+                  </>
+                }
+              >
+                <Claim
+                  kind="insight"
+                  sentence={{
+                    text: question.why,
+                    evidence: questionCites[index] ?? [],
+                  }}
+                  {...opens}
+                />
+                <p className="mb-sub">
+                  <em>{t("contact.meeting.question.listenFor")}</em>{" "}
+                  <span>{question.listen_for}</span>
+                </p>
+              </VoiceBlock>
             </div>
           </li>
         ))}
@@ -241,12 +260,21 @@ export function PlanRun({
           <li>
             {number(first + plan.questions.length)}
             <div>
-              {/* A composed plan's watch-out takes the warning ink; a model's
-                  keeps the writer's, like every other label it wrote. */}
-              <Mark tone={tone ?? "warning"} as="h4">
-                {t("contact.meeting.beReady")}
-              </Mark>
-              <Claim sentence={plan.top_risk.text} {...opens} />
+              <VoiceBlock
+                label={
+                  // A composed plan's watch-out takes the warning ink; a model's
+                  // keeps the writer's, like every other label it wrote.
+                  <Mark tone={tone ?? "warning"} as="h4">
+                    {t("contact.meeting.beReady")}
+                  </Mark>
+                }
+              >
+                <Claim
+                  kind="insight"
+                  sentence={plan.top_risk.text}
+                  {...opens}
+                />
+              </VoiceBlock>
               <SayShowAvoid response={plan.top_risk.response_plan} />
             </div>
           </li>
@@ -305,25 +333,30 @@ export function LikelyAsks({
       </Heading>
       <ul className="mb-asks">
         {plan.likely_asks.map((ask, index) => (
-          <li key={ask.question}>
-            <div className="mb-ask-head">
-              <strong>{ask.question}</strong>
-              <Badge
-                job="status"
-                tone={ask.relevance === "high" ? "warning" : undefined}
-              >
-                {t(`contact.meeting.relevance.${ask.relevance}`)}
-              </Badge>
-            </div>
-            <Claim
-              sentence={{ ...ask.basis, evidence: cites[index] ?? [] }}
-              onOpenRecord={onOpenRecord}
-              onOpenEmail={onOpenEmail}
-            />
-            <p className="mb-sub">
-              <span className="t-voice">{ask.prepare}</span>
-            </p>
-          </li>
+          <VoiceBlock
+            key={ask.question}
+            as="li"
+            label={
+              <>
+                <div className="mb-ask-head">
+                  <strong>{ask.question}</strong>
+                  <Badge
+                    job="status"
+                    tone={ask.relevance === "high" ? "warning" : undefined}
+                  >
+                    {t(`contact.meeting.relevance.${ask.relevance}`)}
+                  </Badge>
+                </div>
+                <PlainFact
+                  sentence={{ ...ask.basis, evidence: cites[index] ?? [] }}
+                  onOpenRecord={onOpenRecord}
+                  onOpenEmail={onOpenEmail}
+                />
+              </>
+            }
+          >
+            <Voice inline>{ask.prepare}</Voice>
+          </VoiceBlock>
         ))}
       </ul>
     </section>
@@ -360,7 +393,7 @@ export function CompanyArc({
           <li key={`${moment.from}-${moment.title}`}>
             <time dateTime={moment.from}>{formatDay(moment.from)}</time>
             {moment.title && <strong>{moment.title}</strong>}
-            <Claim
+            <PlainFact
               sentence={moment.summary}
               onOpenRecord={onOpenRecord}
               onOpenEmail={onOpenEmail}

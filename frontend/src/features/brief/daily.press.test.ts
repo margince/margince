@@ -28,6 +28,7 @@ const editionOf = (data: HomeDeals, stale = false) =>
     plural,
     locale: "en",
     zone: browserZone(),
+    companyZone: browserZone(),
     now: 0,
     date: "Monday, 31 August 2026",
     edition: "Your edition",

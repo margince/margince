@@ -8,8 +8,8 @@ import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
+import { useSetAside } from "../../lib/setaside";
 import { worklistKey } from "../../lib/workkeys";
-import { useSetAside } from "../records/record360";
 
 // The verbs of a promise card that asks whether our last email kept it. The
 // server never closes the promise itself: Done is the reader's word for it,

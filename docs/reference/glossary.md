@@ -94,7 +94,6 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | Microsoft | The company behind Microsoft 365 mail and calendars. |
 | milestone | A GitHub group of issues planned for one month, named `YYYY-MM`. |
 | multi-select | A custom field type that holds several choices at once. |
-| Newsreader | The text face that sets the sentences Margince wrote on Home and in the Worklist. |
 | Node | Node.js, the JavaScript runtime the web app's tools run on. |
 | Ollama | A tool that runs language models on your own machine. |
 | OpenDocument | The open file format for text, tables and slides. |
@@ -202,7 +201,7 @@ write its meaning, and delete it here. A name new to the docs goes in the table,
 `push-capable`, `px`, `Python`, `QC`, `Qwen`, `RAM`, `re-authenticate`, `Re-certify`, `re-certify`, `README`,
 `Rekor`, `Renovate`, `RFC`, `River`, `RLS`, `RPC`, `RRF`, `Safari`, `SAR`, `SBOM`, `SBOMs`, `SDR`,
 `semver`, `send-capable`, `SendGrid`, `SHA`, `sha`, `Shopware`, `Shortlist`, `Shortlists`, `sigstore`,
-`SiliconFlow`, `SKU`, `SLA`, `slug`, `SMB`, `SMTP`, `Sonnet`, `SPA`, `Sparkles`, `SPDX`, `SPF`,
+`SiliconFlow`, `SKU`, `SLA`, `slug`, `SMB`, `SMTP`, `Sonnet`, `SPA`, `SPDX`, `SPF`,
 `SQL`, `SQLSTATE`, `SSRF`, `stderr`, `stdin`, `stdout`, `storekit`, `Storybook`, `Streamable`, `Stripe`,
 `struct`, `structs`, `Studio`, `Sub`, `sub-issue`, `Surface-B`, `Surfe`, `Svix`, `syft`, `SyncOnce`,
 `syncToken`, `T`, `TCP`, `testkit`, `ThreadKey`, `Tiếng`, `TLS`, `Trần`, `TS`, `tsc`, `TTL`, `TUF`, `TXT`,

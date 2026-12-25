@@ -38,7 +38,7 @@ const meta: Meta<typeof NextMeetingCard> = {
       ],
     },
     asOf: "2026-09-24T08:00:00Z",
-    verbs: <Button variant="ai">Prepare brief</Button>,
+    verbs: <Button variant="aiQuiet">Prepare brief</Button>,
   },
 };
 export default meta;

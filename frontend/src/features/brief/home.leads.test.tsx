@@ -33,7 +33,7 @@ function homeWith(...rows: ReturnType<typeof leadRow>[]) {
   return withLeads(homeDeals([dealRow("d1", "act_now")]), rows);
 }
 
-it("reserves the front page for sales enquiries and keeps the vendor on Leads", async () => {
+it("reserves the front page for sales inquiries and keeps the vendor on Leads", async () => {
   const rows = [
     leadRow("pitch", {
       rank: 1,
@@ -59,7 +59,7 @@ it("reserves the front page for sales enquiries and keeps the vendor on Leads", 
   expect(await screen.findByText("Lead pitch")).toBeVisible();
 });
 
-it("shows the original enquiry before the first assessment", async () => {
+it("shows the original inquiry before the first assessment", async () => {
   const id = "01a00000-aaaa-7000-8000-000000000039";
   const request = "Can you quote for six sites?".padEnd(318, "a");
   stubApi({
@@ -74,7 +74,9 @@ it("shows the original enquiry before the first assessment", async () => {
       }),
   });
   render(<BriefScreen />);
-  expect(await screen.findByText(`${request}🇩🇪…`)).toBeVisible();
+  const words = await screen.findByText(`${request}🇩🇪…`);
+  expect(words).toBeVisible();
+  expect(words.closest("[data-voice]")).toBeNull();
 });
 
 it("uses the complete form message even when the note is shorter", async () => {
@@ -107,9 +109,9 @@ it("keeps the reply status when the incoming message is withheld", async () => {
       }),
   });
   render(<BriefScreen />);
-  expect(
-    await screen.findByText(en["home.lead.sentence.reply_due"]),
-  ).toBeVisible();
+  const said = await screen.findByText(en["home.lead.sentence.reply_due"]);
+  expect(said).toBeVisible();
+  expect(said.closest("[data-voice]")).not.toBeNull();
   expect(calls.some((call) => call.path.includes(id))).toBe(true);
   expect(screen.queryByText(/Private/)).toBeNull();
 });
@@ -212,6 +214,10 @@ it("offers an unassigned lead to be opened first and handed on second, on its ca
         .map((button) => button.getAttribute("aria-label"))
         .filter((label) => label?.endsWith(`: ${name}`)),
     ).toEqual([`Open lead: ${name}`, `Assign to a colleague: ${name}`]);
+    expect(
+      within(card).getByRole("button", { name: `Open lead: ${name}` })
+        .classList,
+    ).toContain("btn-ghost");
   }
   await user.click(
     screen.getByRole("button", { name: "Open lead: Phone Lead" }),

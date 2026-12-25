@@ -29,6 +29,7 @@ import { latestEvidence, latestWord } from "../../lib/standinglatest";
 import { type PeekTask, tasksPeek } from "../../lib/standingpeeks";
 import { useViewerZone } from "../../lib/viewerzone";
 import {
+  LEAD_MOVE_SAYS,
   type LeadFocusMove,
   leadFocusMove,
   leadFocusSignals,
@@ -204,9 +205,10 @@ function moveStep(
     key: `lead-${move.kind}`,
     kind: move.urgent ? "urgent" : "task",
     title: move.title,
-    voice: { title: move.kind !== "task" },
+    says: LEAD_MOVE_SAYS[move.kind],
     late: move.late,
     sub: move.sub,
+    why: move.why,
     action: verbs,
   };
 }

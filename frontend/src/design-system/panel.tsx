@@ -138,9 +138,9 @@ export function Panel({
   // "discovery" for a capability this reader has not met — where the tone is the
   // reading rather than decoration on it. And "ai" is a panel a MACHINE wrote or
   // read, which is a fact about its authorship rather than about the account.
-  // That last one is why "ai" is not simply a second accent: an indigo band
-  // means "Margince did this" everywhere in the product, so it must never be
-  // reached for to make an ordinary panel look important.
+  // That last one is why "ai" is not simply a second accent. A violet band means
+  // "Margince did this" everywhere in the product. So it never makes an ordinary
+  // panel look important.
   //
   // It is a prop rather than a class a screen sheet adds because the tint has
   // to reach `.panel-head` and `.panel-foot`, which are this component's own

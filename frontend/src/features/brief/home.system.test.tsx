@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
@@ -44,11 +44,86 @@ it("lists each issue from the Home read and links Fix to its screen", async () =
   });
   render(<HomeSystem />);
   expect(await screen.findByText("sales@acme.example")).toBeTruthy();
-  expect(screen.getByText("sales@acme.example failed 3 times")).toBeTruthy();
+  expect(screen.getByText("failed 3 times")).toBeTruthy();
   const fix = screen.getByRole("link", { name: /Fix/ });
   expect(fix.getAttribute("href")).toContain("system-health");
   expect(fix.getAttribute("href")).not.toContain("record=");
   expect(calls.some((call) => call.path === "/worklist")).toBe(false);
+});
+
+const failure = (
+  id: string,
+  over: Partial<HomeDeals["system"]["issues"][number]> = {},
+): HomeDeals["system"]["issues"][number] => ({
+  id,
+  kind: "ai_work",
+  occurrences: 1,
+  fix: { screen: "system_health", record_id: id },
+  ...over,
+});
+
+it("draws failures that read alike and open one fix as one row, the nameless last", async () => {
+  answer({
+    visible: true,
+    state: { state: "loaded" },
+    issues: [
+      failure("a"),
+      failure("b", { occurrences: 4 }),
+      failure("c", { title: "Briefing for Acme", occurrences: 7 }),
+      failure("d"),
+    ],
+  });
+  render(<HomeSystem />);
+  await screen.findByText("Briefing for Acme");
+  const rows = screen.getAllByRole("listitem");
+  expect(rows).toHaveLength(2);
+  expect(rows[0]?.textContent).toContain("failed 7 times");
+  expect(rows[1]?.textContent).toContain(en["home.system.others.ai_work"]);
+  expect(rows[1]?.textContent).toContain("6 failures");
+});
+
+it("counts on the tab the rows the list draws, not each issue behind them", async () => {
+  answer({
+    visible: true,
+    state: { state: "loaded" },
+    issues: [failure("a"), failure("b"), failure("c", { title: "Briefing" })],
+  });
+  render(<HomeDrawer body={createRef()}>{en["brief.queue.title"]}</HomeDrawer>);
+  expect(
+    await screen.findByRole("button", { name: /^System\s*,\s*2$/ }),
+  ).toBeTruthy();
+});
+
+it("keeps failures of one name apart where they open different fixes", async () => {
+  const automation = (id: string) =>
+    failure(id, {
+      kind: "automation",
+      title: "Welcome mail",
+      fix: { screen: "automation", record_id: id },
+    });
+  answer(
+    {
+      visible: true,
+      state: { state: "loaded" },
+      issues: [automation("a"), automation("b")],
+    },
+    { automation: ["read", "update"] },
+  );
+  render(<HomeSystem />);
+  await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(2));
+});
+
+it("calls nameless failures by their kind where nothing beside them has a name", async () => {
+  answer({
+    visible: true,
+    state: { state: "loaded" },
+    issues: [failure("a")],
+  });
+  render(<HomeSystem />);
+  expect(
+    await screen.findAllByText(en["home.system.kind.ai_work"]),
+  ).toHaveLength(1);
+  expect(screen.getByText("1 failure")).toBeTruthy();
 });
 
 it("names a messaging account's channel and cause, and opens its row under Messaging accounts", async () => {
@@ -128,7 +203,7 @@ it("reads a channel or cause this build does not know as a plain issue", async (
   );
   answer(newer);
   render(<HomeSystem />);
-  expect(await screen.findByText("Acme support failed 2 times")).toBeTruthy();
+  expect(await screen.findByText("failed 2 times")).toBeTruthy();
   expect(screen.getByText(en["home.system.kind.messaging"])).toBeTruthy();
   expect(screen.queryByText(en["common.unknownValue"])).toBeNull();
 });

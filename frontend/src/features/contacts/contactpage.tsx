@@ -62,7 +62,7 @@ import { ErrorLine } from "../../design-system/errorline";
 import { useHiddenCoreFeatures } from "../../lib/corefeatures";
 import { isGone } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import { openContactTab } from "../worklist/worklist.return";
+import { openContactTab } from "../../lib/worklist.return";
 import {
   ContactActivityDrawer,
   ContactCallStart,

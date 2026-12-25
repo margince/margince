@@ -361,9 +361,9 @@ describe("Deal360's signal chips state their trigger", () => {
 });
 
 describe("Deal360's brief discloses the machine that wrote it", () => {
-  // The panel the fold lives in, which is the brief. Named this way rather than
-  // by "the first .panel-ai on the page": the day's work above it wears the
-  // indigo band too, so a page-wide query would answer about the wrong panel.
+  // The panel the fold lives in, which is the brief. The day's work above it has
+  // the violet band too. A page-wide query for "the first .panel-ai" would answer
+  // about the wrong panel.
   function briefPanel(container: HTMLElement): HTMLElement {
     const fold = container.querySelector("details.deal360-fold");
     const panel = fold?.closest(".panel");
@@ -377,12 +377,12 @@ describe("Deal360's brief discloses the machine that wrote it", () => {
     await screen.findByText("They asked for slots.");
     const brief = briefPanel(container);
     expect(brief.classList).toContain("panel-ai");
-    // Scoped to the brief: the day's work above it discloses itself too, and a
-    // page-wide query would be satisfied by that panel's badge alone.
-    expect(within(brief).getByText("AI-assisted")).toBeInTheDocument();
-    expect(
-      within(brief).getByText(en["co.brief.by.model"]),
-    ).toBeInTheDocument();
+    // The brief opens with a labelled bubble, so its head takes no badge.
+    const head = brief.querySelector(".panel-head");
+    expect(head?.querySelector(".badge-ai")).toBeNull();
+    expect(brief.querySelector(".voice-name .badge-ai")).not.toBeNull();
+    // That bubble names the writer, so the foot does not say it again.
+    expect(brief.querySelector(".panel-foot .badge")).toBeNull();
     // The verb that asks for another reading is the machine's own, drawn quiet
     // because it sits inside the panel the machine already wrote.
     expect(
@@ -390,17 +390,16 @@ describe("Deal360's brief discloses the machine that wrote it", () => {
     ).toContain("btn-aiQuiet");
   });
 
-  it("keeps the tint over a composition, and says it was assembled", async () => {
-    // The tint is a claim about the FEATURE — this reading is assembled by a
-    // machine in every state it can be in — so it does not come and go with
-    // whichever writer answered on the day. That writer is still named, in the
-    // foot, which is where a reader checks sourcing rather than authorship.
+  it("sets a composition in the voice, on a plain panel that says it was assembled", async () => {
+    // The bubble is Margince's voice; the violet head and the chip claim a
+    // model, so a rule's brief has neither. The foot names the writer.
     serve({ writer: "deterministic" });
     const { container } = renderCard();
     await screen.findByText("They asked for slots.");
     const brief = within(briefPanel(container));
-    expect(briefPanel(container).classList).toContain("panel-ai");
-    expect(brief.getByText("AI-assisted")).toBeInTheDocument();
+    expect(briefPanel(container).classList).not.toContain("panel-ai");
+    expect(briefPanel(container).querySelector("[data-voice]")).not.toBeNull();
+    expect(briefPanel(container).querySelector(".voice-name")).toBeNull();
     expect(
       brief.getByText(en["co.brief.by.deterministic"]),
     ).toBeInTheDocument();

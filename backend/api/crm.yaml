@@ -63225,6 +63225,11 @@ components:
         mail_coverage: { $ref: '#/components/schemas/MailCaptureCoverage' }
         action: { type: string }
         reason: { type: string, description: "One sentence saying why this move and not another." }
+        reason_by:
+          allOf: [{ $ref: '#/components/schemas/WrittenBy' }]
+          description: |
+            Which writer produced `reason`. The rules' reason can stand on a card a model wrote, so
+            the card's `generated_by` does not answer for it. Absent on a card stored before the field.
         arguments:
           type: object
           additionalProperties: true
@@ -93470,6 +93475,7 @@ components:
           description: 'Recent leads with no action due. The full count can exceed the number shown.'
           items: { $ref: '#/components/schemas/HomeQuietLead' }
         next_due_at: { type: [string, 'null'], format: date-time, description: 'The earliest open task among them. Null when none has one.' }
+        next_due_has_time: { type: boolean, description: 'False when that task is due by its day alone, on the company calendar. Absent without `next_due_at`, and from a server older than this field.' }
     HomeQuietLead:
       type: object
       required: [id, name, score]
@@ -93516,6 +93522,7 @@ components:
           enum: [reply_due, answered, attempt_due]
           x-extensible-enum: true
           description: '`reply_due` waits for a first reply, `answered` is a recent inquiry or a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.'
+        wrote_again: { type: boolean, description: 'True when the lead wrote after the newest reply to them, by mail or by a first response of another kind. Absent otherwise, and from a server older than this field.' }
         rank: { type: integer, minimum: 0, description: 'The place of this row in the order of the section, from 0.' }
         unassigned: { type: boolean, description: 'True for an unassigned lead whose first reply is overdue. The reader may take it.' }
         new_since_brief: { type: boolean }
@@ -93551,6 +93558,7 @@ components:
         at: { type: [string, 'null'], format: date-time }
         has_time: { type: boolean }
         subject: { type: [string, 'null'] }
+        subject_by_system: { type: boolean, description: 'True when Margince wrote the subject, such as the follow-up it plans for a new lead. False when somebody typed it. Absent without a subject, and from a server older than this field.' }
     HomeLeadChannels:
       type: object
       description: Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls.
@@ -93573,6 +93581,7 @@ components:
         text: { type: string }
         made_by: { type: string, enum: [rule, model], x-extensible-enum: true }
         made_at: { type: string, format: date-time }
+        states_absence: { type: boolean, description: 'True when the sentence only says that something is not recorded, not assessed or not readable, so a client draws it as plain text. Absent otherwise, and from a server older than this field.' }
     HomeDealSource:
       type: object
       required: [kind]
@@ -93800,6 +93809,18 @@ components:
           type: array
           items: { $ref: '#/components/schemas/WorklistItem' }
           description: 'Everything actionable, best-first. The order is the product of this endpoint.'
+        ordered_by_review:
+          type: boolean
+          description: |
+            True when the reader's personal review, which a model writes, took part in the
+            order of `queue`: its rank separates at least two rows that pins and the urgency
+            bands leave level. Those two still come before that rank, and fixed rules
+            decide the rest. New website inquiries keep their own order among themselves, so a
+            rank on them counts only against other work in the same band. Absent
+            when fixed rules alone gave the order: no review ran, it named none of these rows,
+            each row it named had no other row to compare with, it could not be read, or the
+            read is not of the reader's own day. Only the first page of a walk carries it, so
+            a client keeps the answer that page gave.
         optional_relationships:
           type: array
           items: { $ref: '#/components/schemas/WorklistItem' }
@@ -95293,6 +95314,9 @@ components:
             `meeting_follow_up` rows only, and absent where no attendee is on file.
         company:
           $ref: '#/components/schemas/WorklistCompanyFacts'
+        deal_company:
+          allOf: [{ $ref: '#/components/schemas/WorklistDealCompany' }]
+          description: 'The company of the deal in `subject`. Absent on every other row, for a deal with no company, and where the reader may not read the deal or its company. Also absent where a field mask withholds the deal''s company from the reader.'
         host:
           allOf:
             - $ref: '#/components/schemas/WorklistOwner'
@@ -96572,6 +96596,14 @@ components:
         id: { type: string, format: uuid }
         touch:
           $ref: '#/components/schemas/WorklistContactTouch'
+
+    WorklistDealCompany:
+      type: object
+      description: The company a deal is filed under, as this reader may see it.
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
 
     WorklistContactTouch:
       type: object

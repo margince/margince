@@ -226,7 +226,7 @@ func TestAGermanSellersMorningMailHasNoEnglishSentenceExceptTheBuyersWords(t *te
 	loc := time.UTC
 	due := now.AddDate(0, 0, 1)
 	sentence := func(shown dealstatus.Shown, readiness int) string {
-		return dealstatus.HomeSentence("de", now, loc, shown, readiness, false)
+		return dealstatus.HomeSentence("de", now, loc, shown, readiness, false).Text
 	}
 	rows := []commonapi.HomeDealRow{
 		morningDeal("Nordwind Erneuerung", commonapi.HomeDealRowStateActNow, sentence(dealstatus.Shown{State: dealstatus.StateActNow, DueAt: &due, Source: dealstatus.Source{Kind: dealstatus.SourceRequest}}, 0), now),
@@ -289,7 +289,7 @@ func TestEveryMorningMailStateReadsGermanForAGermanSeller(t *testing.T) {
 	var busy []commonapi.HomeDealRow
 	for i := range 7 {
 		busy = append(busy, morningDeal(fmt.Sprintf("Deal %d", i), commonapi.HomeDealRowStateActNow,
-			dealstatus.HomeSentence("de", now, time.UTC, dealstatus.Shown{State: dealstatus.StateActNow}, 0, false), now))
+			dealstatus.HomeSentence("de", now, time.UTC, dealstatus.Shown{State: dealstatus.StateActNow}, 0, false).Text, now))
 	}
 	for _, state := range []struct {
 		row   commonapi.HomeDealRowState
@@ -300,10 +300,10 @@ func TestEveryMorningMailStateReadsGermanForAGermanSeller(t *testing.T) {
 		{commonapi.HomeDealRowStateSuggested, dealstatus.StateSuggested},
 	} {
 		busy = append(busy, morningDeal("Mehr "+string(state.row), state.row,
-			dealstatus.HomeSentence("de", now, time.UTC, dealstatus.Shown{State: state.shown}, 2, false), now))
+			dealstatus.HomeSentence("de", now, time.UTC, dealstatus.Shown{State: state.shown}, 2, false).Text, now))
 	}
 	waiting := morningDeal("Wartender Deal", commonapi.HomeDealRowStateWaiting,
-		dealstatus.HomeSentence("de", now, time.UTC, dealstatus.Shown{State: dealstatus.StateWaiting}, 0, false), now)
+		dealstatus.HomeSentence("de", now, time.UTC, dealstatus.Shown{State: dealstatus.StateWaiting}, 0, false).Text, now)
 	waiting.Due = &commonapi.HomeDealDue{At: now.Add(48 * time.Hour), Owner: commonapi.HomeDealDueOwnerMargince}
 	asked := true
 	scenarios := map[string]struct {

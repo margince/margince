@@ -1,81 +1,44 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { DealSummary } from "../../components/dealsummary";
+import type { ReactNode } from "react";
+import { DealSay } from "../../components/dealsay";
 import { DealAction } from "../../components/homedealaction";
-import { WhyFrame } from "../../components/whyframe";
-import { AppLink } from "../../design-system/applink";
-import { Heading } from "../../design-system/heading";
-import { formatElapsed, useNow } from "../../format/now";
-import { type Translator, useLocale, useT } from "../../i18n";
+import {
+  WorkDetailDue,
+  WorkDetailFacts,
+  WorkDetailFold,
+  WorkDetailVerbs,
+} from "../../components/workdetail";
+import { type Translator, useT } from "../../i18n";
 import {
   actionText,
-  amountOf,
-  colleagueNotes,
-  dealHref,
-  dealSentence,
-  dealStateWord,
-  displayState,
-  dueText,
+  besideTheTask,
+  dealWords,
   heldText,
-  isUrgent,
   type RowWords,
   readersOwn,
-  sourceText,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerId } from "../../lib/session";
-import { useViewerZone } from "../../lib/viewerzone";
-import { subjectHref } from "../../lib/worklistcopy";
+import { useWorkWords } from "../../lib/workrow";
 import { adviceChangeLine, useAdviceChange } from "./home.advicechange";
-import { checkLabel } from "./home.check";
-import { DealTasks, SentenceMadeBy } from "./home.detail";
+import {
+  DealHead,
+  DealPaneFacts,
+  dealReasons,
+  SourceLine,
+  sourceOnFace,
+} from "./home.dealparts";
+import { DealTasks } from "./home.detail";
 import { HomeDial } from "./home.dial";
 import { DraftStart, SoftSignalLine } from "./home.draftstart";
 import { HomeTaskPane } from "./home.focus";
-import { HomeForecast } from "./home.forecast";
 import { NotRight } from "./home.notright";
+import { dealDue } from "./home.panedue";
 import { PrivateCheck } from "./home.privatecheck";
 import type { QueueEntry } from "./home.queue";
 import { DealClocks } from "./homedealclocks";
-
-function DealEvidence({
-  deal,
-  words,
-}: Readonly<{ deal: HomeDealRow; words: RowWords }>) {
-  const sentence = dealSentence(deal, words.t);
-  const source = sourceText(deal, words);
-  const cited = deal.source.ref
-    ? subjectHref({ subject: deal.source.ref })
-    : undefined;
-  const age = sourceAge(deal, words);
-  return (
-    <>
-      {sentence && <p className="t-voice-lead">{sentence}</p>}
-      {source && (
-        <p className="t-caption">
-          {cited ? <AppLink href={cited}>{source}</AppLink> : source}
-        </p>
-      )}
-      {age && <p className="t-caption">{age}</p>}
-    </>
-  );
-}
-
-// A meeting's own time is when it starts, not when the evidence arrived.
-// A booked meeting is dated by its booking; an unbooked one has no age.
-function sourceAge(deal: HomeDealRow, words: RowWords): string | undefined {
-  const { source } = deal;
-  const meeting =
-    source.kind === "meeting" || source.activity_kind === "meeting";
-  const at = source.booked_at ?? (meeting ? undefined : source.at);
-  if (!at || source.kind === "none") return undefined;
-  const since = words.now - new Date(at).getTime();
-  if (since < 0) return undefined;
-  return words.t("home.focus.sourceAge", {
-    age: formatElapsed(since, words.t, words.locale),
-  });
-}
 
 type DealFocusProps = Readonly<{
   queue?: readonly QueueEntry[];
@@ -85,6 +48,23 @@ type DealFocusProps = Readonly<{
   onOpenTask: (id: string) => void;
   onStartDraft?: (generate: boolean) => void;
 }>;
+/** The reader's own open task behind the deal, which the step draws in full. */
+function ownTask(
+  { deal, task: item, reviewAction }: DealFocusProps["entry"],
+  viewer: string | undefined,
+) {
+  const action = deal.action;
+  return reviewAction !== "check" &&
+    action?.kind === "open_task" &&
+    action.task_id &&
+    !action.follow_up_move &&
+    viewer &&
+    item?.owner?.kind === "user" &&
+    item.owner.id === viewer
+    ? { id: action.task_id, item }
+    : undefined;
+}
+
 function DealStep({
   queue,
   entry,
@@ -94,31 +74,16 @@ function DealStep({
   onStartDraft,
 }: DealFocusProps) {
   const t = useT();
-  const viewer = useViewerId();
   const { deal } = entry;
   if (mailed) return null;
   if (entry.reviewAction === "check")
     return <PrivateCheck row={deal} queue={queue} onOpenTask={onOpenTask} />;
-  const task = deal.action?.task_id;
-  if (
-    task &&
-    entry.task &&
-    viewer &&
-    entry.task.owner?.kind === "user" &&
-    entry.task.owner.id === viewer &&
-    deal.action?.kind === "open_task" &&
-    !deal.action.follow_up_move
-  ) {
-    const item = entry.task;
-    return (
-      <HomeTaskPane
-        activityId={task}
-        entry={{ kind: "other", key: entry.key, item, at: entry.at }}
-      />
-    );
-  }
   if (deal.action?.kind === "create_task" && readersOwn(deal))
-    return <DealTasks key={deal.id} row={deal} open={onOpenTask} />;
+    return (
+      <div className="home-verbs">
+        <DealTasks key={deal.id} row={deal} open={onOpenTask} />
+      </div>
+    );
 
   const draftStart =
     onStartDraft && mayAct(deal, "email", t) ? onStartDraft : undefined;
@@ -140,97 +105,150 @@ function DealStep({
             className="home-main"
             onOpen={() => undefined}
             onOpenTask={onOpenTask}
+            draftFilled
           />
         }
       />
     </div>
   );
 }
-function DealHelp({ entry, mailed }: DealFocusProps) {
-  const t = useT();
-  const { deal } = entry;
+/** What the verbs cannot say themselves: both clocks, a missing permission, and what they do. */
+function UnderVerbs(props: DealFocusProps & Readonly<{ words: RowWords }>) {
+  const { entry, mailed, words } = props;
+  const { t } = words;
+  const check = entry.reviewAction === "check";
+  const held = check ? undefined : heldText(entry.deal, words);
   const plans =
     !mailed &&
-    entry.reviewAction !== "check" &&
-    deal.action?.kind === "create_task" &&
-    readersOwn(deal);
-  const dismisses = Boolean(deal.recommendation_id) && !deal.not_right;
+    !check &&
+    entry.deal.action?.kind === "create_task" &&
+    readersOwn(entry.deal);
   return (
-    <>
-      {plans && <p className="t-caption">{t("home.focus.planHelp")}</p>}
-      {dismisses && <p className="t-caption">{t("home.focus.notRightHelp")}</p>}
-    </>
+    <div className="work-detail-captions t-caption">
+      <DealClocks row={entry.deal} />
+      {held && <p className="home-row-held">{held}</p>}
+      {plans && <p>{t("home.focus.planHelp")}</p>}
+    </div>
   );
 }
+
+/** The task drawn in the deal's pane, unless a mail or a call holds the pane. */
+const paneTask = (
+  { entry, mailed }: Pick<DealFocusProps, "entry" | "mailed">,
+  viewer: string | undefined,
+) => (mailed ? undefined : ownTask(entry, viewer));
+
+/**
+ * The deal down to its verbs: the record, why now, and the one step. A task of
+ * the reader's own brings its verbs, so that pane carries its facts too.
+ */
 export function DealFocus(props: DealFocusProps) {
   const { entry } = props;
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
-  const words = { t, locale, zone, now };
+  const words = useWorkWords();
+  const viewer = useViewerId();
   const { deal } = entry;
-  const amount = amountOf(deal, locale);
-  const held =
-    entry.reviewAction === "check" ? undefined : heldText(deal, words);
-  const due = dueText(deal, words);
   const updated = useAdviceChange(deal);
   const updatedLine = updated
-    ? adviceChangeLine(deal, t, locale, zone)
+    ? adviceChangeLine(deal, words.t, words.locale, words.zone)
     : undefined;
-  return (
+  const due = dealDue(deal, words);
+  const check = entry.reviewAction === "check";
+  const head = (
     <>
-      <div className="home-focus-meta">
-        <span className="home-focus-who">
-          <span className="home-chip" data-mark={displayState(deal)}>
-            {entry.reviewAction === "check"
-              ? checkLabel(deal, t)
-              : dealStateWord(deal, t)}
-          </span>
-          {deal.company?.name}
-          {deal.new_since_brief && (
-            <span className="home-row-new">{t("home.row.new")}</span>
-          )}
-          {deal.unchanged_since_brief && (
-            <span className="home-row-new">{t("home.row.unchanged")}</span>
-          )}
-        </span>
-        {due && (
-          <span data-urgent={isUrgent(deal, now) ? "" : undefined}>{due}</span>
-        )}
-      </div>
-      <div className="home-focus-title">
-        <Heading size="large" as="h2" tabIndex={-1}>
-          <AppLink href={dealHref(deal)}>{deal.name}</AppLink>
-        </Heading>
-        {amount?.kind === "amount" && (
-          <span className="home-focus-amount t-num">{amount.text}</span>
-        )}
-      </div>
+      <DealHead deal={deal} check={check} />
       {updatedLine && (
-        <p className="home-focus-source t-caption" role="status">
+        <p className="home-focus-note t-caption" role="status">
           {updatedLine}
         </p>
       )}
-      <WhyFrame plain>
-        <DealEvidence deal={deal} words={words} />
-      </WhyFrame>
-      <DealSummary id={deal.id} />
-      <HomeForecast row={deal} />
-      {colleagueNotes(deal, words).map((note) => (
-        <p key={note.text} className="home-focus-source t-caption">
-          {note.text}
-        </p>
-      ))}
-      <SoftSignalLine row={deal} />
-      <div className="home-focus-go">
-        <DealStep {...props} />
-        <DealClocks row={deal} />
-        {held && <p className="home-row-held">{held}</p>}
+    </>
+  );
+  const task = paneTask(props, viewer);
+  if (task)
+    return (
+      <HomeTaskPane
+        activityId={task.id}
+        entry={{
+          kind: "other",
+          key: entry.key,
+          item: task.item,
+          at: entry.at,
+        }}
+        look={{
+          record: {
+            head,
+            ids: [deal.id, deal.company?.id].filter((id) => id !== undefined),
+          },
+          ...(due && {
+            when: {
+              text: due.text,
+              urgent: due.late,
+              at: task.item.due_at ?? null,
+            },
+          }),
+          meta: deal.soft_signal && <SoftSignalLine row={deal} />,
+          beside: <NotRight row={deal} />,
+          under: <UnderVerbs {...props} words={words} />,
+          facts: (own) => <DealPaneFacts deal={deal} words={words} own={own} />,
+          reasons: <TaskReasons deal={deal} words={words} task={task.id} />,
+        }}
+      />
+    );
+  const onFace = sourceOnFace(deal, words.t);
+  return (
+    <>
+      {head}
+      <DealSay
+        words={dealWords(deal, words.t)}
+        label={due && <WorkDetailDue due={due} />}
+        meta={
+          (onFace || deal.soft_signal) && (
+            <>
+              {onFace && <SourceLine deal={deal} words={words} />}
+              <SoftSignalLine row={deal} />
+            </>
+          )
+        }
+      />
+      {check && <DealStep {...props} />}
+      <WorkDetailVerbs>
+        {!check && <DealStep {...props} />}
         <NotRight row={deal} />
-        <DealHelp {...props} />
-        <SentenceMadeBy row={deal} />
-      </div>
+      </WorkDetailVerbs>
+      <UnderVerbs {...props} words={words} />
+    </>
+  );
+}
+
+/** The deal's facts and its fold, under whatever work the pane holds open. */
+export function DealMore(props: Pick<DealFocusProps, "entry" | "mailed">) {
+  const words = useWorkWords();
+  const viewer = useViewerId();
+  const { deal } = props.entry;
+  if (paneTask(props, viewer)) return null;
+  const reasons = dealReasons(deal, words, !sourceOnFace(deal, words.t));
+  return (
+    <>
+      <WorkDetailFacts>
+        <DealPaneFacts deal={deal} words={words} />
+      </WorkDetailFacts>
+      {reasons && <WorkDetailFold>{reasons}</WorkDetailFold>}
+    </>
+  );
+}
+
+/** What the deal's row says besides its task. The task's own footnote dates it and names its holder. */
+function TaskReasons({
+  deal,
+  words,
+  task,
+}: Readonly<{ deal: HomeDealRow; words: RowWords; task: string }>): ReactNode {
+  const cites = deal.source.ref?.id === task;
+  const row = cites ? besideTheTask(deal) : deal;
+  return (
+    <>
+      {row && <DealSay words={dealWords(row, words.t)} />}
+      {dealReasons(deal, words, !cites, !cites)}
     </>
   );
 }

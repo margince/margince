@@ -7,10 +7,9 @@ import { Heading } from "../../design-system/heading";
 import { usePrefersReducedMotion } from "../../design-system/motion";
 import { calendarDay } from "../../format/calendarday";
 import { formatDayLong, formatNumber } from "../../format/format";
-import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { HomeDeals } from "../../lib/homedeals";
-import { useViewerZone } from "../../lib/viewerzone";
+import { useRowWords } from "../../lib/rowwords";
 import { dailyFront } from "./daily.model";
 import { type PressEdition, pressEdition } from "./daily.press.edition";
 import { FEED_MS, paperFeed } from "./daily.press.feed";
@@ -115,21 +114,16 @@ export function DailyPress({
   stale: boolean;
   onClose: () => void;
 }>) {
-  const t = useT();
+  const words = useRowWords();
+  const { t, locale, zone, now } = words;
   const plural = usePlural();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
   const titleId = useId();
   const print = () => {
     return {
       day: calendarDay(new Date(now), zone),
       edition: pressEdition(data, dailyFront(data, stale), {
-        t,
+        ...words,
         plural,
-        locale,
-        zone,
-        now,
         date: formatDayLong(new Date(now).toISOString(), locale, zone),
         edition: firstName
           ? t("daily.edition", { name: firstName })

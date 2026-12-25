@@ -295,7 +295,7 @@ describe("SentenceList leading claim", () => {
   function renderList(sentences: BriefSentence[]) {
     render(
       <LocaleProvider initial="en">
-        <SentenceList sentences={sentences} leadWithJudgement />
+        <SentenceList kind="summary" sentences={sentences} leadWithJudgement />
       </LocaleProvider>,
     );
   }
@@ -328,6 +328,42 @@ describe("SentenceList leading claim", () => {
   });
 });
 
+describe("SentenceList marks", () => {
+  const read = [
+    { text: "The account is drifting.", nature: "assessment", evidence: [] },
+    { text: "Call them this week.", nature: "recommendation", evidence: [] },
+  ] satisfies BriefSentence[];
+
+  it.each([
+    [false, 1, 0],
+    [true, 0, 2],
+  ])(
+    "names the block by its chip or each line by its kind, quiet %s",
+    (quiet, chips, kinds) => {
+      render(
+        <LocaleProvider initial="en">
+          <SentenceList kind="summary" quiet={quiet} sentences={read} />
+        </LocaleProvider>,
+      );
+      expect(document.querySelectorAll(".voice-name")).toHaveLength(chips);
+      expect(document.querySelectorAll(".co-brief-nature")).toHaveLength(kinds);
+    },
+  );
+
+  it("draws no list under a lead that says it all", () => {
+    render(
+      <LocaleProvider initial="en">
+        <SentenceList
+          kind="summary"
+          sentences={read.slice(0, 1)}
+          leadWithJudgement
+        />
+      </LocaleProvider>,
+    );
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+});
+
 describe("SentenceList sources", () => {
   const meeting: Cited = {
     entity_type: "activity",
@@ -347,6 +383,7 @@ describe("SentenceList sources", () => {
     render(
       <LocaleProvider initial="en">
         <SentenceList
+          kind="summary"
           sentences={[
             line("Kickoff in 1 hour.", [meeting]),
             line("You last met today.", [meeting]),
@@ -368,6 +405,7 @@ describe("SentenceList sources", () => {
     render(
       <LocaleProvider initial="en">
         <SentenceList
+          kind="summary"
           sentences={[
             line("Kickoff in 1 hour.", [meeting]),
             line("Fleet is open.", [deal]),
@@ -383,6 +421,7 @@ describe("SentenceList sources", () => {
     render(
       <LocaleProvider initial="en">
         <SentenceList
+          kind="summary"
           sentences={[
             line("Kickoff in 1 hour.", [meeting]),
             line("Fleet is in Qualified.", [meeting, deal]),
@@ -400,6 +439,7 @@ describe("SentenceList sources", () => {
     render(
       <LocaleProvider initial="en">
         <SentenceList
+          kind="summary"
           leadWithJudgement
           sentences={[
             {
@@ -571,32 +611,61 @@ describe("a cited email known only by its day", () => {
   });
 });
 
-// Margince wrote every sentence a list holds, so each reads in its voice.
-// A list that heads its screen spends the lead size on its first sentence.
+// Violet means AI, so only a model's sentences read in the voice.
 describe("SentenceList voice", () => {
   const line = (text: string): BriefSentence => ({
     text,
     nature: "fact",
     evidence: [],
   });
-  it("sets each sentence in the voice and the headline's first at lead size", () => {
-    const { rerender } = render(
+  it("sets each sentence in the voice", () => {
+    render(
       <LocaleProvider initial="en">
         <SentenceList
+          kind="summary"
           sentences={[line("Win the pilot."), line("Bring the CFO.")]}
         />
       </LocaleProvider>,
     );
-    expect(screen.getByText("Win the pilot.").className).toBe("t-voice");
-    rerender(
+    const voiceOf = (text: string) =>
+      screen.getByText(text).closest("[data-voice]");
+    expect(voiceOf("Win the pilot.")?.tagName).toBe("LI");
+    expect(voiceOf("Bring the CFO.")?.tagName).toBe("LI");
+  });
+
+  it("names the speaker once, on the first bubble of a list", () => {
+    render(
       <LocaleProvider initial="en">
         <SentenceList
-          headline
+          kind="summary"
           sentences={[line("Win the pilot."), line("Bring the CFO.")]}
         />
       </LocaleProvider>,
     );
-    expect(screen.getByText("Win the pilot.").className).toBe("t-voice-lead");
-    expect(screen.getByText("Bring the CFO.").className).toBe("t-voice");
+    const voiceOf = (text: string) =>
+      screen.getByText(text).closest("[data-voice]");
+    expect(
+      voiceOf("Win the pilot.")?.querySelector(".voice-name"),
+    ).not.toBeNull();
+    expect(voiceOf("Bring the CFO.")?.querySelector(".voice-name")).toBeNull();
+  });
+
+  it("draws no chip on any bubble when quiet, the led one included", () => {
+    const { container } = render(
+      <LocaleProvider initial="en">
+        <SentenceList
+          kind="summary"
+          sentences={[line("Win the pilot."), line("Bring the CFO.")]}
+          leadWithJudgement
+          quiet
+        />
+      </LocaleProvider>,
+    );
+    expect(container.querySelectorAll("[data-voice]")).toHaveLength(2);
+    expect(container.querySelector(".voice-name")).toBeNull();
+    // The lead is a note, so its speaker is still read.
+    expect(screen.getByRole("note").textContent).toContain(
+      englishCopy["voiceKind.summary"],
+    );
   });
 });

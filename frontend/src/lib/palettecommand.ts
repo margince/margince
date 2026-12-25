@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { LucideIcon } from "lucide-react";
 import type { AvatarKind } from "../design-system/avatarfallback";
+import type { Glyph } from "../design-system/materialsymbols";
 import type { StatusKind } from "../design-system/statusbadge";
 import type { ShortcutId } from "./keymap";
 import type { RecentEntry } from "./paletterecents.storage";
@@ -55,7 +55,7 @@ export type Command = {
   recent?: RecentEntry;
   pending?: boolean;
   // The row's glyph where it has no mark: a screen's own nav icon.
-  icon?: LucideIcon;
+  icon?: Glyph;
   // The kind of record a hit is, which picks its glyph.
   kind?: SearchHitGroup;
   // Where the record stands, drawn on the right: a status, or a quiet fact.

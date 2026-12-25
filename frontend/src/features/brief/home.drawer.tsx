@@ -13,6 +13,7 @@ import {
 import { Button } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { RecordTabs } from "../../design-system/recordtabs";
+import { useTooltip } from "../../design-system/tooltip";
 import { useT } from "../../i18n";
 import { markJourney } from "../../lib/journeymarks";
 import {
@@ -38,6 +39,7 @@ import {
 import {
   type DrawerRead,
   type DrawerView,
+  groupsOf,
   type ListView,
   rowsOf,
   useDrawerRead,
@@ -48,7 +50,7 @@ import { useLeaveCall } from "./home.pinned";
 import type { PinnedPanel } from "./home.pinnedpanel";
 import type { QueueEntry } from "./home.queue";
 import { HomeQueueList } from "./home.queuelist";
-import { HomeSystem } from "./home.system";
+import { HomeSystem, useSystemRows } from "./home.system";
 import { FocusPane } from "./home.workpane";
 import "./home.drawer.css";
 
@@ -78,8 +80,9 @@ function HomeDrawerTabs({
   const t = useT();
   const { data } = read;
   const leaveCall = useLeaveCall();
-  const issues = data?.system.issues.length ?? 0;
-  // An incomplete read must not hide the System tab.
+  const issues = useSystemRows(data).length;
+  // A System read that did not answer in full keeps its tab, so it is not
+  // taken for a clear one.
   const system = issues > 0 || (data && data.system.state.state !== "loaded");
   const options = system ? VIEWS : LISTS;
   const count = (list: ListView) => rowsOf(list, read).length;
@@ -156,28 +159,28 @@ function startOn(panel: PinnedPanel, selected: QueueEntry | undefined) {
 }
 
 function DrawerSkip({
-  shown,
   next,
   onSkip,
 }: Readonly<{
-  shown: boolean;
   next: QueueEntry | undefined;
   onSkip: (next: QueueEntry) => void;
 }>) {
   const t = useT();
-  if (!shown) return null;
+  const { ref, trigger, tip } = useTooltip<HTMLButtonElement>(
+    t("daily.drawer.keys"),
+  );
   return (
-    <div className="home-drawer-skip">
-      <Button
-        variant="link"
-        disabled={!next}
-        onClick={() => next && onSkip(next)}
-      >
-        {t("daily.drawer.skip")}
-        <ArrowRight aria-hidden="true" />
-      </Button>
-      <span className="t-caption">{t("daily.drawer.keys")}</span>
-    </div>
+    <Button
+      ref={ref}
+      {...trigger}
+      variant="link"
+      disabled={!next}
+      onClick={() => next && onSkip(next)}
+    >
+      {t("daily.drawer.skip")}
+      <ArrowRight aria-hidden="true" />
+      {tip}
+    </Button>
   );
 }
 
@@ -471,7 +474,7 @@ function AuthorisedQueue({
             <DailyRoundHead round={round} />
           ) : undefined
         }
-        entries={shown}
+        groups={groupsOf(view, read)}
         selectedKey={viewing ? undefined : (held?.key ?? selected?.key)}
         onPick={open}
         lane={`home-drawer:${view}`}
@@ -487,12 +490,18 @@ function AuthorisedQueue({
           onBack={back}
         />
         <HomeOutcomeLog />
-        <DrawerSkip
-          shown={selected !== undefined}
-          next={place.beside(1)}
-          onSkip={(next) => go(next.key)}
+        <DrawerFoot
+          count={queue.length}
+          onLeave={panel.leave}
+          skip={
+            selected && (
+              <DrawerSkip
+                next={place.beside(1)}
+                onSkip={(next) => go(next.key)}
+              />
+            )
+          }
         />
-        <DrawerFoot count={queue.length} onLeave={panel.leave} />
       </div>
     </div>
   );

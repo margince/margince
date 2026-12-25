@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
 import { installFetchStub, StoryProviders } from "../../testing/story-utils";
 import { PrivacyNotice } from "./confirmprivacy";
-import "../settings/preferences.css";
+import "./preferences.css";
 import "./confirm.css";
 
 // The page a notice link opens, and the one link a contact who asked us to
@@ -28,7 +28,7 @@ const ALL_RIGHTS: PrivacyInformationPage["rights"] = [
 // The purposes are the installation's own published names, served as written,
 // so a fixture states them the way the wire does.
 const PURPOSES = [
-  "Answering enquiries about our products",
+  "Answering inquiries about our products",
   "Sending contract and invoice correspondence",
 ];
 

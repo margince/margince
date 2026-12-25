@@ -3,12 +3,10 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { join } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MailX } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { declaredValues, rulesOf } from "../../scripts/lib/css-rules";
 import { stable } from "../format/collate";
 import {
   CALLOUT_TONES,
@@ -27,7 +25,7 @@ const TONE_GLYPHS: ReadonlyArray<readonly [CalloutTone, string]> = [
   ["danger", '[data-symbol="error"]'],
   ["success", '[data-symbol="check-circle"]'],
   ["discovery", '[data-symbol="lightbulb-2"]'],
-  ["ai", ".lucide-sparkles"],
+  ["ai", ".sparks-mark"],
 ];
 
 /** Every kind a caller can pass, passing none included. */
@@ -162,11 +160,12 @@ describe("Callout", () => {
     expect(container.querySelector(`.callout-icon ${glyph}`)).toBeTruthy();
   });
 
-  it("draws the ai tone's Sparkles solid, as every AI mark is", () => {
-    const fills = rulesOf([join(__dirname, "base.css")])
-      .filter((rule) => rule.selector === ".lucide-sparkles")
-      .flatMap((rule) => declaredValues(rule.body, "fill"));
-    expect(fills).toEqual(["currentColor"]);
+  it("draws the ai tone's mark solid, as every AI mark is", () => {
+    const { container } = render(<Callout tone="ai" title="Drafted" />);
+    expect(container.querySelector(".sparks-mark")).toHaveAttribute(
+      "fill",
+      "currentColor",
+    );
   });
 
   it("takes the caller's glyph instead where the notice names a thing", () => {

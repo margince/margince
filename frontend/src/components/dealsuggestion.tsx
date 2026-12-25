@@ -6,7 +6,7 @@ import { suggestedName } from "./dealsuggestions.queries";
 // A Deal Scout suggestion, wherever it is shown — the pipeline board, the
 // Worklist and the company page — and the two answers a rep gives it.
 //
-// It is drawn as STAGED: the indigo edge and the agent's mark say a machine
+// It is drawn as STAGED: the violet edge and the agent's mark say a machine
 // proposed this and nobody has agreed yet. Accepting opens a real deal, which
 // the board then draws as an ordinary card; the suggestion never counts in a
 // column, a total or a forecast.

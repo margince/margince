@@ -239,7 +239,7 @@
 }
 
 /* The hero: a pane with the AI family's edge, the portrait beside the
-   voiceprint. Indigo stays on the edge and the marks; the ground is the
+   voiceprint. Violet stays on the edge and the marks; the ground is the
    pane's, so the page keeps one surface colour. */
 .vdna-hero {
   position: relative;
@@ -315,7 +315,7 @@
 .vdna-ladder li[data-current] {
   border-color: var(--ai);
   background: var(--ai);
-  color: var(--textOnAccent);
+  color: var(--textOnAi);
   font-weight: var(--fontWeightMedium);
 }
 
@@ -373,7 +373,7 @@
   width: 1.125rem;
   height: 1.125rem;
   margin-top: 0.15em;
-  color: var(--aiText);
+  color: var(--ai);
 }
 
 /* The one move that sharpens the voice, kept under the hero. */
@@ -462,7 +462,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  color: var(--aiText);
+  color: var(--ai);
   font: var(--fontBodySmall);
   font-weight: var(--fontWeightMedium);
 }
@@ -658,7 +658,7 @@
   height: var(--space-6);
   border: 1px solid var(--aiMed);
   border-radius: var(--r-full);
-  color: var(--aiText);
+  color: var(--ai);
   font: var(--fontBodySmall);
   font-weight: var(--fontWeightMedium);
 }
@@ -671,7 +671,7 @@
 .vdna-steps li[data-state="current"] .vdna-step-mark {
   background: var(--ai);
   border-color: var(--ai);
-  color: var(--textOnAccent);
+  color: var(--textOnAi);
 }
 
 .vdna-steps li[data-state="done"] .vdna-step-mark {

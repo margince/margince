@@ -192,9 +192,9 @@ describe("logging an activity", () => {
   it("puts the verb of a rung that does ask for something in the Focus card's step", async () => {
     mount("overview", { ...view, moment: quietMoment });
 
-    const move = (await screen.findByText("Dana has gone quiet")).closest(
-      ".focus-card-move-body",
-    );
+    const fact = await screen.findByText("Dana has gone quiet");
+    expect(fact.closest("h2")).not.toBeNull();
+    const move = document.querySelector(".focus-card-move-body");
     if (!(move instanceof HTMLElement)) {
       throw new Error("the moment is not drawn as the Focus card's step");
     }

@@ -208,7 +208,7 @@ const WEB_FORM: components["schemas"]["WebFormSubmission"] = {
   campaign: [{ name: "utm_source", value: "newsletter" }],
   consent: {
     ticked: true,
-    wording: "I agree that Brandt Automotive may contact me about my enquiry.",
+    wording: "I agree that Brandt Automotive may contact me about my inquiry.",
     policy_version: "2026-10",
   },
 };

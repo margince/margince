@@ -147,7 +147,7 @@
 .dc-added {
   display: inline-flex;
   vertical-align: -2px;
-  color: var(--aiText);
+  color: var(--ai);
 }
 
 .dc-added svg {

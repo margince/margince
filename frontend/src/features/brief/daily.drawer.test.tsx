@@ -257,7 +257,7 @@ it("asks the model for nothing when a sent follow-up opens", async () => {
     );
   }
   await user.hover(
-    within(drawer).getByRole("button", { name: /No reply yet/ }),
+    within(drawer).getByRole("button", { name: /The revised quote/ }),
   );
   await vi.advanceTimersByTimeAsync(1_000);
   expect(modelAsks(calls)).toEqual([]);
@@ -281,7 +281,7 @@ it("asks the model for nothing when a lead opens, on a tab switch, or when the r
     </ChannelReplyHost>,
   );
   await user.click(
-    await screen.findByRole("button", { name: en["daily.priority.enquiry"] }),
+    await screen.findByRole("button", { name: en["daily.priority.inquiry"] }),
   );
   const drawer = await screen.findByRole("dialog");
   for (const tab of [en["daily.drawer.leads"], en["daily.drawer.focus"]]) {
@@ -452,10 +452,10 @@ it("lists the work that waits on someone else under Waiting, and says when there
   await screen.findByRole("dialog");
   await waitFor(() =>
     expect(
-      [...queueList().querySelectorAll(".daily-entry-name")].map(
+      [...queueList().querySelectorAll(".work-row-title")].map(
         (row) => row.textContent,
       ),
-    ).toEqual([expect.stringContaining("The revised quote"), "Deal w"]),
+    ).toEqual(["Deal a", "Deal w"]),
   );
   expect(within(queueList()).queryByText("Deal b")).toBeNull();
 });

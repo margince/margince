@@ -6,18 +6,19 @@ import { useId, useState } from "react";
 import type { components } from "../../api/schema";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
-import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useHoldsOperatorSeat } from "../../lib/capability";
 import type { HomeDeals } from "../../lib/homedeals";
 import { dueToday } from "../../lib/homerows";
 import { navigate } from "../../lib/router";
+import { useRowWords } from "../../lib/rowwords";
 import { worklistLaneTarget } from "../../lib/worklistrouting";
 import { viewOfCategory } from "../../lib/worklistviews";
+import { itemDueWhen } from "../../lib/worktime";
 import { openQueue } from "./brief.queue";
 import { SectionHead } from "./daily.section";
 import { useSectionView } from "./home.currency";
-import { earliest, rowKey, useWhen } from "./home.otherdue";
+import { earliest, rowKey } from "./home.otherdue";
 import { OtherRow, withHeld } from "./home.otherwork";
 import { housekeeping } from "./home.queue";
 
@@ -102,8 +103,7 @@ export function DailyOther({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const now = useNow(60_000);
-  const when = useWhen();
+  const words = useRowWords();
   const titleId = useId();
   // Undo can bring back the last row after its fold has left the page.
   const [expanded, setExpanded] = useState<Partial<Record<Group, boolean>>>({});
@@ -183,7 +183,7 @@ export function DailyOther({
         <p className="daily-foot">
           {plural("home.other.later", later.length, {
             count: formatNumber(later.length, locale),
-            when: when(next, now) ?? "",
+            when: itemDueWhen(next, words),
           })}
         </p>
       )}
