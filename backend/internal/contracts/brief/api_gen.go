@@ -5066,7 +5066,7 @@ type HomeLeadRow struct {
 	// Version The lead version, sent as `If-Match` when the reader takes an unassigned lead.
 	Version int64 `json:"version"`
 
-	// WroteAgain True when the lead wrote after our newest reply, by mail or by a first response of another kind. Absent otherwise, and from a server older than this field.
+	// WroteAgain True when the lead wrote after the newest reply to them, by mail or by a first response of another kind. Absent otherwise, and from a server older than this field.
 	WroteAgain *bool `json:"wrote_again,omitempty"`
 }
 

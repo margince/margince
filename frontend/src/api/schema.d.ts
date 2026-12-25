@@ -69020,7 +69020,7 @@ export interface components {
              * @enum {string}
              */
             state: "reply_due" | "answered" | "attempt_due";
-            /** @description True when the lead wrote after our newest reply, by mail or by a first response of another kind. Absent otherwise, and from a server older than this field. */
+            /** @description True when the lead wrote after the newest reply to them, by mail or by a first response of another kind. Absent otherwise, and from a server older than this field. */
             wrote_again?: boolean;
             /** @description The place of this row in the order of the section, from 0. */
             rank: number;

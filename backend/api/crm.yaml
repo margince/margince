@@ -93507,7 +93507,7 @@ components:
           enum: [reply_due, answered, attempt_due]
           x-extensible-enum: true
           description: '`reply_due` waits for a first reply, `answered` is a recent inquiry or a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.'
-        wrote_again: { type: boolean, description: 'True when the lead wrote after our newest reply, by mail or by a first response of another kind. Absent otherwise, and from a server older than this field.' }
+        wrote_again: { type: boolean, description: 'True when the lead wrote after the newest reply to them, by mail or by a first response of another kind. Absent otherwise, and from a server older than this field.' }
         rank: { type: integer, minimum: 0, description: 'The place of this row in the order of the section, from 0.' }
         unassigned: { type: boolean, description: 'True for an unassigned lead whose first reply is overdue. The reader may take it.' }
         new_since_brief: { type: boolean }

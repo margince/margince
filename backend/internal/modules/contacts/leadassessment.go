@@ -104,7 +104,8 @@ func leadWroteAgainSQL(ctx context.Context, arg func(any) int) string {
 	begun := occurredday.BegunSQL("a", storekit.SQLf("$%d::timestamptz", arg(slaNow(ctx))))
 	const floored = "lead.first_response_at = lead.created_at"
 	// A dated reply is stored at its noon and is over within 26 hours of it.
-	recent := "(" + floored + " OR a.occurred_at >= lead.first_response_at - interval '26 hours')"
+	recent := "(" + floored + ` OR a.occurred_at >= -- occurred_at raw: a cost bound, wider than any dated reply
+ lead.first_response_at - interval '26 hours')`
 	return `(CASE WHEN ` + workableLead + ` AND first_response_at IS NOT NULL AND colleague_test_at IS NULL
  THEN COALESCE((SELECT wrote > COALESCE(replied,'-infinity') AND (wrote >= lead.first_response_at OR ` + floored + ` AND replied IS NOT NULL)
  FROM (SELECT max(begins) FILTER (WHERE theirs) AS wrote, max(ends) FILTER (WHERE NOT theirs) AS replied
