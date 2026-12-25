@@ -122,28 +122,49 @@ describe("hiding later mail from an open email", () => {
     ).toBeNull();
   });
 
-  it("says under the button that the list of rules is full", async () => {
+  describe("when the list of rules is full", () => {
+    const FULL = en["hideRules.full"].replace("{max}", "200");
     const message = "a seat keeps at most 200 rules; lift one first";
-    openEmail({
-      "POST /capture/hide-rules": () =>
-        jsonResponse(
-          {
-            title: "Unprocessable",
-            status: 422,
-            code: "validation_error",
-            detail: message,
-            details: {
-              errors: [{ field: "value", code: "invalid_hide_rule", message }],
-            },
+    const refused = () =>
+      jsonResponse(
+        {
+          title: "Unprocessable",
+          status: 422,
+          code: "validation_error",
+          detail: message,
+          details: {
+            errors: [{ field: "value", code: "invalid_hide_rule", message }],
           },
-          422,
-        ),
-    });
-    await press(userEvent.setup());
+        },
+        422,
+      );
 
-    expect(
-      await screen.findByText(en["hideRules.full"].replace("{max}", "200")),
-    ).toBeVisible();
+    it("says so once, under the button", async () => {
+      openEmail({ "POST /capture/hide-rules": refused });
+      await press(userEvent.setup());
+
+      expect(await screen.findByText(FULL)).toBeVisible();
+      expect(screen.getAllByText(FULL)).toHaveLength(1);
+    });
+
+    it("says so in a toast once the drawer is closed", async () => {
+      let answer = (_: Response) => {};
+      const calls = openEmail({
+        "POST /capture/hide-rules": () =>
+          new Promise<Response>((resolve) => {
+            answer = resolve;
+          }),
+      });
+      const user = userEvent.setup();
+      await press(user);
+      await waitFor(() =>
+        expect(calls.some(({ method }) => method === "POST")).toBe(true),
+      );
+      await user.click(screen.getByText("Close"));
+      answer(refused());
+
+      expect(await screen.findByText(FULL)).toBeVisible();
+    });
   });
 
   // The first action is drawn, so an absent second one is its own decision and

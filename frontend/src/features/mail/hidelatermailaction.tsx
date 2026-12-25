@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useRef } from "react";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { WriteRefused } from "../../design-system/querystates";
@@ -45,6 +46,7 @@ export function HideLaterMailAction({
   const t = useT();
   const { locale } = useLocale();
   const toast = useToast();
+  const place = useRef<HTMLDivElement>(null);
   const allowed = useCanWrite("activity", "update");
   const hide = useHideLaterMail();
   const undo = useRemoveHideRule({
@@ -54,6 +56,8 @@ export function HideLaterMailAction({
   });
   const sender = ruledSender(presentation);
   if (!allowed || sender === null) return null;
+  const refusal = (error: Error) =>
+    hideRuleMessage(error, "sender", t, formatNumber(HIDE_RULE_MAX, locale));
   // Awaited: callbacks passed to `mutate()` are dropped once the drawer closes.
   const press = async () => {
     try {
@@ -64,12 +68,14 @@ export function HideLaterMailAction({
           ? { action: undoAction(t("common.undo"), () => undo.mutate(made)) }
           : undefined,
       );
-    } catch {
-      // The refusal stands under the button.
+    } catch (error) {
+      // Under the button while it stands, and in a toast once the drawer closed.
+      if (place.current === null && error instanceof Error)
+        toast.show(refusal(error), { tone: "danger", sticky: true });
     }
   };
   return (
-    <div>
+    <div ref={place}>
       <Button
         variant="link"
         pending={hide.isPending}
@@ -80,12 +86,7 @@ export function HideLaterMailAction({
       {hide.isError && (
         <WriteRefused
           titleKey="hideRules.notAdded"
-          message={hideRuleMessage(
-            hide.error,
-            "sender",
-            t,
-            formatNumber(HIDE_RULE_MAX, locale),
-          )}
+          message={refusal(hide.error)}
         />
       )}
     </div>
