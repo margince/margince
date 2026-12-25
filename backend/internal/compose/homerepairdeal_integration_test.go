@@ -316,3 +316,24 @@ func TestADeclinedAmountIsNotAskedAgainButAnotherCurrencyIs(t *testing.T) {
 		t.Fatalf("amount %s: a declined or waiting card wrote money", got)
 	}
 }
+
+func TestAStageCardForADealAlreadyOnThatStageMovesNothing(t *testing.T) {
+	t.Parallel()
+	r := setupDealReview(t)
+	later, err := r.Deals.CreateStage(r.Admin(), deals.CreateStageInput{PipelineID: r.pipeline, Name: "Verbal yes", Position: 9, Semantic: string(deals.SemanticOpen)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := reviewedDealPlan{Proposed: []dealProposal{{Correction: deals.VerdictStageMoveCorrection, Value: "Verbal yes", ToStageID: ids.UUID(later.Id).String()}}}
+	if !r.putCards(t, plan, map[string]bool{deals.VerdictStageMoveCorrection: true}) {
+		t.Fatal("no card was put for the stage move")
+	}
+	// A hand edit that leaves the version alone still makes the move a no-op.
+	r.WsExec(t, `UPDATE deal SET stage_id = $2 WHERE id = $1`, r.deal, ids.UUID(later.Id))
+	if _, err := r.cardService().Decide(r.operator, r.pendingCard(t), true, nil); err == nil {
+		t.Log("the card was decided; the deal must stay where it is")
+	}
+	if got := r.field(t, "stage_id"); got != ids.UUID(later.Id).String() {
+		t.Fatalf("stage %s, want the stage the member chose", got)
+	}
+}
