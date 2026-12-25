@@ -50,19 +50,34 @@ export function housekeeping(item: WorklistItem) {
   return undefined;
 }
 
-/** Both surfaces start with the published first pick, even if its decision came later. */
-export function activeDecisions(review: HomeDeals["review"]) {
-  if (
-    !review ||
-    review.coverage === "unavailable" ||
-    (review.coverage === "pending" && !review.as_of)
-  )
-    return [];
+// Only older responses need a display mode inferred from the raw review.
+export function planMode(data: HomeDeals) {
+  if (data.plan?.mode === "dated" && !data.plan.as_of) return "working";
+  if (data.plan) return data.plan.mode;
+  if (data.priority_order) return "working";
+  const review = data.review;
+  if (!review) return;
+  if (review.coverage === "unavailable") return "unavailable";
+  if (review.coverage === "pending") return review.as_of ? "dated" : "working";
+  return "personal";
+}
+
+type Decision = components["schemas"]["HomeDecision"];
+export type ActiveDecision = Decision & { action: "act" | "check" };
+
+function actionable(d: Decision): d is ActiveDecision {
+  return (d.action === "act" || d.action === "check") && !!d.why.trim();
+}
+
+export function activeDecisions(data: HomeDeals | undefined): ActiveDecision[] {
+  if (!data) return [];
+  const mode = planMode(data);
+  if (mode !== "personal" && mode !== "dated") return [];
+  if (data.plan) return data.plan.items.filter(actionable);
+  const review = data.review;
+  if (!review) return [];
   return review.decisions
-    .filter(
-      ({ action, why }) =>
-        (action === "act" || action === "check") && why.trim(),
-    )
+    .filter(actionable)
     .sort(
       (a, b) =>
         Number(b.obligation === review.first) -
@@ -83,7 +98,7 @@ function priorityRank(order: readonly { obligation: string }[]) {
 }
 
 // A task and its deal can both have advice. The earlier decision wins.
-export function dealActions(active: ReturnType<typeof activeDecisions>) {
+export function dealActions(active: ActiveDecision[]) {
   const rank = priorityRank(active);
   return (deal: HomeDealRow) => {
     if (dealDeferred(deal)) return;
@@ -95,10 +110,7 @@ export function dealActions(active: ReturnType<typeof activeDecisions>) {
   };
 }
 
-function dealEntries(
-  rows: HomeDeals["deals"],
-  active: ReturnType<typeof activeDecisions>,
-) {
+function dealEntries(rows: HomeDeals["deals"], active: ActiveDecision[]) {
   const deals: QueueEntry[] = [];
   const actionFor = dealActions(active);
   for (const deal of [...rows].sort((a, b) => a.rank - b.rank)) {
@@ -116,7 +128,7 @@ function dealEntries(
       kind: "deal",
       deal,
       at: deal.due?.at,
-      reviewAction: action === "check" || action === "act" ? action : undefined,
+      reviewAction: action,
     });
   }
   return deals;
@@ -124,7 +136,7 @@ function dealEntries(
 
 export function buildQueue(data: HomeDeals | undefined): QueueEntry[] {
   if (!data) return [];
-  const active = activeDecisions(data.review);
+  const active = activeDecisions(data);
   const position = priorityRank(data.priority_order ?? active);
   const deals = dealEntries(data.deals, active);
   const leads: QueueEntry[] = leadsInHomeOrder(data.leads.rows).map((lead) => ({
@@ -313,7 +325,7 @@ export function nextCommitment(
 // A promise names the contact who heard it. The next action can involve someone else.
 export function taskContactMode(data: HomeDeals | undefined, id: string) {
   if (
-    activeDecisions(data?.review).some(
+    activeDecisions(data).some(
       (d) => d.obligation === `activity:${id}` && d.action === "check",
     )
   )

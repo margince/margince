@@ -792,10 +792,10 @@ it("opens Focus in review order including a private check and returns to the pap
 const CONTACT_ID = "00000000-0000-4000-8000-0000000000c1";
 
 /** A reach-out task on Home, as a private check, a promise, or plain work. */
-function stubReachOut(mode: "check" | "promise" | "plain") {
+function stubReachOut(mode: "check" | "promise" | "plain" | "restored") {
   const row = {
     ...task("t1", "Call back Alice"),
-    ...(mode === "promise" && {
+    ...((mode === "promise" || mode === "restored") && {
       promise_recipients: [
         {
           claim_id: "claim",
@@ -815,6 +815,21 @@ function stubReachOut(mode: "check" | "promise" | "plain") {
     "GET /home/deals": () =>
       jsonResponse(
         homeDeals([], [row], {
+          plan:
+            mode === "restored"
+              ? {
+                  mode: "dated",
+                  as_of: "2026-09-12T08:00:00Z",
+                  items: [
+                    {
+                      obligation: "activity:t1",
+                      action: "check",
+                      priority_only: true,
+                      why: "Confirm the delivery date internally.",
+                    },
+                  ],
+                }
+              : undefined,
           review: {
             coverage: "complete",
             first: "activity:t1",
@@ -862,6 +877,7 @@ const contactWays = () =>
 it.each([
   ["plain work", "plain", true, true],
   ["a private check", "check", false, false],
+  ["a restored private check", "restored", false, false],
   ["a promise", "promise", false, true],
 ] as const)(
   "offers %s's contact ways in the Home drawer as its contact mode says",

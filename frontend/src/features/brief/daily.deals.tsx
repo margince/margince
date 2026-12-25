@@ -308,12 +308,11 @@ function useRowKit(
 function pipelineGroups(data: HomeDeals | undefined) {
   const { mine, others } = dealGroups(data?.deals ?? []);
   const review = data?.review;
-  const active =
-    data && review
-      ? recommendations(data, review, []).flatMap((rec) =>
-          rec.deal ? [rec.deal.id] : [],
-        )
-      : [];
+  const active = data
+    ? recommendations(data, []).flatMap((rec) =>
+        rec.deal ? [rec.deal.id] : [],
+      )
+    : [];
   const priority = new Map(active.map((id, i) => [id, i]));
   others.sort(
     (a, b) =>
@@ -368,7 +367,7 @@ export function DailyDeals({
     background,
   );
   const { kit, anyFacts, allOpen, toggleAll } = useRowKit(
-    dealActions(activeDecisions(data?.review)),
+    dealActions(activeDecisions(data)),
     [...shownMine, ...shownOthers],
     linked,
   );

@@ -28,7 +28,7 @@ import {
   recommendations,
 } from "./daily.model";
 import { reviewSummary } from "./daily.review";
-import { buildQueue } from "./home.queue";
+import { buildQueue, taskContactMode } from "./home.queue";
 
 const t: Translator = (key, params) => translate("en", key, params);
 
@@ -650,9 +650,7 @@ it("keeps the current lead read authoritative when a previous queue still names 
   const withoutLead = homeDeals([], [], {
     priority_order: [{ obligation, origin: "live" }],
   });
-  expect(
-    recommendations(withoutLead, { coverage: "pending", decisions: [] }, queue),
-  ).toEqual([]);
+  expect(recommendations(withoutLead, queue)).toEqual([]);
 });
 
 it("keeps sent and inbound advice attached to their own work even with the same id", () => {
@@ -668,8 +666,7 @@ it("keeps sent and inbound advice attached to their own work even with the same 
     why: "Check the reply.",
   }));
   const picks = recommendations(
-    data,
-    { coverage: "complete", decisions },
+    { ...data, review: { coverage: "complete", decisions } },
     buildQueue(data),
   );
   expect(picks.map((row) => row.item)).toEqual([inbound, sent]);
@@ -688,11 +685,13 @@ it("uses the current task version when an older signal arrives first", () => {
   );
   const queue = buildQueue(data);
   const picks = recommendations(
-    data,
     {
-      coverage: "complete",
-      first: obligation,
-      decisions: [{ obligation, action: "act", why: "Delivery is due." }],
+      ...data,
+      review: {
+        coverage: "complete",
+        first: obligation,
+        decisions: [{ obligation, action: "act", why: "Delivery is due." }],
+      },
     },
     queue,
   );
@@ -768,4 +767,59 @@ it("shows the server's live priority without attributing it to a review", () => 
   const empty = dailyFront({ ...data, priority_order: [] });
   expect(empty.urgent).toEqual([]);
   expect(empty.advice).not.toHaveProperty("first");
+});
+
+it.each([false, true])(
+  "keeps a restored internal check first and private with explicit order %s",
+  (ordered) => {
+    const promise = {
+      ...taskRow(id(1), "Confirm revised pricing"),
+      promise_recipients: [
+        {
+          claim_id: id(3),
+          contact_id: id(4),
+          display_name: "Jo",
+          status: "open" as const,
+        },
+      ],
+    };
+    const second = act(`activity:${id(2)}`, "Prepare the renewal.");
+    const first: Decision = {
+      obligation: `activity:${promise.id}`,
+      action: "check",
+      why: "Verify pricing with finance.",
+      priority_only: true,
+    };
+    const items = [first, second];
+    const data = homeDeals([], [taskRow(id(2), "Prepare renewal"), promise], {
+      review: {
+        coverage: "complete",
+        first: second.obligation,
+        decisions: [second],
+      },
+      plan: { mode: "dated", as_of: "2026-08-30T04:00:00Z", items },
+      priority_order: ordered
+        ? items.map(({ obligation }) => ({
+            obligation,
+            origin: "reviewed" as const,
+          }))
+        : undefined,
+    });
+    const front = dailyFront(data);
+    expect(front.advice).toMatchObject({
+      first: { action: "check", obligation: first.obligation },
+      previous: data.plan?.as_of,
+    });
+    expect(taskContactMode(data, promise.id)).toBe("none");
+    expect(front.round).toEqual([`task:${id(1)}`, `task:${id(2)}`]);
+  },
+);
+
+it("does not reopen a detached check from an undated fallback", () => {
+  const decision = act(`activity:${id(1)}`, "Confirm delivery.");
+  const day = homeDeals([], [], {
+    plan: { mode: "dated", items: [decision] },
+    priority_order: [{ obligation: decision.obligation, origin: "reviewed" }],
+  });
+  expect(dailyFront(day).advice).toEqual({ state: "pending" });
 });
