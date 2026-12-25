@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-const { chromium } = createRequire(
+const { chromium, expect } = createRequire(
 	new URL("../../frontend/package.json", import.meta.url),
 )("@playwright/test");
 const [dir, port] = process.argv.slice(2);
@@ -49,8 +49,8 @@ try {
 				.getByText(text, { exact: false })
 				.first()
 				.waitFor({ timeout: 30000 });
-			assert.equal(
-				await page.locator("html").getAttribute("lang"),
+			await expect(page.locator("html")).toHaveAttribute(
+				"lang",
 				edition.locale,
 			);
 			await page.screenshot({

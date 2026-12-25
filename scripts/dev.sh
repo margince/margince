@@ -1442,9 +1442,19 @@ up)
   #
   # The directory is always present here: gen-composition runs in the boot
   # block above, and vanilla composes an empty registry rather than no file.
+  # A rehearsal stays open for hours. Keep an independent bundle per edition
+  # so the next build cannot replace the files that a presenter is using.
+  vite_args=(--port "$fe_port" --strictPort)
+  if [[ "$slug" =~ ^fictional-demo-(en|de|vi)-[a-z0-9-]+$ ]]; then
+    MARGINCE_COMPOSITION_FRONTEND="$PWD/build/composition/frontend" \
+      pnpm --dir frontend run build:bundle > >(log_as fe) 2>&1
+    mkdir -p "$rundir/web"
+    cp -R frontend/dist/. "$rundir/web/"
+    vite_args=(preview --outDir "$rundir/web" "${vite_args[@]}")
+  fi
   BACKEND_PORT="${api_port}" MARGINCE_BUILD_REVISION="${MARGINCE_BUILD_REVISION}" \
   MARGINCE_COMPOSITION_FRONTEND="$PWD/build/composition/frontend" \
-    pnpm --dir frontend exec vite --port "${fe_port}" --strictPort > >(log_as fe) 2>&1 &
+    pnpm --dir frontend exec vite "${vite_args[@]}" > >(log_as fe) 2>&1 &
   fe_pid=$!
 
   # Run the compiled binary directly (not `go run`): it starts in <1s so the

@@ -24,6 +24,8 @@ make demo-seed
 make demo-verify
 ```
 
+Start the editions one at a time. Each copies the compiled app into its own
+state directory and runs Vite preview. Restart the edition to pick up UI changes.
 Choose en, de or vi in the slug and a new suffix for each clean build. Keep
 the worker running for the ledger. The loader uses the local API, records
 returned identifiers and refuses an occupied stack without its checkpoint.
