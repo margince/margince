@@ -23,13 +23,13 @@
 set -euo pipefail
 
 # Two runs at once on 16 GiB and four on 24 GiB stayed out of swap, so one slot
-# per 8 GiB fits a laptop and leaves the larger one headroom.
-default_slots() {
-	local gib
+# per 8 GiB fits a laptop and leaves the larger one headroom. A plain assignment
+# keeps set -e: a memory reading that fails stops the run, never falls to one slot.
+SLOTS="${GATE_SLOTS:-}"
+if [[ -z "$SLOTS" ]]; then
 	gib="$(bash "$(dirname "$0")/mem-gib.sh")"
-	echo $((gib / 8 > 1 ? gib / 8 : 1))
-}
-SLOTS="${GATE_SLOTS:-$(default_slots)}"
+	SLOTS=$((gib / 8 > 1 ? gib / 8 : 1))
+fi
 DIR="${GATE_SLOT_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/margince/gate-slots}"
 POLL="${GATE_SLOT_POLL:-2}"
 REPORT_EVERY="${GATE_SLOT_REPORT_EVERY:-30}"
