@@ -97,7 +97,7 @@
   max-inline-size: 100%;
   font: var(--fontBodySmall);
 }
-.focus-card .focus-card-receipts > * {
+.focus-card .focus-card-receipts > :not(.fact-line) {
   display: inline;
   margin: 0;
 }

@@ -1397,6 +1397,7 @@
     position: relative;
   }
   .daily-page .link-button::before,
+  .daily-page .daily-deal-name .btn.btn-link::before,
   .daily-fold-head::before,
   .daily-cal-days button.daily-cal-chip::before {
     content: "";

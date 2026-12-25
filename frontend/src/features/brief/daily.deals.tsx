@@ -6,6 +6,7 @@ import { type ReactNode, useId, useState } from "react";
 import { DealSay } from "../../components/dealsay";
 import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
+import { FactLine } from "../../design-system/factline";
 import { GeneratedText } from "../../design-system/generatedtext";
 import { Heading } from "../../design-system/heading";
 import { SurfaceState } from "../../design-system/surfacestate";
@@ -28,7 +29,7 @@ import {
   type RowWords,
   readersOwn,
   softNotes,
-  sourceText,
+  sourceFacts,
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
@@ -47,21 +48,24 @@ type SectionRead = Parameters<typeof useSectionView>[2];
 
 function dealCopy(row: HomeDealRow, words: RowWords) {
   const sentence = dealWords(row, words.t);
-  const facts = [
-    sourceText(row, words),
+  const source = sourceFacts(row, words);
+  const notes = [
     ...exchangeNotes(row, words).map((note) => note.text),
     ...softNotes(row, words.t).map((note) => note.text),
     heldText(row, words),
-  ].filter((fact): fact is string => !!fact);
-  const details = [...new Set(facts)].filter(
-    (fact) => fact !== (sentence.said ?? sentence.plain),
+  ].filter((note): note is string => !!note);
+  const lines = [source, ...[...new Set(notes)].map((note) => [note])];
+  const spoken = sentence.said ?? sentence.plain;
+  const details = lines.filter(
+    (facts) => facts.length > 0 && facts.join(" · ") !== spoken,
   );
   // The dated source stays current when a meeting's relative date has expired.
-  const said =
-    sentence.said || sentence.plain || sentence.quote
-      ? sentence
-      : { plain: details.shift() };
-  return { said, details };
+  const speaks = sentence.said || sentence.plain || sentence.quote;
+  return {
+    said: sentence,
+    bare: speaks ? undefined : details.shift(),
+    details,
+  };
 }
 
 /**
@@ -168,7 +172,8 @@ function DealMeta({
 
 function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
   const { t } = kit.words;
-  const { said, details } = kit.facts.get(row.id) ?? dealCopy(row, kit.words);
+  const { said, bare, details } =
+    kit.facts.get(row.id) ?? dealCopy(row, kit.words);
   const task =
     row.source.task_title &&
     row.action?.kind === "open_task" &&
@@ -203,6 +208,7 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
         <div className="daily-deal-say">
           <DealSay
             words={said}
+            source={bare}
             inline
             meta={
               <DealMeta
@@ -219,8 +225,10 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
         </div>
         {open && (
           <ul className="daily-deal-details" id={detailsId}>
-            {details.map((fact) => (
-              <li key={fact}>{fact}</li>
+            {details.map((facts) => (
+              <li key={facts.join(" · ")}>
+                <FactLine facts={facts} />
+              </li>
             ))}
           </ul>
         )}

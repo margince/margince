@@ -93563,6 +93563,7 @@ components:
         text: { type: string }
         made_by: { type: string, enum: [rule, model], x-extensible-enum: true }
         made_at: { type: string, format: date-time }
+        states_absence: { type: boolean, description: 'True when the sentence only says that something is not recorded, not assessed or not readable, so a client draws it as plain text. Absent otherwise, and from a server older than this field.' }
     HomeDealSource:
       type: object
       required: [kind]

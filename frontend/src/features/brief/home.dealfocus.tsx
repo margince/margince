@@ -6,6 +6,7 @@ import { DealSummary } from "../../components/dealsummary";
 import { DealAction } from "../../components/homedealaction";
 import { WhyFrame } from "../../components/whyframe";
 import { AppLink } from "../../design-system/applink";
+import { FactLine } from "../../design-system/factline";
 import { Heading } from "../../design-system/heading";
 import { formatElapsed, useNow } from "../../format/now";
 import { type Translator, useLocale, useT } from "../../i18n";
@@ -23,7 +24,7 @@ import {
   isUrgent,
   type RowWords,
   readersOwn,
-  sourceText,
+  sourceFacts,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerId } from "../../lib/session";
@@ -55,7 +56,8 @@ function DealEvidence({
   const cites = task !== undefined && deal.source.ref?.id === task;
   const row = cites ? besideTheTask(deal) : deal;
   const say = row ? dealWords(row, words.t) : {};
-  const source = sourceText(deal, words);
+  const facts = sourceFacts(deal, words);
+  const source = facts.length > 0 && <FactLine facts={facts} />;
   const cited = deal.source.ref
     ? subjectHref({ subject: deal.source.ref })
     : undefined;

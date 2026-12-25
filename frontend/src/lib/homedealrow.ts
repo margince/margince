@@ -172,38 +172,35 @@ const ACTIVITY_SOURCE: Record<string, readonly [MessageKey, MessageKey]> = {
   meeting: ["home.source.meetingWith", "home.source.meetingWithAnon"],
 };
 
-function taskSource(source: HomeDealRow["source"], words: RowWords): string {
+function taskSource(source: HomeDealRow["source"], words: RowWords): string[] {
   const { t } = words;
   const name = labelName(source.task_assignee);
   const assigned = name ? t("home.source.assigned", { name }) : undefined;
   const created = source.at
     ? t("home.source.created", { when: sourceWhen(source.at, words) })
     : undefined;
-  return (
-    [assigned, created].filter(Boolean).join(" · ") || t("home.source.task")
-  );
+  const facts = present([assigned, created]);
+  return facts.length > 0 ? facts : [t("home.source.task")];
 }
 
-/** The one source line: what it is, who, and when. */
-export function sourceText(
-  row: HomeDealRow,
-  words: RowWords,
-): string | undefined {
+const present = (facts: readonly (string | undefined)[]): string[] =>
+  facts.filter((fact): fact is string => !!fact);
+
+/** The facts of the one source line: what it is, who, and when. */
+export function sourceFacts(row: HomeDealRow, words: RowWords): string[] {
   const { source } = row;
   const { t } = words;
   if (source.delivery_issue) {
-    return [
+    return present([
       t("home.source.mailFromAnon"),
-      source.at && sourceWhen(source.at, words),
-    ]
-      .filter(Boolean)
-      .join(" · ");
+      source.at ? sourceWhen(source.at, words) : undefined,
+    ]);
   }
   if (source.booked_at) {
     return [
       t("home.source.bookedByBuyer"),
       sourceWhen(source.booked_at, words),
-    ].join(" · ");
+    ];
   }
   if (source.activity_kind === "task" || source.kind === "task") {
     return taskSource(source, words);
@@ -213,10 +210,9 @@ export function sourceText(
   const pair = kinds ?? named;
   const name = sourceName(row);
   const key = pair ? pair[name ? 0 : 1] : SOURCE_KIND[source.kind];
-  if (!key) return undefined;
+  if (!key) return [];
   const what = t(key, { name: name ?? "" });
-  const when = source.at ? sourceWhen(source.at, words) : "";
-  return [what, when].filter(Boolean).join(" · ");
+  return present([what, source.at ? sourceWhen(source.at, words) : undefined]);
 }
 
 export function amountOf(
@@ -292,17 +288,11 @@ export function dealWords(row: HomeDealRow, t: Translator): DealWords {
   return { said: words, step: asksForAStep(row, words) };
 }
 
-// The server's rules word a waiting row with no source as "no next step" or as
-// activity the reader may not open, and a failed send as the fault it is.
-function isPlainFact(row: HomeDealRow): boolean {
-  const { source, sentence } = row;
-  if (sentence.made_by !== "rule") return false;
-  if (source.delivery_issue) return true;
+// An absence as the server marks it, or a failed send, which is a fault.
+function isPlainFact({ source, sentence }: HomeDealRow): boolean {
   return (
-    row.state === "waiting" &&
-    source.kind !== "exchange" &&
-    !row.pause_ends_at &&
-    !row.expected_close_past
+    sentence.states_absence === true ||
+    (sentence.made_by === "rule" && !!source.delivery_issue)
   );
 }
 

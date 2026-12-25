@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { DealAction } from "../../components/homedealaction";
 import { Button } from "../../design-system/atoms";
+import { FactLine } from "../../design-system/factline";
 import type { FocusStep } from "../../design-system/focuscard";
 import { taskDueZone } from "../../format/calendarday";
 import type { PluralTranslator } from "../../i18n";
@@ -16,7 +17,7 @@ import {
   displayState,
   dueText,
   type RowWords,
-  sourceText,
+  sourceFacts,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { latePromise } from "../../lib/latepromise";
@@ -34,23 +35,11 @@ export type DealRowWords = RowWords &
   Readonly<{ plural: PluralTranslator; companyZone: string }>;
 
 /** The source and labelled due time, as one line. */
-function HomeRowFacts({ lines }: Readonly<{ lines: readonly string[] }>) {
-  return (
-    <>
-      {lines.map((line) => (
-        <span key={line} className="deal-home-fact">
-          {line}
-        </span>
-      ))}
-    </>
-  );
-}
-
 function rowFacts(row: HomeDealRow, words: RowWords): ReactNode {
-  const lines = [sourceText(row, words), dueText(row, words)].filter(
-    (line): line is string => !!line,
-  );
-  return lines.length > 0 ? <HomeRowFacts lines={lines} /> : undefined;
+  const facts = sourceFacts(row, words);
+  const due = dueText(row, words);
+  if (due) facts.push(due);
+  return facts.length > 0 ? <FactLine facts={facts} /> : undefined;
 }
 
 const taskTitle = (row: HomeDealRow) => row.source.task_title?.trim();

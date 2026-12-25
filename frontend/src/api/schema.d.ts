@@ -69084,6 +69084,8 @@ export interface components {
             made_by: "rule" | "model";
             /** Format: date-time */
             made_at: string;
+            /** @description True when the sentence only says that something is not recorded, not assessed or not readable, so a client draws it as plain text. Absent otherwise, and from a server older than this field. */
+            states_absence?: boolean;
         };
         HomeDealSource: {
             /** @enum {string} */

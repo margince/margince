@@ -125,7 +125,11 @@ it("sets an absence on the status line as plain text", async () => {
   const row = {
     ...homeRow,
     state: "waiting",
-    sentence: { ...homeRow.sentence, text: "No next step recorded." },
+    sentence: {
+      ...homeRow.sentence,
+      text: "No next step recorded.",
+      states_absence: true,
+    },
     source: { kind: "none" },
     due: undefined,
     action: undefined,

@@ -54,31 +54,24 @@ const worded = (row: ReturnType<typeof dealRow>) =>
   dealWords(row, (key) => key);
 
 it.each([
-  ["no source", { source: { kind: "none" } }],
+  ["an absence", { sentence: { ...ruled("Quiet."), states_absence: true } }],
   [
     "a failed send",
     {
       state: "review",
       source: { kind: "exchange", delivery_issue: "bounced" },
+      sentence: ruled("Quiet."),
     },
   ],
-] as const)("lets nobody speak over a waiting deal with %s", (_, over) => {
-  const row = dealRow("d", "waiting", { ...over, sentence: ruled("Quiet.") });
+] as const)("lets nobody speak for %s", (_, over) => {
+  const row = dealRow("d", "waiting", over);
   expect(worded(row)).toEqual({ plain: "Quiet." });
   expect(dealSentence(row, (key) => key)).toBe("Quiet.");
 });
 
-it.each([
-  ["a dated exchange", { source: { kind: "exchange" } }],
-  ["a pause", { pause_ends_at: "2026-09-10T06:42:00Z" }],
-  ["a passed close date", { expected_close_past: true }],
-] as const)("keeps Margince's reading of a deal with %s", (_, over) => {
-  const row = dealRow("d", "waiting", {
-    source: { kind: "none" },
-    sentence: ruled("Follow-up resumes."),
-    ...over,
-  });
-  expect(worded(row)).toEqual({ said: "Follow-up resumes.", step: false });
+it("keeps the bubble where the server marks no absence", () => {
+  const row = dealRow("d", "waiting", { sentence: ruled("Quiet.") });
+  expect(worded(row)).toEqual({ said: "Quiet.", step: false });
 });
 
 it("calls a task and the rules' own advice a step", () => {

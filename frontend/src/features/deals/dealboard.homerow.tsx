@@ -3,6 +3,7 @@
 
 import { DealSay } from "../../components/dealsay";
 import { DealAction } from "../../components/homedealaction";
+import { FactLine } from "../../design-system/factline";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import {
@@ -11,7 +12,7 @@ import {
   displayState,
   dueText,
   type RowWords,
-  sourceText,
+  sourceFacts,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -31,9 +32,8 @@ export function BoardHomeRow({ row }: Readonly<{ row: HomeDealRow }>) {
   const zone = useViewerZone();
   const now = useNow(60_000);
   const words: RowWords = { t, locale, zone, now };
-  const facts = [sourceText(row, words), dueText(row, words)].filter(
-    (line): line is string => !!line,
-  );
+  const source = sourceFacts(row, words);
+  const due = dueText(row, words);
   return (
     <span className="deal-home" data-state={displayState(row)}>
       <DealSay
@@ -43,11 +43,8 @@ export function BoardHomeRow({ row }: Readonly<{ row: HomeDealRow }>) {
           // The state leads the small print, so a column scans by it.
           <span className="deal-home-meta">
             <span className="deal-home-state">{dealStateWord(row, t)}</span>
-            {facts.map((line) => (
-              <span key={line} className="deal-home-fact">
-                {line}
-              </span>
-            ))}
+            <FactLine facts={source} />
+            {due && <span>{due}</span>}
           </span>
         }
       />

@@ -8,6 +8,7 @@ import { LogActivityAction } from "../../components/logactivity.action";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
+import { FactLine } from "../../design-system/factline";
 import { Heading } from "../../design-system/heading";
 import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
@@ -22,7 +23,7 @@ import {
   displayState,
   dueText,
   readersOwn,
-  sourceText,
+  sourceFacts,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { homeDealsKey } from "../../lib/homedeals";
@@ -148,7 +149,8 @@ export function HomeDealDetail({
   const zone = useViewerZone();
   const now = useNow(0);
   const words = { t, locale, zone, now };
-  const source = sourceText(row, words);
+  const facts = sourceFacts(row, words);
+  const source = facts.length > 0 && <FactLine facts={facts} />;
   const due = dueText(row, words);
   const notes = colleagueNotes(row, words);
   const refused = notRightNote(row, t);

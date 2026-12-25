@@ -127,7 +127,11 @@ it("says that nothing is recorded in plain words, not in the bubble", () => {
   const nothing = {
     ...homeRow,
     state: "waiting",
-    sentence: { ...homeRow.sentence, text: "No next step recorded." },
+    sentence: {
+      ...homeRow.sentence,
+      text: "No next step recorded.",
+      states_absence: true,
+    },
     source: { kind: "none" },
     due: undefined,
     action: undefined,

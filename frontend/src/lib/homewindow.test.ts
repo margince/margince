@@ -52,24 +52,26 @@ describe("the source line", () => {
       } as never,
     });
   it("names the mail, the call or the meeting", async () => {
-    const { sourceText } = await import("./homedealrow");
-    expect(sourceText(withSource({ activity_kind: "email" }), words)).toContain(
-      "home.source.mailFrom",
-    );
-    expect(sourceText(withSource({ activity_kind: "call" }), words)).toContain(
-      "home.source.callWith",
-    );
+    const { sourceFacts } = await import("./homedealrow");
     expect(
-      sourceText(
+      sourceFacts(withSource({ activity_kind: "email" }), words)[0],
+    ).toContain("home.source.mailFrom");
+    expect(
+      sourceFacts(withSource({ activity_kind: "call" }), words)[0],
+    ).toContain("home.source.callWith");
+    expect(
+      sourceFacts(
         withSource({ kind: "exchange", activity_kind: "meeting" }),
         words,
-      ),
+      )[0],
     ).toContain("home.source.meetingWith");
-    expect(sourceText(withSource({}), words)).toContain("home.source.request");
+    expect(sourceFacts(withSource({}), words)[0]).toContain(
+      "home.source.request",
+    );
   });
   it("says a buyer booked the meeting, with the time of the booking", async () => {
-    const { sourceText } = await import("./homedealrow");
-    const text = sourceText(
+    const { sourceFacts } = await import("./homedealrow");
+    const [text] = sourceFacts(
       withSource({
         kind: "meeting",
         activity_kind: "meeting",

@@ -332,7 +332,9 @@ it("shows a shared account's deadline and task without assigning the reader work
   ).toBeNull();
   const row = await dealWithDetails("Deal team");
   expect(row.getAllByText(/Check delivery dates/).length).toBeGreaterThan(0);
-  expect(row.getByText(/Assigned to Sam May · Task created/)).toBeTruthy();
+  expect(
+    row.getByText("Assigned to Sam May").closest(".fact-line")?.textContent,
+  ).toMatch(/^Assigned to Sam May · Task created /);
   expect(row.getByText(/^Due /)).toBeTruthy();
   expect(shared.getByText("Robin Adler’s deal")).toBeTruthy();
   expect(
@@ -356,7 +358,10 @@ it("dates the review from its email even if it predates the brief", async () => 
     ]),
   );
   render(<BriefScreen />);
-  expect(await screen.findByText(/Mail from Mira Hoff · /)).toBeTruthy();
+  const source = await screen.findByText("Mail from Mira Hoff");
+  expect(source.closest(".fact-line")?.textContent).toMatch(
+    /^Mail from Mira Hoff · \S/,
+  );
   expect(screen.queryByText(/New since the morning brief/)).toBeNull();
   expect(screen.queryByText("The sentence for review.")).toBeNull();
 });

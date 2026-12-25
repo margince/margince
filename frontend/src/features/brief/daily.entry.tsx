@@ -79,21 +79,24 @@ export function DailyEntryLine({
   const due = when(entry);
   const end = status ?? due.text;
   const { text, named } = entryHeadline(entry, t, locale);
+  const about = entryAbout(entry, text);
   return (
     <VoiceBlock
       as="span"
       meta={
-        <span className="daily-entry-meta">
-          <span>{entryAbout(entry, text)}</span>
-          {end && (
-            <span
-              className="daily-entry-due t-num"
-              data-urgent={(!status && due.urgent) || undefined}
-            >
-              {end}
-            </span>
-          )}
-        </span>
+        (about || end) && (
+          <span className="daily-entry-meta">
+            <span>{about}</span>
+            {end && (
+              <span
+                className="daily-entry-due t-num"
+                data-urgent={(!status && due.urgent) || undefined}
+              >
+                {end}
+              </span>
+            )}
+          </span>
+        )
       }
     >
       <span className="daily-entry-name">

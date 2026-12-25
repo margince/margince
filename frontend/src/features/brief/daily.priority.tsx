@@ -8,6 +8,7 @@ import { dealConversation } from "../../components/homedealaction";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { AppLink } from "../../design-system/applink";
 import { Button, Card } from "../../design-system/atoms";
+import { FactLine } from "../../design-system/factline";
 import { Heading } from "../../design-system/heading";
 import { Voice } from "../../design-system/voice";
 import { formatNumber } from "../../format/format";
@@ -19,7 +20,7 @@ import {
   type DealWords,
   dealHref,
   type RowWords,
-  sourceText,
+  sourceFacts,
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
@@ -71,16 +72,18 @@ function DealSource({
   deal,
   words,
 }: Readonly<{ deal: HomeDealRow; words: RowWords }>) {
-  const text = sourceText(deal, words);
-  if (!text) return null;
+  const facts = sourceFacts(deal, words);
+  if (facts.length === 0) return null;
   const ref = deal.source.ref;
   const href = ref ? subjectHref({ subject: ref }) : undefined;
   return href ? (
     <AppLink className="daily-source" href={href}>
-      {text}
+      <FactLine facts={facts} />
     </AppLink>
   ) : (
-    <span className="daily-source">{text}</span>
+    <span className="daily-source">
+      <FactLine facts={facts} />
+    </span>
   );
 }
 

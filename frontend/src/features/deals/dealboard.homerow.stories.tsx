@@ -122,6 +122,7 @@ export const NothingRecorded: Story = {
           text: "No next step recorded.",
           made_by: "rule",
           made_at: "2026-12-11T06:00:00Z",
+          states_absence: true,
         },
         source: { kind: "none" },
       })}
@@ -131,6 +132,24 @@ export const NothingRecorded: Story = {
 
 export const WaitingWithoutAction: Story = {
   render: () => <BoardHomeRow row={waiting} />,
+};
+
+/** State, source and due time each take a line; a dot stands only inside the source. */
+export const AssignedTask: Story = {
+  render: () => (
+    <BoardHomeRow
+      row={dealRow("d4", "act_now", {
+        source: {
+          kind: "task",
+          activity_kind: "task",
+          task_title: "Send revised proposal with volume pricing",
+          task_assignee: "Demo Admin",
+          at: "2026-12-10T04:16:00Z",
+        },
+        due: { at: "2026-12-11T10:00:00Z", has_time: false, owner: "seller" },
+      })}
+    />
+  ),
 };
 
 export const ActNowWithCallDark: Story = {

@@ -287,8 +287,9 @@ test.describe("§3.8: 390px mobile", () => {
     }
   });
 
-  // A row is its title's 24px lines, at most two, one 18px line for any facts,
-  // and 29px of inset, gap and rule. One more line of anything is over.
+  // A row is its title, at most two lines of a bubble (47px) or of plain text
+  // (40px), 22px for a line of facts and the gap over it, and 25px of inset and
+  // rule. One more line of anything is over.
   for (const view of ["today", "decisions", "focus"]) {
     test(`AC-WORKLIST-SDR-07: no row outgrows its ceiling at 390x844 (${view})`, async ({
       page,
@@ -303,13 +304,12 @@ test.describe("§3.8: 390px mobile", () => {
         found
           .map((row) => {
             const title = row.querySelector(".daily-entry-name");
-            const lines = Math.floor(
-              (title?.getBoundingClientRect().height ?? 0) / 24,
-            );
+            const twoLines = title?.querySelector("[data-voice]") ? 47 : 40;
+            const drawn = title?.getBoundingClientRect().height ?? 0;
             const facts = row.querySelector(".daily-entry-meta")?.textContent;
             return {
               height: row.getBoundingClientRect().height,
-              ceiling: Math.min(lines, 2) * 24 + (facts ? 18 : 0) + 29,
+              ceiling: Math.min(drawn, twoLines) + (facts ? 22 : 0) + 25,
               title: (title?.textContent ?? "").trim().slice(0, 40),
             };
           })
@@ -346,8 +346,9 @@ test.describe("§3.8: 390px mobile", () => {
       await page.goto("/#/home?queue=1");
       await page.waitForLoadState("networkidle");
       await settleAnimations(page);
+      // A bubble ties its last words with no-break spaces, which \s matches.
       await expect(
-        page.getByText(/Send the follow-up to Anna Weber/).first(),
+        page.getByText(/Send the follow-up\sto\sAnna\sWeber/).first(),
       ).toBeVisible();
 
       // Nothing runs off the side. The row wraps instead of pushing the page
@@ -951,7 +952,10 @@ test("AC-meetings-row-menu: a past meeting's verbs wait in a menu named for it, 
   await expect(verb("meeting.transcripts")).toBeVisible();
   await expect(verb("record.edit")).toBeVisible();
   expect(await pageOverflow(page)).toEqual([]);
-  await expectNoAaViolations(page, "meetings tab, a past meeting's menu open (390px)");
+  await expectNoAaViolations(
+    page,
+    "meetings tab, a past meeting's menu open (390px)",
+  );
   await page.keyboard.press("Escape");
   await expect(verb("record.edit")).toBeHidden();
   await expect(menu).toBeFocused();
