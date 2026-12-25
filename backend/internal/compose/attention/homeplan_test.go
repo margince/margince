@@ -62,14 +62,14 @@ func TestSavedOrderCannotUndoRetirementOrPause(t *testing.T) {
 	}}
 	current := saved
 	current.Decisions = []briefapi.HomeDecision{{Obligation: task, Action: briefapi.HomeDecisionActionUnknown}, saved.Decisions[1]}
-	live := map[string]bool{deal: false}
+	live := targets{deal: {live: false}}
 	base := &briefapi.HomePlan{Mode: briefapi.HomePlanModeWorking}
 	plan := completePlan(base, &current, saved, live)
 	if len(plan.Items) != 0 || plan.Mode != briefapi.HomePlanModeWorking || plan.AsOf != &at {
 		t.Fatalf("revived a withdrawn priority: %+v", plan)
 	}
 	current.Coverage = briefapi.HomeReviewCoverageComplete
-	plan = completePlan(base, &current, saved, map[string]bool{})
+	plan = completePlan(base, &current, saved, targets{})
 	if len(plan.Items) != 1 || plan.Items[0].Obligation != deal || plan.Mode != briefapi.HomePlanModePersonal {
 		t.Fatalf("lost the active choice: %+v", plan)
 	}
@@ -141,7 +141,7 @@ func TestTruncatedMailCannotConfirmAnEmptyPlan(t *testing.T) {
 	svc := &Service{awaiting: truncatedFollowUps{}}
 	key := "sent:" + ids.NewV7().String()
 	order := briefapi.HomeReview{Decisions: []briefapi.HomeDecision{{Obligation: key, Action: briefapi.HomeDecisionActionCheck}}}
-	if err := svc.checkMissingMail(t.Context(), &briefapi.HomeDeals{}, order, map[string]bool{}); err == nil {
+	if err := svc.checkMissingMail(t.Context(), &briefapi.HomeDeals{}, order, targets{}); err == nil {
 		t.Fatal("truncated scan treated an unresolved message as answered")
 	}
 }
@@ -215,5 +215,43 @@ func TestDeniedOfferScanDropsTheDecisionAndItsWords(t *testing.T) {
 	retry := svc.addReviewedOffers(t.Context(), &briefapi.Worklist{}, &review, time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC), time.UTC)
 	if retry || review.First != nil || len(review.Decisions) > 0 {
 		t.Fatalf("retained denied offer: %+v", review)
+	}
+}
+
+func TestBuyerReplyJoinsTheOrderOnlyOnce(t *testing.T) {
+	t.Parallel()
+	id := openapi_types.UUID(ids.NewV7())
+	mail := openapi_types.UUID(ids.NewV7())
+	key := "lead:" + id.String()
+	ordinary := briefapi.HomeDecision{Obligation: "activity:" + ids.NewV7().String()}
+	lead := briefapi.HomeLeadRow{Id: id, State: briefapi.HomeLeadRowStateReplyDue, Reply: &briefapi.HomeLeadReply{}, LastInboundId: &mail}
+	home := briefapi.HomeDeals{Plan: &briefapi.HomePlan{Items: []briefapi.HomeDecision{ordinary}}, Leads: briefapi.HomeLeads{Rows: []briefapi.HomeLeadRow{lead}}}
+	check := func(want int, first string, origin briefapi.HomePriorityRefOrigin) {
+		t.Helper()
+		order := homeOrder(home)
+		if len(order) != want || order[0].Obligation != first || order[0].Origin != origin {
+			t.Fatalf("unexpected priorities %+v", order)
+		}
+	}
+	check(1, ordinary.Obligation, briefapi.HomePriorityRefOriginReviewed)
+	home.Leads.Rows[0].LeadIntent = new(commonapi.LeadIntentBuyer)
+	check(2, key, briefapi.HomePriorityRefOriginLive)
+	home.Plan.Items = append(home.Plan.Items, briefapi.HomeDecision{Obligation: key})
+	check(2, key, briefapi.HomePriorityRefOriginReviewed)
+	home.Plan.Items = home.Plan.Items[:1]
+	home.OtherWork = []briefapi.WorklistItem{{Source: sourceWaiting, Level: levelWaiting, Id: mail.String(), Consequence: buyerWaits}}
+	check(2, "mail:"+mail.String(), briefapi.HomePriorityRefOriginLive)
+	home.OtherWork = nil
+	home.Leads.Rows[0].Unassigned = true
+	check(1, ordinary.Obligation, briefapi.HomePriorityRefOriginReviewed)
+}
+
+func TestWithheldMailCannotCarrySavedWords(t *testing.T) {
+	at := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+	id := ids.NewV7().String()
+	home := &briefapi.HomeDeals{OtherWork: []briefapi.WorklistItem{{Id: id, Source: sourceWaiting, EmailSummary: &commonapi.EmailSummary{DisplayStatus: commonapi.EmailAccessStatusWithheld}}},
+		Review: &briefapi.HomeReview{Coverage: briefapi.HomeReviewCoveragePending, AsOf: &at, Decisions: []briefapi.HomeDecision{{Obligation: "mail:" + id, Action: briefapi.HomeDecisionActionAct, Why: "Private"}}}}
+	if plan := (&Service{}).homePlan(t.Context(), home, nil, false); len(plan.Items) != 0 {
+		t.Fatal("withheld message retained its explanation")
 	}
 }

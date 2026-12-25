@@ -119,7 +119,46 @@ function targetOf(
   return item || entry ? { entry, item } : undefined;
 }
 
-// Older servers do not verify targets outside the visible rows.
+// Older servers verify only targets that appear in the visible rows.
+function recommendation(
+  data: HomeDeals,
+  queue: readonly QueueEntry[],
+  obligation: string,
+  decision: Review["decisions"][number] | undefined,
+  live: boolean,
+  verified: ReadonlySet<Review["decisions"][number]>,
+): Recommendation | undefined {
+  const named = parseObligation(obligation);
+  if (!named) return;
+  const target = targetOf(data, queue, named.kind, named.id, obligation);
+  const common = { ...named, ...target, obligation };
+  if (live) {
+    if (!target?.item && !target?.entry) return;
+    return {
+      ...common,
+      action: "act",
+      live: true,
+      priorityOnly: true,
+      title: target.item?.title ?? "",
+      more: "",
+      suggestDeal: false,
+    };
+  }
+  if (
+    !decision ||
+    (decision.action !== "act" && decision.action !== "check") ||
+    (!target && !verified.has(decision))
+  )
+    return;
+  return {
+    ...common,
+    action: decision.action,
+    ...reviewWords(decision.why.trim(), decision.headline),
+    priorityOnly: decision.priority_only,
+    suggestDeal:
+      decision.suggest_deal === true || target?.lead?.suggest_deal === true,
+  };
+}
 
 export function recommendations(
   data: HomeDeals,
@@ -128,38 +167,29 @@ export function recommendations(
 ): Recommendation[] {
   const seen = new Set<string>();
   const current = { ...data, other_work: currentRows(data.other_work) };
-  return activeDecisions(review).flatMap((decision) => {
-    const { obligation, action } = decision;
-    const why = decision.why.trim();
-    if ((action !== "act" && action !== "check") || !why) return [];
-    const named = seen.has(obligation)
-      ? undefined
-      : parseObligation(obligation);
-    const target =
-      named && targetOf(current, queue, named.kind, named.id, obligation);
-    const verified = data.plan?.items.includes(decision);
-    if (
-      !named ||
-      (!target && !verified) ||
-      (target?.entry && seen.has(target.entry.key))
-    )
-      return [];
-    if (target?.entry) seen.add(target.entry.key);
+  const active = activeDecisions(review);
+  const byKey = new Map(active.map((d) => [d.obligation, d]));
+  const verified = new Set(data.plan?.items);
+  const order =
+    data.priority_order ??
+    active.map(({ obligation }) => ({ obligation, origin: "reviewed" }));
+  const rows: Recommendation[] = [];
+  for (const { obligation, origin } of order) {
+    if (seen.has(obligation)) continue;
+    const row = recommendation(
+      current,
+      queue,
+      obligation,
+      byKey.get(obligation),
+      origin === "live",
+      verified,
+    );
+    if (!row || (row.entry && seen.has(row.entry.key))) continue;
+    rows.push(row);
+    if (row.entry) seen.add(row.entry.key);
     seen.add(obligation);
-    return [
-      {
-        obligation,
-        ...named,
-        action,
-        ...reviewWords(why, decision.headline),
-        priorityOnly: decision.priority_only,
-        // The review or the lead's own assessment may ask for the deal check.
-        suggestDeal:
-          decision.suggest_deal === true || target?.lead?.suggest_deal === true,
-        ...target,
-      },
-    ];
-  });
+  }
+  return rows;
 }
 
 /** A record kind and UUID, or nothing when the obligation is not one. */
@@ -175,24 +205,26 @@ function adviceOf(
   queue: readonly QueueEntry[],
   stale: boolean,
 ): DailyAdvice {
-  if (review.coverage === "unavailable") return { state: "unavailable" };
-  if (review.coverage === "pending" && !review.as_of)
+  const active = recommendations(data, review, queue);
+  if (!data.priority_order && review.coverage === "unavailable")
+    return { state: "unavailable" };
+  if (!active.length && review.coverage === "pending" && !review.as_of)
     return {
       state: "pending",
       next: queue.find(
         (e) => e.kind !== "other" || e.item.urgent || !housekeeping(e.item),
       ),
     };
-  const active = recommendations(data, review, queue);
-  // A first that was done, paused or withdrawn gives its place to the next
-  // published action, named as such until the review designates one again.
-  const named = active.find((rec) => rec.obligation === review.first);
-  const first = named ?? active[0];
+  const first = active[0];
   return {
     state: "reviewed",
     first,
-    nextAvailable: !!review.first && !named && !!first,
-    upNext: active.filter((rec) => rec !== first),
+    nextAvailable:
+      !data.priority_order &&
+      !!review.first &&
+      !!first &&
+      review.first !== first.obligation,
+    upNext: active.slice(1),
     previous: review.coverage === "pending" ? review.as_of : undefined,
     partial: review.coverage === "partial",
     stale,
@@ -279,70 +311,12 @@ export function nextRows(
   ];
 }
 
-function orderedAdvice(
-  data: HomeDeals,
-  queue: readonly QueueEntry[],
-  stale: boolean,
-): DailyAdvice {
-  const plan = data.plan;
-  const items = plan?.items ?? [];
-  const reviewed = recommendations(
-    data,
-    { coverage: "complete", decisions: items },
-    queue,
-  );
-  const byKey = new Map(reviewed.map((rec) => [rec.obligation, rec]));
-  const ordered: Recommendation[] = [];
-  const seen = new Set<string>();
-  for (const { obligation, origin } of data.priority_order ?? []) {
-    const rec =
-      origin === "reviewed"
-        ? byKey.get(obligation)
-        : liveRecommendation(data, queue, obligation);
-    if (!rec) continue;
-    const key = rec.entry?.key ?? obligation;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    ordered.push(rec);
-  }
-  if (!ordered.length && (!plan || plan.mode === "working"))
-    return { state: "pending", next: queue[0] };
-  return {
-    state: "reviewed",
-    first: ordered[0],
-    nextAvailable: false,
-    upNext: ordered.slice(1),
-    partial: data.review?.coverage === "partial",
-    previous: plan?.mode === "dated" ? plan.as_of : undefined,
-    stale,
-  };
-}
-
-function liveRecommendation(
-  data: HomeDeals,
-  queue: readonly QueueEntry[],
-  obligation: string,
-): Recommendation | undefined {
-  const named = parseObligation(obligation);
-  if (!named) return;
-  const target = targetOf(data, queue, named.kind, named.id, obligation);
-  if (!target?.item && !target?.entry) return;
-  return {
-    ...named,
-    ...target,
-    obligation,
-    action: "act",
-    live: true,
-    priorityOnly: true,
-    title: target.item?.title ?? "",
-    more: "",
-    suggestDeal: false,
-  };
-}
-
 function displayReview(data: HomeDeals | undefined): Review | undefined {
   const plan = data?.plan;
-  if (!plan) return data?.review;
+  if (!plan)
+    return data?.priority_order
+      ? { coverage: "pending", decisions: [] }
+      : data?.review;
   if (plan.mode === "working") return { coverage: "pending", decisions: [] };
   if (plan.mode === "quiet")
     return { coverage: "complete", decisions: [], as_of: plan.as_of };
@@ -368,18 +342,6 @@ export function dailyFront(
   /** The last refresh failed, so the answer on screen may be old. */
   stale = false,
 ): DailyFront {
-  if (data?.priority_order) {
-    return {
-      advice: orderedAdvice(data, queue, stale),
-      urgent: [],
-      round: queue
-        .filter(
-          (e) => e.kind !== "other" || e.item.urgent || !housekeeping(e.item),
-        )
-        .slice(0, ROUND_ROWS)
-        .map((e) => e.key),
-    };
-  }
   const review = displayReview(data);
   const advice: DailyAdvice =
     !data || !review ? { state: "none" } : adviceOf(data, review, queue, stale);
@@ -394,7 +356,7 @@ export function dailyFront(
   if (advice.state === "pending") picked.add(advice.next?.key);
   return {
     advice,
-    urgent: urgentTasks(queue, picked),
+    urgent: data?.priority_order ? [] : urgentTasks(queue, picked),
     round: queue
       .filter(
         (e) =>

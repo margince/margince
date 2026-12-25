@@ -162,3 +162,17 @@ func TestShortenedDealCannotSeedAnotherReview(t *testing.T) {
 		t.Fatalf("shortened evidence reused: %v", err)
 	}
 }
+
+func TestLeadProofCannotAuthorizeAChangedDeal(t *testing.T) {
+	in, now := reviewedDeal(t)
+	in.Prior.LeadSources = true
+	in.Prior.LeadEvidence = map[string]string{"deal:a": "obsolete"}
+	in.Facts[0].Entries[0].Text = "The buyer approved the purchase."
+	review, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !review.NeedsModel() || !strings.Contains(review.Evidence, "approved the purchase") {
+		t.Fatal("reused a brief without its deal proof")
+	}
+}

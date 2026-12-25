@@ -114,23 +114,19 @@ var datedWords = struct{ Priority langcopy.Phrase }{Priority: langcopy.Phrase{
 
 // Display is never an input to the reviewer, a forecast or an action.
 func (r Read) Display(ctx context.Context, tx pgx.Tx) (homereview.Result, bool, error) {
-	if !r.Granted() || len(r.body) == 0 || r.stamp.readable() {
+	if r.stamp.readable() {
 		return r.Result()
 	}
 	return r.dated(ctx, tx)
 }
 
 func (r Read) dated(ctx context.Context, tx pgx.Tx) (homereview.Result, bool, error) {
-	var result homereview.Result
-	var saved publication
-	if err := json.Unmarshal(r.body, &saved); err != nil {
-		return result, false, fmt.Errorf("decode Home review: %w", err)
-	}
+	saved, ok, err := r.publication()
 	proof := saved.Continuity
-	if !r.stamp.matches(saved) || proof == nil || proof.Passport != r.stamp.passport || !saved.SourcesKnown() {
-		slog.DebugContext(ctx, "Home review withheld", "reason", "missing_proof")
-		return result, false, nil
+	if !ok || proof == nil || proof.Passport != r.stamp.passport {
+		return homereview.Result{}, false, err
 	}
+	var result homereview.Result
 	allowed, err := proof.visible(ctx, tx, r.stamp.reader)
 	if err != nil {
 		return result, false, err
@@ -277,22 +273,15 @@ func (p *continuity) admitted(visible map[string]bool) map[string]bool {
 // Dated actions are personal. Shared pool work waits for the worker
 // to recheck routing before Home asks someone to take it.
 func visibleRecords(ctx context.Context, tx pgx.Tx, kind string, keys []ids.UUID, reader ids.UUID) (map[ids.UUID]bool, error) {
+	if err := auth.Require(ctx, kind, principal.ActionRead); err != nil {
+		return nil, err
+	}
 	var query string
 	switch kind {
 	case leadKind:
-		if err := auth.Require(ctx, "lead", principal.ActionRead); err != nil {
-			return nil, err
-		}
 		query = "SELECT id FROM lead WHERE id=ANY(@keys) AND owner_id=@seller AND " + contacts.OpenHomeLeadSQL
 	case dealKind:
-		if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
-			return nil, err
-		}
 		query = "SELECT id FROM deal WHERE id=ANY(@keys) AND owner_id=@seller AND status='open' AND merged_into_id IS NULL"
-	default:
-		if err := auth.Require(ctx, kind, principal.ActionRead); err != nil {
-			return nil, err
-		}
 	}
 	live, err := auth.PassingSubset(ctx, tx, kind, keys, auth.RuleVisibleLive)
 	if err != nil || query == "" {

@@ -9,7 +9,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import { homeDeals } from "../testing/home.fixtures";
 import { meFixture, READS_RECORDS } from "../testing/mefixture";
 import { healthScope } from "./healthscopekey";
-import { homeDealsOptions, useHomeDeals } from "./homedeals";
+import {
+  homeDealRowsOptions,
+  homeDealsOptions,
+  useHomeDeals,
+} from "./homedeals";
 
 afterEach(() => {
   cleanup();
@@ -109,4 +113,36 @@ it("expires protected data when a recheck hangs and rejects its late answer", as
     client.clear();
     vi.useRealTimers();
   }
+});
+
+it("withdraws the board in the same tab when a successful Home response loses advice", async () => {
+  const client = new QueryClient();
+  const options = { ...homeDealsOptions("scope"), staleTime: 0 };
+  const board = homeDealRowsOptions("scope", ["deal"]);
+  const before = homeDeals([], [], {
+    review: {
+      as_of: "2026-08-30T06:00:00Z",
+      coverage: "complete",
+      decisions: [],
+    },
+  });
+  const after = homeDeals();
+  const held = Promise.withResolvers<Response>();
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockReturnValueOnce(held.promise)
+      .mockResolvedValueOnce(Response.json(after)),
+  );
+  client.setQueryData(options.queryKey, before);
+  client.setQueryData([...board.queryKey], { deals: [] });
+  const late = client.fetchQuery({ ...board, staleTime: 0 });
+  const cancelled = expect(late).rejects.toBeDefined();
+  await client.fetchQuery(options);
+  held.resolve(Response.json({ deals: [] }));
+  await cancelled;
+  expect(client.getQueryData(board.queryKey)).toBeUndefined();
+  expect(client.getQueryData(options.queryKey)).toEqual(after);
+  client.clear();
 });

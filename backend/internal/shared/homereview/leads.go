@@ -30,15 +30,10 @@ func (r *Review) CanReadRecord() bool {
 	return inherited+len(r.Reads) < MaxReadProofs
 }
 
-func (in Input) reusableLeads(now time.Time) bool {
-	p := in.Prior
-	return p != nil && p.Reader == in.Reader && p.SourcesKnown() && !p.At.After(now) && len(p.LeadEvidence) > 0 && p.replayable()
-}
-
 // VerifyLeadReads checks aliases that may change even within one day.
 func (in Input) VerifyLeadReads(ctx context.Context, now time.Time, check func(context.Context, time.Time, Input) func([]ReadProof) bool) Input {
 	p := in.Prior
-	if check == nil || !in.reusableLeads(now) || !p.UsedTools {
+	if check == nil || !in.priorEligible(now) || !p.UsedTools || len(p.LeadEvidence) == 0 {
 		return in
 	}
 	// Verification needs all current facts, including leads that would
@@ -50,21 +45,6 @@ func (in Input) VerifyLeadReads(ctx context.Context, now time.Time, check func(c
 	return in
 }
 
-func (in Input) leadAdvice(now time.Time) map[string]Decision {
-	p := in.Prior
-	if !in.reusableLeads(now) || (p.UsedTools && !in.verifiedLeadReads) {
-		return nil
-	}
-	out := make(map[string]Decision, len(p.LeadEvidence))
-	for _, d := range p.Decisions {
-		// Withheld content stays unclear until access or evidence changes.
-		if p.LeadEvidence[d.ID] != "" && (d.Action != unknownAction || d.LeadIntent == unclearIntent) {
-			out[d.ID] = d
-		}
-	}
-	return out
-}
-
 // The seller's local day and sync timestamps are not sales evidence. The
 // scheduler discards previous advice when the reader's authority changes.
 func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
@@ -74,7 +54,7 @@ func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
 	digest := fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q/%q/%t/%#v", r.input.Policy, r.input.Language, r.dueReached(f), f)))
 	r.leadEvidence[f.ID] = digest
 	d, ok := prior[f.ID]
-	if !ok || r.input.Prior.LeadEvidence[f.ID] != digest {
+	if !ok || r.input.Prior.LeadEvidence[f.ID] != digest || (d.Action == unknownAction && d.LeadIntent != unclearIntent) {
 		return false
 	}
 	if d.Action == waitAction && d.Review != "" && d.Review <= r.input.Day {

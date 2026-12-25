@@ -152,13 +152,17 @@ function narrowed(before: HomeDeals, after: HomeDeals) {
 
 function withdrawHome(
   client: QueryClient,
+  reason: "denied" | "expired" | "narrowed",
   current?: readonly unknown[],
-  expiredOnly = false,
 ) {
   for (const query of client
     .getQueryCache()
     .findAll({ queryKey: homeDealsKey })) {
-    if (expiredOnly && (checked.get(query)?.until ?? Infinity) > Date.now())
+    if (reason === "narrowed" && query.queryKey === current) continue;
+    if (
+      reason === "expired" &&
+      (checked.get(query)?.until ?? Infinity) > Date.now()
+    )
       continue;
     clearTimeout(checked.get(query)?.timer);
     checked.delete(query);
@@ -166,7 +170,11 @@ function withdrawHome(
     query.setState({
       data: undefined,
       dataUpdatedAt: 0,
-      error: new ProblemError(null, undefined, expiredOnly ? 503 : 403),
+      error: new ProblemError(
+        null,
+        undefined,
+        reason === "expired" ? 503 : 403,
+      ),
       isInvalidated: true,
       fetchStatus: "idle",
       status: "error",
@@ -177,7 +185,7 @@ function withdrawHome(
 function useHomeWithdrawal() {
   const client = useQueryClient();
   useEffect(() => {
-    const expire = () => withdrawHome(client, undefined, true);
+    const expire = () => withdrawHome(client, "expired");
     const channel =
       typeof BroadcastChannel === "undefined"
         ? undefined
@@ -185,7 +193,7 @@ function useHomeWithdrawal() {
     if (channel)
       channel.onmessage = ({ data }) => {
         if (data?.tab === tab) return;
-        withdrawHome(client);
+        withdrawHome(client, "denied");
         if (data?.recheck)
           void client.invalidateQueries({ queryKey: homeDealsKey });
       };
@@ -216,13 +224,13 @@ function checkAccess(
       const timer = setTimeout(() => {
         const current = ref.deref();
         if (current && checked.get(current)?.until === until)
-          withdrawHome(client, undefined, true);
+          withdrawHome(client, "expired");
       }, accessLifetime);
       checked.set(query, { until, timer });
     }
   }
   if (response?.status !== 401 && response?.status !== 403) return;
-  withdrawHome(client, key);
+  withdrawHome(client, "denied", key);
   announceWithdrawal(false);
 }
 
@@ -234,7 +242,11 @@ export function homeDealsOptions(seat: string) {
       checkAccess(client, queryKey, signal, result.response);
       const home = personalWork(unwrap(result));
       const previous = client.getQueryData<HomeDeals>(queryKey);
-      if (previous && narrowed(previous, home)) announceWithdrawal(true);
+      if (previous && narrowed(previous, home)) {
+        withdrawHome(client, "narrowed", queryKey);
+        announceWithdrawal(true);
+        void client.invalidateQueries({ queryKey: [...homeDealsKey, "rows"] });
+      }
       return home;
     },
     retry: false,

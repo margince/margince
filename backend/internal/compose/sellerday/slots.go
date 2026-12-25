@@ -20,6 +20,7 @@ import (
 )
 
 type reviewDay struct {
+	user          ids.UserID
 	latest        string
 	retry         string
 	recovery      []string
@@ -45,7 +46,12 @@ func reviewDayTx(ctx context.Context, tx pgx.Tx, user ids.UserID, now time.Time)
 	if err != nil {
 		return reviewDay{}, err
 	}
-	return reviewDay{local: local, onShift: active}, nil
+	return reviewDay{user: user, local: local, onShift: active}, nil
+}
+
+// Calendar arithmetic precedes UTC normalization so travel and DST cannot add slots.
+func (d reviewDay) key(offset int) string {
+	return runner.HomeReviewSpec().TriggerRef(calendarDate(d.local).AddDate(0, 0, offset), d.user)
 }
 
 func (d *reviewDay) keys(key string) {
@@ -114,12 +120,12 @@ func (d reviewDay) canRecover(stamp reviewStamp) bool {
 
 // Only an available slot can bypass the evidence memo. The locked reservation
 // checks the ledger again because a click may spend that slot during verification.
-func (d *reviewDay) availableTrigger(ctx context.Context, tx pgx.Tx, stamp reviewStamp, ref func(time.Time) string) (string, error) {
+func (d *reviewDay) availableTrigger(ctx context.Context, tx pgx.Tx, stamp reviewStamp) (string, error) {
 	trigger := d.automatic(stamp)
 	if d.busy || (trigger == "" && stamp.readable()) {
 		return "", nil
 	}
-	window, err := d.window(ctx, tx, ref, stamp)
+	window, err := d.window(ctx, tx, stamp)
 	if err != nil {
 		return "", err
 	}
@@ -214,7 +220,7 @@ func (s Scheduler) Refresh(ctx context.Context, now time.Time) error {
 	if !ok || actor.Type != principal.PrincipalHuman || auth.RequireHuman(ctx) != nil {
 		return apperrors.ErrPermissionDenied
 	}
-	return s.schedule(ctx, now, []reviewSeat{{UserID: ids.From[ids.UserKind](actor.UserID)}})
+	return s.reserve(ctx, now, "")
 }
 
 func lockReviewSeat(ctx context.Context, tx pgx.Tx, reader ids.UUID) error {
@@ -224,7 +230,7 @@ func lockReviewSeat(ctx context.Context, tx pgx.Tx, reader ids.UUID) error {
 
 // The button and a scheduled tick can choose different keys. Serialize the
 // final check per reader, without holding a lock while verifying evidence.
-func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string, ref func(time.Time) string) error {
+func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string) error {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID.IsZero() {
 		return apperrors.ErrPermissionDenied
@@ -246,7 +252,7 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string,
 		if err != nil {
 			return err
 		}
-		if err = day.loadSlots(ctx, tx, ref(day.local)); err != nil || day.busy {
+		if err = day.loadSlots(ctx, tx, day.key(0)); err != nil || day.busy {
 			return err
 		}
 		trigger := automatic
@@ -255,7 +261,7 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string,
 			if err != nil {
 				return err
 			}
-			window, err := day.window(ctx, tx, ref, stamp)
+			window, err := day.window(ctx, tx, stamp)
 			if err != nil {
 				return err
 			}
@@ -269,7 +275,7 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string,
 			if stamp.valid || stamp.passport != actor.PassportID {
 				return nil
 			}
-			available, err := day.availableTrigger(ctx, tx, stamp, ref)
+			available, err := day.availableTrigger(ctx, tx, stamp)
 			if err != nil || trigger != available {
 				return err
 			}
@@ -288,11 +294,11 @@ type reviewWindow struct {
 
 // A zone change must not refill either allowance. The retry belongs to the
 // latest failed publication, across every local date in the rolling window.
-func (d reviewDay) window(ctx context.Context, tx pgx.Tx, ref func(time.Time) string, stamp reviewStamp) (reviewWindow, error) {
+func (d reviewDay) window(ctx context.Context, tx pgx.Tx, stamp reviewStamp) (reviewWindow, error) {
 	var keys, retries []string
 	for delta := -3; delta <= 2; delta++ {
 		var day reviewDay
-		day.keys(ref(calendarDate(d.local).AddDate(0, 0, delta)))
+		day.keys(d.key(delta))
 		keys = append(keys, day.triggers...)
 		keys = append(keys, day.manualHours...)
 		keys = append(keys, day.extras...)
@@ -339,10 +345,8 @@ func (r Read) NextCheck(ctx context.Context, tx pgx.Tx, now time.Time) (time.Tim
 	if err != nil {
 		return time.Time{}, err
 	}
-	spec := runner.HomeReviewSpec()
-	ref := func(local time.Time) string { return spec.TriggerRef(calendarDate(local), user) }
-	day.keys(ref(day.local))
-	window, err := day.window(ctx, tx, ref, r.stamp)
+	day.keys(day.key(0))
+	window, err := day.window(ctx, tx, r.stamp)
 	if err != nil || window.busy {
 		return time.Time{}, err
 	}

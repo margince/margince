@@ -69,7 +69,7 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 		input: in, now: now, facts: make(map[string]Fact),
 		ids: keepLabels("f", kept.Facts), records: keepLabels("r", kept.Records), threads: keepLabels("t", kept.Threads),
 	}
-	rows, err := r.selectFacts(in, now)
+	rows, err := r.selectFacts(in)
 	if err != nil {
 		return nil, err
 	}

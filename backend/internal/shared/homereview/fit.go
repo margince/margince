@@ -40,11 +40,47 @@ const termsRunes = 240
 // newestKept is how far down a history received words and notes count as new.
 const newestKept = 3
 
-func (r *Review) selectFacts(in Input, now time.Time) ([]Fact, error) {
+// Index eligible assessments once. A deal brief can draw on the whole
+// prompt, while a lead must still match its individual evidence digest.
+func (r *Review) priorAdvice() map[string]Decision {
+	p := r.input.Prior
+	if !r.input.priorEligible(r.now) || p.UsedTools && !r.input.verifiedLeadReads {
+		return nil
+	}
+	briefs := p.Day == r.input.Day && !p.Partial && !p.UsedTools && len(p.Unassessed) == 0 && p.Next.After(r.now)
+	prior := make(map[string]Decision, len(p.Decisions))
+	for _, d := range p.Decisions {
+		proof := r.dealEvidence[d.ID]
+		if proof != "" {
+			if !briefs || proof != p.DealEvidence[d.ID] || !p.ActivitySources[d.Evidence] || !d.reusableBrief() {
+				continue
+			}
+		} else if p.LeadEvidence[d.ID] == "" {
+			continue
+		}
+		if !d.PriorityOnly {
+			prior[d.ID] = d
+		}
+	}
+	return prior
+}
+
+func (r *Review) reuse(f Fact, prior map[string]Decision) bool {
+	if f.Kind == leadKind {
+		return r.reuseLead(f, prior)
+	}
+	d, ok := prior[f.ID]
+	if !ok || f.Kind != dealKind || r.dealEvidence[f.ID] == "" || !slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Record == d.Evidence }) {
+		return false
+	}
+	r.reused = append(r.reused, d)
+	return true
+}
+
+func (r *Review) selectFacts(in Input) ([]Fact, error) {
 	rows := make([]Fact, 0, len(in.Facts))
-	prior := in.leadAdvice(now)
 	r.dealEvidence = in.dealProofs()
-	briefs := r.priorBriefs()
+	prior := r.priorAdvice()
 	r.input.Facts = make([]Fact, 0, len(in.Facts))
 	leadSlots := 24
 	for _, f := range in.Facts {
@@ -55,9 +91,7 @@ func (r *Review) selectFacts(in Input, now time.Time) ([]Fact, error) {
 			return nil, err
 		}
 		r.facts[f.ID] = f
-		if d, ok := briefs[f.ID]; ok && slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Record == d.Evidence }) {
-			r.reused = append(r.reused, d)
-		} else if f.Kind != leadKind || !r.reuseLead(f, prior) {
+		if !r.reuse(f, prior) {
 			if f.Kind == leadKind && !f.Obligation && f.Due == "" {
 				if leadSlots == 0 {
 					r.input.Partial = true

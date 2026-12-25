@@ -328,6 +328,13 @@ func (f Fact) dueDuringPause(loc *time.Location) bool {
 	return f.Obligation && due != "" && due < f.WaitingUntil
 }
 
+// All reuse requires traceable evidence belonging to this reader. Only
+// individual lead proofs can survive the start of a new local day.
+func (in Input) priorEligible(now time.Time) bool {
+	p := in.Prior
+	return p != nil && p.Reader == in.Reader && !p.At.After(now) && p.SourcesKnown() && p.replayable()
+}
+
 // Unchanged also checks records that were opened outside the initial portfolio.
 func (in Input) Unchanged(now time.Time, verify func([]ReadProof) bool) bool {
 	return in.Prior != nil && !in.Prior.Partial && !in.Partial && in.Prior.Next.After(now) && in.CanDisplay(now, verify)
@@ -337,10 +344,10 @@ func (in Input) Unchanged(now time.Time, verify func([]ReadProof) bool) bool {
 // determines when to replace it, not whether the reader may see it.
 func (in Input) CanDisplay(now time.Time, verify func([]ReadProof) bool) bool {
 	p := in.Prior
-	if p == nil || !p.SourcesKnown() || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) {
+	if !in.priorEligible(now) || p.Day != in.Day || p.Revision != in.Revision {
 		return false
 	}
-	return p.replayable() && (!p.UsedTools || (verify != nil && verify(p.Reads)))
+	return !p.UsedTools || verify != nil && verify(p.Reads)
 }
 
 func (in Input) losesPriority(result Result) bool {

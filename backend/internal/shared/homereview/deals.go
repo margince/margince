@@ -52,24 +52,3 @@ func (f Fact) independentHistory(uses, activities map[string]int) bool {
 func (d Decision) reusableBrief() bool {
 	return d.Action == routineAction && d.Review == "" && d.Why != "" && !relativeTime.MatchString(d.Why)
 }
-
-func (r *Review) canReuseBriefs() bool {
-	p := r.input.Prior
-	return len(r.dealEvidence) > 0 && p != nil && p.SourcesKnown() && p.Reader == r.input.Reader && p.Day == r.input.Day &&
-		!p.Partial && !p.UsedTools && len(p.Reads) == 0 && len(p.Unassessed) == 0 && !p.At.After(r.now) && p.Next.After(r.now)
-}
-
-func (r *Review) priorBriefs() map[string]Decision {
-	if !r.canReuseBriefs() {
-		return nil
-	}
-	p := r.input.Prior
-	prior := make(map[string]Decision)
-	for _, d := range p.Decisions {
-		if proof := r.dealEvidence[d.ID]; proof != "" && proof == p.DealEvidence[d.ID] && p.ActivitySources[d.Evidence] &&
-			d.reusableBrief() {
-			prior[d.ID] = d
-		}
-	}
-	return prior
-}

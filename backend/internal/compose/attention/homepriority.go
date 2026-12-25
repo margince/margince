@@ -29,61 +29,82 @@ func (r ranked) priorityClass() int {
 	return workPriority(r.item, urgency{imminent: r.imminentPromise, buyer: r.confirmedBuyer})
 }
 
+const (
+	protectedWork = iota
+	duePromise
+	buyerRequest
+	reviewedWork
+	otherUrgent
+	priorityBands
+)
+
 type urgency struct{ imminent, buyer bool }
 
 func workPriority(item briefapi.WorklistItem, reason urgency) int {
 	if item.Level == levelPinned || item.Level == levelWaiting && (hasReason(item, "legal_deadline") || item.Source == briefapi.WorklistItemSourceMeeting) {
-		return 0
+		return protectedWork
 	}
 	if reason.imminent {
-		return 1
+		return duePromise
 	}
 	if reason.buyer {
-		return 2
+		return buyerRequest
 	}
-	return 3
+	return otherUrgent
 }
 
+// Rows arrive in factual order. Bucket once so ties stay stable and a
+// reviewed obligation promoted by a live signal keeps its explanation.
 func homeOrder(home briefapi.HomeDeals) []briefapi.HomePriorityRef {
-	order := []briefapi.HomePriorityRef{}
-	seen := make(map[string]bool)
-	reviewed := make(map[string]bool)
+	var bands [priorityBands][]string
+	reviewed := map[string]bool{}
+	requests := map[string]bool{}
+	for _, item := range home.OtherWork {
+		if item.Batch != nil {
+			continue
+		}
+		reason := urgency{imminent: promiseDue(item, home.AsOf), buyer: waitingBuyer(item)}
+		if !reason.buyer && !reason.imminent && !(item.Source == sourceTask && item.Urgent != nil && *item.Urgent) {
+			continue
+		}
+		key := "activity:" + item.Id
+		if reason.buyer {
+			key = "mail:" + item.Id
+			requests[item.Id] = true
+		}
+		band := workPriority(item, reason)
+		bands[band] = append(bands[band], key)
+	}
+	for _, deal := range home.Deals {
+		if deal.CountsForToday && deal.Source.Kind == commonapi.HomeDealSourceKindRequest && deal.Source.Ref != nil && !requests[deal.Source.Ref.Id.String()] && deal.NotRight == nil {
+			bands[buyerRequest] = append(bands[buyerRequest], reviewKey(deal))
+		}
+	}
+	for _, lead := range home.Leads.Rows {
+		if !lead.Unassigned && lead.State == briefapi.HomeLeadRowStateReplyDue && lead.Reply != nil && lead.LeadIntent != nil && *lead.LeadIntent == commonapi.LeadIntentBuyer && (lead.LastInboundId == nil || !requests[lead.LastInboundId.String()]) {
+			bands[buyerRequest] = append(bands[buyerRequest], "lead:"+lead.Id.String())
+		}
+	}
 	if home.Plan != nil {
 		for _, d := range home.Plan.Items {
 			reviewed[d.Obligation] = true
+			bands[reviewedWork] = append(bands[reviewedWork], d.Obligation)
 		}
 	}
-	add := func(key string) {
-		if seen[key] {
-			return
+	order := []briefapi.HomePriorityRef{}
+	seen := map[string]bool{}
+	for _, band := range bands {
+		for _, key := range band {
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			origin := briefapi.HomePriorityRefOriginLive
+			if reviewed[key] {
+				origin = briefapi.HomePriorityRefOriginReviewed
+			}
+			order = append(order, briefapi.HomePriorityRef{Obligation: key, Origin: origin})
 		}
-		seen[key] = true
-		origin := briefapi.HomePriorityRefOriginLive
-		if reviewed[key] {
-			origin = briefapi.HomePriorityRefOriginReviewed
-		}
-		order = append(order, briefapi.HomePriorityRef{Obligation: key, Origin: origin})
-	}
-	live := livePriorities(home)
-	key := func(item briefapi.WorklistItem) string {
-		if item.Source == sourceWaiting {
-			return "mail:" + item.Id
-		}
-		return "activity:" + item.Id
-	}
-	for _, row := range live {
-		if homeClass(row, home.AsOf) < 2 {
-			add(key(row))
-		}
-	}
-	addBuyerRequests(home, live, add)
-	if home.Plan != nil {
-		for _, d := range home.Plan.Items {
-			add(d.Obligation)
-		}
-	}
-	for _, row := range live {
-		add(key(row))
 	}
 	return order
 }
@@ -106,34 +127,4 @@ const buyerWaits = "buyer_waits"
 
 func waitingBuyer(item briefapi.WorklistItem) bool {
 	return item.Source == sourceWaiting && item.Consequence == buyerWaits && item.Level == levelWaiting
-}
-
-func homeClass(item briefapi.WorklistItem, now time.Time) int {
-	return workPriority(item, urgency{imminent: promiseDue(item, now), buyer: waitingBuyer(item)})
-}
-
-func livePriorities(home briefapi.HomeDeals) []briefapi.WorklistItem {
-	var live []briefapi.WorklistItem
-	for _, item := range home.OtherWork {
-		if item.Batch == nil && (waitingBuyer(item) || promiseDue(item, home.AsOf) || item.Source == sourceTask && item.Urgent != nil && *item.Urgent) {
-			live = append(live, item)
-		}
-	}
-	slices.SortStableFunc(live, func(a, b briefapi.WorklistItem) int { return homeClass(a, home.AsOf) - homeClass(b, home.AsOf) })
-	return live
-}
-
-func addBuyerRequests(home briefapi.HomeDeals, live []briefapi.WorklistItem, add func(string)) {
-	shown := make(map[string]bool)
-	for _, row := range live {
-		if waitingBuyer(row) {
-			add("mail:" + row.Id)
-			shown[row.Id] = true
-		}
-	}
-	for _, deal := range home.Deals {
-		if deal.CountsForToday && deal.Source.Kind == commonapi.HomeDealSourceKindRequest && deal.Source.Ref != nil && !shown[deal.Source.Ref.Id.String()] && deal.NotRight == nil {
-			add(reviewKey(deal))
-		}
-	}
 }

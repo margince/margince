@@ -73,22 +73,27 @@ func (s *Service) rankReviewedWork(ctx context.Context, scope string, rows []ran
 
 type reviewRanks map[string]int
 
-func (ranks reviewRanks) work(item briefapi.WorklistItem) int {
-	switch {
-	case item.Source == sourceAwaitingReply:
-		return ranks["sent:"+item.Id]
-	case item.Source == sourceWaiting:
-		return ranks["mail:"+item.Id]
-	case item.Source == sourceTask:
-		rank := ranks["activity:"+item.Id]
-		if id := foldedOffer(item); id != "" {
-			return max(rank, ranks["sent:"+id])
-		}
-		return rank
-	case item.Subject != nil:
-		return ranks[string(item.Subject.Type)+":"+item.Subject.Id.String()]
+func workObligation(item briefapi.WorklistItem) string {
+	switch item.Source {
+	case sourceAwaitingReply:
+		return "sent:" + item.Id
+	case sourceWaiting:
+		return "mail:" + item.Id
+	case sourceTask:
+		return "activity:" + item.Id
 	}
-	return 0
+	return ""
+}
+
+func (ranks reviewRanks) work(item briefapi.WorklistItem) int {
+	key := workObligation(item)
+	if key == "" && item.Subject != nil {
+		key = string(item.Subject.Type) + ":" + item.Subject.Id.String()
+	}
+	if id := foldedOffer(item); id != "" {
+		return max(ranks[key], ranks["sent:"+id])
+	}
+	return ranks[key]
 }
 
 // A task can carry an unrelated source message. Only the merged reminder
