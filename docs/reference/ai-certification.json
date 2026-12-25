@@ -1,12 +1,12 @@
 {
   "totals": {
     "sites": 71,
-    "sites_best_current": 35,
+    "sites_best_current": 36,
     "sites_best_partial": 0,
-    "sites_best_stale": 36,
+    "sites_best_stale": 35,
     "sites_absent": 0,
     "scenarios": 453,
-    "records": 489,
+    "records": 490,
     "bindings": 18,
     "self_judged_records": 0
   },
@@ -15864,21 +15864,21 @@
         "env": "cloud_frontier",
         "thinking_level": "low"
       },
-      "sites": 6,
-      "sites_current": 0,
+      "sites": 7,
+      "sites_current": 1,
       "sites_partial": 0,
       "sites_stale": 6,
-      "runs": 102,
-      "passed": 102,
-      "reliability": 1,
+      "runs": 186,
+      "passed": 177,
+      "reliability": 0.9516129032258065,
       "reliability_interval": {
-        "lower": 0.984152,
-        "upper": 1
+        "lower": 0.927198,
+        "upper": 0.968121
       },
-      "slowest_p95_ms": 5307,
+      "slowest_p95_ms": 50350,
       "bands": {
         "certified": 6,
-        "supported_degraded": 0,
+        "supported_degraded": 1,
         "not_supported": 0,
         "too_few_runs": 0
       }
@@ -30300,8 +30300,24 @@
       "key": "home_review/home_review",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "gemini",
+          "model": "gemini-4-hydrogen",
+          "env": "cloud_frontier",
+          "thinking_level": "low"
+        },
+        "band": "supported_degraded",
+        "runs": 84,
+        "passed": 75,
+        "reliability": 0.8928571428571429,
+        "reliability_interval": {
+          "lower": 0.841832,
+          "upper": 0.928814
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "account_owner_afternoon_keeps_its_order",
@@ -30473,6 +30489,35 @@
               "update_colleague_buyer_is_not_chased"
             ]
           }
+        },
+        {
+          "binding": {
+            "provider": "gemini",
+            "model": "gemini-4-hydrogen",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "state": "current",
+          "band": "supported_degraded",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 16,
+          "scenarios_total": 16,
+          "runs": 84,
+          "passed": 75,
+          "reliability": 0.8928571428571429,
+          "reliability_interval": {
+            "lower": 0.841832,
+            "upper": 0.928814
+          },
+          "latency_p50_ms": 25007,
+          "latency_p95_ms": 50350,
+          "reported": {
+            "accepted": 75,
+            "wrong_answer": 8,
+            "invalid": 1,
+            "abstained": 0
+          },
+          "stale_reason": ""
         }
       ]
     },

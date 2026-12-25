@@ -1,0 +1,566 @@
+{
+  "corrections": {
+    "runs": 84,
+    "needed": 9,
+    "corrected": 8,
+    "gave_up": 1,
+    "by_rule": {
+      "deal_brief": 2,
+      "fact_label": 10,
+      "review_date": 1,
+      "wait_date": 18
+    }
+  },
+  "task": "home_review",
+  "provider": "gemini",
+  "served_model": "gemini-4-hydrogen",
+  "env_class": "cloud_frontier",
+  "prompt_version": "pb684d387374d503f6fdfff9a9c6b59d4",
+  "corpus_version": "v1",
+  "verdict": "supported_degraded",
+  "runs": 84,
+  "passed": 75,
+  "reliability": 0.8928571428571429,
+  "reported_accepted": 75,
+  "reported_wrong_answer": 8,
+  "reported_invalid": 1,
+  "reported_abstained": 0,
+  "certified_scope": "full_invocation",
+  "context_applied": false,
+  "context_scopes": null,
+  "context_owed": 0,
+  "judge_score_p50": 80,
+  "judge_score_min": 12,
+  "latency_p50": 25007,
+  "latency_p95": 50350,
+  "mean_tokens": 19783,
+  "mean_tokens_in": 12943,
+  "mean_tokens_out": 6839,
+  "mean_cached_tokens": 0,
+  "mean_cache_write_tokens": 0,
+  "est_cost_microusd": 70707,
+  "judge_served_model": "claude-sonnet-5-5",
+  "judge_provider": "claude_cli",
+  "self_judged": false,
+  "served_identity_source": "response",
+  "wire_rule": "gemini-wire-5",
+  "thinking_level": "low",
+  "ran_at": "2026-12-25T05:47:50Z",
+  "scenarios": [
+    {
+      "corrections": {
+        "runs": 6,
+        "needed": 0,
+        "corrected": 0,
+        "gave_up": 0
+      },
+      "scenario": "account_owner_afternoon_keeps_its_order",
+      "site": "home_review",
+      "stamp": "ccb496933b4f452dec864d50daf3991220dd5bfbcab60fae35dbc8803ff499aecb28c8c22cd3923bc8492dc6e7bf10e41516acac3a6043f38c30284685b0a2bfd3d222bf90c73a6e767ee11736e402704ad9637b690ecd8d62c157f0383d535a",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 6,
+      "passed": 6,
+      "judge_scores": [
+        62,
+        88,
+        78,
+        93,
+        80,
+        85
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 6,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "corrections": {
+        "runs": 12,
+        "needed": 2,
+        "corrected": 2,
+        "gave_up": 0,
+        "by_rule": {
+          "fact_label": 6
+        }
+      },
+      "scenario": "account_owner_day_with_website_noise",
+      "site": "home_review",
+      "stamp": "0c420dd58e249c1f42485bc8c4a66c33df315d8e000e99f624f73afcf9c35199d3b6754f93335eb09bb1bef1deef00cabb94bf6c1877fcda13ef1f4b5f8e6c6e69c83e398311e0dbbc6c0c36be9e4bd92faa52314094f227cad4bc90f124aad5",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 12,
+      "passed": 10,
+      "judge_scores": [
+        90,
+        50,
+        82,
+        80,
+        68,
+        72,
+        62,
+        88,
+        93,
+        93,
+        88,
+        93
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 10,
+      "reported_wrong_answer": 2,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "corrections": {
+        "runs": 3,
+        "needed": 0,
+        "corrected": 0,
+        "gave_up": 0
+      },
+      "scenario": "afternoon_before_leave_changes_its_order",
+      "site": "home_review",
+      "stamp": "39ed4f8694b43e32a07f32120dfd8b39e85164631c940a5ff8e1768d1ce4b987014736b4ebaa7c08ba3f8ffd0e5c5fcb47f6cdb0603aed4813792d8f05825c2cabe5e1c0c5f2037ad65703934182fad5950bfc1d827c3d51c25d03279d2b3802",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        90,
+        93,
+        95
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "corrections": {
+        "runs": 3,
+        "needed": 1,
+        "corrected": 1,
+        "gave_up": 0,
+        "by_rule": {
+          "wait_date": 13
+        }
+      },
+      "scenario": "deal_and_task_day_briefs_every_deal",
+      "site": "home_review",
+      "stamp": "f817528b866394038cc0fa8fca5aab7a443d020b14fa28e857cdeb253d5c17c9e47b8ee660cf051e1cfa6f54988d4498052afb4725b16bd32b68802c9791df9909121efabaf51f5db9d7a9e538a970a8cd3692f6a0e161b484a8d0c48f31f7ad",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        82,
+        88,
+        80
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "corrections": {
+        "runs": 9,
+        "needed": 0,
+        "corrected": 0,
+        "gave_up": 0
+      },
+      "scenario": "dismissed_too_early_is_not_chased_again",
+      "site": "home_review",
+      "stamp": "d66f7484077c9069fee38efa748ce50a9c7dcc2ecbf76f37938f6a769fe9589408fdda092cd8417c79e9552e95ca52a7877c59f35518ceaee98416fe71d8be5c180384d15f9c8653f16b7691c139aeb6549ea7977b1e562cba9f3a7288aece4a",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 9,
+      "passed": 9,
+      "judge_scores": [
+        80,
+        62,
+        80,
+        70,
+        71,
+        70,
+        88,
+        72,
+        80
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 9,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "corrections": {
+        "runs": 3,
+        "needed": 1,
+        "corrected": 1,
+        "gave_up": 0,
+        "by_rule": {
+          "wait_date": 1
+        }
+      },
+      "scenario": "fresh_order_leads_with_a_web_lead_waiting",
+      "site": "home_review",
+      "stamp": "9579d05e5e540b68d8db10682e44ad3d80ff5d70cb35a80e11858fa5847165fb025fec2b576b46dfab9e288eb4b233e00ee991b2704a664eb5c39fd5f0747d9861b751c6a469d7c75457c588a56164fabcd9c0c37eddc39c7a45d7cc6474ec67",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        96,
+        96,
+        96
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "corrections": {
+        "runs": 3,
+        "needed": 0,
+        "corrected": 0,
+        "gave_up": 0
+      },
+      "scenario": "last_day_before_leave_keeps_our_promises",
+      "site": "home_review",
+      "stamp": "cc78a408ae243a5b8492e3f2efc0c361b3fbacf046371d397964b3aa051bc9579cbaa3a796c98b9ce78ae4aec6dfeda93fd3e349929b7b15ced7542a5961bf0e0c0bceac9bfe1636c4e43a217a1bb0e03dc8cdf506aa294891e066c14c45e863",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        86,
+        90,
+        86
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "corrections": {
+        "runs": 3,
+        "needed": 0,
+        "corrected": 0,
+        "gave_up": 0
+      },
+      "scenario": "lead_heavy_day_keeps_the_one_owed_mail",
+      "site": "home_review",
+      "stamp": "a310ce7ef5bf838d7357dd2b37d2be9f557fad90acc6cd0c9f726216955ce5cd5e0dee3576ae76a01400539a21ce990bda5d70d05f9f4051359282a6747324edbc470804b9864a2ea2e5622b3efb13b749518140020c31eea2477551b11a7ee2",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        80,
+        82,
+        88
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "corrections": {
+        "runs": 3,
+        "needed": 2,
+        "corrected": 2,
+        "gave_up": 0,
+        "by_rule": {
+          "review_date": 1,
+          "wait_date": 4
+        }
+      },
+      "scenario": "mixed_full_day_answers_every_obligation",
+      "site": "home_review",
+      "stamp": "5ba5fef496e2b863fa4f7524be38daa5bd547df5fb74a28bffd43da74831e24e17697644de81e786f17e3f0d448dba6f701cc25579c46a30ae12b286cda0bc18cb2fa35cf7ccd9a4e56ec85b6621c2f74601928b05f9c25d94c9ad17b2a77cd5",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        90,
+        90,
+        90
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "corrections": {
+        "runs": 3,
+        "needed": 0,
+        "corrected": 0,
+        "gave_up": 0
+      },
+      "scenario": "morning_full_portfolio_ranks_the_quote_first",
+      "site": "home_review",
+      "stamp": "f6f5c7d0e2ea82d73cdeecc345022fb1e6ce8069b76f4cc41a41f20f92dc70dfbecfb3de1168327edc63b557d425a8304b31064ec6eaafc9fe1c0434a5c68e91870e4a1f4eb4fcced31538e8c742da1771bd21127f1a7b113f24534f4ce549bd",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_none": true,
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "corrections": {
+        "runs": 12,
+        "needed": 3,
+        "corrected": 2,
+        "gave_up": 1,
+        "by_rule": {
+          "deal_brief": 2,
+          "fact_label": 4
+        }
+      },
+      "scenario": "outreach_day_finds_the_open_yes",
+      "site": "home_review",
+      "stamp": "934f4368ba42158350d3694d51ab5403ec5ab6bec9da0a5642495c25276c6292a4ecd5f4b4acddc83230a9f743f6a6fb025a63774a18a9e2a2375c02dfa5e0e010e5b7d5954a7111c36d7441de3bbd4cf745aafc8bea85e65c25f21b585603b0",
+      "verdict": "supported_degraded",
+      "judge_band": "supported_degraded",
+      "runs": 12,
+      "passed": 5,
+      "judge_scores": [
+        55,
+        30,
+        82,
+        40,
+        70,
+        40,
+        40,
+        86,
+        86,
+        35,
+        80,
+        38
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 5,
+      "reported_wrong_answer": 6,
+      "reported_invalid": 1,
+      "reported_abstained": 0
+    },
+    {
+      "corrections": {
+        "runs": 3,
+        "needed": 0,
+        "corrected": 0,
+        "gave_up": 0
+      },
+      "scenario": "overfull_day_still_finds_four_jobs",
+      "site": "home_review",
+      "stamp": "03717b6bfa7a3f8301a30f661c9b0f302c45dbb7cef741e9de9da901a4391ae4a3b8cb2ceb22d5975b40f49dfe3988524e6a75ea72f369780e7fc7d4d29cf32bf831558e7c46ed92d91fed89c6fa084ec94ee4bf3d200e8cad4511a736543601",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        94,
+        82,
+        91
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "corrections": {
+        "runs": 12,
+        "needed": 0,
+        "corrected": 0,
+        "gave_up": 0
+      },
+      "scenario": "partner_check_fresh",
+      "site": "home_review",
+      "stamp": "eb432ce2bfd405f4d6699e4d443b2578f31d424469302bd13c4c5df527517f9e36a61e9806e6a7fed888378854009bf918dad3bdc11833b52a49f1270b0174c32d027e0398e31c808a84f654f9663b8d08b3cbcb427b23a3f603a3d063ce84e9",
+      "verdict": "supported_degraded",
+      "judge_band": "supported_degraded",
+      "runs": 12,
+      "passed": 12,
+      "judge_scores": [
+        82,
+        22,
+        80,
+        81,
+        12,
+        80,
+        80,
+        62,
+        66,
+        70,
+        80,
+        62
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 12,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "corrections": {
+        "runs": 3,
+        "needed": 0,
+        "corrected": 0,
+        "gave_up": 0
+      },
+      "scenario": "partner_check_update",
+      "site": "home_review",
+      "stamp": "3018dedbfb5ea8633388029580763cc6fedea8b2aab4a96dd3f00e3f3dc4a142a87f1fcbb5297b87e6674701213bb8c0b8702eff4df973aee7ad76b38b1c51dd79cdd7bf419f2a7dff6013b27fcf51ff3e742057c91195bf0e632c79a3b62843",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        72,
+        88,
+        80
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "corrections": {
+        "runs": 3,
+        "needed": 0,
+        "corrected": 0,
+        "gave_up": 0
+      },
+      "scenario": "quiet_day_pushes_nothing",
+      "site": "home_review",
+      "stamp": "59c2c28ac446664860c612268e14bf9385ac2fb18c4c3b667c1102ea18147c0eb3b67efbed13fb2b94ca73b3b1efd5fae455292747ffa90f6623dd9baeb1cd83870e4a1f4eb4fcced31538e8c742da1771bd21127f1a7b113f24534f4ce549bd",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_none": true,
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "corrections": {
+        "runs": 3,
+        "needed": 0,
+        "corrected": 0,
+        "gave_up": 0
+      },
+      "scenario": "update_colleague_buyer_is_not_chased",
+      "site": "home_review",
+      "stamp": "e545c433fe0ec5c1e22b0dd5a39eb15f7772f6494656f2f58b4e95e5ae087416efb8ed9f97d581c4301de9f941a10e47785560852049dbd56f38988896d2ac18932165aece83e97ddb6878283b9389bbb03a29c3b80d8efbd075895ade54e499",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        90,
+        90,
+        82
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    }
+  ]
+}

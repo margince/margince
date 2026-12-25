@@ -1547,12 +1547,12 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | | |
 |---|---:|
 | Shipped invocation sites | 71 |
-| … best state `current` | 35 |
+| … best state `current` | 36 |
 | … best state `partial` | 0 |
-| … best state `stale` | 36 |
+| … best state `stale` | 35 |
 | … `absent` on every binding | 0 |
 | Scenarios in the corpus | 453 |
-| Committed records | 489 |
+| Committed records | 490 |
 | Bindings measured | 18 |
 
 #### Why the stale records went stale
@@ -1650,7 +1650,7 @@ Which model to run each site on, and what that choice rests on.
 | [`draft_reply/reply`](#draft_replyreply) | - | - | - | `stale` | 7 | 15 |
 | [`enrich/signature`](#enrichsignature) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.88, 1.00] | `current` | 4 | 9 |
 | [`growth_fit/growth_fit`](#growth_fitgrowth_fit) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `current` | 2 | 14 |
-| [`home_review/home_review`](#home_reviewhome_review) | - | - | - | `stale` | 16 | 1 |
+| [`home_review/home_review`](#home_reviewhome_review) | `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `supported_degraded` | 0.89 [0.84, 0.93] | `current` | 16 | 2 |
 | [`mail_assessment/action_check`](#mail_assessmentaction_check) | - | - | - | `stale` | 7 | 2 |
 | [`mail_assessment/classification`](#mail_assessmentclassification) | - | - | - | `stale` | 21 | 2 |
 | [`mail_assessment/context_check`](#mail_assessmentcontext_check) | - | - | - | `stale` | 5 | 2 |
@@ -1729,7 +1729,7 @@ record's own p50 and p95 are in the site tables.
 | `gemini` | `gemini-3.6-flash` | `cloud_frontier` | 9 | 0 | 0 | 9 | 201 | 201 | 1.00 [0.99, 1.00] | 10554ms | 5 | 4 | 0 | 0 |
 | `gemini` | `gemini-3.6-flash` | `cloud_frontier` | 41 | 0 | 0 | 41 | 699 | 696 | 1.00 [0.99, 1.00] | 10104ms | 17 | 18 | 5 | 1 |
 | `gemini` | `gemini-3.8-flash` | `cloud_frontier` | 61 | 29 | 0 | 32 | 1365 | 1328 | 0.97 [0.97, 0.98] | 49448ms | 40 | 17 | 3 | 1 |
-| `gemini` | `gemini-4-hydrogen` | `cloud_frontier` | 6 | 0 | 0 | 6 | 102 | 102 | 1.00 [0.98, 1.00] | 5307ms | 6 | 0 | 0 | 0 |
+| `gemini` | `gemini-4-hydrogen` | `cloud_frontier` | 7 | 1 | 0 | 6 | 186 | 177 | 0.95 [0.93, 0.97] | 50350ms | 6 | 0 | 1 | 0 |
 | `openai_compatible` | `deepseek/deepseek-v4.1-flash` | `cloud_frontier` | 64 | 35 | 0 | 29 | 1797 | 1732 | 0.96 [0.96, 0.97] | 194306ms | 35 | 19 | 5 | 5 |
 | `openai_compatible` | `google/gemma-4-26b-a4b-it` | `cloud_frontier` | 10 | 4 | 0 | 6 | 642 | 621 | 0.97 [0.96, 0.98] | 11994ms | 6 | 1 | 3 | 0 |
 | `openai_compatible` | `google/gemma-4-31b-it` | `cloud_frontier` | 64 | 32 | 0 | 32 | 2331 | 2092 | 0.90 [0.89, 0.91] | 49203ms | 28 | 10 | 15 | 11 |
@@ -3459,7 +3459,7 @@ Records (14):
 #### `home_review`
 
 <details>
-<summary><code>home_review/home_review</code>: 16 scenario(s), 1 record(s), best state stale</summary>
+<summary><code>home_review/home_review</code>: 16 scenario(s), 2 record(s), best state current</summary>
 
 ##### `home_review/home_review`
 
@@ -3486,11 +3486,12 @@ Scenarios (16):
 | `quiet_day_pushes_nothing` | `accepted` | checked mechanically | [quiet_day_pushes_nothing.yaml](../../backend/internal/compose/aicert/corpus/home_review/quiet_day_pushes_nothing.yaml) |
 | `update_colleague_buyer_is_not_chased` | `accepted` | judge | [update_colleague_buyer_is_not_chased.yaml](../../backend/internal/compose/aicert/corpus/home_review/update_colleague_buyer_is_not_chased.yaml) |
 
-Records (1):
+Records (2):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `stale` | 0/16 | `not_supported` | `claude-sonnet-5-5` | 138 | 104 | 0.75 [0.70, 0.80] | 8741ms | 49448ms | 105 | 32 | 1 | 0 |
+| `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | `current` | 16/16 | `supported_degraded` | `claude-sonnet-5-5` | 84 | 75 | 0.89 [0.84, 0.93] | 25007ms | 50350ms | 75 | 8 | 1 | 0 |
 
 </details>
 
