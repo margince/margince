@@ -53,7 +53,10 @@ type EnsureChannelRequest struct {
 	CapturedBy         string
 	// LinkOnly files the message under a contact the sender already has and
 	// creates none.
-	LinkOnly            bool
+	LinkOnly bool
+	// LabelIDs are existing labels to file the contact under once it is ensured.
+	// They come only from a chat hook, and a label that is unknown or retired is skipped.
+	LabelIDs            []ids.UUID
 	ReviewNameCollision bool
 	// RequireHeld files the message only while it is still a held forward, which
 	// the ensure checks under the activity's lock. The filed forward leaves the
