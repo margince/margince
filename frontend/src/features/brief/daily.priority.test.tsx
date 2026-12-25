@@ -32,6 +32,7 @@ function frontWith(rec: Recommendation): DailyFront {
       partial: false,
       stale: false,
     },
+    priorities: new Map(),
     urgent: [],
     round: [],
     queue: [],

@@ -823,3 +823,29 @@ it("does not reopen a detached check from an undated fallback", () => {
   });
   expect(dailyFront(day).advice).toEqual({ state: "pending" });
 });
+
+it("keeps the first decision for a repeated obligation on both Home and Focus", () => {
+  const deal = dealRow(id(1), "act_now", { counts_for_today: true });
+  const obligation = `deal:${deal.id}`;
+  const first: Decision = {
+    obligation,
+    action: "check",
+    why: "Confirm with finance first.",
+  };
+  const day = homeDeals([deal], [], {
+    plan: {
+      mode: "personal",
+      items: [first, act(obligation, "Email the buyer.")],
+    },
+    priority_order: [
+      { obligation, origin: "reviewed" },
+      { obligation, origin: "reviewed" },
+    ],
+  });
+  const front = dailyFront(day);
+  expect(front.queue).toMatchObject([{ reviewAction: "check" }]);
+  expect(front.advice).toMatchObject({
+    first: { action: "check", title: first.why },
+    upNext: [],
+  });
+});

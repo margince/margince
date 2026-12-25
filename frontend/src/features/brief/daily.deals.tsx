@@ -34,12 +34,12 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { DealGo, DealName } from "./daily.dealactions";
 import { useShownDeals } from "./daily.deals.shown";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
-import { dealGroups, dealSaid, recommendations } from "./daily.model";
+import { dealSaid } from "./daily.model";
 import { pipelineValue } from "./daily.pipeline";
 import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import { HomeForecast } from "./home.forecast";
-import { activeDecisions, dealActions } from "./home.queue";
+import { dealPriority, homePriorities, type Priorities } from "./home.queue";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
 
@@ -70,7 +70,7 @@ function dealCopy(row: HomeDealRow, words: RowWords) {
  * and which rows the reader has opened.
  */
 type RowKit = Readonly<{
-  actionFor: ReturnType<typeof dealActions>;
+  priorities: Priorities;
   words: RowWords;
   facts: ReadonlyMap<string, ReturnType<typeof dealCopy>>;
   opened: ReadonlySet<string>;
@@ -91,7 +91,10 @@ function DealSide({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
           <HomeForecast row={row} compact />
         </span>
       )}
-      <DealGo row={row} check={kit.actionFor(row) === "check"} />
+      <DealGo
+        row={row}
+        check={dealPriority(row, kit.priorities)?.action === "check"}
+      />
     </div>
   );
 }
@@ -181,7 +184,10 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
     >
       <div className="daily-deal-main">
         <Heading size="small" as="h4" className="daily-deal-name">
-          <DealName row={row} check={kit.actionFor(row) === "check"} />
+          <DealName
+            row={row}
+            check={dealPriority(row, kit.priorities)?.action === "check"}
+          />
         </Heading>
         <DealCompany row={row} />
         <p className="daily-deal-who">
@@ -275,7 +281,7 @@ function DealGroup({
  * opens every row with more to say, or closes every row, whatever each was.
  */
 function useRowKit(
-  actionFor: ReturnType<typeof dealActions>,
+  priorities: Priorities,
   rows: readonly HomeDealRow[],
   linked: string | undefined,
 ) {
@@ -296,7 +302,7 @@ function useRowKit(
     if (!next.delete(id)) next.add(id);
     setOpened(next);
   };
-  const kit: RowKit = { actionFor, words, facts, opened, toggle, linked };
+  const kit: RowKit = { priorities, words, facts, opened, toggle, linked };
   return {
     kit,
     anyFacts: expandable.length > 0,
@@ -305,21 +311,16 @@ function useRowKit(
   };
 }
 
-function pipelineGroups(data: HomeDeals | undefined) {
-  const { mine, others } = dealGroups(data?.deals ?? []);
-  const review = data?.review;
-  const active = data
-    ? recommendations(data, []).flatMap((rec) =>
-        rec.deal ? [rec.deal.id] : [],
-      )
-    : [];
-  const priority = new Map(active.map((id, i) => [id, i]));
-  others.sort(
-    (a, b) =>
-      (priority.get(a.id) ?? Infinity) - (priority.get(b.id) ?? Infinity),
-  );
+function pipelineGroups(data: HomeDeals | undefined, priorities: Priorities) {
+  const ordered = [...(data?.deals ?? [])].sort((a, b) => a.rank - b.rank);
+  const mine = ordered.filter(readersOwn);
+  const rank = (row: HomeDealRow) =>
+    dealPriority(row, priorities)?.rank ?? Infinity;
+  const others = ordered
+    .filter((row) => row.reader_role === "account_owner")
+    .sort((a, b) => rank(a) - rank(b));
   const routine = new Set(
-    review?.decisions
+    data?.review?.decisions
       .filter((d) => d.action === "routine")
       .map((d) => d.obligation),
   );
@@ -327,7 +328,7 @@ function pipelineGroups(data: HomeDeals | undefined) {
     others
       .filter(
         (row) =>
-          !priority.has(row.id) &&
+          rank(row) === Infinity &&
           routine.has(`deal:${row.id}`) &&
           !row.due &&
           !row.source.delivery_issue,
@@ -347,19 +348,21 @@ export function DailyDeals({
   read,
   aside,
   full = false,
+  priorities = homePriorities(data),
 }: Readonly<{
   data: HomeDeals | undefined;
   read: SectionRead;
   /** The front page's summary column; it is drawn only when it holds something. */
   aside?: ReactNode;
   full?: boolean;
+  priorities?: Priorities;
 }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const titleId = useId();
   const deals = data?.deals ?? [];
-  const { mine, others, background } = pipelineGroups(data);
+  const { mine, others, background } = pipelineGroups(data, priorities);
   const { linked, shownMine, shownOthers } = useShownDeals(
     mine,
     others,
@@ -367,7 +370,7 @@ export function DailyDeals({
     background,
   );
   const { kit, anyFacts, allOpen, toggleAll } = useRowKit(
-    dealActions(activeDecisions(data)),
+    priorities,
     [...shownMine, ...shownOthers],
     linked,
   );

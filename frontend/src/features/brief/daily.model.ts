@@ -20,11 +20,12 @@ import { reviewWords } from "./daily.review";
 import { everySourceAnswered } from "./home.model";
 import {
   type ActiveDecision,
-  activeDecisions,
   buildQueue,
   currentRows,
   dealDeferred,
+  homePriorities,
   housekeeping,
+  type Priorities,
   planMode,
   type QueueEntry,
   queueKeys,
@@ -89,6 +90,7 @@ export type DailyAdvice =
     }>;
 
 export type DailyFront = Readonly<{
+  priorities: Priorities;
   queue: readonly QueueEntry[];
   advice: DailyAdvice;
   urgent: readonly { entry: QueueEntry; item: WorklistItem }[];
@@ -132,12 +134,11 @@ function recommendation(
   target: Target | undefined,
   obligation: string,
   decision: ActiveDecision | undefined,
-  live: boolean,
 ): Recommendation | undefined {
   const named = parseObligation(obligation);
   if (!named) return;
   const common = { ...named, ...target, obligation };
-  if (live) {
+  if (!decision) {
     if (!target?.item && !target?.entry) return;
     return {
       ...common,
@@ -149,7 +150,6 @@ function recommendation(
       suggestDeal: false,
     };
   }
-  if (!decision) return;
   return {
     ...common,
     action: decision.action,
@@ -163,30 +163,20 @@ function recommendation(
 export function recommendations(
   data: HomeDeals,
   queue: readonly QueueEntry[],
+  priorities = homePriorities(data),
 ): Recommendation[] {
+  if (!priorities.size) return [];
   const seen = new Set<string>();
-  const active = activeDecisions(data);
-  const byKey = new Map(active.map((d) => [d.obligation, d]));
-  const order =
-    data.priority_order ??
-    active.map(({ obligation }) => ({ obligation, origin: "reviewed" }));
-  if (!order.length) return [];
   const targets = reviewTargets(data, queue);
   const rows: Recommendation[] = [];
-  for (const { obligation, origin } of order) {
-    if (seen.has(obligation)) continue;
+  for (const [obligation, { decision }] of priorities) {
     const target = targets.get(obligation);
     if (!target && !data.plan) continue;
-    const row = recommendation(
-      target,
-      obligation,
-      byKey.get(obligation),
-      origin === "live",
-    );
-    if (!row || (row.entry && seen.has(row.entry.key))) continue;
+    const row = recommendation(target, obligation, decision);
+    const key = row?.entry?.key ?? obligation;
+    if (!row || seen.has(key)) continue;
+    seen.add(key);
     rows.push(row);
-    if (row.entry) seen.add(row.entry.key);
-    seen.add(obligation);
   }
   return rows;
 }
@@ -200,22 +190,16 @@ function parseObligation(obligation: string) {
 
 function adviceOf(
   data: HomeDeals,
-  queue: readonly QueueEntry[],
+  active: Recommendation[],
   stale: boolean,
+  next?: QueueEntry,
 ): DailyAdvice {
   const mode = planMode(data);
   if (!mode) return { state: "none" };
   if (mode === "unavailable") return { state: "unavailable" };
-  const active = recommendations(data, queue);
+  if (!active.length && mode === "working") return { state: "pending", next };
   const { review, plan } = data;
   const publishedFirst = plan?.items[0]?.obligation ?? review?.first;
-  if (!active.length && mode === "working")
-    return {
-      state: "pending",
-      next: queue.find(
-        (e) => e.kind !== "other" || e.item.urgent || !housekeeping(e.item),
-      ),
-    };
   const first = active[0];
   return {
     state: "reviewed",
@@ -317,44 +301,31 @@ export function dailyFront(
   /** The last refresh failed, so the answer on screen may be old. */
   stale = false,
 ): DailyFront {
-  const queue = buildQueue(data);
-  const advice: DailyAdvice = data
-    ? adviceOf(data, queue, stale)
-    : { state: "none" };
+  const priorities = homePriorities(data);
+  const queue = buildQueue(data, priorities);
+  const active = data ? recommendations(data, queue, priorities) : [];
   const picked = new Set(
-    advice.state === "reviewed"
-      ? [advice.first, ...advice.upNext].flatMap((rec) => [
-          rec?.entry?.key,
-          rec?.obligation,
-        ])
-      : [],
+    active.flatMap((rec) => [rec.entry?.key, rec.obligation]),
   );
+  const round = queue
+    .filter(
+      (e) =>
+        e.kind !== "other" ||
+        e.item.urgent ||
+        picked.has(e.key) ||
+        !housekeeping(e.item),
+    )
+    .slice(0, ROUND_ROWS);
+  const advice: DailyAdvice = data
+    ? adviceOf(data, active, stale, round[0])
+    : { state: "none" };
   if (advice.state === "pending") picked.add(advice.next?.key);
   return {
     queue,
+    priorities,
     advice,
     urgent: data?.priority_order ? [] : urgentTasks(queue, picked),
-    round: queue
-      .filter(
-        (e) =>
-          e.kind !== "other" ||
-          e.item.urgent ||
-          picked.has(e.key) ||
-          !housekeeping(e.item),
-      )
-      .slice(0, ROUND_ROWS)
-      .map((entry) => entry.key),
-  };
-}
-
-/** The reader's own deals and the deals at accounts the reader owns, each in Home's order. */
-export function dealGroups(deals: readonly HomeDealRow[]) {
-  const ordered = [...deals].sort((a, b) => a.rank - b.rank);
-  return {
-    mine: ordered.filter(
-      (row) => row.reader_role === "deal_owner" || row.reader_role === "both",
-    ),
-    others: ordered.filter((row) => row.reader_role === "account_owner"),
+    round: round.map((entry) => entry.key),
   };
 }
 

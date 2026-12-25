@@ -213,7 +213,12 @@ function FrontPage({
         pipeline: quiet ? (
           aside
         ) : (
-          <DailyDeals data={data} read={read} aside={aside} />
+          <DailyDeals
+            data={data}
+            read={read}
+            priorities={front.priorities}
+            aside={aside}
+          />
         ),
         leads: quiet ? null : <DailyLeads data={data} read={read} />,
         other_work: quiet ? null : <DailyOther data={data} read={read} />,

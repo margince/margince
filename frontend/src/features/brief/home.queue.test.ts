@@ -215,3 +215,54 @@ it.each([
     ]);
   },
 );
+
+it("uses a promoted task's internal check ahead of its deal's saved action", () => {
+  const deal = dealRow("a", "act_now", {
+    counts_for_today: true,
+    action: { kind: "open_task", task_id: "b", label: { verb: "Open" } },
+  });
+  const data = homeDeals([deal], [taskRow("b", "Check pricing")], {
+    plan: {
+      mode: "personal",
+      items: [
+        { obligation: "deal:a", action: "act", why: "Send pricing." },
+        {
+          obligation: "activity:b",
+          action: "check",
+          why: "Check with finance.",
+        },
+      ],
+    },
+    priority_order: [
+      { obligation: "activity:b", origin: "reviewed" },
+      { obligation: "deal:a", origin: "reviewed" },
+    ],
+  });
+  expect(buildQueue(data)).toMatchObject([
+    { key: "deal:a", reviewAction: "check" },
+    { key: "task:b" },
+  ]);
+});
+
+it("keeps the deal's internal check when a live task moves ahead without advice", () => {
+  const deal = dealRow("a", "act_now", {
+    counts_for_today: true,
+    action: { kind: "open_task", task_id: "b", label: { verb: "Open" } },
+  });
+  const data = homeDeals([deal], [taskRow("b", "Update pricing")], {
+    plan: {
+      mode: "personal",
+      items: [
+        { obligation: "deal:a", action: "check", why: "Confirm with finance." },
+      ],
+    },
+    priority_order: [
+      { obligation: "activity:b", origin: "live" },
+      { obligation: "deal:a", origin: "reviewed" },
+    ],
+  });
+  expect(buildQueue(data)).toMatchObject([
+    { key: "deal:a", reviewAction: "check" },
+    { key: "task:b" },
+  ]);
+});

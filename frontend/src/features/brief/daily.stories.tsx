@@ -460,6 +460,38 @@ const reviewedDay: HomeDeals = {
   },
 };
 
+const pricing = dailyDay.deals.find((deal) => deal.action?.task_id);
+if (!pricing?.action?.task_id) throw new Error("Expected a deal with a task");
+const pricingTask = `activity:${pricing.action.task_id}`;
+const pricingDeal = `deal:${pricing.id}`;
+
+export const PromotedCheck: Story = {
+  args: {
+    day: {
+      ...dailyDay,
+      plan: {
+        mode: "personal",
+        items: [
+          {
+            obligation: pricingDeal,
+            action: "act",
+            why: "Send revised pricing.",
+          },
+          {
+            obligation: pricingTask,
+            action: "check",
+            why: "Confirm pricing with finance first.",
+          },
+        ],
+      },
+      priority_order: [
+        { obligation: pricingTask, origin: "reviewed" },
+        { obligation: pricingDeal, origin: "reviewed" },
+      ],
+    },
+  },
+};
+
 export const PreviousPriorities: Story = {
   args: {
     day: {

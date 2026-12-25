@@ -73,50 +73,67 @@ export function activeDecisions(data: HomeDeals | undefined): ActiveDecision[] {
   if (!data) return [];
   const mode = planMode(data);
   if (mode !== "personal" && mode !== "dated") return [];
-  if (data.plan) return data.plan.items.filter(actionable);
-  const review = data.review;
-  if (!review) return [];
-  return review.decisions
-    .filter(actionable)
-    .sort(
-      (a, b) =>
-        Number(b.obligation === review.first) -
-        Number(a.obligation === review.first),
+  const rows = (data.plan?.items ?? data.review?.decisions ?? []).filter(
+    actionable,
+  );
+  const first = data.review?.first;
+  if (!data.plan && first)
+    rows.sort(
+      (a, b) => Number(b.obligation === first) - Number(a.obligation === first),
     );
+  return rows;
 }
 
 /** A paused deal, or one booked to wait, asks nothing of the reader today. */
 export const dealDeferred = (deal: HomeDealRow) =>
   deal.pause_ends_at || (deal.state === "scheduled" && !deal.private_check);
 
-function priorityRank(order: readonly { obligation: string }[]) {
-  const positions = new Map<string, number>();
-  order.forEach(({ obligation }, index) => {
-    if (!positions.has(obligation)) positions.set(obligation, index);
-  });
-  return (key: string) => positions.get(key) ?? Infinity;
+type Priority = { rank: number; decision?: ActiveDecision };
+export type Priorities = ReadonlyMap<string, Priority>;
+
+// A live promotion can put a task ahead of the deal that carries it.
+export function homePriorities(data: HomeDeals | undefined): Priorities {
+  const active = activeDecisions(data);
+  // Match the server's first valid decision for repeated obligations.
+  const saved = new Map(
+    active.map((d) => [d.obligation, d] as const).reverse(),
+  );
+  const priorities = new Map<string, Priority>();
+  for (const ref of data?.priority_order ?? active) {
+    const key = ref.obligation;
+    const live = "origin" in ref && ref.origin === "live";
+    const decision = live ? undefined : saved.get(key);
+    if (!priorities.has(key) && (live || decision))
+      priorities.set(key, { rank: priorities.size, decision });
+  }
+  return priorities;
 }
 
-// A task and its deal can both have advice. The earlier decision wins.
-export function dealActions(active: ActiveDecision[]) {
-  const rank = priorityRank(active);
-  return (deal: HomeDealRow) => {
-    if (dealDeferred(deal)) return;
-    if (deal.private_check) return "check";
-    const task = deal.action?.task_id;
-    const own = rank(`deal:${deal.id}`);
-    const at = task ? Math.min(own, rank(`activity:${task}`)) : own;
-    return active[at]?.action;
+export function dealPriority(deal: HomeDealRow, priorities: Priorities) {
+  if (dealDeferred(deal)) return;
+  const own = priorities.get(`deal:${deal.id}`);
+  const task = deal.action?.task_id
+    ? priorities.get(`activity:${deal.action.task_id}`)
+    : undefined;
+  const rank = Math.min(own?.rank ?? Infinity, task?.rank ?? Infinity);
+  // A live signal changes position without cancelling a supported check.
+  const decision =
+    task?.rank === rank
+      ? (task.decision ?? own?.decision)
+      : (own?.decision ?? task?.decision);
+  return {
+    rank,
+    action: deal.private_check ? ("check" as const) : decision?.action,
   };
 }
 
-function dealEntries(rows: HomeDeals["deals"], active: ActiveDecision[]) {
+function dealEntries(rows: HomeDeals["deals"], priorities: Priorities) {
   const deals: QueueEntry[] = [];
-  const actionFor = dealActions(active);
   for (const deal of [...rows].sort((a, b) => a.rank - b.rank)) {
-    if (dealDeferred(deal)) continue;
+    const pick = dealPriority(deal, priorities);
+    if (!pick) continue;
     const key = `deal:${deal.id}`;
-    const action = actionFor(deal);
+    const { action } = pick;
     // An internal check needs no permission to contact the buyer.
     if (
       action !== "check" &&
@@ -134,11 +151,13 @@ function dealEntries(rows: HomeDeals["deals"], active: ActiveDecision[]) {
   return deals;
 }
 
-export function buildQueue(data: HomeDeals | undefined): QueueEntry[] {
+export function buildQueue(
+  data: HomeDeals | undefined,
+  priorities = homePriorities(data),
+): QueueEntry[] {
   if (!data) return [];
-  const active = activeDecisions(data);
-  const position = priorityRank(data.priority_order ?? active);
-  const deals = dealEntries(data.deals, active);
+  const position = (key: string) => priorities.get(key)?.rank ?? Infinity;
+  const deals = dealEntries(data.deals, priorities);
   const leads: QueueEntry[] = leadsInHomeOrder(data.leads.rows).map((lead) => ({
     key: `lead:${lead.id}`,
     kind: "lead" as const,
@@ -153,10 +172,14 @@ export function buildQueue(data: HomeDeals | undefined): QueueEntry[] {
       item,
       at: item.due_at ?? undefined,
     }));
-  const entries = groupWork([...deals, ...leads, ...others]);
-  const rank = (entry: QueueEntry) =>
-    Math.min(...queueKeys(entry).map(position));
-  return byDeadline(entries).sort((a, b) => rank(a) - rank(b));
+  return groupWork([...deals, ...leads, ...others])
+    .map((entry) => ({
+      entry,
+      rank: Math.min(...queueKeys(entry).map(position)),
+      at: entry.at ? Date.parse(entry.at) : Infinity,
+    }))
+    .sort((a, b) => a.rank - b.rank || a.at - b.at)
+    .map(({ entry }) => entry);
 }
 
 // A reschedule supersedes the previous deadline even when the task left Today.
@@ -263,13 +286,6 @@ export function workKey({ source, id }: WorklistItem) {
   if (source === "task" || source === "conversation_claim")
     return `activity:${id}`;
   return undefined;
-}
-
-function byDeadline(all: readonly QueueEntry[]): QueueEntry[] {
-  const dated = all
-    .filter((entry) => entry.at)
-    .sort((a, b) => Date.parse(a.at ?? "") - Date.parse(b.at ?? ""));
-  return [...dated, ...all.filter((entry) => !entry.at)];
 }
 
 /** What comes next once the queue is done. */
