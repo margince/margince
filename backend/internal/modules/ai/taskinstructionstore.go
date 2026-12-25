@@ -50,6 +50,20 @@ var memberTasks = map[Task]bool{TaskMailAssessment: true, TaskDraftReply: true}
 // TakesInstructions says whether a member may add instructions to a task.
 func TakesInstructions(task Task) bool { return memberTasks[task] }
 
+type ownInstructionsWithheld struct{}
+
+// WithoutOwnInstructions marks a call whose text goes out over another person's
+// name. The caller's notes describe the caller's own voice, so they stay out.
+func WithoutOwnInstructions(ctx context.Context) context.Context {
+	return context.WithValue(ctx, ownInstructionsWithheld{}, true)
+}
+
+// OwnInstructionsWithheld reports whether WithoutOwnInstructions marked ctx.
+func OwnInstructionsWithheld(ctx context.Context) bool {
+	withheld, _ := ctx.Value(ownInstructionsWithheld{}).(bool)
+	return withheld
+}
+
 type storedKinds struct {
 	Business    []string `json:"business"`
 	NotBusiness []string `json:"not_business"`

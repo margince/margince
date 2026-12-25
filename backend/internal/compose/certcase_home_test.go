@@ -277,7 +277,7 @@ func TestHomeRecordsHowEachRunEndedItsCorrection(t *testing.T) {
 			if err != nil {
 				t.Fatalf("running the case: %v", err)
 			}
-			home, ok := prepared.(*agentLoopCase)
+			home, ok := prepared.(*homeLoopCase)
 			if !ok {
 				t.Fatalf("the Home case is %T", prepared)
 			}
@@ -290,7 +290,8 @@ func TestHomeRecordsHowEachRunEndedItsCorrection(t *testing.T) {
 
 func TestOnlyAHomeRunReportsACorrection(t *testing.T) {
 	t.Parallel()
-	if got := (&agentLoopCase{}).CorrectionOutcome(aitasks.Trace{Output: `{"replies":[]}`}); got != "" {
-		t.Fatalf("an agent loop run with no Home review reported %q", got)
+	var loop aitasks.PreparedCase = &agentLoopCase{}
+	if _, reports := loop.(interface{ CorrectionOutcome(aitasks.Trace) string }); reports {
+		t.Fatal("an agent loop run with no Home review reports a correction")
 	}
 }

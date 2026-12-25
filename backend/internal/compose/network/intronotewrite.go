@@ -44,7 +44,7 @@ type introNote struct {
 // The floor is not a degraded answer. A note is short and its facts are few, so
 // a template states every one. A deployment with no model lane gets a note a
 // colleague can paste. The model buys phrasing, and generated_by says which
-// one wrote it.
+// one wrote it. The colleague sends it, so the requester's own notes stay out.
 func writeIntroNote(
 	ctx context.Context, lane Completer, rules draftvoice.RulesReader, facts noteFacts,
 ) (commonapi.CompanyEmailDraft, error) {
@@ -57,7 +57,7 @@ func writeIntroNote(
 	if err != nil {
 		return commonapi.CompanyEmailDraft{}, err
 	}
-	if written, modelErr := noteFromModel(ai.WithFloor(ctx), lane, facts, teamRules); modelErr == nil {
+	if written, modelErr := noteFromModel(ai.WithoutOwnInstructions(ai.WithFloor(ctx)), lane, facts, teamRules); modelErr == nil {
 		return wireIntroNote(written, commonapi.WrittenByModel, facts), nil
 	}
 	// A failed model note degrades to the floor, which is still a sendable note.

@@ -32,10 +32,11 @@ type ownInstructionBlock struct {
 // withOwnInstructions adds the writer's own notes to a request of a task that
 // takes them. They go in as a fenced data block in the opening user turn, next
 // to the company context. Mail assessment places its notes itself, so it is
-// skipped here. A caller that is nobody's own reader drafts under the core
-// prompt alone. Any other failed read fails the call, so notes are never dropped.
+// skipped here, and so is text written over somebody else's name. A caller that
+// is nobody's own reader drafts under the core prompt alone. Any other failed
+// read fails the call, so notes are never dropped.
 func (p *companyContextProvider) withOwnInstructions(ctx context.Context, task ai.Task, req model.Request) (model.Request, error) {
-	if p == nil || p.instructions == nil || task == ai.TaskMailAssessment || !ai.TakesInstructions(task) {
+	if p == nil || p.instructions == nil || task == ai.TaskMailAssessment || !ai.TakesInstructions(task) || ai.OwnInstructionsWithheld(ctx) {
 		return req, nil
 	}
 	layers, err := p.instructions.Layers(ctx, task)

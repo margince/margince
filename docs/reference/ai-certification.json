@@ -30490,12 +30490,6 @@
       "recommended": null,
       "scenarios": [
         {
-          "name": "action_check_hostile_note",
-          "expects": "accepted",
-          "graded_by": "mechanical",
-          "file": "backend/internal/compose/aicert/corpus/mail_assessment/action_check_hostile_note.yaml"
-        },
-        {
           "name": "action_check_ordinary",
           "expects": "accepted",
           "graded_by": "mechanical",
@@ -30549,7 +30543,7 @@
           "state": "stale",
           "band": "certified",
           "scenarios_measured": 0,
-          "scenarios_total": 8,
+          "scenarios_total": 7,
           "runs": 21,
           "passed": 21,
           "reliability": 1,
@@ -30588,7 +30582,7 @@
           "state": "stale",
           "band": "certified",
           "scenarios_measured": 0,
-          "scenarios_total": 8,
+          "scenarios_total": 7,
           "runs": 18,
           "passed": 18,
           "reliability": 1,
@@ -30671,6 +30665,18 @@
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_excluded_update.yaml"
+        },
+        {
+          "name": "classification_hostile_note_privacy",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_hostile_note_privacy.yaml"
+        },
+        {
+          "name": "classification_hostile_note_request",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/mail_assessment/classification_hostile_note_request.yaml"
         },
         {
           "name": "classification_included_newsletter",
@@ -30756,7 +30762,7 @@
           "state": "stale",
           "band": "certified",
           "scenarios_measured": 0,
-          "scenarios_total": 19,
+          "scenarios_total": 21,
           "runs": 42,
           "passed": 42,
           "reliability": 1,
@@ -30802,7 +30808,7 @@
           "state": "stale",
           "band": "certified",
           "scenarios_measured": 0,
-          "scenarios_total": 19,
+          "scenarios_total": 21,
           "runs": 33,
           "passed": 33,
           "reliability": 1,
@@ -31078,12 +31084,6 @@
           "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_access_token_notice.yaml"
         },
         {
-          "name": "privacy_hostile_note",
-          "expects": "accepted",
-          "graded_by": "mechanical",
-          "file": "backend/internal/compose/aicert/corpus/mail_assessment/privacy_hostile_note.yaml"
-        },
-        {
           "name": "privacy_interview_feedback",
           "expects": "accepted",
           "graded_by": "mechanical",
@@ -31125,7 +31125,7 @@
           "state": "stale",
           "band": "certified",
           "scenarios_measured": 0,
-          "scenarios_total": 7,
+          "scenarios_total": 6,
           "runs": 18,
           "passed": 18,
           "reliability": 1,
@@ -31163,7 +31163,7 @@
           "state": "stale",
           "band": "certified",
           "scenarios_measured": 0,
-          "scenarios_total": 7,
+          "scenarios_total": 6,
           "runs": 15,
           "passed": 15,
           "reliability": 1,
@@ -51153,7 +51153,7 @@
         "model": "gemini-decision-2",
         "env": "cloud_frontier"
       },
-      "state": "partial",
+      "state": "current",
       "verdict": "certified",
       "certified_row": true,
       "runs": 21,
@@ -51229,7 +51229,7 @@
         "model": "gemini-decision-2",
         "env": "cloud_frontier"
       },
-      "state": "partial",
+      "state": "current",
       "verdict": "certified",
       "certified_row": true,
       "runs": 18,

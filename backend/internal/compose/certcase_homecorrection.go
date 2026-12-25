@@ -12,12 +12,20 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
+// homeLoopCase is the agent loop case of a Home review. The site check walks
+// its correction outcome too. So a change to how corrections count stales only
+// the Home records.
+type homeLoopCase struct{ *agentLoopCase }
+
+func (c *homeLoopCase) Evaluate(trace aitasks.Trace) aitasks.Outcome {
+	return c.agentLoopCase.Evaluate(trace)
+}
+
 // CorrectionOutcome replays a recorded Home run and says how its correction turn
-// ended. It is apart from Evaluate, so the grade and the site-check stamp stay as
-// they are. Off Home it reports nothing.
-func (c *agentLoopCase) CorrectionOutcome(trace aitasks.Trace) string {
+// ended. The grade does not read it.
+func (c *homeLoopCase) CorrectionOutcome(trace aitasks.Trace) string {
 	var recorded agentLoopRun
-	if c.job.Home == nil || json.Unmarshal([]byte(trace.Output), &recorded) != nil {
+	if json.Unmarshal([]byte(trace.Output), &recorded) != nil {
 		return ""
 	}
 	job, next := c.runJob(), 0
