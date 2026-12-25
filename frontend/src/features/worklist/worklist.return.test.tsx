@@ -10,6 +10,12 @@ import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
 import { translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
+import {
+  keptWorklistReturn,
+  WorklistReturnScope,
+  withWorklistReturn,
+  worklistReturnHref,
+} from "../../lib/worklist.return";
 import { readingsDay, taskRow } from "../../testing/brief.fixtures";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import {
@@ -19,12 +25,6 @@ import {
 } from "../../testing/worklist.testkit";
 import { BriefQueue } from "../brief/brief.queue";
 import { runContactMomentAction } from "../contacts/contactpage";
-import {
-  keptWorklistReturn,
-  WorklistReturnScope,
-  withWorklistReturn,
-  worklistReturnHref,
-} from "./worklist.return";
 
 afterEach(() => {
   cleanup();

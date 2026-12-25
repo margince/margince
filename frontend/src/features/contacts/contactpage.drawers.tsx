@@ -19,6 +19,7 @@ import { NOTICE_CASE_PARAM } from "../../lib/privacycaselink";
 import { navigate } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
 import { useUrlParams } from "../../lib/urlstate";
+import { navigateKeepingReturn } from "../../lib/worklist.return";
 import {
   useWriteTo,
   type WriteTo,
@@ -26,7 +27,6 @@ import {
   type WriteToTarget,
 } from "../../lib/writeto";
 import { ComposeModal } from "../mail/compose";
-import { navigateKeepingReturn } from "../worklist/worklist.return";
 import type { Contact360, ContactMomentAction } from "./contactpage";
 
 // The intent phrases a moment action can ask the composer to open with. The

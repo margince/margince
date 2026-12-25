@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
+import type { OpenReceipt } from "../../components/citations";
 import { useRoster } from "../../components/entityref";
 import { type JustIn, JustInScope } from "../../components/latestinbound";
 import {
@@ -20,7 +21,6 @@ import {
 } from "../../lib/historyentry";
 import { type EmailFocus, useOpenEmail } from "../../lib/openemail";
 import { useViewerZone } from "../../lib/viewerzone";
-import type { OpenReceipt } from "../records/record360";
 import {
   ChronologyFilter,
   ChronologyFooter,
