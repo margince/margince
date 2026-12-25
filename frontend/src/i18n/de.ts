@@ -14144,6 +14144,37 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "hiddenMail.empty": "Keine ausgeblendeten E-Mails.",
   "hiddenMail.messages_one": "{count} Nachricht",
   "hiddenMail.messages_other": "{count} Nachrichten",
+  "hideRules.title": "Ausblenderegeln",
+  "hideRules.sub":
+    "Künftige E-Mails dieser Absendeadressen und Domains werden ausgeblendet",
+  "hideRules.reach":
+    "Eine Regel blendet künftige E-Mails in deinem eigenen Postfach aus, keine bereits gespeicherten. Für gemeinsame Postfächer gibt es keine Regeln.",
+  "hideRules.spared":
+    "E-Mails, die einem Datensatz zugeordnet sind oder deren Absendeadresse als geschäftlich markiert ist, bleiben sichtbar.",
+  "hideRules.kept":
+    "Nach dem Entfernen einer Regel bleiben die von ihr ausgeblendeten Threads ausgeblendet. Stelle sie unter „Ausgeblendete E-Mails“ wieder her.",
+  "hideRules.addLabel": "Neue Regel",
+  "hideRules.addDescription":
+    "Blendet E-Mails von einer Absendeadresse oder einer ganzen Domain aus",
+  "hideRules.add": "Regel hinzufügen",
+  "hideRules.full":
+    "Du hast {max} Regeln, mehr sind nicht möglich. Entferne eine Regel, um eine neue hinzuzufügen.",
+  "hideRules.readOnly":
+    "Nur Mitglieder, die E-Mails ändern dürfen, können Regeln hinzufügen oder entfernen.",
+  "hideRules.empty": "Noch keine Regeln.",
+  "hideRules.scopeLabel": "E-Mails ausblenden von",
+  "hideRules.scope.sender": "Absendeadresse",
+  "hideRules.scope.domain": "Domain",
+  "hideRules.address": "E-Mail-Adresse",
+  "hideRules.senderHint": "Blendet künftige E-Mails von dieser Adresse aus.",
+  "hideRules.domainHint":
+    "Blendet künftige E-Mails von allen Adressen dieser Domain aus.",
+  "hideRules.notAdded": "Regel nicht hinzugefügt",
+  "hideRules.inPlace": "Regel für „{name}“ ist aktiv",
+  "hideRules.remove": "Regel für {value} entfernen",
+  "hideRules.removed":
+    "Regel entfernt. Die von ihr ausgeblendeten Threads bleiben ausgeblendet.",
+  "hideRules.restored": "Regel wieder hinzugefügt",
   "heldThreads.colThread": "Thread",
   "heldThreads.colWhy": "Grund",
   "heldThreads.colWhen": "Eingegangen",

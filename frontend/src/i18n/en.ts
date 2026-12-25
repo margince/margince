@@ -13993,6 +13993,33 @@ export const en = {
   "hiddenMail.empty": "No hidden mail.",
   "hiddenMail.messages_one": "{count} message",
   "hiddenMail.messages_other": "{count} messages",
+  "hideRules.title": "Hide rules",
+  "hideRules.sub": "Senders and domains whose later mail is hidden",
+  "hideRules.reach":
+    "A rule hides later mail in your own mailbox, not mail already stored. Shared mailboxes take no rules.",
+  "hideRules.spared":
+    "Mail filed under a record, or from a sender marked as business, stays visible.",
+  "hideRules.kept":
+    "Removing a rule does not bring back threads it hid. Restore them in “Hidden mail”.",
+  "hideRules.addLabel": "New rule",
+  "hideRules.addDescription": "Hides mail from one sender or a whole domain",
+  "hideRules.add": "Add rule",
+  "hideRules.full":
+    "You have {max} rules, the most allowed. Remove one to add another.",
+  "hideRules.readOnly":
+    "Only members who can change mail can add or remove rules.",
+  "hideRules.empty": "No rules yet.",
+  "hideRules.scopeLabel": "Hide mail from",
+  "hideRules.scope.sender": "Sender",
+  "hideRules.scope.domain": "Domain",
+  "hideRules.address": "Email address",
+  "hideRules.senderHint": "Hides later mail from this address.",
+  "hideRules.domainHint": "Hides later mail from every address of this domain.",
+  "hideRules.notAdded": "Rule not added",
+  "hideRules.inPlace": "Rule in place for “{name}”",
+  "hideRules.remove": "Remove rule for {value}",
+  "hideRules.removed": "Rule removed. Threads it hid stay hidden.",
+  "hideRules.restored": "Rule added again",
   "heldThreads.colThread": "Thread",
   "heldThreads.colWhy": "Reason",
   "heldThreads.colWhen": "Arrived",

@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -92,6 +93,12 @@ func TestTheFrontendsCopiesOfServerLimitsMatchTheirOwners(t *testing.T) {
 			read:  regexp.MustCompile(`(?m)^export const CARD_PHOTO_MAX_CARDS = ([0-9_]+);`),
 			owner: fixed(strconv.Itoa(contacts.CardPhotoMaxCards)),
 			drift: "the import names a card limit contacts.CardPhotoMaxCards does not hold, so change both together",
+		},
+		{
+			file: "../frontend/src/features/capture/hide-rules.store.ts", name: "HIDE_RULE_MAX",
+			read:  regexp.MustCompile(`(?m)^export const HIDE_RULE_MAX = ([0-9_]+);`),
+			owner: fixed(strconv.Itoa(capture.HideRuleMax)),
+			drift: "the screen offers a rule capture.HideRuleMax refuses, or refuses one it takes, so change both together",
 		},
 		{
 			file: "../frontend/src/lib/voice-refusal.ts", name: "VOICE_SOURCE_MAX_BYTES",
