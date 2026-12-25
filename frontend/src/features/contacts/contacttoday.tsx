@@ -20,13 +20,13 @@ import {
 } from "../../i18n";
 import { colleagueWork } from "../../lib/colleaguework";
 import { latePromise } from "../../lib/latepromise";
+import { basisAddsARecord } from "../../lib/moment";
 import { useSourceOpener } from "../../lib/opensource";
 import { tasksPeek } from "../../lib/standingpeeks";
 import { displayedSubject, subjectByMargince } from "../../lib/systemdisplay";
 import { taskDetail } from "../../lib/taskdetail";
 import { momentVerbWrites } from "../../lib/writeverbs";
 import { MoveButton } from "../records/movebutton";
-import { basisAddsARecord } from "../records/record360";
 import {
   MayBeDoneVerbs,
   MomentDoneVerb,
@@ -35,7 +35,8 @@ import {
 import { ActionVerb } from "./contactmomentverb";
 import { owedLateness, recordsTheMoveNames } from "./contactowed";
 import { showOpenWork } from "./contactpromises";
-import "../records/record360/record360.css";
+import "../../components/company360.css";
+import "../../components/record360.css";
 import { useCompanyZone } from "../../lib/companyzone";
 import {
   setAsideSnooze,
@@ -43,7 +44,7 @@ import {
   useSetAsideWords,
 } from "../../lib/setasidewords";
 import { useViewerZone } from "../../lib/viewerzone";
-import { openContactTab } from "../worklist/worklist.return";
+import { openContactTab } from "../../lib/worklist.return";
 
 // The next step on a contact, for the Focus card at the top of its Overview. It
 // is the move the server's ladder picked, else the record's most urgent open

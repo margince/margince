@@ -1,5 +1,6 @@
 import { memo } from "react";
 import type { components } from "../../api/schema";
+import { Citations } from "../../components/citations";
 import { Button, Card, Field, TextInput } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
 import { ErrorLine } from "../../design-system/errorline";
@@ -10,7 +11,6 @@ import {
 import { Select } from "../../design-system/select";
 import { useT } from "../../i18n";
 import { useCompany360 } from "../companies/company360";
-import { Citations } from "../records/record360";
 import type { DraftUnavailable } from "./composedraftcall";
 
 // The account-started draft: choosing what a message is about before a model

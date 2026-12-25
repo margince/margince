@@ -16,24 +16,19 @@
 // <span>; EmailEntry is a block row and cannot legally go there. One component
 // answering both would be a block element that has to promise never to be a
 // block, which is the promise nothing checks.
-//
-// Two wire shapes feed it. The shared citation carries an account's evidence;
-// the deal card's basis is DealNextBestActionEvidence, its own schema with its
-// own text field. They are adapted here rather than merged upstream, because
-// they are genuinely different rows that happen to name the same message.
 
 import {
   Citations,
   type Cited,
   type OpenReceipt,
-} from "../../../components/citations";
-import { EmailEntry } from "../../../design-system/emailentry";
-import { formatActivityWhen } from "../../../format/activitywhen";
-import { useLocale } from "../../../i18n";
+} from "../../components/citations";
+import { EmailEntry } from "../../design-system/emailentry";
+import { formatActivityWhen } from "../../format/activitywhen";
+import { useLocale } from "../../i18n";
 // The basis block is styled beside the citation chips it falls back to, in the
 // stylesheet those rules already live in.
-import "../../companies/company360.css";
-import { useViewerZone } from "../../../lib/viewerzone";
+import "../../components/company360.css";
+import { useViewerZone } from "../../lib/viewerzone";
 
 /**
  * One line of an action's basis, in the shape this component draws.

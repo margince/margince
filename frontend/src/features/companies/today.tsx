@@ -15,14 +15,14 @@
 
 import { Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
-import { Avatar, Button } from "../../../design-system/atoms";
-import { PanelRow } from "../../../design-system/panel";
-import { QuietVerbs } from "../../../design-system/verbvolume";
-import { useT } from "../../../i18n";
-import "../../companies/company360.css";
+import { Avatar, Button } from "../../design-system/atoms";
+import { PanelRow } from "../../design-system/panel";
+import { QuietVerbs } from "../../design-system/verbvolume";
+import { useT } from "../../i18n";
+import "../../components/company360.css";
 // The verb column: `.today-actions` and `.today-verb`, drawn here rather than
 // left to whichever page mounts a row that needs them.
-import "./record360.css";
+import "../../components/record360.css";
 
 /**
  * WithheldNotice names the sources the day's work could NOT be assembled from

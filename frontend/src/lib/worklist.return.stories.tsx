@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { AppLink } from "../../design-system/applink";
-import { RecordHrefScope } from "../../lib/recordhref";
-import { StoryProviders } from "../../testing/story-utils";
+import { AppLink } from "../design-system/applink";
+import { StoryProviders } from "../testing/story-utils";
+import { RecordHrefScope } from "./recordhref";
 import { WorklistReturnScope } from "./worklist.return";
 
 const meta: Meta<typeof WorklistReturnScope> = {

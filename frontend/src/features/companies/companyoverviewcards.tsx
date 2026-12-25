@@ -18,7 +18,7 @@ import {
   otherOpenTasks,
   strongestContacts,
 } from "./companyoverviewrows";
-import "./company360.css";
+import "../../components/company360.css";
 
 type Company360 = components["schemas"]["Company360"];
 type NextStep = NonNullable<Company360["next_steps"]>["data"][number];

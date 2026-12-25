@@ -2,6 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import {
+  type BriefSentence,
+  type OpenReceipt,
+  SentenceList,
+  WrittenBy,
+} from "../../components/citations";
 import { Badge, Button, EmptyState } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Eyebrow } from "../../design-system/eyebrow";
@@ -12,17 +18,7 @@ import { type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import type { Locale } from "../../i18n/locale";
 import { unwrap } from "../../lib/problem";
-import {
-  type BriefSentence,
-  type OpenReceipt,
-  SentenceList,
-  WrittenBy,
-} from "../records/record360";
-// The row and card shapes this file draws — co-rowlink, co-row-meta, co-card —
-// are defined in company360.css. Imported HERE rather than left to the caller:
-// it works today only because the company record page pulls that stylesheet in
-// for its own sake, so this file renders unstyled anywhere else.
-import "./company360.css";
+import "../../components/company360.css";
 import { listFormat } from "../../format/formatters";
 import { labelFor } from "../../lib/labelfor";
 import { AssemblyStamp, AssemblyWait } from "./companyassembly";

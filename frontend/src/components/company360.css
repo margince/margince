@@ -59,21 +59,6 @@
   min-inline-size: 0;
 }
 
-/* The reference sections, side by side. Half the measure each, because a
-   reader consults them rather than reads them through; one column as soon as
-   two would not fit, since a list squeezed to nothing is worse than a fold. */
-/* Two consulted sections side by side wherever the column gives each 24rem: a
-   1440px window with the context panel open leaves the record column about
-   52rem, and the earlier 27rem floor stacked the pair on exactly the screen
-   the design pairs them on. Narrower than that they fold into one column. */
-.co-reading-pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-  /* Folded, the two are stacked cards like any other, at the cards' gap. */
-  gap: var(--gapCards);
-  column-gap: var(--gapPanes);
-  align-items: start;
-}
 /* What this account is worth to us. The panel is one reading in five parts —
    the verdict, the dimensions under it, the two sides of the argument, the
    labelled answers, the attribution — and a hairline between consecutive

@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Panel } from "../../../design-system/panel";
-import { StoryProviders } from "../../../testing/story-utils";
+import { Panel } from "../../design-system/panel";
+import { StoryProviders } from "../../testing/story-utils";
 import { SignalStrip } from "./verdict";
 
 // The findings a reader scans before deciding to read: each states the number

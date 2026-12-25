@@ -658,7 +658,6 @@ grips
 ground
 group
 grow
-growth
 guard
 guardrail
 guess
@@ -801,7 +800,6 @@ keycaps
 keyset
 kickoff
 kind
-kit
 know
 knowledge
 known

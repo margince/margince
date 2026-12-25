@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { api } from "../../api/client";
-import type { MessageKey } from "../../i18n/en";
-import { throwProblem } from "../../lib/problem";
+import { api } from "../api/client";
+import type { MessageKey } from "../i18n/en";
+import { throwProblem } from "./problem";
 
 // The account's one-hop connection graph, as data.
 //

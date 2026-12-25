@@ -22,7 +22,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { settleFacts } from "./companyfactspanel";
 import { derivedSource } from "./evidencesource";
 import { EvidenceVerdict, factClaim } from "./evidenceverdict";
-import "./company360.css";
+import "../../components/company360.css";
 
 type CompanyFact = components["schemas"]["CompanyFact"];
 type FactSuspectReason = NonNullable<CompanyFact["suspect_reason"]>;

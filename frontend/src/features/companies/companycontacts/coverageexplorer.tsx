@@ -1,6 +1,5 @@
 import { useId, useMemo, useState } from "react";
-import { usePublishSelection } from "../../app/attention";
-import { EntityRef } from "../../components/entityref";
+import { EntityRef } from "../../../components/entityref";
 import {
   Badge,
   Button,
@@ -9,20 +8,26 @@ import {
   SearchField,
   Skeleton,
   TableScroll,
-} from "../../design-system/atoms";
-import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
-import { ErrorLine } from "../../design-system/errorline";
-import { Heading } from "../../design-system/heading";
-import { WriteRefused } from "../../design-system/querystates";
-import { forReader, holdsEveryWord, searchWords } from "../../format/collate";
-import { formatNumber } from "../../format/format";
-import { type Locale, useLocale, useT } from "../../i18n";
-import { incompleteGraph } from "../records/record360";
+} from "../../../design-system/atoms";
+import { DrawerBody, DrawerHead } from "../../../design-system/drawerbands";
+import { ErrorLine } from "../../../design-system/errorline";
+import { Heading } from "../../../design-system/heading";
+import { WriteRefused } from "../../../design-system/querystates";
+import {
+  forReader,
+  holdsEveryWord,
+  searchWords,
+} from "../../../format/collate";
+import { formatNumber } from "../../../format/format";
+import { type Locale, useLocale, useT } from "../../../i18n";
+import { usePublishSelection } from "../../../lib/attention";
 import {
   BAND_BADGE,
   type StrengthBucket,
   useCompanyGraph,
-} from "./companygraph";
+} from "../../../lib/companygraph";
+import { incompleteGraph } from "./graphcompleteness";
+import "../../../components/company360.css";
 
 // Comparing a chosen few colleagues against the account's contacts.
 //
@@ -113,7 +118,7 @@ function CoverageGrid({ companyId }: Readonly<{ companyId: string }>) {
   const [contactFilter, setContactFilter] = useState("");
   const [selected, setSelected] = useState<readonly string[]>([]);
   // The agent surface reports what the reader is doing, and a selection is the
-  // clearest statement of it a screen can make (app/attention.tsx).
+  // clearest statement of it a screen can make (lib/attention.tsx).
   usePublishSelection(selected.length);
 
   const colleagues = useMemo(
