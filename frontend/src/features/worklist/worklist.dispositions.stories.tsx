@@ -17,8 +17,8 @@ import "./worklist.css";
 // And the row's own sheet.
 import "./worklist.row.css";
 
-// The ways a row can be put down: Done on the row's line where nothing else
-// moves the work, the rest as lines of its menu.
+// The ways a row can be put down. Done is on the row's line where nothing else
+// moves the work, and the rest are lines of its menu.
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 

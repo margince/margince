@@ -104,9 +104,9 @@ function taskRequest(
 }
 
 /**
- * The fold under a task: what the story above it left unsaid, why it is due
- * now, its deal and the last contact each way, and the request the reader
- * checks for themselves.
+ * The fold under a task: what the story above it left unsaid and why it is due
+ * now. It also has the deal, the last contact each way, and the request the
+ * reader checks for themselves.
  */
 export function TaskWhyFolded({
   item,

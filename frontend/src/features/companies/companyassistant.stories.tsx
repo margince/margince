@@ -40,9 +40,9 @@ const answer = {
   ],
 };
 
-// The panel and every question in it are the agent's, so the head is violet
-// and the chips are its quiet variant rather than the neutral outline they
-// used to wear. Both themes: the tint stays put on dark and its ink lifts.
+// The panel and every question in it are the agent's. So the head is violet and
+// the chips are its quiet variant, not the neutral outline. Both themes: the tint
+// stays put on dark and its ink lifts.
 export const Default: Story = {
   render: () => {
     installFetchStub({

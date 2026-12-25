@@ -31,7 +31,7 @@ import { companyContactsListKey } from "../../../lib/companycontacts.keys";
 import { labelFor } from "../../../lib/labelfor";
 import { throwProblem } from "../../../lib/problem";
 import { useViewerZone } from "../../../lib/viewerzone";
-import { CoverageExplorer } from "../../contacts/coverageexplorer";
+import { CoverageExplorer } from "./coverageexplorer";
 import { DomainContactsCallout } from "./domaincontacts";
 
 // The company's contacts, as a list a rep works from rather than a roster they

@@ -216,7 +216,7 @@
   margin-bottom: 0;
 }
 .analytics-outlook-more > .disclosure > .disclosure-body {
-  margin-top: var(--space-2);
+  margin-top: var(--space-2); /* ds:ignore the space between two bubbles */
 }
 
 .analytics-pair > .panel {

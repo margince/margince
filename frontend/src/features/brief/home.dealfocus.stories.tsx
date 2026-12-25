@@ -17,8 +17,8 @@ import { buildQueue } from "./home.queue";
 import "./home.css";
 import "./home.drawer.css";
 
-// The deal the Worklist's focus side shows: who it is with, why now, the one
-// step to take, its facts and one fold with the reasons.
+// The deal the Worklist's focus side shows: who it is with, why now and the one
+// step to take. Its facts and one fold with the reasons follow.
 
 const meta: Meta = {
   title: "Shell/Home/Deal focus",

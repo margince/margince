@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// What a reader needs to answer the row, as the pane's facts: the last contact
-// each way and the role of who it is with, and the deal's own figures.
+// What a reader needs to answer the row, as the pane's facts. They are the last
+// contact each way, the role of who it is with, and the deal's own figures.
 //
 // Each comes from the record's own read, never a second assembly of the same
-// facts, which would be a second answer to "what do we know about them".
+// facts. That would be a second answer to "what do we know about them".
 
 import { DealSummary } from "../../components/dealsummary";
 import { useItemNames } from "../../components/itemhead";
@@ -118,8 +118,8 @@ function TouchFacts({ touch }: Readonly<{ touch: HeldTouch }>) {
   return <FactList grid facts={useTouchFacts(touch)} />;
 }
 
-// The role is dropped when absent rather than drawn blank: an absent one is
-// also the answer for a reader whose grant does not reach it.
+// The role is dropped when absent and never drawn blank. A reader whose grant does
+// not reach it gets the same answer.
 function ContactFacts({
   view,
 }: Readonly<{ view: NonNullable<ReturnType<typeof useContact360>["data"]> }>) {

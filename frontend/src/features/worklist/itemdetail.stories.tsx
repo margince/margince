@@ -13,7 +13,7 @@ import { row } from "./worklist.fixtures";
 import "./worklist.css";
 
 // A row's details, one story for each shape of row: the record, why now, the
-// verbs side by side, the facts, and a fold only for what these leave out.
+// verbs side by side and the facts. A fold holds only what these leave out.
 
 const ANA = {
   id: "c1",

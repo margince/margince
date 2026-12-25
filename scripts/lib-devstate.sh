@@ -261,3 +261,8 @@ dev_seed_override() { # dsn api bucket [seed_args]
   echo "  A partial override sends this seed's records to one stack and its rows to another." >&2
   return 1
 }
+
+# A normal stop removes the process directory but retains the database.
+dev_edition_dir() {
+  printf '%s' "$(dev_state_root)-editions/$DEV_SLUG"
+}

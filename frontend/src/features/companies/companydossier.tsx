@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import {
+  type OpenReceipt,
+  SentenceList,
+  WrittenBy,
+} from "../../components/citations";
 import { Badge, Button, EmptyState } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Panel, PanelBody } from "../../design-system/panel";
@@ -8,12 +13,8 @@ import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { unwrap } from "../../lib/problem";
 import { writtenByRule } from "../../lib/writtenby";
-import {
-  type OpenReceipt,
-  SentenceList,
-  WrittenBy,
-} from "../records/record360";
 import { AssemblyStamp, AssemblyWait } from "./companyassembly";
+import "../../components/company360.css";
 
 type Dossier = components["schemas"]["CompanyDossier"];
 type SectionKind = Dossier["sections"][number]["kind"];

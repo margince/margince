@@ -107,8 +107,8 @@ export function MeetingReadyVerb({ item }: Readonly<{ item: WorklistItem }>) {
 }
 
 /**
- * What the reader's own preparation says on the row: ready once confirmed, the
- * facts that changed since an older confirmation, or that it is still to do.
+ * What the reader's own preparation says on the row: ready once confirmed, or
+ * still to do. After an older confirmation it says which facts have changed.
  */
 export function preparationWords(
   item: WorklistItem,

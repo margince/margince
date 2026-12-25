@@ -83,7 +83,9 @@ it("has no fold for a fault whose title and day tell the whole event", () => {
     }),
   );
   expect(
-    drawer.getByRole("heading", { name: "Automation rule failed" }),
+    drawer.getByRole("heading", {
+      name: en["worklist.untitled.automation_run"],
+    }),
   ).toBeTruthy();
   expect(screen.getByTestId("why-now").textContent).toMatch(
     /^Welcome sequence · repeated failure · 22\/12\/2026/,

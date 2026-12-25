@@ -7,12 +7,23 @@ import "github.com/margince/margince/backend/internal/compose/aitasks"
 
 // CorrectionTally counts the validated runs of a site whose loop can ask for a
 // correction. Needed is how many left a decision refused; each of those ended
-// Corrected or GaveUp. Needed at zero says no measured run did.
+// Corrected or GaveUp. Needed at zero says no measured run did. ByRule counts,
+// by rule, each refusal that asked for another reply.
 type CorrectionTally struct {
-	Runs      int `json:"runs"`
-	Needed    int `json:"needed"`
-	Corrected int `json:"corrected"`
-	GaveUp    int `json:"gave_up"`
+	Runs      int            `json:"runs"`
+	Needed    int            `json:"needed"`
+	Corrected int            `json:"corrected"`
+	GaveUp    int            `json:"gave_up"`
+	ByRule    map[string]int `json:"by_rule,omitempty"`
+}
+
+func (t *CorrectionTally) addRules(rules map[string]int) {
+	for rule, n := range rules {
+		if t.ByRule == nil {
+			t.ByRule = map[string]int{}
+		}
+		t.ByRule[rule] += n
+	}
 }
 
 func summarizeCorrections(results []RunResult) *CorrectionTally {
@@ -25,6 +36,7 @@ func summarizeCorrections(results []RunResult) *CorrectionTally {
 			tally = &CorrectionTally{}
 		}
 		tally.Runs++
+		tally.addRules(run.CorrectionRules)
 		switch run.Correction {
 		case aitasks.CorrectionCorrected:
 			tally.Needed++
@@ -52,6 +64,7 @@ func correctionsOver(rows []ScenarioRecord) *CorrectionTally {
 		tally.Needed += row.Corrections.Needed
 		tally.Corrected += row.Corrections.Corrected
 		tally.GaveUp += row.Corrections.GaveUp
+		tally.addRules(row.Corrections.ByRule)
 	}
 	return tally
 }

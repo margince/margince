@@ -19,7 +19,7 @@ type Activity = components["schemas"]["Activity"];
 
 /**
  * What the face of the pane leaves out: why the task is on the list and who
- * made it, then its records, its note, and when it was logged.
+ * made it. Then come its records, its note, and when it was logged.
  */
 export function TaskHomeFold({
   task,

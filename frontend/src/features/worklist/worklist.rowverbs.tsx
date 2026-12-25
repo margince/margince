@@ -66,8 +66,8 @@ export function RowActs(props: RowActsProps) {
 }
 
 /**
- * The same verbs where a drawer has the room: each side by side, the first one
- * filled, and the menu with what puts the row down or looks into it.
+ * The same verbs where a drawer has the room, side by side with the first one
+ * filled. The menu keeps what puts the row down or looks into it.
  * `linked` are the addresses the head links already.
  */
 export function DetailActs({
@@ -271,8 +271,8 @@ const namedByStep = (
   step: RowStep,
 ) => Boolean(step.menu) && label === "notifications.action.openContact";
 
-// Opening the record, where that is what the row is for: a lead to answer, or a
-// deal the brief asks the reader to look at.
+// Opening the record, where that is what the row is for. That is a lead to answer,
+// or a deal the brief asks the reader to look at.
 function recordLead(
   item: WorklistItem,
   href: string | undefined,

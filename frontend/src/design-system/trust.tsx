@@ -394,8 +394,8 @@ function DiffSide({
   );
 }
 
-// The agent passport a change was made under: the "Agent" chip, and the name as
-// plain text beside it, since a chip's capitals would respell it. The caller
+// The agent passport a change was made under: the "Agent" chip, and the name
+// beside it. The name is plain text, since a chip's capitals would respell it. The caller
 // resolves the name; without one the chip stands alone, and never shows an id.
 // `bare` is the name alone, beside a tag that already says "Agent".
 export function PassportChip({

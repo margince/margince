@@ -146,9 +146,8 @@ function mappedCodePoints(file: string): Set<number> {
   return points;
 }
 
-// The serif sets Margince's own sentences in every shipped locale, so
-// Vietnamese keeps the serif and Home needs no per-language switch the way the
-// heading face does.
+// The serif sets Margince's own sentences in every shipped locale. So Vietnamese
+// keeps it, and Home needs no switch by language as the heading face does.
 it("sets the serif in a face that has every letter of every shipped locale", async () => {
   const glyphs = new Map(
     ["400", "700"].map((weight) => {

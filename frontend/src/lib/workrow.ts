@@ -272,8 +272,7 @@ const kindTitle = ({ source }: WorklistItem, t: Translator) =>
 const titleOf = (item: WorklistItem, { t, locale, viewer }: WorkWords) =>
   itemTitle(readerTask(sentenceTitled(item), viewer, t), t, locale, true);
 
-/** What to do about the record in `who`, without its name said again. */
-// Whose company the row says beside the step: the person's it is with.
+// Whose company the row says beside the step: the one its contact works for.
 const WITH_COMPANY: ReadonlySet<WorklistItem["source"]> = new Set<
   WorklistItem["source"]
 >([
@@ -287,6 +286,7 @@ const WITH_COMPANY: ReadonlySet<WorklistItem["source"]> = new Set<
 const companyBeside = ({ source, contact }: WorklistItem) =>
   WITH_COMPANY.has(source) ? contact?.employer?.company_name : undefined;
 
+/** What to do about the record in `who`, without its name said again. */
 function stepOf(item: WorklistItem, words: WorkWords): string | undefined {
   const { t } = words;
   switch (item.source) {

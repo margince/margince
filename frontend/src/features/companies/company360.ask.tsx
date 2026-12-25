@@ -2,6 +2,11 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import {
+  type OpenReceipt,
+  SentenceList,
+  WrittenBy,
+} from "../../components/citations";
 import { Button, Skeleton } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Eyebrow } from "../../design-system/eyebrow";
@@ -18,12 +23,7 @@ import { useLocale, useT } from "../../i18n";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { writtenByRule } from "../../lib/writtenby";
-import {
-  type OpenReceipt,
-  SentenceList,
-  WrittenBy,
-} from "../records/record360";
-import "./company360.css";
+import "../../components/company360.css";
 
 type Question = components["schemas"]["CompanyQuestion"];
 

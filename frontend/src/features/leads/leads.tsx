@@ -58,9 +58,9 @@ export type UpdateLeadRequest = components["schemas"]["UpdateLeadRequest"];
 
 import { RecordGone } from "../../components/recordgone";
 import { leadKey, leadWriteKeys } from "../../lib/leadkeys";
+import { useAddressedTab } from "../../lib/recordtab";
 import type { RecordTabId } from "../../lib/recordtaborder";
 import { useViewerZone } from "../../lib/viewerzone";
-import { useAddressedTab } from "../records/recordtab";
 
 /**
  * The shared write, as the panels that call it see it: the mutation's STATE

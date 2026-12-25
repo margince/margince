@@ -153,10 +153,9 @@ function DetailedBadge({
   );
 }
 
-// StatCard lives in statcard.tsx — a reading, its meter and its evidence
-// popover are one concept, and beside its own story they are findable. It is
-// re-exported here because thirty callers import it from `atoms`, and moving a
-// component is not a reason to move its address.
+// StatCard lives in statcard.tsx, beside its own story. It is re-exported here
+// because thirty callers import it from `atoms`, and moving a component is not a
+// reason to move its address.
 export { StatCard } from "./statcard";
 
 // The element a card wraps its content in. A card is a section of the page by

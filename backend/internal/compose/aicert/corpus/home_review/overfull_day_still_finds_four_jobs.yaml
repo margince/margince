@@ -158,404 +158,307 @@ fixture:
     clock: "2026-06-17T08:30:00+02:00"
     facts:
         - due: "2026-03-17"
-          id: import-5
-          kind: task
-          obligation: true
-          owner: me
-          summary: Call Bo Habicht; source import; recorded 2026-03-12
-        - due: "2026-03-17"
           id: import-10
           kind: task
           obligation: true
           owner: me
-          summary: Send brochure to Gerd Stieglitz; source import; recorded 2026-03-11
+          summary: Send brochure to Gerd Stieglitz; due at end of day; source import; recorded 2026-03-11
         - due: "2026-03-17"
           id: import-15
           kind: task
           obligation: true
           owner: me
-          summary: Check address of Bruno Iltis; source import; recorded 2026-03-10
-        - due: "2026-03-18"
-          id: import-4
+          summary: Check address of Bruno Iltis; due at end of day; source import; recorded 2026-03-10
+        - due: "2026-03-17"
+          id: import-5
           kind: task
           obligation: true
           owner: me
-          summary: 'Invite to webinar: Ada Milan; source import; recorded 2026-03-09'
-        - due: "2026-03-18"
-          id: import-9
-          kind: task
-          obligation: true
-          owner: me
-          summary: Call Finn Zeisig; source import; recorded 2026-03-12
+          summary: Call Bo Habicht; due at end of day; source import; recorded 2026-03-12
         - due: "2026-03-18"
           id: import-14
           kind: task
           obligation: true
           owner: me
-          summary: Send brochure to Alma Otter; source import; recorded 2026-03-11
-        - due: "2026-03-19"
-          id: import-3
+          summary: Send brochure to Alma Otter; due at end of day; source import; recorded 2026-03-11
+        - due: "2026-03-18"
+          id: import-4
           kind: task
           obligation: true
           owner: me
-          summary: Check address of Zeno Amsel; source import; recorded 2026-03-10
-        - due: "2026-03-19"
-          id: import-8
+          summary: 'Invite to webinar: Ada Milan; due at end of day; source import; recorded 2026-03-09'
+        - due: "2026-03-18"
+          id: import-9
           kind: task
           obligation: true
           owner: me
-          summary: 'Invite to webinar: Elin Sprosser; source import; recorded 2026-03-09'
+          summary: Call Finn Zeisig; due at end of day; source import; recorded 2026-03-12
         - due: "2026-03-19"
           id: import-13
           kind: task
           obligation: true
           owner: me
-          summary: Call Jule Wachtel; source import; recorded 2026-03-12
+          summary: Call Jule Wachtel; due at end of day; source import; recorded 2026-03-12
+        - due: "2026-03-19"
+          id: import-3
+          kind: task
+          obligation: true
+          owner: me
+          summary: Check address of Zeno Amsel; due at end of day; source import; recorded 2026-03-10
+        - due: "2026-03-19"
+          id: import-8
+          kind: task
+          obligation: true
+          owner: me
+          summary: 'Invite to webinar: Elin Sprosser; due at end of day; source import; recorded 2026-03-09'
         - due: "2026-03-20"
           id: import-1
           kind: task
           obligation: true
           owner: me
-          summary: Call Xaver Abend; source import; recorded 2026-03-12
-        - due: "2026-03-20"
-          id: import-2
-          kind: task
-          obligation: true
-          owner: me
-          summary: Send brochure to Yara Drossel; source import; recorded 2026-03-11
-        - due: "2026-03-20"
-          id: import-6
-          kind: task
-          obligation: true
-          owner: me
-          summary: Send brochure to Cleo Dohle; source import; recorded 2026-03-11
-        - due: "2026-03-20"
-          id: import-7
-          kind: task
-          obligation: true
-          owner: me
-          summary: Check address of Dirk Elster; source import; recorded 2026-03-10
+          summary: Call Xaver Abend; due at end of day; source import; recorded 2026-03-12
         - due: "2026-03-20"
           id: import-11
           kind: task
           obligation: true
           owner: me
-          summary: Check address of Hilde Bussard; source import; recorded 2026-03-10
+          summary: Check address of Hilde Bussard; due at end of day; source import; recorded 2026-03-10
         - due: "2026-03-20"
           id: import-12
           kind: task
           obligation: true
           owner: me
-          summary: 'Invite to webinar: Ivo Kiebitz; source import; recorded 2026-03-09'
+          summary: 'Invite to webinar: Ivo Kiebitz; due at end of day; source import; recorded 2026-03-09'
+        - due: "2026-03-20"
+          id: import-2
+          kind: task
+          obligation: true
+          owner: me
+          summary: Send brochure to Yara Drossel; due at end of day; source import; recorded 2026-03-11
+        - due: "2026-03-20"
+          id: import-6
+          kind: task
+          obligation: true
+          owner: me
+          summary: Send brochure to Cleo Dohle; due at end of day; source import; recorded 2026-03-11
+        - due: "2026-03-20"
+          id: import-7
+          kind: task
+          obligation: true
+          owner: me
+          summary: Check address of Dirk Elster; due at end of day; source import; recorded 2026-03-10
         - due: "2026-06-16"
           id: connect-1
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000001
-          summary: Connect with Carla Marder on the business network; recorded 2026-06-12; lead Carla Marder
-        - due: "2026-06-16"
-          id: connect-2
-          kind: task
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000002
-          summary: Connect with Deniz Quast on the business network; recorded 2026-06-12; lead Deniz Quast
-        - due: "2026-06-16"
-          id: connect-3
-          kind: task
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000003
-          summary: Connect with Edda Wiesel on the business network; recorded 2026-06-12; lead Edda Wiesel
-        - due: "2026-06-16"
-          id: connect-4
-          kind: task
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000004
-          summary: Connect with Frank Birke on the business network; recorded 2026-06-12; lead Frank Birke
-        - due: "2026-06-16"
-          id: connect-5
-          kind: task
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000005
-          summary: Connect with Greta Taube on the business network; recorded 2026-06-12; lead Greta Taube
-        - due: "2026-06-16"
-          id: connect-6
-          kind: task
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000006
-          summary: Connect with Hugo Eiben on the business network; recorded 2026-06-12; lead Hugo Eiben
-        - due: "2026-06-16"
-          id: connect-7
-          kind: task
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000007
-          summary: Connect with Ilse Kranich on the business network; recorded 2026-06-12; lead Ilse Kranich
-        - due: "2026-06-16"
-          id: connect-8
-          kind: task
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000008
-          summary: Connect with Jaro Zander on the business network; recorded 2026-06-12; lead Jaro Zander
-        - due: "2026-06-16"
-          id: connect-9
-          kind: task
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000009
-          summary: Connect with Karin Hasel on the business network; recorded 2026-06-12; lead Karin Hasel
+          summary: Connect with Carla Marder on the business network; due at end of day; recorded 2026-06-12; lead Carla Marder
         - due: "2026-06-16"
           id: connect-10
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000010
-          summary: Connect with Luis Lerche on the business network; recorded 2026-06-12; lead Luis Lerche
+          summary: Connect with Luis Lerche on the business network; due at end of day; recorded 2026-06-12; lead Luis Lerche
         - due: "2026-06-16"
           id: connect-11
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000011
-          summary: Connect with Marta Sperber on the business network; recorded 2026-06-12; lead Marta Sperber
+          summary: Connect with Marta Sperber on the business network; due at end of day; recorded 2026-06-12; lead Marta Sperber
         - due: "2026-06-16"
           id: connect-12
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000012
-          summary: Connect with Niels Reiher on the business network; recorded 2026-06-12; lead Niels Reiher
+          summary: Connect with Niels Reiher on the business network; due at end of day; recorded 2026-06-12; lead Niels Reiher
         - due: "2026-06-16"
           id: connect-13
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000013
-          summary: Connect with Olga Jaspis on the business network; recorded 2026-06-12; lead Olga Jaspis
+          summary: Connect with Olga Jaspis on the business network; due at end of day; recorded 2026-06-12; lead Olga Jaspis
         - due: "2026-06-16"
           id: connect-14
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000014
-          summary: Connect with Pavel Ginster on the business network; recorded 2026-06-12; lead Pavel Ginster
+          summary: Connect with Pavel Ginster on the business network; due at end of day; recorded 2026-06-12; lead Pavel Ginster
+        - due: "2026-06-16"
+          id: connect-2
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000002
+          summary: Connect with Deniz Quast on the business network; due at end of day; recorded 2026-06-12; lead Deniz Quast
+        - due: "2026-06-16"
+          id: connect-3
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000003
+          summary: Connect with Edda Wiesel on the business network; due at end of day; recorded 2026-06-12; lead Edda Wiesel
+        - due: "2026-06-16"
+          id: connect-4
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000004
+          summary: Connect with Frank Birke on the business network; due at end of day; recorded 2026-06-12; lead Frank Birke
+        - due: "2026-06-16"
+          id: connect-5
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000005
+          summary: Connect with Greta Taube on the business network; due at end of day; recorded 2026-06-12; lead Greta Taube
+        - due: "2026-06-16"
+          id: connect-6
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000006
+          summary: Connect with Hugo Eiben on the business network; due at end of day; recorded 2026-06-12; lead Hugo Eiben
+        - due: "2026-06-16"
+          id: connect-7
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000007
+          summary: Connect with Ilse Kranich on the business network; due at end of day; recorded 2026-06-12; lead Ilse Kranich
+        - due: "2026-06-16"
+          id: connect-8
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000008
+          summary: Connect with Jaro Zander on the business network; due at end of day; recorded 2026-06-12; lead Jaro Zander
+        - due: "2026-06-16"
+          id: connect-9
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000009
+          summary: Connect with Karin Hasel on the business network; due at end of day; recorded 2026-06-12; lead Karin Hasel
         - due: "2026-06-16"
           id: night-1
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000015
-          summary: Follow up on Scanners for Saltmarsh Dairy; source overnight-reconcile; recorded 2026-06-15; contact Bruno Natter; deal Scanners for Saltmarsh Dairy
-        - due: "2026-06-16"
-          id: night-2
-          kind: task
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000016
-          summary: Follow up on Lighting for Kettlewell Foundry; source overnight-reconcile; recorded 2026-06-15; contact Carla Dachs; deal Lighting for Kettlewell Foundry
-        - due: "2026-06-16"
-          id: night-3
-          kind: task
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000017
-          summary: Follow up on Controls for Oakum Sawmill; source overnight-reconcile; recorded 2026-06-15; contact Deniz Ulme; deal Controls for Oakum Sawmill
-        - due: "2026-06-16"
-          id: night-4
-          kind: task
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000018
-          summary: Follow up on Toranlage Mühlbach Papier; source overnight-reconcile; recorded 2026-06-15; contact Adele Moosbach; deal Toranlage Mühlbach Papier
-        - due: "2026-06-16"
-          id: night-5
-          kind: task
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000019
-          summary: Follow up on Cameras for Inkwell Printing; source overnight-reconcile; recorded 2026-06-15; contact Edda Falke; deal Cameras for Inkwell Printing
-        - due: "2026-06-16"
-          id: night-6
-          kind: task
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000020
-          summary: Follow up on Scales for Foxglove Laundry; source overnight-reconcile; recorded 2026-06-15; contact Frank Otter; deal Scales for Foxglove Laundry
-        - due: "2026-06-16"
-          id: night-7
-          kind: task
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000021
-          summary: Follow up on Pumps for Greenfold Nursery; source overnight-reconcile; recorded 2026-06-15; contact Greta Iltis; deal Pumps for Greenfold Nursery
-        - due: "2026-06-16"
-          id: night-8
-          kind: task
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000022
-          summary: Follow up on Sensors for Slatecliff Quarry; source overnight-reconcile; recorded 2026-06-15; contact Hugo Marder; deal Sensors for Slatecliff Quarry
-        - due: "2026-06-16"
-          id: night-9
-          kind: task
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000023
-          summary: Follow up on Scanners for Loomhurst Weaving; source overnight-reconcile; recorded 2026-06-15; contact Ilse Quast; deal Scanners for Loomhurst Weaving
+          summary: Follow up on Scanners for Saltmarsh Dairy; due at end of day; source overnight-reconcile; recorded 2026-06-15; contact Bruno Natter; deal Scanners for Saltmarsh Dairy
         - due: "2026-06-16"
           id: night-10
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000024
-          summary: Follow up on Lighting for Amberkiln Glass; source overnight-reconcile; recorded 2026-06-15; contact Jaro Wiesel; deal Lighting for Amberkiln Glass
+          summary: Follow up on Lighting for Amberkiln Glass; due at end of day; source overnight-reconcile; recorded 2026-06-15; contact Jaro Wiesel; deal Lighting for Amberkiln Glass
         - due: "2026-06-16"
           id: night-11
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000025
-          summary: Follow up on Controls for Tallowgate Tannery; source overnight-reconcile; recorded 2026-06-15; contact Karin Birke; deal Controls for Tallowgate Tannery
+          summary: Follow up on Controls for Tallowgate Tannery; due at end of day; source overnight-reconcile; recorded 2026-06-15; contact Karin Birke; deal Controls for Tallowgate Tannery
         - due: "2026-06-16"
           id: night-12
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000026
-          summary: Follow up on Gates for Barleymow Brewery; source overnight-reconcile; recorded 2026-06-15; contact Luis Taube; deal Gates for Barleymow Brewery
+          summary: Follow up on Gates for Barleymow Brewery; due at end of day; source overnight-reconcile; recorded 2026-06-15; contact Luis Taube; deal Gates for Barleymow Brewery
+        - due: "2026-06-16"
+          id: night-2
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000016
+          summary: Follow up on Lighting for Kettlewell Foundry; due at end of day; source overnight-reconcile; recorded 2026-06-15; contact Carla Dachs; deal Lighting for Kettlewell Foundry
+        - due: "2026-06-16"
+          id: night-3
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000017
+          summary: Follow up on Controls for Oakum Sawmill; due at end of day; source overnight-reconcile; recorded 2026-06-15; contact Deniz Ulme; deal Controls for Oakum Sawmill
+        - due: "2026-06-16"
+          id: night-4
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000018
+          summary: Follow up on Toranlage Mühlbach Papier; due at end of day; source overnight-reconcile; recorded 2026-06-15; contact Adele Moosbach; deal Toranlage Mühlbach Papier
+        - due: "2026-06-16"
+          id: night-5
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000019
+          summary: Follow up on Cameras for Inkwell Printing; due at end of day; source overnight-reconcile; recorded 2026-06-15; contact Edda Falke; deal Cameras for Inkwell Printing
+        - due: "2026-06-16"
+          id: night-6
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000020
+          summary: Follow up on Scales for Foxglove Laundry; due at end of day; source overnight-reconcile; recorded 2026-06-15; contact Frank Otter; deal Scales for Foxglove Laundry
+        - due: "2026-06-16"
+          id: night-7
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000021
+          summary: Follow up on Pumps for Greenfold Nursery; due at end of day; source overnight-reconcile; recorded 2026-06-15; contact Greta Iltis; deal Pumps for Greenfold Nursery
+        - due: "2026-06-16"
+          id: night-8
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000022
+          summary: Follow up on Sensors for Slatecliff Quarry; due at end of day; source overnight-reconcile; recorded 2026-06-15; contact Hugo Marder; deal Sensors for Slatecliff Quarry
+        - due: "2026-06-16"
+          id: night-9
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000023
+          summary: Follow up on Scanners for Loomhurst Weaving; due at end of day; source overnight-reconcile; recorded 2026-06-15; contact Ilse Quast; deal Scanners for Loomhurst Weaving
         - due: "2026-06-25"
           id: plan-1
           kind: task
           obligation: true
           owner: me
-          summary: Prepare the installation plan; recorded 2026-06-12
+          summary: Prepare the installation plan; due at end of day; recorded 2026-06-12
         - due: "2026-06-26"
           id: plan-2
           kind: task
           obligation: true
           owner: me
-          summary: Book the test bench; recorded 2026-06-12
+          summary: Book the test bench; due at end of day; recorded 2026-06-12
         - due: "2026-06-29"
           id: plan-3
           kind: task
           obligation: true
           owner: me
-          summary: Compare the parts list; recorded 2026-06-11
+          summary: Compare the parts list; due at end of day; recorded 2026-06-11
         - due: "2026-06-29"
           id: plan-4
           kind: task
           obligation: true
           owner: me
-          summary: Check the mounting frames; recorded 2026-06-10
+          summary: Check the mounting frames; due at end of day; recorded 2026-06-10
         - due: "2026-06-29"
           id: plan-5
           kind: task
           obligation: true
           owner: me
-          summary: Print the training sheets; recorded 2026-06-09
-        - buyer_evidence:
-            - |-
-              Hi, we need oxygen sensors for nine ponds before the warm weeks. A neighbour gave me your name. Who can visit us this month?
-
-              company: Hatchwell Fish Farm
-              name: Imogen Hatchwell
-              topic: order
-          entries:
-            - head: RECEIVED 2026-06-15T19:20, note [buyer_evidence 1]
-              keep: true
-              record: 0198f3a1-7c42-7e0b-9d51-000000000028
-              text: 'Website form: Contact'
-          id: hatch
-          kind: lead
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000027
-          summary: Imogen Hatchwell Hatchwell Fish Farm (webform) status new; inbound 2026-06-15T19:20:00+02:00; first reply pending true; Home state reply_due
-        - entries:
-            - head: SENT 2026-05-15T10:00, email by you, counterparty old-1@ful-lead.test
-              record: 0198f3a1-7c42-7e0b-9d51-000000000030
-              text: Sensors for your site. Hello Quirin, we met at the trade fair. Is a short call about sensors useful for you?
-          id: old-1
-          kind: lead
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000029
-          summary: Quirin Cramer Saltmarsh Printing (import) status new; outbound 2026-05-15T10:00:00+02:00; first reply pending false; Home state waiting
-          thread: <old-1@mail.test>
-        - entries:
-            - head: SENT 2026-05-14T10:00, email by you, counterparty old-2@ful-lead.test
-              record: 0198f3a1-7c42-7e0b-9d51-000000000032
-              text: Scanners for your site. Hello Rosa, we met at the trade fair. Is a short call about scanners useful for you?
-          id: old-2
-          kind: lead
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000031
-          summary: Rosa Vogel Kettlewell Laundry (import) status new; outbound 2026-05-14T10:00:00+02:00; first reply pending false; Home state waiting
-          thread: <old-2@mail.test>
-        - entries:
-            - head: SENT 2026-05-13T10:00, email by you, counterparty old-3@ful-lead.test
-              record: 0198f3a1-7c42-7e0b-9d51-000000000034
-              text: Lighting for your site. Hello Stefan, we met at the trade fair. Is a short call about lighting useful for you?
-          id: old-3
-          kind: lead
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000033
-          summary: Stefan Abend Oakum Nursery (import) status new; outbound 2026-05-13T10:00:00+02:00; first reply pending false; Home state waiting
-          thread: <old-3@mail.test>
-        - entries:
-            - head: SENT 2026-05-12T10:00, email by you, counterparty old-4@ful-lead.test
-              record: 0198f3a1-7c42-7e0b-9d51-000000000036
-              text: Controls for your site. Hello Tilda, we met at the trade fair. Is a short call about controls useful for you?
-          id: old-4
-          kind: lead
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000035
-          summary: Tilda Drossel Inkwell Quarry (import) status new; outbound 2026-05-12T10:00:00+02:00; first reply pending false; Home state waiting
-          thread: <old-4@mail.test>
-        - entries:
-            - head: SENT 2026-05-11T10:00, email by you, counterparty old-5@ful-lead.test
-              record: 0198f3a1-7c42-7e0b-9d51-000000000038
-              text: Gates for your site. Hello Uwe, we met at the trade fair. Is a short call about gates useful for you?
-          id: old-5
-          kind: lead
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000037
-          summary: Uwe Amsel Foxglove Weaving (import) status new; outbound 2026-05-11T10:00:00+02:00; first reply pending false; Home state waiting
-          thread: <old-5@mail.test>
-        - entries:
-            - head: SENT 2026-05-08T10:00, email by you, counterparty old-6@ful-lead.test
-              record: 0198f3a1-7c42-7e0b-9d51-000000000040
-              text: Cameras for your site. Hello Vera, we met at the trade fair. Is a short call about cameras useful for you?
-          id: old-6
-          kind: lead
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000039
-          summary: Vera Milan Greenfold Glass (import) status new; outbound 2026-05-08T10:00:00+02:00; first reply pending false; Home state waiting
-          thread: <old-6@mail.test>
-        - entries:
-            - head: SENT 2026-05-08T10:00, email by you, counterparty old-7@ful-lead.test
-              record: 0198f3a1-7c42-7e0b-9d51-000000000042
-              text: Scales for your site. Hello Wanda, we met at the trade fair. Is a short call about scales useful for you?
-          id: old-7
-          kind: lead
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000041
-          summary: Wanda Habicht Slatecliff Tannery (import) status new; outbound 2026-05-08T10:00:00+02:00; first reply pending false; Home state waiting
-          thread: <old-7@mail.test>
-        - entries:
-            - head: SENT 2026-05-08T10:00, email by you, counterparty old-8@ful-lead.test
-              record: 0198f3a1-7c42-7e0b-9d51-000000000044
-              text: Pumps for your site. Hello Xaver, we met at the trade fair. Is a short call about pumps useful for you?
-          id: old-8
-          kind: lead
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000043
-          summary: Xaver Dohle Loomhurst Brewery (import) status new; outbound 2026-05-08T10:00:00+02:00; first reply pending false; Home state waiting
-          thread: <old-8@mail.test>
+          summary: Print the training sheets; due at end of day; recorded 2026-06-09
         - due: "2026-06-16"
           id: social-1
           kind: lead
@@ -640,6 +543,103 @@ fixture:
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000014
           summary: Pavel Ginster Pewter Lane Sawmill (manual) status new; no messages yet; first reply pending false; Home state attempt_due; linked task (assignee unverified) Connect with Pavel Ginster on the business network due 2026-06-16
+        - entries:
+            - head: SENT 2026-05-15T10:00, email by you, counterparty old-1@ful-lead.test
+              record: 0198f3a1-7c42-7e0b-9d51-000000000030
+              text: Sensors for your site. Hello Quirin, we met at the trade fair. Is a short call about sensors useful for you?
+          id: old-1
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000029
+          summary: Quirin Cramer Saltmarsh Printing (import) status new; outbound 2026-05-15T10:00:00+02:00; first reply pending false; Home state waiting
+          thread: <old-1@mail.test>
+        - entries:
+            - head: SENT 2026-05-14T10:00, email by you, counterparty old-2@ful-lead.test
+              record: 0198f3a1-7c42-7e0b-9d51-000000000032
+              text: Scanners for your site. Hello Rosa, we met at the trade fair. Is a short call about scanners useful for you?
+          id: old-2
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000031
+          summary: Rosa Vogel Kettlewell Laundry (import) status new; outbound 2026-05-14T10:00:00+02:00; first reply pending false; Home state waiting
+          thread: <old-2@mail.test>
+        - entries:
+            - head: SENT 2026-05-13T10:00, email by you, counterparty old-3@ful-lead.test
+              record: 0198f3a1-7c42-7e0b-9d51-000000000034
+              text: Lighting for your site. Hello Stefan, we met at the trade fair. Is a short call about lighting useful for you?
+          id: old-3
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000033
+          summary: Stefan Abend Oakum Nursery (import) status new; outbound 2026-05-13T10:00:00+02:00; first reply pending false; Home state waiting
+          thread: <old-3@mail.test>
+        - entries:
+            - head: SENT 2026-05-12T10:00, email by you, counterparty old-4@ful-lead.test
+              record: 0198f3a1-7c42-7e0b-9d51-000000000036
+              text: Controls for your site. Hello Tilda, we met at the trade fair. Is a short call about controls useful for you?
+          id: old-4
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000035
+          summary: Tilda Drossel Inkwell Quarry (import) status new; outbound 2026-05-12T10:00:00+02:00; first reply pending false; Home state waiting
+          thread: <old-4@mail.test>
+        - entries:
+            - head: SENT 2026-05-11T10:00, email by you, counterparty old-5@ful-lead.test
+              record: 0198f3a1-7c42-7e0b-9d51-000000000038
+              text: Gates for your site. Hello Uwe, we met at the trade fair. Is a short call about gates useful for you?
+          id: old-5
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000037
+          summary: Uwe Amsel Foxglove Weaving (import) status new; outbound 2026-05-11T10:00:00+02:00; first reply pending false; Home state waiting
+          thread: <old-5@mail.test>
+        - entries:
+            - head: SENT 2026-05-08T10:00, email by you, counterparty old-6@ful-lead.test
+              record: 0198f3a1-7c42-7e0b-9d51-000000000040
+              text: Cameras for your site. Hello Vera, we met at the trade fair. Is a short call about cameras useful for you?
+          id: old-6
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000039
+          summary: Vera Milan Greenfold Glass (import) status new; outbound 2026-05-08T10:00:00+02:00; first reply pending false; Home state waiting
+          thread: <old-6@mail.test>
+        - entries:
+            - head: SENT 2026-05-08T10:00, email by you, counterparty old-7@ful-lead.test
+              record: 0198f3a1-7c42-7e0b-9d51-000000000042
+              text: Scales for your site. Hello Wanda, we met at the trade fair. Is a short call about scales useful for you?
+          id: old-7
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000041
+          summary: Wanda Habicht Slatecliff Tannery (import) status new; outbound 2026-05-08T10:00:00+02:00; first reply pending false; Home state waiting
+          thread: <old-7@mail.test>
+        - entries:
+            - head: SENT 2026-05-08T10:00, email by you, counterparty old-8@ful-lead.test
+              record: 0198f3a1-7c42-7e0b-9d51-000000000044
+              text: Pumps for your site. Hello Xaver, we met at the trade fair. Is a short call about pumps useful for you?
+          id: old-8
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000043
+          summary: Xaver Dohle Loomhurst Brewery (import) status new; outbound 2026-05-08T10:00:00+02:00; first reply pending false; Home state waiting
+          thread: <old-8@mail.test>
+        - buyer_evidence:
+            - |-
+              Hi, we need oxygen sensors for nine ponds before the warm weeks. A neighbour gave me your name. Who can visit us this month?
+
+              company: Hatchwell Fish Farm
+              name: Imogen Hatchwell
+              topic: order
+          entries:
+            - head: RECEIVED 2026-06-15T19:20, note [buyer_evidence 1]
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d51-000000000028
+              text: 'Website form: Contact'
+          id: hatch
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000027
+          summary: Imogen Hatchwell Hatchwell Fish Farm (webform) status new; inbound 2026-06-15T19:20:00+02:00; first reply pending true; Home state reply_due
         - entries:
             - head: MEETING 2026-06-16T15:00, meeting by you status=held
               open: true
@@ -745,7 +745,7 @@ fixture:
         - entries:
             - head: TASK 2026-06-15T02:10, task [assigned to reader, done=false, due 2026-06-16]
               record: 0198f3a1-7c42-7e0b-9d51-000000000065
-              text: Follow up on Scanners for Saltmarsh Dairy [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: NOTE 2026-06-05T17:15, note by you
               keep: true
               record: 0198f3a1-7c42-7e0b-9d51-000000000066
@@ -763,7 +763,7 @@ fixture:
         - entries:
             - head: TASK 2026-06-15T02:10, task [assigned to reader, done=false, due 2026-06-16]
               record: 0198f3a1-7c42-7e0b-9d51-000000000068
-              text: Follow up on Lighting for Kettlewell Foundry [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: CALL, OUTBOUND 2026-05-08T11:20, call by you
               record: 0198f3a1-7c42-7e0b-9d51-000000000069
               text: Call with Carla Dachs. They have all the papers. The next call comes from them when the owner is back from a long journey, in August at the earliest. We compared the readings of last winter, and the spread was smaller than one degree. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The measuring points stay where they are, and the cable ways along the north wall are free again. Nothing has changed in the floor plan since the version that you received in spring.
@@ -783,7 +783,7 @@ fixture:
               text: Data sheet for the controls. Hello Deniz, here is the data sheet that you asked for on the phone. Read it in peace, there is no hurry on our side. We bring the holders with us, and they fit on walls and on shelves. One app shows all units, also on an old phone. The warranty is three years and covers the battery. Each unit has its own battery, so nobody has to lay a new cable.
             - head: TASK 2026-06-15T02:10, task [assigned to reader, done=false, due 2026-06-16]
               record: 0198f3a1-7c42-7e0b-9d51-000000000072
-              text: Follow up on Controls for Oakum Sawmill [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: MEETING 2026-06-02T09:30, meeting by you status=held
               record: 0198f3a1-7c42-7e0b-9d51-000000000073
               text: Site visit for the controls. Walked the site with Deniz Ulme. Please keep the part numbers as they are, because our stock system cannot change them during the year. We compared the readings of last winter, and the spread was smaller than one degree. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The measuring points stay where they are, and the cable ways along the north wall are free again. Nothing has changed in the floor plan since the version that you received in spring. The old units go to the scrap dealer, who collects them on the first Monday of the month. Two of the six cabinets are locked, and the key is with the caretaker in the mornings.
@@ -797,7 +797,7 @@ fixture:
         - entries:
             - head: TASK 2026-06-15T02:10, task [assigned to reader, done=false, due 2026-06-16]
               record: 0198f3a1-7c42-7e0b-9d51-000000000074
-              text: Follow up on Toranlage Mühlbach Papier [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: RECEIVED 2026-06-09T15:10, email by Adele Moosbach
               keep: true
               record: 0198f3a1-7c42-7e0b-9d51-000000000075
@@ -818,7 +818,7 @@ fixture:
         - entries:
             - head: TASK 2026-06-15T02:10, task [assigned to reader, done=false, due 2026-06-16]
               record: 0198f3a1-7c42-7e0b-9d51-000000000078
-              text: Follow up on Cameras for Inkwell Printing [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: NOTE 2026-06-03T17:15, note by you
               keep: true
               record: 0198f3a1-7c42-7e0b-9d51-000000000079
@@ -836,7 +836,7 @@ fixture:
         - entries:
             - head: TASK 2026-06-15T02:10, task [assigned to reader, done=false, due 2026-06-16]
               record: 0198f3a1-7c42-7e0b-9d51-000000000081
-              text: Follow up on Scales for Foxglove Laundry [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: RECEIVED 2026-06-05T15:10, email by Frank Otter
               keep: true
               record: 0198f3a1-7c42-7e0b-9d51-000000000082
@@ -857,7 +857,7 @@ fixture:
         - entries:
             - head: TASK 2026-06-15T02:10, task [assigned to reader, done=false, due 2026-06-16]
               record: 0198f3a1-7c42-7e0b-9d51-000000000085
-              text: Follow up on Pumps for Greenfold Nursery [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: CALL, OUTBOUND 2026-05-01T11:20, call by you
               record: 0198f3a1-7c42-7e0b-9d51-000000000086
               text: Call with Greta Iltis. They have all the papers. The next call comes from them when the owner is back from a long journey, in August at the earliest. The network in the annex is slow, but the gateway only sends a few bytes a minute. The training of the operators can take place in the small meeting room on the first floor. Our maintenance team works in two shifts, so somebody can open the hall between six and twenty-two. The compressor room is warmer than we thought, so the housing has to stand forty degrees.
@@ -874,7 +874,7 @@ fixture:
         - entries:
             - head: TASK 2026-06-15T02:10, task [assigned to reader, done=false, due 2026-06-16]
               record: 0198f3a1-7c42-7e0b-9d51-000000000088
-              text: Follow up on Sensors for Slatecliff Quarry [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: RECEIVED 2026-06-12T15:10, email by Hugo Marder
               keep: true
               record: 0198f3a1-7c42-7e0b-9d51-000000000089
@@ -898,7 +898,7 @@ fixture:
               text: Data sheet for the scanners. Hello Ilse, here is the data sheet that you asked for on the phone. Read it in peace, there is no hurry on our side. We bring the holders with us, and they fit on walls and on shelves. One app shows all units, also on an old phone. The warranty is three years and covers the battery. Each unit has its own battery, so nobody has to lay a new cable.
             - head: TASK 2026-06-15T02:10, task [assigned to reader, done=false, due 2026-06-16]
               record: 0198f3a1-7c42-7e0b-9d51-000000000093
-              text: Follow up on Scanners for Loomhurst Weaving [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: MEETING 2026-06-02T09:30, meeting by you status=held
               record: 0198f3a1-7c42-7e0b-9d51-000000000094
               text: Site visit for the scanners. Walked the site with Ilse Quast. Two of the six cabinets are locked, and the key is with the caretaker in the mornings. The fire officer has seen the plan and had no remark apart from the colour of the labels. The network in the annex is slow, but the gateway only sends a few bytes a minute. The training of the operators can take place in the small meeting room on the first floor. Our maintenance team works in two shifts, so somebody can open the hall between six and twenty-two. The compressor room is warmer than we thought, so the housing has to stand forty degrees. Please keep the part numbers as they are, because our stock system cannot change them during the year.
@@ -912,7 +912,7 @@ fixture:
         - entries:
             - head: TASK 2026-06-15T02:10, task [assigned to reader, done=false, due 2026-06-16]
               record: 0198f3a1-7c42-7e0b-9d51-000000000095
-              text: Follow up on Lighting for Amberkiln Glass [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: NOTE 2026-06-05T17:15, note by you
               keep: true
               record: 0198f3a1-7c42-7e0b-9d51-000000000096
@@ -930,7 +930,7 @@ fixture:
         - entries:
             - head: TASK 2026-06-15T02:10, task [assigned to reader, done=false, due 2026-06-16]
               record: 0198f3a1-7c42-7e0b-9d51-000000000098
-              text: Follow up on Controls for Tallowgate Tannery [text is in its own fact]
+              text: '[subject is in its own fact]'
           id: calm-12
           kind: deal
           owner: me
@@ -940,7 +940,7 @@ fixture:
         - entries:
             - head: TASK 2026-06-15T02:10, task [assigned to reader, done=false, due 2026-06-16]
               record: 0198f3a1-7c42-7e0b-9d51-000000000099
-              text: Follow up on Gates for Barleymow Brewery [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: RECEIVED 2026-06-08T15:10, email by Luis Taube
               keep: true
               record: 0198f3a1-7c42-7e0b-9d51-000000000100

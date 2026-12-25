@@ -9,8 +9,8 @@ import type { DealWords } from "../lib/homedealrow";
 import "./dealsay.css";
 
 /**
- * What a row or a detail says: Margince's words in the bubble, the buyer's own
- * quoted as plain text, and an absence, a fault or a source as quiet text.
+ * What a row or a detail says. Margince's words are in the bubble and the buyer's
+ * own are quoted as plain text. An absence, a fault or a source is quiet text.
  */
 export function DealSay({
   words: { said, step = false, plain, quote },

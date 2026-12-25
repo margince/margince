@@ -361,9 +361,9 @@ describe("Deal360's signal chips state their trigger", () => {
 });
 
 describe("Deal360's brief discloses the machine that wrote it", () => {
-  // The panel the fold lives in, which is the brief. Named this way rather than
-  // by "the first .panel-ai on the page": the day's work above it wears the
-  // violet band too, so a page-wide query would answer about the wrong panel.
+  // The panel the fold lives in, which is the brief. The day's work above it has
+  // the violet band too. A page-wide query for "the first .panel-ai" would answer
+  // about the wrong panel.
   function briefPanel(container: HTMLElement): HTMLElement {
     const fold = container.querySelector("details.deal360-fold");
     const panel = fold?.closest(".panel");

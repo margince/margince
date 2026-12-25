@@ -2,6 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import {
+  type BriefSentence,
+  type OpenReceipt,
+  SentenceList,
+  WrittenBy,
+} from "../../components/citations";
 import { AiTag } from "../../design-system/aitag";
 import { Badge, Button, EmptyState } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
@@ -14,17 +20,7 @@ import { type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import type { Locale } from "../../i18n/locale";
 import { unwrap } from "../../lib/problem";
-import {
-  type BriefSentence,
-  type OpenReceipt,
-  SentenceList,
-  WrittenBy,
-} from "../records/record360";
-// The row and card shapes this file draws — co-rowlink, co-row-meta, co-card —
-// are defined in company360.css. Imported HERE rather than left to the caller:
-// it works today only because the company record page pulls that stylesheet in
-// for its own sake, so this file renders unstyled anywhere else.
-import "./company360.css";
+import "../../components/company360.css";
 import { listFormat } from "../../format/formatters";
 import { labelFor } from "../../lib/labelfor";
 import { writtenByRule } from "../../lib/writtenby";
@@ -167,12 +163,11 @@ export function GrowthFitPanel({
       title={t("co.growthFit.title")}
       help={t("co.growthFit.help")}
       tone={byModel ? "ai" : undefined}
-      // The same shape the account brief beside it keeps: the "as of" stamp
-      // reads as the header's own fact — when this reading was assembled —
-      // while who wrote it and the verb to have it written again sit together
-      // in the footer band, which is the panel's sourcing rather than part of
-      // what it says. The disclosure closes the band and stands for the model,
-      // so the foot names the writer only when that is a rule.
+      // The shape the account brief beside it keeps. The "as of" stamp says when
+      // the reading was assembled, so it stands in the header. The footer band is
+      // the sourcing: who wrote it, and the verb to have it written again. The
+      // disclosure closes the band and stands for the model, so the foot names
+      // the writer only when that is a rule.
       titleAction={
         <>
           {readable && (

@@ -29,8 +29,8 @@ function authorityKey(contactCase: AttentionContactCase): MessageKey {
 }
 
 /**
- * A group of contacts that may be duplicates, whole: who they are, whose they
- * are, and the way into the review where the decision is made.
+ * A group of contacts that may be duplicates, whole: who they are and whose they
+ * are. The way into the review, where the decision is made, stands with them.
  */
 export function ContactCaseDecision({
   item,

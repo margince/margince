@@ -3,6 +3,8 @@ import { RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { openCitation } from "../../components/citationroute";
+import { Citations, SentenceList, WrittenBy } from "../../components/citations";
 import { ReviewConversation } from "../../components/tasknextsteps.review";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
@@ -29,13 +31,6 @@ import {
   MoveButton,
   moveOnlyOpens,
 } from "../records/movebutton";
-import {
-  Citations,
-  openCitation,
-  SentenceList,
-  SignalStrip,
-  WrittenBy,
-} from "../records/record360";
 import type { DealStandingHead } from "./deal360/dealhowitstands";
 import { moveWords } from "./deal360/dealmovestep";
 import { dealVerdictTone, verdictSourceCount } from "./deal360/dealstanding";
@@ -44,13 +39,13 @@ import { useDealSignals } from "./dealsignals";
 import { homeRowHead, homeRowMove } from "./dealstatus.homerow";
 import { useDealMoveSetAside, useDealStatusCard } from "./dealstatus.queries";
 import { basisWords, verdictLabel } from "./dealstatus.words";
+import { SignalStrip } from "./verdict";
+import "../../components/company360.css";
 import "./dealstatus.css";
 
-// The deal page's reading, read before a call. The Focus card heads with the
-// server's call and its first line of reasoning. Then comes the one move the
-// card names, with the verb that performs it. The brief is drawn in the
-// board's drawer only. The move runs through that verb, so nothing here
-// writes on its own or skips a gate.
+// The deal page's reading, read before a call: the server's call, its reason and
+// the one move it names. The brief is drawn in the board's drawer only. The move
+// runs through its verb, so nothing here writes on its own or skips a gate.
 
 type DealStatusCard = components["schemas"]["DealStatusCard"];
 type DealStatusCardSection = components["schemas"]["DealStatusCardSection"];
@@ -68,12 +63,8 @@ export type DealMoveFocus = Readonly<{
   evidence?: FocusEvidence;
 }>;
 
-/**
- * The deal's reading as a Focus card: its call and the move the card names.
- * The page holds the card's place with its skeleton while the read is
- * pending, so no call shows before the real one. An unreadable read says so
- * in the card's own words.
- */
+/** The deal's reading as a Focus card. A skeleton holds its place while the read
+ *  is pending, so no call shows before the real one. An unreadable read says so. */
 export function DealStatusCardPanel({
   deal,
   renderFocus,

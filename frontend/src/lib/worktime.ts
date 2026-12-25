@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// When a piece of work is due, or how long somebody has waited: one short form
-// for every list of work, and the full words a screen reader hears.
+// When a piece of work is due, or how long somebody has waited. Every list of work
+// shares one short form, and a screen reader hears the full words.
 
 import type { WorkTime } from "../design-system/workrow";
 import {

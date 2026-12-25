@@ -549,6 +549,7 @@ func TestTheReportSaysHowOftenAHomeReviewNeededACorrection(t *testing.T) {
 		want  string
 	}{
 		{aicert.CorrectionTally{Runs: 9, Needed: 2, Corrected: 1, GaveUp: 1}, "CORRECTION RECORD home_review/model @ 2026-12-24T04:00:00Z: correction needed 2/9; corrected 1; gave up 1\n"},
+		{aicert.CorrectionTally{Runs: 9, Needed: 2, Corrected: 2, ByRule: map[string]int{"obligation": 3, "fact_label": 1}}, "correction needed 2/9; corrected 2; gave up 0; fact_label 1; obligation 3\n"},
 		{aicert.CorrectionTally{Runs: 9}, "correction needed 0/9; corrected 0; gave up 0; no measured run recorded the correction prompt, so for these runs only the scripted tests cover it"},
 	} {
 		records := []aicert.Record{{Task: "home_review", ServedModel: "model", RanAt: "2026-12-24T04:00:00Z", Corrections: &tc.tally}}

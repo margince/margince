@@ -128,10 +128,9 @@ export function useSalesAssessment(
 }
 
 function legacyAssessmentRefusal(problem: unknown): boolean {
-  const fields = problemFieldErrors(problem);
-  const field = fields[0];
+  const [field, ...others] = problemFieldErrors(problem);
   return (
-    fields.length === 1 &&
+    others.length === 0 &&
     field?.field === "body" &&
     field.code === "unknown_field" &&
     /^unknown fields? "(?:receipt|view)"(?:, "(?:receipt|view)")?$/.test(
@@ -246,8 +245,7 @@ export function AssessmentPanel({
   );
 }
 
-// The outlook's name as a small AI label: the spark says Margince wrote it,
-// so the column needs no tinted frame to say so.
+// The spark says Margince wrote it, so the column needs no tinted frame.
 function OutlookTitle({
   id,
   children,
@@ -432,9 +430,7 @@ function InterpretationDrawer({
   const { locale } = useLocale();
   const name = useMetricNames();
   const titleId = useId();
-  const paragraphs = assessment.paragraphs?.length
-    ? assessment.paragraphs
-    : [assessment.sentences];
+  const paragraphs = assessmentParagraphs(assessment);
   const labelOf = (id: string) => {
     if (id.startsWith("metric:")) {
       const metric = evaluation.metrics.find((m) => `metric:${m.id}` === id);
@@ -483,9 +479,7 @@ function evidenceOf(
   evaluation: ReportingEvaluation,
   cell: string,
 ): ReportingEvidenceRef | undefined {
-  const metric = evaluation.metrics.find(
-    (candidate) => `metric:${candidate.id}` === cell,
-  );
+  const metric = evaluation.metrics.find((m) => `metric:${m.id}` === cell);
   return metric ? metricOf(evaluation, metric.id)?.evidence : undefined;
 }
 
@@ -498,10 +492,9 @@ export function readableAssessment(
     /\b(?:qualified_likely|no_target|nothing checked|i checked|i verified|i couldn[’']t confirm)\b/i;
   return assessmentParagraphs(assessment)
     .flat()
-    .every((line) => {
-      return (
+    .every(
+      (line) =>
         !unsupported.test(assessmentText(line, assessment, locale)) &&
-        readableQuantities(assessmentResidue(line, assessment, locale))
-      );
-    });
+        readableQuantities(assessmentResidue(line, assessment, locale)),
+    );
 }

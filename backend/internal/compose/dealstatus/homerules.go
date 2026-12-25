@@ -75,6 +75,15 @@ type HomeSaid struct {
 	StatesAbsence bool
 }
 
+// Sentence is the row's sentence as Home serves it.
+func (said HomeSaid) Sentence(madeAt time.Time) commonapi.HomeDealSentence {
+	sentence := commonapi.HomeDealSentence{Text: said.Text, MadeBy: commonapi.HomeDealSentenceMadeByRule, MadeAt: madeAt}
+	if said.StatesAbsence {
+		sentence.StatesAbsence = new(true)
+	}
+	return sentence
+}
+
 // HomeContext applies the visibility and pause of the deal before describing
 // the latest exchange. An exchange alone says nothing about who should reply.
 func HomeContext(language string, now time.Time, loc *time.Location, shown Shown, readiness int, facts HomeEvidence) HomeSaid {

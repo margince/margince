@@ -41,7 +41,7 @@ const voiceOf = (text: string) =>
   screen.getByText(text).closest("[data-voice]");
 
 it.each([
-  ["a person typed", taskRow("t1", "Send the terms")],
+  ["a colleague typed", taskRow("t1", "Send the terms")],
   ["filed from a template", filed()],
   ["a model wrote", filed(["subject", "body"])],
 ])("gives a task %s the voice for its step and its reason", (_, item) => {

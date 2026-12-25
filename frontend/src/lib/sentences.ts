@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// A sentence ends where a stop is followed by a space and a capital letter,
-// save the stop of a title or an initial in a name.
+// A sentence ends where a stop is followed by a space and a capital letter. The
+// stop of a title or an initial in a name ends nothing.
 const SENTENCE_END =
   /(?<!\b(?:Dr|Prof|Mr|Mrs|Ms|Hr|Fr|Dipl|Ing)|(?<!\p{L})\p{Lu})[.!?]\s+(?=\p{Lu})/gu;
 

@@ -236,8 +236,8 @@ const STEP_ASKS: ReadonlySet<MessageKey> = new Set<MessageKey>([
 ]);
 
 /**
- * What the reader should know or do that neither the row's title nor its
- * reasons say: an ask that stands whole, or a fault's recovery step.
+ * What the reader should know or do that the row's title and reasons do not say.
+ * That is an ask that stands whole, or a fault's recovery step.
  */
 export function adviceLine(item: WorklistItem, t: T): string | null {
   const meeting = meetingAsk(item, t);

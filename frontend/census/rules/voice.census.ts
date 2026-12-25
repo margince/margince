@@ -3,8 +3,8 @@
 
 // Margince speaks in one voice, from one place.
 //
-// A screen sets Margince's words with `Voice` (design-system/voice.tsx), and
-// voice.css is the sheet that reads the voice tokens and dresses the component
+// A screen sets Margince's words with `Voice` (design-system/voice.tsx).
+// voice.css is the sheet that reads the voice tokens. It dresses the component
 // and `VoiceBlock`, which holds the space around it.
 // A copy in a feature drifts the day the voice changes.
 

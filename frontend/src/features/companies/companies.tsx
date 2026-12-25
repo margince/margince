@@ -14,7 +14,7 @@ import { useT } from "../../i18n";
 import { COMPANY_TABS, type CompanyTab } from "../../lib/companytab";
 import { useHiddenCoreFeatures } from "../../lib/corefeatures";
 import { unwrap } from "../../lib/problem";
-import { useAddressedTab } from "../records/recordtab";
+import { useAddressedTab } from "../../lib/recordtab";
 import { CompanyPage } from "./companies.page";
 import { useAcknowledgeCompanyView, useCompany360 } from "./company360";
 import { DomainContactsArrival } from "./companycontacts/domaincontacts";

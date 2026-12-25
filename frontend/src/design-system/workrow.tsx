@@ -161,26 +161,25 @@ const plainText = (text: ReactNode) =>
 // Inside a button the line takes no tab stop of its own: the pane beside the
 // list shows the row that is picked in full.
 function PressLine({ className, text, tone }: LineProps) {
-  const cut = useTruncationTooltipAround<HTMLSpanElement>(plainText(text));
+  const { ref, trigger, tip } = useTruncationTooltipAround<HTMLSpanElement>(
+    plainText(text),
+  );
   return (
-    <span ref={cut.ref} className={className} data-tone={tone} {...cut.trigger}>
+    <span ref={ref} className={className} data-tone={tone} {...trigger}>
       {text}
-      {cut.tip}
+      {tip}
     </span>
   );
 }
 
 function PlainDetail({ text, tone }: Omit<LineProps, "className">) {
-  const cut = useTruncationTooltip<HTMLSpanElement>(plainText(text));
+  const { ref, trigger, tip } = useTruncationTooltip<HTMLSpanElement>(
+    plainText(text),
+  );
   return (
-    <span
-      ref={cut.ref}
-      className="work-row-detail"
-      data-tone={tone}
-      {...cut.trigger}
-    >
+    <span ref={ref} className="work-row-detail" data-tone={tone} {...trigger}>
       {text}
-      {cut.tip}
+      {tip}
     </span>
   );
 }
@@ -192,9 +191,9 @@ function PlainTitle({
 }: Readonly<{ title: ReactNode; href?: string; onOpen?: () => void }>) {
   const around = useTruncationTooltipAround<HTMLSpanElement>(plainText(title));
   const alone = useTruncationTooltip<HTMLSpanElement>(plainText(title));
-  const cut = href || onOpen ? around : alone;
+  const { ref, trigger, tip } = href || onOpen ? around : alone;
   return (
-    <span ref={cut.ref} className="work-row-title" {...cut.trigger}>
+    <span ref={ref} className="work-row-title" {...trigger}>
       {href && (
         <AppLink className="work-row-way" href={href}>
           {title}
@@ -206,7 +205,7 @@ function PlainTitle({
         </button>
       )}
       {!href && !onOpen && title}
-      {cut.tip}
+      {tip}
     </span>
   );
 }

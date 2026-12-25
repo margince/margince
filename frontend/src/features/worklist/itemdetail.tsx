@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// A row's details in the order every pane of work keeps: the record, why now,
-// what they wrote or what is to decide, the verbs, the facts, then one fold for
-// what none of these say.
+// A row's details in the order every pane of work keeps. The record comes first,
+// then why now, and what they wrote or what is to decide. The verbs and the facts
+// follow, then one fold for what none of these say.
 
 import type { ReactNode } from "react";
 import { DealSay } from "../../components/dealsay";

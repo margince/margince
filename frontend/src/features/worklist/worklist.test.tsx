@@ -336,10 +336,10 @@ describe("what the ranked queue tells a reader", () => {
     );
     renderWorklist();
 
-    // The row names no record, so without an address its details are a legal
-    // clock a reader cannot follow. The address names the CASE and not the queue: the queue
-    // pages twenty at a time, so the page alone left an officer with no sign
-    // of which row they were sent to read.
+    // The row names no record, so without an address its details are a legal clock
+    // a reader cannot follow. The address names the case and not the queue. The
+    // queue pages twenty at a time, so the page alone does not show the officer
+    // which row to read.
     const drawer = await openDetails(en["worklist.untitled.dsr"]);
     const dsr = "01a05500-0000-7000-8000-00000000dddd";
     expect(linksIn(drawer)).toContain(

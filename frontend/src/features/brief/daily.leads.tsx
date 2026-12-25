@@ -120,11 +120,10 @@ function LeadCardWords({
 }
 
 /**
- * One lead as a card: the whole card opens it in the Worklist's Leads view,
- * where every lead is listed. The verbs in its foot act without opening it. A
- * notice (an automatic reply, a bounce) shows what it is instead of a reply
- * score that no reply earned. A lead nobody owns carries its two choices
- * instead: open it, or hand it to a colleague.
+ * One lead as a card, which opens it in the Worklist's Leads view. The verbs in
+ * its foot act without opening it. A notice (an automatic reply, a bounce) shows
+ * what it is instead of a reply score that no reply earned. A lead nobody owns
+ * carries its two choices instead: open it, or hand it to a colleague.
  */
 function LeadCard({
   row,

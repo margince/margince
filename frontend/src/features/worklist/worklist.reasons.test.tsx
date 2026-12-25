@@ -262,7 +262,7 @@ describe("a row says its deadline once", () => {
   });
 
   // An approval's `due_at` is when the proposal lapses, so the row shows no time
-  // for it and the phrase is the only place the fact is said.
+  // for it. The phrase is the only place the fact is said.
   it("keeps the due-today phrase on a row whose moment is not drawn", async () => {
     draw([
       dueRow({

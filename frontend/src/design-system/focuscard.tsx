@@ -45,9 +45,9 @@ export * from "./focuscard.steps";
 
 /**
  * The top of a record's Overview. The face holds one bubble, for what Margince
- * says there: a step's fact in the status line, else its suggestion, else the
- * driver, else the open work it puts forward. A `statement` replaces every verb
- * for a reader who may not take them, and `empty={null}` draws no slot.
+ * says there. That is a step's fact in the status line, else its suggestion, else
+ * the driver, else the open work. A `statement` replaces every verb for a reader
+ * who may not take them, and `empty={null}` draws no slot.
  */
 export function FocusCard({
   status,
@@ -290,8 +290,8 @@ function ModelSources({ count }: Readonly<{ count?: number }>) {
   );
 }
 
-// The head of the Breakdown: why Margince raises the step, then the driver the
-// step's fact took the place of, with what that driver rests on.
+// The head of the Breakdown: why Margince raises the step. Then the driver whose
+// place the step's fact took, with what that driver rests on.
 function Behind({
   behind: { why, driver },
   source,

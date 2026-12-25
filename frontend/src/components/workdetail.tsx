@@ -9,8 +9,8 @@ import { sentenceStart } from "../format/sentencestart";
 import { useLocale, useT } from "../i18n";
 import "./workdetail.css";
 
-// The parts of a piece of work beside its list, in the one order every kind of
-// work keeps: head, why now, verbs, facts, then one fold with the reasons.
+// The parts of a piece of work beside its list. Every kind of work keeps one
+// order: head, why now, verbs, facts, then one fold with the reasons.
 
 /** The company in a small line, the record's name, and its figure at the end. */
 export function WorkDetailHead({

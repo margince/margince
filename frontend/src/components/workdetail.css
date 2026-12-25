@@ -100,7 +100,7 @@
 .work-detail-fold > .disclosure-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: var(--space-4); /* ds:ignore the fold stacks several blocks */
 }
 
 .work-detail-fold > .disclosure-body > * {

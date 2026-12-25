@@ -26,7 +26,7 @@ func QueueDealCompanies(ctx context.Context, batch *pgx.Batch, dealIDs []ids.UUI
 	if len(dealIDs) == 0 {
 		return nil
 	}
-	if err := auth.Require(ctx, dealTable, principal.ActionRead); err != nil {
+	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return err
 	}
 	// A role that masks the deal's company on some rows reads it on none here.

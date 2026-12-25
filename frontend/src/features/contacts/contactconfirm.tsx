@@ -9,7 +9,7 @@ import { formatDayMonth, formatNumber } from "../../format/format";
 import { listFormat } from "../../format/formatters";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
-import { openContactTab } from "../worklist/worklist.return";
+import { openContactTab } from "../../lib/worklist.return";
 
 type Contact360 = components["schemas"]["Contact360"];
 

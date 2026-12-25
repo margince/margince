@@ -120,8 +120,8 @@ export function useRowPutDown(item: WorklistItem): PutDown {
   return shared?.rowId === item.id ? shared : own;
 }
 
-// Done, the one judgement that finishes the row: its one verb where nothing else
-// moves the work, and the first line of its menu where something does.
+// Done, the one judgement that finishes the row. It is the row's one verb where
+// nothing else moves the work, and the first line of its menu where something does.
 export function DoneVerb({ write }: Readonly<{ write: PutDown }>) {
   const { put, writing, t, source } = write;
   return (

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// The head of a row that is no deal or lead of Home's own: the records it
-// names, each once, the one it is filed under as the title.
+// The head of a row that is no deal or lead of Home's own. It names each record
+// once, and the one the row is filed under is the title.
 
 import type { ComponentProps, ReactNode } from "react";
 import type { components } from "../api/schema";

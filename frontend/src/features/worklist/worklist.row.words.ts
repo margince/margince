@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// What a row of the full Worklist says: the words every list of work shares, and
-// on its second line what the reader could not tell from the time and the title.
+// What a row of the full Worklist says, in the words every list of work shares.
+// Its second line says what the time and the title could not tell the reader.
 
 import { formatActivityWhen } from "../../format/activitywhen";
 import { formatNumber } from "../../format/format";
@@ -318,9 +318,9 @@ function reasonsBeside(
     });
 }
 
-// A date that is no deadline of the reader's: when a notice's change was made,
-// or when a run failed, which tells one failure from the next. An undated task
-// says nothing.
+// A date that is no deadline of the reader's: when a notice's change was made, or
+// when a run failed. That tells one failure from the next. An undated task says
+// nothing.
 function dateBeside(
   item: WorklistItem,
   { t, locale, zone, companyZone, now }: WorkWords,
