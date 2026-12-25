@@ -37,11 +37,6 @@ import { DailyMoved } from "./daily.win";
 // The drawer loads on first open; a module transform outlasts the fake clock's wait.
 import "./home.drawer";
 
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
-
 beforeEach(() => {
   installComposeClock();
   window.location.hash = "#/?edition=daily";

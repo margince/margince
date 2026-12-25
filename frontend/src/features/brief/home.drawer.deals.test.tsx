@@ -28,11 +28,6 @@ import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
 import { SentenceMadeBy } from "./home.detail";
 
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

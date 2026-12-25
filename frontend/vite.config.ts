@@ -125,6 +125,7 @@ const analytics = entryChunks("analytics", entries.analytics);
 // Home is the screen most loads open on, and bootstrap.ts fetches its chunk
 // early on Home. Ranked below startup and Analytics, it takes none of their modules.
 const home = entryChunks("home", entries.home, 5);
+const homeDrawer = entryChunks("home-drawer", entries.homeDrawer, 4);
 
 // Classifying the suite reads every test file, so only a test run pays for it.
 const sourceScans = process.env.VITEST ? await compilerTests(frontendRoot) : [];
@@ -163,6 +164,7 @@ export default defineConfig({
             startup.group,
             analytics.group,
             home.group,
+            homeDrawer.group,
             {
               name: "shared",
               minShareCount: 2,
@@ -197,6 +199,7 @@ export default defineConfig({
     startup.plugin,
     analytics.plugin,
     home.plugin,
+    homeDrawer.plugin,
     // Home's chunk is what a cold load on Home waits for. Settings' shell is
     // what every settings page waits for; each page's code loads on its own.
     chunkBudgets({ home: 575_000, settings: 51_500 }),

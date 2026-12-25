@@ -20,11 +20,6 @@ import { BriefScreen } from "./brief";
 import { rowsOf } from "./home.drawerread";
 import { buildQueue } from "./home.queue";
 
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

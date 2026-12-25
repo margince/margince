@@ -41,7 +41,7 @@ import "./brief.css";
 
 /** The Worklist screen the drawer holds for team and owner views. */
 
-export const loadWorklistScreen = () => import("../worklist/worklist");
+const loadWorklistScreen = () => import("../worklist/worklist");
 
 /** The reader's own day, drawn from Home's read; loaded when Home mounts. */
 type DayDrawer = typeof import("./home.drawer");

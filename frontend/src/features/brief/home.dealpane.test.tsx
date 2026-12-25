@@ -12,11 +12,6 @@ import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { BriefScreen } from "./brief";
 import { loadHomeDrawer } from "./brief.queue";
 
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

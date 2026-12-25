@@ -32,11 +32,6 @@ import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
 import { loadTaskPanes } from "./home.focus";
 
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
-
 // The task pane's chunks load once, here. A case then waits on its render, not
 // on a cold import on a slow runner.
 beforeAll(async () => {

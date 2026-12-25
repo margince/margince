@@ -10,11 +10,6 @@ import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { homeDeals, leadRow, withLeads } from "../../testing/home.fixtures";
 import { BriefScreen } from "./brief";
 
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

@@ -6,7 +6,7 @@ import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
 import { greetingNameOf } from "../../format/greetingname";
-import { useLocale, useT } from "../../i18n";
+import { loadLocale, useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { APPROVAL_PARAM } from "../../lib/approvalhref";
 import { useCan } from "../../lib/capability";
@@ -14,17 +14,12 @@ import { useMe } from "../../lib/session";
 import { TASK_PARAM } from "../../lib/taskreminders";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import type { WorklistItem } from "../worklist/worklist.queries";
-import { Quiet, WeeklyPage, WeekStepper, warmWhenIdle } from "./brief.deferred";
+import { Quiet, WeeklyPage, WeekStepper } from "./brief.deferred";
 import { BriefDials } from "./brief.dials";
 import { DoneForYou } from "./brief.doneforyou";
 import { BriefGlance } from "./brief.glance";
 import { useWeeklyReview } from "./brief.queries";
-import {
-  BriefQueue,
-  loadHomeDrawer,
-  loadWorklistScreen,
-  openQueue,
-} from "./brief.queue";
+import { BriefQueue, loadHomeDrawer, openQueue } from "./brief.queue";
 import { taskName } from "./brief.taskcard";
 import { shownAddress } from "./brief.teamselect";
 import { addressFrom, paramsFor } from "./brief.view";
@@ -111,12 +106,14 @@ function HomeMorning({
     replaceDial(TASK_PARAM, undefined);
     openQueue(`task:${linkedTask}`);
   }, [linkedTask, replaceDial]);
+  // The first press needs both resources. Other screens can load on demand.
+  const { locale } = useLocale();
   useEffect(() => {
-    void loadHomeDrawer().catch((error: unknown) =>
-      console.warn("Home could not fetch the Worklist", error),
+    void Promise.all([loadHomeDrawer(), loadLocale(locale)]).catch(
+      (error: unknown) =>
+        console.warn("Home could not fetch the Worklist", error),
     );
-    warmWhenIdle([loadDetails, loadPane, loadApproval, loadWorklistScreen]);
-  }, []);
+  }, [locale]);
   return (
     <>
       <DailyEdition

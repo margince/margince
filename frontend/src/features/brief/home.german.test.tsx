@@ -30,11 +30,6 @@ import "./home.drawer";
 import { ChangeRow } from "./brief.doneforyou.change";
 import { HomeRow } from "./home.row";
 
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

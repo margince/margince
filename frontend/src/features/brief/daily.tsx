@@ -20,7 +20,7 @@ import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
-import { markJourney } from "../../lib/journeymarks";
+import { markJourney, useFirstScreenSettled } from "../../lib/journeymarks";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { NewTask } from "./brief.newtask";
@@ -50,26 +50,6 @@ export type DailyPage = (typeof PAGES)[number];
 const pageOf = (value: string | undefined): DailyPage =>
   PAGES.find((page) => page === value) ?? "front";
 
-/**
- * Whether the browser has had a quiet moment after the first paint. The blocks
- * that wait on it start their own reads then, so they never compete with the
- * paint the screen is measured on.
- */
-function useAfterFirstPaint(painted: boolean): boolean {
-  const [idle, setIdle] = useState(false);
-  useEffect(() => {
-    if (!painted) return;
-    const run = () => setIdle(true);
-    if (typeof requestIdleCallback === "function") {
-      const id = requestIdleCallback(run, { timeout: 2_000 });
-      return () => cancelIdleCallback(id);
-    }
-    const id = setTimeout(run, 0);
-    return () => clearTimeout(id);
-  }, [painted]);
-  return idle;
-}
-
 type SectionRead = Readonly<{
   pending: boolean;
   refreshFailed: boolean;
@@ -98,7 +78,7 @@ export function DailyEdition({
 }>) {
   const query = useHomeDeals();
   const { data } = query;
-  const idle = useAfterFirstPaint(!query.isPending);
+  const idle = useFirstScreenSettled() && !query.isPending;
   useEffect(() => {
     if (data) markJourney("home:useful");
     else if (query.isError) markJourney("home:failed");

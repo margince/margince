@@ -29,13 +29,6 @@ import "./features/sign-in/forcedmfa";
 import "./features/voice-knowledge/search";
 import { en as englishCopy } from "./i18n/en";
 
-// Home's idle preload imports chunks after the last case ends. A worker that
-// closes mid-import fails the run.
-vi.mock("./features/brief/brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./features/brief/brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
-
 // B-EP09.17: the locale switch flips the whole UI between DE and EN. With the
 // browser asking for a language we don't ship, the app mounts in the A100
 // fallback (en); one click renders the German chrome. The browser-level e2e

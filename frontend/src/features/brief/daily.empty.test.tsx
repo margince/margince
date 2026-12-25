@@ -15,11 +15,6 @@ import { homeDeals, taskRow } from "../../testing/home.fixtures";
 import { answer, renderHome } from "../../testing/home.testkit";
 import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
