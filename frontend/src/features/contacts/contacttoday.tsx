@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { interactionIcon } from "../../components/interactionchrome";
 import { colleagueWorkStep } from "../../components/latestinbound";
+import { basisAddsARecord } from "../../components/record360";
 import { TaskTerms } from "../../components/taskassignee";
 import { TaskCallAction } from "../../components/tasknextsteps";
 import { Button } from "../../design-system/atoms";
@@ -26,7 +27,6 @@ import { displayedSubject, subjectByMargince } from "../../lib/systemdisplay";
 import { taskDetail } from "../../lib/taskdetail";
 import { momentVerbWrites } from "../../lib/writeverbs";
 import { MoveButton } from "../records/movebutton";
-import { basisAddsARecord } from "../records/record360";
 import {
   MayBeDoneVerbs,
   MomentDoneVerb,
@@ -35,7 +35,7 @@ import {
 import { ActionVerb } from "./contactmomentverb";
 import { owedLateness, recordsTheMoveNames } from "./contactowed";
 import { showOpenWork } from "./contactpromises";
-import "../records/record360/record360.css";
+import "../../components/record360/record360.css";
 import { useCompanyZone } from "../../lib/companyzone";
 import {
   setAsideSnooze,
@@ -43,7 +43,7 @@ import {
   useSetAsideWords,
 } from "../../lib/setasidewords";
 import { useViewerZone } from "../../lib/viewerzone";
-import { openContactTab } from "../worklist/worklist.return";
+import { openContactTab } from "../../lib/worklistreturn";
 
 // The next step on a contact, for the Focus card at the top of its Overview. It
 // is the move the server's ladder picked, else the record's most urgent open

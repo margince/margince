@@ -11,9 +11,9 @@
 // their moment's evidence to, and both now read it the same way.
 
 import type { ReactNode } from "react";
-import type { components } from "../../../api/schema";
-import { interactionIcon } from "../../../components/interactionchrome";
-import { SourceLink } from "../../../design-system/sourcelink";
+import type { components } from "../../api/schema";
+import { SourceLink } from "../../design-system/sourcelink";
+import { interactionIcon } from "../interactionchrome";
 import "./record360.css";
 
 type ContactMomentEvidence = components["schemas"]["ContactMomentEvidence"];

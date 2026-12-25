@@ -15,6 +15,7 @@ import {
   hasContractTerms,
 } from "../../components/contractterms";
 import { EntityRef } from "../../components/entityref";
+import { projectRoleLabel } from "../../components/record360";
 import { Badge, Button } from "../../design-system/atoms";
 import {
   OverviewCard,
@@ -38,7 +39,6 @@ import { usePipelines } from "../../lib/pipelines.queries";
 import { navigate } from "../../lib/router";
 import { dueOnDay } from "../../lib/standingpeeks";
 import { useViewerZone } from "../../lib/viewerzone";
-import { projectRoleLabel } from "../records/record360";
 import { stateOf } from "./projectsectionstate";
 import {
   AddProjectStakeholder,

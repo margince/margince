@@ -4,8 +4,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LocaleProvider } from "../../i18n";
-import { en } from "../../i18n/en";
+import { LocaleProvider } from "../../../i18n";
+import { en } from "../../../i18n/en";
 import { CoverageExplorer } from "./coverageexplorer";
 
 // The grid exists to answer "where are we thin" without becoming a contact ×

@@ -14,11 +14,10 @@ import { type Locale, useLocale, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
 import { unwrap } from "../../lib/problem";
 import { navigate } from "../../lib/router";
-// The row and card shapes this file draws — co-rowlink, co-row-meta, co-card —
-// are defined in company360.css. Imported HERE rather than left to the caller:
-// it works today only because the company record page pulls that stylesheet in
-// for its own sake, so this file renders unstyled anywhere else.
-import "./company360.css";
+// The row and card shapes this file draws (co-rowlink, co-row-meta, co-card)
+// are defined in recordpage.css. Imported here, so this file renders styled
+// wherever it is mounted.
+import "../../components/record360/recordpage.css";
 import { useViewerZone } from "../../lib/viewerzone";
 
 // The commercial relationship: what we last put in front of this account,

@@ -24,11 +24,10 @@ import { useCanWrite, useCanWriteRecord } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { unwrap } from "../../lib/problem";
 import { DocumentExtractionPanel } from "../voice-knowledge/documentextraction";
-// The row and card shapes this file draws — co-rowlink, co-row-meta, co-card —
-// are defined in company360.css. Imported HERE rather than left to the caller:
-// it works today only because the company record page pulls that stylesheet in
-// for its own sake, so this file renders unstyled anywhere else.
-import "./company360.css";
+// The row and card shapes this file draws (co-rowlink, co-row-meta, co-card)
+// are defined in recordpage.css. Imported here, so this file renders styled
+// wherever it is mounted.
+import "../../components/record360/recordpage.css";
 import { companyDocumentsKey } from "../../lib/attachmentkeys";
 
 // The account's documents: the offers, legal files and loose paper a rep goes

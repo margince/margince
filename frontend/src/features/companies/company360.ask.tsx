@@ -2,6 +2,11 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import {
+  type OpenReceipt,
+  SentenceList,
+  WrittenBy,
+} from "../../components/record360";
 import { Button, Skeleton } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Eyebrow } from "../../design-system/eyebrow";
@@ -16,12 +21,7 @@ import { formatDateAbbrev } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import {
-  type OpenReceipt,
-  SentenceList,
-  WrittenBy,
-} from "../records/record360";
-import "./company360.css";
+import "../../components/record360/recordpage.css";
 
 type Question = components["schemas"]["CompanyQuestion"];
 

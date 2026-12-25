@@ -80,7 +80,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  /* See `.co-move-basis` (company360.css) for why: a source's name is an email
+  /* See `.co-move-basis` (recordpage.css) for why: a source's name is an email
      subject, so every box between it and the panel has to be allowed to shrink
      below the words. This is the second of them, and the `li` below the third. */
   min-width: 0;

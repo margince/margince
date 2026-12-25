@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
+import { type OpenReceipt, WithheldNotice } from "../../components/record360";
 import { AiPending } from "../../design-system/aipending";
 import { PanelRow } from "../../design-system/panel";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
-import { type OpenReceipt, WithheldNotice } from "../records/record360";
 import { type AccountScan, scanIsLive } from "./accountscan";
 import {
   nextCommitmentLine,
@@ -18,7 +18,7 @@ import {
   scanFoot,
   TODAY_SOURCES,
 } from "./companytoday.lines";
-import "./company360.css";
+import "../../components/record360/recordpage.css";
 
 /**
  * What needs a contact on the account today: the agent's finds and the

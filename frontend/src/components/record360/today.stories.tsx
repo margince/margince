@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Badge, Button } from "../../../design-system/atoms";
-import { Panel } from "../../../design-system/panel";
-import { StoryProviders } from "../../../testing/story-utils";
+import { Badge, Button } from "../../design-system/atoms";
+import { Panel } from "../../design-system/panel";
+import { StoryProviders } from "../../testing/story-utils";
 import { MomentEvidence } from "./momentevidence";
 import { FoundMove, TodoRow } from "./today";
 

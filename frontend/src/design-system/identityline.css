@@ -1,8 +1,7 @@
 /* IdentityLine — the facts under a record's name.
 
-   One sheet for what company360.css and contact360.css each spelled: the row,
-   its separator, and a fact inside it. The three records that draw this line
-   now draw the same one. */
+   The row, its separator, and a fact inside it, shared by every record page
+   that draws this line. */
 
 /* Lines stack; they do not run together. A record saying two different things
    under its name — what it is, then when its row was written — reads as two

@@ -151,9 +151,9 @@ const ToastSessionContext = createContext<() => void>(() => {});
 /**
  * The default controls are a no-op, and deliberately not a throw.
  *
- * A screen rendered in isolation — a story, a unit test, the login path before
- * the shell mounts — has no region listening, and the reasoning
- * `app/attention.tsx` gives applies unchanged: publishing into nothing is right
+ * A screen rendered in isolation (a story, a unit test, the login path before
+ * the shell mounts) has no region listening. As `lib/attention.tsx` says of
+ * its own channel, publishing into nothing is right
  * there. What made the old design unsafe was that PRODUCTION could be in that
  * state too. It cannot now: `census/rules/conformance.behaviour.census.ts` holds the
  * provider and the region to one file each, the way `UnsavedGuard` is held to

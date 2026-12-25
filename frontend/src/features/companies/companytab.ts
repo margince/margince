@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { type CompanyTab, companyTabRoute } from "../../lib/companytab";
 import { useAddressWriters } from "../../lib/urlstate";
-import { keptWorklistReturn } from "../worklist/worklist.return";
+import { keptWorklistReturn } from "../../lib/worklistreturn";
 
 // The tabs an archived account cannot answer: the server refuses its roster,
 // deals, tasks and money, and the account read its meetings stand on.

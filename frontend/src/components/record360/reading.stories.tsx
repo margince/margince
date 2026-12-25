@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Panel, PanelBody } from "../../../design-system/panel";
-import { StoryProviders } from "../../../testing/story-utils";
+import { Panel, PanelBody } from "../../design-system/panel";
+import { StoryProviders } from "../../testing/story-utils";
 import { RecordReadingPair } from "./reading";
 
 // The two reference sections a reader consults rather than reads, at half the

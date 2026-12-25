@@ -2,26 +2,23 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
-import { type ContactTab, contactTabRoute } from "../../lib/contacttab";
-import { RecordHrefScope } from "../../lib/recordhref";
+import { type ContactTab, contactTabRoute } from "./contacttab";
+import { RecordHrefScope } from "./recordhref";
 import {
   navigate,
   parseHash,
   type Route,
   routeHash,
   type Screen,
-} from "../../lib/router";
+} from "./router";
 import {
   currentParams,
   hashWithParams,
   parseParams,
   type UrlParams,
   useUrlParams,
-} from "../../lib/urlstate";
-import {
-  WORKLIST_FILTER_PARAM,
-  WORKLIST_VIEW_PARAM,
-} from "../../lib/worklistrouting";
+} from "./urlstate";
+import { WORKLIST_FILTER_PARAM, WORKLIST_VIEW_PARAM } from "./worklistrouting";
 
 // The way back from a record to the Worklist drawer it was opened from.
 //

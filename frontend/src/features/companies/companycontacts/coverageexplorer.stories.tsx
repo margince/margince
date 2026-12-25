@@ -8,7 +8,7 @@ import {
   jsonResponse,
   meRoute,
   StoryProviders,
-} from "../../testing/story-utils";
+} from "../../../testing/story-utils";
 import { CoverageExplorer } from "./coverageexplorer";
 
 // Who on our side knows whom on theirs. The explorer is a dialog behind a link,

@@ -5,9 +5,16 @@
 // import from here; see README.md for what belongs in it.
 
 export {
+  dealRoleLabel,
+  projectRoleLabel,
+  signalKindLabel,
+  signalTone,
+} from "../../lib/recordlabels";
+export { useSetAside } from "../../lib/setaside";
+export {
   citationOpensRecord,
   openCitation,
-} from "../../../components/citationroute";
+} from "../citationroute";
 export {
   type BriefSentence,
   type CitationChip,
@@ -21,14 +28,7 @@ export {
   SentenceList,
   WrittenBy,
   type WrittenByWriter,
-} from "../../../components/citations";
-export {
-  dealRoleLabel,
-  projectRoleLabel,
-  signalKindLabel,
-  signalTone,
-} from "../../../lib/recordlabels";
-export { useSetAside } from "../../../lib/setaside";
+} from "../citations";
 export { EvidenceSources, fromCitations } from "./evidencesources";
 export { incompleteGraph } from "./graphcompleteness";
 export { basisAddsARecord } from "./moment";

@@ -18,8 +18,8 @@
 // Entity-agnostic: every record kind that grows signals takes this
 // strip rather than a second shaped like it.
 
-import { Badge } from "../../../design-system/atoms";
-import { PanelBody } from "../../../design-system/panel";
+import { Badge } from "../../design-system/atoms";
+import { PanelBody } from "../../design-system/panel";
 import "./record360.css";
 
 /**

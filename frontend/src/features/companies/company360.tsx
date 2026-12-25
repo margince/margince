@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { unwrap } from "../../lib/problem";
-import "./company360.css";
+import "../../components/record360/recordpage.css";
 
 // The company view's data layer and its right-rail cards.
 //

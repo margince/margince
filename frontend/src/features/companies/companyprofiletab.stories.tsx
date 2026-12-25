@@ -12,7 +12,7 @@ import {
 } from "../../testing/story-utils";
 import { CompanyProfileTab } from "./companies.profile";
 import { CompanyProfileForm } from "./companyprofiletab";
-import "./company360.css";
+import "../../components/record360/recordpage.css";
 import "./companytabs.css";
 
 type Company = components["schemas"]["Company"];

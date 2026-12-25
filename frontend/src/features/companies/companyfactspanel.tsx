@@ -24,7 +24,7 @@ import { unwrap } from "../../lib/problem";
 import { invalidateCompany } from "../../lib/recordwritekeys";
 import { FactRow } from "./companyfactrow";
 import { isTechnicalFact } from "./companytechnical";
-import "./company360.css";
+import "../../components/record360/recordpage.css";
 
 type CompanyFact = components["schemas"]["CompanyFact"];
 type FactCategory = CompanyFact["category"];

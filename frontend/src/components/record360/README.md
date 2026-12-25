@@ -50,6 +50,6 @@ calls it what it is. So a reader of `record360` is not told that a deal's senten
 ## Styles
 
 The shared classes keep their `co-` prefix (`co-brief-lines`, `co-card` and so on) and are in
-`company360.css`. No module here imports the stylesheet of a screen. The kit's own classes, including
+`recordpage.css`. No module here imports the stylesheet of a screen. The kit's own classes, including
 the signal strip's in `verdict.tsx`, are in `record360.css`. `RailPanel` is in `src/design-system/`, where
 `frontend/AGENTS.md` says a building block that a second screen imports belongs.

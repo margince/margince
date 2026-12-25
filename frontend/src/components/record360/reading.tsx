@@ -5,11 +5,9 @@
 // consults rather than reads, side by side.
 
 import type { ReactNode } from "react";
-// The pair's own rule, `.co-reading-pair`, lives in company360.css, for the
-// reason README.md gives: renaming it reaches four stylesheets. Imported here
-// rather than left to the caller, so a page that mounts the pair does not
-// render it unstyled.
-import "../../companies/company360.css";
+// `.co-reading-pair` is in recordpage.css. Imported here, so a page that
+// mounts the pair does not render it unstyled.
+import "./recordpage.css";
 
 /**
  * RecordReadingPair is two reference sections side by side, at half the

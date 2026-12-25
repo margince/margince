@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Badge } from "../../../design-system/atoms";
-import { useT } from "../../../i18n";
-import { signalKindLabel, signalTone } from "../../../lib/recordlabels";
-import { StoryProviders } from "../../../testing/story-utils";
+import { Badge } from "../../design-system/atoms";
+import { useT } from "../../i18n";
+import { signalKindLabel, signalTone } from "../../lib/recordlabels";
+import { StoryProviders } from "../../testing/story-utils";
 
 // Every signal kind, in the reader's words.
 //

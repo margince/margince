@@ -3,6 +3,13 @@ import { RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import {
+  Citations,
+  openCitation,
+  SentenceList,
+  SignalStrip,
+  WrittenBy,
+} from "../../components/record360";
 import { ReviewConversation } from "../../components/tasknextsteps.review";
 import { Badge, Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
@@ -26,13 +33,6 @@ import {
   MoveButton,
   moveOnlyOpens,
 } from "../records/movebutton";
-import {
-  Citations,
-  openCitation,
-  SentenceList,
-  SignalStrip,
-  WrittenBy,
-} from "../records/record360";
 import { moveWords } from "./deal360/dealfocusmap";
 import type { DealStandingHead } from "./deal360/dealhowitstands";
 import { dealVerdictTone, verdictSourceCount } from "./deal360/dealstanding";

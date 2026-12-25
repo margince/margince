@@ -5,12 +5,9 @@
  * The line of facts under a record's name: what it is, where it is, who owns
  * it, how to reach it.
  *
- * It is the second thing a reader looks at on a record page, after the name,
- * and every record has one — so it was written three times. The company's
- * lived in `company360.css` as `.co-meta-*`, the contact's in `contact360.css`
- * as `.pe-meta-*`, and the deal was about to grow a third. Two spellings of
- * one row is how a reader gets a 13px meta line on one record and a 13px
- * content-ink line with different gaps on the next, one click apart.
+ * It is the second thing a reader looks at on a record page, after the name.
+ * The record pages share it, so the line has the same size, ink and gaps on
+ * each.
  *
  * The separator is the whole difference between the two shapes, so it is the
  * one prop: facts that run together as a sentence about the record take the

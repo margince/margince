@@ -18,8 +18,8 @@ import { relayMemberFor } from "../../../design-system/provenanceof";
 import { formatNumber } from "../../../format/format";
 import { type Translator, useLocale, useT } from "../../../i18n";
 import { useCanWrite } from "../../../lib/capability";
+import { BAND_BADGE } from "../../../lib/companygraph";
 import { labelFor } from "../../../lib/labelfor";
-import { BAND_BADGE } from "../companygraph";
 import { ReceiptList } from "./receipts";
 
 type Graph = components["schemas"]["ContactGraph"];

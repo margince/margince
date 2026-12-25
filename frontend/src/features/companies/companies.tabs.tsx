@@ -1,3 +1,4 @@
+import type { OpenReceipt } from "../../components/record360";
 import {
   TaskCompleteCheck,
   TaskQuickActions,
@@ -9,7 +10,6 @@ import { sectionState } from "../../design-system/surfacestate";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import type { CompanyTab } from "../../lib/companytab";
-import type { OpenReceipt } from "../records/record360";
 import { TaskDetailModal } from "../worklist/taskdetailmodal";
 import type { Company, Company360View } from "./companies";
 import { DealsCard, type SuggestionAction } from "./company360";
@@ -17,7 +17,7 @@ import { CompanyNewDealAction } from "./companyactions";
 import { CompanyContractState, CompanyLastOffer } from "./companycommercial";
 import { CompanyProjectsPanel } from "./companyprojects";
 import { CompanyTaskList } from "./companytasklist";
-import "./company360.css";
+import "../../components/record360/recordpage.css";
 import "./companytabs.css";
 
 // CompanyDealsAndTasksTabs holds both new tab bodies plus the modal either
