@@ -116,11 +116,39 @@ it("draws the state, sentence, source, due time and action of Home's row", () =>
   const mine = within(card("d1"));
   expect(mine.getByText("Act now")).toBeInTheDocument();
   expect(
-    mine.getByText("The buyer's request is due today."),
-  ).toBeInTheDocument();
+    mine.getByText("The buyer's request is due today.").closest("[data-voice]"),
+  ).toHaveAttribute("data-inline");
   expect(mine.getByText(/^Request from Mira Keller/)).toBeInTheDocument();
   expect(mine.getByText(/^Mira asked:/)).toBeInTheDocument();
   expect(mine.getByRole("link", { name: /^Call Mira/ })).toBeInTheDocument();
+});
+
+it("says that nothing is recorded in plain words, not in the bubble", () => {
+  const nothing = {
+    ...homeRow,
+    state: "waiting",
+    sentence: {
+      ...homeRow.sentence,
+      text: "No next step recorded.",
+      states_absence: true,
+    },
+    source: { kind: "none" },
+    due: undefined,
+    action: undefined,
+  } as HomeDealRow;
+  show(new Map([["d1", nothing]]));
+  const words = within(card("d1")).getByText("No next step recorded.");
+  expect(words.closest("[data-voice]")).toBeNull();
+});
+
+it("sets a buyer's quote as plain text, not as words of Margince's", () => {
+  const source = {
+    ...homeRow.source,
+    email_excerpt: "Please call before 11:00",
+  };
+  show(new Map([["d1", { ...homeRow, source }]]));
+  const quote = within(card("d1")).getByText("“Please call before 11:00”");
+  expect(quote.closest("[data-voice]")).toBeNull();
 });
 
 it("draws no stalled badge on a card whose row was read", () => {

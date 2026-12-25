@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Clock, MapPin, Sparkles, Video } from "lucide-react";
+import { Clock, MapPin, Video } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../api/schema";
 import { AvatarStack } from "../design-system/avatarstack";
@@ -9,6 +9,7 @@ import { DateTile } from "../design-system/meetingchange";
 import { OffsiteLink } from "../design-system/offsitelink";
 import { PanelRow } from "../design-system/panel";
 import type { useRecordTimeline } from "../design-system/recordtimeline";
+import { SparksGlyph } from "../design-system/sparksmark";
 import { useT } from "../i18n";
 import { useActivity } from "../lib/activityread";
 import { PROVIDER_VIDEO_APP, VIDEO_APP_NAME } from "../lib/booking-video";
@@ -161,7 +162,7 @@ export function NextMeetingCard({
           <NextAttendees next={next} />
           {note && (
             <p className="meetingrows-agent">
-              <Sparkles aria-hidden="true" />
+              <SparksGlyph />
               <span>
                 <span className="meetingrows-agent-by">{note.by}</span> ·{" "}
                 {note.whyNow}

@@ -221,6 +221,7 @@ func writtenMove(mv dealsapi.DealStatusCardMove, w WrittenStatus, f facts) *deal
 		return &written
 	}
 	written.Reason = w.MoveReason.Text
+	written.ReasonBy = new(commonapi.WrittenByModel)
 	written.Evidence = cited
 	return &written
 }

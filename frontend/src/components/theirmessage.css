@@ -1,0 +1,19 @@
+/* Somebody else's words: plain, with a thin line at the left. */
+.their-message {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--borderSubtle);
+  overflow-wrap: anywhere;
+}
+
+.their-message > * {
+  margin: 0;
+}
+
+/* The whole of a usual mail shows; only a long one waits behind Show more. */
+.their-message .tl-text-clamp {
+  -webkit-line-clamp: 10;
+}

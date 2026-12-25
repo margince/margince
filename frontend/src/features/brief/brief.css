@@ -72,29 +72,6 @@
 .glance-facts > :is(.glance-date, .glance-frozen):not(:last-child)::after {
   content: "\00a0·";
 }
-/* When Margince wrote the brief, as plain caption text. Only the glyph carries
-   the agent's indigo. */
-.glance-briefed {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-.glance-briefed > svg {
-  flex: none;
-  color: var(--aiText);
-}
-/* The sentence embeds user data of unbounded length, so it is clamped rather
-   than pushing the cards down. */
-.glance-sentence {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  overflow: hidden;
-  margin: 0;
-  color: var(--textSecondary);
-  text-wrap: pretty;
-}
 
 /* ── The readings band ─────────────────────────────────────────────────────
  * Between the head and the work, what describes the WHOLE day: the five
@@ -363,19 +340,6 @@
   white-space: pre-wrap;
 }
 
-/* What the duty's deadline rests on, set apart from the sentence above it. */
-.notice-duty-facts {
-  margin-block: var(--space-3);
-}
-
-/* The three ways to discharge a privacy-notice duty, side by side. */
-.notice-duty-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gapActions);
-  margin-top: var(--space-3);
-}
-
 /* ── Folds ────────────────────────────────────────────────────────────────
  * `PageZones` folds the columns; what folds here is the head: under 640px the
  * dial stands under the sentence. */
@@ -439,6 +403,9 @@
   align-items: baseline;
   gap: var(--space-2) var(--space-3);
 }
+.brief-done-fold-wrap:not(:last-child) {
+  margin-block-end: var(--space-2);
+}
 @container (max-width: 32rem) {
   .brief-done-fold-wrap {
     grid-template-columns: minmax(0, 1fr);
@@ -482,10 +449,9 @@
   align-items: baseline;
 }
 .brief-done-name {
+  margin: 0;
   overflow-wrap: anywhere;
-}
-.brief-done-name a {
-  color: var(--textPrimary);
+  font-weight: var(--fontWeightMedium);
 }
 /* The tick that puts the deal in the review list's Undo, before its name. */
 .brief-done-pick {
@@ -508,8 +474,8 @@
 .brief-done-chips:empty {
   display: none;
 }
-/* The steps: a dot per change on a hairline spine. The dot is indigo while
-   the change waits, since Margince made it, and grey once it is settled. */
+/* The steps: a dot per change on a hairline spine. The dot is green while
+   the change waits, and grey once it is settled. */
 .brief-done-changes {
   position: relative;
   gap: var(--space-4);
@@ -527,45 +493,39 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: var(--space-3);
-  row-gap: var(--space-1);
+  gap: var(--space-2) var(--space-3);
   align-items: baseline;
   padding-inline-start: var(--space-6);
 }
+/* The dot stands level with the first line of the bubble beside it. */
 .brief-done-change::before {
   content: "";
   position: absolute;
-  inset-block-start: 5px;
+  inset-block-start: 9px;
   inset-inline-start: 0;
   inline-size: 11px;
   block-size: 11px;
   box-sizing: border-box;
-  border: 2px solid var(--ai);
+  border: 2px solid var(--accent);
   border-radius: var(--r-full);
   background: var(--ground);
 }
 .brief-done-change:not([data-state="open"])::before {
   border-color: var(--borderStrong);
 }
-.brief-done-change[data-state="replaced"] > .brief-done-what,
-.brief-done-change[data-state="replaced"] > .brief-done-reason {
-  color: var(--textSecondary);
-}
-.brief-done-what,
-.brief-done-reason {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.brief-done-what {
-  font-weight: var(--fontWeightMedium);
+.brief-done-change strong {
+  font-weight: var(--fontWeightBold);
 }
 .brief-done-reason {
-  color: var(--textSecondary);
+  display: block;
 }
-.brief-done-change > .brief-done-reason,
 .brief-done-change > .brief-done-quote,
 .brief-done-change > .brief-done-controls {
   grid-column: 1 / -1;
+}
+/* The grid has no row gap here, so the verbs keep their own room. */
+.brief-done-change > .brief-done-controls {
+  margin-block-start: var(--space-2);
 }
 .brief-done-quote {
   margin: 0;
@@ -626,6 +586,7 @@
   }
   .brief-done-when {
     grid-row: 2;
+    margin-block-start: calc(var(--space-1) - var(--space-2));
   }
   .brief-done-verbs {
     display: grid;

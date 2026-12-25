@@ -3,13 +3,18 @@
 
 import { CircleCheck, Plus } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
+import { DealSay } from "../../components/dealsay";
 import { AppLink } from "../../design-system/applink";
+import { Card } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
+import { Voice } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import { calendarDay } from "../../format/calendarday";
 import { formatDateTime, formatTimeOfDay } from "../../format/format.dates";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { CREATE_ID } from "../../lib/createpage";
+import type { DealWords } from "../../lib/homedealrow";
 import { markJourney } from "../../lib/journeymarks";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -29,32 +34,38 @@ import { HOME_DAY_TIMING } from "./elementtiming";
  */
 export function DailyStrip({
   title,
-  note,
+  words = {},
   action,
   titleId,
+  loading = false,
 }: Readonly<{
   title: string;
-  note?: string;
+  words?: DealWords;
   action?: ReactNode;
   /** The front page's lead keeps its anchor and paint mark on this title. */
   titleId?: string;
+  /** The day is still on its way, so this title marks no lead and no paint. */
+  loading?: boolean;
 }>) {
   return (
-    <section className="daily-strip" aria-labelledby={titleId}>
-      <div className="daily-strip-words">
-        <Heading
-          size="large"
-          as="h2"
-          id={titleId}
-          className="daily-strip-title t-editorial"
-          elementtiming={titleId ? HOME_DAY_TIMING : undefined}
-        >
-          {title}
-        </Heading>
-        {note && <p className="daily-strip-note t-voice">{note}</p>}
-      </div>
+    <Card className="daily-strip" ariaLabelledBy={titleId}>
+      <DealSay
+        words={words}
+        label={
+          <Heading
+            size="large"
+            as="h2"
+            id={titleId}
+            className="t-editorial"
+            data-testid={loading ? undefined : "daily-strip-title"}
+            elementtiming={titleId && !loading ? HOME_DAY_TIMING : undefined}
+          >
+            {title}
+          </Heading>
+        }
+      />
       {action}
-    </section>
+    </Card>
   );
 }
 
@@ -65,7 +76,7 @@ export function DailyEmptyLine({
 }: Readonly<{ text: string; action?: ReactNode }>) {
   return (
     <div className="daily-empty-line">
-      <p className="t-voice">{text}</p>
+      <p>{text}</p>
       {action}
     </div>
   );
@@ -110,7 +121,7 @@ export function DailyClearDay({
   }, [reviewedAt]);
   return (
     <>
-      <section className="daily-clear" aria-labelledby="brief-today">
+      <Card className="daily-clear" ariaLabelledBy="brief-today">
         <div>
           <p className="daily-clear-checked">
             <CircleCheck aria-hidden="true" />
@@ -118,31 +129,38 @@ export function DailyClearDay({
               time: formatTimeOfDay(checkedAt, locale, zone),
             })}
           </p>
-          <Heading
-            size="xxlarge"
-            as="h2"
-            id="brief-today"
-            className="daily-clear-title t-editorial"
-            elementtiming={HOME_DAY_TIMING}
-          >
-            {t("daily.clear.title")}
-          </Heading>
-          <p className="daily-clear-note t-voice">
-            {t("daily.clear.note")}
-            {clear && ` ${t("daily.clear.calendar")}`}
-          </p>
-          {reviewedAt && (
-            <p className="daily-foot">
-              {t("homeReview.prepared", {
-                when: formatDateTime(reviewedAt, locale, zone),
-              })}
-            </p>
-          )}
-          {notice && <p className="daily-foot">{notice}</p>}
-          <NewTask primary />
+          <div className="daily-clear-note">
+            <VoiceBlock
+              label={
+                <Heading
+                  size="xxlarge"
+                  as="h2"
+                  id="brief-today"
+                  className="daily-clear-title t-editorial"
+                  elementtiming={HOME_DAY_TIMING}
+                >
+                  {t("daily.clear.title")}
+                </Heading>
+              }
+              meta={
+                reviewedAt &&
+                t("homeReview.prepared", {
+                  when: formatDateTime(reviewedAt, locale, zone),
+                })
+              }
+            >
+              <Voice kind="update">
+                {[t("daily.clear.note"), clear && t("daily.clear.calendar")]
+                  .filter(Boolean)
+                  .join(" ")}
+              </Voice>
+            </VoiceBlock>
+            {notice && <p className="daily-foot">{notice}</p>}
+            <NewTask primary />
+          </div>
         </div>
         <DailyCity />
-      </section>
+      </Card>
       <div className="daily-clear-side">{aside}</div>
     </>
   );

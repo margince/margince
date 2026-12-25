@@ -8,18 +8,19 @@ import { useTakeTask } from "../../lib/worklistwrites";
 import { InquiryTakeButton } from "./worklist.inquiryassignment";
 import type { WorklistItem } from "./worklist.queries";
 
+/** Whether the server offers this reader the task, which nobody holds. */
+export function offersTake(item: WorklistItem): boolean {
+  return (
+    item.actions.includes("take") && !item.batch && item.version !== undefined
+  );
+}
+
 /**
  * Takes a task nobody holds, through the endpoint that admits a reader who may
  * only see it. Drawn only where the server offers `take`.
  */
 export function TakeVerb({ item }: Readonly<{ item: WorklistItem }>) {
-  if (
-    !item.actions.includes("take") ||
-    item.batch ||
-    item.version === undefined
-  ) {
-    return null;
-  }
+  if (!offersTake(item)) return null;
   return item.kind === "website_inquiry" ? (
     <InquiryTakeButton item={item} />
   ) : (

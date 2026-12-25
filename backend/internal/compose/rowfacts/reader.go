@@ -19,6 +19,7 @@ import (
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -35,8 +36,12 @@ func Reader(pool *pgxpool.Pool, now attention.Clock) attention.RowBatch {
 
 func readPage(ctx context.Context, pool *pgxpool.Pool, now time.Time, want attention.RowRequest) (attention.RowFacts, error) {
 	var batch pgx.Batch
-	out := attention.RowFacts{Labels: map[ids.UUID]string{}, Owners: map[ids.UUID]string{}, Rooms: map[ids.UUID]briefapi.WorklistMeetingRoom{}}
+	out := attention.RowFacts{Labels: map[ids.UUID]string{}, Owners: map[ids.UUID]string{}, Rooms: map[ids.UUID]briefapi.WorklistMeetingRoom{}, DealCompanies: map[ids.UUID]attention.CompanyName{}}
 	if err := contacts.QueueContactLabels(ctx, &batch, want.Unnamed, out.Labels); err != nil && !errors.Is(err, apperrors.ErrPermissionDenied) {
+		return out, err
+	}
+	dealCompanies := map[ids.UUID]deals.DealCompany{}
+	if err := deals.QueueDealCompanies(ctx, &batch, want.Deals, dealCompanies); err != nil && !errors.Is(err, apperrors.ErrPermissionDenied) {
 		return out, err
 	}
 	var err error
@@ -77,6 +82,9 @@ func readPage(ctx context.Context, pool *pgxpool.Pool, now time.Time, want atten
 	}
 	for id, room := range rooms {
 		out.Rooms[id] = room.Worklist()
+	}
+	for deal, company := range dealCompanies {
+		out.DealCompanies[deal] = attention.CompanyName(company)
 	}
 	return out, nil
 }

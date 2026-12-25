@@ -92,8 +92,8 @@ What this means for you:
 
 ### When does the Worklist suggest a quiet contact?
 
-When a contact has gone quiet, the Worklist suggests that you get back in touch. These rows carry
-their own badge, **Quiet relationship**.
+When a contact has gone quiet, the Worklist suggests that you get back in touch. The row shows
+the contact's name with **No recent contact**. In the Worklist panel it stands under **Other**.
 
 - Only the contact's owner gets the suggestion. Writing to the contact, or being copied on a mail
   to them, does not make it yours.

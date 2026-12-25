@@ -35,6 +35,8 @@ import {
   type SectionState,
   SurfaceState,
 } from "../../design-system/surfacestate";
+import { Voice } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
@@ -42,7 +44,11 @@ import {
   shownUndoable,
   usePendingMarginceChanges,
 } from "../../lib/marginchanges";
-import { receiptBasis, receiptSummary } from "../../lib/receiptcopy";
+import {
+  receiptActor,
+  receiptBasis,
+  receiptSummary,
+} from "../../lib/receiptcopy";
 import { isOpenReceipt, receiptAuditId } from "../../lib/receiptstate";
 import { useRememberedUndoRun } from "../../lib/undorun";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
@@ -57,6 +63,7 @@ import { ReceiptsMore } from "./receiptsmore";
 import { AFTER_THE_DAY } from "./worklist.layout";
 import { type Receipt, useHandledForYou } from "./worklist.queries";
 import { ReceiptNote } from "./worklist.receiptnote";
+import "./worklist.handled.css";
 
 /** The id a link to the Change history panel lands on. */
 export const CHANGE_HISTORY_ID = "worklist-change-history";
@@ -159,25 +166,31 @@ export function HandledForYouPanel() {
                   {
                     key: "summary",
                     header: t("worklist.handled.what"),
-                    render: (row: Receipt) => (
-                      <>
-                        <span
-                          className={
-                            row.subject?.type === "deal"
-                              ? "t-voice-story"
-                              : undefined
-                          }
-                        >
-                          {receiptSummary(row, t, locale, readerZone)}
-                        </span>
-                        {receiptBasis(row, t, locale) && (
-                          <p className="t-caption">
-                            {receiptBasis(row, t, locale)}
-                          </p>
-                        )}
-                        <ReceiptDetail receipt={row} />
-                      </>
-                    ),
+                    render: (row: Receipt) => {
+                      const actor = receiptActor(row, t);
+                      const basis = receiptBasis(row, t, locale);
+                      return (
+                        <div className="worklist-handled-what">
+                          <VoiceBlock
+                            meta={
+                              (actor || basis) && (
+                                <>
+                                  {actor && (
+                                    <div>{t("home.change.by", { actor })}</div>
+                                  )}
+                                  {basis && <div>{basis}</div>}
+                                </>
+                              )
+                            }
+                          >
+                            <Voice inline>
+                              {receiptSummary(row, t, locale, readerZone)}
+                            </Voice>
+                          </VoiceBlock>
+                          <ReceiptDetail receipt={row} />
+                        </div>
+                      );
+                    },
                   },
                   {
                     key: "subject",

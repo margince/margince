@@ -242,6 +242,14 @@ export function BriefQueue() {
         closeQueue();
       }}
       labelledBy={titleId}
+      // The tab that is open, not the first one in the strip.
+      initialFocusTo={() =>
+        document
+          .getElementById(titleId)
+          ?.parentElement?.querySelector<HTMLElement>(
+            '[aria-pressed="true"]',
+          ) ?? null
+      }
       intent="drawer-reading"
       span={span}
       onSpanChange={changeSpan}

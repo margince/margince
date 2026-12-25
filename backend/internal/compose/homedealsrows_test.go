@@ -77,7 +77,7 @@ func TestAWaitingSentenceUsesTheNewestExchangeTheHomeReadFound(t *testing.T) {
 	if got.EventAt == nil || !got.EventAt.Equal(newer) {
 		t.Fatalf("EventAt = %v, want the newer exchange %v", got.EventAt, newer)
 	}
-	sentence := dealstatus.HomeSentence("en", signalsNow, time.UTC, got, 0, false)
+	sentence := dealstatus.HomeSentence("en", signalsNow, time.UTC, got, 0, false).Text
 	if !strings.Contains(sentence, "2 days ago") {
 		t.Errorf("sentence = %q, want the newer exchange", sentence)
 	}
@@ -88,6 +88,19 @@ func TestAWaitingSentenceUsesTheNewestExchangeTheHomeReadFound(t *testing.T) {
 	act := dealstatus.Shown{State: dealstatus.StateActNow, EventAt: &old}
 	if kept := act.WithLatestExchange(f.lastExchange[deal]); !kept.EventAt.Equal(old) {
 		t.Error("only a waiting standing takes the newer exchange")
+	}
+}
+
+func TestAHomeRowServesWhetherItsSentenceStatesAnAbsence(t *testing.T) {
+	t.Parallel()
+	d := deals.HomeDeal{ID: ids.UUID{4}}
+	f := homeFacts{now: signalsNow, deals: []deals.HomeDeal{d}}
+	if got := homeRowOf(f, d).Sentence.StatesAbsence; got == nil || !*got {
+		t.Errorf("a deal nobody assessed serves states_absence %v, want true", got)
+	}
+	asked := signalsFacts(d.ID, actNowOnRequest(t, ids.UUID{5}, signalsNow.Add(-time.Hour)))
+	if row := homeRowOf(asked, asked.deals[0]); row.Sentence.StatesAbsence != nil {
+		t.Errorf("%q serves states_absence, want it left out", row.Sentence.Text)
 	}
 }
 

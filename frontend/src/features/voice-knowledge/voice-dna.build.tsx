@@ -228,7 +228,7 @@ export function BuildButton({
   run,
   profile,
   intakeBusy,
-  variant = "ai",
+  variant = "aiQuiet",
   describedBy,
 }: Readonly<{
   run: VoiceBuild;

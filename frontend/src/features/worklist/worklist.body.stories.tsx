@@ -64,12 +64,10 @@ const meta: Meta<typeof WorklistBody> = {
     view: "today",
     filter: "all",
     owner: "",
-    selectedId: "none",
     onScope: fn(),
     onView: fn(),
     onFilter: fn(),
     onOwner: fn(),
-    onSelect: fn(),
     onOpenEmail: fn(),
     onRefresh: fn(),
     onMore: fn(),
@@ -81,6 +79,10 @@ const meta: Meta<typeof WorklistBody> = {
 };
 export default meta;
 type Story = StoryObj<typeof WorklistBody>;
+const PHONE = {
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
 export const EmptyPageWithContinuation: Story = {
   args: { cursor: "page-2", loadingMore: true },
 };
@@ -88,8 +90,8 @@ export const EmptyPageDark: Story = {
   ...EmptyPageWithContinuation,
   globals: { theme: "dark" },
 };
-// The Decisions view: its rows in one panel named by the view, and the line at
-// its end once every batch is loaded.
+// The Decisions view: one list, and the line at its end once every batch is
+// loaded.
 export const DecisionsView: Story = {
   args: {
     view: "decisions",
@@ -167,6 +169,26 @@ export const TodayWithUpcoming: Story = {
 export const TodayWithUpcomingDark: Story = {
   ...TodayWithUpcoming,
   globals: { theme: "dark" },
+};
+
+// The personal review took part in the order, so the filter line says AI.
+export const TodayOrderedByReview: Story = {
+  args: {
+    ...TodayWithUpcoming.args,
+    day: { ...day, ...TodayWithUpcoming.args?.day, ordered_by_review: true },
+  },
+};
+export const TodayOrderedByReviewDark: Story = {
+  ...TodayOrderedByReview,
+  globals: { theme: "dark" },
+};
+export const TodayOrderedByReviewPhone: Story = {
+  ...TodayOrderedByReview,
+  ...PHONE,
+};
+export const TodayWithUpcomingPhone: Story = {
+  ...TodayWithUpcoming,
+  ...PHONE,
 };
 
 export const EmptyPageGermanDark: Story = {

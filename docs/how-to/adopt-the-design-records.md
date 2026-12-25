@@ -85,7 +85,7 @@ Files: `contactpage.tsx`, `contact360.ts`, `contactrail.tsx`, `contacttoday.tsx`
 
   **Add to `more` what is missing today**: Archive, Share, Research, Full history. Facts: title · employer ·
   email · phone · the way in (from the lead route of the network).
-- **Focus card.** `ContactFocusCard` on `FocusCard`, with the moment's word and its reason as the status line. The
+- **Focus card.** `ContactFocusCard` on `FocusCard`, with the moment's word and the fact it states as the status line. The
   step slot ranks the moment's move or the task that most needs action (`useContactNext`) with what is new from
   them and a draft. The evidence is the newest thing said. The signals are **They last wrote**, **You owe**,
   **Open deal** and **Next meeting** (`contactfocusmap.ts`); `record.notShown` on a withheld slot. Behind **Details**:
@@ -158,7 +158,7 @@ Files: `leads.tsx` (over the limit: the record moves to `features/leads/`), `lea
   ladder explanation (`ladderExplanation`: who moved it, and what it read). Then the ladder (`LeadStepper`), the
   `StandingTimeline` from the timeline, and the folded thread. The last line says
   `"Assembled from your records · a lead carries no suggestions"`.
-- **What needs you.** `"Ready to qualify"` when `promoteEligible` (the `PreviewSentence` as its reason,
+- **What needs you.** `"Qualify this lead"` when `promoteEligible` (the `PreviewSentence` as its reason,
   `previewMergeWithheld` included). Then the reply still to send (`RecordEmailAside detectWaitingReply`), and tasks.
 - **The score.** `LeadScorePanel` moves up from the rail list to a pane: the parts of the score,
   `ScoreShortfall`, override, `LeadManualSignals`.

@@ -226,7 +226,7 @@ describe("leadNext", () => {
     expect(next).toEqual({
       title: "lead.next.ready",
       late: { label: "meeting_booked", tone: "success" },
-      sub: "lead.next.readyWhy",
+      why: "lead.next.readyWhy",
       qualify: true,
       more: 1,
     });

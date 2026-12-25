@@ -274,10 +274,11 @@ func TestAdministratorHomeCost(t *testing.T) {
 	cost := m.read(t)
 	cost.logStages(t, "administrator")
 	t.Logf("total %s, folded %d", cost.took, cost.folded)
-	if cost.statements > 144 || cost.exchanges > 68 || cost.roundTrips > 68 {
-		t.Error("administrator Home exceeded 144 statements or 68 round trips")
+	// The companies of the rows' deals are one statement in the batch that names the rows.
+	if cost.statements > 145 || cost.exchanges > 68 || cost.roundTrips > 68 {
+		t.Error("administrator Home exceeded 145 statements or 68 round trips")
 	}
-	for stage, limit := range map[string]int64{"home_deal_rows": 48, "planned": 8, "row_names": 3, "capture_health": 5, "ai_work_health": 3, "booking_health": 3} {
+	for stage, limit := range map[string]int64{"home_deal_rows": 48, "planned": 8, "row_names": 4, "capture_health": 5, "ai_work_health": 3, "booking_health": 3} {
 		var statements int64
 		for key, part := range cost.stages {
 			if key.Stage == stage {

@@ -237,20 +237,18 @@ const answeredCard = askCard("how long are captured messages kept", () =>
 );
 const readTheAnswer = seeAnswer(/Captured messages are kept for 400 days/);
 
-// The answer, whole: the written sentence, the indigo badge saying an agent
-// wrote it, and the numbered source at the end of the sentence — whose
-// accessible name is the document and the line, so the number is never the only
-// thing telling a reader where it goes. A dialog that dropped any of them would
-// still look like an answer.
+// The answer, whole: the written sentence, the violet badge that says an agent
+// wrote it, and the numbered source at its end. The source's accessible name is
+// the document and the line, so a reader has more than the number. A dialog that
+// dropped any of them would still look like an answer.
 export const Answered: Story = {
   render: answeredCard,
   play: readTheAnswer,
 };
 
-// The same answer on the dark ground. The AI-assisted badge is the indigo
-// provenance mark, whose ground and text are both color-mix() of tokens that
-// lift with the dark accent — a badge that reads as a claim about a model in
-// light can go illegible here and nothing else in the dialog would.
+// The same answer on the dark ground. The AI badge is the violet provenance mark.
+// Its ground and text are both color-mix() of tokens that lift with the dark
+// accent. So the badge alone can become illegible here.
 export const AnsweredDark: Story = {
   render: answeredCard,
   play: readTheAnswer,
@@ -324,9 +322,8 @@ export const Asking: Story = {
   },
 };
 
-// Nothing carried and nothing typed: the head's indigo and its AI-assisted
-// badge say who answers here, and the one indigo verb on the surface waits with
-// nothing to ask.
+// Nothing carried and nothing typed. The head's AI badge says who answers here,
+// and the one filled verb on the surface waits with nothing to ask.
 // The resting frame and its wait, named on both for the reason given above the
 // answered pair: a `play` inherited through a spread loses its `play-fn` tag.
 const idleCard = askCard("", () => jsonResponse(ANSWERED));
@@ -341,10 +338,8 @@ export const Idle: Story = {
   play: askStaysRefused,
 };
 
-// The same resting surface on the dark ground. Every indigo on it — the panel's
-// border and header band, the badge's fill and text, the button's fill — is a
-// color-mix() of tokens that lift with the dark accent, and a head that reads
-// as a claim about a model in light can go illegible here.
+// The same resting surface on the dark ground. The badge's violet and the button's
+// green both lift there, and a head legible in light can become illegible.
 export const IdleDark: Story = {
   render: idleCard,
   play: askStaysRefused,
@@ -352,7 +347,7 @@ export const IdleDark: Story = {
 };
 
 // Typed rather than carried, which is the other half of the surface: the reader
-// composes the question and presses the one indigo verb themselves.
+// composes the question and presses the one filled verb themselves.
 export const HandTyped: Story = {
   render: askCard("", () => jsonResponse(ANSWERED)),
   play: async () => {

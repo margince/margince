@@ -5,6 +5,7 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
+import { wholeEnd } from "../../design-system/voiceend";
 import { en } from "../../i18n/en";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { removeStored, STORAGE_KEYS } from "../../lib/storage";
@@ -98,11 +99,23 @@ it.each([false, true])(
     row.sentence = { ...row.sentence, text, made_by: "model" };
     render(<DailyDeals data={homeDeals([row])} read={read} full={full} />);
     const advice = screen.getByText(/Ask the buyer to confirm/);
-    expect(advice.textContent).toBe(text);
+    expect(advice.textContent).toBe(wholeEnd(text));
+    expect(advice.closest("[data-voice]")?.hasAttribute("data-inline")).toBe(
+      true,
+    );
     expect(advice.hasAttribute("data-clamp")).toBe(false);
     expect(detailsButtons()).toHaveLength(0);
   },
 );
+
+it("sets a rule's sentence in the voice, and its suggested state as no claim of AI", () => {
+  const row = { ...bare("a"), state: "suggested" as const };
+  render(<DailyDeals data={homeDeals([row])} read={read} />);
+  const text = screen.getByText(row.sentence.text);
+  expect(text.closest("[data-voice]")).not.toBeNull();
+  const state = screen.getByText(en["home.state.suggested"]);
+  expect(state.closest(".badge")?.classList).not.toContain("badge-ai");
+});
 
 it("draws no Details control on a row without facts", () => {
   render(

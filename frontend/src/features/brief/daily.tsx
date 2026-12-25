@@ -7,6 +7,7 @@ import {
   type RefObject,
   Suspense,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -29,12 +30,14 @@ import { openQueue } from "./brief.queue";
 import { DailyCalendar } from "./daily.calendar";
 import { DailyDeals } from "./daily.deals";
 import { DailyClearDay, DailyStrip } from "./daily.empty";
+import { useAfterFirstPaint } from "./daily.firstpaint";
 import { DailyLeads } from "./daily.leads";
 import { dailyFront, isClearDay } from "./daily.model";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
 import { DailyPrepared, DailyRefresh } from "./daily.refresh";
+import { SectionHead } from "./daily.section";
 import { DailyWeek } from "./daily.week";
 import { diaryNote, useCalendarRange } from "./daily.week.range";
 import { DailyMoved, DailyWin } from "./daily.win";
@@ -50,26 +53,6 @@ export type DailyPage = (typeof PAGES)[number];
 
 const pageOf = (value: string | undefined): DailyPage =>
   PAGES.find((page) => page === value) ?? "front";
-
-/**
- * Whether the browser has had a quiet moment after the first paint. The blocks
- * that wait on it start their own reads then, so they never compete with the
- * paint the screen is measured on.
- */
-function useAfterFirstPaint(painted: boolean): boolean {
-  const [idle, setIdle] = useState(false);
-  useEffect(() => {
-    if (!painted) return;
-    const run = () => setIdle(true);
-    if (typeof requestIdleCallback === "function") {
-      const id = requestIdleCallback(run, { timeout: 2_000 });
-      return () => cancelIdleCallback(id);
-    }
-    const id = setTimeout(run, 0);
-    return () => clearTimeout(id);
-  }, [painted]);
-  return idle;
-}
 
 type SectionRead = Readonly<{
   pending: boolean;
@@ -236,6 +219,7 @@ function MeetingsPage({
   onOpenMeeting: (activityId: string) => void;
 }>) {
   const t = useT();
+  const titleId = useId();
   const { replaceDial } = useAddressWriters();
   const meetings = data?.meetings ?? [];
   const view = useSectionView(data?.sections.meetings, meetings.length, read);
@@ -251,32 +235,33 @@ function MeetingsPage({
     range !== "failed" && range?.diary === "connected" && !range.stale
       ? t("daily.empty.meetingsNote")
       : diaryNote(range, t);
-  if (view.currency === "confirmed_empty")
-    return (
-      <DailyStrip
-        title={t("daily.empty.meetings")}
-        note={clear}
-        action={
-          <button
-            type="button"
-            className="link-button daily-arrow-link"
-            onClick={() => replaceDial(DAILY_PAGE_PARAM, undefined)}
-          >
-            {t("daily.page.back")}
-            <ArrowRight aria-hidden="true" />
-          </button>
-        }
-      />
-    );
   return (
-    <div className="daily-meetings">
-      <HomeMeetings
-        items={meetings}
-        section={data?.sections.meetings}
-        read={read}
-        onOpenMeeting={onOpenMeeting}
-      />
-    </div>
+    <section className="daily-section" aria-labelledby={titleId}>
+      <SectionHead id={titleId} title={t("daily.page.meetings")} />
+      {view.currency === "confirmed_empty" ? (
+        <DailyStrip
+          title={t("daily.empty.meetings")}
+          words={{ plain: clear }}
+          action={
+            <button
+              type="button"
+              className="link-button daily-arrow-link"
+              onClick={() => replaceDial(DAILY_PAGE_PARAM, undefined)}
+            >
+              {t("daily.page.back")}
+              <ArrowRight aria-hidden="true" />
+            </button>
+          }
+        />
+      ) : (
+        <HomeMeetings
+          items={meetings}
+          section={data?.sections.meetings}
+          read={read}
+          onOpenMeeting={onOpenMeeting}
+        />
+      )}
+    </section>
   );
 }
 

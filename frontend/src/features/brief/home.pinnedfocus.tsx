@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Heading } from "../../design-system/heading";
-import { useNow } from "../../format/now";
-import { useLocale, useT } from "../../i18n";
+import { WorkDetailHead } from "../../components/workdetail";
+import { Voice } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import { colleagueNotes, dealStateWord } from "../../lib/homedealrow";
-import { useViewerZone } from "../../lib/viewerzone";
+import { useRowWords } from "../../lib/rowwords";
 import type { LiveEntry, Pinned } from "./home.pinned";
 import { leadSentence } from "./homeleadrow";
 
@@ -18,30 +18,20 @@ export function HomePinnedFocus({
   pinned,
   live,
 }: Readonly<{ pinned: Pinned; live: LiveEntry }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
+  const words = useRowWords();
+  const { t } = words;
   const reads =
     live?.kind === "deal"
       ? live.deal.sentence.text || dealStateWord(live.deal, t)
       : live && leadSentence(live.lead, t);
-  const notes =
-    live?.kind === "deal"
-      ? colleagueNotes(live.deal, { t, locale, zone, now })
-      : [];
+  const notes = live?.kind === "deal" ? colleagueNotes(live.deal, words) : [];
   return (
     <>
-      <div className="home-focus-meta">
-        <span className="home-focus-who">{pinned.contact}</span>
-      </div>
-      <div className="home-focus-title">
-        <Heading size="large" as="h2" tabIndex={-1}>
-          {pinned.target.name}
-        </Heading>
-      </div>
-      <p className="home-focus-say t-voice-lead">{pinned.said}</p>
-      <div className="home-focus-go" role="status">
+      <WorkDetailHead above={pinned.contact} title={pinned.target.name} />
+      <VoiceBlock>
+        <Voice kind="insight">{pinned.said}</Voice>
+      </VoiceBlock>
+      <div className="work-detail-captions" role="status">
         <p className="home-row-held">
           {reads
             ? t("home.pinned.changed", { now: reads })

@@ -84,7 +84,7 @@ type MeterFill =
       // and "danger" for a reading the caller has decided is bad news at this
       // value, whichever end that is — a coverage bar that has run low, an
       // overdue bar that has run high.
-      // "ai" draws what the machine learned in the indigo of its work.
+      // "ai" draws what the machine learned in the violet of its work.
       tone?: "warning" | "danger" | "ai";
       // The gradient's second colour (`--warning`) reads as a warning creeping
       // in at the high end, which is wrong for a reading with no low-is-bad

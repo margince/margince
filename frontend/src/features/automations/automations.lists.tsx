@@ -147,8 +147,12 @@ export function RuleSetByAgent({
   }
   const mine = automation.owner_id === me.data?.user.id;
   return (
-    <Badge tone="ai">
-      {t(mine ? "auto.setByYourAgent" : "auto.setByAnAgent")}
+    <Badge
+      job="category"
+      tone="ai"
+      detail={t(mine ? "auto.setByYourAgent" : "auto.setByAnAgent")}
+    >
+      {t(mine ? "aiBadge.yourAgent" : "aiBadge.agent")}
     </Badge>
   );
 }

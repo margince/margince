@@ -123,20 +123,17 @@ afterEach(() => {
 it("draws a redirected question's answers through the real row without keep", async () => {
   const user = userEvent.setup();
   transport(() => response({ data: [], page: { has_more: false } }));
-  mount(<WorklistRow item={row()} position={1} owner="" />);
+  mount(<WorklistRow item={row()} owner="" />);
+  await user.click(
+    await screen.findByRole("button", {
+      name: "More actions for alias.example",
+    }),
+  );
   expect(
     await screen.findByRole("button", {
       name: englishCopy["worklist.domainQuestion.chooseAnother"],
     }),
   ).toBeTruthy();
-  expect(
-    screen.queryByRole("button", {
-      name: englishCopy["worklist.verb.discard"],
-    }),
-  ).toBeNull();
-  await user.click(
-    screen.getByRole("button", { name: "More actions for alias.example" }),
-  );
   expect(
     await screen.findByRole("button", {
       name: englishCopy["worklist.verb.discard"],

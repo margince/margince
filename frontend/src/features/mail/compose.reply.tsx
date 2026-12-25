@@ -68,6 +68,11 @@ function RefusedBusinessReply({
   );
 }
 
+function verbVariant(proposed: ChannelReplyProps["prepared"]) {
+  if (!proposed) return undefined;
+  return proposed.filled ? "ai" : "aiQuiet";
+}
+
 // The reply affordance for one conversation, shared so two surfaces cannot
 // drift. The conversation-memory card wants it without Relink.
 //
@@ -129,7 +134,7 @@ function ReplyAction({
   return (
     <>
       <Button
-        variant={proposed ? "ai" : undefined}
+        variant={verbVariant(proposed)}
         pending={check.pending}
         onClick={(event) => {
           const from = event.currentTarget;

@@ -79,7 +79,7 @@ export function useAiReveal(
 
 /**
  * AiReveal is the arrival of words a model wrote. They wipe in under a band of
- * moving indigo and green, and the colour drains into the page's own ink. It
+ * moving violet and green, and the colour drains into the page's own ink. It
  * follows `AiPending`, whose speck rows hold the place while the model works,
  * and plays only the first time its `text` is on this reader's screen.
  */

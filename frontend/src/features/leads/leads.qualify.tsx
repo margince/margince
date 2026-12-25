@@ -18,6 +18,8 @@ import { ConfirmModal } from "../../design-system/confirmmodal";
 import { Heading } from "../../design-system/heading";
 import { MoneyInput } from "../../design-system/moneyinput";
 import { Select } from "../../design-system/select";
+import { Voice } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import { formatMoney } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useDealReviewHref } from "../../lib/leaddealreview";
@@ -47,11 +49,8 @@ type PromoteLeadRequest = components["schemas"]["PromoteLeadRequest"];
 type PromoteLeadResponse = components["schemas"]["PromoteLeadResponse"];
 
 // The qualify dialog: "this lead is now a contact, and maybe an opportunity".
-// Three blocks — what happens to the contact (read from the server's own
-// preview), an optional deal opened in the same transaction, and why: the
-// reason is DERIVED from what was captured (the strongest engagement signal)
-// rather than asked for as a technical trigger; a rep who qualifies a lead
-// nobody has heard from is recorded as the human who decided it.
+// The reason is derived from the strongest captured signal and never asked for. A
+// rep who qualifies a silent lead is recorded as the human who decided it.
 
 // The server's preview of a promotion, read without writing. An absent contact
 // on a `merge` means the match is outside the reader's row scope, not "no match".
@@ -77,8 +76,7 @@ export function usePromotePreview(
     },
     enabled: open,
     placeholderData: keepPreviousData,
-    // Always fresh: the answer is about the workspace as it stands the moment
-    // the dialog opens, and a 30s-old "create" can be a merge by now.
+    // Always fresh: a 30s-old "create" can be a merge by now.
     staleTime: 0,
     queryFn: async ({
       pageParam,
@@ -101,8 +99,7 @@ export function usePromotePreview(
   });
 }
 
-// triggerFor reads the wire trigger off the lead's captured evidence; a lead
-// with none is qualified by the human's own judgement.
+// A lead with no captured evidence is qualified by the human's own judgement.
 export { triggerFor } from "./leads.qualifyreason";
 
 type QualifyDialogProps = Readonly<{
@@ -167,12 +164,10 @@ function QualificationForm({
   const pipelines = usePipelines(open);
   const reviewDeal = useDealReviewHref(lead);
   const [startedWithReview] = useState(Boolean(reviewDeal));
-  // The money pair holds from birth: an amount travels with the
-  // installation's base currency, the only one a qualify dialog can name.
+  // The base currency is the only one this dialog can name with an amount.
   const installation = useInstallationSettings();
   const currency = installation.data?.base_currency;
-  // An engaged lead is one a rep has something to sell to, so the deal
-  // block starts ticked for it and unticked otherwise.
+  // An engaged lead has something to buy, so its deal block starts ticked.
   const [dealChoice, setDealChoice] = useState<QualificationDealChoice>(() => {
     const initial = qualificationDealState(
       lead.status,
@@ -207,9 +202,8 @@ function QualificationForm({
     pipelines.data?.find((p) => p.id === pipelineId) ?? defaultPipeline;
   const stages = openStagesOf(chosenPipeline);
   const chosenStage = stages.find((s) => s.id === stageId) ?? stages[0];
-  // The linked company's own name, which a rename there may have moved away
-  // from what the lead typed. The deal this dialog offers to open carries the
-  // name into a record of its own, so the stale one would outlive the lead.
+  // The linked company may have a new name since the lead typed it. The deal
+  // opened here keeps the name it gets, so it must not be the old one.
   const company = useLeadCompanyNameReading(lead);
   const companyName = company.name ?? leadIdentityName(lead);
   const suggestedName = chosenStage
@@ -227,8 +221,7 @@ function QualificationForm({
       );
     },
     onSuccess: (result) => {
-      // The history key is among them: the promotion WROTE the audit row the
-      // page reads its outcome from.
+      // The history key too: the promotion wrote the audit row the page reads.
       void invalidateRetiredRecord(queryClient, "lead", lead.id);
       if (result.deal_id) {
         queryClient.invalidateQueries({ queryKey: ["deals"] });
@@ -398,21 +391,11 @@ function QualificationForm({
         </div>
       )}
 
-      <section className="lead-qualify-block">
-        <Heading size="xsmall" as="h3">
-          {t("lead.qualify.why")}
-        </Heading>
-        {reviewDeal && (
-          <>
-            <p className="t-voice">{lead.assessment_reason}</p>
-            <p>{t("lead.intent.dealOptions")}</p>
-          </>
-        )}
-        {startedWithReview && !reviewDeal && (
-          <p role="status">{t("lead.intent.withdrawn")}</p>
-        )}
-        <p>{reasonSentence(lead, t, locale, zone)}</p>
-      </section>
+      <QualifyWhy
+        reviewed={reviewDeal ? lead.assessment_reason : undefined}
+        withdrawn={startedWithReview && !reviewDeal}
+        reason={reasonSentence(lead, t, locale, zone)}
+      />
       <Field label={t("lead.evidenceNote")}>
         {(control) => (
           <Textarea
@@ -423,6 +406,36 @@ function QualificationForm({
         )}
       </Field>
     </ConfirmModal>
+  );
+}
+
+/** Why the lead qualifies: the review's words while it stands, then the signal. */
+function QualifyWhy({
+  reviewed,
+  withdrawn,
+  reason,
+}: Readonly<{ reviewed?: string; withdrawn: boolean; reason: string }>) {
+  const t = useT();
+  return (
+    <section
+      className="lead-qualify-block"
+      data-voiced={reviewed ? true : undefined}
+    >
+      <VoiceBlock
+        label={
+          <Heading size="xsmall" as="h3">
+            {t("lead.qualify.why")}
+          </Heading>
+        }
+      >
+        {reviewed && <Voice kind="insight">{reviewed}</Voice>}
+      </VoiceBlock>
+      <div className="lead-qualify-block">
+        {reviewed && <p>{t("lead.intent.dealOptions")}</p>}
+        {withdrawn && <p role="status">{t("lead.intent.withdrawn")}</p>}
+        <p>{reason}</p>
+      </div>
+    </section>
   );
 }
 

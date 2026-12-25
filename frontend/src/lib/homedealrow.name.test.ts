@@ -12,6 +12,7 @@ const words: RowWords = {
   t,
   locale: "en",
   zone: browserZone(),
+  companyZone: browserZone(),
   now: Date.parse("2030-01-15T10:00:00Z"),
 };
 

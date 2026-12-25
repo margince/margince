@@ -2,15 +2,23 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useEffect, useRef } from "react";
+import { useCompanyMarksByID } from "../../components/companymarks";
+import { WorkText } from "../../components/worktext";
+import {
+  WORK_GROUP_FOLD,
+  WorkGroup,
+  WorkRow,
+} from "../../design-system/workrow";
 import { type useLocale, useT } from "../../i18n";
 import { dealStateWord } from "../../lib/homedealrow";
 import { useMailsOut } from "../../lib/mailsending";
 import { useHash } from "../../lib/router";
 import { useScrollMemory } from "../../lib/scrollmemory";
 import { itemTitle } from "../../lib/worklistcopy";
-import { DailyEntryLine, useEntryWhen } from "./daily.entry";
-import { checkLabel } from "./home.check";
+import { entryWords, useWorkWords, type WorkRowWords } from "../../lib/workrow";
+import { checkLabel, colleague } from "./home.check";
 import type { QueueEntry } from "./home.queue";
+import { type QueueGroup, START_GROUP } from "./home.queuegroups";
 
 /** An entry's name in a sentence, such as the receipt that says what comes next. */
 export function entryTitle(
@@ -23,35 +31,65 @@ export function entryTitle(
   return itemTitle(entry.item, t, locale);
 }
 
-/** What a row says at the end of line two in place of its deadline, if anything. */
-function rowStatus(
+/** A state that must be seen in place of the row's own second line. */
+function rowState(
   entry: QueueEntry,
   mails: ReturnType<typeof useMailsOut>,
   t: ReturnType<typeof useT>,
-): string | undefined {
+): Readonly<{ detail: string; detailTone?: "warning" }> | undefined {
   if (entry.kind !== "deal") return undefined;
-  if (mails.get(entry.deal.id) === "checking") return t("compose.checkingSent");
-  if (entry.reviewAction === "check" && !entry.deal.due)
-    return checkLabel(entry.deal, t);
-  return entry.deal.state === "waiting" && !entry.deal.due
-    ? dealStateWord(entry.deal, t)
+  const { deal, reviewAction } = entry;
+  if (mails.get(deal.id) === "checking")
+    return { detail: t("compose.checkingSent") };
+  if (deal.source.delivery_issue)
+    return { detail: dealStateWord(deal, t), detailTone: "warning" };
+  return reviewAction === "check" && colleague(deal)
+    ? { detail: checkLabel(deal, t) }
     : undefined;
 }
 
+const rowText = (entry: QueueEntry, text: string) =>
+  entry.kind === "other" ? <WorkText item={entry.item} text={text} /> : text;
+
+/** Each row's words, with the logo of the company it is about. */
+function useRowWords(groups: readonly QueueGroup[]) {
+  const words = useWorkWords();
+  const rows = new Map<string, WorkRowWords>(
+    groups.flatMap((group) =>
+      group.rows.map((entry) => [entry.key, entryWords(entry, words)] as const),
+    ),
+  );
+  const companies = [...rows.values()].flatMap(({ mark }) =>
+    mark?.kind === "company" ? [mark.identity] : [],
+  );
+  const { marks } = useCompanyMarksByID(companies);
+  return (entry: QueueEntry): WorkRowWords => {
+    const row = rows.get(entry.key) ?? entryWords(entry, words);
+    const logo = row.mark && marks.get(row.mark.identity)?.logoUrl;
+    return row.mark && logo ? { ...row, mark: { ...row.mark, logo } } : row;
+  };
+}
+
+const inFoldedPart = (
+  { rows }: QueueGroup,
+  selectedKey: string | undefined,
+): boolean =>
+  rows.findIndex((entry) => entry.key === selectedKey) >= WORK_GROUP_FOLD.shown;
+
 /**
- * The queue under an optional head. Each row is set as the front page sets
- * it: the step on line one, the record and its status or deadline on line
- * two. The selected row is marked as the current one. The list keeps its
- * scroll for the page load under `lane`, so a reopened drawer is where it was.
+ * The tab's rows in their groups, under an optional head. The selected row is
+ * marked as the current one, and a folded group opens for it. The list keeps
+ * its scroll for the page load under `lane`, so a reopened drawer is where it
+ * was.
  */
 export function HomeQueueList({
-  entries,
+  groups,
   selectedKey,
   onPick,
   head,
   lane,
 }: Readonly<{
-  entries: readonly QueueEntry[];
+  groups: readonly QueueGroup[];
   selectedKey: string | undefined;
   onPick: (entry: QueueEntry) => void;
   head?: ReactNode;
@@ -59,7 +97,7 @@ export function HomeQueueList({
 }>) {
   const t = useT();
   const mails = useMailsOut();
-  const when = useEntryWhen();
+  const wordsOf = useRowWords(groups);
   const box = useRef<HTMLDivElement>(null);
   useScrollMemory(box, useHash(), { lane, span: "load" });
   // A row selected from outside the list is brought into view.
@@ -69,27 +107,43 @@ export function HomeQueueList({
       ?.querySelector<HTMLElement>(`[data-key="${CSS.escape(selectedKey)}"]`)
       ?.scrollIntoView?.({ block: "nearest" });
   }, [selectedKey]);
+  const row = (entry: QueueEntry) => {
+    const { who, what, mark, time } = wordsOf(entry);
+    return (
+      <WorkRow
+        key={entry.key}
+        rowKey={entry.key}
+        mark={mark}
+        title={rowText(entry, who)}
+        detail={what && rowText(entry, what)}
+        {...rowState(entry, mails, t)}
+        time={time}
+        current={entry.key === selectedKey}
+        onPress={() => onPick(entry)}
+      />
+    );
+  };
   return (
     <div ref={box} className="home-queue">
       {head}
       <ul className="home-queue-rows" aria-label={t("brief.queue.title")}>
-        {entries.map((entry) => (
-          <li key={entry.key}>
-            <button
-              type="button"
-              className="home-q"
-              data-key={entry.key}
-              aria-current={entry.key === selectedKey ? "true" : undefined}
-              onClick={() => onPick(entry)}
-            >
-              <DailyEntryLine
-                entry={entry}
-                when={when}
-                status={rowStatus(entry, mails, t)}
-              />
-            </button>
-          </li>
-        ))}
+        {groups.map((group) =>
+          group.label ? (
+            <li key={`${lane}:${group.key}`}>
+              <WorkGroup
+                heading={t(group.label)}
+                // One row under its own heading needs no figure.
+                count={group.key === START_GROUP ? "" : undefined}
+                open={inFoldedPart(group, selectedKey)}
+                sticky
+              >
+                {group.rows.map(row)}
+              </WorkGroup>
+            </li>
+          ) : (
+            group.rows.map((entry) => <li key={entry.key}>{row(entry)}</li>)
+          ),
+        )}
       </ul>
     </div>
   );

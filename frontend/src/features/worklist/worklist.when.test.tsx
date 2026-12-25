@@ -114,16 +114,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// The moment on the row's chip line, found by its place rather than its text.
-//
-// The page's summary says "1 due · ..." in its lead, so a text match for /due /
-// finds that line and reports a row saying something it never said. Asking for
-// the element the row actually renders is the difference between testing this
-// change and testing the header.
+// The row's one short time.
 function momentLine(): HTMLElement | null {
-  return document.querySelector(
-    ".task-meta > :is(.badge, .chip):has(.lucide-calendar-days)",
-  );
+  return document.querySelector(".work-row-time");
 }
 
 function meetingAt(dueAt: string): WorklistItem {
@@ -176,7 +169,7 @@ describe("a meeting says when it starts", () => {
     draw([meetingAt("2026-09-02T07:00:00Z")]);
 
     await screen.findByText("Quarterly review with Turbinenbau");
-    expect(momentLine()?.textContent).toMatch(/02/);
+    expect(momentLine()?.textContent).toMatch(/2 Sept/);
     expect(momentLine()?.textContent).toMatch(/09:00/);
   });
 
@@ -193,7 +186,7 @@ describe("a meeting says when it starts", () => {
     await screen.findByText("Quarterly review with Turbinenbau");
     // Dated, because in Berlin this is tomorrow. A bare "00:30" would tell a
     // rep scanning their morning that it starts within the hour.
-    expect(momentLine()?.textContent).toMatch(/01/);
+    expect(momentLine()?.textContent).toMatch(/1 Sept/);
     expect(momentLine()?.textContent).toMatch(/00:30/);
   });
 });
@@ -205,22 +198,22 @@ describe("a task says when it is due", () => {
     expect(await screen.findByText(/due 17:00/)).toBeTruthy();
   });
 
-  // By how long is the fact a rep triages on. The due day says it in the
-  // danger tone, beside the "Overdue" badge that names the state in words.
-  it("says how far past due an overdue task is, beside the badge", async () => {
+  // By how long is the fact a rep triages on.
+  it("says how far past due an overdue task is", async () => {
     draw([taskDue("2026-08-28T08:00:00Z", true)]);
 
-    expect(await screen.findByText("Overdue")).toBeTruthy();
-    expect(momentLine()?.textContent).toMatch(/28.*3 days late/);
-    expect(momentLine()?.className).toContain("badge-danger");
+    await screen.findByText("Send the retrofit quote");
+    expect(momentLine()?.textContent).toMatch(
+      /3 d late3 days late, due .*28 Aug/,
+    );
+    expect(momentLine()?.hasAttribute("data-late")).toBe(true);
   });
 
-  // Late the same day, the due chip carries only the hour, so the word is
-  // what says it.
   it("names a task late on its own due day as overdue", async () => {
     draw([taskDue("2026-08-31T07:00:00Z", true)]);
 
-    expect(await screen.findByText("Overdue")).toBeTruthy();
+    await screen.findByText("Send the retrofit quote");
+    expect(momentLine()?.textContent).toMatch(/Late, due today at 09:00/);
   });
 });
 

@@ -147,7 +147,7 @@ export function WaitingReply({
   const refused = prepared && item.move?.blocked_reason;
   if (refused) {
     return (
-      <Button variant="ai" reason={refused}>
+      <Button variant="aiQuiet" reason={refused}>
         {prepared.label}
       </Button>
     );
@@ -222,7 +222,10 @@ function MeetingFollowUp({ item }: Readonly<{ item: WorklistItem }>) {
   }
   return (
     <>
-      <Button variant="ai" onClick={() => setOpen((seq) => (seq ?? 0) + 1)}>
+      <Button
+        variant="aiQuiet"
+        onClick={() => setOpen((seq) => (seq ?? 0) + 1)}
+      >
         {t(conversationLabel("new_email", true))}
       </Button>
       {open !== null && (

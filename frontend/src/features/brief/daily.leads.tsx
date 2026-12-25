@@ -3,19 +3,22 @@
 
 import { ArrowRight } from "lucide-react";
 import { type ReactNode, useId } from "react";
+import { DealSay } from "../../components/dealsay";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { LeadArrival } from "../../components/leadinquiry";
 import { LeadSpam } from "../../components/leadspam";
 import { AppLink } from "../../design-system/applink";
+import { Card } from "../../design-system/atoms";
 import { SurfaceState } from "../../design-system/surfacestate";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import { activityDay } from "../../format/activitywhen";
 import {
   formatDayMonth,
   formatNumber,
   identifierNumber,
 } from "../../format/format";
-import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
+import type { DealWords } from "../../lib/homedealrow";
 import type { HomeDeals } from "../../lib/homedeals";
 import { valueFor } from "../../lib/labelfor";
 import {
@@ -25,13 +28,13 @@ import {
   nonBuyer,
 } from "../../lib/leadassessment";
 import { routeHash } from "../../lib/router";
+import { useRowWords } from "../../lib/rowwords";
 import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
 import { ActivityExcerpt } from "./daily.activityexcerpt";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
 import { type Fold, leadCards, type Prospects } from "./daily.leads.shown";
-import { entrySentence } from "./daily.model";
 import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import { FoldedLine, WaitingLines } from "./home.leads";
@@ -42,34 +45,47 @@ import {
   leadHref,
   leadSourceText,
   leadsInHomeOrder,
+  leadWords,
   replyOverdue,
+  unassessed,
 } from "./homeleadrow";
 import { useHomeLeadScore } from "./homeleadscore";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
 
+/** The lead by name, when it came in, and one line of facts. */
+function LeadWho({
+  row,
+  facts,
+}: Readonly<{
+  row: HomeLeadRow | Prospects[number];
+  facts: readonly (string | false | null | undefined)[];
+}>) {
+  const line = facts.filter(Boolean).join(" · ");
+  return (
+    <span className="daily-lead-who">
+      <span className="daily-lead-name">{row.name}</span>
+      <LeadArrival lead={row} />
+      {line && <span className="daily-lead-company">{line}</span>}
+    </span>
+  );
+}
+
 /** What a lead's card says, whichever way it opens. */
 function LeadCardWords({
   row,
   mark,
-  opens,
   front,
-}: Readonly<{
-  row: HomeLeadRow;
-  mark: ReactNode;
-  front: boolean;
-  opens?: ReactNode;
-}>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
-  const due = leadDueText(row, { t, locale, zone, now });
+}: Readonly<{ row: HomeLeadRow; mark: ReactNode; front: boolean }>) {
+  const words = useRowWords();
+  const { t, now } = words;
+  const due = leadDueText(row, words);
   const assessment = leadAssessment(row, t);
-  const said = entrySentence(
-    { key: `lead:${row.id}`, kind: "lead", lead: row },
-    t,
-  );
+  const said = <DealSay words={leadWords(row, t)} inline />;
+  const unread =
+    front && missingAssessment(row) && row.state === "reply_due"
+      ? row.last_inbound_id
+      : undefined;
   return (
     <>
       <span className="daily-lead-card-top">
@@ -86,41 +102,24 @@ function LeadCardWords({
           </span>
         )}
       </span>
-      <span className="daily-lead-name">{row.name}</span>
-      <LeadArrival lead={row} />
-      {(row.company || row.unassigned) && (
-        <span className="daily-lead-company">
-          {[row.company, row.unassigned && t("home.lead.unassigned")]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
-      )}
-      {said && (
-        <span
-          className={`daily-lead-say${said.voice ? " t-voice" : ""}`}
-          data-voice={said.voice || undefined}
-        >
-          {front &&
-          row.last_inbound_id &&
-          missingAssessment(row) &&
-          row.state === "reply_due" ? (
-            <ActivityExcerpt id={row.last_inbound_id} fallback={said.text} />
-          ) : (
-            said.text
-          )}
-        </span>
-      )}
-      <span className="daily-lead-foot">
-        <span>{leadSourceText(row, t)}</span>
-        {opens}
-      </span>
+      <VoiceBlock
+        as="span"
+        label={
+          <LeadWho
+            row={row}
+            facts={[row.company, row.unassigned && t("home.lead.unassigned")]}
+          />
+        }
+      >
+        {unread ? <ActivityExcerpt id={unread} fallback={said} /> : said}
+      </VoiceBlock>
     </>
   );
 }
 
 /**
- * One lead as a card: the whole card opens it in the Worklist's Leads view,
- * where every lead is listed. A notice (an automatic reply, a bounce) shows
+ * One lead as a card, which opens it in the Worklist's Leads view. The verbs in
+ * its foot act without opening it. A notice (an automatic reply, a bounce) shows
  * what it is instead of a reply score that no reply earned. A lead nobody owns
  * carries its two choices instead: open it, or hand it to a colleague.
  */
@@ -138,38 +137,52 @@ function LeadCard({
   );
   return (
     <li>
-      {row.unassigned ? (
-        <div className="daily-lead-card" data-choices data-tone={tone}>
-          <LeadCardWords front={front} row={row} mark={score.mark} />
-          <span className="daily-lead-choices">
-            <LeadAction row={row} />
+      <Card
+        as="div"
+        className={
+          row.unassigned
+            ? "daily-lead-shell daily-lead-held"
+            : "daily-lead-shell"
+        }
+      >
+        {row.unassigned ? (
+          <div className="daily-lead-card" data-choices data-tone={tone}>
+            <LeadCardWords front={front} row={row} mark={score.mark} />
+            <span className="daily-lead-choices">
+              <LeadAction row={row} quiet />
+            </span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            {...score.focusProps}
+            className="daily-lead-card"
+            data-tone={tone}
+            onClick={() => openQueue(`lead:${row.id}`, "leads")}
+          >
+            <LeadCardWords front={front} row={row} mark={score.mark} />
+            <span className="sr-only">{t("daily.priority.inquiry")}</span>
+          </button>
+        )}
+        <div className="daily-lead-foot">
+          {!row.unassigned && row.suggest_deal && (
+            <LeadDealReview
+              lead={row}
+              className="link-button daily-lead-review"
+            />
+          )}
+          <span>{leadSourceText(row, t)}</span>
+          <span className="daily-lead-verbs">
+            <LeadSpam id={row.id} name={row.name} variant="link" />
+            {!row.unassigned && (
+              <span className="daily-arrow-link" aria-hidden="true">
+                {t("daily.priority.inquiry")}
+                <ArrowRight />
+              </span>
+            )}
           </span>
         </div>
-      ) : (
-        <button
-          type="button"
-          {...score.focusProps}
-          className="daily-lead-card"
-          data-tone={tone}
-          onClick={() => openQueue(`lead:${row.id}`, "leads")}
-        >
-          <LeadCardWords
-            front={front}
-            row={row}
-            mark={score.mark}
-            opens={
-              <span className="daily-arrow-link">
-                {t("daily.priority.enquiry")}
-                <ArrowRight aria-hidden="true" />
-              </span>
-            }
-          />
-        </button>
-      )}
-      <LeadSpam id={row.id} />
-      {!row.unassigned && row.suggest_deal && (
-        <LeadDealReview lead={row} className="link-button" />
-      )}
+      </Card>
     </li>
   );
 }
@@ -268,36 +281,37 @@ function QuietLeadCard({
       : basis
         ? t(basis)
         : (assessment?.driver ?? t("lead.assessment.reviewWhy"));
+  const words: DealWords =
+    unassessed(row) && !shared && !basis
+      ? { plain: explanation }
+      : { said: explanation };
 
   return (
     <li>
-      <AppLink
-        href={leadHref(row)}
-        {...score.focusProps}
-        className="daily-lead-card"
-        data-tone={assessment?.tone}
-      >
-        <span className="daily-lead-card-top">
-          <span className="daily-lead-state">
-            {prospect ? (
-              t("daily.leads.revisit")
-            ) : (
-              <QuietLeadLabel row={row} assessment={assessment} />
-            )}
+      <Card as="div" className="daily-lead-shell">
+        <AppLink
+          href={leadHref(row)}
+          {...score.focusProps}
+          className="daily-lead-card"
+          data-tone={assessment?.tone}
+        >
+          <span className="daily-lead-card-top">
+            <span className="daily-lead-state">
+              {prospect ? (
+                t("daily.leads.revisit")
+              ) : (
+                <QuietLeadLabel row={row} assessment={assessment} />
+              )}
+            </span>
+            {score.mark}
           </span>
-          {score.mark}
-        </span>
-        <span className="daily-lead-name">{row.name}</span>
-        <LeadArrival lead={row} />
-        {(row.title || row.company) && (
-          <span className="daily-lead-company">
-            {[row.title, row.company].filter(Boolean).join(" · ")}
-          </span>
-        )}
-        <span className={reason ? "daily-lead-say t-voice" : "daily-lead-say"}>
-          {explanation}
-        </span>
-      </AppLink>
+          <DealSay
+            words={words}
+            inline
+            label={<LeadWho row={row} facts={[row.title, row.company]} />}
+          />
+        </AppLink>
+      </Card>
     </li>
   );
 }
@@ -375,11 +389,18 @@ export function DailyLeads({
   } = leadCards(data, rows, full, view.currency);
   if (view.currency === "confirmed_empty" && none && full)
     return (
-      <DailyStrip
-        title={t("daily.leads.empty")}
-        note={t("daily.leads.emptyNote")}
-        action={<DailyAdd kind="lead" />}
-      />
+      <section
+        className="daily-section"
+        id="home-leads"
+        aria-labelledby={titleId}
+      >
+        <SectionHead id={titleId} title={t("daily.page.leads")} />
+        <DailyStrip
+          title={t("daily.leads.empty")}
+          words={{ said: t("daily.leads.emptyNote"), step: true }}
+          action={<DailyAdd kind="lead" />}
+        />
+      </section>
     );
   if (
     !full &&

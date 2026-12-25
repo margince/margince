@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Sparkles, X } from "lucide-react";
+import { X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -12,6 +12,7 @@ import { ConfirmModal } from "../../design-system/confirmmodal";
 import { EvidenceMark } from "../../design-system/evidencemark";
 import { IconAction } from "../../design-system/iconaction";
 import { PanelRow } from "../../design-system/panel";
+import { SparksGlyph } from "../../design-system/sparksmark";
 import { provenanceLabel } from "../../design-system/trust";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -76,12 +77,10 @@ export function FactRow({
           <span className="pe-source">
             {/* Words, not a badge: a pill on every row of a twenty-row card is
                 twenty pills, and the memory card this row mirrors names its
-                source in plain words with the kind's glyph. The sparkle is the
+                source in plain words with the kind's glyph. The spark is the
                 agent arm's mark alone, so a connector or a colleague never
                 reads as a model's claim. */}
-            {source.provenance.kind === "agent" && (
-              <Sparkles size={13} aria-hidden="true" />
-            )}
+            {source.provenance.kind === "agent" && <SparksGlyph size={13} />}
             {provenanceLabel(source.provenance, t, undefined)}
           </span>
         )}

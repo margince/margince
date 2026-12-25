@@ -33,7 +33,7 @@ The Worklist assembles its lanes in one database snapshot and reuses plans for t
 
 An inbound message keeps `reply_settled_at`: when a newer message on its thread, or our reply that reached its sender, settled it. The owed check reads it before its full clause, so a settled message skips the costly thread and answer reads. Only the `reply_settled_stamp` job writes it, through the same SQL the full clause uses. Triggers on `activity`, `activity_participant` and `contact_email` clear it when a write can change it, so a missing or cleared stamp only costs time.
 
-The Worklist asks for contact names, recent contact and company activity, meeting hosts, rooms and owners in one batch. It checks older contact history when the reader cannot see recent messages. The stage metrics count database calls as well as statements, with a batch counted as one exchange. Internal plan lookups can cost another protocol round trip. The Worklist integration read holds a limit on calls and protocol round trips for a seeded open-task day, held by `worklistcost_integration_test.go`. Its local test pool counts Query and Sync messages, including plan lookups, without keeping SQL or values.
+The Worklist asks for contact names, recent contact and company activity, the companies of deals, meeting hosts, rooms and owners in one batch. It checks older contact history when the reader cannot see recent messages. The stage metrics count database calls as well as statements, with a batch counted as one exchange. Internal plan lookups can cost another protocol round trip. The Worklist integration read holds a limit on calls and protocol round trips for a seeded open-task day, held by `worklistcost_integration_test.go`. Its local test pool counts Query and Sync messages, including plan lookups, without keeping SQL or values.
 
 The snapshot sets its plan mode once; task windows share mail identities, and follow-up sources share their setting read in that transaction. A read on another connection loads the setting again. Setting writes clear the saved value, and a savepoint rollback clears the transaction's saved reads.
 
@@ -201,7 +201,7 @@ scope, Done, view and filter steps as the top. The reader's Done marks are read 
 
 Every tail row heads the last band, `more` (`pastTheRanking`), so a walk never reopens a band. Tail rows
 carry no `above_next`, and the ranked row above the first one claims no order over it. The client draws a
-heading per run and adds each page after the last, so a row already drawn keeps its place and its number.
+heading per run of one band. Our own mails that wait for an answer form one group after Now. A later page can add to it.
 
 The cursor carries where each source stopped, and binds the same scope, owner, view and filter as before. The list ends when
 every source in the tail is read to its end. A source that fails while the tail loads is named in

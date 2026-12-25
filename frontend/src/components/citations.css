@@ -9,15 +9,36 @@
   gap: var(--space-2);
   margin: 0;
 }
+/* The sources of the whole list, as the last bubble's own line. */
+.co-brief-lines > .co-brief-sources {
+  margin-block-start: calc(var(--space-1) - var(--space-2));
+}
+.co-brief-sources > .co-brief-cites {
+  margin-block-start: 0;
+}
+/* The leading claim, parted from the lines that support it by one rule. */
+.co-brief-read {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.co-brief-lead {
+  margin: 0;
+  color: var(--textPrimary);
+}
+.co-brief-lead:not(:last-child) {
+  padding-block-end: var(--space-4);
+  border-block-end: 1px solid var(--borderSubtle);
+}
 /* What kind of claim a line is, as the line's first word in a firmer weight:
    a suggestion in the accent's text ink, an assessment in the page's own. */
 .co-brief-nature {
   font-weight: var(--fontWeightMedium);
 }
-/* Indigo, not green: "Suggested" names a sentence the agent proposed, and
-   the ink that says a machine wrote something is the product's one indigo. */
+/* Violet, not green: "Suggested" names a sentence the agent proposed, and
+   the ink that says a machine wrote something is the product's one violet. */
 .co-brief-nature-suggested {
-  color: var(--aiText);
+  color: var(--ai);
 }
 /* A sentence's citations sit on their own line UNDER the prose, one per row,
    each visibly a separate chip. Trailing the sentence inline, two cited
@@ -36,7 +57,7 @@
   border: 0;
   padding: 0;
   cursor: pointer;
-  /* Indigo, because the sentence above it was written by the agent and this
+  /* Violet, because the sentence above it was written by the agent and this
      is where its working is. Green here would say a contact cited it. */
   text-decoration: underline dotted var(--aiMed);
   text-underline-offset: 3px;
@@ -58,7 +79,7 @@
    which reads as a status somebody applied to the row rather than as the
    working behind the sentence above it. Provenance is an underline everywhere
    in this product; the underline also marks where the citation ends, which is
-   what the border was there for. Neutral rather than indigo: the ink says
+   what the border was there for. Neutral rather than violet: the ink says
    whether a reader can follow it. */
 .co-brief-cite-flat {
   text-decoration: underline dotted var(--borderStrong);

@@ -190,9 +190,13 @@ function useContactStanding(
     { rows, t, locale, zone, open: openSource },
   );
   const verdict = read ? { ...read, sentence: line.verdict.sentence } : null;
+  const focus = contactFocusStatus(view, verdict, t("record.notShown"));
   return {
     verdict,
     line,
-    focus: contactFocusStatus(view, verdict, t("record.notShown")),
+    // A model's line says more than the count it stands in for.
+    focus: line.sources
+      ? { ...focus, status: { ...focus.status, repeated: false, typed: false } }
+      : focus,
   };
 }

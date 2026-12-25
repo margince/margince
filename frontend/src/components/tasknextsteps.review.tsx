@@ -47,6 +47,7 @@ export function FollowUpDraft({ task }: Readonly<{ task: Activity }>) {
       dealId={deal.entity_id}
       subject={task.subject}
       move={current ? move : undefined}
+      filled
     />
   );
 }
@@ -56,11 +57,14 @@ export function ReviewConversation({
   onOpenTask,
   dealId,
   subject,
+  filled,
 }: Readonly<{
   move?: components["schemas"]["WorklistMove"] | null;
   onOpenTask?: (id: string) => void;
   dealId: string;
   subject?: string | null;
+  /** The draft is the panel's one main step. */
+  filled?: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -107,6 +111,7 @@ export function ReviewConversation({
             label,
             intent: intentAbout(t("task.next.draftIntent"), subject),
             guard: reply.guard,
+            filled,
           },
         })}
       </>
@@ -117,7 +122,7 @@ export function ReviewConversation({
     <>
       {caption}
       <Button
-        variant="ai"
+        variant={filled ? "ai" : "aiQuiet"}
         reason={move?.blocked_reason ?? t(reviewReason(move?.blocker))}
       >
         {label}
@@ -174,6 +179,6 @@ export function ReviewStep({ record }: Readonly<{ record: ReviewRecord }>) {
     <ClipboardCheck aria-hidden="true" />,
     t(record.verb),
     undefined,
-    "btn btn-primary",
+    true,
   );
 }

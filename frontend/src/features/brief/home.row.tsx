@@ -3,10 +3,13 @@
 
 import { Lock, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
+import { DealSay } from "../../components/dealsay";
 import { AppLink } from "../../design-system/applink";
 import { PanelRow } from "../../design-system/panel";
+import { Voice } from "../../design-system/voice";
 import { useT } from "../../i18n";
 import type {
+  DealWords,
   HomeMark,
   HomeRowAmount,
   HomeRowNote,
@@ -28,8 +31,8 @@ export type HomeRowProps = Readonly<{
   context?: string;
   forecast?: ReactNode;
   owner?: string;
-  /** The sentence Margince wrote: set in the serif. */
-  sentence?: string;
+  /** What the row says, by whose words they are. */
+  words?: DealWords;
   /** The one source line: who wrote it and when. */
   source?: string;
   notes?: readonly HomeRowNote[];
@@ -51,7 +54,7 @@ export type HomeRowProps = Readonly<{
   flag?: string;
   /** The row a link selected, as the morning email's does. */
   selected?: boolean;
-  /** Margince wrote the title, so it reads in its voice. */
+  /** The title is a step Margince puts forward, so it reads in its voice. */
   titleVoice?: boolean;
 }>;
 
@@ -83,7 +86,7 @@ function RowTitle({
   "title" | "titleHref" | "onTitle" | "selected" | "titleVoice"
 >) {
   const current = selected ? ({ "aria-current": "true" } as const) : {};
-  const title = titleVoice ? <span className="t-voice">{words}</span> : words;
+  const title = titleVoice ? <Voice inline>{words}</Voice> : words;
   return titleHref ? (
     <AppLink className="home-row-title" href={titleHref} {...current}>
       {title}
@@ -120,7 +123,7 @@ export function HomeRow({
   context,
   forecast,
   owner,
-  sentence,
+  words = {},
   source,
   notes,
   due,
@@ -136,6 +139,7 @@ export function HomeRow({
   titleVoice,
 }: HomeRowProps) {
   const t = useT();
+  const spoken = words.said || words.plain || words.quote;
   return (
     <PanelRow
       record
@@ -161,17 +165,18 @@ export function HomeRow({
           {context && <span className="home-row-context">{context}</span>}
           {forecast}
           {owner && <span className="home-row-owner">{owner}</span>}
-          {sentence && quiet && (
-            <span className="home-row-say home-row-say-inline t-voice">
-              {sentence}
+          {quiet && spoken && (
+            <span className="home-row-say-inline">
+              <DealSay words={words} inline />
             </span>
           )}
           <RowFlags stateLabel={stateLabel} fresh={fresh} flag={flag} />
         </div>
-        {sentence && !quiet && (
-          <p className="home-row-say t-voice">{sentence}</p>
+        {!quiet && spoken ? (
+          <DealSay words={words} inline meta={source} />
+        ) : (
+          source && <p className="home-row-source t-caption">{source}</p>
         )}
-        {source && <p className="home-row-source">{source}</p>}
         {notes?.map((note) => (
           <p key={note.text} className="home-row-note" data-tone={note.tone}>
             {note.text}

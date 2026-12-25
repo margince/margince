@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { cleanup, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import type { HomeDealRow } from "../../lib/homedeals";
@@ -37,7 +37,7 @@ const reviewRow = (): HomeDealRow =>
     },
   } as Partial<HomeDealRow>);
 
-async function openPane(row: HomeDealRow = reviewRow()) {
+async function openPane(row: HomeDealRow = reviewRow()): Promise<UserEvent> {
   stubApi({
     "GET /home/deals": () => jsonResponse(homeDeals([row])),
     "GET /deals/d1": () =>
@@ -57,13 +57,14 @@ async function openPane(row: HomeDealRow = reviewRow()) {
   await user.click(
     await screen.findByRole("button", { name: en["home.workThrough"] }),
   );
+  return user;
 }
 
 it("links the deal, shows its facts and says why it is on the list", async () => {
   await openPane();
   const link = await screen.findByRole("link", { name: "Deal d1" });
   expect(link.getAttribute("href")).toContain("/deals/d1");
-  expect(await screen.findByText(en["worklist.why.title"])).toBeTruthy();
+  expect(await screen.findByText(en["home.pane.why"])).toBeTruthy();
   expect(
     screen.getByText(
       en["home.focus.sourceAge"].replace(
@@ -77,8 +78,11 @@ it("links the deal, shows its facts and says why it is on the list", async () =>
 });
 
 it("says what Plan a task and Not right do", async () => {
-  await openPane();
+  const user = await openPane();
   expect(await screen.findByText(en["home.focus.planHelp"])).toBeTruthy();
+  await user.click(
+    await screen.findByRole("button", { name: en["home.notRight.label"] }),
+  );
   expect(await screen.findByText(en["home.focus.notRightHelp"])).toBeTruthy();
 });
 
@@ -112,6 +116,6 @@ it("has no evidence age for a meeting that is not booked yet", async () => {
       },
     } as Partial<HomeDealRow>),
   );
-  await screen.findByText(en["worklist.why.title"]);
+  await screen.findByRole("heading", { level: 2, name: "Deal d1" });
   expect(screen.queryByText(/^Last evidence/)).toBeNull();
 });

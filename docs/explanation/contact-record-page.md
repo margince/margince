@@ -65,7 +65,7 @@ Focus chooses and orders entries the normal way, with no pin controls and no sto
 
 The Focus card stays about this contact. With no move, no task and nothing just in, it says whose turn it is. It reads that from `last_exchange` in `GET /activities/latest-inbound`, the contact's newest call, meeting or message. `activities.WhoseMove` decides it, the same function the company page's strip uses, so the two cannot disagree. When several rows share the newest stored time, both read the row `activities.LastWord` picks by the answer rule, not the newest id.
 
-A move whose action opens the composer drafts the message on the press and carries the AI ✦. `momentDrafts` in `contactpage.drawers.tsx` decides both, so the card, the **Meetings** tab and the press cannot disagree. Only the card's first move is filled: indigo when it drafts, green when it only opens a form or a record. Every other move has no fill.
+A move whose action opens the composer drafts the message on the press and carries the AI ✦. `momentDrafts` in `contactpage.drawers.tsx` decides both, so the card, the **Meetings** tab and the press cannot disagree. Only the card's first move can have the green fill, and only when it opens a form or a record. A move that drafts has the ✦ and no fill.
 
 The Focus card shows open privacy notice work before relationship suggestions. It reads the same
 contact-scoped queue as Home, with the same grants and row scope. **Review privacy duty** opens the

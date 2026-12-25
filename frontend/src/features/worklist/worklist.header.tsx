@@ -10,7 +10,13 @@
 // them are one thing: a lane the strip offers and the address cannot spell, or
 // the reverse, is a link somebody pastes that opens the wrong day.
 
-import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { SegmentedControl } from "../../design-system/atoms";
 import { FilterPills } from "../../design-system/filterpills";
 import { useLocale, useT } from "../../i18n";
@@ -130,7 +136,13 @@ function useLanesColumn(): [RefObject<HTMLDivElement | null>, boolean] {
       return;
     }
     const measure = () => {
-      const columns = element.closest(".worklist-columns");
+      const columns = element.closest<HTMLElement>(".worklist-columns");
+      // A sticky group heading stands under this head, whatever it wraps to.
+      const lanes = element.closest(".worklist-lanes");
+      columns?.style.setProperty(
+        "--worklist-head",
+        `${lanes?.getBoundingClientRect().height ?? 0}px`,
+      );
       setInColumn(
         columns !== null && getComputedStyle(columns).display === "grid",
       );
@@ -163,8 +175,11 @@ export function WorklistHeader({
   onFilter,
   owner,
   onOwner,
+  tools,
   embedded = false,
 }: Readonly<{
+  /** What acts on the whole list: Select, and a view's own way in. */
+  tools?: ReactNode;
   day: Worklist;
   // The cards on screen, which grow as the reader pages.
   loaded: readonly WorklistItem[];
@@ -191,7 +206,7 @@ export function WorklistHeader({
     return (
       <div className="worklist-drawerhead" ref={head}>
         <DrawerViewTabs {...props} {...handlers} />
-        <DrawerTypeBar {...props} {...handlers} />
+        <DrawerTypeBar {...props} {...handlers} tools={tools} />
         <CutCaptions
           filter={filter}
           onFilter={onFilter}
@@ -227,6 +242,7 @@ export function WorklistHeader({
       {scopes.includes("team") && (
         <OwnerPicker owner={owner} onOwner={onOwner} scope={scope} />
       )}
+      {tools}
     </div>
   );
   return (

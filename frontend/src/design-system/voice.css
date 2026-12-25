@@ -1,0 +1,119 @@
+/* census/rules/voice.census.ts fails a --fontVoice* read or a selector on these
+   classes in any other sheet, so a Voice changes only through its props. */
+
+.voice {
+  display: flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Inline, so a voice stays valid and in the line inside a <p>, <button> or <a>. */
+span.voice {
+  display: inline-flex;
+}
+
+/* Set from the start in a centred holder too, or the chip leaves its corner. */
+.voice-bubble {
+  min-inline-size: 0;
+  max-inline-size: 34rem;
+  padding: 6px 10px 5px;
+  border-radius: var(--r-voice);
+  background: var(--voiceWash);
+  color: var(--voiceInk);
+  font: var(--fontVoice);
+  /* Lines fill from the first: a balanced or pretty wrap counts the chip and
+     leaves one word beside it. */
+  text-wrap: wrap;
+  /* Not anywhere: it lets an auto-width table column shrink to one letter. */
+  overflow-wrap: break-word;
+  text-align: start;
+}
+
+/* The chip is a word of the first line, and badge.css draws it. It is 20px on a
+   line of 18, so it gives a pixel back at each end, and hangs out to sit as near
+   the edge as the top. */
+.voice-name {
+  display: inline-flex;
+  margin: -1px 3px -1px -5px;
+  vertical-align: top;
+  user-select: none;
+}
+/* Three steps of weight, to outrank the icon size a button gives an svg. */
+.voice[data-voice] .voice-mark {
+  inline-size: 10px;
+  block-size: 10px;
+  fill: var(--voiceMark);
+}
+
+.voice[data-inline] > .voice-bubble {
+  flex: 1;
+}
+
+/* The mark is a word of the first line, as the chip is, and starts where the
+   chip's own mark does. With its margins it is one line high, so it adds nothing
+   to the bubble's height. */
+.voice[data-inline] .voice-mark {
+  display: inline-block;
+  margin: 4px 5px 4px 3px;
+  vertical-align: top;
+}
+/* A holder that keeps its text on one line keeps the bubble on it too, and the
+   words end in an ellipsis inside it. */
+.voice[data-inline] > .voice-bubble {
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  text-wrap-mode: inherit;
+}
+
+/* A name, a link, a control or a source inside a bubble is not Margince's
+   prose: it keeps the face of the screen around it. */
+:where(.voice:not([data-inline]))
+  > .voice-bubble
+  > .voice-words
+  :is(a, button, .entity-link, .co-brief-cites) {
+  font-family: var(--fontFamilyBody);
+}
+/* An inline voice is one label, so a link in it is that label. */
+.voice[data-inline] .voice-words a {
+  color: inherit;
+  font: inherit;
+}
+/* A link's underline does not reach into the bubble, so the words draw it. */
+:is(a, button):is(:hover, :focus-visible):where(
+    :not(:disabled, [aria-disabled="true"])
+  )
+  .voice
+  .voice-words {
+  text-decoration: underline;
+}
+
+/* VoiceBlock: the space between a bubble and what belongs to it. Its holder
+   keeps the 16 to whatever comes next. */
+.voice-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:where(.voice-block > *) {
+  margin: 0;
+}
+/* An inline bubble grows to fill its box, so the box fits the words. */
+.voice-block:not([data-beside]) > .voice[data-inline] {
+  align-self: flex-start;
+}
+.voice-block[data-beside] {
+  flex-flow: row wrap;
+  align-items: baseline;
+}
+.voice-block > .voice-block-meta {
+  margin-block-start: calc(var(--space-1) - var(--space-2));
+}
+.voice-block[data-beside] > .voice-block-meta {
+  flex-basis: 100%;
+}

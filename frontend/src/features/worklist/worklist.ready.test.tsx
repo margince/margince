@@ -17,7 +17,7 @@ import {
   signIn,
 } from "../../testing/seat.testkit";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
-import { MeetingReadyVerb, PreparationNote } from "./worklist.ready";
+import { MeetingReadyVerb, preparationWords } from "./worklist.ready";
 import { WorklistRow } from "./worklist.row";
 
 // "I'm ready" on the reader's own meeting. The press sends the revision the row
@@ -59,7 +59,7 @@ function draw(item: WorklistItem, status = 200, reader = READER) {
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ToastProvider>
-          <WorklistRow item={item} position={1} owner="" />
+          <WorklistRow item={item} owner="" />
           <ToastRegion />
         </ToastProvider>
       </LocaleProvider>
@@ -199,7 +199,7 @@ describe("an undo that fails", () => {
       <QueryClientProvider client={client}>
         <LocaleProvider initial="en">
           <ToastProvider>
-            <WorklistRow item={item} position={1} owner="" />
+            <WorklistRow item={item} owner="" />
             <ToastRegion />
           </ToastProvider>
         </LocaleProvider>
@@ -239,19 +239,20 @@ describe("a meeting the reader is ready for", () => {
 });
 
 describe("the readiness parts of a meeting the reader is ready for", () => {
-  it("draw the badge and no button at all", () => {
+  it("say it is ready and draw no button at all", () => {
     const item = meetingRow("m1", true);
     render(
       <QueryClientProvider client={new QueryClient()}>
         <LocaleProvider initial="en">
           <MeetingReadyVerb item={item} />
-          <PreparationNote item={item} />
         </LocaleProvider>
       </QueryClientProvider>,
     );
 
     expect(screen.queryByRole("button")).toBeNull();
-    expect(screen.getByText(en["worklist.ready.badge"])).toBeTruthy();
+    expect(preparationWords(item, (key) => en[key])).toBe(
+      en["worklist.ready.badge"],
+    );
   });
 });
 

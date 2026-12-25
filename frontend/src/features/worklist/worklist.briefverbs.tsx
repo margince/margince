@@ -15,6 +15,7 @@ import { useToast } from "../../design-system/toast";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { problemMessageOf } from "../../lib/problem";
+import { useSeatUndo } from "../../lib/seatundo";
 import { calendarSnooze } from "../../lib/snoozetime";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { BriefMarkRequest } from "../brief/brief.queries";
@@ -154,6 +155,7 @@ export function BriefSetAsides({
   const t = useT();
   const { locale } = useLocale();
   const toast = useToast();
+  const seatUndo = useSeatUndo();
   // SET ASIDE UNTIL WHEN, and a way back from it.
   //
   // The snooze said nothing and could not be taken back: a rep who set aside
@@ -169,9 +171,7 @@ export function BriefSetAsides({
           at: formatDateTime(selected.snoozedUntil, locale, readerZone),
         }),
         {
-          action: {
-            kind: "undo",
-            label: t("brief.snooze.undo"),
+          action: seatUndo(t("brief.snooze.undo"), () => {
             // A failed take-back is reported by `answer` itself, which raises
             // the server's own message as a second toast — better than a fixed
             // string here, and why this needs no error branch of its own. It
@@ -186,8 +186,8 @@ export function BriefSetAsides({
             // item stays set aside and returns on its own condition — but they
             // are not told. Closing it means raising the failure from the toast
             // itself, which both undos would want and neither has.
-            onAct: () => brief.answer({ itemId: item.id, mark: "unsnooze" }),
-          },
+            brief.answer({ itemId: item.id, mark: "unsnooze" });
+          }),
         },
       ),
     );

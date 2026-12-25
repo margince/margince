@@ -13,7 +13,7 @@ import { FoundMove, TodoRow } from "./today";
 //
 // The stories show the two row shapes: a found move with its own byline, and
 // the record's own to-dos. The rows sit in the Tasks list (`co-tasklist`).
-// Check both themes, since every indigo is a color-mix() that lifts on dark.
+// Check both themes, since every violet is a color-mix() that lifts on dark.
 
 const meta: Meta<typeof FoundMove> = {
   title: "Records/Record 360/What needs you",
@@ -60,14 +60,14 @@ function Pane({
             // judged on, and a fixture that stops at the reason cannot show
             // whether the evidence still reads as part of the case for the move.
             basis="The 5 August session note, and the thread the promise was made in."
-            // Two verbs and a defer, in the one column FoundMove itself owns:
-            // the leading verb ai-tinted, the second and the defer both
-            // ghost, every one the same width and stacked, never a verb
-            // beside the defer in a row of its own.
+            // Two verbs and a defer, in the one column FoundMove itself owns.
+            // The leading verb has the ✦; the second and the defer are plain.
+            // Each has the same width and they stack, so no verb stands beside
+            // the defer in a row of its own.
             action={
               <>
                 <span className="today-verb">
-                  <Button variant="ai">Draft it</Button>
+                  <Button variant="aiQuiet">Draft it</Button>
                 </span>
                 <span className="today-verb">
                   <Button variant="ghost">Open the thread</Button>
@@ -150,7 +150,7 @@ export const FoundMoveRefused: Story = {
             action={
               <span className="today-verb">
                 <Button
-                  variant="ai"
+                  variant="aiQuiet"
                   reason="Lena has no address on file to send this to."
                 >
                   Draft it
@@ -201,7 +201,7 @@ export const FoundMoveNarrowRefusedAndLongBasis: Story = {
           action={
             <>
               <span className="today-verb">
-                <Button variant="ai">Draft a follow-up</Button>
+                <Button variant="aiQuiet">Draft a follow-up</Button>
               </span>
               <span className="today-verb">
                 <Button
@@ -232,7 +232,7 @@ export const FoundMoveOneVerb: Story = {
             why="Lena promised this breakdown in the 5 August session and it never went out."
             action={
               <span className="today-verb">
-                <Button variant="ai">Draft it</Button>
+                <Button variant="aiQuiet">Draft it</Button>
               </span>
             }
           />

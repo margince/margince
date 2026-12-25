@@ -4,9 +4,9 @@
 # 1. The four-family rule (DESIGN.md §4): every font-family declaration under
 #    frontend/src or an extension unit's frontend names only Outfit (display;
 #    Be Vietnam Pro when the language is Vietnamese, which Outfit cannot
-#    write), Geist (body), Geist Mono (code), or Newsreader (the serif for the
-#    sentences Margince wrote; decision D5 of #14855). Allowed besides the
-#    four families: the generic stack fallbacks the token definitions name
+#    write), Geist (body), Geist Mono (code), or Aleo (the serif for the
+#    sentences Margince wrote, decision D5 of #14855). Allowed besides the four families:
+#    the generic stack fallbacks the token definitions name
 #    (system-ui, sans-serif, ui-serif, serif, ui-monospace, monospace),
 #    var(--f-*) references, which resolve
 #    inside tokens.css, and the `inherit` keyword, which names no family at all
@@ -82,9 +82,9 @@ EXIT=0
 strip_allowed() {
   sed -E 's/font-family[[:space:]]*://g' \
     | sed -E 's/Geist Mono//g' \
+    | sed -E 's/Aleo//g' \
     | sed -E 's/Geist//g' \
     | sed -E 's/Outfit//g' \
-    | sed -E 's/Newsreader//g' \
     | sed -E 's/Be Vietnam Pro//g' \
     | sed -E 's/system-ui//g' \
     | sed -E 's/sans-serif//g' \
@@ -279,26 +279,26 @@ fi
 # The serif is a token.
 # ---------------------------------------------------------------------------
 
-# An element that wants the serif wears a t-voice role (base.css), and
-# census/rules/voice.census.ts fails a token read anywhere else. Naming the family
-# or the generic `serif` on a declaration anywhere but tokens.css (the token)
-# and fonts.css (the @font-face rules) is a second place that decides which
-# sentences are Margince's voice.
+# Margince's words take the serif through the Voice component
+# (design-system/voice.tsx), and census/rules/voice.census.ts fails a token read
+# anywhere else. Naming the family or the generic `serif` on a declaration
+# anywhere but tokens.css (the token) and fonts.css (the @font-face rules) is a
+# second place that decides which sentences are Margince's voice.
 while IFS= read -r hit; do
-  echo "FAIL (the serif is named outside tokens.css and fonts.css — wear t-voice, t-voice-lead or t-voice-greeting): $hit"
+  echo "FAIL (the serif is named outside tokens.css and fonts.css — set the words with <Voice> from design-system/voice.tsx): $hit"
   EXIT=1
 done < <(
   printf '%s\0' "${FILES[@]}" \
-    | xargs -0 grep -nHE '(font-family|fontFamily)\s*:[^;]*(Newsreader|ui-serif|(^|[^-A-Za-z])serif)' 2>/dev/null \
+    | xargs -0 grep -nHE '(font-family|fontFamily)\s*:[^;]*(Aleo|ui-serif|(^|[^-A-Za-z])serif)' 2>/dev/null \
     | grep -vE '(^|/)(design-system/tokens|fonts)\.css:' \
   || true
 )
 
 if [[ "$EXIT" == "0" ]]; then
-  echo "PASS — only Outfit / Geist / Geist Mono / Newsreader (+ generic fallbacks), mono on code alone, serif by token"
+  echo "PASS — only Outfit / Geist / Geist Mono / Aleo (+ fallbacks), mono on code alone, serif by token"
 else
   echo ""
-  echo "Allowed: Outfit, Geist, Geist Mono, Newsreader; generics system-ui,"
+  echo "Allowed: Outfit, Geist, Geist Mono, Aleo; generics system-ui,"
   echo "sans-serif, ui-serif, serif, ui-monospace, monospace; var(--fontFamily*) token references,"
   echo "their fallbacks held to the same rule; and the inherit keyword."
   echo "Mono is for code: only code, pre, samp and .code-block wear it; a figure"

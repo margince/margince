@@ -36,6 +36,7 @@ it("offers its writer Not now on the deal's Focus card while the session is stil
           next: {
             action: "draft_email",
             reason: REASON,
+            reason_by: "deterministic",
             evidence: [],
             fingerprint: "a".repeat(64),
           },

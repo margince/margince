@@ -10,7 +10,12 @@ import { ScreenAddress } from "../lib/screenaddress";
 import { expectFocusStepHoldsItsText } from "../testing/focusstepchecks";
 import { UNBROKEN_SUBJECT } from "../testing/unbrokentext";
 import { Button } from "./atoms";
-import { FocusCard, type FocusSignal, type FocusStep } from "./focuscard";
+import {
+  FocusCard,
+  type FocusSignal,
+  type FocusStatus,
+  type FocusStep,
+} from "./focuscard";
 import { SourceLink } from "./sourcelink";
 import { StandingCitations } from "./standingcitations";
 import { StandingDims } from "./standingdims";
@@ -44,9 +49,8 @@ const meetingStep: FocusStep = {
   key: "move",
   kind: "urgent",
   title: "Book a meeting with Annabelle Malherbe, the champion",
-  sub: "The last recorded exchange was 19 days ago and no meeting is recorded.",
-  // Margince's rules wrote the move and its reason, so both read in its voice.
-  voice: { title: true, sub: true },
+  why: "The last recorded exchange was 19 days ago and no meeting is recorded.",
+  says: "suggestion",
   action: (
     <Button variant="primary" onClick={noop}>
       Create follow-up
@@ -242,16 +246,21 @@ export const ReadOnlyPhone: Story = { ...ReadOnly, ...PHONE };
  *  set-aside says on hover and focus that it hides the step for them alone. */
 export const SetAsideForMe: Story = {
   args: {
-    status: { word: "Cooling", tone: "warning", driver: "No reply in 40 days" },
+    status: {
+      word: "Cooling",
+      tone: "warning",
+      driver: "No reply in 40 days",
+    },
     steps: [
       {
         key: "quiet",
         kind: "task",
         title: "Dana has gone quiet",
-        sub: "Your last message went out 40 days ago.",
+        why: "Your last message went out 40 days ago.",
+        says: "fact",
         action: (
           <Button
-            variant="ai"
+            variant="aiQuiet"
             reason="Only Lena Fischer can act on Dana. Ask Lena for edit access."
           >
             Draft email
@@ -274,7 +283,11 @@ export const SetAsideForMeDark: Story = {
 /** A closed record heads with its outcome and has no step slot. */
 export const Closed: Story = {
   args: {
-    status: { word: "Won", tone: "success", driver: "Closed 12 Aug" },
+    status: {
+      word: "Won",
+      tone: "success",
+      driver: "Closed 12 Aug",
+    },
     empty: null,
     evidence: {
       head: "Note on the close",
@@ -296,14 +309,22 @@ export const Closed: Story = {
 export const LostLightsDanger: Story = {
   args: {
     ...Closed.args,
-    status: { word: "Lost", tone: "neutral", driver: "Closed 2 Dec" },
+    status: {
+      word: "Lost",
+      tone: "neutral",
+      driver: "Closed 2 Dec",
+    },
     light: "danger",
   },
 };
 
 export const NoticesRanked: Story = {
   args: {
-    status: { word: "Your move", tone: "warning", driver: "Waiting 3 days" },
+    status: {
+      word: "Your move",
+      tone: "warning",
+      driver: "Waiting 3 days",
+    },
     steps: [
       {
         key: "inbound",
@@ -368,10 +389,17 @@ export const OverdueOnItsDay: Story = {
   },
 };
 
+const writtenStatus: FocusStatus = {
+  word: "Slipping",
+  tone: "warning",
+  driver: "They wait for the revised rollout plan.",
+};
+
 /** The rows a written driver rests on follow it on the status line. */
 export const WithReceipts: Story = {
   args: {
     ...Rich.args,
+    status: writtenStatus,
     modelSources: 1,
     receipts: (
       <StandingCitations
@@ -405,8 +433,7 @@ const basedOnStep: FocusStep = {
   insightIds: ["a-3"],
 };
 
-/** The step names the row it was read from at the end of its sentence, on the
- *  sentence's own line height; a narrow card gives it a line of its own. */
+/** The step links the row it was read from under its bubble. */
 export const BasedOn: Story = {
   args: { ...Rich.args, steps: [basedOnStep] },
 };
@@ -431,7 +458,7 @@ export const BylineOnly: Story = {
 
 /** A status a model wrote names its sources; the rules' own needs no label. */
 export const WrittenByModel: Story = {
-  args: { ...Rich.args, modelSources: 4 },
+  args: { ...Rich.args, status: writtenStatus, modelSources: 4 },
 };
 
 /** Margince's AI is off: the same card from the records alone, unlabelled. */

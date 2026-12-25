@@ -351,7 +351,13 @@ function TimeZoneSettingControl({
             </Button>
           )}
           {setByAgent && (
-            <Badge tone="ai">{t("account.timezoneSetByAgent")}</Badge>
+            <Badge
+              job="category"
+              tone="ai"
+              detail={t("account.timezoneSetByAgent")}
+            >
+              {t("aiBadge.yourAgent")}
+            </Badge>
           )}
           <ErrorLine id={refusalId}>
             {save.isError ? problemMessageOf(save.error, t) : null}

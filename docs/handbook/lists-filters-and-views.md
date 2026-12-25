@@ -226,11 +226,11 @@ Also called: advanced search, segment, query builder.
 
 ### How do I build a filter by describing it in plain words?
 To build a filter from a sentence in Margince, open **Filters and views**, press **New filter** and pick the record type. Type the records you want under **Describe the contacts you want** (or companies, deals, leads). Then press **Propose conditions**.
-1. The new conditions show in the builder as rows marked **Proposed**, and the count includes them.
+1. The new conditions show in the builder as rows marked **Suggested**, and the count includes them.
 2. Each is an ordinary condition: change its field, way to compare or value and it becomes yours.
-3. Above them, **Keep all** makes every proposed row yours. **Replace my conditions** keeps only the proposal, when you had conditions of your own. **Undo** puts the filter back.
+3. Above them, **Keep all** makes every suggested row yours. **Replace my conditions** keeps only the proposal, when you had conditions of your own. **Undo** puts the filter back.
 4. Anything the fields cannot say, such as "likely to buy", is listed under **Could not use** with the reason.
-5. Check the match count, then save. Proposed rows are saved as plain conditions. Nothing is saved until you press **Save**.
+5. Check the match count, then save. Suggested rows are saved as plain conditions. Nothing is saved until you press **Save**.
 
 Once the filter has conditions, the box folds under **Describe changes in plain words**.
 

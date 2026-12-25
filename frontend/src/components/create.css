@@ -44,3 +44,9 @@
   flex-direction: column;
   gap: var(--space-2);
 }
+
+/* A hint in Margince's voice is a bubble, so it stands clear of the control. */
+.create-said-hint {
+  display: block;
+  padding-block-start: var(--space-1);
+}

@@ -48,9 +48,8 @@ describe("the type scale and the control geometry", () => {
       "--fontPlateFigure",
       "--fontPlateLeadFigure",
       "--fontLead",
-      "--fontVoiceGreeting",
-      "--fontVoiceLead",
       "--fontVoice",
+      "--fontAiChip",
       "--fontFamilyBody",
       "--fontFamilySerif",
       "--controlHeight",
@@ -129,7 +128,7 @@ describe("the type scale and the control geometry", () => {
   it("spells no weight by value in the type scale", () => {
     const spelled = Object.entries(light)
       .filter(([name]) =>
-        /^--font(Body|Heading|Display|Plate|Lead|Voice)/.test(name),
+        /^--font(Body|Heading|Display|Plate|Lead|Voice|AiChip)/.test(name),
       )
       .filter(([, value]) => !value.startsWith("var(--fontWeight"))
       .map(([name, value]) => `${name}: ${value}`);

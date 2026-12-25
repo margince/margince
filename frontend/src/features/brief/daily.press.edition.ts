@@ -13,9 +13,9 @@ import {
   type DailyFront,
   nextRows,
   priorityWords,
-  quietWords,
 } from "./daily.model";
 import { conciseDealName } from "./daily.pipeline";
+import { quietWords } from "./daily.quiet";
 import { reviewSummary } from "./daily.review";
 import { foldedLeadText, leadsInHomeOrder } from "./homeleadrow";
 
@@ -56,6 +56,7 @@ export type PressWords = Readonly<{
   plural: PluralTranslator;
   locale: Locale;
   zone: string;
+  companyZone: string;
   now: number;
   date: string;
   edition: string;

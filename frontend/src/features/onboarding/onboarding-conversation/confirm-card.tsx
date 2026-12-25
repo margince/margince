@@ -1,8 +1,9 @@
-import { Check, Sparkles } from "lucide-react";
+import { Check } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../../../api/schema";
 import { Button } from "../../../design-system/atoms";
 import { Heading } from "../../../design-system/heading";
+import { SparksGlyph } from "../../../design-system/sparksmark";
 import { formatNumber } from "../../../format/format";
 import { useLocale, usePluralKey, useT } from "../../../i18n";
 import type { MessageKey } from "../../../i18n/en";
@@ -295,7 +296,7 @@ export function CompanyConfirmCard(props: CompanyConfirmCardProps) {
   return (
     <section className="ob-conv-confirm ob-triage">
       <header>
-        <Sparkles aria-hidden />
+        <SparksGlyph />
         <Heading size="large">{t("ob.conv.review.title")}</Heading>
       </header>
       <CompanyIdentityCard draft={props.draft} companyId={props.companyId} />

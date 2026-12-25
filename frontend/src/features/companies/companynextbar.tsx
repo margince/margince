@@ -9,6 +9,7 @@ import { useLocale, usePlural, useT, type Words } from "../../i18n";
 import { colleagueWork } from "../../lib/colleaguework";
 import { taskDueClocks, useCompanyZone } from "../../lib/companyzone";
 import { type LatePromise, latePromise } from "../../lib/latepromise";
+import { momentReason, momentSays } from "../../lib/momentsays";
 import {
   setAsideSnooze,
   useReadsOnly,
@@ -281,10 +282,13 @@ function momentStep(
     // A company moment is an owed promise or a meeting today. Both outrank a new mail.
     kind: "urgent",
     title: task?.subject ?? moment.headline,
-    voice: { title: !task },
+    says: task ? undefined : momentSays(moment),
     late,
     detail: task && taskDetail(task),
-    sub: heldBy(sentence ?? moment.why_now),
+    // A task's line names who holds it, so it stays with the task.
+    ...(task
+      ? { sub: heldBy(sentence ?? moment.why_now) }
+      : momentReason(moment, moment.why_now)),
     insight: momentBasis(moment),
     insightIds: moment.evidence.map((item) => item.id ?? item.label),
     ...verbs,

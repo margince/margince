@@ -670,12 +670,14 @@ test.describe("WCAG 2.2 AA (axe), Home and the drawer", () => {
         await openHome(page, scheme);
         await page.getByRole("button", { name: "Open Worklist" }).click();
         const drawer = page.getByRole("dialog");
-        await expect(drawer.locator(".home-q").first()).toBeVisible();
+        await expect(
+          drawer.locator(".home-queue .work-row").first(),
+        ).toBeVisible();
         await expectNoAaViolations(
           page,
           `home drawer — queue (${size.name}, ${scheme})`,
         );
-        await drawer.locator(".home-q").first().click();
+        await drawer.locator(".home-queue .work-row").first().click();
         await expect(
           drawer.getByRole("heading", { level: 2 }).first(),
         ).toBeVisible();

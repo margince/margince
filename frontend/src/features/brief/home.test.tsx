@@ -13,6 +13,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { wholeEnd } from "../../design-system/voiceend";
 import { en } from "../../i18n/en";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { meetingRow } from "../../testing/brief.fixtures";
@@ -66,7 +67,7 @@ async function dealWithDetails(name: string) {
 async function lead() {
   const article = await waitFor(() => {
     const found = document
-      .querySelector(".daily-lead-title, .daily-strip-title")
+      .querySelector('.daily-lead-title, [data-testid="daily-strip-title"]')
       ?.closest<HTMLElement>(".daily-lead, .daily-strip");
     if (!found) throw new Error("the lead is not drawn");
     return found;
@@ -290,14 +291,13 @@ it("opens the task drawer on Enter and completes nothing, there or on the row", 
   await user.keyboard("{Enter}");
   const drawer = await screen.findByRole("dialog");
   await waitFor(() =>
-    expect(drawer.textContent).toContain("Send the contract"),
+    expect(
+      drawer.querySelector(".work-row[aria-current='true']")?.textContent,
+    ).toContain("Send the contract"),
   );
-  expect(
-    drawer.querySelector(".home-q[aria-current='true']")?.textContent,
-  ).toContain("Send the contract");
   await user.keyboard("{Enter}");
   const title = await screen.findAllByRole("button", {
-    name: "Send the contract",
+    name: wholeEnd("Send the contract"),
   });
   title[0]?.focus();
   await user.keyboard("{Enter}");
@@ -469,7 +469,7 @@ it("sorts Other work by the server's due group and words the deadline as the Wor
   expect(screen.queryByText("Due later by the server's word")).toBeNull();
   expect(
     document.querySelector("#home-other .daily-foot")?.textContent,
-  ).toContain("1 more");
+  ).toMatch(/^1 more, due (?!due)/);
 });
 
 it("names each row as a group and each verb by its item, and names the jump targets", async () => {
@@ -590,9 +590,11 @@ it("links the first action to its record without turning a progress event into a
   expect(
     story.getByRole("link", { name: "Ines Brandt" }).getAttribute("href"),
   ).toContain(id);
-  expect(story.getByRole("heading", { level: 3 }).textContent).toContain(why);
+  expect(story.getByRole("heading", { level: 3 }).textContent).toContain(
+    wholeEnd(why),
+  );
   expect(
-    story.getByRole("button", { name: en["daily.priority.enquiry"] }),
+    story.getByRole("button", { name: en["daily.priority.inquiry"] }),
   ).toBeTruthy();
   expect(screen.getByText(new RegExp(en["homeReview.partial"]))).toBeTruthy();
   expect(screen.queryByText(en["daily.priority.quiet"])).toBeNull();
@@ -731,10 +733,10 @@ it("opens the sent message from Home by keyboard, and closes back to its trigger
   expect(story.queryByText(en["trust.agentUnnamed"])).toBeNull();
   expect(screen.getByText("AI review · 1 action · 1 check")).toBeTruthy();
   expect(
-    within(screen.getByRole("region", { name: en["daily.upNext"] })).getByText(
-      "Sam requested a shipping date yesterday.",
-    ),
-  ).toBeTruthy();
+    within(screen.getByRole("region", { name: en["daily.upNext"] }))
+      .getByText("Sam requested a shipping date yesterday.")
+      .closest("[data-voice]"),
+  ).not.toBeNull();
   expect(
     within(screen.getByRole("region", { name: en["daily.upNext"] })).getByText(
       "Check with Sam.",
@@ -790,7 +792,9 @@ it("keeps a generated task without repeating an invitation address", async () =>
   await openFolds();
   expect(await screen.findByText("Call Sam")).toBeTruthy();
   expect(document.body.textContent).not.toContain("sam@example.test");
-  expect(document.body.textContent).toContain("Buyer needs it Friday.");
+  expect(document.body.textContent).toContain(
+    wholeEnd("Buyer needs it Friday."),
+  );
 });
 
 it("keeps a colleague's waiting assessment and explains the reviewed probability without fetching the deal", async () => {
@@ -820,7 +824,7 @@ it("keeps a colleague's waiting assessment and explains the reviewed probability
   );
   renderHome();
   const sentence = await screen.findByText(text);
-  expect(sentence.classList.contains("home-row-say-inline")).toBe(false);
+  expect(sentence.closest(".home-row-say-inline")).toBeNull();
   const why = await screen.findByRole("button", {
     name: en["deal.winProbability.why"],
   });
@@ -883,12 +887,14 @@ it("shows a live urgent task under Up next even without an AI pick", async () =>
   );
   expect(next.getByText(en["nav.worklist"])).toBeTruthy();
   expect(
-    next.getByText("Confirm delivery date").hasAttribute("data-voice"),
-  ).toBe(false);
+    next.getByText("Confirm delivery date").closest("[data-voice]"),
+  ).not.toBeNull();
   expect(screen.queryByText(en["daily.priority.quiet"])).toBeNull();
-  await userEvent
-    .setup()
-    .click(next.getByRole("button", { name: /Confirm delivery date/ }));
+  await userEvent.setup().click(
+    next.getByRole("button", {
+      name: new RegExp(wholeEnd("Confirm delivery date")),
+    }),
+  );
   const drawer = await screen.findByRole("dialog");
   await waitFor(() => expect(drawer.textContent).toContain(task.title));
   expect(window.location.hash).toContain("queue=1");

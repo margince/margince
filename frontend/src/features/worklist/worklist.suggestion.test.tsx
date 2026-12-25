@@ -6,13 +6,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DealSuggestion } from "../../components/dealsuggestions.queries";
 import { en } from "../../i18n/en";
-import {
-  day,
-  panelNamed,
-  renderWorklist,
-  row,
-  stub,
-} from "../../testing/worklist.testkit";
+import { day, renderWorklist, row, stub } from "../../testing/worklist.testkit";
 
 // A Deal Scout suggestion on the Worklist: a row To review, and under it the
 // suggestion with the evidence a rep reads before opening a deal.
@@ -67,11 +61,7 @@ describe("a suggested deal on the Worklist", () => {
     globalThis.location.hash = "#/worklist?view=decisions";
     renderWorklist();
 
-    const review = panelNamed(
-      await screen.findByText(en["worklist.view.decisions"], {
-        selector: "h2, h3",
-      }),
-    );
+    const review = await screen.findByRole("listitem");
     globalThis.location.hash = "";
     expect(
       await within(review).findByText("Sent: Angebot_2026.pdf"),

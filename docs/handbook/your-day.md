@@ -18,13 +18,13 @@
 To open your Worklist in Margince, press **Worklist** in the top bar, on any page. On **Home**, **Open Worklist** opens it too, and so does **Open the Worklist** at the foot of the page.
 1. Press **Worklist** in the top bar.
 2. The panel, headed **Worklist**, opens over the page. The queue is on the left and the chosen item on the right. Esc or its **Close** button closes it. The arrow keys move through the queue. On a phone the queue and the item are two steps. Opened from Home, an item shows one filled action, with **Done** beside it and the rest under **More**.
-3. Use the tabs **Focus**, **Today**, **Deals**, **Leads**, **Decisions**, **Waiting** and, when Margince finds a system problem, **System**. **Focus** is a round of up to five items to work through in order. Finish a round to start the next one. **The full Worklist**, at the foot of the panel, opens the whole list. There, switch **Whose work** to **Unassigned** for open work nobody holds. **Team** and **All** show when your role sees them.
+3. Use the tabs **Focus**, **Today**, **Deals**, **Leads**, **Decisions**, **Waiting** and, when Margince finds a system problem, **System**. **Focus** is a round of up to five items to work through in order. Finish a round to start the next one. **Open full Worklist**, at the foot of the panel, opens the whole list. There, switch **Whose work** to **Unassigned** for open work nobody holds. **Team** and **All** show when your role sees them.
 
 There is no separate Worklist page, Today page or Inbox page. Also called: to-do list, my tasks, work queue, inbox, today list.
 
 ### How do I make my worklist fill the window?
 To make your Worklist fill the window in Margince, press **Expand** at the top of its panel.
-1. Open **Home** → **Open Worklist** → **The full Worklist**.
+1. Open **Home** → **Open Worklist** → **Open full Worklist**.
 2. Press **Expand**, next to the close button. Press **Collapse** to make it narrow again.
 3. This browser keeps the size you chose, from any way you open the Worklist. On a phone the panel always fills the screen.
 
@@ -32,7 +32,7 @@ On a big screen the panel stops before its rows get too long to read. Also calle
 
 ### How do I snooze something on my worklist?
 To snooze a customer who is waiting for a reply in Margince, press **More actions** at the end of their Worklist row and choose **Snooze**. It comes back tomorrow ("Back on your list tomorrow.").
-1. Open **Home** → **Open Worklist** → **The full Worklist**.
+1. Open **Home** → **Open Worklist** → **Open full Worklist**.
 2. On a row where a customer waits for a reply, press **More actions**, the button with three dots.
 3. Choose **Snooze** for one day, or **Snooze for 3 days**, **Snooze for 7 days** or **Until they reply**.
 4. The note that follows offers **Undo**.
@@ -43,7 +43,7 @@ Snoozing a deal also hides its at-risk row until the snooze ends. Its tasks rema
 
 ### How do I pin an item to the top of my worklist?
 To pin a Worklist item in Margince, press **More actions** on its row and choose **Pin**. It moves to the top of your Worklist.
-1. Open **Home** → **Open Worklist** → **The full Worklist**.
+1. Open **Home** → **Open Worklist** → **Open full Worklist**.
 2. Press **More actions** at the end of the row and choose **Pin**. Choose **Unpin** there to put it back in its ranked place.
 
 A pin changes the order of your own list only, and changes nothing for colleagues; how urgent it is stays the same. You hold at most 50 pins: a newer one takes the place of your oldest. If it fails: "Could not pin item." Quiet contacts under **Optional reconnections** stay outside work counts, even with an open deal, until you pin them or add a task. Also called: star, flag, keep on top.
@@ -54,32 +54,32 @@ A task leads your Worklist when you hold it and its reminder time has come. The 
 Only the colleague who holds the task is reminded. A colleague who opens your queue sees the task in its usual place, and a task nobody holds reminds nobody. A reminder stays at the top for 30 days after its time. To set one on your own task, press **Remind me** in its details or in its row's **More actions**. Choose **In 1 hour**, **Tomorrow morning**, **1 hour before it is due** or **Pick a time**, and **Remove reminder** to clear it. Also called: reminder, remind me, notify me.
 
 ### Why is this on my list?
-The item open in the Worklist panel says what happened, what to do next and its one current reason. A task Margince made opens with why it exists. It names the contact, company or deal and what changed, such as **Anna Weber asked: “Please send the report.”**. **View details** adds the messages, contact, deal and every fact behind the row. An approval card shows what the agent proposes, such as the task it would add with its due day and note. Its **View details** holds the decision, so you can approve, edit or reject it there.
+The item open in the Worklist panel says what happened, what to do next and its one current reason. A task Margince made opens with why it exists. It names the contact, company or deal and what changed, such as **Anna Weber asked: “Please send the report.”**. In the full Worklist, press a row for the messages, contact, deal and facts behind it, or **Details** under **More actions** on a mail. An approval card shows what the agent proposes, such as the task it would add with its due day and note. Its details hold the decision, so you can approve, edit or reject it there.
 
 A meeting stays on the calendar and in your history. You can log what happened from the meeting. The meeting alone adds no task. A task Margince made for you quotes the message that made it, and never a sentence that would fit any task. A reminder about a quiet contact, company, deal or lead says so, and asks you to get in touch and then press **Done**. Also called: what is this task, where did this task come from.
 
-The **Why this is on your list** section in **View details** answers in four parts. **What happened** says the event, its day and who it is with, and for a contact the last contact each way. **Why now** lists the facts that put the row on your list. **If nothing is done** says what waiting costs, such as a contact who keeps waiting. **What to do** names the next step and who it is with. The title on the card and in **View details** says what is wrong, such as a deal that has gone quiet.
+The details start with the record, its company and, for a deal, its value. The line under the name says why the row is on your list and for how long, such as "Has gone quiet for 87 days". Then come the buttons, and the facts: for a contact the last contact each way, for a deal its stage and close date. **Why this is on your list, and sources** opens what is left to say, such as the messages behind the row. It is not there when nothing is left.
 
 ### How do I hand a task on to a colleague?
 To hand a task on in Margince, press **More actions** on its Worklist row and choose **Reassign**.
-1. Open **Home** → **Open Worklist** → **The full Worklist** and find the task.
+1. Open **Home** → **Open Worklist** → **Open full Worklist** and find the task.
 2. Press **More actions** at the end of the row and choose **Reassign**.
 3. Pick a colleague under **Reassign to** and press **Reassign**. **Cancel** keeps the task yours.
 
 The task leaves your list once the change is saved ("Reassigned"). Only tasks can be handed on, and only a task you may change offers **Reassign**. If it fails: "Could not reassign item." Also called: give to someone else, assign to someone else.
 
-A task nobody holds shows **Take it** on its row, whether or not you could change it before. Switch **Whose work** to **Unassigned**, press **Take it**, and the task moves to **Mine** ("Assigned to you"). The owner of the record the task is filed under is told, and can give the task to someone else. If someone took it first, or it fails: "Could not take this task." Also called: take a task, claim a task, assign to me.
+A task nobody holds offers **Take it** on its row or in the row's **More actions**, whether or not you could change it before. Switch **Whose work** to **Unassigned**, press **Take it**, and the task moves to **Mine** ("Assigned to you"). The owner of the record the task is filed under is told, and can give the task to someone else. If someone took it first, or it fails: "Could not take this task." Also called: take a task, claim a task, assign to me.
 
 ### How do I remove something from my worklist?
-To take an item off your Worklist in Margince, press **Done** on its row. For **Not mine** or **Not a customer**, press **More actions** at the end of the row.
-1. Open **Home** → **Open Worklist** → **The full Worklist** and find the row.
-2. Press **Done** if you handled it another way, such as by phone. On a phone, **Done** is in **More actions**.
+To take an item off your Worklist in Margince, press **Done** on its row. When the row shows another action, such as **Draft reply**, **Done** is in **More actions** at the end of the row. **Not mine** and **Not a customer** are in **More actions** too, where a row offers them.
+1. Open **Home** → **Open Worklist** → **Open full Worklist** and find the row.
+2. Press **Done** if you handled it another way, such as by phone. Look in **More actions** when the row shows another action.
 3. Or press **More actions** and choose **Not mine** if someone else should answer, or **Not a customer**.
 4. Press **Undo** in the note if you picked wrong.
 
 A follow-up, future meeting, deal risk or system problem can offer **Done** to clear your list.
 
-A deal suggestion opens on why it is there, such as a close date within 2 weeks. It offers its next action, or **Open deal**, plus **Mark handled**. On the open card, **Mark handled**, **Snooze** and **Dismiss** are under **More actions**. Marking it handled clears the suggestion; it does not change the deal.
+A deal suggestion opens on why it is there, such as a close date within 2 weeks. Its row offers its next action, or **Open deal**. **Mark handled**, **Snooze** and **Dismiss** are under **More actions**. Marking it handled clears the suggestion; it does not change the deal.
 
 To clear several rows, press **Select** and tick them. **Complete** finishes ticked tasks and promises; **Take off my list** clears the rest. One **Undo** brings them all back. **Cancel** or Esc ends the choice and puts you back on **Select**.
 
@@ -98,7 +98,7 @@ Undoing **Done** clears only your own choice, and the row then follows the usual
 To set a follow-up reminder in Margince, add a task with a due date on the customer's contact. Open the contact, choose **More actions**, then **Add task**, enter a **Subject** and a **Due date**, and choose **Add task**. On a contact with no open task, **Add follow-up** opens the same form. The task joins your Worklist on its due date.
 
 ### How do I see all my tasks?
-To see all your open tasks in Margince, open the full Worklist (**Home** → **Open Worklist** → **The full Worklist**) and choose **Tasks** under **Work type**.
+To see all your open tasks in Margince, open the full Worklist (**Home** → **Open Worklist** → **Open full Worklist**) and choose **Tasks** under **Work type**.
 Tasks are in groups by when they are due. Late ones and today's come first, then **Due tomorrow**, **Due this week** and **Later**. There is no separate "Due today" heading. A task you wrote without a due date is last, under **No due date** in **Upcoming and backlog**. A task with only a date is due that day in the company's time zone; one with a time shows it in your zone.
 
 A task more than 30 days late leaves the Worklist and its counts. A pin keeps it there while the pin is one of your 50 newest, and so does a reminder of yours that is due. The task stays open, keeps its due date, and still shows on its record. A company also has a **Tasks** tab with its own tasks; a contact has no Tasks tab. Also called: my to-dos, tasks due today, open tasks, task list.
@@ -106,7 +106,7 @@ A task more than 30 days late leaves the Worklist and its counts. A pin keeps it
 ### How do I complete a task?
 To complete a task in Margince, press **Done** on its Worklist row, or on the task in the record's list of next steps.
 1. Open **Home** → **Open Worklist**, or open the contact, company or deal the task is on.
-2. Press **Done**. The task is marked "Task completed".
+2. Press **Done**. On a Worklist row that shows another action, **Done** is in **More actions**. The task is marked "Task completed".
 3. Not ready yet? Press **Snooze 1 day** to move its due date a day later. Or open the task, press its due date and pick a day under **Move to**.
 
 **Snooze 1 day** moves the due date one day later, or to tomorrow if that is later, keeping its time. A task with no date does not show it. If it fails: "Could not mark task as done." Also called: tick off, mark done, close a task.

@@ -458,6 +458,7 @@ describe("DealPipelineBoard", () => {
               next: {
                 action: "draft_email",
                 reason: REASON,
+                reason_by: "deterministic",
                 evidence: [],
                 fingerprint: "a".repeat(64),
               },

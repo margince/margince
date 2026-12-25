@@ -987,7 +987,7 @@ describe("the meetings tab", () => {
     expect(screen.getByText(/Prepare before the meeting/)).toBeTruthy();
     const draft = screen.getByRole("button", { name: "Draft agenda" });
     expect(draft.classList.contains("btn-aiQuiet")).toBe(true);
-    expect(draft.querySelector(".lucide-sparkles")).not.toBeNull();
+    expect(draft.querySelector(".sparks-mark")).not.toBeNull();
     await userEvent.setup().click(draft);
     expect(acted).toEqual([draftAgenda]);
   });

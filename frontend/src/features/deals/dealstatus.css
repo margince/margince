@@ -49,8 +49,3 @@
   max-width: 22rem;
   overflow-wrap: anywhere;
 }
-
-.deal-home-fact + .deal-home-fact::before {
-  content: "·";
-  margin-inline: var(--space-2);
-}

@@ -57,6 +57,11 @@ const aBusyMorning: HandledData = {
       kind: "email_sent",
       summary: "Sent the confirmation to Kirsten",
       occurred_at: "2026-09-05T08:12:00Z",
+      actor: {
+        type: "human",
+        id: "human:u-1",
+        label: { key: "magic.by.member", values: { name: "Dana Reyes" } },
+      },
       subject: {
         type: "contact",
         id: "00000000-0000-4000-8000-0000000000a1",
@@ -68,6 +73,11 @@ const aBusyMorning: HandledData = {
       kind: "deal_updated",
       summary: "Moved Northstar renewal to Negotiation",
       occurred_at: "2026-09-05T07:40:00Z",
+      actor: {
+        type: "system",
+        id: "system:auto_apply",
+        label: { key: "magic.by.auto_apply" },
+      },
       subject: {
         type: "deal",
         id: "00000000-0000-4000-8000-0000000000b2",
@@ -79,6 +89,11 @@ const aBusyMorning: HandledData = {
       kind: "rule_ran",
       summary: "Reordered the follow-up queue",
       occurred_at: "2026-09-05T06:05:00Z",
+      actor: {
+        type: "agent",
+        id: "agent:a-1",
+        label: { key: "magic.by.agent" },
+      },
       // No subject. The row reads as its summary alone rather than inventing
       // something to point at.
     },

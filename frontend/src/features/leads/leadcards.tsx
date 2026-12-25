@@ -13,6 +13,7 @@ import {
   OverviewText,
 } from "../../design-system/overviewcard";
 import type { RecordTimeline } from "../../design-system/recordtimeline";
+import { Voice } from "../../design-system/voice";
 import { emailSummaryText } from "../../format/emailtext";
 import { useT } from "../../i18n";
 import { useDeal } from "../../lib/dealread";
@@ -46,12 +47,15 @@ export function firstMessage(timeline: RecordTimeline): Activity | undefined {
     .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))[0];
 }
 
-export function LeadEnquiryCard({
+export function LeadInquiryCard({
   lead,
   thread,
+  reviewShown = false,
   onOpenEmail,
 }: Readonly<{
   lead: Lead;
+  /** The Focus card beside this one already carries the review's reason. */
+  reviewShown?: boolean;
   thread: RecordTimeline;
   onOpenEmail: (activityId: string) => void;
 }>) {
@@ -74,10 +78,12 @@ export function LeadEnquiryCard({
           ) : undefined
         }
       >
-        {lead.assessment_reason && (
-          <OverviewText>{lead.assessment_reason}</OverviewText>
-        )}
-        <LeadInquiry key={latest} id={latest} expanded />
+        <div className="lead-inquiry-card">
+          {!reviewShown && lead.assessment_reason && (
+            <Voice kind="insight">{lead.assessment_reason}</Voice>
+          )}
+          <LeadInquiry key={latest} id={latest} expanded />
+        </div>
       </OverviewCard>
     );
   }
@@ -103,7 +109,7 @@ export function LeadEnquiryCard({
       }
     >
       <OverviewText>
-        <span className="lead-enquiry">{words}</span>
+        <span className="lead-inquiry">{words}</span>
       </OverviewText>
     </OverviewCard>
   );

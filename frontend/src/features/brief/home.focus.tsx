@@ -4,24 +4,23 @@
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import type { components } from "../../api/schema";
+import { listedRecord } from "../../components/itemhead";
 import { useTaskUpdate } from "../../components/taskactions";
-import { Heading } from "../../design-system/heading";
-import { useNow } from "../../format/now";
+import type { TaskHomeLook } from "../../components/taskdetail.home";
+import { WorkText } from "../../components/worktext";
 import { type Translator, useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { useCanWrite } from "../../lib/capability";
 import { type HomeDealRow, useHomeDeals } from "../../lib/homedeals";
 import { worklistKey } from "../../lib/workkeys";
-import { itemTitle } from "../../lib/worklistcopy";
 import { Quiet } from "./brief.deferred";
 import { useEntryWhen } from "./daily.entry";
 import { entryHeadline } from "./daily.model";
-import { DealFocus, mayAct } from "./home.dealfocus";
+import { DealFocus, DealMore, mayAct } from "./home.dealfocus";
 import { HomeDealDetail } from "./home.detail";
 import { HomeDraft } from "./home.draft";
-import { kindWord } from "./home.kind";
-import { LeadFocus } from "./home.leadfocus";
-import { useWhen } from "./home.otherdue";
+import { LeadFocus, LeadMore } from "./home.leadfocus";
+import { OtherItemFocus } from "./home.otherfocus";
 import { useOtherVerbs } from "./home.otherverbs";
 import { HomeOutcome } from "./home.outcome";
 import {
@@ -68,8 +67,9 @@ export function HomeFocus({
 }: Props) {
   const t = useT();
   const outcome = target ?? (entry && outcomeTarget(entry, t));
+  const mailed = mail !== undefined || answered;
   return (
-    <div className="home-focus-body">
+    <div className="home-focus-body work-detail">
       <BackToQueue onBack={onBack} />
       {settled && (
         <HomePinnedFocus pinned={settled.pinned} live={settled.live} />
@@ -78,7 +78,7 @@ export function HomeFocus({
         <DealFocus
           queue={queue}
           entry={entry}
-          mailed={mail !== undefined || answered}
+          mailed={mailed}
           onDial={onDial}
           onOpenTask={onOpenTask}
           onStartDraft={onStartDraft}
@@ -113,6 +113,10 @@ export function HomeFocus({
           onRecorded={onDone}
         />
       )}
+      {!settled && entry?.kind === "deal" && (
+        <DealMore entry={entry} mailed={mailed} />
+      )}
+      {!settled && entry?.kind === "lead" && <LeadMore entry={entry} />}
     </div>
   );
 }
@@ -162,16 +166,18 @@ const Body = ({
 );
 
 function TaskDismiss({ item }: Readonly<{ item: WorklistItem }>) {
-  const { aside } = useOtherVerbs(item, () => {}, undefined, undefined, true);
-  return <div className="home-task-dismiss">{aside}</div>;
+  return useOtherVerbs(item, () => {}, undefined, undefined, true).aside;
 }
 
 export function HomeTaskPane({
   activityId,
   entry,
+  look,
 }: Readonly<{
   activityId: string;
   entry?: Extract<QueueEntry, { kind: "other" }>;
+  /** What the pane of the task's own deal adds to the task. */
+  look?: TaskHomeLook;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -181,11 +187,27 @@ export function HomeTaskPane({
   const canUpdate = useCanWrite("activity", "update");
   const item = entry?.item;
   // The queue's own words for the row, so the list and the detail read alike.
-  const home = entry
-    ? { title: entryHeadline(entry, t, locale), when: when(entry) }
-    : {};
+  const home: TaskHomeLook = {
+    ...(entry && {
+      title: (
+        <WorkText
+          item={entry.item}
+          text={entryHeadline(entry, t, locale).text}
+        />
+      ),
+      when: when(entry),
+      ...listedRecord(entry.item),
+    }),
+    ...look,
+    beside: (
+      <>
+        {look?.beside}
+        {item && <TaskDismiss item={item} />}
+      </>
+    ),
+  };
   return (
-    <div className="home-task">
+    <div className="work-detail">
       <TaskDetailPane
         personal
         contactMode={taskContactMode(data, activityId)}
@@ -199,7 +221,6 @@ export function HomeTaskPane({
         Body={Body}
         home={home}
       />
-      {item && <TaskDismiss item={item} />}
     </div>
   );
 }
@@ -209,7 +230,7 @@ export function HomeTaskViewFocus({
   onBack,
 }: Readonly<{ activityId: string; onBack: () => void }>) {
   return (
-    <div className="home-focus-body">
+    <div className="home-focus-body work-detail">
       <BackToQueue onBack={onBack} />
       <HomeTaskPane activityId={activityId} />
     </div>
@@ -226,7 +247,7 @@ export function HomeViewFocus({
   onOpenTask: (id: string) => void;
 }>) {
   return (
-    <div className="home-focus-body">
+    <div className="home-focus-body work-detail">
       <BackToQueue onBack={onBack} />
       <HomeDealDetail row={row} onOpenTask={onOpenTask} />
     </div>
@@ -252,39 +273,4 @@ function outcomeTarget(
     mayAct(entry.deal, "call", t)
     ? dealTarget(entry.deal)
     : undefined;
-}
-
-const WorklistDetailPane = lazy(
-  async () => ({ default: (await loadTaskPanes()).WorklistDetailPane }),
-  "complete",
-  Quiet,
-);
-
-function OtherItemFocus({
-  entry,
-}: Readonly<{
-  entry: Extract<QueueEntry, { kind: "other" }>;
-}>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const now = useNow(60_000);
-  const { item } = entry;
-  const due = useWhen()(item, now);
-
-  const { aside } = useOtherVerbs(item, () => {});
-  return (
-    <>
-      <div className="home-focus-meta">
-        <span className="home-focus-who">{t(kindWord(item))}</span>
-        {due && <span data-urgent={item.overdue ? "" : undefined}>{due}</span>}
-      </div>
-      <div className="home-focus-title">
-        <Heading size="large" as="h2" tabIndex={-1}>
-          {itemTitle(item, t, locale)}
-        </Heading>
-      </div>
-      <WorklistDetailPane item={item} />
-      <div className="home-focus-go">{aside}</div>
-    </>
-  );
 }

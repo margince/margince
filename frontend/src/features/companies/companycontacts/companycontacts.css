@@ -12,12 +12,10 @@
   padding: var(--space-2);
 }
 
-/* Who read the seat out of the messages, over the name it proposes. On the
- * staged card's own light fill, so the ink is --aiText: --ai fails AA on the
- * ground its own family paints. */
+/* Who read the seat out of the messages, over the name it proposes. */
 .cp-seat-mark {
   margin: 0 0 var(--space-1);
-  color: var(--aiText);
+  color: var(--ai);
 }
 
 /* The switcher and the reading verb in one row.

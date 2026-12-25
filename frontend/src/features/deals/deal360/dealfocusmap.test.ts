@@ -14,7 +14,6 @@ import {
   closedDealSignals,
   driverSignal,
   driverWords,
-  moveWords,
   openDealSignals,
   openDealStatus,
 } from "./dealfocusmap";
@@ -61,25 +60,6 @@ const live: DealStandingHead = {
   sources: { by: "records" },
   readAt: AS_OF,
 };
-
-describe("the move's words", () => {
-  it("takes the last sentence as the step and the rest as why", () => {
-    expect(
-      moveWords(
-        "The last exchange was 19 days ago. Book a meeting with Dana, the champion.",
-      ),
-    ).toEqual({
-      title: "Book a meeting with Dana, the champion.",
-      why: "The last exchange was 19 days ago.",
-    });
-  });
-
-  it("keeps a reason of one sentence whole", () => {
-    expect(moveWords("Review the follow-up: Meeting slots")).toEqual({
-      title: "Review the follow-up: Meeting slots",
-    });
-  });
-});
 
 type Driver = components["schemas"]["DealVerdictDriver"];
 
@@ -199,7 +179,10 @@ describe("an open deal's status line", () => {
   });
 
   it("says a fact off the record is the record's, undated", () => {
-    const fact: StandingVerdict = { word: "Gone quiet", tone: "danger" };
+    const fact: StandingVerdict = {
+      word: "Gone quiet",
+      tone: "danger",
+    };
     const focus = openDealStatus(
       { ...live, readAt: "2026-05-01T09:00:00Z" },
       fact,

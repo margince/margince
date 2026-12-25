@@ -3,8 +3,8 @@ import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
 import { render, stubRoutes } from "../../testing/compose.testkit";
-import { BusinessReplyLine } from "./worklist.businessreply";
 import type { WorklistItem } from "./worklist.queries";
+import { WorklistRow } from "./worklist.row";
 
 afterEach(() => {
   cleanup();
@@ -40,7 +40,7 @@ function replyTask(reply?: Offer): WorklistItem {
 describe("the reply task of a linked business chat", () => {
   it("offers Reply where the server offers one", async () => {
     stubRoutes();
-    render(<BusinessReplyLine item={replyTask({ anchor_id: "a-chat" })} />);
+    render(<WorklistRow owner="" item={replyTask({ anchor_id: "a-chat" })} />);
 
     const reply = await screen.findByRole("button", { name: "Reply" });
     expect(reply.hasAttribute("disabled")).toBe(false);
@@ -49,7 +49,8 @@ describe("the reply task of a linked business chat", () => {
   it("keeps Reply, disabled with the reason, where the window has closed", async () => {
     stubRoutes();
     render(
-      <BusinessReplyLine
+      <WorklistRow
+        owner=""
         item={replyTask({ anchor_id: "a-chat", refusal: "window_closed" })}
       />,
     );
@@ -67,8 +68,8 @@ describe("the reply task of a linked business chat", () => {
     // other row is then a fact, not a load still in flight.
     render(
       <>
-        <BusinessReplyLine item={replyTask({ anchor_id: "a-chat" })} />
-        <BusinessReplyLine item={{ ...replyTask(), id: "no-offer" }} />
+        <WorklistRow owner="" item={replyTask({ anchor_id: "a-chat" })} />
+        <WorklistRow owner="" item={{ ...replyTask(), id: "no-offer" }} />
       </>,
     );
 

@@ -351,7 +351,7 @@ func applyReviewAction(row *commonapi.HomeDealRow, action briefapi.HomeDecisionA
 		}
 	case briefapi.HomeDecisionActionWait, briefapi.HomeDecisionActionSkip:
 		if action == briefapi.HomeDecisionActionSkip {
-			row.Sentence.Text = ""
+			row.Sentence.Text, row.Sentence.StatesAbsence = "", nil
 			row.AssessmentPending = nil
 		}
 		row.State = commonapi.HomeDealRowStateWaiting

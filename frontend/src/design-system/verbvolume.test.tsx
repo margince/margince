@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Button } from "./atoms";
+import { linkVerb } from "./callaction";
 import { QuietVerbs } from "./verbvolume";
 
 afterEach(cleanup);
@@ -13,13 +14,12 @@ function face(name: string): string[] {
 
 function marked(name: string): boolean {
   return (
-    screen.getByRole("button", { name }).querySelector(".lucide-sparkles") !==
-    null
+    screen.getByRole("button", { name }).querySelector(".sparks-mark") !== null
   );
 }
 
 describe("a control's volume follows its region", () => {
-  it("fills primary and ai outside a quiet region", () => {
+  it("gives ai the face of primary outside a quiet region", () => {
     render(
       <>
         <Button variant="primary">Save</Button>
@@ -27,7 +27,7 @@ describe("a control's volume follows its region", () => {
       </>,
     );
     expect(face("Save")).toContain("btn-primary");
-    expect(face("Draft reply")).toContain("btn-ai");
+    expect(face("Draft reply")).toEqual(face("Save"));
   });
 
   it("draws both outlined inside one, and keeps danger red", () => {
@@ -51,12 +51,26 @@ describe("a control's volume follows its region", () => {
         <Button variant="ai">Draft reply</Button>
       </QuietVerbs>,
     );
-    expect(face("Draft reply")).toContain("btn-ai");
+    expect(face("Draft reply")).toContain("btn-primary");
+  });
+});
+
+describe("a verb that is a link", () => {
+  const book = () => linkVerb("#/book", null, "Book", undefined, true);
+  const linkFace = () =>
+    screen.getByRole("link", { name: "Book" }).className.split(" ");
+
+  it("is filled on its own, and outlined inside a quiet region", () => {
+    const { unmount } = render(book());
+    expect(linkFace()).toContain("btn-primary");
+    unmount();
+    render(<QuietVerbs>{book()}</QuietVerbs>);
+    expect(linkFace()).toContain("btn-ghost");
   });
 });
 
 describe("an AI verb draws its own mark", () => {
-  it("draws the ✦ on ai and aiQuiet, filled or quieted", () => {
+  it("draws the ✦ on ai and aiQuiet, green or quiet", () => {
     render(
       <>
         <Button variant="ai">Draft reply</Button>

@@ -71,6 +71,7 @@ describe("a lead's status line", () => {
     );
     expect(focus.status.word).toBe(t("lead.focus.unconfirmed"));
     expect(focus.status.driver).toBe(t("lead.focus.engagedUnbacked"));
+    expect(focus.status.typed).toBe(true);
     expect(focus.status.tone).toBe("neutral");
   });
 
@@ -247,7 +248,7 @@ it.each([
   ["spam", "Possible spam"],
   ["recruitment", "Recruitment"],
 ] as const)(
-  "does not suggest converting a %s enquiry",
+  "does not suggest converting a %s inquiry",
   (lead_intent, label) => {
     const record = newLead({
       lead_intent,

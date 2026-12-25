@@ -16,6 +16,7 @@
 
 .ask-modal-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   padding-bottom: var(--space-3);
@@ -31,6 +32,12 @@
  * where the next one goes. */
 .ask-modal-set {
   margin-inline-start: auto;
+}
+/* Here the set wraps under the title, so it starts where the title does. */
+@container ask-modal (max-width: 480px) {
+  .ask-modal-set {
+    margin-inline-start: 0;
+  }
 }
 
 /* Question across the top, then the answer — and the document beside it only
@@ -95,13 +102,6 @@
   }
 }
 
-/* The answer is PROSE. The citations are marks inside it rather than a list
- * beside it, because a list of quotes reads as several answers and this is
- * one. */
-.ask-summary {
-  margin: 0;
-}
-
 .ask-bare-claims {
   list-style: none;
   margin: 0;
@@ -111,13 +111,13 @@
   gap: var(--space-2);
 }
 
-/* Indigo, because a citation is a claim about PROVENANCE: it says this sentence
+/* Violet, because a citation is a claim about PROVENANCE: it says this sentence
  * came from a passage a model read, and pressing it is how a reader checks
- * that. Text on --aiLight takes --aiText, which is the pair that passes AA. */
+ * that. */
 .ask-cite {
   font: var(--fontBodySmall);
   font-weight: var(--fontWeightBold);
-  color: var(--aiText);
+  color: var(--ai);
   background: var(--aiLight);
   border: 1px solid var(--aiMed);
   border-radius: var(--r-sm);
@@ -132,7 +132,7 @@
 }
 
 .ask-cite-on {
-  color: var(--textOnAccent);
+  color: var(--textOnAi);
   background: var(--ai);
   border-color: var(--ai);
 }

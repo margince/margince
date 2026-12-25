@@ -11,6 +11,7 @@ import {
 } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { valueFor } from "../lib/labelfor";
+import { AiTag } from "./aitag";
 import { Badge } from "./atoms";
 import { moveLabel } from "./emailentry";
 import { HiddenMailBadge } from "./hiddenmailbadge";
@@ -287,7 +288,7 @@ export const TIMELINE_KIND_LABEL = {
  * field edits between them without reading either. That is why the two kinds
  * share one column instead of two tabs.
  */
-// Indigo marks a change the agent made: the rail says who wrote before a
+// Violet marks a change the agent made: the rail says who wrote before a
 // reader reads a word of it.
 export function dotClass(entry: TimelineEntry): string {
   if (entry.kind !== "change") {
@@ -465,10 +466,7 @@ export function SourceWords({
 export function AiAssistedFlag({
   entry,
 }: Readonly<{ entry: Pick<TimelineEntry, "aiAssisted" | "withheld"> }>) {
-  const t = useT();
-  return entry.aiAssisted && !entry.withheld ? (
-    <Badge tone="ai">{t("co.assistant.aiTag")}</Badge>
-  ) : null;
+  return entry.aiAssisted && !entry.withheld ? <AiTag /> : null;
 }
 
 // CopiesFlag says the row stands for the same mail in other colleagues'

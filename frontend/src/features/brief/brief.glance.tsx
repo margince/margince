@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import { Heading } from "../../design-system/heading";
+import { Voice } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import { isoWeekOf } from "../../format/calendarday";
 import {
   calendarDaysBetween,
@@ -70,7 +71,7 @@ export type GlanceFacts = Readonly<{
    *  from the ranked queue, the weekly's from the counts the week was frozen
    *  with. Neither can describe the other. */
   view: BriefView;
-  /** When the agent wrote the morning brief, for the provenance badge. Only
+  /** When the agent wrote the morning brief, as the facts line says it. Only
    *  the reader's own morning carries one. */
   briefedAt?: string;
   /** The page's controls, at the far end of the facts' line. */
@@ -170,8 +171,7 @@ export function GlanceFactsLine({
     <div className="glance-facts t-caption">
       <GlanceWhen view={view} now={at} week={week} />
       {briefedAt && (
-        <p className="glance-briefed">
-          <Sparkles size={12} aria-hidden="true" />
+        <p>
           <BriefedAt at={briefedAt} now={at} />
         </p>
       )}
@@ -221,22 +221,27 @@ export function BriefGlance({
             briefedAt={briefedAt}
           />
         )}
-        <div className="glance-title">
-          <Heading size="large" as="h1" className="glance-greeting">
-            {view === "weekly" ? (
-              <WeekTitle weekStart={week?.local_week_start} />
-            ) : (
-              <Greeting
-                text={greetingText(firstName, hour, t)}
-                firstName={firstName}
-              />
-            )}
-          </Heading>
-          {titleAside}
-        </div>
-        {view === "weekly" && !narratedWeek(week) && (
-          <GlanceOpening sentence={weekSentence(week, t, locale)} />
-        )}
+        <GlanceOpening
+          sentence={
+            view === "weekly" && !narratedWeek(week)
+              ? weekSentence(week, t, locale)
+              : null
+          }
+        >
+          <div className="glance-title">
+            <Heading size="large" as="h1" className="glance-greeting">
+              {view === "weekly" ? (
+                <WeekTitle weekStart={week?.local_week_start} />
+              ) : (
+                <Greeting
+                  text={greetingText(firstName, hour, t)}
+                  firstName={firstName}
+                />
+              )}
+            </Heading>
+            {titleAside}
+          </div>
+        </GlanceOpening>
       </div>
       {controls}
     </header>
@@ -249,15 +254,21 @@ function narratedWeek(week: GlanceFacts["week"]): boolean {
   return Boolean(week?.narrated_at && week.narrative);
 }
 
+/** The title, with the counted sentence under it where there is one. */
 function GlanceOpening({
   sentence,
-}: Readonly<{ sentence: BriefSentence | null }>) {
+  children,
+}: Readonly<{ sentence: BriefSentence | null; children: ReactNode }>) {
   const t = useT();
-  if (sentence)
-    return (
-      <p className="glance-sentence t-voice-lead" data-testid="glance-sentence">
-        {t(sentence.key, sentence.values)}
-      </p>
-    );
-  return null;
+  // One shape with or without the sentence, so the stepper keeps its focus
+  // while a week loads.
+  return (
+    <VoiceBlock label={children}>
+      {sentence && (
+        <Voice kind="summary" data-testid="glance-sentence">
+          {t(sentence.key, sentence.values)}
+        </Voice>
+      )}
+    </VoiceBlock>
+  );
 }

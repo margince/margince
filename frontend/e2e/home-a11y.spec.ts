@@ -54,7 +54,7 @@ test("opening the drawer moves focus into it and keeps it there, and closing ret
   await button.focus();
   await page.keyboard.press("Enter");
   const drawer = page.getByRole("dialog");
-  await expect(drawer.locator(".home-q").first()).toBeVisible();
+  await expect(drawer.locator(".home-queue .work-row").first()).toBeVisible();
   const inside = () =>
     page.evaluate(() =>
       Boolean(document.activeElement?.closest('[role="dialog"]')),
@@ -72,7 +72,7 @@ test("opening the drawer moves focus into it and keeps it there, and closing ret
   await expect(drawer).toHaveCount(0);
   await expect(button).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(drawer.locator(".home-q").first()).toBeVisible();
+  await expect(drawer.locator(".home-queue .work-row").first()).toBeVisible();
   await drawer.getByRole("button", { name: /^Close/ }).press("Enter");
   await expect(drawer).toHaveCount(0);
   await expect(button).toBeFocused();
@@ -91,7 +91,7 @@ test("the arrow keys act in the drawer and do nothing on Home behind it", async 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await page.evaluate(() => location.hash)).toBe(before);
   await opener(page).press("Enter");
-  const selected = page.locator(".home-q[aria-current='true']");
+  const selected = page.locator(".home-queue .work-row[aria-current='true']");
   await expect(selected).toContainText("Nordwind pilot");
   await page.keyboard.press("ArrowDown");
   await expect(selected).toContainText("Kessler lenses");
@@ -106,7 +106,7 @@ test("the drawer's fades are still under reduced motion and move without it", as
   await page.emulateMedia({ reducedMotion: "reduce" });
   await opener(page).press("Enter");
   const drawer = page.getByRole("dialog");
-  await expect(drawer.locator(".home-q").first()).toBeVisible();
+  await expect(drawer.locator(".home-queue .work-row").first()).toBeVisible();
   const moving = () =>
     page.evaluate(() =>
       document
@@ -200,11 +200,8 @@ test("at 200% text the rows stay distinct, on Home and in the queue", async ({
     if (next) expect(edge.bottom).toBeLessThanOrEqual(next.top + 1);
   }
   await opener(page).press("Enter");
-  const queue = page.locator(".home-q");
+  const queue = page.locator(".home-queue .work-row");
   await expect(queue.first()).toBeVisible();
-  expect(await clipped(page, ".daily-entry-name, .daily-entry-meta")).toEqual(
-    [],
-  );
   for (let at = 0; at < 5; at++) {
     await expect(queue.nth(at)).toContainText(`Werk ${at + 1}`);
   }
@@ -231,7 +228,7 @@ test.describe("on a phone", () => {
     await mockCallHome(page);
     await page.goto("/");
     await opener(page).tap();
-    await page.locator(".home-q").first().tap();
+    await page.locator(".home-queue .work-row").first().tap();
     const panel = page.locator(".home-focus-call");
     await expect(panel.getByRole("link", { name: /^Call Mira/ })).toBeVisible();
     await expect(panel.getByText("+49 30 1234567")).toBeHidden();

@@ -1,13 +1,36 @@
 /** @vitest-environment happy-dom */
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { isValidElement } from "react";
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { stable } from "../../format/collate";
+import { LocaleProvider } from "../../i18n";
+import { en } from "../../i18n/en";
 import { KNOWN_SOURCES, rowHref } from "../../lib/worklistcopy";
-import { row } from "../../testing/worklist.testkit";
+import {
+  installFetchStub,
+  jsonResponse,
+  meRoute,
+} from "../../testing/story-utils";
+import { findRowMenu, row } from "../../testing/worklist.testkit";
 import { reviewView } from "./worklist.destinations";
 import { rowActivityId, rowSourceUnavailable } from "./worklist.noticesource";
 import type { WorklistItem } from "./worklist.queries";
+import { WorklistRow } from "./worklist.row";
 import { rowAnswer } from "./worklist.row.answer";
+import { linksIn } from "./worklist.row.testing";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 type ContextCase = {
   item: WorklistItem;
@@ -179,6 +202,96 @@ it.each(Object.entries(CONTEXT))(
         [answer.primary, answer.equals, answer.below].some(isValidElement),
       ).toBe(true);
     }
+  },
+);
+const BUYER = {
+  id: "buyer",
+  label: "Mira Vogel",
+  touch: {
+    last_inbound_at: "2026-08-20T09:00:00Z",
+    last_outbound_at: "2026-08-18T09:00:00Z",
+  },
+} satisfies WorklistItem["contact"];
+
+function openRow(item: WorklistItem) {
+  installFetchStub({
+    "GET /me": meRoute({
+      activity: ["read"],
+      contact: ["read"],
+      deal: ["read"],
+    }),
+    "GET /contacts/buyer/360": () =>
+      jsonResponse({ contact: { id: "buyer" }, ...BUYER.touch }),
+    "GET /contacts/record-one/360": () =>
+      jsonResponse({ contact: { id: "record-one" }, ...BUYER.touch }),
+    "GET /tag-suggestions/row-1": () => jsonResponse({}, 404),
+    ...Object.fromEntries(
+      ["activity-one", "source", "mail-one", "promise-source"].map((id) => [
+        `GET /activities/${id}`,
+        () =>
+          jsonResponse({
+            id,
+            kind: item.source === "task" ? "task" : "meeting",
+            subject: "Named activity",
+            occurred_at: "2026-08-10T09:00:00Z",
+            occurred_precision: "instant",
+            content_state: "available",
+            links: [],
+            version: 1,
+          }),
+      ]),
+    ),
+  });
+  const onReview = vi.fn();
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <LocaleProvider initial="en">
+        <WorklistRow item={item} owner="" onReview={onReview} />
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+  const way = document.querySelector<HTMLElement>(".work-row-way");
+  if (!way) throw new Error(`${item.source}: the row opens nothing`);
+  return { way, onReview };
+}
+
+it.each(Object.values(CONTEXT))(
+  "opens $item.source with why it is listed, the last contact each way and a way to the record",
+  async ({ item, via }) => {
+    const user = userEvent.setup();
+    const { way, onReview } = openRow({
+      ...item,
+      because: [{ kind: "no_next_step" }],
+      contact: BUYER,
+    });
+    await user.click(way);
+    if (via === "group") {
+      // A group opens the list of its members, where each has details of its own.
+      expect(onReview).toHaveBeenCalledOnce();
+      return;
+    }
+    let drawer = await screen.findByRole("dialog");
+    // A message says nothing of the list, so its row's menu opens the details.
+    if (rowActivityId(item) && rowActivityId(item) !== item.id) {
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await user.click(await findRowMenu());
+      await user.click(
+        screen.getByRole("button", { name: en["worklist.row.details"] }),
+      );
+      drawer = await screen.findByRole("dialog");
+    }
+    const reason = new RegExp(en["worklist.because.no_next_step"], "i");
+    expect((await within(drawer).findAllByText(reason)).length).toBeGreaterThan(
+      0,
+    );
+    await waitFor(() => expect(drawer.textContent).toMatch(/20 Aug|20\/08/));
+    expect(drawer.textContent).toMatch(/18 Aug|18\/08/);
+    if (via === "route") expect(linksIn(drawer)).not.toHaveLength(0);
   },
 );
 it.each(Object.keys(CONTEXT))(

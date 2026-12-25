@@ -351,7 +351,7 @@ This mail never goes through your connected mailbox. It carries a private link t
 Also called: privacy notice not sent, cannot send notice.
 
 ### What do I do when an email comes back?
-An email that did not arrive shows on your Worklist under its subject. The row names the address that refused it and the reason. Open the contact to fix the address yourself, or press **Send again** on the row.
+An email that did not arrive shows on your Worklist under the contact's name, with its subject beside it. The row names the address that refused it and the reason. Open the contact to fix the address yourself, or press **Send again** on the row.
 
 1. Press **Send again** on the returned email's row.
 2. Type the corrected address and press **Save**.

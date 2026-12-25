@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { expectFocusStepHoldsItsText } from "../../testing/focusstepchecks";
+import { recordNamesRoutes } from "../../testing/recordnames.testkit";
 import {
   installFetchStub,
   jsonResponse,
@@ -77,6 +78,7 @@ function Bar({
     "GET /me": meRoute({ company: ["read"], contact: ["read", "update"] }),
     [`GET /companies/${company.id}/finance-summary`]: () =>
       jsonResponse({ company_id: company.id, state: "no_connection" }),
+    ...recordNamesRoutes({ contact: { "p-1": "Greta Schilling" } }),
   });
   return (
     <StoryProviders locale={locale}>

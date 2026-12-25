@@ -67,12 +67,20 @@ function Dossier({ body }: Readonly<{ body: unknown }>) {
 
 export const Described: Story = { render: () => <Dossier body={described} /> };
 
-// The panel's own claim, which is about AUTHORSHIP: the prose was written
-// rather than recorded, so the head is indigo and says so in words. Both
-// themes, because the band and its ink are color-mix() of tokens that lift on
-// dark while the tint behind them does not.
 export const DescribedDark: Story = {
   ...Described,
+  globals: { theme: "dark" },
+};
+
+// The same prose from a model: the violet head and the bubble's chip say so. Both
+// themes, because the band and its ink are color-mix() of tokens that lift on
+// dark while the tint behind them does not.
+export const ModelWritten: Story = {
+  render: () => <Dossier body={{ ...described, generated_by: "model" }} />,
+};
+
+export const ModelWrittenDark: Story = {
+  ...ModelWritten,
   globals: { theme: "dark" },
 };
 

@@ -95,7 +95,7 @@ function draw(respond: () => Promise<Response> = settled) {
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ToastProvider>
-          <RowActs item={row()} title={TITLE} href={undefined} owner="" />
+          <RowActs item={row()} title={TITLE} href={undefined} />
           <ToastRegion />
         </ToastProvider>
       </LocaleProvider>
@@ -242,12 +242,7 @@ describe("how long a row is put down for", () => {
       <QueryClientProvider client={client}>
         <LocaleProvider initial="en">
           <ToastProvider>
-            <RowActs
-              item={unsnoozable}
-              title={TITLE}
-              href={undefined}
-              owner=""
-            />
+            <RowActs item={unsnoozable} title={TITLE} href={undefined} />
             <ToastRegion />
           </ToastProvider>
         </LocaleProvider>

@@ -109,6 +109,7 @@ func nextMove(f facts) dealsapi.DealStatusCardMove {
 		return dealsapi.DealStatusCardMove{
 			Action:   ActionNone,
 			Reason:   fmt.Sprintf(said.Say(statusWords.Closed), said.dealStatus(string(f.deal.Status))),
+			ReasonBy: new(commonapi.WrittenByDeterministic),
 			Evidence: []dealsapi.DealNextBestActionEvidence{},
 		}
 	}
@@ -320,7 +321,9 @@ func move(action, reason string, args map[string]any, evidence ...dealsapi.DealN
 	if args == nil {
 		args = map[string]any{}
 	}
-	out := dealsapi.DealStatusCardMove{Action: action, Reason: reason, Arguments: &args}
+	out := dealsapi.DealStatusCardMove{
+		Action: action, Reason: reason, ReasonBy: new(commonapi.WrittenByDeterministic), Arguments: &args,
+	}
 	if action == ActionNone {
 		out.Arguments = nil
 	}

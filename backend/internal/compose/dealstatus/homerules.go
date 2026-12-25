@@ -68,19 +68,35 @@ func (facts *HomeEvidence) DescribeForecast(row *commonapi.HomeDealRow, d deals.
 	}
 }
 
+// HomeSaid is a row's sentence. StatesAbsence marks one that only says what is
+// not recorded, not assessed or not readable.
+type HomeSaid struct {
+	Text          string
+	StatesAbsence bool
+}
+
+// Sentence is the row's sentence as Home serves it.
+func (said HomeSaid) Sentence(madeAt time.Time) commonapi.HomeDealSentence {
+	sentence := commonapi.HomeDealSentence{Text: said.Text, MadeBy: commonapi.HomeDealSentenceMadeByRule, MadeAt: madeAt}
+	if said.StatesAbsence {
+		sentence.StatesAbsence = new(true)
+	}
+	return sentence
+}
+
 // HomeContext applies the visibility and pause of the deal before describing
 // the latest exchange. An exchange alone says nothing about who should reply.
-func HomeContext(language string, now time.Time, loc *time.Location, shown Shown, readiness int, facts HomeEvidence) string {
+func HomeContext(language string, now time.Time, loc *time.Location, shown Shown, readiness int, facts HomeEvidence) HomeSaid {
 	said := statusCopyFor(language)
 	switch {
 	case facts.Withheld:
-		return said.Say(homeWords.Held)
+		return HomeSaid{Text: said.Say(homeWords.Held), StatesAbsence: true}
 	case facts.PauseEndsAt != nil:
-		return fmt.Sprintf(said.Say(homeWords.Paused), said.until(daysUntil(now, loc, facts.PauseEndsAt)))
+		return HomeSaid{Text: fmt.Sprintf(said.Say(homeWords.Paused), said.until(daysUntil(now, loc, facts.PauseEndsAt)))}
 	case facts.PastForecast != nil && (shown.State == StateWaiting || shown.State == StateReview):
-		return fmt.Sprintf(said.Say(homeWords.PastForecast), facts.PastForecast.Format(time.DateOnly))
+		return HomeSaid{Text: fmt.Sprintf(said.Say(homeWords.PastForecast), facts.PastForecast.Format(time.DateOnly))}
 	case !facts.Stored:
-		return said.Say(homeWords.Pending)
+		return HomeSaid{Text: said.Say(homeWords.Pending), StatesAbsence: true}
 	}
 	return HomeSentence(language, now, loc, shown.WithLatestExchange(facts.Newest), readiness, false)
 }
@@ -97,31 +113,31 @@ func (shown Shown) WithLatestExchange(newest time.Time) Shown {
 // HomeSentence is the one sentence a Home row says, from the fixed rules: the
 // state and the source the standing rests on. withheld says the standing rests
 // on an exchange the reader may not open.
-func HomeSentence(language string, now time.Time, loc *time.Location, shown Shown, readiness int, withheld bool) string {
+func HomeSentence(language string, now time.Time, loc *time.Location, shown Shown, readiness int, withheld bool) HomeSaid {
 	said := statusCopyFor(language)
 	if withheld {
-		return said.Say(homeWords.Held)
+		return HomeSaid{Text: said.Say(homeWords.Held), StatesAbsence: true}
 	}
 	switch {
 	case WindowPassed(shown, now):
-		return said.Say(homeWords.WindowPassed)
+		return HomeSaid{Text: said.Say(homeWords.WindowPassed)}
 	case shown.State == StateSuggested:
-		return fmt.Sprintf(said.Say(homeWords.Readiness), max(readiness, suggestionMinReadiness))
+		return HomeSaid{Text: fmt.Sprintf(said.Say(homeWords.Readiness), max(readiness, suggestionMinReadiness))}
 	case shown.State == StateReview:
-		return said.Say(homeWords.Exchange)
+		return HomeSaid{Text: said.Say(homeWords.Exchange)}
 	case shown.State == StateWaiting:
 		if shown.Source.Kind == SourceExchange && shown.EventAt != nil {
-			return fmt.Sprintf(said.Say(homeWords.WaitingSince), said.spell(-daysUntil(now, loc, shown.EventAt)))
+			return HomeSaid{Text: fmt.Sprintf(said.Say(homeWords.WaitingSince), said.spell(-daysUntil(now, loc, shown.EventAt)))}
 		}
-		return said.Say(homeWords.Waiting)
+		return HomeSaid{Text: said.Say(homeWords.Waiting), StatesAbsence: true}
 	case shown.DueAt == nil:
-		return said.Say(homeWords.ActNowNone)
+		return HomeSaid{Text: said.Say(homeWords.ActNowNone)}
 	}
 	words, dated := homeDueWords(shown, deadline.DayPassed(*shown.DueAt, now, loc))
 	if !dated {
-		return said.Say(words)
+		return HomeSaid{Text: said.Say(words)}
 	}
-	return fmt.Sprintf(said.Say(words), said.until(daysUntil(now, loc, shown.DueAt)))
+	return HomeSaid{Text: fmt.Sprintf(said.Say(words), said.until(daysUntil(now, loc, shown.DueAt)))}
 }
 
 // WindowPassed says the buyer named a time of day, and it is behind us. The

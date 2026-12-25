@@ -9,6 +9,7 @@ package contacts
 // one that snapshots the mail seats the open-task rule reads.
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"time"
@@ -68,8 +69,13 @@ type HomeLead struct {
 	FirstResponseAt      *time.Time
 	LastInboundAt        *time.Time
 	LastInboundPrecision *commonapi.OccurredPrecision
-	InboundIDs           []ids.UUID
-	LastOutboundAt       *time.Time
+	// InboundFrom is when their newest message can begin at the earliest, which
+	// differs from LastInboundAt for one logged by date alone.
+	InboundFrom    *time.Time
+	InboundIDs     []ids.UUID
+	LastOutboundAt *time.Time
+	// OutboundOver is when our newest reply is over at the latest.
+	OutboundOver *time.Time
 	// LastMeetingAt is the newest meeting, held or booked, that proves engagement.
 	LastMeetingAt *time.Time
 	// BuyerConfirmed outlives a masked override reason, which blanks ScoreReason.
@@ -77,6 +83,7 @@ type HomeLead struct {
 	// NextTaskSubject and NextTaskDueAt describe the earliest open task.
 	NextTaskID        *ids.UUID
 	NextTaskSubject   *string
+	NextTaskBySystem  bool
 	NextTaskDueAt     *time.Time
 	NextTaskDueIntent *commonapi.IntentTime
 	NextTaskHasTime   bool
@@ -95,6 +102,12 @@ func (l HomeLead) Historical(now time.Time) bool {
 // seller's own mail say nothing about whether the buyer has been in touch.
 func (l HomeLead) RecentEnquiry(now time.Time) bool {
 	return withinDormantAge(l.LastInboundAt, now)
+}
+
+// WroteAgain reports whether the lead wrote after our newest reply, by mail or
+// by a first response of another kind.
+func (l HomeLead) WroteAgain() bool {
+	return leadWroteSince(cmp.Or(l.InboundFrom, l.LastInboundAt), cmp.Or(l.OutboundOver, l.LastOutboundAt), l.FirstResponseAt, l.CreatedAt)
 }
 
 // CurrentEngagement limits how long a message or meeting can raise a quiet lead.
@@ -329,6 +342,7 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 	l.InboundIDs = assessment.inboundIDs
 	l.FirstResponseAt = firstResponseAt
 	l.LastInboundPrecision = assessment.inboundPrecision
+	l.InboundFrom, l.OutboundOver = assessment.inboundFrom, assessment.outboundOver
 	if l.OwesReply {
 		l.Deadline, l.SLAState = leadSLAFields(now, policy, clock, firstResponseAt, nil)
 	}
@@ -339,6 +353,7 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 	l.NextTaskSubject, l.NextTaskDueAt = subject, dueAt
 	if task != nil {
 		l.NextTaskID = task.ID
+		l.NextTaskBySystem = task.subjectBySystem()
 		l.NextTaskDueIntent = task.DueIntent
 		l.NextTaskHasTime = task.DueHasTime && dueAt != nil
 	}

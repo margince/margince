@@ -38,3 +38,7 @@ export const Call: Story = {
 export const Unassigned: Story = {
   args: { row: leadRow("a", { unassigned: true }) },
 };
+/** The same two on a Home card, where neither is filled. */
+export const UnassignedOnACard: Story = {
+  args: { row: leadRow("a", { unassigned: true }), quiet: true },
+};

@@ -1,8 +1,10 @@
 /** @vitest-environment happy-dom */
+
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { wholeEnd } from "../../design-system/voiceend";
 import { en } from "../../i18n/en";
 import type { Receipt } from "../../lib/handled";
 import { homeDoneKey } from "../../lib/homedone";
@@ -202,6 +204,27 @@ it("reads what changed, why and the customer's words apart", async () => {
   expect(within(third).queryByText(en["brief.done.noReason"])).toBeNull();
 });
 
+it("says a reason once where the drawn summary already ends in it", async () => {
+  routes([change(1, 0, { headline: undefined })], [bundle(1, [auditId(1)])]);
+  render(<DoneForYou />);
+  await screen.findByRole("link", { name: "Deal 1" });
+  await userEvent.setup().click(dealToggle("Deal 1"));
+  const card = dealToggle("Deal 1").closest("li");
+  expect(card?.querySelectorAll("[data-voice]")).toHaveLength(1);
+  expect(card?.textContent?.split(wholeEnd("reason 1.0")).length).toBe(2);
+});
+
+it("puts a change and its reason in one bubble", async () => {
+  routes([change(1)], [bundle(1, [auditId(1)])]);
+  render(<DoneForYou />);
+  await screen.findByRole("link", { name: "Deal 1" });
+  await userEvent.setup().click(dealToggle("Deal 1"));
+  const bubble = screen.getByText("reason 1.0").closest("[data-voice]");
+  expect(bubble?.textContent).toContain(
+    wholeEnd(en["changes.kind.close_lost"]),
+  );
+});
+
 it("keeps an older server's summary whole and claims no missing reason", async () => {
   routes(
     [change(1, 0, { headline: undefined, reason: undefined })],
@@ -211,7 +234,7 @@ it("keeps an older server's summary whole and claims no missing reason", async (
   await screen.findByRole("link", { name: "Deal 1" });
   const head = dealToggle("Deal 1");
   expect(head.closest("li")?.textContent).toContain(
-    "Closed as lost — reason 1.0",
+    wholeEnd("Closed as lost — reason 1.0"),
   );
   expect(screen.queryByText(en["brief.done.noReason"])).toBeNull();
 });
@@ -341,9 +364,7 @@ it("names lost deals with reasons and reveals the others without leaving Home", 
   });
   render(<DoneForYou />);
   expect(await screen.findByRole("link", { name: "Deal 1" })).toBeTruthy();
-  expect(
-    screen.getByText("reason 1.0").classList.contains("t-voice-story"),
-  ).toBe(true);
+  expect(screen.getByText("reason 1.0").closest("[data-voice]")).not.toBeNull();
   expect(
     screen.getAllByText(en["brief.done.markedLost"]).length,
   ).toBeGreaterThanOrEqual(2);
@@ -456,7 +477,21 @@ it("shows the stage move in the preview before opening details", async () => {
   render(<DoneForYou />);
   const text = await screen.findByText("Moved from Discovery to Proposal");
   expect(text.closest("details")).toBeNull();
-  expect(text.classList.contains("t-voice-story")).toBe(true);
+  expect(text.closest("[data-voice]")).not.toBeNull();
+});
+
+it("gives every reason the voice, read from the customer's words or counted by a rule", async () => {
+  routes([], [], undefined, {
+    other_deal_changes: [
+      change(1, 0, { kind: "deal_close_lost", reason_kind: "inference" }),
+      change(2, 0, { kind: "deal_close_lost", reason_kind: "rule" }),
+    ],
+  });
+  render(<DoneForYou />);
+  const read = await screen.findByText("reason 1.0");
+  const counted = screen.getByText("reason 2.0");
+  expect(read.closest("[data-voice]")).not.toBeNull();
+  expect(counted.closest("[data-voice]")).not.toBeNull();
 });
 
 it("says what a change moved without naming the deal it sits under", async () => {
@@ -802,7 +837,7 @@ it("reads /home/done again on Home's cadence", async () => {
   }
 });
 
-it("links one serif line per deal to its change card without putting Undo on the front page", async () => {
+it("links one line per deal to its change card without putting Undo on the front page", async () => {
   const calls = routes(
     [
       change(1, 0, {
@@ -834,7 +869,7 @@ it("links one serif line per deal to its change card without putting Undo on the
   expect(lines[0]?.textContent).toContain("+1 more");
   expect(lines[1]?.textContent).toContain("Deal 2 marked lost");
   for (const [i, line] of lines.entries()) {
-    expect(line.classList.contains("t-voice-story")).toBe(true);
+    expect(line.querySelector("[data-voice]")).not.toBeNull();
     expect(line.getAttribute("href")).toContain(
       `#/home?daily=deals&done_deal=${dealId(i + 1)}`,
     );

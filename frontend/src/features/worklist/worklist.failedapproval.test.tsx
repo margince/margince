@@ -11,6 +11,7 @@ import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { WorklistScreen } from "./worklist";
+import { openRowMenu } from "./worklist.row.testing";
 
 // A failed approval's way off the list: acknowledge posts the failure
 // acknowledgement, and retry approves the row once more where the server
@@ -204,6 +205,7 @@ describe("a failed approval on the Worklist", () => {
     });
     expect(runAgain.hasAttribute("disabled")).toBe(false);
     expect(document.activeElement).toBe(runAgain);
+    await openRowMenu();
     expect(
       screen
         .getByRole("button", { name: "Acknowledge" })

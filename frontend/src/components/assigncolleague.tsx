@@ -43,6 +43,7 @@ export function AssignButton({
   return (
     <>
       <Button
+        action="changeOwner"
         aria-label={t("record.assign.actionFor", { name })}
         onClick={() => setOpen(true)}
       >

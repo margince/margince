@@ -65,11 +65,12 @@
    says so in words. */
 .readerrendering__mark {
   display: inline-block;
-  width: 0.85em;
-  height: 0.85em;
+  /* As tall as a capital, so it stands on the baseline like one. */
+  width: 0.7em;
+  height: 0.7em;
   margin-inline-end: 0.25em;
-  vertical-align: -0.08em;
-  color: var(--aiText);
+  vertical-align: baseline;
+  color: var(--ai);
 }
 
 /* A note's markdown gives way so its last paragraph and the press share a line. */
