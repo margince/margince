@@ -251,9 +251,11 @@ function enqueue(
   const isUndo = (message: ToastMessage) =>
     message.action?.kind === "undo" && !isRefusal(message);
   const replacing = { ...arriving, replacedShown: waiting.length > 0 };
-  if (isUndo(arriving) && waiting.some(isUndo)) {
-    // A failed undo's Retry comes late: the undo here is for a newer choice.
-    if (arriving.tone === "danger") {
+  const undo = waiting.find(isUndo);
+  if (isUndo(arriving) && undo) {
+    // A failed undo's Retry comes late: an undo here is for a newer choice,
+    // unless it is itself a Retry.
+    if (arriving.tone === "danger" && undo.tone !== "danger") {
       return [...waiting, { ...arriving, action: null }];
     }
     return waiting.map((message, at) =>
