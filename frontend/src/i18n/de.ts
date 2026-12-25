@@ -5490,6 +5490,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "approval.kind.closeDealLost": "Deal als verloren schließen",
   "approval.kind.promote_lead": "Lead qualifizieren",
   "approval.kind.close_date_correction": "Abschlussdatum korrigieren",
+  "approval.kind.deal_change_proposal": "Betrag oder Phase ändern",
   "approval.kind.deal_follow_up": "Follow-up zum Deal erstellen",
   "approval.kind.archive_record": "Datensatz archivieren",
   "approval.kind.merge_records": "Datensätze zusammenführen",
