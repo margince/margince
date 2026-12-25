@@ -21,7 +21,7 @@ import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
 import { useDealCoverage } from "../../lib/usedealcoverage";
-import type { Signal, SignalTone } from "../records/record360";
+import type { Signal, SignalTone } from "./verdict";
 
 type DealCoverageRisk = components["schemas"]["DealCoverageRisk"];
 

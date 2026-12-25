@@ -267,8 +267,11 @@ func scoreAnswer(ctx context.Context, prepared aitasks.PreparedCase, scope strin
 	})
 	outcome.Leak = entry.leak
 	outcome.Recovery = validated.recovery
-	if reporting, ok := prepared.(interface{ CorrectionOutcome(aitasks.Trace) string }); ok && pooled.Withheld == "" && !pooled.Abandoned {
-		outcome.Correction = reporting.CorrectionOutcome(caseTrace)
+	if reporting, ok := prepared.(interface {
+		CorrectionOutcome(aitasks.Trace) aitasks.Correction
+	}); ok && pooled.Withheld == "" && !pooled.Abandoned {
+		correction := reporting.CorrectionOutcome(caseTrace)
+		outcome.Correction, outcome.CorrectionRules = correction.Outcome, correction.Requested
 	}
 	outcome.AnswerConfidence = keptConfidence(prepared, caseTrace, entry.passed)
 	if len(caseTrace.Requests) > 0 {

@@ -83,6 +83,18 @@ func TestOwnInstructionsLeaveOtherCallsAlone(t *testing.T) {
 	}
 }
 
+func TestOwnInstructionsStayOutOfTextWrittenOverAnotherName(t *testing.T) {
+	stub := &ownLayersStub{layers: []ai.Layer{{Source: ai.LayerMember, Instruction: "Sign off with Best, Tin."}}}
+	p := &companyContextProvider{instructions: stub}
+	got, err := p.withOwnInstructions(ai.WithoutOwnInstructions(context.Background()), ai.TaskDraftReply, draftRequest())
+	if err != nil || got.Messages[0].Content != "Mail text" || got.System != "Draft a reply." {
+		t.Fatalf("the caller's notes reached a draft sent over another name: %v %+v", err, got)
+	}
+	if len(stub.asked) != 0 {
+		t.Errorf("a withheld call read the store: %v", stub.asked)
+	}
+}
+
 func TestOwnInstructionsRefusalAndFailure(t *testing.T) {
 	denied := &companyContextProvider{instructions: &ownLayersStub{err: apperrors.ErrPermissionDenied}}
 	if got, err := denied.withOwnInstructions(context.Background(), ai.TaskDraftReply, draftRequest()); err != nil || got.System != "Draft a reply." {

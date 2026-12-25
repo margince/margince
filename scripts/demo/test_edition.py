@@ -1,0 +1,176 @@
+"""Check the contract a presenter can depend on before loading a database."""
+
+import json
+import tempfile
+import unittest
+from collections import Counter
+from datetime import date, timedelta
+from pathlib import Path
+from email import policy
+from email.parser import BytesParser
+from impact import impact
+
+from edition import LOCALES, build
+from export import export
+from guide import guide
+from review import answers
+from history import history
+
+
+class Editions(unittest.TestCase):
+    def test_rehearsals(self):
+        groups = dict(H=15, L=17, R=16, E=32, M=8, D=23, P=14, O=9, F=10, Q=11, X=10, A=22, T=13)
+        ids = [f"{group}{n:02}" for group, size in groups.items() for n in range(1, size + 1)]
+        for locale in LOCALES:
+            with self.subTest(locale=locale), tempfile.TemporaryDirectory() as temp:
+                folder = Path(temp)
+                export(locale, date(2028, 2, 29), folder)
+                checks = json.loads((folder / "checks.json").read_text())
+                self.assertEqual(ids, [item["id"] for item in checks])
+                self.assertTrue(all(c["check"] and c["evidence"] for c in checks))
+                data = json.loads((folder / "edition.json").read_text())
+                self.assertEqual(40, len(set(s["id"] for s in data["stories"])))
+                self.assertEqual(40, len(set(c["email"] for c in data["cards"])))
+                self.assertTrue(all("2028-03-08" in c["transcript"] for c in data["cards"]))
+                with self.assertRaisesRegex(ValueError, "H01 lacks email0"):
+                    guide(data, folder, 8081, {})
+
+    def test_mail(self):
+        for locale in LOCALES:
+            with tempfile.TemporaryDirectory() as temp:
+                folder = Path(temp)
+                export(locale, date(2028, 2, 29), folder)
+                messages = [
+                    BytesParser(policy=policy.default).parsebytes(path.read_bytes())
+                    for path in sorted(folder.glob("*.eml"))
+                ]
+                data = build(locale, date(2028, 2, 29))
+                correspondence = {e["body"] for e in history(data) if e["kind"] == "email"}
+                self.assertTrue(correspondence.isdisjoint(data["inbox"][3:6]))
+                self.assertIn(data["inbox"][0], correspondence)
+                self.assertEqual(8, len(messages))
+                self.assertEqual(0, messages[0]["Date"].datetime.hour)
+                self.assertEqual(date(2028, 2, 29), messages[0]["Date"].datetime.date())
+                self.assertEqual(8, len(set(m["Message-ID"] for m in messages)))
+                self.assertTrue(all(m["To"] == "seat10@lattice.example" for m in messages[:7]))
+                self.assertEqual(messages[7]["From"], messages[0]["To"])
+                self.assertEqual("auto-replied", messages[3]["Auto-Submitted"])
+                self.assertTrue(str(messages[4]["From"]).startswith("postmaster@"))
+                self.assertIn("20280302T090000Z", messages[5].get_payload(1).get_content())
+
+    def test_impact(self):
+        groups, unknown = impact(
+            [
+                "frontend/src/features/leads/view.ts",
+                "backend/migrations/new.sql",
+                "frontend/src/components/form.ts",
+                "frontend/src/design-system/control.tsx",
+                "frontend/src/features/other/list.ts",
+            ]
+        )
+        self.assertEqual({"L"}, groups)
+        self.assertIn("frontend/src/design-system/", unknown)
+        self.assertEqual(4, len(unknown))
+
+    def test_population(self):
+        for locale in LOCALES:
+            data = build(locale, date(2027, 1, 1))
+            self.assertEqual(
+                [350, 1050, 800, 250, 25, 15],
+                [len(data[k]) for k in ("accounts", "contacts", "leads", "deals", "products", "seats")],
+            )
+            identities = data["contacts"] + data["leads"] + data["seats"]
+            self.assertEqual(len(identities), len({c["email"] for c in identities}))
+            self.assertTrue(all(c["email"].endswith(".example") for c in identities))
+            self.assertEqual(
+                Counter(
+                    new=25,
+                    engaged=45,
+                    waiting=60,
+                    outbound=120,
+                    converted=150,
+                    disqualified=120,
+                    dormant=280,
+                ),
+                Counter(l["group"] for l in data["leads"]),
+            )
+            self.assertEqual(
+                Counter(Qualified=20, Discovery=18, Proposal=22, Negotiation=15, Won=105, Lost=70),
+                Counter(d["stage"] for d in data["deals"]),
+            )
+            self.assertEqual(
+                [4000000, 6000000], [d["amount_minor"] for d in data["deals"] if d["owner"] == 10]
+            )
+            price = [p["unit_price_minor"] for p in data["products"]]
+            self.assertEqual(4000000, 2 * price[0] + price[16])
+            rows = list(history(data))
+            self.assertEqual(
+                Counter(email=6000, message=800, meeting=450, call=250, task=716, note=600),
+                Counter(a["kind"] for a in rows),
+            )
+            self.assertEqual(len(rows), len({(a["kind"], a["index"]) for a in rows}))
+            self.assertEqual(8, len(data["inbox"]))
+            for i in range(1, 40, 5):
+                self.assertEqual(2, sum(c["account"] == i for c in data["contacts"]))
+                self.assertEqual(
+                    ["2026-10-10", "2026-09-25"], [a["day"] for a in rows if a["account"] == i]
+                )
+
+    def test_default_home(self):
+        for locale in LOCALES:
+            data = build(locale, date(2027, 1, 1))
+            deals = [d for d in data["deals"] if d["owner"] == "admin"]
+            self.assertEqual(4, len(deals))
+            self.assertEqual(5450000, sum(d["amount_minor"] for d in deals))
+            self.assertEqual(6, sum(l["owner"] == "admin" for l in data["leads"]))
+            tasks = [e for e in history(data) if e.get("assignee") == "admin"]
+            self.assertEqual(13, len({e["subject"] for e in tasks}))
+            self.assertEqual(2, sum(e["day"] < data["day"] for e in tasks))
+            self.assertEqual(7, sum(e["day"] == data["day"] for e in tasks))
+            for task in tasks:
+                self.assertFalse(task.get("completed"))
+                if task.get("lead") is not None:
+                    self.assertEqual("admin", data["leads"][task["lead"]]["owner"])
+                else:
+                    self.assertIn(task["account"], [d["account"] for d in deals])
+
+    def test_review(self):
+        for locale in LOCALES:
+            data = build(locale, date(2028, 2, 27))
+            rows = answers(data)
+            self.assertEqual(["act"] * 3, [row["action"] for row in rows[:3]])
+            self.assertIn("Noa", rows[0]["why"])
+            self.assertIn("Ada", rows[1]["why"])
+            self.assertIn("2028-02-29", rows[2]["why"])
+            self.assertTrue(all(row["why"] and len(row["why"]) <= 240 for row in rows))
+            self.assertEqual(len(rows), len({(r["kind"], r["match"], r.get("sender")) for r in rows}))
+            mail = [r for r in rows if r["kind"] == "email"]
+            self.assertEqual(36, len(mail))
+            self.assertTrue(all(r["action"] == "routine" and r["sender"] for r in mail))
+            self.assertEqual(8, sum("2028-03-02" in r["why"] for r in mail))
+            deals = {row["match"] for row in rows if row["kind"] == "deal"}
+            for d in data["deals"]:
+                if d["stage"] not in ("Won", "Lost") and (d["owner"] in ("admin", 0, 10) or d["account"] % 8 == 0):
+                    self.assertIn(d["name"], deals)
+
+    def test_drawing_promise(self):
+        for day, due in ((date(2028, 2, 28), "2028-02-29"), (date(2028, 3, 3), "2028-03-06")):
+            for locale in LOCALES:
+                data = build(locale, day)
+                self.assertIn(due, data["inbox"][7])
+                self.assertEqual({"task", "deal"}, {row["kind"] for row in answers(data) if due in row["why"]})
+
+    def test_anchor(self):
+        for day in [date(2027, 12, 31), date(2028, 2, 22), date(2028, 3, 25)]:
+            data = build("en", day)
+            self.assertEqual(str(day + timedelta(days=8)), data["deals"][32]["close"])
+            self.assertEqual(str(day + timedelta(days=21)), data["deals"][0]["close"])
+            self.assertIn(str(day + timedelta(days=4)), data["inbox"][6])
+            self.assertEqual(data, build("en", day))
+            self.assertTrue(
+                all(a["day"] <= data["day"] for a in history(data) if a["kind"] not in ("meeting", "task"))
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

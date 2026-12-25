@@ -63,7 +63,7 @@ func (c *ownerMailCase) RunRoute(ctx context.Context, client aitasks.MailClient)
 // servedLocal reads what the worker stores when it stops before any model. Only
 // a local answer is stored, and it holds no privacy answer, since no model judged one.
 func (c *ownerMailCase) servedLocal(local mailResult) string {
-	if local.Stop != mailLocal || c.site == ownerPrivacy {
+	if local.Stop != mailLocal || c.graded == ownerPrivacy {
 		return ownerAbstain
 	}
 	return c.served(maileval.Ranking{ActionCandidate: mailActionNo}, local.Assessment)
@@ -72,7 +72,7 @@ func (c *ownerMailCase) servedLocal(local mailResult) string {
 // served reads the site's answer from what production stores: work, any other
 // category, or open, and an act only when it carries a clause.
 func (c *ownerMailCase) served(rank maileval.Ranking, a activities.MailAssessment) string {
-	switch c.site {
+	switch c.graded {
 	case ownerPrivacy:
 		return rank.Protection
 	case ownerAction, ownerPassage:
