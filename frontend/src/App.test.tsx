@@ -11,12 +11,14 @@ import { App } from "./App";
 import { api } from "./api/client";
 import { pickOption } from "./design-system/select-testing";
 import { LocaleProvider } from "./i18n";
+import { homeDealRowsOptions, homeDealsOptions } from "./lib/homedeals";
 import { sessionRefusalWatch } from "./lib/session";
 import {
   memoryStorage,
   sessionOnlyFetch,
   wizardRow,
 } from "./testing/appharness";
+import { dealRow, homeDeals } from "./testing/home.fixtures";
 import { meFixture } from "./testing/mefixture";
 // The screens these cases open, loaded while the file is collected. A screen's
 // first import costs seconds; inside a case it races the case's own waiters.
@@ -331,7 +333,42 @@ function mount() {
       </LocaleProvider>
     </QueryClientProvider>,
   );
+  return client;
 }
+
+it("drops cached Home and board advice on another tab's denial while viewing settings", () => {
+  const channels = new Set<Channel>();
+  class Channel {
+    onmessage?: (event: MessageEvent) => void;
+    constructor() {
+      channels.add(this);
+    }
+    close() {
+      channels.delete(this);
+    }
+  }
+  vi.stubGlobal("BroadcastChannel", Channel);
+  window.location.hash = "#/settings/account";
+  const client = mount();
+  const home = homeDealsOptions("seat").queryKey;
+  const board = homeDealRowsOptions("seat", ["a"]).queryKey;
+  const day = homeDeals([dealRow("a", "act_now")]);
+  client.setQueryData(home, day);
+  client.setQueryData(board, { as_of: day.as_of, deals: day.deals });
+  client.setQueryData(["unrelated"], "keep");
+
+  for (const channel of channels)
+    channel.onmessage?.(
+      new MessageEvent("message", { data: { recheck: false } }),
+    );
+  expect(client.getQueryData(home)).toBeUndefined();
+  expect(client.getQueryData(board)).toBeUndefined();
+  expect(client.getQueryData(["unrelated"])).toBe("keep");
+  expect(channels.size).toBe(1);
+  cleanup();
+  expect(channels.size).toBe(0);
+  client.clear();
+});
 
 describe("auth boundary states (login spec §4)", () => {
   const probe = (status: number, code: string) =>

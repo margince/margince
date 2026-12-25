@@ -13,7 +13,6 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { stable } from "../format/collate";
@@ -123,22 +122,13 @@ function personalWork(home: HomeDeals): HomeDeals {
   return { ...home, counts, deals };
 }
 
-const withdrawalChannel = "home-access-withdrawn";
+const channels = new WeakMap<QueryClient, BroadcastChannel>();
 
 const accessLifetime = 15 * 60_000;
 const checked = new WeakMap<
   object,
   { until: number; timer: ReturnType<typeof setTimeout> }
 >();
-const tab = Math.random().toString(36);
-
-function announceWithdrawal(recheck: boolean) {
-  if (typeof BroadcastChannel === "undefined") return;
-  const channel = new BroadcastChannel(withdrawalChannel);
-  channel.postMessage({ tab, recheck });
-  channel.close();
-}
-
 function narrowed(before: HomeDeals, after: HomeDeals) {
   return (
     (["deals", "leads", "other_work", "meetings"] as const).some(
@@ -182,30 +172,28 @@ function withdrawHome(
   }
 }
 
-function useHomeWithdrawal() {
-  const client = useQueryClient();
-  useEffect(() => {
-    const expire = () => withdrawHome(client, "expired");
-    const channel =
-      typeof BroadcastChannel === "undefined"
-        ? undefined
-        : new BroadcastChannel(withdrawalChannel);
-    if (channel)
-      channel.onmessage = ({ data }) => {
-        if (data?.tab === tab) return;
-        withdrawHome(client, "denied");
-        if (data?.recheck)
-          void client.invalidateQueries({ queryKey: homeDealsKey });
-      };
-    window.addEventListener("pageshow", expire);
-    document.addEventListener("visibilitychange", expire);
-    expire();
-    return () => {
-      window.removeEventListener("pageshow", expire);
-      document.removeEventListener("visibilitychange", expire);
-      channel?.close();
+// Cached advice outlives the screen. One channel per client also keeps a
+// withdrawal from bouncing back to the same tab.
+export function watchHomeAccess(client: QueryClient) {
+  const expire = () => withdrawHome(client, "expired");
+  if (typeof BroadcastChannel !== "undefined") {
+    const channel = new BroadcastChannel("home-access-withdrawn");
+    channels.set(client, channel);
+    channel.onmessage = ({ data }) => {
+      withdrawHome(client, "denied");
+      if (data?.recheck)
+        void client.invalidateQueries({ queryKey: homeDealsKey });
     };
-  }, [client]);
+  }
+  window.addEventListener("pageshow", expire);
+  document.addEventListener("visibilitychange", expire);
+  expire();
+  return () => {
+    window.removeEventListener("pageshow", expire);
+    document.removeEventListener("visibilitychange", expire);
+    channels.get(client)?.close();
+    channels.delete(client);
+  };
 }
 
 function checkAccess(
@@ -231,7 +219,7 @@ function checkAccess(
   }
   if (response?.status !== 401 && response?.status !== 403) return;
   withdrawHome(client, "denied", key);
-  announceWithdrawal(false);
+  channels.get(client)?.postMessage({ recheck: false });
 }
 
 export function homeDealsOptions(seat: string) {
@@ -244,12 +232,14 @@ export function homeDealsOptions(seat: string) {
       const previous = client.getQueryData<HomeDeals>(queryKey);
       if (previous && narrowed(previous, home)) {
         withdrawHome(client, "narrowed", queryKey);
-        announceWithdrawal(true);
+        channels.get(client)?.postMessage({ recheck: true });
         void client.invalidateQueries({ queryKey: [...homeDealsKey, "rows"] });
       }
       return home;
     },
     retry: false,
+    // A failed prefetch belongs to this visit. The route retries on re-entry.
+    retryOnMount: false,
     staleTime: HOME_FOLLOW_MS,
     refetchOnWindowFocus: (query) =>
       query.state.data?.plan?.mode === "dated" ? "always" : true,
@@ -261,7 +251,6 @@ export function homeDealsOptions(seat: string) {
 
 export function useHomeDeals() {
   const seat = useHealthScope();
-  useHomeWithdrawal();
   return useQuery({
     ...homeDealsOptions(seat ?? ""),
     enabled: seat !== undefined,
@@ -327,7 +316,6 @@ export type HomeDealRowsRead = Readonly<{
  */
 export function useHomeDealRows(dealIds: readonly string[]): HomeDealRowsRead {
   const seat = useHealthScope();
-  useHomeWithdrawal();
   const chunks = homeRowChunks(dealIds);
   const queries = useQueries({
     queries: chunks.map((chunk) => ({
