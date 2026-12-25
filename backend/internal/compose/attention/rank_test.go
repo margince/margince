@@ -15,6 +15,7 @@ import (
 
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // rankInstant is the moment every case below is judged against, so a test that
@@ -822,4 +823,38 @@ func TestPersonalPromiseInPlannedTasks(t *testing.T) {
 	check(rankInstant.AddDate(0, 0, 1), true)
 	task.PersonalPromise = false
 	check(rankInstant.AddDate(0, 0, 1), false)
+}
+
+func TestPinnedWorkLeadsBothOrders(t *testing.T) {
+	t.Parallel()
+	due := rankInstant.Add(10 * time.Minute)
+	promise := classifyCommitment(briefapi.AttentionItem{Id: "promise", Source: "conversation_claim", DueAt: &due}, rankInstant)
+	buyer := candidate("buyer", levelWaiting)
+	buyer.item.Source = sourceWaiting
+	buyer.item.Consequence = buyerWaits
+	buyer.confirmedBuyer = true
+	task := candidate("draft", levelAgreed)
+	task.item.Source = sourceTask
+	for _, tc := range []struct {
+		row ranked
+		key string
+	}{{buyer, "mail:buyer"}, {task, "activity:draft"}} {
+		deal := ids.UUID{1}
+		tc.row.item.Subject = aboutRecord(subjectDeal, deal)
+		pinned := applyPins([]ranked{tc.row}, map[RowRef]bool{refOf(tc.row): true})[0]
+		if !less(pinned, promise) || less(promise, pinned) {
+			t.Fatal("worklist moved a pin behind a promise")
+		}
+		for _, reviewed := range []bool{false, true} {
+			other, _, _ := sortHomeDay([]briefapi.WorklistItem{promise.item, pinned.item}, map[ids.UUID]bool{deal: true}, map[string]bool{pinned.item.Id: true})
+			home := briefapi.HomeDeals{AsOf: rankInstant, OtherWork: other}
+			if reviewed {
+				home.Plan = &briefapi.HomePlan{Items: []briefapi.HomeDecision{{Obligation: "activity:promise"}, {Obligation: tc.key}}}
+			}
+			order := homeOrder(home)
+			if len(order) != 2 || order[0].Obligation != tc.key || order[1].Obligation != "activity:promise" || (order[0].Origin == briefapi.HomePriorityRefOriginReviewed) != reviewed {
+				t.Errorf("pin %s reviewed=%t got %+v", tc.key, reviewed, order)
+			}
+		}
+	}
 }

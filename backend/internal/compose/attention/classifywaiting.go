@@ -137,7 +137,7 @@ func classifyWaiting(waiting WaitingCustomer, asOf time.Time) ranked {
 	}
 	return ranked{
 		item:           row,
-		confirmedBuyer: waiting.ConfirmedRequest && row.Level == levelWaiting && row.Consequence == "buyer_waits",
+		confirmedBuyer: waiting.ConfirmedRequest && waitingBuyer(row),
 		waitingDays:    rankDays,
 		waitingRank:    orderingAge(rankDays),
 		occurredAt:     rankedAt,

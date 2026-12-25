@@ -55,20 +55,26 @@ func workPriority(item briefapi.WorklistItem, reason urgency) int {
 
 type priorityGroups [priorityBands][]string
 
+func pinnedWork(item briefapi.WorklistItem) bool {
+	return hasReason(item, briefapi.WorklistReasonKindPinned)
+}
+
+func urgentTask(item briefapi.WorklistItem) bool {
+	return item.Source == sourceTask && item.Urgent != nil && *item.Urgent
+}
+
 func (bands *priorityGroups) collectWork(home briefapi.HomeDeals) map[string]bool {
 	requests := map[string]bool{}
 	for _, item := range home.OtherWork {
-		if item.Batch != nil {
+		key := workObligation(item)
+		if item.Batch != nil || key == "" {
 			continue
 		}
 		reason := urgency{imminent: promiseDue(item, home.AsOf), buyer: waitingBuyer(item)}
-		urgentTask := item.Source == sourceTask && item.Urgent != nil && *item.Urgent
-		if !reason.buyer && !reason.imminent && !urgentTask {
+		if !reason.buyer && !reason.imminent && !urgentTask(item) && !pinnedWork(item) {
 			continue
 		}
-		key := "activity:" + item.Id
 		if reason.buyer {
-			key = "mail:" + item.Id
 			requests[item.Id] = true
 		}
 		band := workPriority(item, reason)
@@ -138,5 +144,5 @@ func changesBeforeBackstop(home briefapi.HomeDeals) bool {
 const buyerWaits = "buyer_waits"
 
 func waitingBuyer(item briefapi.WorklistItem) bool {
-	return item.Source == sourceWaiting && item.Consequence == buyerWaits && item.Level == levelWaiting
+	return item.Source == sourceWaiting && item.Consequence == buyerWaits && (item.Level == levelWaiting || pinnedWork(item))
 }

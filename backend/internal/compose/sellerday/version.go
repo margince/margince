@@ -35,8 +35,11 @@ const homeDayCounterSQL = `(SELECT COALESCE(sum(v.version), 0) FROM home_day_ver
 // Once it passes, the next live expiry is another number. $2 is the backstop
 // seconds, $3 the instant of the read, $4 the reader's teams.
 // Bump the first tag field when a cached Home would lack fields the screen needs.
-var homeVersionSQL = `
-SELECT concat_ws('-', '8', $1::uuid::text,
+func homeVersionSQL(arg func(any) int) string {
+	return `
+SELECT concat_ws('-', '9', $1::uuid::text,
+    (SELECT encode(sha256(convert_to(jsonb_agg((source,row_id) ORDER BY source,row_id)::text,'UTF8')),'hex')
+       FROM ` + auth.EffectiveWorklistPinsSQL(arg) + ` pins WHERE pins.reader_id=g.user_id),
     (SELECT concat_ws('/',o.revision,extract(epoch FROM o.reviewed_at),jsonb_array_length(o.choices))
        FROM home_priority_order o WHERE o.user_id=$1::uuid),
     ` + homeDayCounterSQL + `,
@@ -53,6 +56,7 @@ SELECT concat_ws('-', '8', $1::uuid::text,
 	             AND ((g.subject_type = 'user' AND g.subject_id = $1::uuid)
 	               OR (g.subject_type = 'team' AND g.subject_id = ANY($4::uuid[])))), 0),
 	floor(extract(epoch FROM $3::timestamptz) / $2)::bigint) FROM (SELECT $1::uuid AS user_id) g`
+}
 
 // HomeVersion is the version of the reader's Home as of now: equal for two
 // reads when nothing it lists changed in between.
@@ -69,8 +73,9 @@ func HomeVersion(ctx context.Context, pool *pgxpool.Pool, now time.Time) (string
 		teams = []ids.UUID{}
 	}
 	var version string
+	args := []any{actor.UserID, int64(attention.HomeVersionBackstop / time.Second), now.UTC(), teams}
+	query := homeVersionSQL(func(v any) int { args = append(args, v); return len(args) })
 	// pool-exempt: one read of the reader's own counter row, so a minute's poll costs one statement and no transaction. No row is written and no audit row describes it.
-	err := pool.QueryRow(ctx, homeVersionSQL, actor.UserID,
-		int64(attention.HomeVersionBackstop/time.Second), now.UTC(), teams).Scan(&version)
+	err := pool.QueryRow(ctx, query, args...).Scan(&version)
 	return version, err
 }

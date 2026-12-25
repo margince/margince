@@ -78,45 +78,34 @@ func sortHomeDay(
 	queue []briefapi.WorklistItem, owned map[ids.UUID]bool, represented map[string]bool,
 ) (other, meetings, system []briefapi.WorklistItem) {
 	for _, item := range queue {
-		if isSystemRow(item) {
+		switch {
+		case isSystemRow(item):
 			system = append(system, item)
-			continue
-		}
-		if item.Source == briefapi.WorklistItemSourceMeeting {
+		case item.Source == briefapi.WorklistItemSourceMeeting:
 			meetings = append(meetings, item)
-			continue
-		}
-		// Home needs the live task's urgency and controls even when the
-		// review describes its parent. The drawer groups exact task IDs.
-		if item.Source == sourceTask && (hasReason(item, "promised") || item.Urgent != nil && *item.Urgent) {
-			if item.Subject != nil && item.Subject.Type == subjectLead && represented[item.Id] {
-				continue
-			}
+		case separateWork(item, owned, represented):
 			other = append(other, item)
-			continue
 		}
-		if item.Source == sourceTask && item.Subject != nil && item.Subject.Type == subjectDeal {
-			if !represented[item.Id] {
-				other = append(other, item)
-			}
-			continue
-		}
-		if waitingBuyer(item) {
-			other = append(other, item)
-			continue
-		}
-		if ownedByDealRow(item, owned) {
-			continue
-		}
-		if item.Subject != nil && item.Subject.Type == subjectLead {
-			continue
-		}
-		if dealOnly(item.Source) {
-			continue
-		}
-		other = append(other, item)
 	}
 	return other, meetings, system
+}
+
+// The drawer groups exact task IDs. Keep personal controls even when a
+// deal already represents the same task.
+func separateWork(item briefapi.WorklistItem, owned map[ids.UUID]bool, represented map[string]bool) bool {
+	if pinnedWork(item) && workObligation(item) != "" || waitingBuyer(item) {
+		return true
+	}
+	lead := item.Subject != nil && item.Subject.Type == subjectLead
+	if item.Source == sourceTask {
+		if hasReason(item, "promised") || urgentTask(item) {
+			return !lead || !represented[item.Id]
+		}
+		if item.Subject != nil && item.Subject.Type == subjectDeal {
+			return !represented[item.Id]
+		}
+	}
+	return !lead && !ownedByDealRow(item, owned) && !dealOnly(item.Source)
 }
 
 // DueOnHomeDay says other work is due by the end of the reader's day. A decision

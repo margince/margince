@@ -79,7 +79,7 @@ func workObligation(item briefapi.WorklistItem) string {
 		return "sent:" + item.Id
 	case sourceWaiting:
 		return "mail:" + item.Id
-	case sourceTask:
+	case sourceTask, briefapi.WorklistItemSourceConversationClaim:
 		return "activity:" + item.Id
 	}
 	return ""
