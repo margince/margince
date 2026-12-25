@@ -183,6 +183,7 @@ func readReviewStamp(ctx context.Context, tx pgx.Tx, now time.Time, withResult b
 	return read.stamp, read.body, err
 }
 
+// RefreshState hides job history when the reader has no standing grant.
 func (r Read) RefreshState() string {
 	if !r.Granted() {
 		return "unavailable"

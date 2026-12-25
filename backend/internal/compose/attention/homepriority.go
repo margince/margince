@@ -53,11 +53,9 @@ func workPriority(item briefapi.WorklistItem, reason urgency) int {
 	return otherUrgent
 }
 
-// Rows arrive in factual order. Bucket once so ties stay stable and a
-// reviewed obligation promoted by a live signal keeps its explanation.
-func homeOrder(home briefapi.HomeDeals) []briefapi.HomePriorityRef {
-	var bands [priorityBands][]string
-	reviewed := map[string]bool{}
+type priorityGroups [priorityBands][]string
+
+func (bands *priorityGroups) collectWork(home briefapi.HomeDeals) map[string]bool {
 	requests := map[string]bool{}
 	for _, item := range home.OtherWork {
 		if item.Batch != nil {
@@ -76,6 +74,10 @@ func homeOrder(home briefapi.HomeDeals) []briefapi.HomePriorityRef {
 		band := workPriority(item, reason)
 		bands[band] = append(bands[band], key)
 	}
+	return requests
+}
+
+func (bands *priorityGroups) collectBuyers(home briefapi.HomeDeals, requests map[string]bool) {
 	for _, deal := range home.Deals {
 		if deal.CountsForToday && deal.Source.Kind == commonapi.HomeDealSourceKindRequest && deal.Source.Ref != nil && !requests[deal.Source.Ref.Id.String()] && deal.NotRight == nil {
 			bands[buyerRequest] = append(bands[buyerRequest], reviewKey(deal))
@@ -86,6 +88,15 @@ func homeOrder(home briefapi.HomeDeals) []briefapi.HomePriorityRef {
 			bands[buyerRequest] = append(bands[buyerRequest], "lead:"+lead.Id.String())
 		}
 	}
+}
+
+// Rows arrive in factual order. Bucket once so ties stay stable and a
+// reviewed obligation promoted by a live signal keeps its explanation.
+func homeOrder(home briefapi.HomeDeals) []briefapi.HomePriorityRef {
+	var bands priorityGroups
+	requests := bands.collectWork(home)
+	bands.collectBuyers(home, requests)
+	reviewed := map[string]bool{}
 	if home.Plan != nil {
 		for _, d := range home.Plan.Items {
 			reviewed[d.Obligation] = true

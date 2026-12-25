@@ -249,9 +249,16 @@ func TestBuyerReplyJoinsTheOrderOnlyOnce(t *testing.T) {
 func TestWithheldMailCannotCarrySavedWords(t *testing.T) {
 	at := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
 	id := ids.NewV7().String()
-	home := &briefapi.HomeDeals{OtherWork: []briefapi.WorklistItem{{Id: id, Source: sourceWaiting, EmailSummary: &commonapi.EmailSummary{DisplayStatus: commonapi.EmailAccessStatusWithheld}}},
-		Review: &briefapi.HomeReview{Coverage: briefapi.HomeReviewCoveragePending, AsOf: &at, Decisions: []briefapi.HomeDecision{{Obligation: "mail:" + id, Action: briefapi.HomeDecisionActionAct, Why: "Private"}}}}
+	home := &briefapi.HomeDeals{
+		OtherWork: []briefapi.WorklistItem{{Id: id, Source: sourceWaiting, EmailSummary: &commonapi.EmailSummary{DisplayStatus: commonapi.EmailAccessStatusWithheld}}},
+		Review:    &briefapi.HomeReview{Coverage: briefapi.HomeReviewCoveragePending, AsOf: &at, Decisions: []briefapi.HomeDecision{{Obligation: "mail:" + id, Action: briefapi.HomeDecisionActionAct, Why: "Private"}}},
+	}
 	if plan := (&Service{}).homePlan(t.Context(), home, nil, false); len(plan.Items) != 0 {
 		t.Fatal("withheld message retained its explanation")
+	}
+	live := planTargets(home, nil)
+	live.addMail("mail:"+id, &commonapi.EmailSummary{})
+	if live["mail:"+id].live {
+		t.Fatal("a later scan overrode a withheld message")
 	}
 }

@@ -40,6 +40,11 @@ const termsRunes = 240
 // newestKept is how far down a history received words and notes count as new.
 const newestKept = 3
 
+func (r *Review) canReuseBriefs() bool {
+	p := r.input.Prior
+	return p.Day == r.input.Day && !p.Partial && !p.UsedTools && len(p.Unassessed) == 0 && p.Next.After(r.now)
+}
+
 // Index eligible assessments once. A deal brief can draw on the whole
 // prompt, while a lead must still match its individual evidence digest.
 func (r *Review) priorAdvice() map[string]Decision {
@@ -47,7 +52,7 @@ func (r *Review) priorAdvice() map[string]Decision {
 	if !r.input.priorEligible(r.now) || p.UsedTools && !r.input.verifiedLeadReads {
 		return nil
 	}
-	briefs := p.Day == r.input.Day && !p.Partial && !p.UsedTools && len(p.Unassessed) == 0 && p.Next.After(r.now)
+	briefs := r.canReuseBriefs()
 	prior := make(map[string]Decision, len(p.Decisions))
 	for _, d := range p.Decisions {
 		proof := r.dealEvidence[d.ID]

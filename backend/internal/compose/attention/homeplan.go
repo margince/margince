@@ -83,6 +83,9 @@ func planTargets(home *briefapi.HomeDeals, leads []contacts.HomeLead) targets {
 }
 
 func (live targets) addMail(key string, mail *commonapi.EmailSummary) {
+	if prior, known := live[key]; known && !prior.live {
+		return
+	}
 	if mail == nil || mail.DisplayStatus == commonapi.EmailAccessStatusWithheld {
 		live[key] = planTarget{}
 		return
@@ -252,14 +255,14 @@ func (s *Service) checkMissingMail(ctx context.Context, home *briefapi.HomeDeals
 	incoming, sent := unresolvedMail(order.Decisions, live)
 	var truncated bool
 	if incoming && s.waiting != nil {
-		cut, err := s.checkIncoming(ctx, home, order, live)
+		cut, err := s.checkIncoming(ctx, home, live)
 		if err != nil {
 			return err
 		}
 		truncated = cut
 	}
 	if sent && s.awaiting != nil {
-		cut, err := s.checkSent(ctx, home, order, live)
+		cut, err := s.checkSent(ctx, home, live)
 		if err != nil {
 			return err
 		}
@@ -305,7 +308,7 @@ func restoreChoiceNames(items, decisions []briefapi.HomeDecision) {
 	}
 }
 
-func (s *Service) checkIncoming(ctx context.Context, home *briefapi.HomeDeals, order briefapi.HomeReview, live targets) (bool, error) {
+func (s *Service) checkIncoming(ctx context.Context, home *briefapi.HomeDeals, live targets) (bool, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok {
 		return false, nil
@@ -325,7 +328,7 @@ func (s *Service) checkIncoming(ctx context.Context, home *briefapi.HomeDeals, o
 
 func unresolvedMail(items []briefapi.HomeDecision, live targets) (incoming, sent bool) {
 	for _, d := range items {
-		if !actionable(d) || live[d.Obligation].live {
+		if _, known := live[d.Obligation]; !actionable(d) || known {
 			continue
 		}
 		incoming = incoming || strings.HasPrefix(d.Obligation, "mail:")
@@ -334,7 +337,7 @@ func unresolvedMail(items []briefapi.HomeDecision, live targets) (incoming, sent
 	return incoming, sent
 }
 
-func (s *Service) checkSent(ctx context.Context, home *briefapi.HomeDeals, order briefapi.HomeReview, live targets) (bool, error) {
+func (s *Service) checkSent(ctx context.Context, home *briefapi.HomeDeals, live targets) (bool, error) {
 	rows, cut, err := s.awaiting.ReviewFollowUps(ctx, home.AsOf)
 	if err != nil {
 		return false, err
