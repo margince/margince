@@ -52,7 +52,7 @@ func TakesInstructions(task Task) bool { return memberTasks[task] }
 
 type ownInstructionsWithheld struct{}
 
-// WithoutOwnInstructions marks a call whose text goes out over another person's
+// WithoutOwnInstructions marks a call whose text goes out under someone else's
 // name. The caller's notes describe the caller's own voice, so they stay out.
 func WithoutOwnInstructions(ctx context.Context) context.Context {
 	return context.WithValue(ctx, ownInstructionsWithheld{}, true)
