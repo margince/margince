@@ -17,8 +17,12 @@ func TestMissingDatesStayLastInBothDirections(t *testing.T) {
 		a, b            *time.Time
 		soonest, newest int
 	}{
-		{&first, &later, -1, 1}, {&later, &first, 1, -1}, {&first, &same, 0, 0},
-		{nil, &first, 1, 1}, {&first, nil, -1, -1}, {nil, nil, 0, 0},
+		{&first, &later, -1, 1},
+		{&later, &first, 1, -1},
+		{&first, &same, 0, 0},
+		{nil, &first, 1, 1},
+		{&first, nil, -1, -1},
+		{nil, nil, 0, 0},
 	} {
 		if got := SoonestFirst(pair.a, pair.b); got != pair.soonest {
 			t.Errorf("soonest first for %v and %v got %d, want %d", pair.a, pair.b, got, pair.soonest)

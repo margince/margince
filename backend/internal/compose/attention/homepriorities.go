@@ -193,7 +193,7 @@ func reviewKey(row commonapi.HomeDealRow) string {
 	return "deal:" + row.Id.String()
 }
 
-// Describe can retire advice. Rank only after every row has had that check.
+// Order ranks the surviving advice after Describe has checked every deal.
 func (p HomePriorities) Order(entries []dealstatus.HomeEntry, now time.Time, loc *time.Location) []commonapi.HomeDealRow {
 	if ranks := ReviewedRanks(&p.Review); len(ranks) != 0 {
 		for i := range entries {

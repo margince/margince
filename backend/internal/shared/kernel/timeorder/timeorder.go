@@ -6,6 +6,7 @@ package timeorder
 
 import "time"
 
+// SoonestFirst puts dated obligations ahead of undated ones.
 func SoonestFirst(a, b *time.Time) int {
 	switch {
 	case a == b:
@@ -19,6 +20,7 @@ func SoonestFirst(a, b *time.Time) int {
 	}
 }
 
+// NewestFirst keeps an unknown event time behind every known event.
 func NewestFirst(a, b *time.Time) int {
 	if a == nil || b == nil {
 		return SoonestFirst(a, b)
