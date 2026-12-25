@@ -17,11 +17,23 @@ import (
 // the importer named by $2: a seat, or a shared mailbox connection.
 // A seat copies from what it hid or imported. A shared mailbox copies from
 // what it imported, whoever hid it, because an admin hides shared mail.
+// A message a standing rule hid is never a source: the rule is a choice about
+// one sender, not about the conversation.
 func hiddenSiblingSQL(shared bool) string {
+	notRule := ` AND NOT ` + provenance.MailHiddenByRuleSQL("s")
 	if shared {
-		return importedMailSQL("s", shared)
+		return importedMailSQL("s", shared) + notRule
 	}
-	return `(s.hidden_by = $2 OR ` + importedMailSQL("s", shared) + `)`
+	return `(s.hidden_by = $2 OR ` + importedMailSQL("s", shared) + `)` + notRule
+}
+
+// currentImporter is the seat, or the shared mailbox connection, whose capture
+// this is. Nil when neither stands behind it.
+func currentImporter(ctx context.Context) (importer ids.UUID, shared bool) {
+	if connection, onShared := sharedMailboxOf(ctx); onShared {
+		return connection, true
+	}
+	return actorUserID(ctx), false
 }
 
 // importerSQL is "the importer named by $2 wrote the import row ci".
@@ -41,11 +53,7 @@ func importedMailSQL(alias string, shared bool) string {
 // needs its final thread key first. It copies no hider. Any fault fails the
 // capture, so none commits a visible reply.
 func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, created bool) error {
-	importer := actorUserID(ctx)
-	connection, shared := sharedMailboxOf(ctx)
-	if shared {
-		importer = connection
-	}
+	importer, shared := currentImporter(ctx)
 	if importer == ids.Nil {
 		return nil
 	}
