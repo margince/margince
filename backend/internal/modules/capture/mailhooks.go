@@ -49,7 +49,7 @@ type HookChange struct {
 	Reason   string
 	Declared bool
 	Result   HookResult
-	// Effect is what a chat hook asked for: "held", "link_only" or "renamed".
+	// Effect is what a chat hook asked for: "held", "link_only", "renamed" or "labeled".
 	// It is empty for every other hook.
 	Effect string
 }

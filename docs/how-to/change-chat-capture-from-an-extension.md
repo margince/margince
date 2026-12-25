@@ -21,10 +21,11 @@ ChatHooks: extension.ChatHooks{
 
 `Text` is empty unless every colleague may read the message. A held or private chat, a restricted or archived message, a confidential marker or a verdict still pending all leave it empty. Core reads the stored, redacted text, never the raw record.
 
-A hook may do three things, and it may only narrow:
+A hook may do four things, and it may only narrow or add a label:
 
 - Set `LinkOnly`, so the message is filed under a contact the sender already has and none is created. A hook cannot clear it.
 - Replace `DisplayName`, the name a new contact is created with. An empty answer keeps core's name.
+- Add `LabelIDs`, a fixed array of `extension.ChatLabelLimit` (5) slots: ids of labels the workspace already defines, with empty slots unused. Core files the sender's contact under them after it is ensured. A hook cannot create a label, remove one, or pick which contact the message goes to. An unknown or retired id is skipped. A label changes who reads nothing.
 - Set `Hold`, which files the message held. Only its participants read it, it shows in the owner's held list, and the owner opens it with the same decision as any held chat. A held message also files link-only. A hook cannot clear `Hold`. A message no seat imported has no held list to go to, so core keeps it as it was.
 
 There is no way to drop or delete a message or stop its capture. The message is filed either way.
