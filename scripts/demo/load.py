@@ -120,6 +120,8 @@ class Seed:
                 ),
             )
         print("Companies ready", flush=True)
+        # Connecting accounting requires a recent sign-in. Importing history can take longer.
+        self.finance()
         for n, c in enumerate(data["contacts"]):
             self.create(
                 f"contact{n}",
@@ -437,7 +439,6 @@ def main():
     subprocess.run(["node", str(Path(__file__).with_name("assets.mjs")), str(folder)], check=True)
     seed.load(build(locale, day), password)
     seed.upload(folder)
-    seed.finance()
     export(locale, day, folder, web, seed.keys)
     (folder / "anchor").write_text(day.isoformat())
 

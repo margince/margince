@@ -92,7 +92,16 @@ try {
 			await page.goto(app + "/#/deals");
 			const mine = { en: "Mine", de: "Meine", vi: "Của tôi" }[edition.locale];
 			await page.getByText(mine, { exact: true }).first().click();
-			for (const amount of [/42[.,]000/, /16[.,]000/]) {
+			const count = {
+				en: "2 deals in Sales",
+				de: "Deals in Sales: 2",
+				vi: "2 deal trong Sales",
+			}[edition.locale];
+			await page.getByText(count, { exact: true }).first().waitFor();
+			for (const amount of [
+				/^€?42[.,]000(?:\s*€)? (expected|erwartet|dự kiến)$/,
+				/^€?16[.,]000(?:\s*€)? (expected|erwartet|dự kiến)$/,
+			]) {
 				await page.getByText(amount).first().waitFor();
 			}
 			await page.screenshot({ path: join(dir, "10-board.png") });
