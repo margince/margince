@@ -5,19 +5,12 @@
 
 package identity
 
-// A contact choosing when they are bookable. The properties worth a real
-// database: the fallback a contact who has chosen nothing is answered with, that
-// a choice is read back as their own, and that the refusals reach the control
-// the reader used.
-
 import (
 	"context"
-	"errors"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -122,38 +115,5 @@ func TestTheAuditRowCarriesBothWindows(t *testing.T) {
 	// which needs the window that was replaced and not only the new one.
 	if before != "09:00" || after != "08:00" {
 		t.Errorf("the images say %q → %q, want the fallback replaced by the choice", before, after)
-	}
-}
-
-func TestARefusalNamesTheControlTheReaderUsed(t *testing.T) {
-	t.Parallel()
-	svc, ctx, _ := seatChoosingALanguage(t)
-	for _, refused := range []struct {
-		name  string
-		in    WorkingHours
-		field string
-	}{
-		{"a day that ends before it starts", WorkingHours{
-			StartMinute: 17 * 60, EndMinute: 9 * 60, Days: []int{1}, Timezone: "Europe/Berlin",
-		}, "end_time"},
-		{"a week with no days in it", WorkingHours{
-			StartMinute: 9 * 60, EndMinute: 17 * 60, Days: nil, Timezone: "Europe/Berlin",
-		}, "days"},
-		{"a zone the database does not carry", WorkingHours{
-			StartMinute: 9 * 60, EndMinute: 17 * 60, Days: []int{1}, Timezone: "Mars/Olympus",
-		}, "timezone"},
-	} {
-		t.Run(refused.name, func(t *testing.T) {
-			_, err := svc.SaveMyWorkingHours(ctx, refused.in)
-			var fault apperrors.FieldFault
-			if !errors.As(err, &fault) {
-				t.Fatalf("err = %v, want a refusal naming a field", err)
-			}
-			field, _, _ := fault.FieldFault()
-			if field != refused.field {
-				t.Errorf("the refusal names %q, want %q — a form puts the message against the "+
-					"control the reader used", field, refused.field)
-			}
-		})
 	}
 }

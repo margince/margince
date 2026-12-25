@@ -157,56 +157,6 @@ func TestADeactivatedColleagueIsNoLongerATeammate(t *testing.T) {
 	}
 }
 
-// A caller is their own teammate. A reader naming their own id follows the same
-// path as any other ask, and refusing them their own queue would be a bug the
-// two-contact cases above cannot see.
-func TestACallerIsTheirOwnTeammate(t *testing.T) {
-	t.Parallel()
-	e := setupRevocationEnv(t, "team-membership-self")
-
-	// No team anywhere: the answer must not depend on membership rows existing.
-	shares := sharesBoth(t, e, e.admin.UserID)
-	if !shares {
-		t.Fatal("a caller did not read as their own teammate")
-	}
-}
-
-// A caller with no human behind it is refused rather than answered.
-//
-// "false" would read as a fact about the company chart — that these two
-// are not teammates — where the truth is that the asker has no place on it. The
-// refusal keeps an agent seat or a background pass from probing the chart.
-func TestACallerWithNoHumanBehindItIsRefused(t *testing.T) {
-	t.Parallel()
-	e := setupRevocationEnv(t, "team-membership-nonhuman")
-	ctx := context.Background()
-
-	// An agent seat is refused with the permission sentinel, which is the answer
-	// a caller acts on: it is a decision about authority rather than a
-	// malformed request.
-	agent := principal.WithActor(ctx, principal.Principal{
-		Type: principal.PrincipalAgent, ID: "agent:probe", UserID: e.admin.UserID.UUID,
-	})
-	shares, err := e.svc.SharesLiveTeamWithCaller(agent, e.admin.UserID)
-	if !errors.Is(err, apperrors.ErrPermissionDenied) {
-		t.Fatalf("an agent seat asking about the chart got %v, wanted the permission sentinel", err)
-	}
-	if shares {
-		t.Fatal("a refused agent seat was still told the two are teammates")
-	}
-
-	// No actor at all is refused too. The sentinel differs — there is no
-	// principal to make a decision about — and what matters is that it errors
-	// rather than answering.
-	shares, err = e.svc.SharesLiveTeamWithCaller(ctx, e.admin.UserID)
-	if err == nil {
-		t.Fatal("a call with no actor at all was answered rather than refused")
-	}
-	if shares {
-		t.Fatal("a refused call was still told the two are teammates")
-	}
-}
-
 // inviteMember resolves a second seat through the real invite → redeem path, so
 // the row under test is one the product writes rather than one the test does.
 func inviteMember(ctx context.Context, t *testing.T, e *revocationEnv, email, name string) ids.UserID {

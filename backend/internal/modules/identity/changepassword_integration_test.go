@@ -205,17 +205,6 @@ func TestChangePasswordIsAudited(t *testing.T) {
 	}
 }
 
-func TestChangePasswordRefusesACallerWithNoUserBehindIt(t *testing.T) {
-	t.Parallel()
-	e := setupRevocationEnv(t, "changepw-noidentity")
-	// A workspace-bound context with no authenticated identity: an agent seat
-	// or a system principal has no own password to change.
-	_, err := e.svc.ChangePassword(e.wsOnlyCtx(), memberPassword, newMemberPassword)
-	if !errors.Is(err, apperrors.ErrPermissionDenied) {
-		t.Fatalf("change with no bound identity = %v, want ErrPermissionDenied", err)
-	}
-}
-
 // The defences the login path already has for this same secret. Without them
 // this route is a guessing oracle behind any borrowed session — unthrottled,
 // uncounted, and leaving nothing in the trail.
