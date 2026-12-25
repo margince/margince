@@ -114,11 +114,11 @@ func TestPendingReviewCannotDeferAnUnansweredLead(t *testing.T) {
 	stamp := reviewStamp{reader: reader, passport: ids.NewV7(), revision: ids.NewV7(), valid: true}
 	stamp.access[0] = 1
 	stamp.proof = savedReview{Access: stamp.access, Advice: true}
-	saved := publication{Access: stamp.access, Result: homereview.Result{
+	result := homereview.Result{
 		Reader: reader.String(), Revision: stamp.revision.String(), At: now.Add(-time.Hour), LeadSources: true,
 		Decisions: []homereview.Decision{{ID: "lead:" + lead.String(), Action: "skip", LeadIntent: "vendor", Why: "Offers training."}},
-	}}
-	body, err := json.Marshal(saved)
+	}
+	body, err := json.Marshal(publication{Access: stamp.access, Result: result})
 	if err != nil {
 		t.Fatal(err)
 	}
