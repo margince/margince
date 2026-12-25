@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { homeDeals } from "../testing/home.fixtures";
@@ -13,6 +13,7 @@ import {
   homeDealRowsOptions,
   homeDealsOptions,
   useHomeDeals,
+  watchHomeAccess,
 } from "./homedeals";
 
 afterEach(() => {
@@ -145,4 +146,54 @@ it("withdraws the board in the same tab when a successful Home response loses ad
   expect(client.getQueryData(board.queryKey)).toBeUndefined();
   expect(client.getQueryData(options.queryKey)).toEqual(after);
   client.clear();
+});
+
+it("warns other tabs when the session loses deal access before Home answers", async () => {
+  const postMessage = vi.fn();
+  vi.stubGlobal(
+    "BroadcastChannel",
+    class {
+      postMessage = postMessage;
+      close = vi.fn();
+    },
+  );
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => new Promise<Response>(() => undefined)),
+  );
+  const client = new QueryClient();
+  const before = seat("seller");
+  client.setQueryData(["me"], before);
+  const stop = watchHomeAccess(client);
+  const view = renderHook(() => useHomeDeals(), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+  try {
+    expect(postMessage).not.toHaveBeenCalled();
+    const limited = meFixture({ allow: { lead: ["read"] } });
+    act(() => {
+      client.setQueryData(["me"], {
+        ...before,
+        authorization: limited.authorization,
+      });
+    });
+    await waitFor(() =>
+      expect(postMessage).toHaveBeenCalledWith({ recheck: true }),
+    );
+    expect(postMessage).toHaveBeenCalledTimes(1);
+    postMessage.mockClear();
+    act(() => {
+      client.setQueryData(["me"], seat("another"));
+    });
+    await waitFor(() =>
+      expect(postMessage).toHaveBeenCalledWith({ recheck: false }),
+    );
+    expect(postMessage).toHaveBeenCalledTimes(1);
+  } finally {
+    view.unmount();
+    stop();
+    client.clear();
+  }
 });

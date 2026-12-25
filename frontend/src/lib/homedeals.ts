@@ -18,6 +18,7 @@ import type { components } from "../api/schema";
 import { stable } from "../format/collate";
 import { previousOfScope, useHealthScope } from "./healthscope";
 import { ProblemError, unwrap } from "./problem";
+import { notifyAccessChange, watchAccessChanges } from "./session";
 import { HOME_DAY_FRESH_MS, worklistKey } from "./workkeys";
 
 export type HomeDeals = components["schemas"]["HomeDeals"];
@@ -122,8 +123,6 @@ function personalWork(home: HomeDeals): HomeDeals {
   return { ...home, counts, deals };
 }
 
-const channels = new WeakMap<QueryClient, BroadcastChannel>();
-
 const accessLifetime = 15 * 60_000;
 const checked = new WeakMap<
   object,
@@ -172,27 +171,19 @@ function withdrawHome(
   }
 }
 
-// Cached advice outlives the screen. One channel per client also keeps a
-// withdrawal from bouncing back to the same tab.
 export function watchHomeAccess(client: QueryClient) {
   const expire = () => withdrawHome(client, "expired");
-  if (typeof BroadcastChannel !== "undefined") {
-    const channel = new BroadcastChannel("home-access-withdrawn");
-    channels.set(client, channel);
-    channel.onmessage = ({ data }) => {
-      withdrawHome(client, "denied");
-      if (data?.recheck)
-        void client.invalidateQueries({ queryKey: homeDealsKey });
-    };
-  }
+  const stop = watchAccessChanges(client, (recheck) => {
+    withdrawHome(client, "denied");
+    if (recheck) void client.invalidateQueries({ queryKey: homeDealsKey });
+  });
   window.addEventListener("pageshow", expire);
   document.addEventListener("visibilitychange", expire);
   expire();
   return () => {
     window.removeEventListener("pageshow", expire);
     document.removeEventListener("visibilitychange", expire);
-    channels.get(client)?.close();
-    channels.delete(client);
+    stop?.();
   };
 }
 
@@ -219,7 +210,7 @@ function checkAccess(
   }
   if (response?.status !== 401 && response?.status !== 403) return;
   withdrawHome(client, "denied", key);
-  channels.get(client)?.postMessage({ recheck: false });
+  notifyAccessChange(client, false);
 }
 
 export function homeDealsOptions(seat: string) {
@@ -232,7 +223,7 @@ export function homeDealsOptions(seat: string) {
       const previous = client.getQueryData<HomeDeals>(queryKey);
       if (previous && narrowed(previous, home)) {
         withdrawHome(client, "narrowed", queryKey);
-        channels.get(client)?.postMessage({ recheck: true });
+        notifyAccessChange(client, true);
         void client.invalidateQueries({ queryKey: [...homeDealsKey, "rows"] });
       }
       return home;
