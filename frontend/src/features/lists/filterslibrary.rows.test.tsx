@@ -87,7 +87,7 @@ describe("a row", () => {
     // A saved view is counted when it is opened, never here.
     expect(view.querySelector(".library-records")).toBeNull();
     const list = await rowOf(liveList.name);
-    // Info, not the accent or plum: those say the one primary action and an
+    // Info, not the accent or violet: those say the one primary action and an
     // agent's proposal. A list that keeps itself current is neither.
     const live = within(list)
       .getByText(en["lists.kind.live"])

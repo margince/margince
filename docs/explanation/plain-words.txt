@@ -1025,7 +1025,6 @@ plain
 plan
 platform
 plugin
-plum
 plus
 pod
 point
@@ -1554,6 +1553,7 @@ version
 very
 video
 view
+violet
 visibility
 visible
 visit

@@ -54,7 +54,7 @@ export const ByMargince: Story = {
   },
 };
 
-/** The same note where a model wrote the words: the badge is plum. */
+/** The same note where a model wrote the words: the badge is violet. */
 export const ByModel: Story = {
   args: { evidence: { ...ByMargince.args.evidence, writtenBy: "model" } },
 };

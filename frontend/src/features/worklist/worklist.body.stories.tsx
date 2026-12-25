@@ -173,7 +173,7 @@ export const TodayWithUpcomingDark: Story = {
   globals: { theme: "dark" },
 };
 
-// The personal review took part in the order, so the heading is plum and
+// The personal review took part in the order, so the heading is violet and
 // says AI. Without the server's word for it, as above, the heading is plain.
 export const TodayOrderedByReview: Story = {
   args: {

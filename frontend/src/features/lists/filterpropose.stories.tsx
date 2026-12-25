@@ -152,7 +152,7 @@ async function askInWords(canvas: Canvas) {
 const ownCondition = () =>
   newGroup("and", [newLeaf("country", "eq", "Austria")]);
 
-// The model is reading: the button says so and the plum wait stands under
+// The model is reading: the button says so and the violet wait stands under
 // the description.
 export const CalmStartAsking: Story = {
   render: story("held"),

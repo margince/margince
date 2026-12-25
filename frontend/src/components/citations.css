@@ -14,8 +14,8 @@
 .co-brief-nature {
   font-weight: var(--fontWeightMedium);
 }
-/* Plum, not green: "Suggested" names a sentence the agent proposed, and
-   the ink that says a machine wrote something is the product's one plum. */
+/* Violet, not green: "Suggested" names a sentence the agent proposed, and
+   the ink that says a machine wrote something is the product's one violet. */
 .co-brief-nature-suggested {
   color: var(--ai);
 }
@@ -36,7 +36,7 @@
   border: 0;
   padding: 0;
   cursor: pointer;
-  /* Plum, because the sentence above it was written by the agent and this
+  /* Violet, because the sentence above it was written by the agent and this
      is where its working is. Green here would say a contact cited it. */
   text-decoration: underline dotted var(--aiMed);
   text-underline-offset: 3px;
@@ -58,7 +58,7 @@
    which reads as a status somebody applied to the row rather than as the
    working behind the sentence above it. Provenance is an underline everywhere
    in this product; the underline also marks where the citation ends, which is
-   what the border was there for. Neutral rather than plum: the ink says
+   what the border was there for. Neutral rather than violet: the ink says
    whether a reader can follow it. */
 .co-brief-cite-flat {
   text-decoration: underline dotted var(--borderStrong);

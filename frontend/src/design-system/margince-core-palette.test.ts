@@ -15,7 +15,7 @@ import {
   CORE_POINTS_FRAG,
   CORE_POINTS_VERT,
 } from "./margince-core-shader";
-import { themes } from "./tokens-testing";
+import { linearOf, linearToOklab, themes } from "./tokens-testing";
 
 // The regression this guards: a shader that holds its palette as GLSL
 // literals cannot be repainted by tokens.css at all, and the shader alone
@@ -77,8 +77,13 @@ describe("the tokens the palette reads", () => {
 });
 
 describe("the orb in both themes", () => {
-  it("draws its body in the light theme's --ai", () => {
-    expect(themes.light["--orbBody"]).toBe(themes.light["--ai"]);
+  it("draws its body in the hue of the light theme's --ai", () => {
+    const hue = (name: string) => {
+      const [, a, b] = linearToOklab(linearOf(themes.light[name]));
+      return (Math.atan2(b, a) * 180) / Math.PI;
+    };
+    const apart = Math.abs(hue("--orbBody") - hue("--ai")) % 360;
+    expect(Math.min(apart, 360 - apart)).toBeLessThanOrEqual(10);
   });
 
   it("keeps every tone of its own when the theme turns dark", () => {

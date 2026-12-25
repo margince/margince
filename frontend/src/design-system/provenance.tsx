@@ -97,7 +97,7 @@ export function ProvenanceTag({
   renderUser?: (userId: string) => ReactNode;
 }>) {
   const t = useT();
-  // Plum is the claim that a model wrote it, so only the agent arm wears it.
+  // Violet is the claim that a model wrote it, so only the agent arm wears it.
   // A connector copies what a mailbox already held and a system job runs a
   // rule nobody inferred: drawn in the AI tone, either would tell a reader a
   // model decided something. Every other arm is the neutral badge, told apart

@@ -48,7 +48,7 @@ export default meta;
 
 type Story = StoryObj<typeof RunView>;
 
-// The machine is reading: plum ground, the badge that says so in words, and
+// The machine is reading: violet ground, the badge that says so in words, and
 // the bar its denominator earns. `updated_at` is deliberately absent — a run
 // that has not reported a stamp is not a stale one, and leaving it out keeps
 // this story's verdict off whatever day the catalog is opened on.
@@ -62,7 +62,7 @@ export const Reading: Story = {
   }),
 };
 
-// A queued run has started nothing yet, so it wears plain ground: plum is a
+// A queued run has started nothing yet, so it wears plain ground: violet is a
 // claim about who is doing the work, and nobody is doing any.
 export const Queued: Story = {
   render: view({ state: "queued", window: "6m", counts: {} }),

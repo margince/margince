@@ -5,7 +5,7 @@
 // ways in, as one card.
 //
 // The move reads by its place at the top, its rank and its one filled button,
-// not by a tinted band. Nothing here is machine-authored, so the plum AI
+// not by a tinted band. Nothing here is machine-authored, so the violet AI
 // treatment never appears.
 
 import type { components } from "../../../api/schema";

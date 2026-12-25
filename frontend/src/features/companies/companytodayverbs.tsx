@@ -162,7 +162,7 @@ export function briefVerb(
 }
 
 // A record this reader cannot read would open on a refusal, so its verb is
-// not offered. A fixed rule ladder picked the moment, so it wears no plum.
+// not offered. A fixed rule ladder picked the moment, so it wears no violet.
 function OpenRecordVerb({
   type,
   id,

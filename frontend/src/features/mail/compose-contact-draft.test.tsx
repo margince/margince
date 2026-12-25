@@ -548,7 +548,7 @@ describe("saying which writer drafted the email", () => {
     ).toBeTruthy();
     expect(screen.getByText(englishCopy["compose.templateDraft"])).toBeTruthy();
     expect(messageText("Body")).toContain("Would a short call");
-    // The arrival in plum says a model wrote the words, so a template has none.
+    // The arrival in violet says a model wrote the words, so a template has none.
     expect(document.querySelector("[data-ai-reveal]")).toBeNull();
     expect(
       screen.queryByText(englishCopy["compose.aiDisclosureTitle"]),

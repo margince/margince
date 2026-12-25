@@ -407,7 +407,7 @@ export function TheatreTail({
         </p>
       </div>
 
-      {/* The AI plum, not the brand accent: this is what the machine spent,
+      {/* The AI violet, not the brand accent: this is what the machine spent,
           not something the user is asked to do. The spend and call count sit
           together on the label's line. Which models answered is detail, on its
           own full-width row beneath. */}

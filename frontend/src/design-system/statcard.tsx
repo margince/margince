@@ -70,7 +70,7 @@ const COUNTABLE = 6;
 // of records.
 const SEGMENTS = ["first", "second", "third", "fourth", "fifth", "sixth"];
 
-// `tone: "ai"` draws a count of what the machine's work earned in plum.
+// `tone: "ai"` draws a count of what the machine's work earned in violet.
 function Meter({
   filled,
   total,
