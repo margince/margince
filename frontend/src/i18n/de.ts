@@ -14171,6 +14171,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Blendet künftige E-Mails von allen Adressen dieser Domain aus.",
   "hideRules.notAdded": "Regel nicht hinzugefügt",
   "hideRules.inPlace": "Regel für „{name}“ ist aktiv",
+  "hideRules.senderAction": "Künftige E-Mails dieser Adresse ausblenden",
+  "hideRules.senderInPlace":
+    "Regel für „{name}“ ist aktiv. Dieser Thread bleibt sichtbar.",
   "hideRules.remove": "Regel für {value} entfernen",
   "hideRules.removed":
     "Regel entfernt. Die von ihr ausgeblendeten Threads bleiben ausgeblendet.",
