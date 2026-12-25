@@ -5,7 +5,7 @@
     "sites_best_partial": 0,
     "sites_best_stale": 36,
     "sites_absent": 0,
-    "scenarios": 457,
+    "scenarios": 460,
     "records": 489,
     "bindings": 18,
     "self_judged_records": 0
@@ -30334,6 +30334,12 @@
           "file": "backend/internal/compose/aicert/corpus/home_review/afternoon_before_leave_changes_its_order.yaml"
         },
         {
+          "name": "deal_and_task_day_briefs_every_deal",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/home_review/deal_and_task_day_briefs_every_deal.yaml"
+        },
+        {
           "name": "delivery_deadline",
           "expects": "accepted",
           "graded_by": "mechanical",
@@ -30350,6 +30356,18 @@
           "expects": "accepted",
           "graded_by": "judge",
           "file": "backend/internal/compose/aicert/corpus/home_review/last_day_before_leave_keeps_our_promises.yaml"
+        },
+        {
+          "name": "lead_heavy_day_keeps_the_one_owed_mail",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/home_review/lead_heavy_day_keeps_the_one_owed_mail.yaml"
+        },
+        {
+          "name": "mixed_full_day_answers_every_obligation",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/home_review/mixed_full_day_answers_every_obligation.yaml"
         },
         {
           "name": "morning_buyer_request_outranks_stale_prep",
@@ -30436,7 +30454,7 @@
           "band": "not_supported",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 20,
+          "scenarios_total": 23,
           "runs": 138,
           "passed": 104,
           "reliability": 0.7536231884057971,

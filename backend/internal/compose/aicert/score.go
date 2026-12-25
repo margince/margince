@@ -93,6 +93,8 @@ type RunResult struct {
 	// Correction is how the run ended where its site can ask for a correction,
 	// one of the aitasks.Correction words.
 	Correction string `json:"correction,omitempty"`
+	// CorrectionRules counts, by rule, each refusal that asked for another reply.
+	CorrectionRules map[string]int `json:"correction_rules,omitempty"`
 	// AnswerConfidence is the range of confidences a KEPT run's reply put on its
 	// readings, absent for a run that did not pass or whose site reports none.
 	AnswerConfidence *ConfidenceRange `json:"answer_confidence,omitempty"`
