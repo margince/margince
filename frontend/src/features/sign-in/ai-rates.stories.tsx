@@ -103,7 +103,7 @@ const VENDOR = {
 // other half and stays warned, because no vendor with a public catalogue
 // publishes embedding models and a figure there would be invented.
 //
-// The two slots side by side ARE the provenance rule: violet says a machine
+// The two slots side by side ARE the provenance rule: plum says a machine
 // went and read this, and the unmarked slot beside it would be a number this
 // installation had agreed to. Worth flipping the Theme control, since the whole
 // distinction is carried by `--ai`.

@@ -16,7 +16,7 @@ import "./meetingbrief.css";
 
 // The preparation plan's parts, out of the drawer, in the drawer's order.
 //
-// A plan the model wrote carries the ✦ and violet ink on its labels and step
+// A plan the model wrote carries the ✦ and plum ink on its labels and step
 // numbers. A composed plan keeps them neutral, its watch-out in warning ink.
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
@@ -74,7 +74,7 @@ function plan(brief: MeetingBrief) {
  *  opening as the run's one step, and the history ending at this meeting. */
 export const Composed: Story = { render: plan(briefWithPlan) };
 
-/** The model's own plan: ✦ labels and violet step numbers, nothing tinted. */
+/** The model's own plan: ✦ labels and plum step numbers, nothing tinted. */
 export const ModelWritten: Story = { render: plan(briefModelPlan) };
 
 /** The model's plan in the dark theme, where `--ai` and `--aiMed` on the

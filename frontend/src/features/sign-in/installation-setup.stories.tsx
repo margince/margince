@@ -14,7 +14,7 @@ import { InstallationSetup } from "./installation-setup";
 
 // First run, both questions, in the room they are asked in. What the catalog is
 // for here is the thing no unit test can check: the AI step's stage carries no
-// violet, because this installation has no model bound and violet is a claim
+// plum, because this installation has no model bound and plum is a claim
 // that a machine did something. The Google step, one binding later, is lit.
 //
 // Worth flipping the Theme control on both — the stage's ground, the light and

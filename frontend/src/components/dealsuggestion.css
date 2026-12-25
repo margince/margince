@@ -1,5 +1,5 @@
 /* A Deal Scout suggestion inside its staging card. The card itself draws the
-   violet edge and ground; these rules only space what sits inside it. */
+   plum edge and ground; these rules only space what sits inside it. */
 .dealsuggestion {
   display: flex;
   flex-direction: column;

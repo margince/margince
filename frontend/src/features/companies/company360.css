@@ -370,7 +370,7 @@
 }
 
 /* A chip with a receipt behind it is marked the way every other opening
-   claim on the page is — the violet dotted rule — whether or not its record
+   claim on the page is — the plum dotted rule — whether or not its record
    has a page: resting on it opens the words, which is the affordance. */
 .co-cite-receipted {
   text-decoration: underline dotted var(--aiMed);
@@ -426,7 +426,7 @@
      (whose own top margin collapses into this one). */
   margin-bottom: var(--space-3);
 }
-/* The reply itself: a white plate on the panel's violet ground, so the answer
+/* The reply itself: a white plate on the panel's plum ground, so the answer
    reads as the thing that came back rather than as more of the panel. */
 .co-ask-answer {
   display: flex;
@@ -1255,7 +1255,7 @@
 
 /* The ladder says how the RUN is going, which is an outcome and not a claim
    about who wrote it: a finished stage is success, a stage under way is work in
-   flight. Violet said "a machine did this" about every rung equally, so the one
+   flight. Plum said "a machine did this" about every rung equally, so the one
    thing the ladder exists to report — where the read has got to — was the one
    thing its colour did not say. */
 .deepread-step.is-done .deepread-step-mark {

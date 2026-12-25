@@ -22,7 +22,7 @@ import { atRegionVolume, useQuietVerbs } from "./verbvolume";
  * How loud a control is, and on whose behalf it acts.
  *
  * `ai` and `aiQuiet` say the press starts a model, and the ✦ alone says so.
- * `aiQuiet`, a ghost with a violet ✦, is the normal one. `ai` is `primary`
+ * `aiQuiet`, a ghost with a plum ✦, is the normal one. `ai` is `primary`
  * with the ✦ in its own ink, for the one main step of a form or dialog. An
  * agent's destructive verb is still danger. Accepting a proposal is `primary`.
  *

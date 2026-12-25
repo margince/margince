@@ -45,7 +45,7 @@
   font-variant-numeric: tabular-nums;
 }
 /* The cost of a machine's work reads in the AI family, never the brand accent:
-   green means the user acts, violet means the machine cost something. */
+   green means the user acts, plum means the machine cost something. */
 .ob-backread-cost {
   font-family: var(--fontFamilyBody);
   font-variant-numeric: tabular-nums;

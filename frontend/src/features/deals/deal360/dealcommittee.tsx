@@ -300,7 +300,7 @@ function ContactRow({
   );
 }
 
-// The violet mark says an agent of ours chose this seat. The hidden words say
+// The plum mark says an agent of ours chose this seat. The hidden words say
 // so for a reader who cannot see the glyph.
 function AddedMark() {
   const t = useT();

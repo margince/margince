@@ -72,7 +72,7 @@ export const DescribedDark: Story = {
   globals: { theme: "dark" },
 };
 
-// The same prose from a model: the violet head and the bubble's chip say so. Both
+// The same prose from a model: the plum head and the bubble's chip say so. Both
 // themes, because the band and its ink are color-mix() of tokens that lift on
 // dark while the tint behind them does not.
 export const ModelWritten: Story = {

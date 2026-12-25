@@ -251,7 +251,7 @@ export function ConversationWorkbench({
         flow={t("ob.stage.flow")}
         // Nothing reaches an act until first run has bound a model, so the room
         // is lit for all of them. Deriving it per act would be a second trigger
-        // for the one thing the violet means.
+        // for the one thing the plum means.
         lit
         coreState={core}
         coreProgress={progress}

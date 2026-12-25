@@ -237,7 +237,7 @@ const answeredCard = askCard("how long are captured messages kept", () =>
 );
 const readTheAnswer = seeAnswer(/Captured messages are kept for 400 days/);
 
-// The answer, whole: the written sentence, the violet badge saying an agent
+// The answer, whole: the written sentence, the plum badge saying an agent
 // wrote it, and the numbered source at the end of the sentence — whose
 // accessible name is the document and the line, so the number is never the only
 // thing telling a reader where it goes. A dialog that dropped any of them would
@@ -247,7 +247,7 @@ export const Answered: Story = {
   play: readTheAnswer,
 };
 
-// The same answer on the dark ground. The AI badge is the violet
+// The same answer on the dark ground. The AI badge is the plum
 // provenance mark, whose ground and text are both color-mix() of tokens that
 // lift with the dark accent — a badge that reads as a claim about a model in
 // light can go illegible here and nothing else in the dialog would.
@@ -340,7 +340,7 @@ export const Idle: Story = {
   play: askStaysRefused,
 };
 
-// The same resting surface on the dark ground, where the badge's violet and the
+// The same resting surface on the dark ground, where the badge's plum and the
 // button's green both lift, and a head legible in light can go illegible.
 export const IdleDark: Story = {
   render: idleCard,

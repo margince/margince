@@ -849,6 +849,7 @@ plants
 plate
 platform
 plugin
+plum
 plus
 pod
 point
@@ -1300,7 +1301,6 @@ veto
 via
 view
 viewport
-violet
 visibility
 vocabulary
 voice

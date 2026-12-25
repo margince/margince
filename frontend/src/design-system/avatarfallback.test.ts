@@ -106,7 +106,7 @@ describe("the tones", () => {
     );
   });
 
-  // Violet claims an agent wrote something and red claims danger, so a tone
+  // Plum claims an agent wrote something and red claims danger, so a tone
   // keeps clear of both families' hues as tokens.css declares them.
   it.each([
     { family: "ai", margin: 30 },

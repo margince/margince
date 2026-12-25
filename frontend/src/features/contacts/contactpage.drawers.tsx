@@ -62,7 +62,7 @@ function composerIntentOf(
 
 /**
  * Whether pressing this action has the model write. One rule for the press and
- * for the face: a verb that drafts wears violet, and one that wears violet drafts.
+ * for the face: a verb that drafts wears plum, and one that wears plum drafts.
  */
 export function momentDrafts(action: ContactMomentAction): boolean {
   return action.destination

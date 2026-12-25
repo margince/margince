@@ -257,7 +257,7 @@ function cardHead(
     ) : undefined,
     receiptIds: lead?.evidence.map((cited) => cited.entity_id),
     standing: card.verdict.standing,
-    // The violet pill claims a model wrote the call; the structured fallback
+    // The plum pill claims a model wrote the call; the structured fallback
     // wrote this one when it did not.
     sources:
       card.generated_by === "model"
@@ -295,7 +295,7 @@ function Briefing({
     // a fold, every word still cited.
     <Panel
       title={t("deal360.brief")}
-      // Violet means a model wrote it. A rule is named in the foot instead,
+      // Plum means a model wrote it. A rule is named in the foot instead,
       // beside the verb that asks for a new writing.
       tone={ruled ? undefined : "ai"}
       footer={

@@ -111,7 +111,7 @@
   gap: var(--space-2);
 }
 
-/* Violet, because a citation is a claim about PROVENANCE: it says this sentence
+/* Plum, because a citation is a claim about PROVENANCE: it says this sentence
  * came from a passage a model read, and pressing it is how a reader checks
  * that. */
 .ask-cite {

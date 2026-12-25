@@ -91,7 +91,7 @@ export type FocusEvidence = Readonly<{
   quote?: string;
   // Margince filed the row, so the byline names it.
   byMargince?: boolean;
-  // Who wrote its words, where the row says so; a model's badge is violet.
+  // Who wrote its words, where the row says so; a model's badge is plum.
   writtenBy?: WrittenByWriter;
   // The row it quotes, so a receipt naming only that row is not said twice.
   activityId?: string;

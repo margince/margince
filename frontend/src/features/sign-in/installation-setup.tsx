@@ -188,7 +188,7 @@ export function InstallationSetup() {
     <OnboardingStage
       flow={t("ob.stage.flow")}
       // The room lights the moment the binding lands, a beat before the server
-      // is asked again. That is not a second meaning for the violet — it is the
+      // is asked again. That is not a second meaning for the plum — it is the
       // same claim, made by the client that just watched the write succeed
       // rather than by the read that confirms it.
       lit={ignition || modelBound(setup.data)}

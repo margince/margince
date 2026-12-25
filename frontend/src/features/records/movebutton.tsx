@@ -380,7 +380,7 @@ function FollowUpDraft({
 }
 
 // A rule wrote the task and pressing this accepts it. No model runs on the
-// press, so it is the plain primary, not violet.
+// press, so it is the plain primary, not plum.
 function CreateTaskVerb({
   body,
   refused,

@@ -137,7 +137,7 @@ type Story = StoryObj<typeof WeeklySection>;
 // five outcomes read across as one comparison, the other five figures as a list
 // under them, and the week's closed deals last.
 //
-// The violet edge is around the SENTENCE alone, and the AI badge sits beside the
+// The plum edge is around the SENTENCE alone, and the AI badge sits beside the
 // frozen mark rather than replacing it. Everything below that sentence is a
 // deterministic pass over a closed week, so a tinted panel head would claim a
 // model wrote the figures.

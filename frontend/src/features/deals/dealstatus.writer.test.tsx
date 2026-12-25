@@ -80,7 +80,7 @@ const bubbleOf = async (text: string) =>
   (await screen.findByText(text)).closest("[data-voice]");
 
 // The bubble is Margince's voice, so the slot decides it and the writer does
-// not. The violet count of sources still claims a model.
+// not. The plum count of sources still claims a model.
 describe.each(["model", "deterministic"] as const)(
   "written by: %s",
   (writer) => {

@@ -305,7 +305,7 @@ export const Strong: Story = {
   render: () => <Panel route={() => jsonResponse(strong)} />,
 };
 
-// The head's violet says a machine assessed this, and the badge beside the
+// The head's plum says a machine assessed this, and the badge beside the
 // "as of" stamp says it in words. On dark the band's ink lifts and its ground
 // does not, so the pairing is worth looking at twice.
 export const StrongDark: Story = {

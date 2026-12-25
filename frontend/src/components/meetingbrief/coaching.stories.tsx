@@ -12,7 +12,7 @@ import "./meetingbrief.css";
 // meeting. Its presence is the server's answer and never a client's question,
 // so there is no "off" frame to draw — a rep simply receives no layer.
 //
-// The panel's tint follows its writer: violet when a model wrote the coaching,
+// The panel's tint follows its writer: plum when a model wrote the coaching,
 // the accent when it was composed over the records.
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
@@ -54,14 +54,14 @@ function layer(writtenByModel: boolean) {
   };
 }
 
-/** The model's coaching: the panel is violet, and the head still says which
+/** The model's coaching: the panel is plum, and the head still says which
  *  view a lead is in rather than who wrote it. */
 export const ModelWritten: Story = { render: layer(true) };
 
 /** The same layer composed over the records: the panel takes the accent. */
 export const Composed: Story = { render: layer(false) };
 
-/** The model's coaching in the dark theme, where the violet band and the
+/** The model's coaching in the dark theme, where the plum band and the
  *  panel's own ground sit closest together. */
 export const ModelWrittenDark: Story = {
   globals: { theme: "dark" },

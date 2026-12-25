@@ -65,7 +65,7 @@ function band(brief: Brief) {
  *  title, the faces and names with the company, and the writer badge. */
 export const Prepared: Story = { render: band(briefWithRequest) };
 
-/** The same band for prose a model wrote. Only the badge moves — violet is a
+/** The same band for prose a model wrote. Only the badge moves — plum is a
  *  claim about who decided, and the facts above it are the same facts. */
 export const ModelWritten: Story = { render: band(briefModel) };
 

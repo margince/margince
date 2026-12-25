@@ -17,7 +17,7 @@ import {
 import type { DealSuggestion } from "./dealsuggestions.queries";
 
 // A Deal Scout suggestion: a deal the evidence says an account should have.
-// Drawn STAGED — the violet edge and the agent's mark — because nobody has
+// Drawn STAGED — the plum edge and the agent's mark — because nobody has
 // agreed to it yet. What every frame is about: the proposed deal's name, the
 // amount only where a finished document reading stated one with its currency,
 // the evidence in the reader's words, and the two answers.

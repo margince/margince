@@ -295,7 +295,7 @@ export const UnreachableOffersNothing: Story = {
  * THE PREPARED REPLY: the same control, wearing the agent's face.
  *
  * The queue ranks a waiting message and works out what the answer should be
- * about, and both of those are a machine's doing — so the button takes violet
+ * about, and both of those are a machine's doing — so the button takes plum
  * and the sparks mark, the claim this house makes about who decided, and the
  * caller's word for the act rather than the bare "Reply".
  *
@@ -306,7 +306,7 @@ export const UnreachableOffersNothing: Story = {
  *
  * What to check: the fill reads as the answer against the row, the mark reads
  * as a mark rather than as a stray glyph, and the word sits on one line beside
- * it. In DARK too, where violet lifts and the ink under it is re-derived.
+ * it. In DARK too, where plum lifts and the ink under it is re-derived.
  */
 export const PreparedReply: Story = {
   render: () => {

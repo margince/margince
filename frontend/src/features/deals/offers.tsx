@@ -79,7 +79,7 @@ function AiDisclosureBanner({ offer }: Readonly<{ offer: Offer }>) {
   const changed = diff?.changed ?? [];
 
   return (
-    // No tone and no badge: violet claims authorship, and this panel reports
+    // No tone and no badge: plum claims authorship, and this panel reports
     // on a machine's work in the product's own words, offering no AI verb.
     <Panel title={t("offer.aiDisclosureTitle")}>
       <PanelBody>

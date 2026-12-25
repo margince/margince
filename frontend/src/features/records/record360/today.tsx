@@ -183,7 +183,7 @@ export function TodoRow({
   // one thing on the row that may shout.
   due?: { label: string; tone?: "warning" | "danger" };
   // The verb that advances it. `byMargince` marks a verb whose press makes the
-  // model write (a brief it assembles), because that is all violet means.
+  // model write (a brief it assembles), because that is all plum means.
   verb?: { label: string; onAct: () => void; byMargince?: boolean };
   // For a shared action component that owns its drawer and pending state.
   action?: ReactNode;

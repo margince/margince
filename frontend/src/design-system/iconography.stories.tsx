@@ -160,7 +160,7 @@ const INKS: ReadonlyArray<Readonly<{ token: string; usage: string }>> = [
   { token: "--accentText", usage: "Brand and primary action." },
   {
     token: "--ai",
-    usage: "A machine did this. Violet is a claim about provenance.",
+    usage: "A machine did this. Plum is a claim about provenance.",
   },
   { token: "--infoText", usage: "Information, and work in flight." },
   { token: "--successText", usage: "A favourable outcome." },
@@ -403,7 +403,7 @@ export const UsageRules: Story = {
         <li>
           The sparks mark an agent, and they are always drawn solid. In the slot
           of a line icon the mark is <code>SparksGlyph</code>, which keeps the
-          slot's box and draws itself smaller inside it. Violet glyphs mean a
+          slot's box and draws itself smaller inside it. Plum glyphs mean a
           machine did it, and nothing a human wrote wears one.
         </li>
         <li>

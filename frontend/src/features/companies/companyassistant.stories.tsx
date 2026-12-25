@@ -38,7 +38,7 @@ const answer = {
   ],
 };
 
-// The panel and every question in it are the agent's, so the head is violet
+// The panel and every question in it are the agent's, so the head is plum
 // and the chips are its quiet variant rather than the neutral outline they
 // used to wear. Both themes: the tint stays put on dark and its ink lifts.
 export const Default: Story = {
