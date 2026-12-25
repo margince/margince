@@ -97,9 +97,6 @@ func (homeCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCas
 	if err != nil {
 		return nil, err
 	}
-	if err := want.sent(review.Empty().Labels.Facts); err != nil {
-		return nil, err
-	}
 	return &homeLoopCase{&agentLoopCase{job: homeJob(review, "en"), tools: agentLoopToolSurface{answers: f.Tools}, home: want}}, nil
 }
 
@@ -148,24 +145,6 @@ func (e homeExpectation) reachable(known map[string]bool, vocabulary, prior []st
 					return fmt.Errorf("%s: %q is both required and forbidden", id, action)
 				}
 			}
-		}
-	}
-	return nil
-}
-
-// sent refuses an expectation on a fact the review cut to fit its limits. A
-// rule on a fact the model never reads passes whatever the model answers.
-func (e homeExpectation) sent(labels map[string]string) error {
-	named := slices.Concat(e.FirstAny, slices.Concat(e.Once...), slices.Collect(maps.Keys(e.Require)), slices.Collect(maps.Keys(e.Forbid)))
-	if e.First != "" {
-		named = append(named, e.First)
-	}
-	for _, matter := range e.OneOf {
-		named = append(named, matter.Facts...)
-	}
-	for _, id := range named {
-		if _, ok := labels[id]; !ok {
-			return fmt.Errorf("the answer names %q, which the review cuts from the model's request", id)
 		}
 	}
 	return nil

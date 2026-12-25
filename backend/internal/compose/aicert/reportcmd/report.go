@@ -95,14 +95,15 @@ func renderReadiness(census aicert.Census, stamps map[string]string, perScenario
 // correctionLine says how often a reply needed the correction turn and how
 // those runs ended. It speaks only for the runs that recorded an outcome.
 func correctionLine(c aicert.CorrectionTally) string {
-	line := fmt.Sprintf("correction needed %d/%d; corrected %d; gave up %d", c.Needed, c.Runs, c.Corrected, c.GaveUp)
+	var line strings.Builder
+	fmt.Fprintf(&line, "correction needed %d/%d; corrected %d; gave up %d", c.Needed, c.Runs, c.Corrected, c.GaveUp)
 	for _, rule := range slices.Sorted(maps.Keys(c.ByRule)) {
-		line += fmt.Sprintf("; %s %d", rule, c.ByRule[rule])
+		fmt.Fprintf(&line, "; %s %d", rule, c.ByRule[rule])
 	}
 	if c.Needed == 0 {
-		line += "; no measured run recorded the correction prompt, so for these runs only the scripted tests cover it"
+		line.WriteString("; no measured run recorded the correction prompt, so for these runs only the scripted tests cover it")
 	}
-	return line
+	return line.String()
 }
 
 // cells renders one row's columns, one per reportColumns entry. An absent row
