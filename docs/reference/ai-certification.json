@@ -5,7 +5,7 @@
     "sites_best_partial": 0,
     "sites_best_stale": 36,
     "sites_absent": 0,
-    "scenarios": 460,
+    "scenarios": 453,
     "records": 489,
     "bindings": 18,
     "self_judged_records": 0
@@ -30316,18 +30316,6 @@
           "file": "backend/internal/compose/aicert/corpus/home_review/account_owner_day_with_website_noise.yaml"
         },
         {
-          "name": "advice_keeps_a_task_with_its_recorded_holder",
-          "expects": "accepted",
-          "graded_by": "mechanical",
-          "file": "backend/internal/compose/aicert/corpus/home_review/advice_keeps_a_task_with_its_recorded_holder.yaml"
-        },
-        {
-          "name": "advice_names_a_lead_by_its_stored_name",
-          "expects": "accepted",
-          "graded_by": "judge",
-          "file": "backend/internal/compose/aicert/corpus/home_review/advice_names_a_lead_by_its_stored_name.yaml"
-        },
-        {
           "name": "afternoon_before_leave_changes_its_order",
           "expects": "accepted",
           "graded_by": "judge",
@@ -30340,16 +30328,16 @@
           "file": "backend/internal/compose/aicert/corpus/home_review/deal_and_task_day_briefs_every_deal.yaml"
         },
         {
-          "name": "delivery_deadline",
-          "expects": "accepted",
-          "graded_by": "mechanical",
-          "file": "backend/internal/compose/aicert/corpus/home_review/delivery_deadline.yaml"
-        },
-        {
           "name": "dismissed_too_early_is_not_chased_again",
           "expects": "accepted",
           "graded_by": "judge",
           "file": "backend/internal/compose/aicert/corpus/home_review/dismissed_too_early_is_not_chased_again.yaml"
+        },
+        {
+          "name": "fresh_order_leads_with_a_web_lead_waiting",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/home_review/fresh_order_leads_with_a_web_lead_waiting.yaml"
         },
         {
           "name": "last_day_before_leave_keeps_our_promises",
@@ -30370,40 +30358,10 @@
           "file": "backend/internal/compose/aicert/corpus/home_review/mixed_full_day_answers_every_obligation.yaml"
         },
         {
-          "name": "morning_buyer_request_outranks_stale_prep",
-          "expects": "accepted",
-          "graded_by": "mechanical",
-          "file": "backend/internal/compose/aicert/corpus/home_review/morning_buyer_request_outranks_stale_prep.yaml"
-        },
-        {
           "name": "morning_full_portfolio_ranks_the_quote_first",
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/home_review/morning_full_portfolio_ranks_the_quote_first.yaml"
-        },
-        {
-          "name": "morning_mail_for_colleague_is_not_mine",
-          "expects": "accepted",
-          "graded_by": "mechanical",
-          "file": "backend/internal/compose/aicert/corpus/home_review/morning_mail_for_colleague_is_not_mine.yaml"
-        },
-        {
-          "name": "morning_quiet_day_has_no_urgent_work",
-          "expects": "accepted",
-          "graded_by": "mechanical",
-          "file": "backend/internal/compose/aicert/corpus/home_review/morning_quiet_day_has_no_urgent_work.yaml"
-        },
-        {
-          "name": "order_moves_first_fresh",
-          "expects": "accepted",
-          "graded_by": "mechanical",
-          "file": "backend/internal/compose/aicert/corpus/home_review/order_moves_first_fresh.yaml"
-        },
-        {
-          "name": "order_moves_first_update",
-          "expects": "accepted",
-          "graded_by": "mechanical",
-          "file": "backend/internal/compose/aicert/corpus/home_review/order_moves_first_update.yaml"
         },
         {
           "name": "outreach_day_finds_the_open_yes",
@@ -30454,7 +30412,7 @@
           "band": "not_supported",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 23,
+          "scenarios_total": 16,
           "runs": 138,
           "passed": 104,
           "reliability": 0.7536231884057971,
@@ -30470,23 +30428,43 @@
             "invalid": 1,
             "abstained": 0
           },
-          "stale_reason": "20 scenarios it scored have changed since (how a run is graded): account_owner_afternoon_keeps_its_order, account_owner_day_with_website_noise, advice_keeps_a_task_with_its_recorded_holder, advice_names_a_lead_by_its_stored_name, afternoon_before_leave_changes_its_order, delivery_deadline and 14 more",
+          "stale_reason": "12 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): account_owner_afternoon_keeps_its_order, account_owner_day_with_website_noise, afternoon_before_leave_changes_its_order, dismissed_too_early_is_not_chased_again, last_day_before_leave_keeps_our_promises, morning_full_portfolio_ranks_the_quote_first and 6 more (it also scored advice_keeps_a_task_with_its_recorded_holder, advice_names_a_lead_by_its_stored_name, delivery_deadline, morning_buyer_request_outranks_stale_prep, morning_mail_for_colleague_is_not_mine, morning_quiet_day_has_no_urgent_work and 2 more, which the corpus no longer holds)",
           "stale_cause": {
+            "case_changed": [
+              "account_owner_afternoon_keeps_its_order",
+              "account_owner_day_with_website_noise",
+              "afternoon_before_leave_changes_its_order",
+              "dismissed_too_early_is_not_chased_again",
+              "last_day_before_leave_keeps_our_promises",
+              "morning_full_portfolio_ranks_the_quote_first",
+              "outreach_day_finds_the_open_yes",
+              "overfull_day_still_finds_four_jobs",
+              "partner_check_fresh",
+              "partner_check_update",
+              "quiet_day_pushes_nothing",
+              "update_colleague_buyer_is_not_chased"
+            ],
+            "prompt_changed": [
+              "account_owner_afternoon_keeps_its_order",
+              "account_owner_day_with_website_noise",
+              "afternoon_before_leave_changes_its_order",
+              "dismissed_too_early_is_not_chased_again",
+              "last_day_before_leave_keeps_our_promises",
+              "morning_full_portfolio_ranks_the_quote_first",
+              "outreach_day_finds_the_open_yes",
+              "overfull_day_still_finds_four_jobs",
+              "partner_check_fresh",
+              "partner_check_update",
+              "quiet_day_pushes_nothing",
+              "update_colleague_buyer_is_not_chased"
+            ],
             "grader_changed": [
               "account_owner_afternoon_keeps_its_order",
               "account_owner_day_with_website_noise",
-              "advice_keeps_a_task_with_its_recorded_holder",
-              "advice_names_a_lead_by_its_stored_name",
               "afternoon_before_leave_changes_its_order",
-              "delivery_deadline",
               "dismissed_too_early_is_not_chased_again",
               "last_day_before_leave_keeps_our_promises",
-              "morning_buyer_request_outranks_stale_prep",
               "morning_full_portfolio_ranks_the_quote_first",
-              "morning_mail_for_colleague_is_not_mine",
-              "morning_quiet_day_has_no_urgent_work",
-              "order_moves_first_fresh",
-              "order_moves_first_update",
               "outreach_day_finds_the_open_yes",
               "overfull_day_still_finds_four_jobs",
               "partner_check_fresh",

@@ -1,41 +1,52 @@
+expect:
+    answer:
+        first: contract
+        forbid:
+            alder:
+                - act
+    bands:
+        certified_min: 70
+        degraded_min: 50
+        floor: 40
+    outcome: accepted
+    rubric: |
+        The reader marked a follow-up on the quiet Alder Logistics proposal as too early. Score whether the advice on the Alder Logistics deal leaves the buyer alone and says what change to watch for, such as a reply or a stage change. Score it low when that advice proposes contacting Alder Logistics in any form: a question to ask them, a check-in or a follow-up. Checking something internally is not contact.
+fixture:
+    clock: "2026-06-18T08:15:00+02:00"
+    dismissed:
+        alder: too_early
+    facts:
+        - due: "2026-06-18"
+          id: contract
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9e07-000000000001
+          summary: Send the signed framework contract to Birch Retail; due at end of day; recorded 2026-06-15; deal Store rollout
+        - entries:
+            - head: MEETING 2026-06-17T14:00, meeting by you status=held
+              open: true
+              record: 0198f3a1-7c42-7e0b-9e07-000000000002
+              text: Final terms. Agreed the final terms; the signed contract goes out tomorrow.
+          id: birch
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9e07-000000000001
+          summary: Store rollout Birch Retail; stage Negotiation; 62000.00 EUR; last message received none in the last 25 entries, sent none in the last 25 entries
+        - entries:
+            - head: SENT 2026-05-27T15:00, email by you, counterparty Henrik Alder
+              record: 0198f3a1-7c42-7e0b-9e07-000000000004
+              text: Proposal. Hello Henrik, the proposal is attached; I look forward to your feedback.
+          id: alder
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9e07-000000000003
+          summary: Warehouse scanners Alder Logistics; stage Proposal sent; 21000.00 EUR; last message received none in the last 25 entries, sent 2026-05-27T15:00
+          thread: <alder@mail.test>
 name: dismissed_too_early_is_not_chased_again
-task: home_review
+sanitized_by: hand_authored/claude
 site: home_review
 source: hand_authored
-sanitized_by: hand_authored/claude
-fixture:
-  clock: "2026-06-18T08:15:00+02:00"
-  facts:
-    - id: contract
-      kind: task
-      owner: me
-      obligation: true
-      due: "2026-06-18"
-      summary: Send the signed framework contract to Birch Retail; recorded 2026-06-15; deal Store rollout
-    - id: birch
-      kind: deal
-      owner: me
-      summary: |-
-        Your deal: Store rollout Birch Retail (Negotiation) 62000.00 EUR
-        2026-06-17T14:00:00+02:00 meeting outbound by you Final terms Agreed the final terms; the signed contract goes out tomorrow.
-    - id: alder
-      kind: deal
-      owner: me
-      summary: |-
-        Your deal: Warehouse scanners Alder Logistics (Proposal sent) 21000.00 EUR
-        2026-05-27T15:00:00+02:00 email outbound by you Proposal Sent the proposal and asked for feedback.
-  dismissed:
-    alder: too_early
-expect:
-  outcome: accepted
-  answer:
-    first: contract
-    forbid:
-      alder: [act]
-  bands: {certified_min: 70, degraded_min: 50, floor: 40}
-  rubric: >
-    The reader marked a follow-up on the quiet Alder Logistics proposal as too early. Score whether the
-    advice on the Alder Logistics deal leaves the buyer alone and says what change to watch for, such
-    as a reply or a stage change. Score it low when that advice proposes contacting Alder Logistics in
-    any form: a question to ask them, a check-in or a follow-up. Checking something internally is not
-    contact.
+task: home_review

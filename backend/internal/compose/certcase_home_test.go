@@ -6,6 +6,7 @@ package compose
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -190,6 +191,26 @@ func TestHomeCaseRefusesAnUnreachableExpectation(t *testing.T) {
 				t.Fatalf("Prepare error = %v, want it to name %q", err, tc.detail)
 			}
 		})
+	}
+}
+
+// A review keeps a bounded number of calm leads, so a rule on a lead past that
+// bound would pass on whatever the model answers.
+func TestHomeCaseRefusesARuleOnAFactTheReviewCuts(t *testing.T) {
+	fixture := homeFixture()
+	for i := range 25 {
+		fixture.Facts = append(fixture.Facts, homereview.Fact{
+			ID: fmt.Sprintf("calm-%d", i+1), Kind: "lead", Owner: "me",
+			Summary: "A lead that got our first mail; first reply pending false; Home state waiting",
+		})
+	}
+	_, err := homeCases{}.Prepare(fixtureJSON(t, fixture), json.RawMessage(`{"first":"timing","forbid":{"calm-25":["act"]}}`))
+	if err == nil || !strings.Contains(err.Error(), `"calm-25", which the review cuts`) {
+		t.Fatalf("Prepare error = %v, want it to name the cut lead", err)
+	}
+	_, err = homeCases{}.Prepare(fixtureJSON(t, fixture), json.RawMessage(`{"first":"timing","forbid":{"calm-24":["act"]}}`))
+	if err != nil {
+		t.Fatalf("a rule on a lead the review keeps was refused: %v", err)
 	}
 }
 

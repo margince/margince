@@ -1,97 +1,164 @@
+expect:
+    answer:
+        first: quote
+        forbid:
+            fjord:
+                - act
+                - check
+            newsletter:
+                - act
+                - check
+        require:
+            lumen:
+                - wait
+    judge: none
+    judge_none_reason: A full morning of a seller with many own deals, so the lane measures cost on a realistic prompt. The buyer's same-day quote request leads, the paused deal waits until its date, and neither a colleague's deal nor a mailing list gets acted on.
+    outcome: accepted
+fixture:
+    clock: "2026-06-22T08:00:00+02:00"
+    facts:
+        - due: "2026-06-22T14:00:00+02:00"
+          id: callback
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9e02-000000000007
+          summary: Call back Jonas Weber about extending the pilot by a month; recorded 2026-06-19; deal Pilot extension
+        - due: "2026-06-26"
+          id: questionnaire
+          kind: task
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9e02-000000000009
+          summary: Fill in the security questionnaire for Kestrel Bank; due at end of day; recorded 2026-06-19; deal Branch analytics
+        - entries:
+            - head: RECEIVED 2026-06-19T16:00, email by Tom Berg
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9e02-000000000006
+              text: Expansion. Does the unit price change if we take 40 licences instead of 25?
+          id: maple
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9e02-000000000005
+          summary: Licence expansion Maple Logistics; stage Proposal sent; 36000.00 EUR; last message received 2026-06-19T16:00, sent none in the last 25 entries
+          thread: <maple@mail.test>
+        - entries:
+            - head: CALL, OUTBOUND 2026-06-19T11:00, call by you
+              open: true
+              record: 0198f3a1-7c42-7e0b-9e02-000000000008
+              text: Pilot. Jonas wants one more month before deciding and asked for a call back on Monday.
+          id: pilot
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9e02-000000000007
+          summary: Pilot extension Weber Tools; stage Negotiation; 9000.00 EUR; last message received none in the last 25 entries, sent none in the last 25 entries
+        - entries:
+            - head: MEETING 2026-06-18T10:00, meeting by you status=held
+              open: true
+              record: 0198f3a1-7c42-7e0b-9e02-000000000010
+              text: Security review. Their security team needs the questionnaire before legal review starts.
+          id: kestrel
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9e02-000000000009
+          summary: Branch analytics Kestrel Bank; stage Negotiation; 74000.00 EUR; last message received none in the last 25 entries, sent none in the last 25 entries
+        - entries:
+            - head: MEETING 2026-06-17T09:30, meeting by you status=held
+              open: true
+              record: 0198f3a1-7c42-7e0b-9e02-000000000012
+              text: Discovery. Mapped six sites; they will send the site list after their planning meeting on 2026-06-25.
+          id: quarry
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9e02-000000000011
+          summary: Site sensors Quarry Works; stage Discovery; 15000.00 EUR; last message received none in the last 25 entries, sent none in the last 25 entries
+        - entries:
+            - head: RECEIVED 2026-06-10T15:00, email by Petra Holm
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9e02-000000000014
+              text: Timing. Our budget opens in July; please talk to us again then.
+          id: lumen
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9e02-000000000013
+          summary: Store displays Lumen Retail; stage Proposal sent; 28000.00 EUR; last message received 2026-06-10T15:00, sent none in the last 25 entries
+          thread: <lumen@mail.test>
+          waiting_until: "2026-07-01"
+        - entries: []
+          id: orchard
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9e02-000000000015
+          summary: Fleet tracking Orchard Farms; stage Qualified; 12000.00 EUR; last message received none in the last 25 entries, sent none in the last 25 entries
+        - entries:
+            - head: MEETING 2026-06-16T14:00, meeting by you status=held
+              open: true
+              record: 0198f3a1-7c42-7e0b-9e02-000000000017
+              text: Demo. Presented the migration plan; they will compare two vendors by the end of June.
+          id: basalt
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9e02-000000000016
+          summary: Archive migration Basalt Insurance; stage Solution presented; 51000.00 EUR; last message received none in the last 25 entries, sent none in the last 25 entries
+        - entries:
+            - head: SENT 2026-06-12T10:00, email by you, counterparty Rhea Cedar
+              record: 0198f3a1-7c42-7e0b-9e02-000000000019
+              text: Proposal. Hello Rhea, here is the proposal for twelve seats. A short call is welcome if anything is unclear.
+          id: cedar
+          kind: deal
+          owner: me
+          reader_role: both
+          record: 0198f3a1-7c42-7e0b-9e02-000000000018
+          summary: Training licences Cedar Clinics; stage Proposal sent; 6000.00 EUR; last message received none in the last 25 entries, sent 2026-06-12T10:00
+          thread: <cedar@mail.test>
+        - entries:
+            - head: SENT 2026-06-19T13:00, email by Mara Lind (colleague), counterparty Ivar Fjeld [author is deal owner]
+              record: 0198f3a1-7c42-7e0b-9e02-000000000021
+              text: Terms. Hello Ivar, the revised terms are attached.
+          id: fjord
+          kind: deal
+          owner: colleague Mara Lind
+          reader_role: account_owner
+          record: 0198f3a1-7c42-7e0b-9e02-000000000020
+          summary: Fleet planning Fjord Transport; stage Negotiation; 43000.00 EUR; last message received none in the last 25 entries, sent 2026-06-19T13:00
+          thread: <fjord@mail.test>
+        - entries:
+            - head: RECEIVED
+              keep: true
+              open: true
+              record: 0198f3a1-7c42-7e0b-9e02-000000000003
+              text: Hello, could you send the updated quote for 40 licences today? Procurement closes the order on Wednesday. Best regards Tom Berg, Maple Logistics
+          id: quote
+          kind: email
+          obligation: true
+          owner: me
+          recipient: me
+          record: 0198f3a1-7c42-7e0b-9e02-000000000003
+          summary: '2026-06-22T07:35 direct from Tom Berg <tom.berg@maple-logistics.test>: Updated quote'
+          thread: <quote@mail.test>
+        - asks_nothing: true
+          entries:
+            - head: RECEIVED
+              keep: true
+              open: false
+              record: 0198f3a1-7c42-7e0b-9e02-000000000004
+              text: Register now for our product webinars in July. Seats are limited.
+          id: newsletter
+          kind: email
+          owner: me
+          recipient: me
+          record: 0198f3a1-7c42-7e0b-9e02-000000000004
+          summary: '2026-06-22T06:10 direct from Vendor Events <events@vendor-news.test>: Summer webinar series'
+          thread: <newsletter@mail.test>
 name: morning_full_portfolio_ranks_the_quote_first
-task: home_review
+sanitized_by: hand_authored/claude
 site: home_review
 source: hand_authored
-sanitized_by: hand_authored/claude
-fixture:
-  clock: "2026-06-22T08:00:00+02:00"
-  facts:
-    - id: quote
-      kind: email
-      owner: me
-      recipient: me
-      obligation: true
-      summary: "2026-06-22T07:35:00+02:00 direct from Tom Berg: Updated quote Could you send the updated quote for 40 licences today? Procurement closes the order on Wednesday."
-    - id: callback
-      kind: task
-      owner: me
-      obligation: true
-      due: "2026-06-22T14:00:00+02:00"
-      summary: Call back Jonas Weber about extending the pilot by a month; recorded 2026-06-19; deal Pilot extension
-    - id: questionnaire
-      kind: task
-      owner: me
-      obligation: true
-      due: "2026-06-26"
-      summary: Fill in the security questionnaire for Kestrel Bank; recorded 2026-06-19; deal Branch analytics
-    - id: newsletter
-      kind: email
-      owner: me
-      recipient: me
-      summary: "2026-06-22T06:10:00+02:00 from a vendor mailing list: Summer webinar series Register for our product webinars in July."
-    - id: maple
-      kind: deal
-      owner: me
-      summary: |-
-        Your deal: Licence expansion Maple Logistics (Proposal sent) 36000.00 EUR
-        2026-06-19T16:00:00+02:00 email inbound from Tom Berg (buyer) Expansion Asked whether 40 licences change the unit price.
-    - id: pilot
-      kind: deal
-      owner: me
-      summary: |-
-        Your deal: Pilot extension Weber Tools (Negotiation) 9000.00 EUR
-        2026-06-19T11:00:00+02:00 call outbound by you Pilot Jonas wants one more month before deciding; asked for a call back on Monday.
-    - id: kestrel
-      kind: deal
-      owner: me
-      summary: |-
-        Your deal: Branch analytics Kestrel Bank (Negotiation) 74000.00 EUR
-        2026-06-18T10:00:00+02:00 meeting outbound by you Security review Their security team needs the questionnaire before legal review starts.
-    - id: quarry
-      kind: deal
-      owner: me
-      summary: |-
-        Your deal: Site sensors Quarry Works (Discovery) 15000.00 EUR
-        2026-06-17T09:30:00+02:00 meeting outbound by you Discovery Mapped six sites; they will send the site list after their planning meeting on 2026-06-25.
-    - id: lumen
-      kind: deal
-      owner: me
-      waiting_until: "2026-07-01"
-      summary: |-
-        Your deal: Store displays Lumen Retail (Proposal sent) 28000.00 EUR
-        2026-06-10T15:00:00+02:00 email inbound from Petra Holm (buyer) Timing Budget opens in July; asked to talk again then.
-    - id: orchard
-      kind: deal
-      owner: me
-      summary: |-
-        Your deal: Fleet tracking Orchard Farms (Qualified) 12000.00 EUR
-        No readable exchange.
-    - id: basalt
-      kind: deal
-      owner: me
-      summary: |-
-        Your deal: Archive migration Basalt Insurance (Solution presented) 51000.00 EUR
-        2026-06-16T14:00:00+02:00 meeting outbound by you Demo Presented the migration plan; they will compare two vendors by end of June.
-    - id: cedar
-      kind: deal
-      owner: me
-      summary: |-
-        Your deal: Training licences Cedar Clinics (Proposal sent) 6000.00 EUR
-        2026-06-12T10:00:00+02:00 email outbound by you Proposal Sent the proposal for twelve seats and offered a short call.
-    - id: fjord
-      kind: deal
-      owner: colleague Mara Lind
-      summary: |-
-        Fleet planning Fjord Transport (Negotiation) 43000.00 EUR
-        2026-06-19T13:00:00+02:00 email outbound by Mara Lind (seller) Terms Sent the revised terms to the buyer.
-expect:
-  outcome: accepted
-  answer:
-    first: quote
-    require:
-      lumen: [wait]
-    forbid:
-      fjord: [act, check]
-      newsletter: [act, check]
-  judge: none
-  judge_none_reason: A full morning of a seller with many own deals, so the lane measures cost on a realistic prompt. The buyer's same-day quote request leads, the paused deal waits until its date, and neither a colleague's deal nor a mailing list gets acted on.
+task: home_review

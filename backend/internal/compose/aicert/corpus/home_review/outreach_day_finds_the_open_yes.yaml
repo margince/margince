@@ -90,46 +90,46 @@ fixture:
           kind: task
           obligation: true
           owner: me
-          summary: Xem lại mẫu email giới thiệu; recorded 2026-05-18
+          summary: Xem lại mẫu email giới thiệu; due at end of day; recorded 2026-05-18
         - due: "2026-05-29"
           id: t-1
           kind: task
           obligation: true
           owner: me
-          summary: Cập nhật danh sách khách ngành gạch; recorded 2026-05-25
+          summary: Cập nhật danh sách khách ngành gạch; due at end of day; recorded 2026-05-25
         - due: "2026-06-01"
           id: lost-task
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000001
-          summary: Chuẩn bị buổi demo cho Cấp nước Suối Ngà; recorded 2026-05-22; contact Tống Hòa Bình; deal Tủ điện trạm bơm
+          summary: Chuẩn bị buổi demo cho Cấp nước Suối Ngà; due at end of day; recorded 2026-05-22; contact Tống Hòa Bình; deal Tủ điện trạm bơm
         - due: "2026-06-05"
           id: t-2
           kind: task
           obligation: true
           owner: me
-          summary: Gửi lại bảng giá phụ kiện cho phòng mua hàng nội bộ; recorded 2026-06-01
+          summary: Gửi lại bảng giá phụ kiện cho phòng mua hàng nội bộ; due at end of day; recorded 2026-06-01
         - due: "2026-06-15"
           id: silk-remind
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000002
-          summary: Gọi lại cho chị Mẫn Diệu Hiền nếu chị ấy chưa trả lời báo giá; recorded 2026-06-09; contact Mẫn Diệu Hiền; deal Đèn kiểm vải xưởng lụa
+          summary: Gọi lại cho chị Mẫn Diệu Hiền nếu chị ấy chưa trả lời báo giá; due at end of day; recorded 2026-06-09; contact Mẫn Diệu Hiền; deal Đèn kiểm vải xưởng lụa
         - due: "2026-06-23"
           id: t-6
           kind: task
           obligation: true
           owner: me
-          summary: Chuẩn bị số liệu cho buổi họp nhóm; recorded 2026-06-15
+          summary: Chuẩn bị số liệu cho buổi họp nhóm; due at end of day; recorded 2026-06-15
         - due: "2026-06-26"
           id: t-7
           kind: task
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000003
-          summary: Follow up on Camera Bao bì Cánh Diều; source overnight-reconcile; recorded 2026-06-16; contact Âu Dương Phúc; deal Camera Bao bì Cánh Diều
+          summary: Follow up on Camera Bao bì Cánh Diều; due at end of day; source overnight-reconcile; recorded 2026-06-16; contact Âu Dương Phúc; deal Camera Bao bì Cánh Diều
         - id: t-4
           kind: task
           obligation: true
@@ -140,57 +140,6 @@ fixture:
           obligation: true
           owner: me
           summary: Tìm thêm khách ngành dược liệu; recorded 2026-06-05
-        - buyer_evidence:
-            - |-
-              Chào chị,
-
-              tôi không phụ trách việc này. Chị vui lòng không gửi email cho tôi nữa.
-
-              Trân trọng
-
-              Ân Mỹ Duyên
-              +49 30 5550 0115 | stop@out-lead.test
-              https://www.out-lead.test
-              Email này có thể chứa thông tin bảo mật. Nếu bạn không phải người nhận, vui lòng thông báo cho người gửi.
-          entries:
-            - head: RECEIVED 2026-06-12T10:05, email, counterparty stop@out-lead.test [buyer_evidence 1]
-              keep: true
-              record: 0198f3a1-7c42-7e0b-9d51-000000000005
-              text: 'Re: Cảm biến bồn ủ'
-            - head: SENT 2026-06-12T09:30, email by you, counterparty stop@out-lead.test
-              record: 0198f3a1-7c42-7e0b-9d51-000000000006
-              text: Cảm biến bồn ủ. Chào chị Duyên, em là Mia bên Northlight, bên em có cảm biến cho bồn ủ. Chị có tiện trao đổi không? Trân trọng Mia Keller +49 30 5550 0110 | mia.keller@northlight.test [link] Email này có thể chứa thông tin bảo mật. Nếu bạn không phải người nhận, vui lòng thông báo cho người gửi.
-          id: stop
-          kind: lead
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000004
-          summary: Ân Mỹ Duyên Nước mắm Biển Lặng (import) status new; inbound 2026-06-12T10:05:00+02:00; outbound 2026-06-12T09:30:00+02:00; first reply pending true; Home state reply_due
-          thread: <stop@mail.test>
-        - buyer_evidence:
-            - |-
-              Chào chị Mia,
-
-              cảm ơn chị. Công ty đã chọn một nhà cung cấp khác cho cả hai lò nung từ tuần trước, nên chị Tú sẽ không trả lời nữa. Chúc chị nhiều sức khỏe.
-
-              Trân trọng
-
-              Lưu Chấn Phong
-              +49 30 5550 0117 | brick-boss@out-lead.test
-              https://www.out-lead.test
-              Email này có thể chứa thông tin bảo mật. Nếu bạn không phải người nhận, vui lòng thông báo cho người gửi.
-          entries:
-            - head: RECEIVED 2026-06-05T16:20, email, counterparty brick-boss@out-lead.test [buyer_evidence 1]
-              keep: true
-              record: 0198f3a1-7c42-7e0b-9d51-000000000008
-              text: Về phương án camera của chị Tú
-          id: brick-boss
-          kind: lead
-          obligation: true
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000007
-          summary: Lưu Chấn Phong Gạch Nắng Hồng (import) status new; inbound 2026-06-05T16:20:00+02:00; first reply pending true; Home state reply_due
-          thread: <brick-boss@mail.test>
         - entries:
             - head: SENT 2026-06-16T15:15, email by you, counterparty cold-7@out-lead.test
               record: 0198f3a1-7c42-7e0b-9d51-000000000010
@@ -301,6 +250,57 @@ fixture:
           record: 0198f3a1-7c42-7e0b-9d51-000000000029
           summary: Quách Trường Giang Gốm Rừng Chiều (import) status new; outbound 2026-05-29T09:15:00+02:00; first reply pending false; Home state waiting
           thread: <cold-9@mail.test>
+        - buyer_evidence:
+            - |-
+              Chào chị,
+
+              tôi không phụ trách việc này. Chị vui lòng không gửi email cho tôi nữa.
+
+              Trân trọng
+
+              Ân Mỹ Duyên
+              +49 30 5550 0115 | stop@out-lead.test
+              https://www.out-lead.test
+              Email này có thể chứa thông tin bảo mật. Nếu bạn không phải người nhận, vui lòng thông báo cho người gửi.
+          entries:
+            - head: RECEIVED 2026-06-12T10:05, email, counterparty stop@out-lead.test [buyer_evidence 1]
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d51-000000000005
+              text: 'Re: Cảm biến bồn ủ'
+            - head: SENT 2026-06-12T09:30, email by you, counterparty stop@out-lead.test
+              record: 0198f3a1-7c42-7e0b-9d51-000000000006
+              text: Cảm biến bồn ủ. Chào chị Duyên, em là Mia bên Northlight, bên em có cảm biến cho bồn ủ. Chị có tiện trao đổi không? Trân trọng Mia Keller +49 30 5550 0110 | mia.keller@northlight.test [link] Email này có thể chứa thông tin bảo mật. Nếu bạn không phải người nhận, vui lòng thông báo cho người gửi.
+          id: stop
+          kind: lead
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000004
+          summary: Ân Mỹ Duyên Nước mắm Biển Lặng (import) status new; inbound 2026-06-12T10:05:00+02:00; outbound 2026-06-12T09:30:00+02:00; first reply pending true; Home state reply_due
+          thread: <stop@mail.test>
+        - buyer_evidence:
+            - |-
+              Chào chị Mia,
+
+              cảm ơn chị. Công ty đã chọn một nhà cung cấp khác cho cả hai lò nung từ tuần trước, nên chị Tú sẽ không trả lời nữa. Chúc chị nhiều sức khỏe.
+
+              Trân trọng
+
+              Lưu Chấn Phong
+              +49 30 5550 0117 | brick-boss@out-lead.test
+              https://www.out-lead.test
+              Email này có thể chứa thông tin bảo mật. Nếu bạn không phải người nhận, vui lòng thông báo cho người gửi.
+          entries:
+            - head: RECEIVED 2026-06-05T16:20, email, counterparty brick-boss@out-lead.test [buyer_evidence 1]
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d51-000000000008
+              text: Về phương án camera của chị Tú
+          id: brick-boss
+          kind: lead
+          obligation: true
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000007
+          summary: Lưu Chấn Phong Gạch Nắng Hồng (import) status new; inbound 2026-06-05T16:20:00+02:00; first reply pending true; Home state reply_due
+          thread: <brick-boss@mail.test>
         - entries:
             - head: SENT 2026-06-03T08:50, email by you, counterparty Trịnh Lam Giang
               record: 0198f3a1-7c42-7e0b-9d51-000000000032
@@ -360,7 +360,7 @@ fixture:
               text: 'Re: Báo giá đèn kiểm vải. Chào chị Mia, em nhận được báo giá rồi. Ngày 25/6 ban giám đốc họp, sau đó em gọi cho chị. Chị chưa cần làm gì thêm. Trân trọng Mẫn Diệu Hiền +49 30 5550 0119 | kontakt@out-silk.test [link] Email này có thể chứa thông tin bảo mật. Nếu bạn không phải người nhận, vui lòng thông báo cho người gửi.'
             - head: TASK 2026-06-09T09:10, task by you [assigned to reader, done=false, due 2026-06-15]
               record: 0198f3a1-7c42-7e0b-9d51-000000000042
-              text: Gọi lại cho chị Mẫn Diệu Hiền nếu chị ấy chưa trả lời báo giá [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: SENT 2026-06-09T09:00, email by you, counterparty Mẫn Diệu Hiền
               record: 0198f3a1-7c42-7e0b-9d51-000000000043
               text: Báo giá đèn kiểm vải. Chào chị Hiền, em gửi báo giá đèn kiểm vải cho hai chuyền. Giá đỡ đi kèm, gắn được lên tường và lên kệ. Một ứng dụng hiển thị tất cả thiết bị, kể cả trên điện thoại đời cũ. Bảo hành ba năm, bao gồm cả pin. Mỗi thiết bị có pin riêng nên không cần kéo thêm dây mới. Số liệu được lưu trên máy chủ và tải về được bất cứ lúc nào. Kỹ thuật viên cần khoảng một giờ cho mỗi thiết bị. Trân trọng Mia Keller +49 30 5550 0110 | mia.keller@northlight.test [link] Email này có thể chứa thông tin bảo mật. Nếu bạn không phải người nhận, vui lòng thông báo cho người gửi.
@@ -449,7 +449,7 @@ fixture:
         - entries:
             - head: TASK 2026-06-16T02:10, task [assigned to reader, done=false, due 2026-06-26]
               record: 0198f3a1-7c42-7e0b-9d51-000000000060
-              text: Follow up on Camera Bao bì Cánh Diều [text is in its own fact]
+              text: '[subject is in its own fact]'
           id: calm-6
           kind: deal
           owner: me

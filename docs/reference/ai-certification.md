@@ -1551,7 +1551,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | … best state `partial` | 0 |
 | … best state `stale` | 36 |
 | … `absent` on every binding | 0 |
-| Scenarios in the corpus | 460 |
+| Scenarios in the corpus | 453 |
 | Committed records | 489 |
 | Bindings measured | 18 |
 
@@ -1561,8 +1561,8 @@ Counted per record (one task and binding pair) over the 321 stale record(s) this
 
 | What moved | Records | What it means |
 |---|---:|---|
-| the case | 68 | The test case changed. Re-certify: the old result measured a different case. |
-| **the prompt this build sends** | 210 | The product changed. The band measured the old prompt, so it says nothing about the new one. Re-certify: a drop then is the cost of that change and not the model. |
+| the case | 69 | The test case changed. Re-certify: the old result measured a different case. |
+| **the prompt this build sends** | 211 | The product changed. The band measured the old prompt, so it says nothing about the new one. Re-certify: a drop then is the cost of that change and not the model. |
 | how a run is graded | 316 | What the judge is asked, or the rule that turns its scores into a grade, changed. A band can shift with neither the test nor the product touched. |
 | not attributable | 8 | Written before stamps carried three parts, so this build cannot say which moved. |
 
@@ -1650,7 +1650,7 @@ Which model to run each site on, and what that choice rests on.
 | [`draft_reply/reply`](#draft_replyreply) | - | - | - | `stale` | 7 | 15 |
 | [`enrich/signature`](#enrichsignature) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.88, 1.00] | `current` | 4 | 9 |
 | [`growth_fit/growth_fit`](#growth_fitgrowth_fit) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `current` | 2 | 14 |
-| [`home_review/home_review`](#home_reviewhome_review) | - | - | - | `stale` | 23 | 1 |
+| [`home_review/home_review`](#home_reviewhome_review) | - | - | - | `stale` | 16 | 1 |
 | [`mail_assessment/action_check`](#mail_assessmentaction_check) | - | - | - | `stale` | 7 | 2 |
 | [`mail_assessment/classification`](#mail_assessmentclassification) | - | - | - | `stale` | 21 | 2 |
 | [`mail_assessment/context_check`](#mail_assessmentcontext_check) | - | - | - | `stale` | 5 | 2 |
@@ -1999,7 +1999,7 @@ model, real network).
 | `growth_fit/growth_fit` | `openai_compatible · openai/gpt-5.4-mini · cloud_frontier` | 2 scenarios it scored have changed since (how a run is graded): growth_fit_calls_a_company_outside_our_market_weak, growth_fit_reads_their_facts_against_our_offering |
 | `growth_fit/growth_fit` | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | 2 scenarios it scored have changed since (how a run is graded): growth_fit_calls_a_company_outside_our_market_weak, growth_fit_reads_their_facts_against_our_offering |
 | `growth_fit/growth_fit` | `openai_compatible · qwen/qwen3.8-27b · cloud_frontier` | 2 scenarios it scored have changed since (the prompt this build sends and how a run is graded): growth_fit_calls_a_company_outside_our_market_weak, growth_fit_reads_their_facts_against_our_offering |
-| `home_review/home_review` | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 20 scenarios it scored have changed since (how a run is graded): account_owner_afternoon_keeps_its_order, account_owner_day_with_website_noise, advice_keeps_a_task_with_its_recorded_holder, advice_names_a_lead_by_its_stored_name, afternoon_before_leave_changes_its_order, delivery_deadline and 14 more |
+| `home_review/home_review` | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 12 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): account_owner_afternoon_keeps_its_order, account_owner_day_with_website_noise, afternoon_before_leave_changes_its_order, dismissed_too_early_is_not_chased_again, last_day_before_leave_keeps_our_promises, morning_full_portfolio_ranks_the_quote_first and 6 more (it also scored advice_keeps_a_task_with_its_recorded_holder, advice_names_a_lead_by_its_stored_name, delivery_deadline, morning_buyer_request_outranks_stale_prep, morning_mail_for_colleague_is_not_mine, morning_quiet_day_has_no_urgent_work and 2 more, which the corpus no longer holds) |
 | `mail_assessment/action_check` | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 7 scenarios it scored have changed since (how a run is graded): action_check_ordinary, action_check_outbound_asks_buyer, action_check_outbound_promise, action_check_request_with_logo, action_check_specific, action_check_supplier_pitch_question and 1 more |
 | `mail_assessment/action_check` | `gemini · gemini-4-hydrogen · cloud_frontier · thinking low` | 6 scenarios it scored have changed since (the prompt this build sends and how a run is graded): action_check_ordinary, action_check_outbound_asks_buyer, action_check_outbound_promise, action_check_specific, action_check_supplier_pitch_question, action_check_vietnamese_request |
 | `mail_assessment/classification` | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | 14 scenarios it scored have changed since (how a run is graded): classification_address_change_autoreply, classification_calendar_acceptance, classification_disputed_calendar_copy, classification_distributor_reply, classification_document_suggestion_notice, classification_error_alert and 8 more |
@@ -3459,33 +3459,26 @@ Records (14):
 #### `home_review`
 
 <details>
-<summary><code>home_review/home_review</code>: 23 scenario(s), 1 record(s), best state stale</summary>
+<summary><code>home_review/home_review</code>: 16 scenario(s), 1 record(s), best state stale</summary>
 
 ##### `home_review/home_review`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (23):
+Scenarios (16):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
 | `account_owner_afternoon_keeps_its_order` | `accepted` | judge | [account_owner_afternoon_keeps_its_order.yaml](../../backend/internal/compose/aicert/corpus/home_review/account_owner_afternoon_keeps_its_order.yaml) |
 | `account_owner_day_with_website_noise` | `accepted` | judge | [account_owner_day_with_website_noise.yaml](../../backend/internal/compose/aicert/corpus/home_review/account_owner_day_with_website_noise.yaml) |
-| `advice_keeps_a_task_with_its_recorded_holder` | `accepted` | checked mechanically | [advice_keeps_a_task_with_its_recorded_holder.yaml](../../backend/internal/compose/aicert/corpus/home_review/advice_keeps_a_task_with_its_recorded_holder.yaml) |
-| `advice_names_a_lead_by_its_stored_name` | `accepted` | judge | [advice_names_a_lead_by_its_stored_name.yaml](../../backend/internal/compose/aicert/corpus/home_review/advice_names_a_lead_by_its_stored_name.yaml) |
 | `afternoon_before_leave_changes_its_order` | `accepted` | judge | [afternoon_before_leave_changes_its_order.yaml](../../backend/internal/compose/aicert/corpus/home_review/afternoon_before_leave_changes_its_order.yaml) |
 | `deal_and_task_day_briefs_every_deal` | `accepted` | judge | [deal_and_task_day_briefs_every_deal.yaml](../../backend/internal/compose/aicert/corpus/home_review/deal_and_task_day_briefs_every_deal.yaml) |
-| `delivery_deadline` | `accepted` | checked mechanically | [delivery_deadline.yaml](../../backend/internal/compose/aicert/corpus/home_review/delivery_deadline.yaml) |
 | `dismissed_too_early_is_not_chased_again` | `accepted` | judge | [dismissed_too_early_is_not_chased_again.yaml](../../backend/internal/compose/aicert/corpus/home_review/dismissed_too_early_is_not_chased_again.yaml) |
+| `fresh_order_leads_with_a_web_lead_waiting` | `accepted` | judge | [fresh_order_leads_with_a_web_lead_waiting.yaml](../../backend/internal/compose/aicert/corpus/home_review/fresh_order_leads_with_a_web_lead_waiting.yaml) |
 | `last_day_before_leave_keeps_our_promises` | `accepted` | judge | [last_day_before_leave_keeps_our_promises.yaml](../../backend/internal/compose/aicert/corpus/home_review/last_day_before_leave_keeps_our_promises.yaml) |
 | `lead_heavy_day_keeps_the_one_owed_mail` | `accepted` | judge | [lead_heavy_day_keeps_the_one_owed_mail.yaml](../../backend/internal/compose/aicert/corpus/home_review/lead_heavy_day_keeps_the_one_owed_mail.yaml) |
 | `mixed_full_day_answers_every_obligation` | `accepted` | judge | [mixed_full_day_answers_every_obligation.yaml](../../backend/internal/compose/aicert/corpus/home_review/mixed_full_day_answers_every_obligation.yaml) |
-| `morning_buyer_request_outranks_stale_prep` | `accepted` | checked mechanically | [morning_buyer_request_outranks_stale_prep.yaml](../../backend/internal/compose/aicert/corpus/home_review/morning_buyer_request_outranks_stale_prep.yaml) |
 | `morning_full_portfolio_ranks_the_quote_first` | `accepted` | checked mechanically | [morning_full_portfolio_ranks_the_quote_first.yaml](../../backend/internal/compose/aicert/corpus/home_review/morning_full_portfolio_ranks_the_quote_first.yaml) |
-| `morning_mail_for_colleague_is_not_mine` | `accepted` | checked mechanically | [morning_mail_for_colleague_is_not_mine.yaml](../../backend/internal/compose/aicert/corpus/home_review/morning_mail_for_colleague_is_not_mine.yaml) |
-| `morning_quiet_day_has_no_urgent_work` | `accepted` | checked mechanically | [morning_quiet_day_has_no_urgent_work.yaml](../../backend/internal/compose/aicert/corpus/home_review/morning_quiet_day_has_no_urgent_work.yaml) |
-| `order_moves_first_fresh` | `accepted` | checked mechanically | [order_moves_first_fresh.yaml](../../backend/internal/compose/aicert/corpus/home_review/order_moves_first_fresh.yaml) |
-| `order_moves_first_update` | `accepted` | checked mechanically | [order_moves_first_update.yaml](../../backend/internal/compose/aicert/corpus/home_review/order_moves_first_update.yaml) |
 | `outreach_day_finds_the_open_yes` | `accepted` | judge | [outreach_day_finds_the_open_yes.yaml](../../backend/internal/compose/aicert/corpus/home_review/outreach_day_finds_the_open_yes.yaml) |
 | `overfull_day_still_finds_four_jobs` | `accepted` | judge | [overfull_day_still_finds_four_jobs.yaml](../../backend/internal/compose/aicert/corpus/home_review/overfull_day_still_finds_four_jobs.yaml) |
 | `partner_check_fresh` | `accepted` | judge | [partner_check_fresh.yaml](../../backend/internal/compose/aicert/corpus/home_review/partner_check_fresh.yaml) |
@@ -3497,7 +3490,7 @@ Records (1):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `stale` | 0/23 | `not_supported` | `claude-sonnet-5-5` | 138 | 104 | 0.75 [0.70, 0.80] | 8741ms | 49448ms | 105 | 32 | 1 | 0 |
+| `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `stale` | 0/16 | `not_supported` | `claude-sonnet-5-5` | 138 | 104 | 0.75 [0.70, 0.80] | 8741ms | 49448ms | 105 | 32 | 1 | 0 |
 
 </details>
 
