@@ -49,7 +49,7 @@ The audit keeps the order of actions and why an action left the last review. It 
 
 The Worklist mail reader checks who owes a reply, includes messages filed on a contact alone and leaves snoozed work out. Account owners can reuse routine briefs that day if the same cited evidence is over a week old. A new task on a different deal leaves that brief in place. A task on the same thread brings the deal back into the review. New deal activity replaces old advice even without a summary. Home keeps the last review time.
 
-When the reviewer opens a lead, it reads the record without its own advice. Otherwise its last answer would look like new evidence. Before Home uses that advice again, it checks the lead facts and repeats the saved record reads with current permissions.
+When the reviewer opens a lead, it reads the record without its own advice. Otherwise its last answer would look like new evidence. Before Home uses that advice again, it checks the lead facts and repeats the saved record reads with current permissions. A changed record can change every answer from the same call. Home can still use answers from calls that opened no records if the lead facts match.
 
 When the app archives or hides mail, Home checks the saved sources of each review at commit. The same check covers notes, changes to links and the loss of a participant. It follows records made from the message, such as a task. If the review used none of those records, the advice stays visible without a model call. The page still checks for new work.
 

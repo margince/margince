@@ -147,3 +147,48 @@ func factLabel(t *testing.T, r *Review, kind string) string {
 	t.Fatalf("no %s fact in %s", kind, r.Evidence)
 	return ""
 }
+
+func TestChangedReadReopensOnlyTheBatchesThatCouldHaveSeenIt(t *testing.T) {
+	t.Parallel()
+	start := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	id := ids.NewV7()
+	in := Input{Reader: "rep", Day: start.Format(time.DateOnly), Revision: "one", Facts: []Fact{
+		{ID: "first", Kind: leadKind, Summary: "Vendor pitch"},
+	}}
+	first, err := Prepare(in, start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	one, err := first.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"skip","why":"Vendor pitch."}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in.Prior, in.Revision = &one, "two"
+	in.Facts = append(in.Facts, Fact{ID: "second", Kind: leadKind, Record: id.String(), Summary: "Buyer inquiry"}, Fact{ID: "third", Kind: leadKind, Summary: "Partner inquiry"})
+	second, err := Prepare(in, start.Add(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	second.Observation(json.RawMessage(fmt.Sprintf(`{"record_type":"lead","id":%q}`, id)), json.RawMessage(`{"title":"Joint order"}`))
+	two, err := second.Accept(json.RawMessage(`{"first":"f2","decisions":[{"id":"f2","action":"act","why":"Confirm joint order."},{"id":"f3","action":"check","why":"Check partner terms for joint order."}]}`))
+	if err != nil || len(two.Reads) != 1 || len(two.Decisions) != 3 {
+		t.Fatalf("mixed batches: %+v %v", two, err)
+	}
+	in.Prior, in.Revision = &two, "three"
+	next := start.AddDate(0, 0, 1)
+	in.Day = next.Format(time.DateOnly)
+	in = in.VerifyLeadReads(t.Context(), next, func(context.Context, time.Time, Input) func([]ReadProof) bool {
+		return func([]ReadProof) bool { return false }
+	})
+	third, err := Prepare(in, next)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(third.reused) != 1 || third.reused[0] != one.Decisions[0] {
+		t.Fatalf("unexpected surviving advice: %+v", third.reused)
+	}
+	three, err := third.Accept(json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Check buyer needs."},{"id":"f2","action":"check","why":"Check partner needs."}]}`))
+	if err != nil || len(three.Decisions) != 3 || three.UsedTools || len(three.Reads) != 0 || !in.CanPublish(three) {
+		t.Fatalf("fresh review: %+v %v", three, err)
+	}
+}

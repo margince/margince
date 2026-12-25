@@ -24,7 +24,7 @@ func (r *Review) NeedsModel() bool { return len(r.input.Facts) > len(r.reused) }
 // CanReadRecord reserves room for inherited proofs before offering a new read.
 func (r *Review) CanReadRecord() bool {
 	inherited := 0
-	if len(r.reused) > 0 && r.input.Prior != nil {
+	if len(r.reused) > 0 && r.input.verifiedLeadReads {
 		inherited = len(r.input.Prior.Reads)
 	}
 	return inherited+len(r.Reads) < MaxReadProofs
@@ -32,6 +32,7 @@ func (r *Review) CanReadRecord() bool {
 
 // VerifyLeadReads checks aliases that may change even within one day.
 func (in Input) VerifyLeadReads(ctx context.Context, now time.Time, check func(context.Context, time.Time, Input) func([]ReadProof) bool) Input {
+	in.verifiedLeadReads = false
 	p := in.Prior
 	if check == nil || !in.priorEligible(now) || !p.UsedTools || len(p.LeadEvidence) == 0 {
 		return in
@@ -52,11 +53,23 @@ func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
 		r.leadEvidence = make(map[string]string)
 	}
 	digest := fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q/%q/%t/%#v", r.input.Policy, r.input.Language, r.dueReached(f), f)))
-	r.leadEvidence[f.ID] = digest
+	r.leadEvidence[f.ID] = timelineOnly + digest
 	d, ok := prior[f.ID]
-	if !ok || r.input.Prior.LeadEvidence[f.ID] != digest || (d.Action == unknownAction && d.LeadIntent != unclearIntent) {
+	if !ok || d.Action == unknownAction && d.LeadIntent != unclearIntent {
 		return false
 	}
+	p := r.input.Prior
+	saved := p.LeadEvidence[f.ID]
+	if saved != timelineOnly+digest && saved != digest {
+		return false
+	}
+	if saved == digest && p.UsedTools {
+		if !r.input.verifiedLeadReads {
+			return false
+		}
+		r.leadEvidence[f.ID] = saved
+	}
+
 	if d.Action == waitAction && d.Review != "" && d.Review <= r.input.Day {
 		d.Action, d.Review = checkFirst, ""
 		d.NextStep = langcopy.For(r.input.Language).Say(handoffWords.FollowUp)
@@ -65,6 +78,9 @@ func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
 	r.reused = append(r.reused, d)
 	return true
 }
+
+// Unmarked advice from a mixed review must prove every read, including older saved reviews.
+const timelineOnly = "timeline:"
 
 const (
 	unclearIntent  = "unclear"

@@ -50,7 +50,7 @@ func (r *Review) canReuseBriefs() bool {
 // prompt, while a lead must still match its individual evidence digest.
 func (r *Review) priorAdvice() map[string]Decision {
 	p := r.input.Prior
-	if !r.input.priorEligible(r.now) || p.UsedTools && !r.input.verifiedLeadReads {
+	if !r.input.priorEligible(r.now) {
 		return nil
 	}
 	briefs := r.canReuseBriefs()

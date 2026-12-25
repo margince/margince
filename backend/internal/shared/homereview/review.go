@@ -161,8 +161,17 @@ func (r *Review) bindSources(out *Result) {
 	out.ActivitySources = r.activitySources()
 	out.LeadSources = r.leadEvidence != nil
 	out.Reads, out.UsedTools = r.Reads, len(r.Reads) > 0
+	// Every fresh decision can depend on any record opened in its batch.
+	if len(r.Reads) > 0 {
+		out.LeadEvidence = maps.Clone(out.LeadEvidence)
+		for _, d := range out.Decisions {
+			if digest, ok := out.LeadEvidence[d.ID]; ok {
+				out.LeadEvidence[d.ID] = strings.TrimPrefix(digest, timelineOnly)
+			}
+		}
+	}
 	p := r.input.Prior
-	if len(r.reused) == 0 || p == nil || (!p.UsedTools && len(p.Reads) == 0) {
+	if len(r.reused) == 0 || !r.input.verifiedLeadReads {
 		return
 	}
 	out.UsedTools = true
