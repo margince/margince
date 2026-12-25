@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package jobfanout
+
+import (
+	"encoding/json"
+	"net/http"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/compose/sellerday"
+	"github.com/margince/margince/backend/internal/shared/homereview"
+)
+
+func TestHomeReviewRetriesAnUnclearRequestOncePerRevision(t *testing.T) {
+	t.Run("resolved", func(t *testing.T) { reviewUnclearRequest(t, true) })
+	t.Run("still unclear", func(t *testing.T) { reviewUnclearRequest(t, false) })
+}
+
+func reviewUnclearRequest(t *testing.T, resolve bool) {
+	t.Parallel()
+	re := setupRunner(t)
+	setReviewHours(t, re)
+	owner := re.sessionUser(t)
+	seller := re.asRep(owner)
+	scheduler := sellerday.Scheduler{DB: compose.InstallationDB(re.pool)}
+	service := re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	now := time.Date(2026, 1, 9, 18, 33, 0, 0, time.UTC)
+	if status := re.Call(t, http.MethodPut, "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+		t.Fatal(status)
+	}
+	lead := re.created(t, "/v1/leads", integration.AnyMap{"owner_id": owner.String(), "source": "manual", "email": "buyer@acre.test", "full_name": "Casey Lane"})
+	activity := re.created(t, "/v1/activities", integration.AnyMap{
+		"kind": "email", "direction": "inbound", "source": "manual", "subject": "Can you confirm?", "body": "Please confirm the date.",
+		"occurred_at": now.Add(-time.Hour).Format(time.RFC3339), "links": []integration.AnyMap{{"entity_type": "lead", "entity_id": lead}},
+	})
+	if _, err := re.Owner.Exec(re.wsCtx, "UPDATE activity SET created_at=occurred_at WHERE id=$1", activity); err != nil {
+		t.Fatal(err)
+	}
+	stages := apptest.DiscoverSeededPipeline(t, re.AppEnv)
+	company := re.created(t, "/v1/companies", integration.AnyMap{"display_name": "Air", "source": "manual", "owner_id": owner.String()})
+	for _, name := range []string{"Order", "Price"} {
+		re.created(t, "/v1/deals", integration.AnyMap{"name": name, "pipeline_id": stages.PipelineID, "stage_id": stages.Open, "company_id": company, "owner_id": owner.String(), "source": "manual"})
+	}
+	tick := func() homereview.Result {
+		t.Helper()
+		if err := service.Tick(re.wsCtx, now); err != nil {
+			t.Fatal(err)
+		}
+		var raw []byte
+		if err := re.Owner.QueryRow(re.wsCtx, "SELECT result FROM home_review").Scan(&raw); err != nil {
+			t.Fatal(err)
+		}
+		var result homereview.Result
+		if err := json.Unmarshal(raw, &result); err != nil {
+			t.Fatal(err)
+		}
+		return result
+	}
+	const answer = `{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Check the date.","review":"","lead_intent":"unclear"},{"id":"f2","action":"check","why":"Confirm the order.","review":""},{"id":"f3","action":"check","why":"Confirm the price.","review":""}]}}`
+	re.brain.Script(`{"tool":"read_record","args":{"record_type":"deal","id":"r3"}}`, answer)
+	first := tick()
+	if len(first.Reads) != 1 {
+		t.Fatal("missing reads")
+	}
+	now = now.Add(24 * time.Hour)
+	const deals = `{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the order.","review":""},{"id":"f2","action":"check","why":"Confirm the price.","review":""}]}}`
+	re.brain.Script(`{"tool":"read_record","args":{"record_type":"deal","id":"r4"}}`, deals)
+	if err := scheduler.Refresh(seller, now); err != nil {
+		t.Fatal(err)
+	}
+	mixed := tick()
+	if !mixed.Inherited || len(mixed.Reads) != 2 {
+		t.Fatal("no inherited assessment")
+	}
+	refresh := func(after time.Duration, reply ...string) homereview.Result {
+		t.Helper()
+		now = now.Add(after)
+		if err := scheduler.Refresh(seller, now); err != nil {
+			t.Fatal(err)
+		}
+		re.brain.Script(reply...)
+		return tick()
+	}
+	resolved := strings.Replace(answer, "unclear", "prospect", 1)
+	checkResolved := func(result homereview.Result) {
+		t.Helper()
+		if !result.At.Equal(now) || result.ReplacementAttempted || result.Inherited || len(result.Decisions) != 3 || !slices.ContainsFunc(result.Decisions, func(d homereview.Decision) bool { return d.ID == "lead:"+lead && d.LeadIntent == "prospect" }) {
+			t.Fatalf("missing resolution: %+v", result.Decisions)
+		}
+	}
+	if resolve {
+		checkResolved(refresh(time.Hour, resolved))
+		return
+	}
+	mixed.ReplacementAttempted = true
+	re.brain.Script(answer)
+	for _, wantCalls := range []int{1, 0} {
+		calls := len(re.brain.Calls())
+		kept := refresh(time.Hour)
+		if !reflect.DeepEqual(kept, mixed) || len(re.brain.Calls())-calls != wantCalls {
+			t.Fatalf("review prepared at %v, want %v, got %d model calls, want %d", kept.At, mixed.At, len(re.brain.Calls())-calls, wantCalls)
+		}
+	}
+	tomorrow := refresh(24*time.Hour, deals)
+	if !tomorrow.ReplacementAttempted || !tomorrow.At.Equal(now) {
+		t.Fatal("lost retry state after midnight")
+	}
+	if _, err := re.Owner.Exec(re.wsCtx, "UPDATE deal SET name=name || ' revised' WHERE name='Price'"); err != nil {
+		t.Fatal(err)
+	}
+	// The prior review kept f1 and f2 for the two deals.
+	checkResolved(refresh(time.Hour, strings.NewReplacer("f1", "f3", "f3", "f1").Replace(resolved)))
+}

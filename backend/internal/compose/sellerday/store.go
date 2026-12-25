@@ -307,6 +307,29 @@ func (s reviewStamp) confirm(ctx context.Context, tx pgx.Tx, result homereview.R
 	return s.recordPublication(ctx, tx, result, nil)
 }
 
+// Claim the one clean retry before inference. A failed or abandoned run
+// leaves the same advice and preparation time available to the reader.
+func (s reviewStamp) reserveReplacement(ctx context.Context, tx pgx.Tx, prior homereview.Result, now time.Time) error {
+	if err := s.lockPublication(ctx, tx, prior, now); err != nil {
+		return err
+	}
+	tag, err := tx.Exec(ctx, `UPDATE home_review SET result=result || '{"replacement_attempted":true}'::jsonb
+ WHERE user_id=@reader AND passport_id=@passport AND revision=@revision AND NOT (result ? 'replacement_attempted')`,
+		pgx.NamedArgs{"reader": s.reader, "passport": s.passport, "revision": s.revision})
+	if err != nil {
+		return fmt.Errorf("reserve Home assessment retry: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return apperrors.ErrConflict
+	}
+	const object = "home_review"
+	audit, err := storekit.Audit(ctx, tx, "update", object, s.reader, map[string]bool{"replacement_attempted": false}, map[string]bool{"replacement_attempted": true})
+	if err != nil {
+		return err
+	}
+	return storekit.Emit(ctx, tx, audit, "reporting.changed", object, s.reader, eventsapi.InternalEventReportingChanged{Object: object, Action: "replacement_reserved"})
+}
+
 func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.Result, prior *homereview.Result, now, next time.Time, proof *continuity) error {
 	if err := s.lockPublication(ctx, tx, result, now); err != nil {
 		return err

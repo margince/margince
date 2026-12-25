@@ -124,6 +124,7 @@ type ReadProof struct {
 // Result records gaps explicitly so incomplete coverage cannot look like a quiet day.
 type Result struct {
 	LeadOffset            int                              `json:"lead_offset,omitempty"`
+	ReplacementAttempted  bool                             `json:"replacement_attempted,omitempty"`
 	Inherited             bool                             `json:"inherited,omitempty"`
 	DealEvidence          map[string]string                `json:"deal_evidence,omitempty"`
 	WorkVersions          map[string]string                `json:"work_versions,omitempty"`
@@ -171,6 +172,8 @@ func (r *Review) bindSources(out *Result) {
 		return
 	}
 	out.UsedTools = true
+	// A new day or an unrelated edit does not reopen the same question.
+	out.ReplacementAttempted = p.ReplacementAttempted && slices.ContainsFunc(r.reused, func(d Decision) bool { return d.LeadIntent == unclearIntent })
 	out.Reads = slices.Clone(p.Reads)
 	for _, read := range r.Reads {
 		if !slices.Contains(out.Reads, read) {

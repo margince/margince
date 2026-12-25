@@ -12,7 +12,7 @@ import (
 // Only an explicit refresh may retry an unclear obligation on the same evidence.
 func (in Input) Replacement(now time.Time) (Input, bool, error) {
 	p := in.Prior
-	if p == nil || !p.Inherited || len(p.Reads) != MaxReadProofs || p.Reader != in.Reader || p.Revision != in.Revision {
+	if p == nil || p.ReplacementAttempted || !p.Inherited || len(p.Reads) != MaxReadProofs || p.Reader != in.Reader || p.Revision != in.Revision {
 		return in, false, nil
 	}
 	unclear := make(map[string]bool)

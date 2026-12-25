@@ -345,18 +345,26 @@ func (s Scheduler) restore(ctx context.Context, stamp reviewStamp, day reviewDay
 	})
 }
 
+func (s Scheduler) reviewCandidate(ctx context.Context, stamp reviewStamp, input homereview.Input, local time.Time, requested bool) (homereview.Input, bool, error) {
+	if !requested {
+		return input, false, nil
+	}
+	candidate, needed, err := input.Replacement(local)
+	if err != nil || !needed {
+		return input, false, err
+	}
+	err = s.DB.Tx(ctx, func(tx pgx.Tx) error { return stamp.reserveReplacement(ctx, tx, *input.Prior, local) })
+	return candidate, true, err
+}
+
 func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, local time.Time, requested bool) error {
 	input, err := s.evidence(ctx, stamp, body, local)
 	if err != nil {
 		return err
 	}
-	// The runner bounds the whole review. The router bounds each model attempt.
-	candidate, replacement := input, false
-	if requested {
-		candidate, replacement, err = input.Replacement(local)
-		if err != nil {
-			return err
-		}
+	candidate, replacement, err := s.reviewCandidate(ctx, stamp, input, local, requested)
+	if err != nil {
+		return err
 	}
 	result, err := s.Review(ctx, local, candidate)
 	if err != nil {
