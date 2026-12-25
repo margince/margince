@@ -44,18 +44,23 @@ func (in Input) VerifyLeadReads(ctx context.Context, now time.Time, check func(c
 
 // The seller's local day and sync timestamps are not sales evidence. The
 // scheduler discards previous advice when the reader's authority changes.
-func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
+func (r *Review) leadDigest(f Fact) string {
+	return fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q/%q/%t/%#v", r.input.Policy, r.input.Language, r.dueReached(f), f)))
+}
+
+func (r *Review) reuseLead(f Fact, prior *Decision) bool {
 	if r.leadEvidence == nil {
 		r.leadEvidence = make(map[string]string)
 	}
-	digest := fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q/%q/%t/%#v", r.input.Policy, r.input.Language, r.dueReached(f), f)))
-	r.leadEvidence[f.ID] = timelineOnly + digest
-	d, ok := prior[f.ID]
-	if !ok || d.Action == unknownAction && d.LeadIntent != unclearIntent {
+	// Rotation needs the full roster. Only fingerprint new leads that make the cut.
+	r.leadEvidence[f.ID] = ""
+	if prior == nil || prior.Action == unknownAction && prior.LeadIntent != unclearIntent {
 		return false
 	}
 	p := r.input.Prior
 	saved := p.LeadEvidence[f.ID]
+	digest := r.leadDigest(f)
+	r.leadEvidence[f.ID] = timelineOnly + digest
 	if saved != timelineOnly+digest && saved != digest {
 		return false
 	}
@@ -68,6 +73,7 @@ func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
 		r.leadEvidence[f.ID] = saved
 	}
 
+	d := *prior
 	if d.Action == waitAction && d.Review != "" && d.Review <= r.input.Day {
 		d.Action, d.Review = checkFirst, ""
 		d.NextStep = langcopy.For(r.input.Language).Say(handoffWords.FollowUp)

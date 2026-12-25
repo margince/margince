@@ -41,53 +41,37 @@ const termsRunes = 240
 // newestKept is how far down a history received words and notes count as new.
 const newestKept = 3
 
-func (r *Review) canReuseBriefs() bool {
-	p := r.input.Prior
-	return p.Day == r.input.Day && !p.Partial && !p.UsedTools && len(p.Unassessed) == 0 && p.Next.After(r.now)
-}
-
-// Index eligible assessments once. A deal brief can draw on the whole
-// prompt, while a lead must still match its individual evidence digest.
-func (r *Review) priorAdvice() map[string]Decision {
-	p := r.input.Prior
+func (r *Review) priorAdvice() map[string]*Decision {
 	if !r.input.priorEligible(r.now) {
 		return nil
 	}
-	briefs := r.canReuseBriefs()
-	prior := make(map[string]Decision, len(p.Decisions))
-	for _, d := range p.Decisions {
-		proof := r.dealEvidence[d.ID]
-		if proof != "" {
-			if !briefs || proof != p.DealEvidence[d.ID] || !p.ActivitySources[d.Evidence] || !d.reusableBrief() {
-				continue
-			}
-		} else if p.LeadEvidence[d.ID] == "" {
-			continue
-		}
+	p := r.input.Prior
+	prior := make(map[string]*Decision, len(p.Decisions))
+	for i, d := range p.Decisions {
 		if !d.PriorityOnly {
-			prior[d.ID] = d
+			prior[d.ID] = &p.Decisions[i]
 		}
 	}
 	return prior
 }
 
-func (r *Review) reuse(f Fact, prior map[string]Decision) bool {
+// A deal brief can depend on the entire prompt. Leads have individual proofs.
+func (r *Review) reuse(f Fact, d *Decision) bool {
 	if f.Kind == leadKind {
-		return r.reuseLead(f, prior)
+		return r.reuseLead(f, d)
 	}
-	d, ok := prior[f.ID]
-	if !ok || f.Kind != dealKind || r.dealEvidence[f.ID] == "" || !slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Record == d.Evidence }) {
+	if d == nil || !r.reusableBrief(f, *d) {
 		return false
 	}
-	r.reused = append(r.reused, d)
+	r.reused = append(r.reused, *d)
 	return true
 }
 
 func (r *Review) selectFacts(in Input) ([]Fact, error) {
-	rows := make([]Fact, 0, len(in.Facts))
 	r.dealEvidence = in.dealProofs()
 	prior := r.priorAdvice()
-	r.input.Facts = make([]Fact, 0, len(in.Facts))
+	r.input.Facts = slices.Clone(in.Facts)
+	r.reused = make([]Decision, 0, min(len(prior), len(in.Facts)))
 	var quiet []string
 	for _, f := range in.Facts {
 		if _, ok := r.facts[f.ID]; ok || f.ID == "" {
@@ -97,23 +81,31 @@ func (r *Review) selectFacts(in Input) ([]Fact, error) {
 			return nil, err
 		}
 		r.facts[f.ID] = f
-		if !r.reuse(f, prior) {
-			if f.Kind == leadKind && !f.Obligation && f.Due == "" {
-				quiet = append(quiet, f.ID)
-			}
+		if r.reuse(f, prior[f.ID]) {
+			continue
+		}
+		delete(prior, f.ID)
+		if f.Kind == leadKind && !f.Obligation && f.Due == "" {
+			quiet = append(quiet, f.ID)
+		}
+	}
+	r.limitLeads(quiet)
+	// Only materialise the admitted prompt, even when every prior fact changed.
+	rows := make([]Fact, 0, len(r.input.Facts)-len(r.reused))
+	for _, f := range r.input.Facts {
+		if prior[f.ID] == nil {
 			rows = append(rows, f)
 		}
-		r.input.Facts = append(r.input.Facts, f)
 	}
-	return r.limitLeads(rows, quiet), nil
+	return rows, nil
 }
 
 // Keep priority and incoming order for most slots. Rotate four slots through
 // the full stable roster so edits and reuse cannot keep resetting the queue.
-func (r *Review) limitLeads(rows []Fact, quiet []string) []Fact {
+func (r *Review) limitLeads(quiet []string) {
 	const limit = 24
 	if len(quiet) <= limit {
-		return rows
+		return
 	}
 	r.input.Partial = true
 	pending := make(map[string]bool, len(quiet))
@@ -149,9 +141,7 @@ func (r *Review) limitLeads(rows []Fact, quiet []string) []Fact {
 	for id := range pending {
 		delete(r.leadEvidence, id)
 	}
-	skip := func(f Fact) bool { return pending[f.ID] }
-	r.input.Facts = slices.DeleteFunc(r.input.Facts, skip)
-	return slices.DeleteFunc(rows, skip)
+	r.input.Facts = slices.DeleteFunc(r.input.Facts, func(f Fact) bool { return pending[f.ID] })
 }
 
 func (r *Review) rotateLeads(pending map[string]bool, slots int) {

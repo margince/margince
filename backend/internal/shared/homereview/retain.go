@@ -4,7 +4,6 @@
 package homereview
 
 import (
-	"encoding/json"
 	"maps"
 	"slices"
 
@@ -27,11 +26,7 @@ func (d *Draft) Retain(r *Review) (Result, bool) {
 	}
 	safe := Draft{answer: merged}
 	safe.alignFirst(r)
-	raw, err := json.Marshal(safe.answer)
-	if err != nil {
-		return Result{}, false
-	}
-	out, err := r.Accept(raw)
+	out, err := r.accept(safe.answer)
 	if err != nil || len(r.LeftOut(out)) != 0 || !slices.ContainsFunc(out.Decisions, func(row Decision) bool { return !pending[row.ID] && row.hasAdvice() }) {
 		return Result{}, false
 	}

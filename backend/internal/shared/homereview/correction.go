@@ -73,33 +73,29 @@ func (d *Draft) Submit(r *Review, raw json.RawMessage) (json.RawMessage, error) 
 		}
 	}
 	if err = d.inspect(r, answer); err != nil {
-		if !patch && d.allowedGap(r, raw) {
+		if !patch && d.allowedGap(r, answer) {
 			return raw, nil
 		}
 		return nil, err
 	}
 	d.alignFirst(r)
-	merged, err := json.Marshal(d.answer)
-	if err != nil {
-		return nil, err
-	}
-	result, err := r.Accept(merged)
+	result, err := r.accept(d.answer)
 	if err != nil {
 		return nil, err
 	}
 	if len(r.LeftOut(result)) > 0 {
 		return nil, violation{"missing", "supply the missing decisions"} //nolint:goconst // a constant moves the certified check hash
 	}
-	return merged, nil
+	return json.Marshal(d.answer)
 }
 
 // An omitted optional brief is already publishable alongside useful work.
 // Never spend a correction or risk losing that work while fetching the brief.
-func (d *Draft) allowedGap(r *Review, raw json.RawMessage) bool {
+func (d *Draft) allowedGap(r *Review, answer homeAnswer) bool {
 	if len(d.events) != 1 || d.events[0].Rule != "missing" {
 		return false
 	}
-	result, err := r.Accept(raw)
+	result, err := r.accept(answer)
 	if err != nil || len(r.LeftOut(result)) != 1 || !r.input.CanPublish(result) {
 		return false
 	}

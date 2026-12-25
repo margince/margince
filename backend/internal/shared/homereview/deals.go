@@ -49,6 +49,17 @@ func (f Fact) independentHistory(uses, activities map[string]int) bool {
 		!slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Open || uses[e.Record] != 1 || activities[e.Record] != 1 })
 }
 
-func (d Decision) reusableBrief() bool {
-	return d.Action == routineAction && d.Review == "" && d.Why != "" && !relativeTime.MatchString(d.Why)
+func (f Fact) cites(record string) bool {
+	return f.Kind == dealKind && slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Record == record })
+}
+
+func (r *Review) reusableBrief(f Fact, d Decision) bool {
+	p := r.input.Prior
+	if p.Day != r.input.Day || p.Partial || p.UsedTools || len(p.Unassessed) > 0 || !p.Next.After(r.now) {
+		return false
+	}
+	if proof := r.dealEvidence[f.ID]; proof == "" || proof != p.DealEvidence[f.ID] || !p.ActivitySources[d.Evidence] {
+		return false
+	}
+	return d.Action == routineAction && d.Review == "" && d.Why != "" && !relativeTime.MatchString(d.Why) && f.cites(d.Evidence)
 }

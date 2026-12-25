@@ -68,7 +68,7 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 	}
 	kept := in.keptLabels()
 	r := &Review{
-		input: in, now: now, facts: make(map[string]Fact),
+		input: in, now: now, facts: make(map[string]Fact, len(in.Facts)),
 		ids: keepLabels("f", kept.Facts), records: keepLabels("r", kept.Records), threads: keepLabels("t", kept.Threads),
 	}
 	rows, err := r.selectFacts(in)
@@ -80,12 +80,18 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 		return nil, err
 	}
 	if r.input.Partial && len(r.dealEvidence) > 0 && len(r.reused) > 0 {
-		in.QuietDeals = nil
-		return Prepare(in, now)
+		if slices.ContainsFunc(r.reused, func(d Decision) bool { return r.dealEvidence[d.ID] != "" }) {
+			in.QuietDeals = nil
+			return Prepare(in, now)
+		}
+		r.dealEvidence = nil
 	}
 	for i := range rows {
 		r.hasLeads = r.hasLeads || rows[i].Kind == leadKind
 		full := r.facts[rows[i].ID]
+		if full.Kind == leadKind && r.leadEvidence[full.ID] == "" {
+			r.leadEvidence[full.ID] = timelineOnly + r.leadDigest(full)
+		}
 		if r.dealEvidence[full.ID] != "" && !slices.EqualFunc(full.Entries, rows[i].Entries, func(a, b Entry) bool { return a.Text == b.Text }) {
 			delete(r.dealEvidence, full.ID)
 		}
@@ -173,10 +179,15 @@ func (in Input) leftOut(result Result) []string {
 // LeftOut names the work this review's result gives no decision for.
 func (r *Review) LeftOut(result Result) []string { return r.input.leftOut(result) }
 
-// Empty keeps all sources outstanding when a run fails.
-func (r *Review) Empty() Result {
+func (r *Review) result() Result {
 	out := Result{Reader: r.input.Reader, Revision: r.input.Revision, Day: r.input.Day, At: r.now, Partial: true}
 	out.Labels = Labels{Facts: r.ids.kept(), Records: r.records.kept(), Threads: r.threads.kept()}
+	return out
+}
+
+// Empty keeps all sources outstanding when a run fails.
+func (r *Review) Empty() Result {
+	out := r.result()
 	for _, f := range r.input.Facts {
 		out.Unassessed = append(out.Unassessed, f.ID)
 	}
@@ -189,8 +200,11 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	if err != nil {
 		return r.Empty(), err
 	}
-	out := r.Empty()
-	out.Unassessed = nil
+	return r.accept(answer)
+}
+
+func (r *Review) accept(answer homeAnswer) (Result, error) {
+	out := r.result()
 	out.Partial = r.input.Partial
 	next := r.now.AddDate(0, 0, 1)
 	out.Next = time.Date(next.Year(), next.Month(), next.Day(), 0, 0, 0, 0, next.Location())
@@ -203,14 +217,6 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	out.LeadOffset = r.leadOffset
 	out.LeadEvidence = r.leadEvidence
 	r.bindSources(&out)
-	for _, fact := range r.input.Facts {
-		if fact.WorkVersion != "" {
-			if out.WorkVersions == nil {
-				out.WorkVersions = map[string]string{}
-			}
-			out.WorkVersions[fact.ID] = fact.WorkVersion
-		}
-	}
 	for _, d := range r.reused {
 		seen[d.ID] = true
 		out.Decisions = append(out.Decisions, d)
@@ -219,6 +225,12 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 		}
 	}
 	for _, f := range r.input.Facts {
+		if f.WorkVersion != "" {
+			if out.WorkVersions == nil {
+				out.WorkVersions = map[string]string{}
+			}
+			out.WorkVersions[f.ID] = f.WorkVersion
+		}
 		if due, err := time.Parse(time.RFC3339, f.Due); err == nil && !deadline.Arrived(&due, r.now) && deadline.Passed(&due, out.Next) {
 			out.Next = due
 		}
@@ -240,7 +252,8 @@ const longestReason = 400
 
 func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDecision) (map[string]bool, error) {
 	names := r.input.roster()
-	seen, leading := make(map[string]bool), true
+	out.Decisions = slices.Grow(out.Decisions, len(decisions)+len(r.reused))
+	seen, leading := make(map[string]bool, len(decisions)+len(r.reused)), true
 	for _, answer := range decisions {
 		id, ok := r.ids.ID(answer.ID)
 		if _, duplicate := seen[id]; !ok || duplicate {
@@ -279,7 +292,7 @@ func (r *Review) evaluate(answer modelDecision, f Fact, names roster) (Decision,
 	// A record elsewhere in the portfolio cannot support this deal.
 	record, known := r.Record(d.Evidence)
 	d.Evidence = ""
-	if known && f.Kind == dealKind && slices.ContainsFunc(f.Entries, func(entry Entry) bool { return entry.Record == record }) {
+	if known && f.cites(record) {
 		d.Evidence = record
 	}
 	d.Why = r.supportingNote(d, f)
