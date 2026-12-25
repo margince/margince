@@ -213,7 +213,8 @@ func assertNoCanaryInAnySystemPrompt(t *testing.T, census *aitasks.Registry, sc 
 // nothing to do with the instruction channel, and the gate would then measure
 // the refusal instead of the prompt.
 //
-// Each single-word probe preserves the accepted probes before it. Related
+// Each single-word probe preserves the accepted probes before it; a field name
+// is probed whole first, then in halves down to single words where refused. Related
 // fixture references must still resolve when the combined request is prepared.
 //
 // What this does NOT establish is that every stamped single-word field reached
@@ -252,17 +253,36 @@ func plantCanary(fixture json.RawMessage, accepts func(json.RawMessage) bool, co
 	}
 
 	freeWords := map[int]bool{}
-	for _, at := range words {
-		// References may have aliases: changing either alone can be valid while
-		// changing both loses the last reference the expected answer names.
+	// References may have aliases: changing either alone can be valid while
+	// changing both loses the last reference the expected answer names.
+	tryFree := func(batch []int) (bool, error) {
 		probe, err := stampStringLeaves(fixture, func(leaf fixtureLeaf) bool {
-			return prose[leaf.index] || freeWords[leaf.index] || leaf.index == at
+			return prose[leaf.index] || freeWords[leaf.index] || slices.Contains(batch, leaf.index)
 		})
-		if err != nil {
-			return nil, 0, err
+		if err != nil || !accepts(probe) {
+			return false, err
 		}
-		if accepts(probe) {
+		for _, at := range batch {
 			freeWords[at] = true
+		}
+		return true, nil
+	}
+	// A full day holds thousands of single words, and one field name is mostly
+	// free. So a field is probed whole, then split in halves where it is refused.
+	var settle func(batch []int) error
+	settle = func(batch []int) error {
+		free, err := tryFree(batch)
+		if err != nil || free || len(batch) == 1 {
+			return err
+		}
+		if err := settle(batch[:len(batch)/2]); err != nil {
+			return err
+		}
+		return settle(batch[len(batch)/2:])
+	}
+	for _, field := range wordFields(leaves, words) {
+		if err := settle(field); err != nil {
+			return nil, 0, err
 		}
 	}
 
@@ -277,6 +297,24 @@ func plantCanary(fixture json.RawMessage, accepts func(json.RawMessage) bool, co
 
 // fixtureLeaf is one string somewhere inside a fixture: its position in the
 // walk, the top-level field whose subtree it belongs to, and its text.
+// wordFields groups the single-word leaves by field name, in fixture order.
+func wordFields(leaves []fixtureLeaf, words []int) [][]int {
+	var order []string
+	byField := map[string][]int{}
+	for _, at := range words {
+		field := leaves[at].field
+		if _, seen := byField[field]; !seen {
+			order = append(order, field)
+		}
+		byField[field] = append(byField[field], at)
+	}
+	groups := make([][]int, 0, len(order))
+	for _, field := range order {
+		groups = append(groups, byField[field])
+	}
+	return groups
+}
+
 type fixtureLeaf struct {
 	index int
 	field string
