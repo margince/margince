@@ -126,7 +126,7 @@ measures the real default.
 3. Literal colours live only in `tokens.css`.
 4. No copy typed into code. JSX text and attributes a user sees come from the `i18n` catalogs
    (checked by a walk of the TS AST).
-5. No emoji in source strings: a glyph is a lucide or Material icon. The 🟢/🟡 autonomy meanings render through the `.dot`
+5. No emoji in source strings: a glyph is a line icon from `src/design-system/icons` or a Material icon. The 🟢/🟡 autonomy meanings render through the `.dot`
    token component. The Material marks are SVG files in `src/design-system/material-symbols/`;
    `materialsymbols.tsx` says how to add one.
 6. One service worker ships, and only `src/lib/pwa.ts` registers it. From Cache Storage it answers only

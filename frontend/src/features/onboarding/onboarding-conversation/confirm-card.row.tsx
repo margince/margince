@@ -1,12 +1,12 @@
+import type { ChangeEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Badge, Field } from "../../../design-system/atoms";
 import {
   AlertTriangle,
   ChevronRight,
   Circle,
   FileQuestion,
-} from "lucide-react";
-import type { ChangeEvent } from "react";
-import { useEffect, useRef, useState } from "react";
-import { Badge, Field } from "../../../design-system/atoms";
+} from "../../../design-system/icons";
 import {
   ConfidenceMeter,
   EvidenceChip,

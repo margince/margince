@@ -1,9 +1,9 @@
-import { ArrowLeft, ListChecks, Search, X } from "lucide-react";
 import { type RefObject, Suspense, useEffect, useId, useRef } from "react";
 import { AppLink } from "../design-system/applink";
 import { Button, Kbd } from "../design-system/atoms";
 import { SilentCardBoundary } from "../design-system/cardboundary";
 import { IconAction } from "../design-system/iconaction";
+import { ArrowLeft, ListChecks, Search, X } from "../design-system/icons";
 import { worklistReturnHref } from "../features/worklist/worklist.return";
 import { useT } from "../i18n";
 import { lazy } from "../i18n/lazy";

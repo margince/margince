@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { TrendingUp } from "lucide-react";
 import { StatCard } from "../../design-system/atoms";
 import { DateInput, isISODate } from "../../design-system/dateinput";
 import { Heading } from "../../design-system/heading";
+import { TrendingUp } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { Meter } from "../../design-system/readings";
 import { StatStrip } from "../../design-system/statstrip";

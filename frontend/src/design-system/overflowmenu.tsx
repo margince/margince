@@ -1,4 +1,3 @@
-import { type LucideIcon, MoreHorizontal } from "lucide-react";
 import {
   type ComponentPropsWithRef,
   createContext,
@@ -25,6 +24,7 @@ import {
   useDialogLayer,
 } from "./dialogfocus";
 import { verbName } from "./iconaction";
+import { type LineIcon, MoreHorizontal } from "./icons";
 import { useTooltip } from "./tooltip";
 
 // Whether an item sets something rather than doing something (a toggle, or a
@@ -118,7 +118,7 @@ export function menuFaults(panel: HTMLElement, glyphs: MenuGlyphs): string[] {
   for (const row of rows.filter((each) => !each.querySelector(LEAD))) {
     faults.push(`${named(row)} has no action= glyph in a menu that draws them`);
   }
-  const byGlyph = new Map<LucideIcon | string, string>();
+  const byGlyph = new Map<LineIcon | string, string>();
   for (const mark of panel.querySelectorAll<SVGElement>(".action-glyph")) {
     const key = mark.getAttribute("data-action") ?? "";
     const glyph = isActionKey(key) ? ACTION_ICONS[key] : key;

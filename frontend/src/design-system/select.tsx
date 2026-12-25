@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ChevronDown } from "lucide-react";
 import { type ReactNode, useCallback, useState } from "react";
 import { createPortal } from "react-dom";
 import { BusyMark, Button } from "./atoms";
+import { ChevronDown } from "./icons";
 import { usePrefersReducedMotion } from "./motion";
 import { type Listbox, stepEnabled, useSelectListbox } from "./selectlistbox";
 import { FILTER_FROM, filtered, SelectPopup } from "./selectpopup";

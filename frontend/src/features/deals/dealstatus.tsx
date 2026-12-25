@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -13,6 +12,7 @@ import {
   type FocusMore,
   type FocusStep,
 } from "../../design-system/focuscard";
+import { RefreshCw } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { useNow } from "../../format/now";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";

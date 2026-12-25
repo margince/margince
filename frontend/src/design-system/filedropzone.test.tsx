@@ -4,11 +4,11 @@
 /** @vitest-environment happy-dom */
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { FileUp } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { Field } from "./atoms";
 import { FileDropzone, FileDropzoneControl } from "./filedropzone";
+import { FileUp } from "./icons";
 
 // The two ways in, and the one way out. A drop zone that only works with a
 // mouse silently excludes every keyboard and screen-reader user, so the input

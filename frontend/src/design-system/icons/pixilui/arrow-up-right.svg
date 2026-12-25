@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><style>
+:hover .n{animation:nudge .4s}
+@keyframes nudge{0%{animation-timing-function:cubic-bezier(.23,1,.32,1)}40%{transform:translate(var(--x),var(--y));animation-timing-function:cubic-bezier(.45,0,.2,1)}}
+</style>
+<path class="n" style="--x:2.5px;--y:-2.5px" d="M5.75 18.25L18 6M8.75 5.75L17.05 5.75A1.2 1.2 0 0 1 18.25 6.95L18.25 15.25"/>
+</svg>

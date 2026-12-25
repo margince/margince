@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Calendar, Mail, Phone } from "lucide-react";
 import { AppLink } from "../design-system/applink";
 import { Button } from "../design-system/atoms";
+import { Calendar, Mail, Phone } from "../design-system/icons";
 import { useT } from "../i18n";
 import { actionText, dealHref } from "../lib/homedealrow";
 import type { HomeDealRow } from "../lib/homedeals";

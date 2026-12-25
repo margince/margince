@@ -1,4 +1,3 @@
-import { Menu, X } from "lucide-react";
 import {
   type ComponentProps,
   Suspense,
@@ -11,6 +10,7 @@ import { AppLink } from "../design-system/applink";
 import { Avatar, BusyMark } from "../design-system/atoms";
 import { SilentCardBoundary } from "../design-system/cardboundary";
 import { Heading } from "../design-system/heading";
+import { Menu, X } from "../design-system/icons";
 import { Logomark } from "../design-system/logomark";
 import { useTruncationTooltipAround } from "../design-system/tooltip";
 import { useSettingsSection } from "../features/settings/settingsnav";

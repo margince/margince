@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { cleanup, render, screen } from "@testing-library/react";
-import { Globe, MapPin } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
+import { Globe, MapPin } from "./icons";
 import { BarList, Chip, Meter, Sparkline } from "./readings";
 
 afterEach(cleanup);

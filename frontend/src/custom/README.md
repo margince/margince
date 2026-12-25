@@ -14,8 +14,8 @@ src/custom/warranty/screen.tsx
 ```
 
 ```tsx
-import { ShieldCheck } from "lucide-react";
 import type { CustomScreen } from "../../app/custom";
+import { ShieldCheck } from "../../design-system/icons";
 
 function WarrantyScreen() {
   return <div className="wrap">…</div>;

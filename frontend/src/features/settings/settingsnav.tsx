@@ -1,19 +1,20 @@
 import { CardBoundary } from "../../design-system/cardboundary";
+
 // The settings catalog, its addresses, and who may open each entry.
 //
 // Split from the screen so `src/app/**` can ask those three questions without
 // importing the cards. The shell, the topbar, the palette, the account menu and
 // the search kinds each need an address or a visibility answer; none of them
 // renders a settings page, and every one was pulling in a hundred and fifty
-// imports — every card, every mutation, the whole lucide set — to get one.
+// imports — every card, every mutation, the whole icon set — to get one.
 //
 // Nothing here renders and nothing here imports a card. That keeps the cost of
 // asking "where does this go" separate from the cost of drawing it.
 // census/rules/settings-imports.census.ts holds this property.
 
-import { House } from "lucide-react";
 import { Suspense, useCallback } from "react";
 import type { NavLevelEntry, NavLevelGroup, NavSection } from "../../app/nav";
+import { House } from "../../design-system/icons";
 import { lazy } from "../../i18n/lazy";
 import { useCompanyContextShown } from "../../lib/companycontextreach";
 import type { Route } from "../../lib/router";

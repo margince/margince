@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight, Minus, Plus } from "lucide-react";
 import { useId, useState } from "react";
 import type { components } from "../../api/schema";
+import { ArrowRight, Minus, Plus } from "../../design-system/icons";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";

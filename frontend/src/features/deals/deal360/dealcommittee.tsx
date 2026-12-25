@@ -5,11 +5,11 @@
 // face, a name and one line of facts. A seat Margince added carries its mark.
 // A row's verbs show while the row is hovered or holds focus.
 
-import { Plus } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import type { components } from "../../../api/schema";
 import { Avatar } from "../../../design-system/avatar";
 import { Heading } from "../../../design-system/heading";
+import { Plus } from "../../../design-system/icons";
 import { SparksGlyph } from "../../../design-system/sparksmark";
 import {
   SurfaceState,

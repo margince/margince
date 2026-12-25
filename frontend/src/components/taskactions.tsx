@@ -1,4 +1,3 @@
-import { ChevronDown } from "lucide-react";
 import {
   type ComponentProps,
   type ComponentType,
@@ -22,6 +21,7 @@ import { focusableWithin } from "../design-system/dialogfocus";
 import { Disclosure } from "../design-system/disclosure";
 import { DrawerBody, DrawerHead } from "../design-system/drawerbands";
 import { Heading } from "../design-system/heading";
+import { ChevronDown } from "../design-system/icons";
 import { MenuGroup } from "../design-system/overflowmenu";
 import { ProvenanceTag } from "../design-system/provenance";
 import { provenanceOf } from "../design-system/provenanceof";

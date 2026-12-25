@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Gauge, ShieldCheck } from "lucide-react";
 import { Badge, StatCard } from "../../design-system/atoms";
+import { Gauge, ShieldCheck } from "../../design-system/icons";
 import { PanelBody, PanelRow } from "../../design-system/panel";
 import { StatStrip } from "../../design-system/statstrip";
 import { formatNumber, formatPercent } from "../../format/format";

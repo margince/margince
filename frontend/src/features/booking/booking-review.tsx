@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { X } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -13,6 +12,7 @@ import {
 import { useClipboardCopy } from "../../design-system/clipboardcopy";
 import { ErrorLine } from "../../design-system/errorline";
 import { IconAction } from "../../design-system/iconaction";
+import { X } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { RecordPicker } from "../../design-system/recordpicker";
 import { Switch } from "../../design-system/switch";

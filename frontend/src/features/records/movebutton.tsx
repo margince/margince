@@ -9,7 +9,6 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { ListChecks } from "lucide-react";
 import { type ReactNode, Suspense, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -17,6 +16,7 @@ import { lazyWhenAsked } from "../../components/lazywhenasked";
 import { useTaskUpdate } from "../../components/taskactions";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { ListChecks } from "../../design-system/icons";
 import { useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { useCanWrite } from "../../lib/capability";

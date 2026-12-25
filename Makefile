@@ -566,7 +566,7 @@ ds-purity:
 font-lock:
 	frontend/scripts/check-font-lock.sh
 	bash frontend/scripts/check-font-lock.test.sh
-## icon-lint — icon-glyph lock lint (UI chrome is Lucide only).
+## icon-lint — icon-glyph lock lint (UI chrome draws icon components only).
 icon-lint:
 	frontend/scripts/check-icon-glyph.sh
 ## ds-spacing — spacing gate: no NEW raw-px margin/padding/gap, in inline styles

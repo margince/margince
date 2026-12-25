@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation } from "@tanstack/react-query";
-import { KeyRound } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import { AuthCardTitle, type AuthPhase } from "../../components/auth-core";
 import { Button } from "../../design-system/atoms";
+import { KeyRound } from "../../design-system/icons";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { isBareEntry } from "../../lib/returnroute";

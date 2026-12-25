@@ -4,11 +4,13 @@
 // The chip line under a piece of work: when it is due, what kind it is, who and
 // what it is with, and its state. Home's cards and the Worklist's rows share it.
 
+import { Badge } from "../design-system/atoms";
+import { type AvatarKind, avatarKindOf } from "../design-system/avatarfallback";
 import {
   CalendarClock,
   CalendarDays,
   Hourglass,
-  type LucideIcon,
+  type LineIcon,
   Mail,
   MessageSquare,
   Settings,
@@ -16,9 +18,7 @@ import {
   SquareCheck,
   TrendingDown,
   UserPlus,
-} from "lucide-react";
-import { Badge } from "../design-system/atoms";
-import { type AvatarKind, avatarKindOf } from "../design-system/avatarfallback";
+} from "../design-system/icons";
 import { Chip } from "../design-system/readings";
 import { activityDay, activityTimeOfDay } from "../format/activitywhen";
 import { formatDayMonthNearYear } from "../format/format";
@@ -115,7 +115,7 @@ function sentType(item: WorklistItem): TaskType | undefined {
   return sent && isTaskType(sent) ? sent : undefined;
 }
 
-const CATEGORY_ICONS: Record<WorklistItem["category"], LucideIcon> = {
+const CATEGORY_ICONS: Record<WorklistItem["category"], LineIcon> = {
   customer_waiting: MessageSquare,
   leads: UserPlus,
   deals_at_risk: TrendingDown,
@@ -134,7 +134,7 @@ function kindKey(item: WorklistItem): MessageKey {
   return emailNamesRow(item) ? "timeline.kind.email" : eyebrowKeyFor(item);
 }
 
-function kindIcon(item: WorklistItem): LucideIcon {
+function kindIcon(item: WorklistItem): LineIcon {
   if (item.email_summary?.calendar_change) return CalendarClock;
   return emailNamesRow(item)
     ? Mail
@@ -213,12 +213,12 @@ type Named = Readonly<{
   id: string;
   label: string;
   href?: string;
-  mark: "avatar" | LucideIcon;
+  mark: "avatar" | LineIcon;
   kind?: AvatarKind;
 }>;
 
 // The task details panel draws its records with the same marks.
-const SUBJECT_ICONS: Partial<Record<string, LucideIcon>> = RECORD_CHIP_ICONS;
+const SUBJECT_ICONS: Partial<Record<string, LineIcon>> = RECORD_CHIP_ICONS;
 
 /**
  * Who the work is with and what it is about. That is the contact, then their

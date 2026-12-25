@@ -1,4 +1,3 @@
-import { LoaderCircle, Lock } from "lucide-react";
 import {
   type ComponentPropsWithRef,
   createContext,
@@ -8,6 +7,7 @@ import {
 } from "react";
 import { ActionGlyph, type ActionKey } from "./actionicons";
 import { describedByIds } from "./describedby";
+import { LoaderCircle, Lock } from "./icons";
 import { swallowWhileBusy, useSinglePress } from "./presslatch";
 import { SparksMark } from "./sparksmark";
 import { atRegionVolume, useQuietVerbs } from "./verbvolume";

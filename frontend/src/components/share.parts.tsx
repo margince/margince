@@ -1,9 +1,9 @@
-import { User as UserIcon, Users as UsersIcon } from "lucide-react";
 import { useMemo } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { Badge, Button } from "../design-system/atoms";
 import { ErrorLine } from "../design-system/errorline";
+import { User as UserIcon, Users as UsersIcon } from "../design-system/icons";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, type useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";

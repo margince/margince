@@ -1,5 +1,5 @@
-import { Plug } from "lucide-react";
 import { entryIcon } from "../components/extensionentries";
+import { Plug } from "../design-system/icons";
 import { translate } from "../i18n";
 import {
   EXTENSION_APP_SCREEN,

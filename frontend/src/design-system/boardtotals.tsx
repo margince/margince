@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CircleAlert } from "lucide-react";
 import { formatMoneyOrAbsent, formatNumber } from "../format/format";
 import { listDay, listDayNear, listMoney } from "../format/listformat";
 import { translatePlural, useLocale, useT } from "../i18n";
@@ -9,6 +8,7 @@ import { useCompanyZone } from "../lib/companyzone";
 import { RATE_SHEET, useCoverageWords } from "../lib/coveragewords";
 import { hasGap, type MoneyCoverage } from "../lib/moneycoverage";
 import { AppLink } from "./applink";
+import { CircleAlert } from "./icons";
 import type { BoardMoneyColumn } from "./pipelineboard";
 import { useDetailTooltip } from "./tooltip";
 

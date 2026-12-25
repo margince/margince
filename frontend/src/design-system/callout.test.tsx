@@ -5,7 +5,6 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MailX } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stable } from "../format/collate";
 import {
@@ -15,6 +14,7 @@ import {
   type CalloutTone,
 } from "./callout";
 import { FactList } from "./factlist";
+import { MailX } from "./icons";
 
 afterEach(cleanup);
 
@@ -173,7 +173,7 @@ describe("Callout", () => {
       <Callout tone="warning" icon={MailX} title="Nobody has written back" />,
     );
     expect(
-      container.querySelector(".callout-icon .lucide-mail-x"),
+      container.querySelector(".callout-icon [data-icon='mail-block']"),
     ).toBeTruthy();
     expect(container.querySelector('[data-symbol="warning"]')).toBeNull();
   });

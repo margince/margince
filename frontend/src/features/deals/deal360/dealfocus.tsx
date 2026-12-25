@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
 import { useEntityName } from "../../../components/entityref.queries";
 import {
   useJustInStep,
@@ -16,6 +15,7 @@ import {
   type FocusStep,
   withDoors,
 } from "../../../design-system/focuscard";
+import { Plus } from "../../../design-system/icons";
 import { useLocale, useT } from "../../../i18n";
 import { useCanWrite } from "../../../lib/capability";
 import { useCompanyZone } from "../../../lib/companyzone";

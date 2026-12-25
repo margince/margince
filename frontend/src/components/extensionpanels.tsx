@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ExtensionDescriptor } from "@composition/extensions";
-import { Puzzle } from "lucide-react";
 import { useId } from "react";
 import { CardBoundary } from "../design-system/cardboundary";
 import { Eyebrow } from "../design-system/eyebrow";
+import { Puzzle } from "../design-system/icons";
 import { Stack } from "../design-system/stack";
 import { useT } from "../i18n";
 import { grants } from "../lib/capability";

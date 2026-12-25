@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { DataTable } from "../../design-system/datatable";
 import { ErrorLine } from "../../design-system/errorline";
 import { IconAction } from "../../design-system/iconaction";
+import { Trash2 } from "../../design-system/icons";
 import { formatMoney, formatNumber, ordinalNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";

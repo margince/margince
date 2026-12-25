@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Minus, Plus } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { DealSay } from "../../components/dealsay";
 import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
 import { GeneratedText } from "../../design-system/generatedtext";
 import { Heading } from "../../design-system/heading";
+import { Minus, Plus } from "../../design-system/icons";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatDate, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";

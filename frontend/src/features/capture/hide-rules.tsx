@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import {
   Button,
@@ -15,6 +14,7 @@ import {
 import { DialogCancel } from "../../design-system/dialogcancel";
 import { Heading } from "../../design-system/heading";
 import { IconAction } from "../../design-system/iconaction";
+import { Trash2 } from "../../design-system/icons";
 import { PanelIntro } from "../../design-system/panel";
 import { QueryStates, WriteRefused } from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";

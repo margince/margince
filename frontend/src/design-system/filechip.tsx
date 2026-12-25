@@ -1,12 +1,6 @@
-import {
-  ExternalLink,
-  File,
-  FileText,
-  Image,
-  type LucideIcon,
-} from "lucide-react";
 import { opensElsewhere } from "../lib/linkclick";
 import { useFilePreview } from "./filepreview";
+import { ExternalLink, File, FileText, Image, type LineIcon } from "./icons";
 import "./filechip.css";
 
 // A stored file, drawn as the small card a reader clicks to get it.
@@ -169,7 +163,7 @@ function WithheldFileChip({
 // The kinds are read from the extension rather than guessed from the bytes:
 // that is what a reader will see in their own downloads folder, and a card
 // disagreeing with it would be lying about the file it points at.
-type FileKind = Readonly<{ glyph: LucideIcon; preview: string | null }>;
+type FileKind = Readonly<{ glyph: LineIcon; preview: string | null }>;
 
 const KINDS: ReadonlyMap<string, FileKind> = new Map([
   // Agreement paper, and the pictures a phone camera, a scanner or a mail

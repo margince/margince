@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { MailPlus } from "lucide-react";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { dealRoleLabel } from "../lib/recordlabels";
 import { IconAction } from "./iconaction";
+import { MailPlus } from "./icons";
 import type { BoardDeal } from "./pipelineboard";
 
 /**

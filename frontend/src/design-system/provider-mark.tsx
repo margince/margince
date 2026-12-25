@@ -1,5 +1,5 @@
-import { KeyRound } from "lucide-react";
 import { type CSSProperties, useId } from "react";
+import { KeyRound } from "./icons";
 import "./provider-mark.css";
 
 /*
@@ -239,7 +239,7 @@ export function ProviderMark({
   ink = false,
 }: Readonly<{
   providerKey: string;
-  /** LinkedIn drawn in the text colour, as a line glyph beside lucide ones. */
+  /** LinkedIn drawn in the text colour, as a line glyph beside our own ones. */
   ink?: boolean;
 }>) {
   if (providerKey === "dispact") {
@@ -339,7 +339,7 @@ export function ProviderMark({
         aria-hidden="true"
         focusable="false"
       >
-        {/* Scaled by 0.8333, the 2.4 stroke draws at lucide's 2. */}
+        {/* Scaled by 0.8333, the 2.4 stroke draws at a line icon's 2. */}
         <rect
           width="24"
           height="24"

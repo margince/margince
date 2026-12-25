@@ -1,0 +1,97 @@
+/* The one rule that starts an icon. motion.gen.css says what each part does, as
+   --icon-move; this file says when.
+
+   An icon plays while the nearest control around it is hovered or has the
+   keyboard's focus. It stands still in a refused control, under reduced motion,
+   on a touch, and where nothing around it can be pressed.
+
+   `data-icons-still` is the opt-out. A card, row or record link that is one
+   control from edge to edge carries it, so passing over it moves nothing. A
+   control inside it still moves its own icon. */
+.line-icon {
+  overflow: visible;
+}
+
+/* An svg that shows its overflow no longer shrinks in a tight flex row. This
+   keeps the size it had before this sheet loaded. */
+:where(.line-icon) {
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+/* Custom properties inherit, so each part starts from none of its own. Without
+   any weight, so the part's own class always wins. */
+:where(.line-icon *) {
+  --icon-move: none;
+  --icon-dash: none;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* --icon-on is empty where icons play and invalid everywhere else, which
+     turns the whole `animation` below into its fallback. It inherits, and each
+     control sets it afresh, so the nearest control decides. The three lists of
+     controls are one list; lineicon.test.tsx holds them equal. */
+  :where(
+    button,
+    a,
+    summary,
+    label:has(:is([type="checkbox"], [type="radio"])),
+    [role="button"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"],
+    [role="tab"],
+    [role="option"],
+    [role="switch"]
+  ) {
+    --icon-on: initial;
+  }
+
+  /* A listbox keeps focus in its text box and marks the option instead. */
+  :where(
+    button,
+    a,
+    summary,
+    label:has(:is([type="checkbox"], [type="radio"])),
+    [role="button"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"],
+    [role="tab"],
+    [role="option"],
+    [role="switch"]
+  ):is(:focus-visible, .is-active, .palette-row.selected):not(
+    :disabled,
+    [aria-disabled="true"]
+  ):not([data-icons-still]) {
+    --icon-on: ;
+  }
+
+  .line-icon * {
+    --icon-playing: var(--icon-on) var(--icon-move);
+    --icon-drawing: var(--icon-on) var(--icon-dash);
+    animation: var(--icon-playing, none);
+    stroke-dasharray: var(--icon-drawing, none);
+  }
+}
+
+/* A touch leaves its last target hovered, so hover counts for a pointer only. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  :where(
+    button,
+    a,
+    summary,
+    label:has(:is([type="checkbox"], [type="radio"])),
+    [role="button"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"],
+    [role="tab"],
+    [role="option"],
+    [role="switch"]
+  ):hover:not(:disabled, [aria-disabled="true"]):not([data-icons-still]) {
+    --icon-on: ;
+  }
+}

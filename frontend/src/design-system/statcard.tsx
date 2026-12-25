@@ -337,6 +337,7 @@ function Door({
     return (
       <AppLink
         className="stat-card-open"
+        data-icons-still
         href={href}
         aria-describedby={describedBy}
       >
@@ -348,6 +349,7 @@ function Door({
     <button
       type="button"
       className="stat-card-open"
+      data-icons-still
       onClick={onOpen}
       aria-pressed={pressed}
       aria-describedby={describedBy}

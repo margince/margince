@@ -1,8 +1,8 @@
-import { Trash2 } from "lucide-react";
 import type { components } from "../../../api/schema";
 import { ActionRow } from "../../../design-system/actionrow";
 import { Button } from "../../../design-system/atoms";
 import { IconAction } from "../../../design-system/iconaction";
+import { Trash2 } from "../../../design-system/icons";
 import { Panel, PanelBody } from "../../../design-system/panel";
 import { provenanceOf } from "../../../design-system/provenanceof";
 import { Row } from "../../../design-system/stack";

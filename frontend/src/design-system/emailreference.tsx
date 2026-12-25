@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Mail } from "lucide-react";
-
 import { useT } from "../i18n";
+import { Mail } from "./icons";
 import "./emailreference.css";
 
 // A CITATION of an email, not a rendering of one.

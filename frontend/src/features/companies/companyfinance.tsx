@@ -1,4 +1,3 @@
-import { Landmark } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
 import {
@@ -6,6 +5,7 @@ import {
   useFinanceSummary,
 } from "../../components/financesummary";
 import { Eyebrow } from "../../design-system/eyebrow";
+import { Landmark } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { Sparkline } from "../../design-system/readings";
 import {

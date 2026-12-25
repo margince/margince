@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight, FileText, History, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
+import {
+  ArrowRight,
+  FileText,
+  History,
+  type LineIcon,
+} from "../../design-system/icons";
 import { ServiceList, ServiceRow } from "../../design-system/servicerow";
 import { statusTone } from "../../design-system/statusbadge";
 import {
@@ -132,7 +137,7 @@ const ROW_WORDS: Record<ServiceKind, { name: MessageKey; desc: MessageKey }> = {
   notes: { name: "connectors.notes.name", desc: "connectors.notes.desc" },
 };
 
-const ROW_ICON: Record<ServiceKind, LucideIcon> = {
+const ROW_ICON: Record<ServiceKind, LineIcon> = {
   ...SERVICE_ICON,
   notes: FileText,
 };

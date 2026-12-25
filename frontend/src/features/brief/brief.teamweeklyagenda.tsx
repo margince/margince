@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ListOrdered } from "lucide-react";
 import { Badge, Button } from "../../design-system/atoms";
 import { useClipboardCopy } from "../../design-system/clipboardcopy";
+import { ListOrdered } from "../../design-system/icons";
 import { PanelBody, PanelRow } from "../../design-system/panel";
 import { formatNumber, formatPercent } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";

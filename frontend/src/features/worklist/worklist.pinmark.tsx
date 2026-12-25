@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Pin } from "lucide-react";
+import { Pin } from "../../design-system/icons";
 import { useTooltip } from "../../design-system/tooltip";
 import { useT } from "../../i18n";
 import type { WorklistItem } from "./worklist.queries";

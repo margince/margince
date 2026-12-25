@@ -3,7 +3,6 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Check, RefreshCw, Send, X } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import { useIdempotencyKey } from "../../api/idempotencykey";
@@ -12,6 +11,7 @@ import { ArchiveAction } from "../../components/archive";
 import { Button, Field, TextInput } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ErrorLine } from "../../design-system/errorline";
+import { Check, RefreshCw, Send, X } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { useToast } from "../../design-system/toast";
 import { type Translator, useT } from "../../i18n";

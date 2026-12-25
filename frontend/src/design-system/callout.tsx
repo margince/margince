@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { BusyMark } from "./button";
 import { useScrolledIntoDialogView } from "./errorline";
 import { IconAction } from "./iconaction";
+import { X } from "./icons";
 import {
   CheckCircleFilled,
   ErrorFilled,

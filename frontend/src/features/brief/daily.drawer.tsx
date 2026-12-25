@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowLeft } from "lucide-react";
 import { Button } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
+import { ArrowLeft } from "../../design-system/icons";
 import { ProgressBar } from "../../design-system/progressbar";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";

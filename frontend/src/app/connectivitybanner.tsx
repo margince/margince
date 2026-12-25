@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CloudOff, type LucideIcon, WifiOff } from "lucide-react";
 import { useState } from "react";
 import { Callout } from "../design-system/callout";
+import { CloudOff, type LineIcon, WifiOff } from "../design-system/icons";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import {
@@ -13,7 +13,7 @@ import {
 } from "../lib/connectivity";
 
 const NOTICE: Readonly<
-  Record<Outage, { icon: LucideIcon; title: MessageKey; body: MessageKey }>
+  Record<Outage, { icon: LineIcon; title: MessageKey; body: MessageKey }>
 > = {
   offline: {
     icon: WifiOff,

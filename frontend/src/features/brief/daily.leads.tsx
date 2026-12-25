@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { LeadArrival } from "../../components/leadinquiry";
 import { LeadSpam } from "../../components/leadspam";
 import { AppLink } from "../../design-system/applink";
 import { Card } from "../../design-system/atoms";
+import { ArrowRight } from "../../design-system/icons";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { Voice } from "../../design-system/voice";
 import { activityDay } from "../../format/activitywhen";
@@ -157,6 +157,7 @@ function LeadCard({
             type="button"
             {...score.focusProps}
             className="daily-lead-card"
+            data-icons-still
             data-tone={tone}
             onClick={() => openQueue(`lead:${row.id}`, "leads")}
           >
@@ -289,6 +290,7 @@ function QuietLeadCard({
           href={leadHref(row)}
           {...score.focusProps}
           className="daily-lead-card"
+          data-icons-still
           data-tone={assessment?.tone}
         >
           <span className="daily-lead-card-top">

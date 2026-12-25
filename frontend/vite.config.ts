@@ -12,6 +12,7 @@ import {
   initialEntries,
   preloadEntries,
 } from "./scripts/vite-entry-chunks.ts";
+import { iconImports } from "./scripts/vite-icon-imports.ts";
 import { buildRevision, serveMcpApps } from "./scripts/vite-inline-views.ts";
 import {
   SPA_CORE_PACKAGES,
@@ -201,6 +202,7 @@ export default defineConfig({
     // Home's chunk is what a cold load on Home waits for. Settings' shell is
     // what every settings page waits for; each page's code loads on its own.
     chunkBudgets({ home: 575_000, settings: 51_500 }),
+    iconImports(frontendRoot),
     react(),
     tailwindcss(),
     // The Material files say 48px; without dimensions the glyph's `size` prop decides.

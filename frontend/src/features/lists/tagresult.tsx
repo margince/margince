@@ -2,14 +2,18 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { skipToken, useQuery } from "@tanstack/react-query";
-import type { LucideIcon } from "lucide-react";
-import { Building2, Contact, Handshake, UserPlus } from "lucide-react";
 import { useEffect } from "react";
-
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
+import type { LineIcon } from "../../design-system/icons";
+import {
+  Building2,
+  Contact,
+  Handshake,
+  UserPlus,
+} from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { isTagTone } from "../../design-system/tagpill";
@@ -222,7 +226,7 @@ function ResultGroup({
 }: Readonly<{
   kind: GroupKind;
   title: string;
-  icon: LucideIcon;
+  icon: LineIcon;
   count: number;
   tagID: string;
 }>) {

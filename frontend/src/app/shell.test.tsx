@@ -1,8 +1,8 @@
 /** @vitest-environment happy-dom */
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { House } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { House } from "../design-system/icons";
 import { en } from "../i18n/en";
 import { findExtension, unitTitle } from "../lib/extensions";
 import {

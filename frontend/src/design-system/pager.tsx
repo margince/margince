@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
 import {
   formatNumber,
   identifierNumber,
@@ -9,6 +8,7 @@ import {
 } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import { useBelowDesktop, usePhoneViewport } from "../lib/viewport";
+import { ChevronLeft, ChevronRight, type LineIcon } from "./icons";
 import type { PageRange } from "./listhead";
 import { rangeText } from "./listsurface";
 import { PAGE_SIZES, PAGER_SLOTS, pagerSlots } from "./listtable.paging";
@@ -127,7 +127,7 @@ function PageStep({
   onClick,
 }: Readonly<{
   label: string;
-  icon?: LucideIcon;
+  icon?: LineIcon;
   disabled: boolean;
   onClick: () => void;
 }>) {

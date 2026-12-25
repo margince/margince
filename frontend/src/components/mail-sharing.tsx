@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Building2 } from "lucide-react";
 import { useId, useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { AppLink } from "../design-system/applink";
 import { Badge } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
+import { Building2 } from "../design-system/icons";
 import { NumberSettingRow } from "../design-system/numbersetting";
 import { Panel, PanelBody, PanelPlate } from "../design-system/panel";
 import { PanelNotices } from "../design-system/panelnotices";

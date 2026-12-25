@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { X } from "lucide-react";
 import {
   createContext,
   type ReactNode,
@@ -15,6 +14,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "../i18n";
+import { X } from "./icons";
 import {
   focusedControl,
   pointerPressed,

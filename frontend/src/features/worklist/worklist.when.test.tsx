@@ -122,7 +122,7 @@ afterEach(() => {
 // change and testing the header.
 function momentLine(): HTMLElement | null {
   return document.querySelector(
-    ".task-meta > :is(.badge, .chip):has(.lucide-calendar-days)",
+    ".task-meta > :is(.badge, .chip):has([data-icon='calendar'])",
   );
 }
 

@@ -1,3 +1,7 @@
+import { type MouseEvent, type ReactNode, useId, useState } from "react";
+import { AppLink } from "../design-system/applink";
+import { ClampedText } from "../design-system/focuscard";
+import { IconAction } from "../design-system/iconaction";
 import {
   CalendarCheck,
   CalendarClock,
@@ -9,8 +13,8 @@ import {
   Kanban,
   KeyRound,
   Lightbulb,
+  type LineIcon,
   ListTodo,
-  type LucideIcon,
   MessageCircle,
   Newspaper,
   ShieldAlert,
@@ -18,11 +22,7 @@ import {
   Timer,
   Users,
   Workflow,
-} from "lucide-react";
-import { type MouseEvent, type ReactNode, useId, useState } from "react";
-import { AppLink } from "../design-system/applink";
-import { ClampedText } from "../design-system/focuscard";
-import { IconAction } from "../design-system/iconaction";
+} from "../design-system/icons";
 import { ProvenanceTag } from "../design-system/provenance";
 import { WriteRefused } from "../design-system/querystates";
 import { StatusBadge } from "../design-system/statusbadge";
@@ -49,7 +49,7 @@ import {
 import { noticeHeadline } from "./noticeheadline";
 import { noticeWhen } from "./noticewhen";
 
-const FAMILY_GLYPH: Readonly<Record<NoticeFamily, LucideIcon>> = {
+const FAMILY_GLYPH: Readonly<Record<NoticeFamily, LineIcon>> = {
   approval: Stamp,
   teamLink: Users,
   stageMove: Kanban,
@@ -285,6 +285,7 @@ function NoticeDoor({
       <>
         <AppLink
           className="notifrow-door"
+          data-icons-still
           href={action.href}
           aria-describedby={verbId}
           onClick={(event) => {
@@ -304,6 +305,7 @@ function NoticeDoor({
         <button
           type="button"
           className="notifrow-door"
+          data-icons-still
           aria-describedby={verbId}
           onClick={() => {
             onOpen();

@@ -4,11 +4,11 @@ import {
   render as rtlRender,
   within,
 } from "@testing-library/react";
-import { Database, ShieldCheck, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
 import type { components } from "../api/schema";
 import type { NavSection } from "../app/nav";
+import { Database, ShieldCheck, UserRound } from "../design-system/icons";
 import { LocaleProvider } from "../i18n";
 import { PHONE_MAX_WIDTH, widthMedia } from "../lib/viewport";
 

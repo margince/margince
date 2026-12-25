@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Pencil } from "lucide-react";
 import { type ReactNode, useId, useRef } from "react";
 import { Button } from "./button";
 import { describedByIds } from "./describedby";
 import { FileDropzoneControl } from "./filedropzone";
+import { Pencil } from "./icons";
 import { OverflowMenu } from "./overflowmenu";
 import { usePanelEdge } from "./panel";
 import "./imageslot.css";

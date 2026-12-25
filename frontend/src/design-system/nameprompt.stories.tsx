@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Bookmark } from "lucide-react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
+import { Bookmark } from "./icons";
 import { NamePrompt } from "./nameprompt";
 
 // The one dialog for a write whose only input is a name. Chrome comes from

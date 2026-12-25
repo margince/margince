@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { RefreshCcw } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { ErrorLine } from "../../design-system/errorline";
 import { IconAction } from "../../design-system/iconaction";
+import { RefreshCcw } from "../../design-system/icons";
 import { calendarDay } from "../../format/calendarday";
 import { formatNumber } from "../../format/format";
 import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";

@@ -209,6 +209,7 @@ function bundleNotices(
     }
   }
   for (const file of cssFiles.filter((file) => file.endsWith(".css"))) {
+    loaded.add(relative(root, file));
     shipped.push(file);
     const pkg = bundledPackage(file);
     if (pkg) packages.set(pkg.root, pkg);

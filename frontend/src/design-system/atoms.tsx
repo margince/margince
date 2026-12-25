@@ -1,4 +1,3 @@
-import type { LucideIcon } from "lucide-react";
 import type {
   CSSProperties,
   ElementType,
@@ -6,6 +5,7 @@ import type {
   ReactNode,
 } from "react";
 import { Heading, type HeadingElement, type HeadingSize } from "./heading";
+import type { LineIcon } from "./icons";
 import { SparksMark } from "./sparksmark";
 import { useDetailTooltip } from "./tooltip";
 import { useWaited } from "./waited";
@@ -81,7 +81,7 @@ type BadgeVariant<Job> = [Extract<Job, "category">] extends [never]
 type NoMark = { icon?: never; live?: never; dot?: never; mark?: never };
 type Plain = { tone?: PlainTone; detail?: never };
 type BadgeMark =
-  | (Plain & Omit<NoMark, "icon"> & { icon?: LucideIcon })
+  | (Plain & Omit<NoMark, "icon"> & { icon?: LineIcon })
   | (Plain & Omit<NoMark, "live" | "dot"> & { live?: boolean; dot?: boolean })
   | (Plain & Omit<NoMark, "mark"> & { mark?: ReactNode })
   // `detail` is the sentence behind a one-word label: a tip, read out after it.
@@ -390,7 +390,7 @@ export function EmptyState({
   plate?: boolean;
   // An empty zone as one quiet line: the subject's glyph in a soft round chip,
   // then the sentence. `action` follows when the zone has a verb.
-  glyph?: LucideIcon;
+  glyph?: LineIcon;
   // Absent on an instructional state whose title and action say it all.
   children?: ReactNode;
 }>) {

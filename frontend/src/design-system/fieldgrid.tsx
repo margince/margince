@@ -56,7 +56,7 @@ export function FieldRow({
   // finds the pin faster than they read nine labels. Decorative by
   // construction — the label beside it is the row's name, so the glyph is
   // hidden from assistive technology and a row without one still reads
-  // identically. Pass a lucide element; the grid sizes it.
+  // identically. Pass a line icon; the grid sizes it.
   icon?: ReactNode;
   // Where the label sits against its value. "top" — the default, and right for
   // every row whose value is text — puts both on the row's first line, so a

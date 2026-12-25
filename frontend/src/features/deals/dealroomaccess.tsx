@@ -1,8 +1,8 @@
-import { Link2, MailX } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../../api/schema";
 import { Badge, Button, OverflowMenu } from "../../design-system/atoms";
 import { ContactLink } from "../../design-system/contactlink";
+import { Link2, MailX } from "../../design-system/icons";
 import { Panel, PanelBody, PanelRow } from "../../design-system/panel";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateAbbrev, formatNumber } from "../../format/format";

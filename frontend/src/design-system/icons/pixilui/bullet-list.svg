@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><style>
+[pathLength]{stroke-dasharray:1}
+:hover .h12{animation:half .28s .12s}
+:hover .h6{animation:half .34s .06s}
+:hover .h{animation:half .4s}
+@keyframes half{0%{animation-timing-function:cubic-bezier(.45,0,.2,1)}40%{stroke-dashoffset:.5;animation-timing-function:cubic-bezier(.23,1,.32,1)}}
+</style>
+<path d="M3.25 5.25a1.25 1.25 0 1 1 2.5 0a1.25 1.25 0 1 1 -2.5 0ZM4.2 5.25a0.3 0.3 0 1 1 0.6 0a0.3 0.3 0 1 1 -0.6 0ZM4.5 5.25L4.51 5.25"/><path class="h" pathLength="1" d="M9.5 5.25L20.75 5.25"/><path d="M3.25 12a1.25 1.25 0 1 1 2.5 0a1.25 1.25 0 1 1 -2.5 0ZM4.2 12a0.3 0.3 0 1 1 0.6 0a0.3 0.3 0 1 1 -0.6 0ZM4.5 12L4.51 12"/><path class="h6" pathLength="1" d="M9.5 12L20.75 12"/><path d="M3.25 18.75a1.25 1.25 0 1 1 2.5 0a1.25 1.25 0 1 1 -2.5 0ZM4.2 18.75a0.3 0.3 0 1 1 0.6 0a0.3 0.3 0 1 1 -0.6 0ZM4.5 18.75L4.51 18.75"/><path class="h12" pathLength="1" d="M9.5 18.75L20.75 18.75"/>
+</svg>

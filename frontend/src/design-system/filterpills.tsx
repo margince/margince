@@ -10,10 +10,10 @@
 // set. Joined into a single object the counts read as part of one label, and
 // the row stopped saying what it is for.
 
-import { Check } from "lucide-react";
 import { floorFigure } from "../format/figure";
 import { formatNumber } from "../format/format";
 import { useLocale, useT } from "../i18n";
+import { Check } from "./icons";
 import "./filterpills.css";
 
 export type FilterPill<Value extends string> = {

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CalendarClock } from "lucide-react";
 import { Avatar } from "./avatar";
+import { CalendarClock } from "./icons";
 import "./recordchip.css";
 
 /** A contact or an account draws its avatar; a meeting draws a clock. */

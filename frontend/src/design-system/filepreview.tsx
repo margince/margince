@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Download, Printer } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import {
   createContext,
@@ -16,6 +15,7 @@ import { useT } from "../i18n";
 import { downloadFrom } from "../lib/download";
 import { EmptyState, Modal, PendingBody } from "./atoms";
 import { IconAction } from "./iconaction";
+import { Download, Printer } from "./icons";
 import "./filepreview.css";
 import { Heading } from "./heading";
 

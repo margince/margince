@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseSource } from "../../scripts/lib/source-tree";
 import { plantedFindings, srcDir } from "../tree";
-import { lucideSparkles, rule, secondMarks } from "./verbvolume.census";
+import { rule, secondMarks } from "./verbvolume.census";
 
 const marks = (markup: string) =>
   secondMarks(parseSource("planted.tsx", `const a = (${markup});`));
@@ -43,43 +43,6 @@ describe("an AI verb is handed no second mark", () => {
         { path: join(srcDir, "features", "planted.ts"), area: "src", text },
       ]),
     ).toEqual(["src/features/planted.tsx:2"]);
-  });
-});
-
-describe("lucide's Sparkles", () => {
-  const taken = (text: string) =>
-    lucideSparkles(parseSource("planted.tsx", text));
-
-  it("is refused under every name an import can take it by", () => {
-    for (const text of [
-      'import { Mail, Sparkles } from "lucide-react";',
-      'import { Sparkles as Star } from "lucide-react";',
-      'import { SparklesIcon } from "lucide-react";',
-      'import { LucideSparkles } from "lucide-react";',
-      'export { Sparkles } from "lucide-react";',
-      'import * as Icons from "lucide-react"; const a = Icons.Sparkles;',
-    ]) {
-      expect(taken(text), text).toEqual([1]);
-    }
-  });
-
-  it("leaves another lucide glyph and the design system's own mark alone", () => {
-    expect(taken('import { Mail } from "lucide-react";')).toEqual([]);
-    expect(
-      taken('import { SparksMark } from "../design-system/sparksmark";'),
-    ).toEqual([]);
-  });
-
-  it("is found in a module that draws no markup of its own", () => {
-    expect(
-      plantedFindings(rule, [
-        {
-          path: join(srcDir, "features", "plant", "icons.ts"),
-          area: "src",
-          text: 'import { Sparkles } from "lucide-react";\nexport const A = Sparkles;\n',
-        },
-      ]),
-    ).toEqual(["src/features/plant/icons.ts:1: lucide's Sparkles"]);
   });
 });
 

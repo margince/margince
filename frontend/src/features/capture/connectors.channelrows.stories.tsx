@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Briefcase, Send } from "lucide-react";
 import type { ReactNode } from "react";
 import { fn } from "storybook/test";
+import { Briefcase, Send } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { ProviderList } from "../../design-system/providerrow";
 import { en as englishCopy } from "../../i18n/en";

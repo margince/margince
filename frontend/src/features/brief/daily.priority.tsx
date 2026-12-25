@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight } from "lucide-react";
 import { useEffect, useId } from "react";
 import { DealSay } from "../../components/dealsay";
 import { dealConversation } from "../../components/homedealaction";
@@ -9,6 +8,7 @@ import { LeadDealReview } from "../../components/leaddealreview";
 import { AppLink } from "../../design-system/applink";
 import { Button, Card } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
+import { ArrowRight } from "../../design-system/icons";
 import { Voice } from "../../design-system/voice";
 import { formatNumber } from "../../format/format";
 import { formatDateTime } from "../../format/format.dates";

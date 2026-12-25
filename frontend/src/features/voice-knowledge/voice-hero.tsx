@@ -1,10 +1,10 @@
-import { ArrowRight, Check, Plus } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import type { components } from "../../api/schema";
 import { Voiceprint } from "../../components/voiceprint";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
+import { ArrowRight, Check, Plus } from "../../design-system/icons";
 import { Meter } from "../../design-system/readings";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
