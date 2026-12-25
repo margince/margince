@@ -496,8 +496,8 @@ FE_HEAP = NODE_OPTIONS="$${NODE_OPTIONS:-} --max-old-space-size=6144"
 ## fe-lint — Biome lint the frontend.
 fe-lint:
 	cd frontend && pnpm install --frozen-lockfile && pnpm lint
-## fe-compiler-lint — the React Compiler's rules (eslint-plugin-react-hooks),
-## ratcheted per file and rule via frontend/scripts/compiler-lint-waivers.txt.
+## fe-compiler-lint — the React Compiler's rules (eslint-plugin-react-hooks);
+## any finding fails.
 fe-compiler-lint:
 	cd frontend && pnpm install --frozen-lockfile && pnpm lint:compiler
 ## fe-build — production build of the web app.
