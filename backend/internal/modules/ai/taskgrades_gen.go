@@ -400,7 +400,7 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/home_review/gemini_gemini-3.8-flash_cloud_frontier.json
 	{Task: "home_review", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "not_supported", State: "stale"},
 	// records/home_review/gemini_gemini-4-hydrogen_cloud_frontier.json
-	{Task: "home_review", Provider: "gemini", Model: "gemini-4-hydrogen", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "current"},
+	{Task: "home_review", Provider: "gemini", Model: "gemini-4-hydrogen", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "stale"},
 	// records/mail_assessment/gemini_gemini-3.8-flash_cloud_frontier.json
 	{Task: "mail_assessment", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/mail_assessment/gemini_gemini-4-hydrogen_cloud_frontier.json

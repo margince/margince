@@ -1,9 +1,9 @@
 {
   "totals": {
     "sites": 71,
-    "sites_best_current": 36,
+    "sites_best_current": 35,
     "sites_best_partial": 0,
-    "sites_best_stale": 35,
+    "sites_best_stale": 36,
     "sites_absent": 0,
     "scenarios": 453,
     "records": 490,
@@ -15865,9 +15865,9 @@
         "thinking_level": "low"
       },
       "sites": 7,
-      "sites_current": 1,
+      "sites_current": 0,
       "sites_partial": 0,
-      "sites_stale": 6,
+      "sites_stale": 7,
       "runs": 183,
       "passed": 173,
       "reliability": 0.9453551912568307,
@@ -30300,24 +30300,8 @@
       "key": "home_review/home_review",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "current",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-4-hydrogen",
-          "env": "cloud_frontier",
-          "thinking_level": "low"
-        },
-        "band": "supported_degraded",
-        "runs": 81,
-        "passed": 71,
-        "reliability": 0.8765432098765432,
-        "reliability_interval": {
-          "lower": 0.822083,
-          "upper": 0.916036
-        },
-        "state": "current"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "account_owner_afternoon_keeps_its_order",
@@ -30497,10 +30481,10 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "current",
+          "state": "stale",
           "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 16,
+          "scenarios_measured": 0,
           "scenarios_total": 16,
           "runs": 81,
           "passed": 71,
@@ -30517,7 +30501,27 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "16 scenarios it scored have changed since (how a run is graded): account_owner_afternoon_keeps_its_order, account_owner_day_with_website_noise, afternoon_before_leave_changes_its_order, deal_and_task_day_briefs_every_deal, dismissed_too_early_is_not_chased_again, fresh_order_leads_with_a_web_lead_waiting and 10 more",
+          "stale_cause": {
+            "grader_changed": [
+              "account_owner_afternoon_keeps_its_order",
+              "account_owner_day_with_website_noise",
+              "afternoon_before_leave_changes_its_order",
+              "deal_and_task_day_briefs_every_deal",
+              "dismissed_too_early_is_not_chased_again",
+              "fresh_order_leads_with_a_web_lead_waiting",
+              "last_day_before_leave_keeps_our_promises",
+              "lead_heavy_day_keeps_the_one_owed_mail",
+              "mixed_full_day_answers_every_obligation",
+              "morning_full_portfolio_ranks_the_quote_first",
+              "outreach_day_finds_the_open_yes",
+              "overfull_day_still_finds_four_jobs",
+              "partner_check_fresh",
+              "partner_check_update",
+              "quiet_day_pushes_nothing",
+              "update_colleague_buyer_is_not_chased"
+            ]
+          }
         }
       ]
     },
