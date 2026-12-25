@@ -302,15 +302,15 @@ func renderInOrder(rows []ranked, reader ids.UUID) []briefapi.WorklistItem {
 }
 
 func less(a, b *ranked) bool {
-	first, _ := rankDecision(a, b)
+	first, _ := rankDecision(a, b, rankSteps)
 	return first
 }
 
 // Sort and explanation must agree on the first decisive step. Passing each
 // row by reference avoids copying the entire card at every step of every tie.
-func rankDecision(a, b *ranked) (bool, *rankStep) {
-	for i := range rankSteps {
-		step := &rankSteps[i]
+func rankDecision(a, b *ranked, steps []rankStep) (bool, *rankStep) {
+	for i := range steps {
+		step := &steps[i]
 		if decided, first := step.decides(a, b); decided {
 			return first, step
 		}
@@ -351,7 +351,7 @@ func byExpected(a, b *ranked) (decided, order bool) {
 }
 
 func compare(a, b *ranked) briefapi.WorklistComparison {
-	first, step := rankDecision(a, b)
+	first, step := rankDecision(a, b, rankSteps)
 	// Lead slots can restore source order after the sort.
 	if step == nil || !first && (a.leadPosition > 0 || b.leadPosition > 0) {
 		return briefapi.WorklistComparison{Comparator: briefapi.WorklistComparisonComparatorOrder}

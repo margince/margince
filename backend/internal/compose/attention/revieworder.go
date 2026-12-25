@@ -43,57 +43,32 @@ func ReviewedRanks(review *briefapi.HomeReview) reviewRanks {
 	return ranks
 }
 
-// rankReviewedWork gives each row its rank in the reader's personal review, and
-// answers the page's `ordered_by_review`. A later page answers nothing, because
-// it follows the order its first page froze.
 func (s *Service) rankReviewedWork(ctx context.Context, scope string, cursor worklistCursor, rows []ranked) *bool {
+	s.applyReviewRanks(ctx, scope, rows)
+	// Later pages follow the order their first page froze.
+	if sortByRank(rows) && cursor == (worklistCursor{}) {
+		return new(true)
+	}
+	return nil
+}
+
+func (s *Service) applyReviewRanks(ctx context.Context, scope string, rows []ranked) {
 	src, ok := s.homeDeals.(personalReviewSource)
 	if !ok || scope != scopeMine || s.taskOwner != ids.Nil || s.homeAllRows || len(rows) == 0 {
-		return nil
+		return
 	}
 	review, err := src.PersonalReview(ctx)
 	if err != nil {
 		slog.WarnContext(ctx, "Worklist could not read personal priorities", "error", err)
-		return nil
+		return
 	}
 	ranks := ReviewedRanks(&review)
-	for i, row := range rows {
-		rows[i].reviewRank = ranks.work(row.item)
+	if len(ranks) == 0 {
+		return
 	}
-	if cursor != (worklistCursor{}) || !reviewDecides(rows) {
-		return nil
-	}
-	return new(true)
-}
-
-// reviewDecides says whether a review rank separates two rows that the pin and
-// the band leave level. Leads go back to their own order, so two of them never
-// count as such a pair.
-func reviewDecides(rows []ranked) bool {
-	type place struct {
-		pinned bool
-		band   string
-	}
-	placeOf := func(row *ranked) place {
-		return place{pinned: row.item.Level == levelPinned, band: bandOfRow(row)}
-	}
-	leads := reorderedLeads(rows)
-	otherWork := map[place]int{}
 	for i := range rows {
-		row := &rows[i]
-		if len(leads) > 0 && row.leadPosition > 0 {
-			continue
-		}
-		at := placeOf(row)
-		if rank, seen := otherWork[at]; seen && rank != row.reviewRank {
-			return true
-		}
-		otherWork[at] = row.reviewRank
+		rows[i].reviewRank = ranks.work(rows[i].item)
 	}
-	return slices.ContainsFunc(leads, func(i int) bool {
-		rank, seen := otherWork[placeOf(&rows[i])]
-		return seen && rank != rows[i].reviewRank
-	})
 }
 
 type reviewRanks map[string]int

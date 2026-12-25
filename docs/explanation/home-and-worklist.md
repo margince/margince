@@ -87,10 +87,9 @@ A row gets a hard level that says what kind of work it is (`rank.go`). From the 
 `levelBlocking` and `levelRoutine`. A level is never a score. With a score, a big enough pile of cheap work
 outranks one customer who waits; with levels, sixty duplicate merges never reach the top.
 
-`rankSteps` in `ranksteps.go` is the order of ranking steps, and `less` stops at the first step that decides
-a pair. `pin`, `band` and `crowded` come before `level`, so a crowded row can sort below a row of a lower level. The steps, in order,
-are `pin`, `band`, `crowded`, `level`, `deadline`, `expected_revenue`, `opportunity`,
-`waiting_days`, `relationship`, `occurrence`. The comparison data follows the same steps.
+The first [ranking step](../../backend/internal/compose/attention/ranksteps.go) that separates two rows explains their order.
+A crowded row can sort below a row of a lower level. The Worklist says the personal review took part only when
+it separates rows still tied after pins, bands and commitments. New leads from the website keep their own order.
 The screen shows the facts that admit work, without a sentence for each comparison.
 Deadline leads the steps after `level` because an agreed date runs out.
 

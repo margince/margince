@@ -4,6 +4,8 @@
 package attention
 
 import (
+	"slices"
+
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
@@ -22,7 +24,7 @@ type rankStep struct {
 
 // Earlier steps take precedence. The band includes crowding so a single
 // busy source cannot displace every other kind of work.
-var rankSteps = []rankStep{
+var beforeReview = []rankStep{
 	{
 		name: "pin",
 		// A pin is a level difference and orders as one, but it is named
@@ -92,6 +94,9 @@ var rankSteps = []rankStep{
 			return briefapi.WorklistComparison{Comparator: briefapi.WorklistComparisonComparatorLevel, Mine: levelValue(a.item.Level), Theirs: levelValue(b.item.Level)}
 		},
 	},
+}
+
+var rankSteps = slices.Concat(beforeReview, []rankStep{
 	{
 		name:    "order",
 		decides: func(a, b *ranked) (bool, bool) { return a.reviewRank != b.reviewRank, a.reviewRank > b.reviewRank },
@@ -236,4 +241,4 @@ var rankSteps = []rankStep{
 			}
 		},
 	},
-}
+})

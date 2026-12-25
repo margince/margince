@@ -321,7 +321,6 @@ func (s *Service) worklistFrom(
 	// the three it was assembled from.
 	rows = markCrowding(rows)
 	orderedByReview := s.rankReviewedWork(ctx, scope, cursor, rows)
-	sortByRank(rows)
 	shown, more, reached, walk, rest, tailFailed := s.cut(ctx, rows, limit, cursor, scope, filter, day, bounded, missing)
 	// A walk this reader named and cannot continue — expired, somebody else's,
 	// or minted under another question. It cannot be answered with a page: an

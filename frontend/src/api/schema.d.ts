@@ -69320,9 +69320,8 @@ export interface components {
             queue: components["schemas"]["WorklistItem"][];
             /**
              * @description True when the reader's personal review, which a model writes, took part in the
-             *     order of `queue`: its rank separates at least two rows that pins and the urgency
-             *     bands leave level. Those two still come before that rank, and fixed rules
-             *     decide the rest. New website inquiries keep their own order among themselves, so a
+             *     order of `queue`. The review must separate two rows still tied after pins,
+             *     urgency bands and commitments. New website inquiries keep their own order among themselves, so a
              *     rank on them counts only against other work in the same band. Absent
              *     when fixed rules alone gave the order: no review ran, it named none of these rows,
              *     each row it named had no other row to compare with, it could not be read, or the
