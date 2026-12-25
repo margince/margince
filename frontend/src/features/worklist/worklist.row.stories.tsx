@@ -4,7 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
-import { Panel } from "../../design-system/panel";
+import { WorkGroup } from "../../design-system/workrow";
 import {
   emptyListAnswer,
   meRoute,
@@ -71,13 +71,11 @@ const meta: Meta<typeof WorklistRow> = {
   decorators: [
     (Story) => (
       <StoryProviders>
-        <Panel title="What to do next">
-          <ol className="worklist-list">
-            <li>
-              <Story />
-            </li>
-          </ol>
-        </Panel>
+        <div className="worklist">
+          <WorkGroup heading="Now">
+            <Story />
+          </WorkGroup>
+        </div>
       </StoryProviders>
     ),
   ],
@@ -95,10 +93,7 @@ const openTheRowMenu: Story["play"] = async ({ canvasElement }) => {
 };
 
 const baseArgs = {
-  position: 1,
   owner: "",
-  selected: false,
-  onSelect: () => undefined,
   onReview: () => undefined,
 };
 
@@ -816,13 +811,8 @@ export const AMessageOnALimitedThread: Story = {
   },
 };
 
-// A decision, answered from the row that ranked it.
-//
-// The verb is the row's one filled control and it opens a drawer rather than
-// drawing the card inline: the card carries evidence, a draft and three
-// answers, and measured on a phone it stood 440px tall inside a row whose
-// ceiling is 208. Closed, which is this row's own state — the drawer is the
-// approval card's story.
+// A decision, answered from the row that ranked it: its verb opens the card in a
+// drawer.
 export const ADecisionToAnswerOnTheRow: Story = {
   args: {
     ...baseArgs,
@@ -846,24 +836,8 @@ export const ADecisionToAnswerOnTheRow: Story = {
   },
 };
 
-// The row in hand: the one the pane beside the queue is about.
-//
-// Marked on its edge rather than by a fill — the first row is selected on
-// arrival, so a fill would paint a block of colour across the top of every day
-// rather than answering which row the reader is working on. The rank is a
-// pressed button here, which is the other half of the same state.
-export const TheRowInHand: Story = {
-  args: { ...baseArgs, selected: true, item: noticeItem() },
-};
-
-// A deal going quiet, with its figures and a crowded "why here".
-//
-// Two states no other story here draws. The deal's FIGURES on the meta line,
-// which is the concept's sharpest example: a €160,100 deal was once reduced to
-// "no contact for 83 days" while the money sat on the wire the whole time. And
-// the FOLD, holding the reasons past the third together with why this row beat
-// the one below it — one press for a reader who disagrees with the order, and
-// no line of height for the many who do not.
+// A deal going quiet: one reason beside it. Its value and closing date are in
+// the deal.
 export const ADealAtRiskWithItsFigures: Story = {
   args: {
     ...baseArgs,

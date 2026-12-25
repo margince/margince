@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ArrowLeft } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { ProgressBar } from "../../design-system/progressbar";
@@ -173,16 +174,20 @@ export function DailyEmptyTab({
     </section>
   );
 }
+
+/** One row: leave this item for later, how much is left, and the full list. */
 export function DrawerFoot({
   count,
   onLeave,
-}: Readonly<{ count: number; onLeave: () => void }>) {
+  skip,
+}: Readonly<{ count: number; onLeave: () => void; skip?: ReactNode }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   return (
-    <p className="home-drawer-foot t-caption">
-      <span>
+    <div className="home-drawer-foot">
+      {skip}
+      <span className="t-caption">
         {plural("home.drawer.left", count, {
           count: formatNumber(count, locale),
         })}
@@ -197,6 +202,6 @@ export function DrawerFoot({
       >
         {t("home.drawer.fullWorklist")}
       </button>
-    </p>
+    </div>
   );
 }

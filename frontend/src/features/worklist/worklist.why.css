@@ -33,10 +33,12 @@
 }
 
 /* With the section's own 8 this is the 16 from a bubble to what is asked. */
+.worklist-why-section > .worklist-why-todo {
+  margin-block-start: var(--space-2);
+}
 .worklist-why-todo {
   display: grid;
   gap: var(--space-2);
-  margin-block-start: var(--space-2);
 }
 .worklist-why-todo > p {
   margin: 0;

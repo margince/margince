@@ -85,22 +85,6 @@ function changedBy(item: WorklistItem, change: CalendarChange): string {
   return partyName(item)?.trim() ?? "";
 }
 
-/**
- * The sentence a row says, naming who changed a meeting when one did. Null for
- * a row whose title and controls already say what it asks.
- */
-export function askSentence(
-  item: WorklistItem,
-  t: Translator,
-  reader?: AskReader,
-): string | null {
-  const meeting = meetingAsk(item, t);
-  if (meeting) return meeting;
-  const key = askKey(item, reader);
-  if (!key) return null;
-  return key === OUTCOME_ASK ? outcomeAsk(item, t, false) : t(key);
-}
-
 /** What the reader may do, which decides whether an ask offers it. */
 export type AskReader = Readonly<{ canAddContacts: boolean }>;
 
@@ -146,17 +130,9 @@ export function meetingAsk(
     : t(labelFor(ASK_BY_MEETING_CHANGE, change.kind));
 }
 
-/**
- * The reason a brief item's ask already says, so the row does not repeat it.
- * Pass `said` only when the card drew that ask, and not while it asks whether
- * it may be done.
- */
-export function askedReason(
-  item: WorklistItem,
-  said = true,
-): string | undefined {
-  if (!said || !saysOpen(item) || item.source !== "brief_item")
-    return undefined;
+// The most actionable reason a brief item's ask can lead with.
+function askedReason(item: WorklistItem): string | undefined {
+  if (!saysOpen(item) || item.source !== "brief_item") return undefined;
   const kinds = new Set(item.because.map((reason) => reason.kind));
   return BRIEF_ASK_BY_REASON.find(([kind]) => kinds.has(kind))?.[0];
 }

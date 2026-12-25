@@ -12,6 +12,7 @@ import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { day, jsonResponse, row, stub } from "../../testing/worklist.testkit";
 import { WorklistScreen } from "./worklist";
+import { pressInRowMenu } from "./worklist.row.testing";
 
 afterEach(() => {
   cleanup();
@@ -142,11 +143,7 @@ describe("a relationship the reader has decided is over", () => {
     const user = userEvent.setup();
     renderUnderAToastRegion();
 
-    await user.click(
-      await screen.findByRole("button", {
-        name: en["worklist.verb.stopFollowing"],
-      }),
-    );
+    await pressInRowMenu(en["worklist.verb.stopFollowing"]);
     await waitFor(async () => {
       expect(await dismissal()).toEqual({
         method: "PUT",

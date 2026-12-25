@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Button } from "./atoms";
+import { linkVerb } from "./callaction";
 import { QuietVerbs } from "./verbvolume";
 
 afterEach(cleanup);
@@ -51,6 +52,20 @@ describe("a control's volume follows its region", () => {
       </QuietVerbs>,
     );
     expect(face("Draft reply")).toContain("btn-primary");
+  });
+});
+
+describe("a verb that is a link", () => {
+  const book = () => linkVerb("#/book", null, "Book", undefined, true);
+  const linkFace = () =>
+    screen.getByRole("link", { name: "Book" }).className.split(" ");
+
+  it("is filled on its own, and outlined inside a quiet region", () => {
+    const { unmount } = render(book());
+    expect(linkFace()).toContain("btn-primary");
+    unmount();
+    render(<QuietVerbs>{book()}</QuietVerbs>);
+    expect(linkFace()).toContain("btn-ghost");
   });
 });
 

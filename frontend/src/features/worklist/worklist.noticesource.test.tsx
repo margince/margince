@@ -6,7 +6,6 @@
 // A notice about a mail or a meeting opens that activity from its name, on the
 // Worklist where such notices are read.
 
-import { wholeEnd } from "../../design-system/voiceend";
 import "@testing-library/jest-dom/vitest";
 import { focusManager } from "@tanstack/react-query";
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
@@ -19,6 +18,7 @@ import {
   row,
   type WorklistItem,
 } from "../../testing/worklist.testkit";
+import { rowDetail } from "./worklist.row.testing";
 
 afterEach(() => {
   cleanup();
@@ -149,9 +149,9 @@ describe("a notice about an activity", () => {
     renderUpdates([mailNotice]);
 
     const name = await screen.findByRole("button", {
-      name: wholeEnd("Summary updated · Pricing for Q4"),
+      name: "Summary updated",
     });
-    expect(name).toHaveAttribute("aria-haspopup", "dialog");
+    expect(rowDetail()).toBe("Pricing for Q4");
     await userEvent.setup().click(name);
 
     const drawer = await screen.findByRole("dialog");
@@ -179,7 +179,7 @@ describe("a notice about an activity", () => {
 
     await userEvent.setup().click(
       await screen.findByRole("button", {
-        name: wholeEnd("Summary updated · Quarterly review"),
+        name: "Summary updated",
       }),
     );
 
@@ -204,7 +204,7 @@ describe("a notice about an activity", () => {
     ]);
     await user.click(
       await screen.findByRole("button", {
-        name: wholeEnd("Summary updated · Quarterly review"),
+        name: "Summary updated",
       }),
     );
     await screen.findByText("We agreed on the rollout.");
@@ -226,7 +226,7 @@ describe("a notice about an activity", () => {
 
     await userEvent.setup().click(
       await screen.findByRole("button", {
-        name: wholeEnd("Summary updated"),
+        name: "Summary updated",
       }),
     );
     await screen.findByText("Here is the price list.");

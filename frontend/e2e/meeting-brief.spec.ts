@@ -272,7 +272,7 @@ test.describe("on a phone", () => {
   }) => {
     await openBrief(page, { meetingBrief: "plan" });
     const drawer = await boxOf(page, DRAWER);
-    const objective = await boxOf(page, ".mb-headline");
+    const objective = await boxOf(page, '[data-testid="meeting-headline"]');
     const arc = await boxOf(page, ".mb-line");
     // The headline and the history line stay inside the 390px sheet.
     for (const box of [objective, arc]) {

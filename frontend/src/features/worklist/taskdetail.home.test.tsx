@@ -28,9 +28,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-// Home's drawer shows a queue task as the queue names it. The kind and the
-// deadline sit over the step, then the story Margince wrote and one filled
-// verb. The reasons and sources stay folded until asked for.
+// Home's drawer heads a queue task with its record. The deadline sits over the
+// task's words, then the verbs and the facts. The rest is one fold.
 
 const TASK = {
   id: "task-1",
@@ -154,24 +153,47 @@ function openHome(
   );
 }
 
-test("the head reads as the queue row, with the story under it", async () => {
+const onFace = () =>
+  [...document.querySelectorAll("[data-voice]")].filter(
+    (bubble) => !bubble.closest("details"),
+  );
+
+const STORY =
+  "A revised plan went out on Friday. Check for a reply before you ask again.";
+
+test("a task about a record is headed by it, with the task's words as the one bubble", async () => {
   openHome({
     title: "Check the plan acceptance",
     when: { text: "Due Friday", urgent: true },
   });
 
+  expect(await screen.findByRole("link", { name: "Rollout" })).toBe(
+    screen.getByRole("heading", { level: 2 }).firstElementChild,
+  );
+  expect(
+    await screen.findByRole("link", { name: "Weber Systems" }),
+  ).toBeTruthy();
+  expect(screen.getByText("Due Friday").hasAttribute("data-late")).toBe(true);
+  // The story is read, and waits in the fold.
+  expect((await screen.findByText(STORY)).closest("details")).not.toBeNull();
+  expect(onFace()).toHaveLength(1);
+  expect(onFace()[0]?.textContent).toContain(
+    wholeEnd("Check the plan acceptance"),
+  );
+});
+
+test("a task about no record is headed by its own plain words, with the story as the one bubble", async () => {
+  openHome({ title: "Check the plan acceptance" }, { ...TASK, links: [] });
+
   const title = await screen.findByRole("heading", {
     level: 2,
-    name: wholeEnd("Check the plan acceptance"),
+    name: "Check the plan acceptance",
   });
-  expect(title.querySelector("[data-voice]")).not.toBeNull();
-  expect(await screen.findByText(en["task.type.review"])).toBeTruthy();
-  expect(screen.getByText("Due Friday").hasAttribute("data-urgent")).toBe(true);
-  expect(
-    await screen.findByText(
-      "A revised plan went out on Friday. Check for a reply before you ask again.",
-    ),
-  ).toBeTruthy();
+  expect(title.querySelector("[data-voice]")).toBeNull();
+  await screen.findByText(STORY);
+  expect(screen.getAllByText(STORY)).toHaveLength(1);
+  expect(onFace()).toHaveLength(1);
+  expect(onFace()[0]?.textContent).toContain("A revised plan went out");
 });
 
 test.each(["model", "deterministic"] as const)(
@@ -203,13 +225,32 @@ test("an undated task shows no deadline, and an agent's task no badge in the hea
   openHome({ title: "Check the plan acceptance" });
 
   await screen.findByText(en["task.type.review"]);
-  const line = document.querySelector(".task-home-line");
-  expect(line?.children).toHaveLength(1);
-  expect(document.querySelector(".task-detail-head .badge")).toBeNull();
+  const line = document.querySelector(".work-detail-due");
+  expect(line).toBeNull();
+  expect(document.querySelectorAll(".badge")).toHaveLength(
+    document.querySelectorAll("details .badge, [data-voice] .badge").length,
+  );
 });
 
-test("two linked records show, and the rest wait behind more", async () => {
-  openHome({});
+test("two further records show, and the rest wait behind more", async () => {
+  const link = (entity_type: string, entity_id: string) => ({
+    activity_id: "task-1",
+    entity_type,
+    entity_id,
+    id: `l-${entity_id}`,
+  });
+  openHome(
+    {},
+    {
+      ...TASK,
+      links: [
+        link("contact", "c-3"),
+        link("contact", "c-1"),
+        link("contact", "c-2"),
+        link("deal", "d-1"),
+      ],
+    },
+  );
 
   const more = await screen.findByRole("button", {
     name: en["tasks.moreLinks_one"].replace("{count}", "1"),
@@ -223,12 +264,12 @@ test("two linked records show, and the rest wait behind more", async () => {
 test("the reasons and sources are folded, and each sentence is said once", async () => {
   openHome({});
 
-  const why = await screen.findByText(en["worklist.why.title"]);
+  const why = await screen.findByText(en["home.pane.why"]);
   expect(why.closest("details")?.hasAttribute("open")).toBe(false);
-  // The source shows in the Sources fold and beside the sentence it backs.
+  // The source shows under Sources and beside the sentence it backs.
   expect(await screen.findAllByText("Revised plan sent")).toHaveLength(2);
   expect(screen.getAllByText("Promise to send the plan")).toHaveLength(2);
-  // The story's two sentences stand above; the fold keeps the other two.
+  // The story's two sentences lead the fold; the other two follow it.
   expect(screen.getByText("The plan was promised for Monday.")).toBeTruthy();
   expect(screen.getByText("Acceptance is not confirmed yet.")).toBeTruthy();
   expect(
@@ -266,9 +307,9 @@ test("marks a deadline moved into the past as late from the task's own date", as
   );
 
   await screen.findByText(en["task.type.review"]);
-  const when = document.querySelector(".task-home-when");
+  const when = document.querySelector(".work-detail-due");
   expect(when?.textContent).not.toContain("Due Friday");
-  expect(when?.hasAttribute("data-urgent")).toBe(true);
+  expect(when?.hasAttribute("data-late")).toBe(true);
 });
 
 test("marks a dated deadline late by the day it names, not by its stored instant", async () => {
@@ -289,6 +330,6 @@ test("marks a dated deadline late by the day it names, not by its stored instant
 
   await screen.findByText(en["task.type.review"]);
   expect(
-    document.querySelector(".task-home-when")?.hasAttribute("data-urgent"),
+    document.querySelector(".work-detail-due")?.hasAttribute("data-late"),
   ).toBe(true);
 });

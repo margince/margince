@@ -1,0 +1,132 @@
+/* A piece of work beside its list. The holder keeps 16 between the parts. */
+.work-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.work-detail:empty {
+  display: none;
+}
+
+.work-detail-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.work-detail-name {
+  min-inline-size: 0;
+}
+
+.work-detail-name > h2 {
+  overflow-wrap: anywhere;
+}
+
+.work-detail-above {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  color: var(--textSecondary);
+}
+
+/* The name is the way to the record, and says so when pointed at or focused. */
+.work-detail-head a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.work-detail-head a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
+.work-detail-amount {
+  flex: none;
+  font: var(--fontBodyLarge);
+  font-weight: var(--fontWeightMedium);
+}
+
+.work-detail-due {
+  color: var(--textSecondary);
+}
+
+.work-detail-due[data-late] {
+  color: var(--warningText);
+}
+
+.work-detail-verbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gapActions);
+}
+
+.work-detail-verbs:empty {
+  display: none;
+}
+
+/* A line about the verbs reads under the whole row. */
+.work-detail-verbs > :is(p, small) {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.work-detail-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--borderSubtle);
+}
+
+.disclosure.work-detail-fold {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.work-detail-fold > .disclosure-summary {
+  inline-size: fit-content;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+
+.work-detail-fold > .disclosure-summary > .disclosure-label {
+  flex: initial;
+}
+
+.work-detail-fold > .disclosure-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.work-detail-fold > .disclosure-body > * {
+  margin: 0;
+}
+
+.work-detail-fold > .disclosure-body > :empty {
+  display: none;
+}
+
+.work-detail-captions {
+  display: grid;
+  gap: var(--space-1);
+}
+
+:is(.work-detail-above, .work-detail-captions):empty {
+  display: none;
+}
+
+.work-detail-captions > * {
+  margin: 0;
+}
+
+@media (pointer: coarse) {
+  .work-detail-fold > .disclosure-summary {
+    --controlHeight: 44px;
+    min-block-size: var(--controlHeight);
+  }
+}

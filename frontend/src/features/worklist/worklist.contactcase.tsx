@@ -29,15 +29,26 @@ function authorityKey(contactCase: AttentionContactCase): MessageKey {
 }
 
 /**
- * A group of contacts that may be duplicates, on its Worklist row. The row
- * names the members and their owners; the decision is made in the review.
+ * A group of contacts that may be duplicates, whole: who they are, whose they
+ * are, and the way into the review where the decision is made.
  */
 export function ContactCaseDecision({
   item,
 }: Readonly<{ item: WorklistItem }>) {
+  return (
+    <>
+      <ContactCaseMembers item={item} />
+      <div className="worklist-pair-actions">
+        <ContactCaseVerb item={item} />
+      </div>
+    </>
+  );
+}
+
+/** The members and their owners, which the row says and one line cannot hold. */
+export function ContactCaseMembers({ item }: Readonly<{ item: WorklistItem }>) {
   const t = useT();
   const { locale } = useLocale();
-  const [open, setOpen] = useState(false);
   const contactCase = item.contact_case;
   if (!contactCase) return null;
   const names = listFormat(locale, {
@@ -59,20 +70,30 @@ export function ContactCaseDecision({
       <p className="t-caption worklist-pair-steward">
         {t(ownersKey(contactCase), { names })} {t(authorityKey(contactCase))}
       </p>
-      <div className="worklist-pair-actions">
-        <Button
-          variant={contactCase.can_merge ? "primary" : "ghost"}
-          onClick={() => setOpen(true)}
-        >
-          {t("worklist.contactCase.review")}
-        </Button>
-      </div>
+    </div>
+  );
+}
+
+export function ContactCaseVerb({ item }: Readonly<{ item: WorklistItem }>) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const contactCase = item.contact_case;
+  if (!contactCase) return null;
+  return (
+    <>
+      <Button
+        action="review"
+        variant={contactCase.can_merge ? "primary" : "ghost"}
+        onClick={() => setOpen(true)}
+      >
+        {t("worklist.contactCase.review")}
+      </Button>
       <ContactCaseReview
         contactId={contactCase.anchor_id}
         chosen={false}
         open={open}
         onClose={() => setOpen(false)}
       />
-    </div>
+    </>
   );
 }

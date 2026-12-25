@@ -189,10 +189,7 @@
    ending in the call to action. Laid out as a block it drew a page-wide picker
    with the confirm and the cancel wrapped underneath, so what the reader opened
    read as three unrelated controls rather than as one question.
-   WHERE that line sits is the ROW's business and not this rule's — only the row
-   knows what else stands on it, and `.worklist-row-acts >
-   .worklist-manager-control` (worklist.row.css) gives the form its own full
-   line on the verbs' own trailing edge. This owns the inside of the form. */
+   It stands open under the row it hands over. */
 .worklist-manager-control {
   display: flex;
   flex-wrap: wrap;
@@ -256,35 +253,6 @@
   margin: 0;
 }
 
-/* The way into the pane: the rank, made pressable.
-   A button rather than the whole row, because the row already holds links and
-   verbs — a control wrapping controls is a press whose target the reader has
-   to guess at. It carries no chrome of its own so the rank still reads as a
-   number rather than as a button that happens to say "3". */
-.worklist-rank-select {
-  background: none;
-  border: 0;
-  cursor: pointer;
-  padding: 0;
-  /* The geometry belongs to whatever the ROW's flex item is, and once the rank
-     is pressable that is this button rather than the digit inside it — so
-     `.worklist-rank`'s own floor stops protecting the column. Without these
-     the button took its content's shrink-to-fit width and measured 4px across:
-     the promise stated on `.worklist-rank` below (a two-digit number must not
-     shift the titles beside it) was broken, and the press target was one no
-     pointer could reasonably hit.
-     --space-6 is 24px, which is the AA target floor; `.worklist-rank` takes the
-     same rung so a row offering no press keeps its title at the same x. */
-  flex: 0 0 auto;
-  min-height: var(--space-6);
-  min-width: var(--space-6);
-}
-
-.worklist-rank-select:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-}
-
 /* The contact the pane is about: their chip and their name, on one line, as the
    panel's title. The name is a link, so the pair has to sit on a baseline the
    heading's own type sets rather than on the chip's. */
@@ -292,102 +260,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-}
-
-/* THE INSET THE PANEL PAYS FOR, on the blocks that are its direct children.
-   `PanelRow` carries the panel's own margin and these do not, so a band
-   heading began a full --padPanel to the left of
-   every row they stand over — lines that read as having escaped the card. They
-   stay direct children because a `PanelBody` around them would draw the
-   panel's seam hairline between a heading and the rows it heads, which is the
-   one place panel.css says a rule must never fall. */
-.worklist-band {
-  padding-inline: var(--padPanel);
-}
-
-/* The band heading, above its own <ol>. The page draws one list per band, so
-   the heading is a sibling of the list rather than a child of its first item —
-   which keeps each band's rows under their own heading.
-   The first heading needs no gap above it. */
-.worklist-band {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: var(--space-5) 0 var(--space-2);
-}
-.worklist-band > h3 {
-  margin: 0;
-}
-
-/* The band's own rule, running from the word to the count at the far inset:
-   a heading over rows reads as a section only when something draws the line
-   the section starts on, and the eyebrow alone read as one more caption in a
-   column of them. The rule is the seam hairline every other rule in a card
-   takes, drawn after the word so the word keeps the leading edge; `order`
-   puts it between the word and the count, which follows it in the tree. */
-.worklist-band::after {
-  content: "";
-  order: 1;
-  flex: 1 1 auto;
-  height: 1px;
-  background: var(--borderSubtle);
-}
-
-/* How much the band holds, at its far end, in the figure's own numerals. */
-.worklist-band-count {
-  order: 2;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.worklist-queue-band:first-child .worklist-band {
-  margin-top: 0;
-}
-
-/* The sub-heading inside a band: which day this run of work is due.
-   Indented to the same gutter as the band above it, so it reads as a division
-   WITHIN the band rather than as a band of its own. */
-.worklist-due-run {
-  display: block;
-  margin: var(--space-4) 0 var(--space-2);
-  padding-inline: var(--padPanel);
-}
-
-/* The rank reads as a marker beside the row rather than as part of the
-   sentence, so it is set at a fixed width: a two-digit number must not shift
-   the titles beside it.
-   The width is the same rung `.worklist-rank-select` takes, because the two
-   stand in the same column — a pressable rank and a bare one at different
-   widths would put the titles beside them at two different x. */
-.worklist-rank {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  min-width: var(--space-6);
-  block-size: var(--space-6);
-  border-radius: var(--r-sm);
-  background: var(--bgChip);
-  color: var(--textPrimary);
-  font-weight: var(--fontWeightMedium);
-  font-variant-numeric: tabular-nums;
-  transition:
-    background-color var(--dur-state) var(--ease-out),
-    color var(--dur-state) var(--ease-out);
-}
-
-/* The tile of the row in hand is filled in the primary ink: it is the one
-   control on the row that opens the pane. Lit in the accent under the pointer,
-   so a rank that can be pressed answers the pointer where a bare digit would
-   not. */
-.worklist-rank-select:hover:where(:not(:disabled, [aria-disabled="true"]))
-  .worklist-rank {
-  background: var(--accentLight);
-  color: var(--accentText);
-}
-.worklist-row-selected .worklist-rank {
-  background: var(--textPrimary);
-  color: var(--textInverse);
 }
 
 /* The guardrail over the queue's own hiding rules. A diagnostic behind a
@@ -468,20 +340,6 @@
 .worklist-more > p {
   margin: 0;
 }
-/* The queue on a phone.
- *
- * The row is a three-column line — rank, text, verbs — and the verbs are
- * `flex: 0 0 auto`, so they never yield width. On a 390px screen that leaves
- * the title column squeezed to a few characters per line while three buttons
- * hold their full width beside it: the rep is reading a column of broken words
- * next to controls they cannot comfortably hit.
- *
- * The fix is to stop competing for one line. The text takes the width, and the
- * verbs move below it where they can wrap and take a real target height.
- *
- * 720px is the tree's own breakpoint, not a number chosen here — the modal, the
- * record head and the page zones all turn at it.
- */
 @media (max-width: 720px) {
   /* THE WORK COMES FIRST on a phone.
    *
@@ -547,31 +405,10 @@
   gap: var(--space-1);
 }
 
-.worklist-context-back {
-  display: none;
-}
-
-@media (max-width: 800px) {
-  .worklist-context-open > .worklist-main,
-  .worklist-context-idle > aside {
-    display: none;
-  }
-
-  .worklist-context-back {
-    display: inline-flex;
-  }
-}
-
 /* Upcoming and backlog, the closing section of Today: its name and count on
    one line. */
 .worklist-upcoming-head {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .worklist-rank {
-    transition: none;
-  }
 }

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// The message or meeting a notice is about, opened beside the queue.
+// What a row opens over the queue: the task, meeting or message it is about, and
+// for any other row its details.
 //
 // An activity has no page of its own (`lib/entity.ts`), so `rowHref` gives a
 // notice about one no address. It opens in the drawer for its kind instead.
@@ -16,6 +17,7 @@ import { useActivity } from "../../lib/activityread";
 import { useCanWrite } from "../../lib/capability";
 import { useViewerZone } from "../../lib/viewerzone";
 import { rowHref } from "../../lib/worklistcopy";
+import { itemWorkWords, useWorkWords } from "../../lib/workrow";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
 import { WorklistWhy } from "./worklist.why";
 
@@ -49,6 +51,9 @@ export function rowSourceUnavailable(item: WorklistItem): boolean {
 const TaskDetailModal = lazy(async () => ({
   default: (await import("./taskdetailmodal")).TaskDetailModal,
 }));
+const ItemDetailModal = lazy(async () => ({
+  default: (await import("./taskdetailmodal")).ItemDetailModal,
+}));
 const OpenEmailDrawer = lazyWhenAsked(
   async () => ({
     default: (await import("../mail/openemaildrawer")).OpenEmailDrawer,
@@ -63,42 +68,65 @@ const OpenActivityDrawer = lazyWhenAsked(
   (props) => Boolean(props.activityId),
 );
 
-/** Open the current activity read beside the queue, keeping its filters and scroll position. */
+// A row that is an activity of its own opens with its reasons beside it.
+const EXPLAINED: ReadonlySet<WorklistItem["source"]> = new Set<
+  WorklistItem["source"]
+>(["task", "meeting", "meeting_outcome"]);
+
+/** What pressing a row opens over the list, which keeps its filters and place. */
 export function useRowSource(item: WorklistItem): Readonly<{
-  open?: () => void;
+  /** The task, meeting or message the row is about, else the row's details. */
+  open: () => void;
+  /** The row's details, whatever its press opens. */
+  details: () => void;
+  /** Whether `open` says why the row is listed. */
+  explained: boolean;
   unavailable: boolean;
   drawer: ReactNode;
 }> {
-  const [opened, setOpened] = useState<string | null>(null);
+  const [opened, setOpened] = useState<"source" | "details" | null>(null);
   const client = useQueryClient();
-  const source = rowActivityId(item);
+  // A privacy duty is discharged from its details, whatever recorded it.
+  const activity =
+    item.source === "notice_case" ? undefined : rowActivityId(item);
+  const close = () => setOpened(null);
+  const details = () => setOpened("details");
+  const source = opened === "source" ? activity : undefined;
   return {
-    open: source === undefined ? undefined : () => setOpened(source),
+    open: activity === undefined ? details : () => setOpened("source"),
+    details,
+    explained: activity === undefined || EXPLAINED.has(item.source),
     unavailable: rowSourceUnavailable(item),
     // Mounted only while open, so a closed drawer keeps no read that refetches
     // on every window focus, once for each row a reader ever opened.
-    drawer:
-      opened === null ? null : (
-        <Suspense fallback={null}>
-          {item.source === "task" ? (
-            <OpenTaskSource
-              activityId={opened}
-              item={item}
-              onClose={() => setOpened(null)}
-            />
-          ) : (
-            <SourceDrawer
-              activityId={opened}
-              item={item}
-              onClose={() => setOpened(null)}
-              onReplySent={() =>
-                void client.invalidateQueries({ queryKey: worklistKey })
-              }
-            />
-          )}
-        </Suspense>
-      ),
+    drawer: opened && (
+      <Suspense fallback={null}>
+        {source === undefined && <NamedDetail item={item} onClose={close} />}
+        {source !== undefined && item.source === "task" && (
+          <OpenTaskSource activityId={source} item={item} onClose={close} />
+        )}
+        {source !== undefined && item.source !== "task" && (
+          <SourceDrawer
+            activityId={source}
+            item={item}
+            onClose={close}
+            onReplySent={() =>
+              void client.invalidateQueries({ queryKey: worklistKey })
+            }
+          />
+        )}
+      </Suspense>
+    ),
   };
+}
+
+/** The row's drawer, headed by whom the row names. */
+function NamedDetail({
+  item,
+  onClose,
+}: Readonly<{ item: WorklistItem; onClose: () => void }>) {
+  const { who } = itemWorkWords(item, useWorkWords());
+  return <ItemDetailModal item={item} title={who} onClose={onClose} />;
 }
 
 function OpenTaskSource({

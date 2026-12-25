@@ -56,7 +56,6 @@ reach features/brief/brief.schedule.tsx features/worklist/worklist.queries.ts
 reach features/brief/brief.sentence.ts features/worklist/worklist.queries.ts
 reach features/brief/brief.tsx features/automations/approvaldrawer.tsx
 reach features/brief/brief.tsx features/worklist/taskdetailmodal.tsx
-reach features/brief/brief.tsx features/worklist/worklist.pane.tsx
 reach features/brief/brief.tsx features/worklist/worklist.queries.ts
 reach features/brief/home.focus.tsx features/worklist/taskdetailmodal.tsx
 reach features/capture/capture-activity.tsx features/mail/openemaildrawer.tsx

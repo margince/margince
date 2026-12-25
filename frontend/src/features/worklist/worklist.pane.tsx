@@ -14,7 +14,9 @@
 // composed its own view of a contact would be a second answer to "what do we
 // know about them", and the two would drift.
 
+import { DealSummary } from "../../components/dealsummary";
 import { EntityRef } from "../../components/entityref";
+import { WorkDetailFacts } from "../../components/workdetail";
 import { Avatar } from "../../design-system/atoms";
 import { type Fact, FactList } from "../../design-system/factlist";
 import { Panel, PanelBody } from "../../design-system/panel";
@@ -65,19 +67,24 @@ export function WorklistPane({
   );
 }
 
+/** What a reader needs to answer the row, for a pane that already names its record. */
+export function PaneFacts({ item }: Readonly<{ item: WorklistItem }>) {
+  const contactId = paneContactId(item);
+  const dealId = item.subject?.type === "deal" ? item.subject.id : undefined;
+  if (!contactId && !dealId) return null;
+  return (
+    <WorkDetailFacts>
+      {contactId && <ContactRead id={contactId} headed />}
+      {dealId && (
+        <DealSummary id={dealId} pane={{ amountShown: false, more: [] }} />
+      )}
+    </WorkDetailFacts>
+  );
+}
+
 // The contact a row is with: its subject, or the party a deal row names.
 function paneContactId(item: WorklistItem): string | undefined {
   return item.subject?.type === "contact" ? item.subject.id : item.contact?.id;
-}
-
-// Whether this row HAS a pane, asked before one is rendered.
-//
-// A component returning null is still an element, and an element handed to
-// PageZones still gets its aside column and its landmark. The caller has to be
-// able to ask the question without rendering the answer, so the rule lives
-// here — beside the component that obeys it — rather than in the screen.
-export function hasPane(item: WorklistItem | undefined): boolean {
-  return item?.subject?.type === "contact";
 }
 
 // One contact's context: who they are, and what else is open with them.
@@ -94,11 +101,6 @@ function ContactContext({
 }: Readonly<{ id: string; label?: string }>) {
   const t = useT();
   const view = useContact360(id);
-  const state = view.isPending
-    ? "loading"
-    : view.isError
-      ? "failed"
-      : ("ready" as const);
   // The row's own label first, the record's full name once it lands: the pane
   // draws its head before the read answers, and a title that changed from a
   // generic word to a name would move the reader's eye for nothing. A contact
@@ -124,16 +126,32 @@ function ContactContext({
       }
     >
       <PanelBody>
-        <SurfaceState
-          state={state}
-          emptyLabel={t("worklist.pane.nothing")}
-          loadingLabel={t("worklist.pane.loading")}
-          detail={{ onRetry: () => void view.refetch() }}
-        >
-          {view.data && <ContactFacts view={view.data} />}
-        </SurfaceState>
+        <ContactRead id={id} />
       </PanelBody>
     </Panel>
+  );
+}
+
+function ContactRead({
+  id,
+  headed = false,
+}: Readonly<{ id: string; headed?: boolean }>) {
+  const t = useT();
+  const view = useContact360(id);
+  const state = view.isPending
+    ? "loading"
+    : view.isError
+      ? "failed"
+      : ("ready" as const);
+  return (
+    <SurfaceState
+      state={state}
+      emptyLabel={t("worklist.pane.nothing")}
+      loadingLabel={t("worklist.pane.loading")}
+      detail={{ onRetry: () => void view.refetch() }}
+    >
+      {view.data && <ContactFacts view={view.data} headed={headed} />}
+    </SurfaceState>
   );
 }
 
@@ -156,7 +174,12 @@ function ContactContext({
 // narrower column, and the reader who wanted that has the title's own link.
 function ContactFacts({
   view,
-}: Readonly<{ view: NonNullable<ReturnType<typeof useContact360>["data"]> }>) {
+  headed,
+}: Readonly<{
+  view: NonNullable<ReturnType<typeof useContact360>["data"]>;
+  /** The pane's head names the company already, and the facts are its grid. */
+  headed: boolean;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -183,7 +206,7 @@ function ContactFacts({
     // The company is a LINK, for the reason the contact's name is: a rep
     // deciding how to answer often needs the account rather than the contact,
     // and the name is already resolved on this read.
-    ...(employer
+    ...(employer && !headed
       ? [
           {
             key: "company",
@@ -208,5 +231,5 @@ function ContactFacts({
         ]
       : []),
   ];
-  return <FactList facts={facts} />;
+  return <FactList grid={headed} facts={facts} />;
 }

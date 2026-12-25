@@ -7,11 +7,12 @@ import { leadRow } from "../../testing/home.fixtures";
 import {
   callMessengersRoute,
   installFetchStub,
+  jsonResponse,
   meRoute,
   refuseUnrouted,
   StoryProviders,
 } from "../../testing/story-utils";
-import { LeadFocus } from "./home.leadfocus";
+import { LeadFocus, LeadMore } from "./home.leadfocus";
 import type { QueueEntry } from "./home.queue";
 import type { HomeLeadRow } from "./homeleadrow";
 import "./home.css";
@@ -23,11 +24,30 @@ import "./home.drawer.css";
 const soon = new Date(Date.now() + 42 * 60_000).toISOString();
 const late = new Date(Date.now() - 61 * 60_000).toISOString();
 
+const MAIL = "018f3a1b-0000-7000-8000-0000000011b1";
+const mail = {
+  id: MAIL,
+  kind: "email",
+  subject: "A demo for our analytics team",
+  body: Array.from(
+    { length: 14 },
+    (_, line) => `We compare systems for our team, point ${line + 1}.`,
+  ).join("\n"),
+  version: 1,
+  occurred_at: late,
+  occurred_precision: "instant",
+  links: [],
+  source: "import",
+  is_done: false,
+};
+const wrote = { last_inbound_id: MAIL, last_inbound_at: late };
+
 function Focus({ lead }: Readonly<{ lead: HomeLeadRow }>) {
   installFetchStub(
     {
       "GET /me": meRoute({ lead: ["read", "update"] }),
       "GET /installation/settings": callMessengersRoute(),
+      [`GET /activities/${MAIL}`]: () => jsonResponse(mail),
     },
     refuseUnrouted,
   );
@@ -39,7 +59,10 @@ function Focus({ lead }: Readonly<{ lead: HomeLeadRow }>) {
   return (
     <StoryProviders>
       <section className="home-focus">
-        <LeadFocus entry={entry} onDial={() => {}} />
+        <div className="home-focus-body work-detail">
+          <LeadFocus entry={entry} onDial={() => {}} />
+          <LeadMore entry={entry} />
+        </div>
       </section>
     </StoryProviders>
   );
@@ -109,6 +132,42 @@ export const AMailToWrite: Story = {
         company: "Lin Retail",
         score: 44,
         reply: { sla_deadline_at: soon, state: "within_target" },
+      })}
+    />
+  ),
+};
+
+/** They wrote and wait for us: their words stand open, a long mail cut at ten lines. */
+export const TheyWaitForOurReply: Story = {
+  render: () => (
+    <Focus
+      lead={leadRow("018f3a1b-0000-7000-8000-0000000011a4", {
+        name: "Mareike Kessler",
+        company: "Kessler Maschinenbau",
+        score: 30,
+        reply: undefined,
+        ...wrote,
+      })}
+    />
+  ),
+};
+
+export const TheyWaitForOurReplyDark: Story = {
+  ...TheyWaitForOurReply,
+  globals: { theme: "dark" },
+};
+
+/** The next step is ours, so their older message waits in the fold. */
+export const TheNextStepIsOurs: Story = {
+  render: () => (
+    <Focus
+      lead={leadRow("018f3a1b-0000-7000-8000-0000000011a5", {
+        name: "Tobias Dreher",
+        company: "Dreher Handel",
+        state: "attempt_due",
+        reply: undefined,
+        next_attempt: { at: late, has_time: true },
+        ...wrote,
       })}
     />
   ),

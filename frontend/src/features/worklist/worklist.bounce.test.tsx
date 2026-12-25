@@ -23,6 +23,7 @@ import {
   row,
   stub,
 } from "../../testing/worklist.testkit";
+import { linksIn, openDetails, rowDetail } from "./worklist.row.testing";
 
 afterEach(() => {
   cleanup();
@@ -49,14 +50,9 @@ describe("a bounced message is reachable", () => {
 
     renderWorklist();
 
-    // The TITLE is the route: the copy layer names the send and the contact it
-    // failed for, and links the pair at the record where the address is fixed.
-    // A row that reported the bounce and offered nothing would carry the same
-    // words as plain text, so the assertion is the href rather than the name.
-    const link = await screen.findByRole("link", {
-      name: /Retrofit quote/,
-    });
-    expect(link.getAttribute("href")).toContain("p-1");
+    const drawer = await openDetails("Kirsten Bauer");
+    expect(rowDetail()).toContain("Retrofit quote");
+    expect(linksIn(drawer).join()).toContain("p-1");
   });
 
   it("still draws the row when no contact is named, without a verb it cannot honour", async () => {
@@ -204,9 +200,7 @@ describe("a bounced message can be sent again", () => {
     );
     renderWorklist();
 
-    expect(
-      await screen.findByRole("link", { name: /Retrofit quote/ }),
-    ).toBeTruthy();
+    expect(await screen.findByText(/Retrofit quote/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Send again" })).toBeNull();
   });
 });

@@ -4970,6 +4970,9 @@ type HomeLeadAttempt struct {
 	At      *time.Time `json:"at"`
 	HasTime bool       `json:"has_time"`
 	Subject *string    `json:"subject,omitempty"`
+
+	// SubjectBySystem True when Margince wrote the subject, such as the follow-up it plans for a new lead. False when somebody typed it. Absent without a subject, and from a server older than this field.
+	SubjectBySystem *bool `json:"subject_by_system,omitempty"`
 }
 
 // HomeLeadChannels Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls.
@@ -5062,6 +5065,9 @@ type HomeLeadRow struct {
 
 	// Version The lead version, sent as `If-Match` when the reader takes an unassigned lead.
 	Version int64 `json:"version"`
+
+	// WroteAgain True when the latest message of the lead is newer than the last one sent to them. Absent otherwise, and from a server older than this field.
+	WroteAgain *bool `json:"wrote_again,omitempty"`
 }
 
 // HomeLeadWaiting defines model for HomeLeadWaiting.
@@ -7398,6 +7404,12 @@ type WorklistCount struct {
 	Total *int `json:"total,omitempty" minimum:"0"`
 }
 
+// WorklistDealCompany The company a deal is filed under, as this reader may see it.
+type WorklistDealCompany struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+}
+
 // WorklistDealFacts The deal behind an item, with the facts its card states. `expected_minor_base` is
 // `amount_minor` converted to the installation's base currency: the only figure by
 // which two deals in different currencies may be compared. It is not weighted by
@@ -7695,6 +7707,9 @@ type WorklistItem struct {
 	// A reader must not multiply them together expecting the product to equal a
 	// risk-adjusted figure the API does not compute.
 	Deal *WorklistDealFacts `json:"deal,omitempty"`
+
+	// DealCompany The company of the deal in `subject`. Absent on every other row, for a deal with no company, and where the reader may not read the deal or its company.
+	DealCompany *WorklistDealCompany `json:"deal_company,omitempty"`
 
 	// Destination Which SCREEN this row belongs on. The server decides it once, and every count,
 	// fold and page in this response is computed from the same value the row carries,

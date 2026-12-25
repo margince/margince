@@ -224,10 +224,15 @@ func homeLeadState(lead contacts.HomeLead, day homeLeadDay) (briefapi.HomeLeadRo
 		return taskState(lead, day)
 	case lead.OwesReply:
 		return briefapi.HomeLeadRowStateReplyDue, true
-	case lead.LastInboundAt != nil && lead.LastOutboundAt != nil && lead.LastInboundAt.After(*lead.LastOutboundAt):
+	case wroteAgain(lead):
 		return briefapi.HomeLeadRowStateAnswered, true
 	}
 	return taskState(lead, day)
+}
+
+// wroteAgain says the lead wrote after the last message sent to them.
+func wroteAgain(lead contacts.HomeLead) bool {
+	return lead.LastInboundAt != nil && lead.LastOutboundAt != nil && lead.LastInboundAt.After(*lead.LastOutboundAt)
 }
 
 func taskState(lead contacts.HomeLead, day homeLeadDay) (briefapi.HomeLeadRowState, bool) {
@@ -451,50 +456,4 @@ func outsideSales(intent *commonapi.LeadIntent) bool {
 		return true
 	}
 	return false
-}
-
-func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) briefapi.HomeLeadRow {
-	lead := entry.lead
-	summary := leadSummary(entry)
-	row := briefapi.HomeLeadRow{
-		Id: summary.Id, Version: lead.Version, Name: summary.Name, Company: summary.Company,
-		State: entry.state, Rank: rank, Unassigned: lead.OwnerID == nil, Score: summary.Score,
-		ScoreHidden: summary.ScoreHidden, ScoreReason: summary.ScoreReason, ScoreOverrideReason: summary.ScoreOverrideReason,
-		AssessmentStatus: summary.AssessmentStatus, AssessmentReason: summary.AssessmentReason, LeadIntent: summary.LeadIntent, LeadEngagement: summary.LeadEngagement, SuggestDeal: entry.decision.SuggestDeal,
-		ArrivedAt: lead.CreatedAt, LastInboundAt: summary.LastInboundAt, LastInboundPrecision: summary.LastInboundPrecision,
-		NewSinceBrief: day.brief != nil && (lead.CreatedAt.After(*day.brief) || entry.fresh != nil && entry.fresh.After(*day.brief)),
-		Channels:      briefapi.HomeLeadChannels{Email: lead.HasEmail, Call: lead.HasPhone},
-		Action:        briefapi.HomeLeadAction{Kind: homeLeadAction(lead)},
-	}
-	if len(lead.InboundIDs) > 0 {
-		row.LastInboundId = new(openapi_types.UUID(lead.InboundIDs[0]))
-	}
-	if outsideSales(summary.LeadIntent) || (entry.decision.Why != "" && lead.NextTaskDueAt == nil) {
-		row.Action.Kind = briefapi.HomeLeadActionKindOpenLead
-	}
-	if lead.Phone != "" {
-		row.Channels.Phone = &lead.Phone
-	}
-	row.Source.Channel, row.Source.Origin = lead.Source, lead.Origin
-	if lead.Deadline != nil && lead.SLAState != nil {
-		row.Reply = &briefapi.HomeLeadReply{SlaDeadlineAt: *lead.Deadline, State: briefapi.HomeLeadReplyState(*lead.SLAState)}
-	}
-	if lead.NextTaskDueAt != nil || lead.NextTaskSubject != nil {
-		row.NextAttempt = &briefapi.HomeLeadAttempt{At: lead.NextTaskDueAt, HasTime: lead.NextTaskHasTime, Subject: lead.NextTaskSubject}
-	}
-	return row
-}
-
-// homeLeadAction is the one main action: write when an address is on file,
-// else call, else open the lead.
-func homeLeadAction(lead contacts.HomeLead) briefapi.HomeLeadActionKind {
-	switch {
-	case contacts.LeadNotice(commonapi.LeadAssessmentStatus(lead.AssessmentStatus)):
-		return briefapi.HomeLeadActionKindOpenLead
-	case lead.HasEmail:
-		return briefapi.HomeLeadActionKindEmail
-	case lead.HasPhone:
-		return briefapi.HomeLeadActionKindCall
-	}
-	return briefapi.HomeLeadActionKindOpenLead
 }

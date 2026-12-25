@@ -4,7 +4,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../../design-system/atoms";
-import { Panel, PanelRow } from "../../design-system/panel";
 import { useT } from "../../i18n";
 import { en, type MessageKey } from "../../i18n/en";
 import { rowHref } from "../../lib/worklistcopy";
@@ -19,24 +18,11 @@ import type { WorklistItem } from "./worklist.queries";
 import { WaitingReply } from "./worklist.reply";
 import { rowAnswer } from "./worklist.row.answer";
 import { RowActs } from "./worklist.rowverbs";
-// The line's own sheet. `.worklist-row-acts` is where its trailing alignment,
-// its wrapping and its `--gapActions` interval live, so a story without it
-// draws the verbs as a bare inline run on the leading edge with no gap between
-// them — a picture of markup rather than of the row.
+// The row's sheet.
 import "./worklist.row.css";
 
-// THE LINE OF VERBS, on its own.
-//
-// The row's own stories draw it through `WorklistRow`. The states worth checking
-// here differ only in which verbs are on the line, and in what order. A whole
-// row buries that under its rank, kind, title and facts.
-//
-// In every frame the line stands on the trailing edge. Done and the lane's
-// answer come before the row's menu, the line's last control.
-//
-// Framed as a `PanelRow` and nothing else, so the line gets the width a row
-// gives it without the rank and kind columns standing beside it. The row's own
-// arrangement is `Records/Worklist/Row`.
+// A row's verbs on their own: the one that moves the work, then the menu with
+// every other. The row's own stories draw them through `WorklistRow`.
 
 // THE READER'S OWN SESSION, routed rather than left to the stub's fallback.
 //
@@ -59,11 +45,11 @@ const meta: Meta<typeof RowActs> = {
       withSession();
       return (
         <StoryProviders>
-          <Panel>
-            <PanelRow>
+          <div className="worklist">
+            <div className="work-row-actions">
               <Story />
-            </PanelRow>
-          </Panel>
+            </div>
+          </div>
         </StoryProviders>
       );
     },
@@ -155,21 +141,13 @@ function meetingOutcomeRow(): WorklistItem {
   };
 }
 
-/**
- * A task: the answer, then the row's menu.
- *
- * The fill and the position say the same thing here, which is the easy case.
- * The waiting row below is the one worth checking: there only the position
- * says which verb is the answer.
- */
+/** A task: the answer, then the row's menu. */
 export const ATaskAnsweredLast: Story = {
   args: {
     item: taskRow(),
     title: taskRow().title ?? "",
     href: rowHref(taskRow()),
-    owner: "",
-    titled: true,
-    primary: <Verb message="tasks.complete" answer />,
+    answer: { primary: <Verb message="tasks.complete" answer /> },
   },
 };
 
@@ -200,9 +178,7 @@ export const AWaitingRowsMenuInGroups: Story = {
     item: waitingRow(),
     title: waitingRow().title ?? "",
     href: rowHref(waitingRow()),
-    owner: "",
-    titled: true,
-    primary: <Verb message="compose.reply" answer />,
+    answer: { primary: <Verb message="compose.reply" answer /> },
   },
   play: async ({ canvasElement }) => {
     // browser: css-visibility, a separator shows only between two runs of lines
@@ -210,6 +186,8 @@ export const AWaitingRowsMenuInGroups: Story = {
       name: en["worklist.rowMenu"].replace("{title}", waitingRow().title ?? ""),
     });
     await expect(await openedMenuLines(trigger)).toEqual([
+      en["worklist.disposition.verb.handled"],
+      "|",
       en["worklist.disposition.verb.snooze"],
       en["worklist.disposition.snoozeForDays_other"].replace("{value}", "3"),
       en["worklist.disposition.snoozeForDays_other"].replace("{value}", "7"),
@@ -229,7 +207,7 @@ export const AWaitingRowsMenuInGroups: Story = {
   },
 };
 
-/** A task nobody holds that the reader may change: Take it stands before Done. */
+/** A task nobody holds that the reader may change: Done leads, Take it is in the menu. */
 export const AnUnheldTask: Story = {
   args: {
     ...ATaskAnsweredLast.args,
@@ -237,22 +215,13 @@ export const AnUnheldTask: Story = {
   },
 };
 
-/**
- * A buyer waiting: the row with the most verbs, on one line.
- *
- * Done, the prepared move, Reply, then the menu. Everything else the row
- * offers is a line of that menu, so the line no longer wraps at this width.
- *
- * What to look for: Reply just before the menu, the menu on the trailing edge.
- */
+/** A buyer waiting: Reply on the line, Done and everything else in the menu. */
 export const AWaitingRowWithEveryVerb: Story = {
   args: {
     item: waitingRow(),
     title: waitingRow().title ?? "",
     href: rowHref(waitingRow()),
-    owner: "",
-    titled: true,
-    primary: <Verb message="compose.reply" answer />,
+    answer: { primary: <Verb message="compose.reply" answer /> },
   },
 };
 
@@ -272,9 +241,9 @@ export const AFollowUpRow: Story = {
     },
     title: "The proposal we discussed",
     href: rowHref(waitingRow()),
-    owner: "",
-    titled: true,
-    primary: <Verb message="worklist.verb.draft_follow_up_now" answer />,
+    answer: {
+      primary: <Verb message="worklist.verb.draft_follow_up_now" answer />,
+    },
   },
 };
 
@@ -295,9 +264,9 @@ export const AMeetingFollowUpRow: Story = {
     },
     title: "Discovery workshop",
     href: rowHref(waitingRow()),
-    owner: "",
-    titled: true,
-    primary: <Verb message="worklist.verb.draft_follow_up_now" answer />,
+    answer: {
+      primary: <Verb message="worklist.verb.draft_follow_up_now" answer />,
+    },
   },
 };
 
@@ -327,9 +296,9 @@ export const AMeetingFollowUpToThreeAttendees: Story = {
     },
     title: "Pricing review",
     href: rowHref(waitingRow()),
-    owner: "",
-    titled: true,
-    primary: <Verb message="worklist.verb.draft_follow_up_now" answer />,
+    answer: {
+      primary: <Verb message="worklist.verb.draft_follow_up_now" answer />,
+    },
   },
 };
 
@@ -353,71 +322,37 @@ export const AMeetingFollowUpWithNoAttendee: Story = {
     },
     title: "Pricing review",
     href: rowHref(waitingRow()),
-    owner: "",
-    titled: true,
   },
 };
 
-/**
- * A LANE WHOSE VERBS ARE EQUAL has no answer, and nothing on the line is
- * filled.
- *
- * Held, notes and called off are answers of equal standing about a meeting
- * the product knows nothing about. They arrive as `equals`, not `primary`, so
- * nothing is filled and nothing claims the end of the line.
- */
-export const EqualVerbsHaveNoAnswer: Story = {
+/** Answers of equal weight: none leads, so they are lines of the menu. */
+export const EqualVerbsInTheMenu: Story = {
   args: {
     item: meetingOutcomeRow(),
     title: meetingOutcomeRow().title ?? "",
     href: rowHref(meetingOutcomeRow()),
-    owner: "",
-    titled: true,
-    equals: (
-      <>
-        <Verb message="worklist.verb.meetingHeld" />
-        <Verb message="worklist.verb.meetingAddNotes" />
-        <Verb message="worklist.verb.meetingCanceled" />
-      </>
-    ),
+    answer: {
+      equals: (
+        <>
+          <Verb message="worklist.verb.meetingHeld" />
+          <Verb message="worklist.verb.meetingAddNotes" />
+          <Verb message="worklist.verb.meetingCanceled" />
+        </>
+      ),
+    },
   },
 };
 
-/**
- * The same line in dark, where every ghost control stands on a darker panel.
- *
- * A hairline and an ink tell one verb from the next, both derived off a ground
- * that is no longer the brightest thing on screen. Only the frame can say
- * whether the answer still reads as the answer and the menu as a control.
- */
 export const TheLineInDark: Story = {
   ...AWaitingRowWithEveryVerb,
   globals: { theme: "dark" },
 };
 
-/**
- * The same line at 390px, inside the row's own box.
- *
- * Done joins the menu below 720px, so the line is the move, the answer and the
- * menu. Every control rises to a 44px target, the row's rule rather than the
- * line's, which is why this frame is drawn inside the row's box. The thumb's
- * path to the judgements is the row's story: the gesture wraps the whole row.
- */
+/** The same line at 390px, where every control is a 44px target. */
 export const TheLineOnAPhone: Story = {
   ...AWaitingRowWithEveryVerb,
   globals: { viewport: { value: "phone" } },
-  // `uat-phone` is what makes the capture gate drive the browser to 390px. The
-  // viewport global alone moves Storybook's own frame and not the gate's, so
-  // without the tag this frame was captured at the desktop width — which draws
-  // the band this story exists to show folded away.
   tags: ["uat-phone"],
-  decorators: [
-    (Story) => (
-      <div className="worklist-row">
-        <Story />
-      </div>
-    ),
-  ],
 };
 
 /**
@@ -441,25 +376,6 @@ export const ReplyToANamedDealConversation: Story = {
     },
     title: waitingRow().title ?? "",
     href: "#/deals/01a00000-0000-7000-8000-000000000001",
-    owner: "",
-  },
-};
-
-/**
- * The same verbs on the Brief's card in hand, in the queue's own order.
- *
- * The card names and links the record, so the way to it is withheld from the
- * menu. The card takes no pin, because its order is the queue's.
- */
-export const TheLineOnTheCardInHand: Story = {
-  args: {
-    item: waitingRow(),
-    title: waitingRow().title ?? "",
-    href: rowHref(waitingRow()),
-    owner: "",
-    framed: true,
-    allowPin: false,
-    primary: <Verb message="compose.reply" answer />,
   },
 };
 
@@ -481,14 +397,14 @@ export const ThePreparedReplyIsTheAnswer: Story = {
         item={item}
         title={item.title ?? ""}
         href={rowHref(item)}
-        owner=""
-        titled
-        primary={
-          <WaitingReply
-            item={item}
-            to={{ type: "deal", id: "01a05500-0000-7000-8000-0000000000bb" }}
-          />
-        }
+        answer={{
+          primary: (
+            <WaitingReply
+              item={item}
+              to={{ type: "deal", id: "01a05500-0000-7000-8000-0000000000bb" }}
+            />
+          ),
+        }}
       />
     );
   },
@@ -517,8 +433,7 @@ function BounceLine({ item }: Readonly<{ item: WorklistItem }>) {
       item={item}
       title="Retrofit quote"
       href={undefined}
-      owner=""
-      primary={rowAnswer(item, brief).primary}
+      answer={{ primary: rowAnswer(item, brief).primary }}
     />
   );
 }

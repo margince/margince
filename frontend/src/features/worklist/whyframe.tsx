@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useId } from "react";
-import { Heading } from "../design-system/heading";
-import { Panel, PanelBody } from "../design-system/panel";
-import { useT } from "../i18n";
+import { Heading } from "../../design-system/heading";
+import { Panel, PanelBody } from "../../design-system/panel";
+import { useT } from "../../i18n";
 
 // The pane draws the reason as its first section; elsewhere it is a card.
 export function WhyFrame({

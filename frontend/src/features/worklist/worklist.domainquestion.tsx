@@ -171,70 +171,84 @@ function answerFailed(t: Translator, key: MessageKey, error: unknown): string {
 //
 // Each button asks whether the row offers it: a control drawn past the
 // server's offer is a button that 403s. Confirm and Choose need the company
-// grant, because both link the domain to a company. The line keeps those two;
-// the rarer answers are the row menu's (`DomainQuestionMenu`).
+// grant, because both link the domain to a company. The rarer answers are the
+// row menu's (`DomainQuestionMenu`).
 export function DomainQuestionAnswer({
+  item,
+}: Readonly<{ item: WorklistItem }>) {
+  if (!useLinksDomain()) return null;
+  return (
+    <>
+      <DomainQuestionConfirm item={item} />
+      <DomainQuestionChoose item={item} />
+    </>
+  );
+}
+
+/** Whether the reader may link a domain to a company. */
+export function useLinksDomain(): boolean {
+  return useCanWrite("company", "update");
+}
+
+/** Confirms the company Margince suggests; nothing where it suggests none. */
+export function DomainQuestionConfirm({
   item,
 }: Readonly<{ item: WorklistItem }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const [review, setReview] = useState(false);
   const toast = useToast();
-  const canLink = useCanWrite("company", "update");
   const confirm = useDomainQuestionConfirm([worklistKey]);
   const domain = item.id;
   const context = item.domain_context;
   const suggestion = context?.suggested_company;
+  if (!suggestion) return null;
+  return (
+    <Button
+      action="confirmMatch"
+      pending={confirm.isPending}
+      title={confirmEffect(
+        { t, plural, locale },
+        domain,
+        suggestion.name,
+        context,
+      )}
+      onClick={() =>
+        confirm.mutate(
+          { domain, companyId: suggestion.id },
+          {
+            onSuccess: () => toast.show(t("worklist.domainQuestion.confirmed")),
+            onError: (error) =>
+              toast.show(
+                answerFailed(t, "worklist.domainQuestion.confirmFailed", error),
+                { tone: "danger" },
+              ),
+          },
+        )
+      }
+    >
+      {t("worklist.domainQuestion.confirmNamed", { name: suggestion.name })}
+    </Button>
+  );
+}
+
+/** Picks the company in the domain review. */
+export function DomainQuestionChoose({
+  item,
+}: Readonly<{ item: WorklistItem }>) {
+  const t = useT();
+  const [review, setReview] = useState(false);
   return (
     <>
-      {suggestion && canLink && (
-        <Button
-          action="confirmMatch"
-          pending={confirm.isPending}
-          title={confirmEffect(
-            { t, plural, locale },
-            domain,
-            suggestion.name,
-            context,
-          )}
-          onClick={() =>
-            confirm.mutate(
-              { domain, companyId: suggestion.id },
-              {
-                onSuccess: () =>
-                  toast.show(t("worklist.domainQuestion.confirmed")),
-                onError: (error) =>
-                  toast.show(
-                    answerFailed(
-                      t,
-                      "worklist.domainQuestion.confirmFailed",
-                      error,
-                    ),
-                    { tone: "danger" },
-                  ),
-              },
-            )
-          }
-        >
-          {t("worklist.domainQuestion.confirmNamed", { name: suggestion.name })}
-        </Button>
-      )}
-      {canLink && (
-        <Button
-          action="chooseCompany"
-          disabled={confirm.isPending}
-          onClick={() => setReview(true)}
-        >
-          {t(
-            suggestion
-              ? "worklist.domainQuestion.chooseAnother"
-              : "worklist.domainQuestion.choose",
-          )}
-        </Button>
-      )}
+      <Button action="chooseCompany" onClick={() => setReview(true)}>
+        {t(
+          item.domain_context?.suggested_company
+            ? "worklist.domainQuestion.chooseAnother"
+            : "worklist.domainQuestion.choose",
+        )}
+      </Button>
       {review && (
-        <DomainReview domain={domain} onClose={() => setReview(false)} />
+        <DomainReview domain={item.id} onClose={() => setReview(false)} />
       )}
     </>
   );

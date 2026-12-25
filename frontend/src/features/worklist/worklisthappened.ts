@@ -141,33 +141,21 @@ export function happenedLines(
 ): Readonly<{ lines: string[]; told: boolean }> {
   const why = groundsLine(item);
   const event = ownEvent(item, t, clock);
-  const deal = dealLine(item, t, clock);
   const lines = [
     groundsShown ? null : why,
     event,
-    deal,
-    ...touchLines(item, t, clock),
+    ...recordLines(item, t, clock),
   ].filter((line): line is string => Boolean(line));
   // A deal at risk has no event of its own; its figures are what happened.
-  const dealTold = item.source === "deal_at_risk" && deal !== null;
+  const dealTold =
+    item.source === "deal_at_risk" && dealLine(item, t, clock) !== null;
   return { lines, told: why !== null || event !== null || dealTold };
 }
 
-/**
- * A card's line: why the work exists, when its maker said, else its own
- * event. The card's title and buttons already say what to do, so a task adds
- * the last contact each way instead. Null with neither, so the row keeps its
- * whole ask.
- */
-export function cardLine(
-  item: WorklistItem,
-  t: T,
-  clock: Clock,
-): string | null {
-  const event = groundsLine(item) ?? ownEvent(item, t, clock);
-  if (!event) return null;
-  const touch = item.source === "task" ? touchLines(item, t, clock) : [];
-  return [event, ...touch].join(" ");
+/** The deal's figures and the last contact each way, which a task's own story leaves out. */
+export function recordLines(item: WorklistItem, t: T, clock: Clock): string[] {
+  const deal = dealLine(item, t, clock);
+  return [...(deal ? [deal] : []), ...touchLines(item, t, clock)];
 }
 
 // The reason the row's maker wrote down: the trigger, with names. The server

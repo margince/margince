@@ -92,12 +92,40 @@ func TestAnAnsweredLeadComesBackWhenItWritesAgain(t *testing.T) {
 	sent, back := leadNow.Add(-2*time.Hour), leadNow.Add(-time.Hour)
 	lead := contacts.HomeLead{ID: ids.NewV7(), Name: "wrote back", LastOutboundAt: &sent, LastInboundAt: &back}
 	got := homeLeadSection([]contacts.HomeLead{lead}, leadDay())
-	if len(got.Rows) != 1 || got.Rows[0].State != briefapi.HomeLeadRowStateAnswered {
-		t.Fatalf("rows = %+v, want one answered row", got.Rows)
+	if len(got.Rows) != 1 || got.Rows[0].State != briefapi.HomeLeadRowStateAnswered || got.Rows[0].WroteAgain == nil || !*got.Rows[0].WroteAgain {
+		t.Fatalf("rows = %+v, want one answered row that wrote again", got.Rows)
 	}
 	lead.LastInboundAt, lead.LastOutboundAt = &sent, &back
 	if got := homeLeadSection([]contacts.HomeLead{lead}, leadDay()); len(got.Rows) != 0 {
 		t.Fatalf("a lead we answered last is a row: %+v", got.Rows)
+	}
+}
+
+func TestARecentInquiryNobodyWroteToBeforeIsNoSecondMessage(t *testing.T) {
+	t.Parallel()
+	wrote := leadNow.Add(-time.Hour)
+	lead := contacts.HomeLead{ID: ids.NewV7(), Name: "first inquiry", LastInboundAt: &wrote}
+	got := homeLeadSection([]contacts.HomeLead{lead}, leadDay())
+	if len(got.Rows) != 1 || got.Rows[0].State != briefapi.HomeLeadRowStateAnswered || got.Rows[0].WroteAgain != nil {
+		t.Fatalf("rows = %+v, want one answered row with no second message", got.Rows)
+	}
+}
+
+func TestAnAttemptSaysWhetherMarginceWroteItsSubject(t *testing.T) {
+	t.Parallel()
+	attempt := func(subject *string, bySystem bool) *bool {
+		lead := dueAttempt("Buyer", -5, 30)
+		lead.NextTaskSubject, lead.NextTaskBySystem = subject, bySystem
+		return homeLeadRow(homeLeadEntry{lead: lead, state: briefapi.HomeLeadRowStateAttemptDue}, 0, leadDay()).NextAttempt.SubjectBySystem
+	}
+	if got := attempt(new("Follow up"), true); got == nil || !*got {
+		t.Errorf("Margince's subject: %v, want true", got)
+	}
+	if got := attempt(new("Call Anna"), false); got == nil || *got {
+		t.Errorf("a typed subject: %v, want false", got)
+	}
+	if got := attempt(nil, true); got != nil {
+		t.Errorf("a withheld subject: %v, want nothing", *got)
 	}
 }
 

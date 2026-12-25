@@ -41,7 +41,7 @@ export function VoiceBlock({
   const Part = Element === "span" ? "span" : "div";
   return (
     <Element className="voice-block" data-beside={beside || undefined}>
-      {label && <Part className="voice-block-label">{label}</Part>}
+      {label && <Part>{label}</Part>}
       {children}
       {meta && <Part className="voice-block-meta t-caption">{meta}</Part>}
     </Element>

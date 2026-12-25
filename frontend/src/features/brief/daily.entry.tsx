@@ -1,17 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Voice } from "../../design-system/voice";
-import { VoiceBlock } from "../../design-system/voiceblock";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { isUrgent, whenText } from "../../lib/homedealrow";
 import { useViewerZone } from "../../lib/viewerzone";
-import { entryHeadline } from "./daily.model";
 import { useWhen } from "./home.otherdue";
 import type { QueueEntry } from "./home.queue";
 import { leadDueText, replyOverdue } from "./homeleadrow";
-import "./daily.css";
 
 /** An entry's deadline as one line of words, and whether it has passed. */
 export function useEntryWhen() {
@@ -62,46 +58,4 @@ export function entryAbout(
     entry.item.source === "awaiting_reply" ? contact?.label : undefined;
   const about = [name || subject?.label, contact?.employer?.company_name];
   return [...new Set(about.filter(Boolean))].join(" · ") || undefined;
-}
-
-export function DailyEntryLine({
-  entry,
-  when,
-  status,
-}: Readonly<{
-  entry: QueueEntry;
-  when: ReturnType<typeof useEntryWhen>;
-  /** A state that matters more than the deadline while it lasts, such as a send being checked. */
-  status?: string;
-}>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const due = when(entry);
-  const end = status ?? due.text;
-  const { text, named } = entryHeadline(entry, t, locale);
-  const about = entryAbout(entry, text);
-  return (
-    <VoiceBlock
-      as="span"
-      meta={
-        (about || end) && (
-          <span className="daily-entry-meta">
-            <span>{about}</span>
-            {end && (
-              <span
-                className="daily-entry-due t-num"
-                data-urgent={(!status && due.urgent) || undefined}
-              >
-                {end}
-              </span>
-            )}
-          </span>
-        )
-      }
-    >
-      <span className="daily-entry-name">
-        {named ? text : <Voice inline>{text}</Voice>}
-      </span>
-    </VoiceBlock>
-  );
 }

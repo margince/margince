@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef } from "react";
 import type { components } from "../api/schema";
+import { Voice } from "../design-system/voice";
 import { recordNamesRoutes } from "../testing/recordnames.testkit";
 import {
   installFetchStub,
@@ -11,16 +12,17 @@ import {
   StoryProviders,
 } from "../testing/story-utils";
 import {
+  TaskHomeActions,
+  TaskHomeFacts,
   TaskHomeHead,
   type TaskHomeLook,
-  TaskHomeVerbs,
 } from "./taskdetail.home";
-import { TaskDetailFootnote } from "./taskdetailfoot";
+import { TaskHomeFold } from "./taskdetail.homefold";
 import { useTaskUpdate } from "./taskwrite";
 import "./taskactions.css";
 
-// A queue task as Home's drawer reads it. The kind and deadline lead, then
-// the step as the queue names it, its records, one filled verb and the footnote.
+// A queue task as Home's drawer reads it: its record, why now over the task's
+// words, one filled verb, the facts, then one fold.
 
 const meta: Meta = {
   title: "Patterns/Task detail from the queue",
@@ -60,26 +62,32 @@ const LOOK: TaskHomeLook = {
   when: { text: "Due today", urgent: true },
 };
 
-function HomeTask() {
+function HomeTask({
+  task,
+  look,
+}: Readonly<{ task: typeof TASK; look: TaskHomeLook }>) {
   const update = useTaskUpdate([["tasks"]]);
   const own = useRef<HTMLSpanElement>(null);
   return (
-    <div style={{ maxInlineSize: 520, display: "grid", gap: "var(--space-3)" }}>
-      <TaskHomeHead task={TASK} look={LOOK} />
-      <TaskHomeVerbs
-        task={TASK}
+    <div className="work-detail" style={{ maxInlineSize: 520 }}>
+      <TaskHomeHead task={task} look={look} />
+      <TaskHomeActions
+        look={look}
+        elsewhere={false}
+        task={task}
         canAct
         update={update}
         own={own}
         onLog={() => {}}
       />
-      <TaskDetailFootnote task={TASK} />
+      <TaskHomeFacts task={task} look={look} />
+      <TaskHomeFold task={task} look={look} openerFor={() => undefined} />
     </div>
   );
 }
 
-export const QueueTask: Story = {
-  render: () => {
+function frame(task: typeof TASK, look: TaskHomeLook): Story["render"] {
+  return () => {
     installFetchStub({
       "GET /me": meRoute({
         activity: ["read", "update"],
@@ -95,10 +103,24 @@ export const QueueTask: Story = {
     });
     return (
       <StoryProviders>
-        <HomeTask />
+        <HomeTask task={task} look={look} />
       </StoryProviders>
     );
-  },
+  };
+}
+
+/** The record heads the pane and the task's words are the bubble. */
+export const QueueTask: Story = { render: frame(TASK, LOOK) };
+
+/** Without a record the task heads itself, and what Margince says of it is the bubble. */
+export const QueueTaskWithoutARecord: Story = {
+  render: frame(
+    { ...TASK, links: [] },
+    {
+      ...LOOK,
+      story: <Voice kind="insight">Alice has the draft since Monday.</Voice>,
+    },
+  ),
 };
 
 export const QueueTaskDark: Story = {

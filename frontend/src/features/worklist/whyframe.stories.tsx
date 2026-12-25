@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { StoryProviders } from "../testing/story-utils";
+import { StoryProviders } from "../../testing/story-utils";
 import { WhyFrame } from "./whyframe";
 
 // The reason a row is listed: the first section of a pane, or a card elsewhere.

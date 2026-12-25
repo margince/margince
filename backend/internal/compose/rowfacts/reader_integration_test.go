@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestWorklistRowFactsTravelTogetherUnderTheReadersGrants(t *testing.T) {
@@ -58,5 +59,49 @@ func TestWorklistRowFactsTravelTogetherUnderTheReadersGrants(t *testing.T) {
 	}
 	if len(facts.Contacts)+len(facts.Companies)+len(facts.Organizers) != 0 || facts.Labels[contactID] != "Alex" {
 		t.Errorf("withheld activity changed the contact label or leaked facts: %+v", facts)
+	}
+}
+
+func TestADealsCompanyIsReadUnderTheReadersGrants(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	file := func(company, deal string, companyOwner, dealOwner *ids.UUID) (companyID, dealID ids.UUID) {
+		companyID, dealID = e.SeedCompany(t, company, companyOwner), e.SeedDeal(t, deal, pipeline, open, dealOwner)
+		e.WsExec(t, `UPDATE deal SET company_id = $1 WHERE id = $2`, companyID, dealID)
+		return companyID, dealID
+	}
+	acme, retainer := file("Acme GmbH", "Retainer", &e.Rep1, &e.Rep1)
+	private, withPrivate := file("Elsewhere AG", "Own deal", &e.Rep3, &e.Rep1)
+	e.WsExec(t, `UPDATE company SET visibility = 'owner' WHERE id = $1`, private)
+	_, archived := file("Nearby KG", "Past deal", &e.Rep1, &e.Rep1)
+	e.WsExec(t, `UPDATE deal SET archived_at = now() WHERE id = $1`, archived)
+	noCompany := e.SeedDeal(t, "Unfiled", pipeline, open, &e.Rep1)
+	read := Reader(e.Pool, func() time.Time { return clocktest.Now(t) })
+	request := attention.RowRequest{Deals: []ids.UUID{retainer, withPrivate, archived, noCompany}}
+
+	rep := integration.AccountRepPerms
+	companyless := rep
+	companyless.Objects = maps.Clone(rep.Objects)
+	delete(companyless.Objects, "company")
+	masked := rep
+	masked.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "company_id", Condition: principal.MaskAlways}}
+
+	named := map[ids.UUID]attention.CompanyName{retainer: {ID: acme, Name: "Acme GmbH"}}
+	for name, reader := range map[string]struct {
+		perms principal.Permissions
+		want  map[ids.UUID]attention.CompanyName
+	}{
+		"sees the deal and its company":   {rep, named},
+		"may not read companies":          {companyless, nil},
+		"has the deal's company withheld": {masked, nil},
+	} {
+		facts, err := read(e.As(e.Rep1, nil, reader.perms), request)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if !maps.Equal(facts.DealCompanies, reader.want) {
+			t.Errorf("a reader who %s got %v, wanted %v", name, facts.DealCompanies, reader.want)
+		}
 	}
 }

@@ -296,19 +296,14 @@ src/features/voice-knowledge/knowledge.sets.test.tsx	050bc7eb588770ff5118 3899d7
 src/features/voice-knowledge/knowledge.test.tsx	28de8834e5c07e4d6238 687cb4d89b2a23e0fbdd a2c680f7d095fa87df88 acf7902bf35ba9757d42 caccad0f598813fa14cb e2ddfb19d641bcd1a9d9 fea312626c572842bdc4
 src/features/voice-knowledge/voice-insights.test.tsx	02630ad00e0227b10488
 src/features/voice-knowledge/voice-versions.tables.stories.tsx	36dae0bd8dbc6abddd28
-src/features/worklist/worklist.acts.test.tsx	8076a0e0c2085a0a4b13
 src/features/worklist/worklist.automationrow.test.tsx	61a2e6d5c5709cdf6fdc
-src/features/worklist/worklist.email.test.tsx	0d1fc5d948d5821d90a6
 src/features/worklist/worklist.handled.test.tsx	3146303e23709942eafa
 src/features/worklist/worklist.meetingoutcome.test.tsx	0af55811c799b1400678 96ffbac105c4388641a3 e295341658fe2b2d4e13
 src/features/worklist/worklist.move.test.tsx	452fa91930d1348837b4 91b2fb67aef0cf2b5b33 a3b8ba138fe24f2d01fd d4e2599f03d803130200
 src/features/worklist/worklist.promise.test.tsx	efbb0933acdc36cbe353
-src/features/worklist/worklist.reasons.test.tsx	2c5a666d8607559dc109 4fe151849dbc4c8305f0 5ef4d4f0781316cb5677
+src/features/worklist/worklist.reasons.test.tsx	2c5a666d8607559dc109 4fe151849dbc4c8305f0
 src/features/worklist/worklist.reply.test.tsx	e586e623ea1ec094a034
-src/features/worklist/worklist.row.compact.test.tsx	79f9090cf83a302876d8
 src/features/worklist/worklist.systemeyebrow.test.tsx	f06cc0f7a8d81f9eb57a
 src/features/worklist/worklist.test.tsx	61a2f9a7bf642c897bbf fc46038a786b9e93a946
-src/features/worklist/worklist.today.test.tsx	e6d2a9f153949599ee4c
-src/features/worklist/worklist.verdict.test.tsx	1f62f9a8054e4d8a6ec1
 src/features/worklist/worklist.views.test.tsx	073516f0637d5f39ea2b
 src/testing/providerhealth.test.tsx	ba72d1771dd89102a886

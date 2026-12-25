@@ -1,114 +1,57 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { Worklist, WorklistItem } from "./worklist.queries";
+import { itemKind } from "../../lib/workkind";
+import { isPinned } from "./worklist.pinmark";
+import type { WorklistItem } from "./worklist.queries";
 
-// The headings the page draws, and which rows sit under each. They come from
-// the server's `bands`, so a band with no rows can still say it is clear.
-// A heading labels each consecutive run, so a loaded page only adds rows after
-// the last. The server never reopens a band; rows past its ranking come last,
-// under `more`.
+// The headings Today draws, and which rows sit under each. A heading labels each
+// consecutive run of one band, so a loaded page only adds rows after the last.
 
 type Band = NonNullable<WorklistItem["band"]>;
 
-/** One heading and the run of rows beneath it. */
-export type BandSection = Readonly<{
-  band: Band;
+type BandRun = { name: Band; items: [WorklistItem, ...WorklistItem[]] };
+
+// The queue as runs of consecutive rows naming one band, in the server's order.
+// A band this build cannot place keeps its rows where they were ranked. A row an
+// older server sent with no band is real work, so it comes last.
+function bandRuns(queue: readonly WorklistItem[]): BandRun[] {
+  const runs: BandRun[] = [];
+  const banded = queue.filter((item) => item.band);
+  const loose = queue.filter((item) => !item.band);
+  for (const item of [...banded, ...loose]) {
+    const name = item.band ?? "more";
+    const open = runs.at(-1);
+    if (open?.name === name) open.items.push(item);
+    else runs.push({ name, items: [item] });
+  }
+  return runs;
+}
+
+/** One group of Today: a band, or the mails we sent that wait for an answer. */
+export type TodayGroup = Readonly<{
+  name: Band | "follow";
   items: readonly WorklistItem[];
 }>;
 
-/**
- * The page's sections, in the QUEUE's order.
- *
- * Each is a run of consecutive rows naming one band. A band the server declared
- * but the loaded rows do not reach yields an empty run in the server's own
- * position, which is what lets the page say the band is clear.
- */
-export function bandSections(
-  day: Worklist,
-  queue: readonly WorklistItem[],
-): BandSection[] {
-  const runs: { band: Band; items: WorklistItem[] }[] = [];
-  for (const item of queue) {
-    if (!item.band) {
-      continue;
-    }
-    const open = runs.at(-1);
-    if (open?.band === item.band) {
-      open.items.push(item);
-      continue;
-    }
-    runs.push({ band: item.band, items: [item] });
-  }
-  // The server's bands, minus the ones whose work is no longer drawn here.
-  //
-  // `review` names judgements, and those are drawn in their own panel below the
-  // day. Left in this list it yields an empty run inside the day — a heading
-  // standing over nothing, saying the reader has nothing to review, while the
-  // review panel underneath holds exactly that work. A band the day does not
-  // hold is not an empty band; it is a band that belongs somewhere else.
-  const declared = (day.bands ?? [])
-    .map((band) => band.band)
-    .filter((band) => band !== "review");
-  return withDeclaredEmpties(runs, declared);
-}
+// A mail that waits for an answer, unless the reader keeps it on top.
+const waitsForThem = (item: WorklistItem) =>
+  itemKind(item) === "follow" && !isPinned(item);
 
 /**
- * Slot each declared band the loaded rows never reached into its own place.
- *
- * Walked against the DECLARED order rather than appended, so an empty Now sits
- * above a drawn Prospecting instead of after everything. A band the rows
- * name and the server did not declare keeps its place in the run order: it is
- * real work, and a heading this build cannot place must not reorder the rest.
+ * Today's groups: the server's bands in the queue's order, and after Now the
+ * mails that wait for an answer, whichever band they were ranked in.
  */
-function withDeclaredEmpties(
-  runs: readonly { band: Band; items: WorklistItem[] }[],
-  declared: readonly Band[],
-): BandSection[] {
-  const drawn = new Set(runs.map((run) => run.band));
-  const out: BandSection[] = [];
-  let at = 0;
-  for (const band of declared) {
-    if (drawn.has(band)) {
-      // Every run up to and including this band's first, in the queue's order.
-      let run = runs[at];
-      while (run !== undefined && run.band !== band) {
-        out.push(run);
-        run = runs[++at];
-      }
-      while (run !== undefined && run.band === band) {
-        out.push(run);
-        run = runs[++at];
-      }
-      continue;
-    }
-    out.push({ band, items: [] });
-  }
-  return [...out, ...runs.slice(at)];
-}
-
-/**
- * Whether the page may honestly say a band is empty.
- *
- * Only when the whole day is loaded. The queue arrives band-sorted, so a band
- * missing from page one may hold rows on page three — telling a reader
- * "nothing needs you now" while a Load more button sits below the fold would be
- * the page claiming to have looked at work it has not fetched.
- */
-export function canReportEmptyBands(hasMore: boolean): boolean {
-  return !hasMore;
-}
-
-/**
- * Rows carrying no band at all, which are drawn under no heading.
- *
- * An older server may send a queue with no bands on its rows. Those rows are
- * real work and are drawn after the banded sections rather than dropped.
- */
-export function unbandedRows(
-  queue: readonly WorklistItem[],
-): readonly WorklistItem[] {
-  return queue.filter((item) => !item.band);
+export function todayGroups(queue: readonly WorklistItem[]): TodayGroup[] {
+  const bands = bandRuns(queue.filter((item) => !waitsForThem(item)));
+  const follow = queue.filter(waitsForThem);
+  if (follow.length === 0) return bands;
+  const afterNow = bands.findLastIndex(({ name }) => name === "now") + 1;
+  return [
+    ...bands.slice(0, afterNow),
+    { name: "follow", items: follow },
+    ...bands.slice(afterNow),
+  ];
 }
 
 /**

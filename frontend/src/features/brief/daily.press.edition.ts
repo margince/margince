@@ -13,9 +13,9 @@ import {
   type DailyFront,
   nextRows,
   priorityWords,
-  quietWords,
 } from "./daily.model";
 import { conciseDealName } from "./daily.pipeline";
+import { quietWords } from "./daily.quiet";
 import { reviewSummary } from "./daily.review";
 import { foldedLeadText, leadsInHomeOrder } from "./homeleadrow";
 

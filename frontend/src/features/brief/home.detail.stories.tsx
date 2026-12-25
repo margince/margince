@@ -32,6 +32,12 @@ const row = dealRow("pilot", "review", { name: "Pilot rollout" });
 function Frame() {
   installFetchStub({
     "GET /me": meRoute({ deal: ["read"], activity: ["read", "create"] }),
+    "GET /deals/pilot": () =>
+      jsonResponse({
+        id: "pilot",
+        name: "Pilot rollout",
+        expected_close_date: "2027-03-15",
+      }),
     "GET /activities": () =>
       jsonResponse({
         data: [{ id: "task-1", kind: "task", subject: SUBJECT }],

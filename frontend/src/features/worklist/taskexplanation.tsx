@@ -152,7 +152,7 @@ export function storyParts(
   };
 }
 
-/** The story under Home's task title, from the cached explanation. */
+/** What Margince says of a Home task, from the cached explanation. */
 export function TaskStory({
   taskId,
   factsOnly,
@@ -169,9 +169,7 @@ export function TaskStory({
     <AiReveal
       text={explanation.data?.generated_by === "model" ? text : undefined}
     >
-      <div className="task-home-story">
-        <Voice kind={explanationKind(story)}>{text}</Voice>
-      </div>
+      <Voice kind={explanationKind(story)}>{text}</Voice>
     </AiReveal>
   );
 }

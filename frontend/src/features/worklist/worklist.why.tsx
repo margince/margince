@@ -11,7 +11,6 @@ import type { ReactNode } from "react";
 import { openCitation } from "../../components/citationroute";
 import { type BriefSentence, SentenceList } from "../../components/citations";
 import { useCanAddSuggestedContacts } from "../../components/conversationsuggestions";
-import { WhyFrame } from "../../components/whyframe";
 import { Button } from "../../design-system/atoms";
 import { Eyebrow } from "../../design-system/eyebrow";
 import { formatActivityWhen } from "../../format/activitywhen";
@@ -42,6 +41,7 @@ import {
   useTaskExplanation,
 } from "./taskexplanation";
 import { WebsiteInquiryFacts } from "./websiteinquiryfacts";
+import { WhyFrame } from "./whyframe";
 import { BatchReviewButton } from "./worklist.batchreview";
 import { useBriefAnswer, withFoldedBrief } from "./worklist.briefverbs";
 import { consequenceLine } from "./worklist.consequence";
@@ -49,7 +49,12 @@ import { namedMembers } from "./worklist.destinations";
 import type { WorklistItem } from "./worklist.queries";
 import { inlineDecision, rowAnswer } from "./worklist.row.answer";
 import { saysOpen } from "./worklistask";
-import { happenedLines, todoLine, useHappenedClock } from "./worklisthappened";
+import {
+  happenedLines,
+  recordLines,
+  todoLine,
+  useHappenedClock,
+} from "./worklisthappened";
 
 import "./worklist.why.css";
 
@@ -103,11 +108,7 @@ function BatchWhy({
             level={plain ? "h4" : "h3"}
             heading={t("worklist.why.batch_members")}
           >
-            <ul className="worklist-why-happened">
-              {members.map((name) => (
-                <li key={name}>{name}</li>
-              ))}
-            </ul>
+            <Happened lines={members} />
             {rest > 0 && (
               <p>
                 {plural("worklist.why.batch_more", rest, {
@@ -154,6 +155,7 @@ function TaskWhy({
   const subLevel = plain ? "h4" : "h3";
   const explanation = useTaskExplanation(item.id);
   const request = taskRequest(item, t, explanation.data?.sentences);
+  const records = recordLines(item, t, clock);
   return (
     <WhyFrame plain={plain}>
       <div className="worklist-why">
@@ -178,6 +180,7 @@ function TaskWhy({
           }
         />
         <WhyNow reasons={reasons} level={subLevel} />
+        <Happened lines={records} />
       </div>
     </WhyFrame>
   );
@@ -196,7 +199,14 @@ export function TaskWhyFolded({
   const explanation = useTaskExplanation(item.id);
   const openerFor = useSourceOpener();
   const { rest } = storyParts(explanation.data?.sentences ?? [], factsOnly);
-  const reasons = whyReasons(item, false, t, clock.locale, clock.zone);
+  // The deadline stands over the task's words, so its due reasons go.
+  const reasons = whyReasons(
+    item,
+    Boolean(item.due_at),
+    t,
+    clock.locale,
+    clock.zone,
+  );
   const request = taskRequest(item, t, explanation.data?.sentences);
   return (
     <div className="worklist-why">
@@ -230,6 +240,32 @@ function RowWhy({
   groundsShown: boolean;
   plain: boolean;
 }>) {
+  return (
+    <WhyFrame plain={plain}>
+      <RowReasons item={item} groundsShown={groundsShown} plain={plain}>
+        {answer && <RowVerbs item={item} />}
+      </RowReasons>
+    </WhyFrame>
+  );
+}
+
+/** Home's fold under a row whose verbs already stand on the pane. */
+export function RowWhyFolded({ item }: Readonly<{ item: WorklistItem }>) {
+  return <RowReasons item={item} groundsShown={false} plain={false} />;
+}
+
+function RowReasons({
+  item,
+  groundsShown,
+  plain,
+  children,
+}: Readonly<{
+  item: WorklistItem;
+  groundsShown: boolean;
+  plain: boolean;
+  /** The row's own verbs, after the reasons. */
+  children?: ReactNode;
+}>) {
   const t = useT();
   const clock = useHappenedClock();
   const reader = { canAddContacts: useCanAddSuggestedContacts() };
@@ -252,18 +288,12 @@ function RowWhy({
   // when the row has none.
   const sectioned = happened.length > 0 || Boolean(detail);
   const facts = deadline && sectioned ? [...happened, deadline] : happened;
-  const sections = (
+  return (
     <div className="worklist-why">
       {!sectioned && deadline && <p>{deadline}</p>}
       {sectioned && (
         <WhySection level={subLevel} heading={t("worklist.why.happened")}>
-          {facts.length > 0 && (
-            <ul className="worklist-why-happened">
-              {facts.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          )}
+          <Happened lines={facts} />
           {detail &&
             (quotesMessage(item) ? (
               <figure className="worklist-why-quote">
@@ -283,10 +313,20 @@ function RowWhy({
       <WhyNow reasons={reasons} level={subLevel} />
       {todo && <p>{todo}</p>}
       <OurLastReply item={item} />
-      {answer && <RowVerbs item={item} />}
+      {children}
     </div>
   );
-  return <WhyFrame plain={plain}>{sections}</WhyFrame>;
+}
+
+function Happened({ lines }: Readonly<{ lines: readonly string[] }>) {
+  if (lines.length === 0) return null;
+  return (
+    <ul className="worklist-why-happened">
+      {lines.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  );
 }
 
 function WhySection({
@@ -338,7 +378,7 @@ function OurLastReply({ item }: Readonly<{ item: WorklistItem }>) {
 // The same controls the row draws, so a drawer over the row answers it in place.
 // A decision is answered here, not behind a second drawer. The card takes the
 // place of the Decide button.
-function RowVerbs({ item }: Readonly<{ item: WorklistItem }>) {
+export function RowVerbs({ item }: Readonly<{ item: WorklistItem }>) {
   const brief = useBriefAnswer(item);
   const placed = withFoldedBrief(rowAnswer(item, brief), item, brief);
   const decision = inlineDecision(item);

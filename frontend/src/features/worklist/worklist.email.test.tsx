@@ -3,17 +3,8 @@
 
 /** @vitest-environment happy-dom */
 
-// What a waiting EMAIL looks like on the queue, and what every other row keeps.
-//
-// The lane spans email and channel messages, so these are two claims about one
-// page: an email names itself with the canonical row, and everything else — a
-// chat, a task, a drifting deal — reads exactly as it did. Either alone passes
-// for the wrong reason.
-//
-// Through the SCREEN rather than the row component, because the wiring is the
-// half that breaks: the opener is threaded from the page that owns the drawer,
-// down through the body, to the row. A row rendered on its own would prove the
-// component and nothing about whether the page reaches it.
+// Through the screen, because the opener is threaded from the page that owns the
+// drawer down to the row.
 
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -22,7 +13,6 @@ import { en } from "../../i18n/en";
 import {
   day,
   findPressableVerb,
-  findRowMenu,
   jsonResponse,
   renderWorklist,
   row,
@@ -30,6 +20,13 @@ import {
   type Worklist,
   type WorklistItem,
 } from "../../testing/worklist.testkit";
+import {
+  openDetails,
+  pressInRowMenu,
+  rowDetail,
+  rowMenuLines,
+  rowTime,
+} from "./worklist.row.testing";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -59,9 +56,7 @@ const waitingEmail: WorklistItem = row({
   },
 });
 
-// A chat waiting in the SAME lane. The server sends it no email row, so the
-// queue keeps the plain title it had — a chat drawn as an email would carry a
-// mail icon and an access badge over a message that never travelled on one.
+// A chat waiting in the same lane. The server sends it no email row.
 const waitingChat: WorklistItem = row({
   id: "01a05500-0000-7000-8000-0000000000e2",
   source: "customer_waiting",
@@ -105,11 +100,6 @@ const presentation = {
   version: 4,
 };
 
-function renderWithQueue(queue: Worklist) {
-  stub(queue);
-  return renderWorklist();
-}
-
 function stubWithDrawer(queue: Worklist) {
   stub(queue);
   // Typed as fetch itself, not as a Mock: the queue's stub installs one, and a
@@ -128,81 +118,46 @@ function stubWithDrawer(queue: Worklist) {
 }
 
 describe("a waiting row on the queue", () => {
-  it("names a waiting email with the canonical row and opens the message", async () => {
+  it("names who waits and what they wrote about, and opens the message", async () => {
     stubWithDrawer(day({ queue: [waitingEmail] }));
     renderWorklist();
 
-    await waitFor(() =>
-      expect(
-        screen.getAllByText("Re: the renewal quote").length,
-      ).toBeGreaterThan(0),
-    );
-    // The server's own preview — the same line the timeline draws, not a slice
-    // this screen cut for itself.
-    expect(
-      screen.getAllByText("Can you hold the price until Friday?").length,
-    ).toBeGreaterThan(0);
-    // The access badge rides the row, so a rep tells a limited conversation
-    // from an open one without opening it.
-    expect(screen.getAllByText("Team").length).toBeGreaterThan(0);
-
-    const [opener] = screen.getAllByRole("button", {
-      name: /Re: the renewal quote/,
-    });
-    expect(opener.getAttribute("aria-haspopup")).toBe("dialog");
+    const opener = await screen.findByRole("button", { name: "Dana Buyer" });
+    expect(rowDetail()).toBe("Re: the renewal quote");
+    expect(rowTime()).toMatch(/^They wrote/);
     await userEvent.click(opener);
     // The page's own drawer, over the queue.
     await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
   });
 
-  it("keeps the queue's own furniture beside the email row", async () => {
-    // TWO rows: the first becomes the focus card above the queue, so a
-    // single-item queue draws no row at all and the claim below would be about
-    // a list that is not there.
-    const { container } = renderWithQueue(
-      day({ queue: [waitingChat, waitingEmail] }),
+  it("still says what a row is when its email carries no subject", async () => {
+    stub(
+      day({
+        queue: [
+          row({
+            ...waitingEmail,
+            title: undefined,
+            email_summary: { ...waitingEmail.email_summary, subject: null },
+          } as Partial<WorklistItem>),
+        ],
+      }),
     );
-
-    // Waits for the ROW, not for the subject: the focus card above the queue
-    // draws the same message and would satisfy a subject wait while the list
-    // below was still rendering.
-    await waitFor(() => {
-      if (!container.querySelector(".worklist-row")) {
-        throw new Error("the queue has not drawn its rows yet");
-      }
-    });
-    // Asked of the ROW, not the page: the same words label the filter control
-    // above, and a page-wide match would pass on that one while the row lost
-    // its badge. The category says where the row sits in the DAY, which the
-    // email row does not answer — a row that traded it for a subject would
-    // lose the reason it is on this page at all.
-    // Queried AFTER the wait above: the container is captured at render, and
-    // reading it before the page has answered finds a loading skeleton.
-    const rowEl = container.querySelector(".worklist-row");
-    if (!rowEl) {
-      throw new Error("the queue drew no row at all");
-    }
-    expect(rowEl.textContent).toContain(
-      en["worklist.category.customer_waiting"],
-    );
-  });
-
-  // Suppressing the title line when a summary is present is only safe because
-  // EmailEntry always draws SOMETHING in its place. A summary with no subject
-  // of its own is the case that would otherwise leave a row with no name at
-  // all — the reader would see a date, a badge and a blank line where the
-  // message should be.
-  it("still names a row whose email carries no subject", async () => {
-    const noSubject = row({
-      ...waitingEmail,
-      email_summary: { ...waitingEmail.email_summary, subject: null },
-    } as Partial<WorklistItem>);
-    stub(day({ queue: [noSubject] }));
     renderWorklist();
 
-    await waitFor(() =>
-      expect(screen.getAllByText("No subject").length).toBeGreaterThan(0),
-    );
+    await screen.findByRole("button", { name: "Dana Buyer" });
+    expect(rowDetail()).toBe(en["worklist.untitled.customer_waiting"]);
+  });
+
+  it("keeps why it is listed behind Details, as its name opens the mail", async () => {
+    stub(day({ queue: [waitingEmail] }));
+    renderWorklist();
+    await pressInRowMenu(en["worklist.row.details"]);
+    const drawer = await screen.findByRole("dialog", { name: "Dana Buyer" });
+    expect(
+      within(drawer).getByRole("heading", {
+        name: en["worklist.why.title"],
+      }),
+    ).toBeTruthy();
   });
 
   it("leaves a waiting chat on the plain title it had", async () => {
@@ -212,18 +167,16 @@ describe("a waiting row on the queue", () => {
     await waitFor(() =>
       expect(screen.getByText("ping about the quote")).toBeTruthy(),
     );
-    // Nothing openable: there is no email drawer for a chat, and a control
-    // that answers nothing teaches a rep the product is broken. The one button
-    // naming the row is its own menu.
+    // There is no email drawer for a chat, so the row opens its details.
+    const drawer = await openDetails("ping about the quote");
     expect(
-      screen.queryAllByRole("button", { name: /ping about the quote/ }),
-    ).toEqual([await findRowMenu()]);
+      within(drawer).getByRole("heading", { name: "ping about the quote" }),
+    ).toBeTruthy();
   });
 });
 
-// The unanswered message and the promise read out of it are one row. The
-// promise names the row, and the message stays under it as the reason. There
-// is one follow-up to draft, on the message, and the task's own completion.
+// The unanswered message and the promise read out of it are one row: the promise
+// says what to do, and its menu opens the message.
 describe("a promise read out of a message nobody answered", () => {
   const promise: WorklistItem = row({
     id: "01a05500-0000-7000-8000-0000000000f2",
@@ -245,12 +198,10 @@ describe("a promise read out of a message nobody answered", () => {
     },
   } as Partial<WorklistItem>);
 
-  // A second row ahead of it: the first becomes the focus card, and the claim
-  // is about the promise's row in the list.
   async function promiseRow() {
     const { container } = renderWorklist();
     await screen.findAllByText(/Follow up with Mira and Ben/);
-    const rows = [...container.querySelectorAll(".worklist-row")];
+    const rows = [...container.querySelectorAll(".work-row")];
     const found = rows.find((el) => el.textContent?.includes("Mira and Ben"));
     if (!found) {
       throw new Error("the promise drew no row in the list");
@@ -258,25 +209,20 @@ describe("a promise read out of a message nobody answered", () => {
     return within(found as HTMLElement);
   }
 
-  it("is named by the promise and keeps the message under it", async () => {
-    stubWithDrawer(day({ queue: [waitingChat, promise] }));
+  it("says the promise, drafts on the line and keeps the message in the menu", async () => {
+    stubWithDrawer(day({ queue: [promise] }));
     const promised = await promiseRow();
-    await promised.findAllByRole("button", { name: /draft follow-up/i });
-
-    expect(promised.getByText(/Follow up with Mira and Ben/)).toBeTruthy();
     expect(
-      promised.getByRole("button", {
-        name: /Delivery team and revised pricing/,
-      }),
-    ).toBeTruthy();
-    expect(
-      promised.getAllByRole("button", {
+      await promised.findAllByRole("button", {
         name: en["worklist.verb.draft_follow_up_now"],
       }),
     ).toHaveLength(1);
-    expect(
-      promised.getByRole("button", { name: en["tasks.complete"] }),
-    ).toBeTruthy();
+    expect(await rowMenuLines()).toEqual(
+      expect.arrayContaining([
+        en["tasks.complete"],
+        en["worklist.pane.openEmail"],
+      ]),
+    );
   });
 
   it("offers no follow-up when the task names no message to answer", async () => {

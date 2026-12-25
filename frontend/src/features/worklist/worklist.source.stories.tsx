@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { WorkRow } from "../../design-system/workrow";
+import { en } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -8,7 +10,6 @@ import {
 } from "../../testing/story-utils";
 import { row } from "./worklist.fixtures";
 import { useRowSource } from "./worklist.noticesource";
-import { RowName } from "./worklist.rowname";
 
 function SourceExample({
   missing = false,
@@ -47,10 +48,12 @@ function SourceExample({
   );
   return (
     <>
-      <RowName
+      <WorkRow
         title="Send revised scope"
-        open={source.open}
-        unavailable={source.unavailable}
+        detail={
+          source.unavailable ? en["worklist.sourceUnavailable"] : undefined
+        }
+        onOpen={source.open}
       />
       {source.drawer}
     </>

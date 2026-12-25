@@ -7,9 +7,9 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
-import { Badge, Button } from "../../design-system/atoms";
+import { Button } from "../../design-system/atoms";
 import { undoAction, useToast } from "../../design-system/toast";
-import { useT } from "../../i18n";
+import { type Translator, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
 import { isUnprepared } from "../../lib/meetingreadiness";
@@ -107,27 +107,20 @@ export function MeetingReadyVerb({ item }: Readonly<{ item: WorklistItem }>) {
 }
 
 /**
- * What the reader's own preparation says under the row: a Ready mark once
- * confirmed, or the facts that changed since an older confirmation.
+ * What the reader's own preparation says on the row: ready once confirmed, the
+ * facts that changed since an older confirmation, or that it is still to do.
  */
-export function PreparationNote({ item }: Readonly<{ item: WorklistItem }>) {
-  const t = useT();
+export function preparationWords(
+  item: WorklistItem,
+  t: Translator,
+): string | undefined {
   const preparation = item.source === "meeting" ? item.preparation : undefined;
-  if (!preparation) {
-    return null;
+  if (preparation?.state === "ready") return t("worklist.ready.badge");
+  if (preparation?.changed.length) {
+    const facts = preparation.changed
+      .map((fact) => t(labelFor(FACT_KEY, fact)))
+      .join(", ");
+    return t("worklist.ready.changed", { facts });
   }
-  if (preparation.state === "ready") {
-    return (
-      <p className="t-caption">
-        <Badge tone="success">{t("worklist.ready.badge")}</Badge>
-      </p>
-    );
-  }
-  if (preparation.changed.length === 0) {
-    return null;
-  }
-  const facts = preparation.changed
-    .map((fact) => t(labelFor(FACT_KEY, fact)))
-    .join(", ");
-  return <p className="t-caption">{t("worklist.ready.changed", { facts })}</p>;
+  return isUnprepared(item) ? t("worklist.needsPrep") : undefined;
 }

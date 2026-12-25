@@ -71,14 +71,26 @@ const WIDTHS = [
   { name: "expanded to the window", wide: "1" },
 ] as const;
 
-async function openQueue(page: Page, wide: string) {
+async function openQueue(page: Page, wide: string, rowsAbove = 0) {
   await mockApi(page);
   await page.addInitScript((value) => {
     localStorage.setItem("margince.worklist.drawerWide", value);
   }, wide);
   await page.route("**/v1/worklist*", (route) =>
     route.fulfill({
-      json: { ...worklist, queue: [WAITING_ROW, ...worklist.queue] },
+      json: {
+        ...worklist,
+        queue: [
+          ...Array.from({ length: rowsAbove }, (_, at) => ({
+            ...WAITING_ROW,
+            id: `above-${at}`,
+            title: `Row above ${at}`,
+            email_summary: undefined,
+          })),
+          WAITING_ROW,
+          ...worklist.queue,
+        ],
+      },
     }),
   );
   // The full Worklist inside the drawer: Home's own day has no row menu.
@@ -169,7 +181,7 @@ function openPanelShape(page: Page) {
 test("a row menu with little room below opens upward at full height", async ({
   page,
 }) => {
-  await openQueue(page, "0");
+  await openQueue(page, "0", 3);
   const menu = page
     .getByRole("dialog")
     .getByRole("button", { name: /Weitere Aktionen für Price list/ });
@@ -179,7 +191,7 @@ test("a row menu with little room below opens upward at full height", async ({
   await page.setViewportSize({ width: 1280, height: Math.round(bottom) + 170 });
   await menu.click();
   const shape = await openPanelShape(page);
-  expect(shape.lines).toHaveLength(7);
+  expect(shape.lines).toHaveLength(9);
   for (const line of shape.lines) {
     expect(line).toBeGreaterThanOrEqual(30);
   }
@@ -203,20 +215,24 @@ test("a row menu taller than the window scrolls instead of squeezing", async ({
     .getByRole("button", { name: /Weitere Aktionen für Price list/ });
   await page.setViewportSize({ width: 1280, height: 360 });
   const CLEAR_OF_LANES = 4;
-  // The trigger sits CLEAR_OF_LANES below the sticky lanes, so the click's hit
-  // test reaches it and the click does not scroll it elsewhere.
+  // The trigger sits CLEAR_OF_LANES below the group's sticky heading, so the
+  // click's hit test reaches it and the click does not scroll it elsewhere.
   const placed = await menu.evaluate((trigger, clear) => {
     const body = trigger.closest(".drawer-body");
     const lanes = body?.querySelector(".worklist-lanes");
-    if (!body || !lanes) {
-      throw new Error("the drawer body or its sticky lanes are missing");
+    const heading = trigger
+      .closest(".work-group")
+      ?.querySelector(".work-group-head");
+    if (!body || !lanes || !heading) {
+      throw new Error("the drawer body or its sticky heads are missing");
     }
+    const headBottom = () =>
+      lanes.getBoundingClientRect().bottom + heading.clientHeight;
     body.scrollTop +=
-      trigger.getBoundingClientRect().top -
-      (lanes.getBoundingClientRect().bottom + clear);
+      trigger.getBoundingClientRect().top - (headBottom() + clear);
     return {
       top: trigger.getBoundingClientRect().top,
-      wanted: lanes.getBoundingClientRect().bottom + clear,
+      wanted: headBottom() + clear,
     };
   }, CLEAR_OF_LANES);
   expect(Math.abs(placed.top - placed.wanted)).toBeLessThanOrEqual(1);
@@ -242,9 +258,9 @@ test("a row menu taller than the window scrolls instead of squeezing", async ({
   expect(shape).toMatchObject({ scrolls: true, inside: true });
 });
 
-// The card's title button reaches over the whole card, so its other controls
-// must stand above that reach.
-async function openTaskCard(page: Page) {
+// The row's title button reaches over the whole row, so its other controls must
+// stand above that reach.
+async function openTaskRow(page: Page) {
   test.skip(Boolean(process.env.BASE_URL), "reads the mocked queue");
   await mockApi(page);
   await page.route("**/v1/worklist*", (route) =>
@@ -278,17 +294,17 @@ async function pressCentre(page: Page, target: Locator) {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
-// The strip above a card's first line holds no control.
-async function pressPlainCard(page: Page, card: Locator) {
-  const box = await card.boundingBox();
-  if (box === null) throw new Error("the card is not drawn");
+// The strip above a row's first line holds no control.
+async function pressPlainRow(page: Page, row: Locator) {
+  const box = await row.boundingBox();
+  if (box === null) throw new Error("the row is not drawn");
   await page.mouse.click(box.x + box.width / 2, box.y + 4);
 }
 
-test("a press on a row's checkbox ticks it, and elsewhere on the card opens the details", async ({
+test("a press on a row's checkbox ticks it, and elsewhere on the row opens the details", async ({
   page,
 }) => {
-  const drawer = await openTaskCard(page);
+  const drawer = await openTaskRow(page);
   await drawer
     .getByRole("button", { name: de["worklist.bulk.select"], exact: true })
     .click();
@@ -297,38 +313,37 @@ test("a press on a row's checkbox ticks it, and elsewhere on the card opens the 
   await expect(box).toBeChecked();
   await expect(page.getByRole("dialog")).toHaveCount(1);
 
-  await pressPlainCard(
-    page,
-    drawer.locator(".worklist-row", { has: page.getByRole("checkbox") }),
-  );
+  await pressPlainRow(page, drawer.locator(".work-row"));
   await expect(page.getByRole("dialog")).toHaveCount(2);
 });
 
-test("a press on a card opens the details under reduced motion", async ({
+test("a press on a row opens the details under reduced motion", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const drawer = await openTaskCard(page);
-  await pressPlainCard(
-    page,
-    drawer.locator(".worklist-row", {
-      has: page.getByRole("button", { name: /Price list for the pumps/ }),
-    }),
-  );
+  const drawer = await openTaskRow(page);
+  await pressPlainRow(page, drawer.locator(".work-row"));
   await expect(page.getByRole("dialog")).toHaveCount(2);
 });
 
-test("a press on a task's email line opens the email", async ({ page }) => {
-  const drawer = await openTaskCard(page);
+test("a task's menu opens the email it came from", async ({ page }) => {
+  const drawer = await openTaskRow(page);
   const { activity_id } = WAITING_ROW.email_summary;
+  await page.route("**/v1/activities/*/email-presentation*", (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/problem+json",
+      json: { code: "service_unavailable", status: 503 },
+    }),
+  );
   const read = page.waitForRequest(
     `**/v1/activities/${activity_id}/email-presentation*`,
     { timeout: 5_000 },
   );
-  await pressCentre(
-    page,
-    drawer.getByRole("button", { name: /Price list for the pumps/ }),
-  );
+  await drawer.getByRole("button", { name: /Weitere Aktionen für/ }).click();
+  await page
+    .getByRole("button", { name: de["worklist.pane.openEmail"], exact: true })
+    .click();
   await read;
   await expect(page.getByRole("dialog")).toHaveCount(2);
 });

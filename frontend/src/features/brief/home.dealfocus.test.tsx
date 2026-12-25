@@ -10,7 +10,7 @@ import type { HomeDealRow } from "../../lib/homedeals";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { dealRow, taskRow } from "../../testing/home.fixtures";
 import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
-import { DealFocus } from "./home.dealfocus";
+import { DealFocus, DealMore } from "./home.dealfocus";
 
 afterEach(() => {
   cleanup();
@@ -35,52 +35,66 @@ const cited = (over: Partial<HomeDealRow> = {}) =>
     ...over,
   });
 
-function show(deal: HomeDealRow) {
+function show(deal: HomeDealRow, mailed = false) {
   stubApi({ "GET /me": () => jsonResponse(me) });
+  const entry = {
+    kind: "deal",
+    key: "deal:d1",
+    deal,
+    task: {
+      ...taskRow("t1", TITLE),
+      owner: { kind: "user", id: me.user.id, label: "Sam" },
+    },
+  } as const;
   render(
-    <DealFocus
-      entry={{
-        kind: "deal",
-        key: "deal:d1",
-        deal,
-        task: {
-          ...taskRow("t1", TITLE),
-          owner: { kind: "user", id: me.user.id, label: "Sam" },
-        },
-      }}
-      mailed={false}
-      onDial={() => {}}
-      onOpenTask={() => {}}
-    />,
+    <>
+      <DealFocus
+        entry={entry}
+        mailed={mailed}
+        onDial={() => {}}
+        onOpenTask={() => {}}
+      />
+      <DealMore entry={entry} mailed={mailed} />
+    </>,
   );
 }
 
-const why = () => document.querySelector(".worklist-why-plain");
-
-it("says the task once, in the step, and keeps where it came from", async () => {
-  show(cited());
-  await waitFor(() =>
-    expect(document.querySelector(".task-home-title")?.textContent).toContain(
-      wholeEnd(TITLE),
-    ),
+const fold = () =>
+  screen.getByText(en["home.pane.why"]).closest<HTMLElement>("details");
+const bubblesOnFace = () =>
+  [...document.querySelectorAll("[data-voice]")].filter(
+    (bubble) => !bubble.closest("details"),
   );
-  expect(screen.getAllByText(TITLE)).toHaveLength(1);
-  expect(why()?.querySelector("[data-voice]")).toBeNull();
-  expect(why()?.querySelector(".t-caption")).not.toBeNull();
+
+it("heads the pane with the deal and says the task once, as the one bubble", async () => {
+  show(cited());
+  const heading = await screen.findByRole("heading", { level: 2 });
+  expect(heading.textContent).toBe("Deal d1");
+  await waitFor(() => {
+    expect(bubblesOnFace()).toHaveLength(1);
+    expect(document.body.textContent?.split(wholeEnd(TITLE))).toHaveLength(2);
+  });
 });
 
-it("draws no reason heading with nothing under it", async () => {
+it("draws the facts and the reasons once while a mail holds the pane", async () => {
+  show(cited(), true);
+  await screen.findByText(en["home.pane.why"]);
+  expect(screen.getAllByText(en["home.pane.why"])).toHaveLength(1);
+  expect(document.querySelectorAll(".work-detail-facts")).toHaveLength(1);
+});
+
+it("offers no fold with nothing in it", async () => {
   const sentence = {
     made_at: "2026-08-31T06:42:00Z",
     made_by: "rule" as const,
     text: "",
   };
-  show(cited({ sentence, source: { kind: "none" } }));
-  await waitFor(() => expect(screen.getAllByText(TITLE)).toHaveLength(1));
-  expect(why()).toBeNull();
+  show(cited({ sentence, source: { kind: "none" } }), true);
+  await screen.findByRole("heading", { level: 2 });
+  expect(screen.queryByText(en["home.pane.why"])).toBeNull();
 });
 
-it("keeps what the reason says besides the task", async () => {
+it("folds what the reason says besides the task", async () => {
   const text = "The buyer meets the board at noon.";
   show(
     cited({
@@ -88,9 +102,10 @@ it("keeps what the reason says besides the task", async () => {
     }),
   );
   await waitFor(() => expect(screen.getAllByText(TITLE)).toHaveLength(1));
-  expect(why()?.textContent).toContain(en["worklist.why.title"]);
+  await screen.findByText(en["home.pane.why"]);
+  expect(fold()?.contains(screen.getByText(text))).toBe(true);
   expect(screen.getByText(text).closest("[data-voice]")).not.toBeNull();
-  expect(why()?.textContent).not.toContain(TITLE);
+  expect(bubblesOnFace()).toHaveLength(1);
 });
 
 it("keeps the sentence of a row that cites something other than its task", async () => {

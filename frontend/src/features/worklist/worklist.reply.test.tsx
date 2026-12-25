@@ -11,7 +11,6 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { wholeEnd } from "../../design-system/voiceend";
 import { en } from "../../i18n/en";
 import { draftButton } from "../../testing/composedraft.testkit";
 import {
@@ -22,6 +21,7 @@ import {
   stub,
 } from "../../testing/worklist.testkit";
 import { replyTarget, taskConversation } from "./worklist.reply";
+import { linksIn, openDetails } from "./worklist.row.testing";
 
 afterEach(() => {
   cleanup();
@@ -237,11 +237,10 @@ describe("a meeting the reader has sent nothing after", () => {
     );
     renderWorklist();
 
-    // The title links the deal, so the row needs no Open of its own.
-    const title = await screen.findByRole("link", {
-      name: new RegExp(wholeEnd("Pricing review")),
-    });
-    expect(title.getAttribute("href")).toContain(
+    const drawer = await openDetails(
+      (name) => name.endsWith("Pricing review") && !name.startsWith("More"),
+    );
+    expect(linksIn(drawer).join()).toContain(
       "01a05500-0000-7000-8000-0000000000e1",
     );
     expect(

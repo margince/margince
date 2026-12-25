@@ -77,6 +77,7 @@ type HomeLead struct {
 	// NextTaskSubject and NextTaskDueAt describe the earliest open task.
 	NextTaskID        *ids.UUID
 	NextTaskSubject   *string
+	NextTaskBySystem  bool
 	NextTaskDueAt     *time.Time
 	NextTaskDueIntent *commonapi.IntentTime
 	NextTaskHasTime   bool
@@ -339,6 +340,7 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 	l.NextTaskSubject, l.NextTaskDueAt = subject, dueAt
 	if task != nil {
 		l.NextTaskID = task.ID
+		l.NextTaskBySystem = task.subjectBySystem()
 		l.NextTaskDueIntent = task.DueIntent
 		l.NextTaskHasTime = task.DueHasTime && dueAt != nil
 	}

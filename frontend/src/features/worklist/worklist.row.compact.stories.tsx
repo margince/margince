@@ -2,33 +2,17 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
-import { Panel } from "../../design-system/panel";
+import { WorkGroup } from "../../design-system/workrow";
+import { en } from "../../i18n/en";
 import { waitingEmailRow } from "../../testing/brief.fixtures";
 import { emptyListAnswer, StoryProviders } from "../../testing/story-utils";
 import { WorklistRow } from "./worklist.row";
 import "./worklist.css";
 
-// The row at LIST DENSITY — one line per piece of work.
-//
-// Every frame goes through `WorklistRow density="compact"` rather than through
-// the line component underneath it, because what is worth looking at is the
-// row a surface actually mounts: the kind column, the verbs and the thumb
-// surface are the row's at both densities, and a frame that drew the line on
-// its own would be a picture of a part nobody ships.
-//
-// What to check in each frame:
-//   · the row is ONE line, and the verbs are on it rather than under it;
-//   · the name is the only control reaching the record — no second "Open";
-//   · the fragments beside the name clip with an ellipsis and carry the whole
-//     string on hover AND on focus;
-//   · the count at the end is as quiet as the fragments and louder than
-//     nothing, and it opens beside the line rather than pushing it down.
-//
-// Both themes. The fragments are `--textMeta` over the panel's ground, and the
-// count is a ghost control on it. Both are `color-mix()` over canonical tokens
-// and re-resolve on the flip.
+// One row of the full Worklist: who, what to do, when, and the one verb that
+// moves it, with every other verb in its menu.
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -72,19 +56,17 @@ function stubRow() {
 }
 
 const meta: Meta<typeof WorklistRow> = {
-  title: "Records/Worklist/Row at list density",
+  title: "Records/Worklist/Row in a group",
   component: WorklistRow,
   parameters: { layout: "padded" },
   decorators: [
     (Story) => (
       <StoryProviders>
-        <Panel title="Today">
-          <ol className="worklist-list">
-            <li>
-              <Story />
-            </li>
-          </ol>
-        </Panel>
+        <div className="worklist">
+          <WorkGroup heading="Now">
+            <Story />
+          </WorkGroup>
+        </div>
       </StoryProviders>
     ),
   ],
@@ -93,24 +75,20 @@ export default meta;
 
 type Story = StoryObj<typeof WorklistRow>;
 
-const COMPACT = { density: "compact", owner: "" } as const;
+const MINE = { owner: "" } as const;
 
-// The shape itself: name, then when/worth/why/cost as one dot-separated
-// fragment, then the verbs. No rank column — the ordered list is what carries
-// the order, and a digit per row spends a column saying it again.
 export const OneLine: Story = {
-  args: { ...COMPACT, item: dealRow() },
+  args: { ...MINE, item: dealRow() },
   render: (args) => {
     stubRow();
     return <WorklistRow {...args} />;
   },
 };
 
-// A task's step in the voice. The bubble holds its words to the row's one line, and
-// the record's name follows it as a plain name.
-export const NamedByMargince: Story = {
+// A long task title, cut at the end of its line.
+export const LongTask: Story = {
   args: {
-    ...COMPACT,
+    ...MINE,
     item: dealRow({
       id: "task-1",
       source: "task",
@@ -131,28 +109,27 @@ export const NamedByMargince: Story = {
     return <WorklistRow {...args} />;
   },
   play: async ({ canvasElement }) => {
-    // browser: layout, the bubble keeps one line, inside the row
-    const title = canvasElement.querySelector(".worklist-row-title");
-    const bubble = title?.querySelector("[data-voice]");
-    if (!title || !bubble) throw new Error("no named row drawn");
-    const box = bubble.getBoundingClientRect();
-    await expect(box.height).toBeCloseTo(29, 1);
-    await expect(box.right).toBeLessThanOrEqual(
-      title.getBoundingClientRect().right + 0.5,
+    // browser: layout, the line is cut inside the row and stands clear of the verb
+    const detail = canvasElement.querySelector(".work-row-detail");
+    const actions = canvasElement.querySelector(".work-row-actions");
+    if (!detail || !actions) throw new Error("no row drawn");
+    await expect(detail.getBoundingClientRect().height).toBeCloseTo(16, 0);
+    await expect(detail.getBoundingClientRect().right).toBeLessThanOrEqual(
+      actions.getBoundingClientRect().left,
     );
   },
 };
 
-export const NamedByMargincePhone: Story = {
-  ...NamedByMargince,
+export const LongTaskPhone: Story = {
+  args: LongTask.args,
+  render: LongTask.render,
   globals: { viewport: { value: "phone" } },
 };
 
-// PINNED. The reader's own override arrives as a reason like any other, so the
-// line says it among the rest and the pin glyph at the end offers to lift it.
+// The reader keeps this row on top; its second line says so.
 export const Pinned: Story = {
   args: {
-    ...COMPACT,
+    ...MINE,
     item: dealRow({
       because: [
         { kind: "pinned" },
@@ -166,11 +143,11 @@ export const Pinned: Story = {
   },
 };
 
-// More than the line holds: six reasons and a supporting sentence. The row says
-// the first reason; the rest are in its Details.
+// Six reasons and a supporting sentence: the row says the first that tells more
+// than its time and title; the details hold the rest.
 export const WithMoreBehindIt: Story = {
   args: {
-    ...COMPACT,
+    ...MINE,
     item: dealRow({
       detail: "The last four messages were all outbound.",
       because: [
@@ -196,37 +173,12 @@ export const WithMoreBehindIt: Story = {
   },
 };
 
-// The same row with the count pressed. The panel is portalled beside the line,
-// so the rows under it have not moved — which is the whole reason this is a
-// popover and not the fold the default density draws.
-export const MoreOpen: Story = {
-  args: WithMoreBehindIt.args,
-  render: (args) => {
-    stubRow();
-    return <WorklistRow {...args} />;
-  },
-  play: async ({ canvasElement }) => {
-    // state: the panel opens only from the count that triggers it.
-    const canvas = within(canvasElement);
-    const details = await canvas.findByRole("button", { name: "Details" });
-    await userEvent.click(details);
-    await waitFor(() =>
-      expect(details).toHaveAttribute("aria-expanded", "true"),
-    );
-  },
-};
-
-// A row with nothing beside its name: no clock, no figures, no reasons. The
-// fragment and the count are both absent rather than drawn empty — a line of
-// furniture on every quiet row is what a reader learns to look past.
+// Nothing to add to the name.
 export const NothingBesideTheName: Story = {
   args: {
-    ...COMPACT,
+    ...MINE,
     item: dealRow({
       because: [],
-      // `none` is the wire's own "nothing happens if you leave it", not an
-      // omission: the field is required, and a story that dropped it would
-      // draw a payload the server cannot send.
       consequence: "none",
       deal: undefined,
       detail: undefined,
@@ -238,9 +190,10 @@ export const NothingBesideTheName: Story = {
   },
 };
 
-export const VisibleStandingAndReason: Story = {
+// An earlier assessment opens under the row, from its menu.
+export const EarlierAssessmentOpen: Story = {
   args: {
-    ...COMPACT,
+    ...MINE,
     item: dealRow({
       verdict: {
         source: "deal_status",
@@ -254,13 +207,24 @@ export const VisibleStandingAndReason: Story = {
     stubRow();
     return <WorklistRow {...args} />;
   },
+  play: async ({ canvasElement }) => {
+    // state: the assessment opens only from the row's menu
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: /^More actions for/ }),
+    );
+    await userEvent.click(
+      await within(canvasElement.ownerDocument.body).findByRole("button", {
+        name: new RegExp(en["worklist.verdict.believes"]),
+      }),
+    );
+  },
 };
 
 // An update about a MAIL. An activity has no page, so the name is a press that
 // opens the message in its drawer. It reads as the other names do.
 export const UpdateAboutAMail: Story = {
   args: {
-    ...COMPACT,
+    ...MINE,
     item: {
       occurred_precision: "instant",
       id: "row-notice",
@@ -288,7 +252,7 @@ export const UpdateAboutAMail: Story = {
 export const SharedReply: Story = {
   ...OneLine,
   args: {
-    ...COMPACT,
+    ...MINE,
     item: {
       ...waitingEmailRow(),
       owner: {
@@ -305,7 +269,7 @@ export const SharedReply: Story = {
 export const SharedReplyWithheldName: Story = {
   ...OneLine,
   args: {
-    ...COMPACT,
+    ...MINE,
     item: {
       ...waitingEmailRow(),
       owner: {

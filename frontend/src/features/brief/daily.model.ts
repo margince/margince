@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { formatNumber } from "../../format/format";
 import { shortNameOf } from "../../format/nametitle";
-import type { Locale, PluralTranslator, Translator } from "../../i18n";
+import type { Locale, Translator } from "../../i18n";
 import { looksLikeEmail } from "../../lib/emailshape";
 import { actionText, type DealWords, dealWords } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
@@ -366,7 +365,7 @@ export function dealGroups(deals: readonly HomeDealRow[]) {
   };
 }
 
-const writtenAs = (name: string) =>
+export const writtenAs = (name: string) =>
   looksLikeEmail(name) ? name : shortNameOf(name) || name.trim();
 
 /** A row's headline. `named` is a record's own name or a typed subject, which is no step to say. */
@@ -461,32 +460,4 @@ export function isClearDay(
     (leads.waiting?.length ?? 0) === 0 &&
     (leads.dormant_count ?? 0) === 0
   );
-}
-
-/** The quiet lead's title: why nothing is marked first, in the order that matters. */
-export function quietWords(
-  t: Translator,
-  plural: PluralTranslator,
-  locale: Locale,
-  data: HomeDeals | undefined,
-  front: DailyFront,
-  stale: boolean,
-): string {
-  const { advice, urgent } = front;
-  if (stale || !data || !everySourceAnswered(data.sections))
-    return t("home.sentence.unread");
-  if (advice.state === "pending")
-    return advice.next
-      ? entryHeadline(advice.next, t, locale).text
-      : t("homeReview.pending");
-  if (urgent.length) return t("daily.priority.openTasks");
-  if (advice.state === "unavailable") return t("homeReview.unavailable");
-  const unassessed = data.deals.filter((row) => row.assessment_pending).length;
-  if (unassessed > 0)
-    return plural("daily.priority.unassessed", unassessed, {
-      count: formatNumber(unassessed, locale),
-    });
-  const bounced = data.deals.find((row) => row.source.delivery_issue);
-  if (bounced) return t("daily.priority.undelivered", { name: bounced.name });
-  return t("daily.priority.quiet");
 }

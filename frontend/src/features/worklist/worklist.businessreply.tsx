@@ -2,12 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { NewTabMark, OffsiteLink } from "../../design-system/offsitelink";
 import { formatActivityWhen } from "../../format/activitywhen";
-import { type Translator, useLocale, useT } from "../../i18n";
+import type { Translator } from "../../i18n";
 import { useChannelReply } from "../../lib/channelreply";
-import { useViewerZone } from "../../lib/viewerzone";
 import { sentenceTitled } from "../../lib/worklistcopy";
+import type { WorkWords } from "../../lib/workrow";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
 
 export function businessReplyTitle(item: WorklistItem, t: Translator) {
@@ -18,67 +17,48 @@ export function businessReplyTitle(item: WorklistItem, t: Translator) {
   return sentenceTitled(item);
 }
 
-export function BusinessReplyLine({
-  item,
-  href,
-  density,
-}: Readonly<{ item: WorklistItem; href?: string; density?: "compact" }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const queryClient = useQueryClient();
-  const channelReply = useChannelReply();
+/** The account a customer's chat came in on, and when, for the row's second line. */
+export function businessReplyAccount(
+  item: WorklistItem,
+  { t, locale, zone }: WorkWords,
+): string | undefined {
   const reply = item.business_reply;
-  if (!reply || density === "compact") return null;
-  const customer =
-    item.subject?.type === "contact" ? item.subject.id : undefined;
-  const provider = businessProviderName(reply.provider, t);
-  const when = formatActivityWhen(reply.received_at, "instant", locale, zone);
+  if (!reply) return undefined;
+  const account = t("worklist.businessReply.account", {
+    provider: businessProviderName(reply.provider, t),
+    account: reply.account,
+  });
+  return `${account} · ${formatActivityWhen(reply.received_at, "instant", locale, zone)}`;
+}
+
+/** Whether Reply can go out as the linked account from this row. */
+export function answersChat(item: WorklistItem): boolean {
   return (
-    <>
-      <p className="t-caption">
-        {t("worklist.businessReply.account", {
-          provider,
-          account: reply.account,
-        })}{" "}
-        · {when}
-      </p>
-      {reply.preview && <p>{reply.preview}</p>}
-      {channelReply && reply.reply && customer && (
-        <div>
-          {channelReply({
-            activityId: reply.reply.anchor_id,
-            kind: "message",
-            channelProvider: reply.provider,
-            entityType: "contact",
-            entityId: customer,
-            contactId: customer,
-            businessReply: reply.reply,
-            onSent: () =>
-              void queryClient.invalidateQueries({ queryKey: worklistKey }),
-          })}
-        </div>
-      )}
-      {href && (
-        <div>
-          <a className="link-button" href={href}>
-            {t("worklist.businessReply.history")}
-          </a>
-        </div>
-      )}
-      {reply.native_url && (
-        <div>
-          <OffsiteLink href={reply.native_url}>
-            {t("worklist.businessReply.native", { provider })}
-            <NewTabMark size={14} />
-          </OffsiteLink>
-        </div>
-      )}
-    </>
+    Boolean(item.business_reply?.reply) && item.subject?.type === "contact"
   );
 }
 
-function businessProviderName(provider: string, t: Translator): string {
+/** Reply to the customer's chat, sent as the linked account. */
+export function BusinessReplyVerb({ item }: Readonly<{ item: WorklistItem }>) {
+  const queryClient = useQueryClient();
+  const channelReply = useChannelReply();
+  const reply = item.business_reply;
+  const customer =
+    item.subject?.type === "contact" ? item.subject.id : undefined;
+  if (!channelReply || !reply?.reply || !customer) return null;
+  return channelReply({
+    activityId: reply.reply.anchor_id,
+    kind: "message",
+    channelProvider: reply.provider,
+    entityType: "contact",
+    entityId: customer,
+    contactId: customer,
+    businessReply: reply.reply,
+    onSent: () => void queryClient.invalidateQueries({ queryKey: worklistKey }),
+  });
+}
+
+export function businessProviderName(provider: string, t: Translator): string {
   switch (provider) {
     case "telegram":
       return t("connectors.tgbiz.title");

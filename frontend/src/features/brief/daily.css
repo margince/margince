@@ -517,8 +517,8 @@
     color: var(--accent);
   }
 }
-/* One entry's line, on the front page and in the Daily Worklist alike. A flex
-   line, so the type around a bubble adds nothing to its height. */
+/* One entry's line on the front page. A flex line, so the type around a bubble
+   adds nothing to its height. */
 .daily-entry-name {
   display: flex;
   min-inline-size: 0;

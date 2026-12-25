@@ -26,7 +26,7 @@ import {
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
-import { SentenceMadeBy } from "./home.detail";
+import { HomeDealDetail } from "./home.detail";
 
 vi.mock("./brief.deferred", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./brief.deferred")>()),
@@ -487,17 +487,17 @@ it("does not attribute the task title to the model after the reason is cleared",
     sentence: { text: "", made_by: "model", made_at: "2026-08-31T06:42:00Z" },
     source: { kind: "task", task_title: "Check the timeline" },
   });
-  const { rerender } = render(<SentenceMadeBy row={row} />);
-  expect(screen.queryByText(en["home.detail.madeBy"])).toBeNull();
+  const { rerender } = render(<HomeDealDetail row={row} />);
+  expect(screen.queryByText(/^AI summary/)).toBeNull();
   rerender(
-    <SentenceMadeBy
+    <HomeDealDetail
       row={{
         ...row,
         sentence: { ...row.sentence, text: "The buyer presents tomorrow." },
       }}
     />,
   );
-  expect(screen.getByText(en["home.detail.madeBy"])).toBeTruthy();
+  expect(screen.getByText(/^AI summary/)).toBeTruthy();
 });
 
 it.each([0, 2])(

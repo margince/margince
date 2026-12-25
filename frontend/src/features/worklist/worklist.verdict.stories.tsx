@@ -3,21 +3,13 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
-import { browserZone } from "../../format/timezone";
 import { StoryProviders } from "../../testing/story-utils";
 import { VerdictLine } from "./worklist.verdict";
-// The line is drawn INSIDE a queue row, and everything about its measure — the
-// badge sitting on the sentence's baseline, the reading date trailing it — is
-// the row's stylesheet rather than this component's.
+// The line stands open under a row, on the row's stylesheet.
 import "./worklist.row.css";
 
-// What the queue says the deal is doing, under the step that acts on it.
-//
-// Two frames, because the server sends two kinds of line and the difference is
-// the whole reason this component exists: a cached deal card carries one of the
-// four standings and draws its badge, while the night's brief finding is prose
-// about the deal and carries none. A badge invented for the second would be the
-// queue deciding a judgement the deal page owns.
+// An earlier assessment, once the reader opened it from the row's menu. A deal's
+// assessment carries one of four standings; the night's finding carries none.
 
 type WorklistDealVerdict = components["schemas"]["WorklistDealVerdict"];
 
@@ -28,11 +20,7 @@ function Lines({
     <StoryProviders>
       <div style={{ maxWidth: 560 }}>
         {verdicts.map((verdict) => (
-          <VerdictLine
-            key={verdict.line}
-            verdict={verdict}
-            zone={browserZone()}
-          />
+          <VerdictLine key={verdict.line} verdict={verdict} />
         ))}
       </div>
     </StoryProviders>
@@ -47,7 +35,6 @@ export default meta;
 
 type Story = StoryObj;
 
-// Earlier assessments share a neutral tone while retaining their written dates.
 export const FourStandings: Story = {
   render: () => (
     <Lines
@@ -81,8 +68,6 @@ export const FourStandings: Story = {
   ),
 };
 
-// The night's finding, which carries no standing and no badge — and no reading
-// instant either, so the sentence stands alone on the row.
 export const BriefFinding: Story = {
   render: () => (
     <Lines

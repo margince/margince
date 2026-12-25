@@ -69018,6 +69018,8 @@ export interface components {
              * @enum {string}
              */
             state: "reply_due" | "answered" | "attempt_due";
+            /** @description True when the latest message of the lead is newer than the last one sent to them. Absent otherwise, and from a server older than this field. */
+            wrote_again?: boolean;
             /** @description The place of this row in the order of the section, from 0. */
             rank: number;
             /** @description True for an unassigned lead whose first reply is overdue. The reader may take it. */
@@ -69063,6 +69065,8 @@ export interface components {
             at: string | null;
             has_time: boolean;
             subject?: string | null;
+            /** @description True when Margince wrote the subject, such as the follow-up it plans for a new lead. False when somebody typed it. Absent without a subject, and from a server older than this field. */
+            subject_by_system?: boolean;
         };
         /** @description Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls. */
         HomeLeadChannels: {
@@ -70643,6 +70647,8 @@ export interface components {
              */
             recipients?: components["schemas"]["WorklistContactFacts"][];
             company?: components["schemas"]["WorklistCompanyFacts"];
+            /** @description The company of the deal in `subject`. Absent on every other row, for a deal with no company, and where the reader may not read the deal or its company. */
+            deal_company?: components["schemas"]["WorklistDealCompany"];
             /**
              * @description Who hosted the meeting a `meeting` or `meeting_outcome` row is about. That
              *     is the colleague who organized it, where exactly one seat is bound to the
@@ -71665,6 +71671,12 @@ export interface components {
             /** Format: uuid */
             id: string;
             touch?: components["schemas"]["WorklistContactTouch"];
+        };
+        /** @description The company a deal is filed under, as this reader may see it. */
+        WorklistDealCompany: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         /**
          * @description When they last wrote to your company and when your company last wrote to them, the same two dates,

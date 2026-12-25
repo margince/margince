@@ -69,7 +69,7 @@ function draw(item: WorklistItem = colleaguesRow()) {
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ToastProvider>
-          <RowActs item={item} title={TITLE} href={undefined} owner="" />
+          <RowActs item={item} title={TITLE} href={undefined} />
           <ToastRegion />
         </ToastProvider>
       </LocaleProvider>

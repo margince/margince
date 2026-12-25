@@ -18,6 +18,11 @@ import {
 } from "../../testing/worklist.testkit";
 import { WorklistScreen } from "./worklist";
 import { tomorrowMorning } from "./worklist.briefverbs";
+import {
+  openRowMenu,
+  pressInRowMenu,
+  rowMenuLines,
+} from "./worklist.row.testing";
 
 // A brief item is seller work, and it is answerable where it is ranked.
 //
@@ -112,9 +117,9 @@ describe("a brief item is answerable from the queue", () => {
     renderWorklist();
 
     await screen.findByText(/Advance the Northstar deal/);
-    expect(screen.getByRole("button", { name: en["brief.act"] })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Snooze" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Dismiss" })).toBeTruthy();
+    expect(await rowMenuLines()).toEqual(
+      expect.arrayContaining([en["brief.act"], "Snooze", "Dismiss"]),
+    );
   });
 
   it("opens the deal without claiming to perform its work", async () => {
@@ -132,9 +137,7 @@ describe("a brief item is answerable from the queue", () => {
     const fetched = stubWrites();
     renderWorklist();
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: en["brief.act"] }),
-    );
+    await pressInRowMenu(en["brief.act"]);
 
     await waitFor(() => {
       expect(writes(fetched)).toEqual([
@@ -153,9 +156,7 @@ describe("a brief item is answerable from the queue", () => {
     const fetched = stubWrites();
     renderWorklist();
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Snooze" }),
-    );
+    await pressInRowMenu("Snooze");
 
     await waitFor(() => {
       expect(writes(fetched)).toEqual([
@@ -175,9 +176,7 @@ describe("a brief item is answerable from the queue", () => {
     const fetched = stubWrites();
     renderUnderAToastRegion();
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Snooze" }),
-    );
+    await pressInRowMenu("Snooze");
     await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
 
     await waitFor(() => {
@@ -195,9 +194,7 @@ describe("a brief item is answerable from the queue", () => {
     stubWrites();
     renderUnderAToastRegion();
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Snooze" }),
-    );
+    await pressInRowMenu("Snooze");
 
     // The prefix alone: the instant is tomorrow's local morning, and asserting
     // the formatted time here would pin the suite to the runner's zone.
@@ -216,9 +213,7 @@ describe("a brief item is answerable from the queue", () => {
     stubWrites();
     renderUnderAToastRegion();
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Snooze" }),
-    );
+    await pressInRowMenu("Snooze");
     await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
 
     // The verbs come back, which is the whole claim. Asserted through the
@@ -227,6 +222,7 @@ describe("a brief item is answerable from the queue", () => {
     // `aria-disabled`, which is what the design-system Button sets while busy —
     // it stays focusable and swallows the click rather than going `disabled`,
     // so toBeDisabled() would pass over exactly the inert control at issue.
+    await openRowMenu();
     await waitFor(() => {
       expect(
         screen
@@ -240,9 +236,7 @@ describe("a brief item is answerable from the queue", () => {
     const fetched = stubWrites();
     renderWorklist();
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Dismiss" }),
-    );
+    await pressInRowMenu("Dismiss");
 
     await waitFor(() => {
       expect(writes(fetched)).toEqual([
@@ -262,9 +256,10 @@ describe("a brief item is answerable from the queue", () => {
     const held = stubHeldWrite();
     renderWorklist();
 
+    await openRowMenu();
     const done = await screen.findByRole("button", { name: en["brief.act"] });
-    await userEvent.click(done);
-    await userEvent.click(done);
+    done.click();
+    done.click();
     held.release();
 
     await waitFor(() => {
@@ -283,13 +278,12 @@ describe("a brief item is answerable from the queue", () => {
     const held = stubHeldRefetch();
     renderWorklist();
 
-    const done = await screen.findByRole("button", { name: en["brief.act"] });
-    await userEvent.click(done);
+    await pressInRowMenu(en["brief.act"]);
     // The write has settled: one POST is on the record.
     await waitFor(() => {
       expect(writes(held.fetched)).toHaveLength(1);
     });
-    await userEvent.click(done);
+    await pressInRowMenu(en["brief.act"]);
     held.release();
 
     await waitFor(() => {
@@ -317,7 +311,9 @@ describe("a brief item is answerable from the queue", () => {
     // The row is on the page — waited for through the queue itself, since a
     // folded group's title is composed from the batch rather than sent whole.
     await waitFor(() => {
-      expect(document.querySelectorAll(".worklist-list li")).toHaveLength(1);
+      expect(document.querySelectorAll(".work-group-rows > li")).toHaveLength(
+        1,
+      );
     });
     expect(screen.queryByRole("button", { name: en["brief.act"] })).toBeNull();
     expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
@@ -338,11 +334,10 @@ describe("a brief item is answerable from the queue", () => {
     );
     renderWorklist();
 
-    expect(
-      await screen.findByRole("button", { name: en["brief.act"] }),
-    ).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Snooze" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
+    const lines = await rowMenuLines();
+    expect(lines).toContain(en["brief.act"]);
+    expect(lines).not.toContain("Snooze");
+    expect(lines).not.toContain("Dismiss");
   });
 
   // A refusal names its CAUSE.
@@ -356,9 +351,7 @@ describe("a brief item is answerable from the queue", () => {
     stubRefusedAnswer();
     renderUnderAToastRegion();
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: en["brief.act"] }),
-    );
+    await pressInRowMenu(en["brief.act"]);
 
     expect(await screen.findByText(A_CONFLICT)).toBeTruthy();
   });
@@ -509,9 +502,7 @@ describe("a brief item folded into a deal at risk stays answerable", () => {
     const fetched = stubWrites(aDayOfOneFoldedRow());
     renderWorklist();
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Dismiss" }),
-    );
+    await pressInRowMenu("Dismiss");
 
     await waitFor(() => {
       expect(writes(fetched)).toEqual([
@@ -524,9 +515,7 @@ describe("a brief item folded into a deal at risk stays answerable", () => {
     const fetched = stubWrites(aDayOfOneFoldedRow());
     renderWorklist();
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Snooze" }),
-    );
+    await pressInRowMenu("Snooze");
 
     await waitFor(() => {
       expect(writes(fetched)).toEqual([
@@ -541,9 +530,9 @@ describe("a brief item folded into a deal at risk stays answerable", () => {
     stub(onlyDismiss);
     renderWorklist();
 
-    await screen.findByText(/Northstar has gone quiet/);
-    expect(screen.queryByRole("button", { name: "Snooze" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Dismiss" })).toBeTruthy();
+    const lines = await rowMenuLines();
+    expect(lines).not.toContain("Snooze");
+    expect(lines).toContain("Dismiss");
   });
 
   it("offers neither on an at-risk row the night did not raise", async () => {
@@ -555,9 +544,9 @@ describe("a brief item folded into a deal at risk stays answerable", () => {
     stub(day({ queue: [plain] }));
     renderWorklist();
 
-    await screen.findByText(/Northstar has gone quiet/);
-    expect(screen.queryByRole("button", { name: "Snooze" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
+    const lines = await rowMenuLines();
+    expect(lines).not.toContain("Snooze");
+    expect(lines).not.toContain("Dismiss");
   });
 });
 

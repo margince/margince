@@ -2,44 +2,44 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { WorkGroup } from "../../design-system/workrow";
 import {
   installFetchStub,
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
 import { row } from "./worklist.fixtures";
-import { LeadAnswer } from "./worklist.leadanswer";
+import { WorklistRow } from "./worklist.row";
 
 const LEAD = "11111111-2222-4333-8444-555555555555";
 
-const meta: Meta<typeof LeadAnswer> = {
+const meta: Meta<typeof WorklistRow> = {
   title: "Records/Worklist/Lead answer",
-  component: LeadAnswer,
+  component: WorklistRow,
   parameters: { layout: "padded" },
   args: {
     item: row({
       source: "lead_response",
-      subject: { type: "lead", id: LEAD },
+      subject: { type: "lead", id: LEAD, label: "Weber GmbH" },
     }),
-    title: "Weber GmbH",
-    href: `/#/leads/${LEAD}`,
+    owner: "",
   },
   decorators: [
     (Story) => {
       installFetchStub({ "GET /me": meRoute({ lead: ["read", "update"] }) });
       return (
         <StoryProviders>
-          <div className="worklist-row-acts">
+          <WorkGroup heading="Now">
             <Story />
-          </div>
+          </WorkGroup>
         </StoryProviders>
       );
     },
   ],
 };
 export default meta;
-type Story = StoryObj<typeof LeadAnswer>;
+type Story = StoryObj<typeof WorklistRow>;
 
-/** A new lead: open it first, hand it on second. */
+/** A new lead: open it; its menu hands it on or calls it spam. */
 export const NewLead: Story = {};
 export const NewLeadDark: Story = { globals: { theme: "dark" } };

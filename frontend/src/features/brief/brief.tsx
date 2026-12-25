@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useEffect, useId, useState } from "react";
-import { Modal } from "../../design-system/atoms";
-import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
-import { Heading } from "../../design-system/heading";
+import { type ReactNode, useEffect, useState } from "react";
 import { greetingNameOf } from "../../format/greetingname";
 import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
@@ -115,7 +112,7 @@ function HomeMorning({
     void loadHomeDrawer().catch((error: unknown) =>
       console.warn("Home could not fetch the Worklist", error),
     );
-    warmWhenIdle([loadDetails, loadPane, loadApproval, loadWorklistScreen]);
+    warmWhenIdle([loadDetails, loadApproval, loadWorklistScreen]);
   }, []);
   return (
     <>
@@ -151,28 +148,20 @@ function FocusDetails({
   const t = useT();
   const { locale } = useLocale();
   const viewer = useMe(false).data?.user;
-  const titleId = useId();
   if (item.source === "meeting_outcome") {
     return <MeetingDetailModal item={item} onClose={onClose} />;
   }
   return (
-    <Modal open onClose={onClose} labelledBy={titleId} intent="drawer" fit>
-      <DrawerHead>
-        {/* Named as the card names it, so the drawer says what it is about. */}
-        <Heading size="large" id={titleId} className="t-h2">
-          {taskName(item, viewer, t, locale)}
-        </Heading>
-      </DrawerHead>
-      <DrawerBody className="form-stack">
-        {/* The drawer covers the card, so it answers the row in place. */}
-        <WorklistPane item={item} answer />
-      </DrawerBody>
-    </Modal>
+    <ItemDetailModal
+      item={item}
+      // Named as the card names it, so the drawer says what it is about.
+      title={taskName(item, viewer, t, locale)}
+      onClose={onClose}
+    />
   );
 }
 
 const loadDetails = () => import("../worklist/taskdetailmodal");
-const loadPane = () => import("../worklist/worklist.pane");
 const loadApproval = () => import("../automations/approvaldrawer");
 
 const MeetingDetailModal = lazy(
@@ -187,8 +176,8 @@ const ActivityDetailModal = lazy(
   Quiet,
 );
 
-const WorklistPane = lazy(
-  async () => ({ default: (await loadPane()).WorklistPane }),
+const ItemDetailModal = lazy(
+  async () => ({ default: (await loadDetails()).ItemDetailModal }),
   "complete",
   Quiet,
 );

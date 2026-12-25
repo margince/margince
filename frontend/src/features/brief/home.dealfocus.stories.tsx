@@ -12,13 +12,13 @@ import {
 } from "../../testing/composepane-story";
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { StoryProviders } from "../../testing/story-utils";
-import { DealFocus } from "./home.dealfocus";
+import { DealFocus, DealMore } from "./home.dealfocus";
 import { buildQueue } from "./home.queue";
 import "./home.css";
 import "./home.drawer.css";
 
-// The deal the Worklist's focus side shows: who it is with, why it is listed,
-// its facts and the one step to take.
+// The deal the Worklist's focus side shows: who it is with, why now, the one
+// step to take, its facts and one fold with the reasons.
 
 const meta: Meta = {
   title: "Shell/Home/Deal focus",
@@ -67,14 +67,17 @@ function Frame({ row }: Readonly<{ row: HomeDealRow }>) {
     <StoryProviders>
       <ChannelReplyHost>
         <div className="home-focus">
-          <div className="home-focus-body">
+          <div className="home-focus-body work-detail">
             {entry?.kind === "deal" && (
-              <DealFocus
-                entry={entry}
-                mailed={false}
-                onDial={() => {}}
-                onOpenTask={() => {}}
-              />
+              <>
+                <DealFocus
+                  entry={entry}
+                  mailed={false}
+                  onDial={() => {}}
+                  onOpenTask={() => {}}
+                />
+                <DealMore entry={entry} mailed={false} />
+              </>
             )}
           </div>
         </div>

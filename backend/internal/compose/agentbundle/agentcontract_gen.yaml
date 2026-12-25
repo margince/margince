@@ -61448,6 +61448,9 @@ components:
             `meeting_follow_up` rows only, and absent where no attendee is on file.
         company:
           $ref: '#/components/schemas/WorklistCompanyFacts'
+        deal_company:
+          allOf: [{$ref: '#/components/schemas/WorklistDealCompany'}]
+          description: 'The company of the deal in `subject`. Absent on every other row, for a deal with no company, and where the reader may not read the deal or its company.'
         host:
           allOf:
             - $ref: '#/components/schemas/WorklistOwner'
@@ -62252,6 +62255,13 @@ components:
         id: {type: string, format: uuid}
         touch:
           $ref: '#/components/schemas/WorklistContactTouch'
+    WorklistDealCompany:
+      type: object
+      description: The company a deal is filed under, as this reader may see it.
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
     WorklistContactTouch:
       type: object
       description: |-

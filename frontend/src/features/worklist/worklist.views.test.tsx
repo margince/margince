@@ -10,13 +10,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
-import {
-  day,
-  panelNamed,
-  renderWorklist,
-  row,
-  stub,
-} from "../../testing/worklist.testkit";
+import { day, renderWorklist, row, stub } from "../../testing/worklist.testkit";
 import { reviewView } from "./worklist.destinations";
 import { worklistLaneHref } from "./worklist.header";
 
@@ -106,12 +100,7 @@ describe("the work views", () => {
     globalThis.location.hash = "#/worklist?view=decisions";
     renderWorklist();
 
-    const panel = panelNamed(
-      await screen.findByText(en["worklist.view.decisions"], {
-        selector: "h2, h3",
-      }),
-    );
-    expect(within(panel).getByText("Two records for one company")).toBeTruthy();
+    await screen.findByText("Two records for one company");
     expect(worklistReads()[0]?.get("view")).toBe("decisions");
   });
 
@@ -262,7 +251,7 @@ describe("Upcoming and backlog", () => {
     }
     await within(section).findByText("Plan the renewal");
     const headings = within(section)
-      .getAllByRole("heading", { level: 4 })
+      .getAllByRole("heading", { level: 3 })
       .map((heading) => heading.textContent);
     expect(headings).toEqual([
       en["worklist.dueGroup.tomorrow"],

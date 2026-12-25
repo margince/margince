@@ -194,9 +194,7 @@ function usePutDownRows() {
 }
 
 /**
- * Select, while the queue holds a row that takes a box. It is an action of
- * the panel head the rows sit under, so the head lays it out beside its other
- * actions. Focus comes back to it when selection mode ends.
+ * Select, while the queue holds a row that takes a box. Focus comes back to it when selection mode ends.
  */
 export function WorklistSelect({
   selection,
@@ -207,11 +205,7 @@ export function WorklistSelect({
     return null;
   }
   return (
-    <Button
-      ref={trigger}
-      className="worklist-select"
-      onClick={selection.select}
-    >
+    <Button ref={trigger} onClick={selection.select}>
       {t("worklist.bulk.select")}
     </Button>
   );

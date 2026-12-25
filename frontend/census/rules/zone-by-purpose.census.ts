@@ -68,6 +68,10 @@ export function code(path: string, source: string): string {
 // cannot stand in for.
 const pinnedZones: { file: string; why: string }[] = [
   {
+    file: "lib/workrow.test.ts",
+    why: "A task is late by the company's day and a mail known by its date keeps it: readers in Ho Chi Minh City and Auckland against a company in Berlin show both.",
+  },
+  {
     file: "features/worklist/taskdetail.home.test.tsx",
     why: "A date-only deadline set in Honolulu is read on the company's day: a zone behind Berlin stores an instant still ahead when that day has ended.",
   },

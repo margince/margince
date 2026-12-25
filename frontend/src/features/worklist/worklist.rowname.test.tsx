@@ -2,87 +2,55 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
-import { wholeEnd } from "../../design-system/voiceend";
-import { LocaleProvider } from "../../i18n";
-import { meFixture } from "../../testing/mefixture";
-import { RowName } from "./worklist.rowname";
+import { cleanup, screen } from "@testing-library/react";
+import { afterEach, expect, it } from "vitest";
+import { en } from "../../i18n/en";
+import { renderWithQueryClient } from "../../testing/queryrender";
+import { rowMenuName } from "../../testing/worklist.testkit";
+import { row } from "./worklist.fixtures";
+import { WorklistRow } from "./worklist.row";
 
-const client = new QueryClient();
-afterEach(() => {
-  cleanup();
-  client.clear();
-  vi.unstubAllGlobals();
+afterEach(cleanup);
+
+const aboutRecord = row({
+  id: "task-1",
+  title: "Review the contract",
+  subject: { type: "contact", id: "c-1", label: "Example Contact" },
 });
-it("retains the linked record's name beside a translated task title", async () => {
-  client.setQueryData(["me"], {
-    ...meFixture(),
-    reader_rendering_available: true,
-  });
-  vi.stubGlobal(
-    "IntersectionObserver",
-    class {
-      constructor(
-        private callback: (entries: Array<{ isIntersecting: boolean }>) => void,
-      ) {}
-      observe() {
-        this.callback([{ isIntersecting: true }]);
-      }
-      disconnect() {}
-    },
+
+it("goes by the record, with the task's own words beside it", () => {
+  renderWithQueryClient(<WorklistRow item={aboutRecord} owner="" />);
+  expect(screen.getByRole("button", { name: "Example Contact" })).toBeTruthy();
+  expect(screen.getByText("Review the contract")).toBeTruthy();
+});
+
+it("names its menu by the task, which tells two rows of one record apart", () => {
+  renderWithQueryClient(<WorklistRow item={aboutRecord} owner="" />);
+  expect(
+    screen.getByRole("button", { name: rowMenuName("Review the contract") }),
+  ).toBeTruthy();
+});
+
+it("goes by its own words where it has no record, and says them once", () => {
+  renderWithQueryClient(
+    <WorklistRow item={row({ title: "Update the forecast" })} owner="" />,
   );
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(
-      async () =>
-        new Response(
-          JSON.stringify({
-            activity_id: "task-1",
-            source_version: 7,
-            part: "subject",
-            target_language: "en",
-            subject: "Review the contract",
-            unchanged: false,
-            generated_at: "2026-11-09T00:00:00Z",
-          }),
-          { status: 200, headers: { "content-type": "application/json" } },
-        ),
-    ),
+  expect(screen.getAllByText("Update the forecast")).toHaveLength(1);
+});
+
+it("says when what it is about cannot be opened", () => {
+  renderWithQueryClient(
+    <WorklistRow
+      item={row({
+        source: "conversation_claim",
+        title: "Send revised pricing",
+        subject: undefined,
+        actions: ["open"],
+      })}
+      owner=""
+    />,
   );
-  render(
-    <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
-        <RowName
-          title="Den Vertrag prüfen · Example Contact"
-          item={{
-            id: "task-1",
-            title: "Den Vertrag prüfen",
-            source: "task",
-            category: "tasks",
-            level: 2,
-            consequence: "task_slips",
-            occurred_precision: "instant",
-            because: [],
-            actions: [],
-            system_display: {
-              locale: "en",
-              source_version: 7,
-              generated_parts: ["subject"],
-              subject_by_system: true,
-            },
-          }}
-        />
-      </LocaleProvider>
-    </QueryClientProvider>,
-  );
-  // The step reads in the voice; the record's name stays sans.
-  const subject = await screen.findByText("Review the contract");
-  const voice = subject.closest("[data-voice]");
-  expect(voice).not.toBeNull();
-  expect(voice?.parentElement?.textContent).toContain(
-    `${wholeEnd("Review the contract")} · Example Contact`,
-  );
-  expect(screen.queryByText("Den Vertrag prüfen")).toBeNull();
+  expect(
+    screen.getByText(new RegExp(en["worklist.sourceUnavailable"])),
+  ).toBeTruthy();
 });

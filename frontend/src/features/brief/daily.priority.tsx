@@ -40,10 +40,10 @@ import {
   type DailyFront,
   nextRows,
   priorityWords,
-  quietWords,
   type Recommendation,
   recordWords,
 } from "./daily.model";
+import { quietWords } from "./daily.quiet";
 import { reviewSummary } from "./daily.review";
 import { UpNext } from "./daily.upnext";
 import { HOME_DAY_TIMING } from "./elementtiming";

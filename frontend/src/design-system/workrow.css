@@ -1,0 +1,302 @@
+/* SPDX-License-Identifier: BUSL-1.1
+ * SPDX-FileCopyrightText: 2026 Gradion */
+
+.work-group {
+  container: work-group / inline-size;
+}
+
+/* A sticky head hides the rows that pass under it, so it takes the solid ground. */
+.work-group-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-3) var(--space-1);
+}
+
+.work-group-head[data-sticky] {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--ground);
+}
+
+.work-group-figure {
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+
+/* The rows share these columns, so times and actions line up down the list.
+   Space is on the cells: a column no row fills then takes no room. */
+.work-group-rows {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-group-rows > li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.work-group-more {
+  padding-block: var(--space-1);
+  padding-inline: calc(var(--space-12) + var(--space-1)) var(--space-3);
+}
+
+.work-row {
+  display: grid;
+  grid-column: 1 / -1;
+  align-items: start;
+  min-inline-size: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-sm);
+  color: var(--textPrimary);
+}
+
+.work-row-press {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  inline-size: 100%;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.work-row-plain {
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+}
+
+.work-group-rows > li > .work-row-plain {
+  grid-template-columns: subgrid;
+}
+
+@media (hover: hover) {
+  .work-row:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--groundHover);
+  }
+}
+
+.work-row[aria-current="true"] {
+  background: var(--accentLight);
+}
+
+.work-row-press:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.work-row-mark {
+  display: inline-flex;
+  grid-row: 1 / span 2;
+  margin-block-start: var(--space-1);
+  margin-inline-end: var(--space-3);
+}
+
+.work-row-tile {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: var(--r-sm);
+  background: var(--bgChip);
+  color: var(--textSecondary);
+}
+
+.work-row-tile > svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.work-row-title {
+  min-inline-size: 0;
+  overflow: hidden;
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.work-row-detail {
+  grid-row: 2;
+  min-inline-size: 0;
+  overflow: hidden;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.work-row-detail[data-tone="warning"],
+.work-row-time[data-late] {
+  color: var(--warningText);
+}
+
+.work-row-time {
+  margin-inline-start: var(--space-3);
+  font: var(--fontBodySmall);
+  line-height: inherit;
+  color: var(--textSecondary);
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* With no second line the title takes two, its first beside the mark's middle. */
+.work-row[data-bare] > .work-row-mark {
+  margin-block-start: 0;
+}
+
+.work-row[data-bare] > .work-row-title {
+  display: -webkit-box;
+  margin-block: var(--space-1);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.work-row[data-bare] > .work-row-time {
+  margin-block-start: var(--space-1);
+}
+
+.work-row-press > .work-row-title {
+  grid-area: 1 / 2;
+}
+
+.work-row-press > .work-row-time {
+  grid-area: 1 / 3;
+}
+
+.work-row-press > .work-row-detail {
+  grid-column: 2 / -1;
+}
+
+.work-row-pick {
+  display: flex;
+  grid-area: 1 / 1 / span 2;
+  align-self: center;
+  margin-inline-end: var(--space-3);
+}
+
+.work-row-plain > .work-row-mark {
+  grid-column: 2;
+}
+
+.work-row-plain > .work-row-title {
+  grid-area: 1 / 3;
+}
+
+.work-row-plain > .work-row-detail {
+  grid-column: 3;
+}
+
+.work-row-plain > .work-row-time {
+  grid-area: 1 / 4 / span 2;
+  align-self: center;
+}
+
+.work-row-actions {
+  display: flex;
+  grid-area: 1 / 5 / span 2;
+  align-items: center;
+  align-self: center;
+  justify-content: flex-end;
+  gap: var(--gapActions);
+  margin-inline-start: var(--space-4);
+}
+
+.work-row-open {
+  grid-area: 3 / 3 / auto / -1;
+  min-inline-size: 0;
+  padding-block-start: var(--space-2);
+}
+
+.work-row-way {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* A button is one box on its line, so it cuts its own words. */
+button.work-row-way {
+  display: inherit;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: inherit;
+}
+
+@media (hover: hover) {
+  .work-row-way:hover:not(:disabled, [aria-disabled="true"]) {
+    text-decoration: underline;
+  }
+}
+
+/* The title clips what overflows it, so its link's ring is drawn inside. */
+.work-row-way:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* On one line with its actions, a title alone stands level with them. */
+@container work-group (min-width: 36.0625rem) {
+  .work-row-plain[data-bare] > :not(.work-row-open) {
+    grid-row: 1 / span 2;
+    align-self: center;
+    margin-block: 0;
+  }
+}
+
+/* Too narrow for one line: the time goes up to the title, the actions under the words. */
+@container work-group (max-width: 36rem) {
+  .work-row-plain > .work-row-time {
+    grid-row: 1;
+    align-self: start;
+  }
+
+  .work-row-plain > .work-row-detail {
+    grid-column: 3 / -1;
+  }
+
+  .work-row-plain > .work-row-actions {
+    grid-area: 4 / 3 / auto / -1;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    margin-block-start: var(--space-2);
+    margin-inline-start: 0;
+  }
+}
+
+/* A thumb owes each target 44px: the fold's button grows, and a title that is
+   the way in takes the whole row. The checkbox and the actions stay above it. */
+@media (pointer: coarse) {
+  .work-group-more > .btn {
+    min-block-size: max(var(--controlHeight), 44px);
+  }
+
+  .work-row-plain,
+  .work-row-pick,
+  .work-row-open,
+  .work-row-actions {
+    position: relative;
+  }
+
+  .work-row-pick {
+    z-index: 1;
+  }
+
+  .work-row-way::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+}

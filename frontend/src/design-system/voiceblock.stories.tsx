@@ -44,7 +44,7 @@ export const LabelAndMeta: Story = {
     // browser: layout, 8 from the label to the bubble and 4 to its meta line
     const holder = await within(canvasElement).findByTestId("holder");
     const bubble = box(holder, ".voice-bubble");
-    const label = box(holder, ".voice-block-label");
+    const label = box(holder, ".voice-block > :first-child");
     const meta = box(holder, ".voice-block-meta");
     await expect(bubble.top - label.bottom).toBeCloseTo(8, 1);
     await expect(meta.top - bubble.bottom).toBeCloseTo(4, 1);
@@ -104,7 +104,7 @@ export const Beside: Story = {
     // browser: layout, 8 from the label to the bubble beside it
     const holder = await within(canvasElement).findByTestId("holder");
     const bubble = box(holder, ".voice-bubble");
-    const label = box(holder, ".voice-block-label");
+    const label = box(holder, ".voice-block > :first-child");
     await expect(bubble.left - label.right).toBeCloseTo(8, 1);
     await expect(label.top).toBeGreaterThan(bubble.top);
     await expect(label.bottom).toBeLessThan(bubble.bottom);

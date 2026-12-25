@@ -7,62 +7,34 @@
 }
 
 .home-drawer {
+  /* The list lies a shade off the pane beside it, in either theme. */
+  --queueGround: color-mix(in srgb, var(--groundStrip) 15%, var(--ground));
   display: grid;
-  grid-template-columns: 18rem minmax(0, 1fr);
+  grid-template-columns: 20rem minmax(0, 1fr);
   block-size: 100%;
   min-block-size: 0;
 }
 
 .home-queue {
+  /* A head that sticks to the top hides rows with this same ground. */
+  --ground: var(--queueGround);
   position: relative;
-  padding: 0 0 var(--space-4);
+  padding-block-end: var(--space-4);
   overflow: auto;
   border-inline-end: 1px solid var(--borderSubtle);
+  background: var(--ground);
+  scroll-padding-block-start: var(--space-10);
 }
 
 .home-queue-rows {
   margin: 0;
-  padding: 0;
+  padding: 0 var(--space-2);
   list-style: none;
 }
 
-/* A row: the step on line one, the record with its deadline on line two. */
-.home-q {
-  display: grid;
-  gap: var(--space-1);
-  inline-size: 100%;
-  padding: var(--space-3) var(--space-4);
-  border: 0;
-  border-inline-start: 3px solid transparent;
-  border-bottom: 1px solid var(--borderSubtle);
-  background: none;
-  color: var(--textPrimary);
-  text-align: start;
-  cursor: pointer;
-}
-
-.home-q .daily-entry-meta > :first-child {
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@media (hover: hover) {
-  .home-q:hover:not(:disabled, [aria-disabled="true"]) {
-    background: var(--groundHover);
-  }
-}
-
-@media (hover: hover) {
-  .home-q:hover:not(:disabled, [aria-disabled="true"]) .daily-entry-name {
-    color: var(--accentText);
-  }
-}
-
-.home-q[aria-current="true"] {
-  background: var(--accentLight);
-  border-inline-start-color: var(--accent);
+/* Rows with no heading over them keep off the top edge themselves. */
+.home-queue-rows > li:first-child > .work-row {
+  margin-block-start: var(--space-2);
 }
 
 .home-focus {
@@ -79,6 +51,11 @@
   padding: var(--space-5) var(--space-6) var(--space-8);
 }
 
+/* The parts keep their own height however short the pane's work is. */
+.home-focus-body {
+  align-content: start;
+}
+
 .home-focus-empty {
   display: grid;
   align-content: center;
@@ -88,55 +65,6 @@
 
 .home-focus-back {
   display: none;
-  margin-bottom: var(--space-4);
-}
-
-.home-focus-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-2);
-  font: var(--fontBodySmall);
-  color: var(--textSecondary);
-}
-
-.home-focus-meta > [data-urgent] {
-  color: var(--dangerText);
-  font-weight: var(--fontWeightMedium);
-}
-
-.home-focus-who {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.home-chip {
-  display: inline-flex;
-  flex: none;
-  white-space: nowrap;
-  padding-inline: var(--space-2);
-  border-radius: var(--r-full);
-  background: var(--accentLight);
-  color: var(--accentText);
-  font: var(--fontBodySmall);
-  font-weight: var(--fontWeightMedium);
-}
-
-.home-chip[data-mark="act_now"] {
-  background: var(--accent);
-  color: var(--textOnAccent);
-}
-
-.home-focus-title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.home-focus-amount {
-  font-weight: var(--fontWeightBold);
 }
 
 /* Centred apart from its heading, so it takes no `VoiceBlock` label. */
@@ -144,21 +72,8 @@
   margin-block-start: var(--space-2);
 }
 
-.home-focus-body > .worklist-why-plain {
-  display: grid;
-  gap: var(--space-2);
-  padding-block: var(--space-4);
-}
-
-.home-focus-source {
-  margin: var(--space-4) 0 0;
-}
-
-.home-focus-go {
-  display: grid;
-  gap: var(--space-2);
-  justify-items: start;
-  margin-top: var(--space-4);
+.home-focus-note {
+  margin: 0;
 }
 
 /* The call control and the number beside it, which is plain text to copy. */
@@ -169,19 +84,30 @@
   gap: var(--space-2) var(--space-4);
 }
 
+/* Skip at the start, the full list at the end, what is left between them. */
 .home-drawer-foot {
-  margin: 0;
-  padding: var(--space-3) var(--space-8);
-  border-top: 1px solid var(--borderSubtle);
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) var(--space-6);
+  border-top: 1px solid var(--borderSubtle);
+}
+
+/* With nothing to skip, the full list still stands at the end. */
+.home-drawer-foot > .link-button {
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
 }
 
 @media (max-width: 700px) {
   .home-drawer {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-queue {
+    border-inline-end: 0;
   }
 
   .home-drawer[data-step="queue"] > .home-focus,
@@ -212,10 +138,6 @@
   padding-inline-end: var(--space-16);
 }
 
-.home-focus-go {
-  margin-bottom: var(--space-6);
-}
-
 .modal > .drawer-head.home-drawer-head > .modal-title:first-child {
   padding-inline-end: 0;
   margin: 0;
@@ -237,22 +159,31 @@
   position: relative;
   block-size: 100%;
   overflow: auto;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-2) var(--space-6);
 }
 
-/* The task's own view sits in the panel; its Dismiss, where offered, follows it. */
-.home-task {
+.home-system-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-system-row {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   gap: var(--space-4);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--borderSubtle);
 }
 
-.home-task-dismiss:empty {
-  display: none;
+.home-system-row p {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
-.home-task-dismiss {
-  padding-inline: var(--space-4);
-  padding-block-end: var(--space-4);
+.home-system-title {
+  font-weight: var(--fontWeightMedium);
 }
 
 /* The Daily drawer: a mail begins on the reader's press, and a row can be
@@ -265,8 +196,7 @@
   margin: 0;
 }
 .home-draft-go,
-.home-verbs,
-.home-drawer-skip {
+.home-verbs {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -288,26 +218,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.home-drawer-skip {
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-8);
-  border-top: 1px solid var(--borderSubtle);
+/* In a pane's row of verbs a step's own buttons stand beside the others. */
+.work-detail-verbs > :is(.home-verbs, .home-focus-call, .home-draft-start),
+.work-detail-verbs > .home-draft-start > .home-draft-go {
+  display: contents;
 }
 
-@media (max-width: 700px) {
-  .home-drawer-skip {
-    padding-inline: var(--space-4);
-  }
-
-  /* Arrow keys need a keyboard, so a phone leaves their hint out. */
-  .home-drawer-skip > .t-caption {
-    display: none;
-  }
+.home-draft-start > .home-draft-to {
+  flex-basis: 100%;
 }
 
 /* The progress bar's own top margin spaces it from the line above. */
 .daily-round-head {
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-5);
   border-bottom: 1px solid var(--borderSubtle);
   background: var(--bgPage);
 }

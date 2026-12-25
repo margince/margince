@@ -42,6 +42,7 @@ import {
 } from "./noticecases.logic";
 import { ExcuseModal, type ExcuseState } from "./noticeexcuse";
 import { NoticeSourceReview } from "./noticesource";
+import "./noticeduty.css";
 
 // Every read that could still show the duty: the Home brief, the worklist the
 // Focus list draws from, the settings queue and the contact's consent panel.

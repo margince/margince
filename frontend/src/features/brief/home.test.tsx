@@ -291,11 +291,10 @@ it("opens the task drawer on Enter and completes nothing, there or on the row", 
   await user.keyboard("{Enter}");
   const drawer = await screen.findByRole("dialog");
   await waitFor(() =>
-    expect(drawer.textContent).toContain(wholeEnd("Send the contract")),
+    expect(
+      drawer.querySelector(".work-row[aria-current='true']")?.textContent,
+    ).toContain("Send the contract"),
   );
-  expect(
-    drawer.querySelector(".home-q[aria-current='true']")?.textContent,
-  ).toContain(wholeEnd("Send the contract"));
   await user.keyboard("{Enter}");
   const title = await screen.findAllByRole("button", {
     name: wholeEnd("Send the contract"),
@@ -897,8 +896,6 @@ it("shows a live urgent task under Up next even without an AI pick", async () =>
     }),
   );
   const drawer = await screen.findByRole("dialog");
-  await waitFor(() =>
-    expect(drawer.textContent).toContain(wholeEnd(task.title ?? "")),
-  );
+  await waitFor(() => expect(drawer.textContent).toContain(task.title));
   expect(window.location.hash).toContain("queue=1");
 });

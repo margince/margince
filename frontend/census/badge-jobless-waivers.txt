@@ -274,10 +274,6 @@ src/features/voice-knowledge/voice-versions.tables.tsx 1
 src/features/voice-knowledge/webformsubmission.tsx 3
 src/features/worklist/worklist.board.tsx 1
 src/features/worklist/worklist.gaplist.tsx 1
-src/features/worklist/worklist.ready.tsx 1
 src/features/worklist/worklist.recipients.tsx 1
 src/features/worklist/worklist.requests.tsx 1
-src/features/worklist/worklist.row.cells.tsx 2
-src/features/worklist/worklist.row.compact.tsx 2
-src/features/worklist/worklist.row.tsx 1
 src/features/worklist/worklist.verdict.tsx 1

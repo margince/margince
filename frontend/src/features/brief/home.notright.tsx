@@ -126,6 +126,7 @@ export function NotRight({ row }: Readonly<{ row: HomeDealRow }>) {
             {reasonWord(reason, t)}
           </Button>
         ))}
+        <p className="t-caption">{t("home.focus.notRightHelp")}</p>
       </OverflowMenu>
       {away.failure && (
         <WriteRefused

@@ -64,12 +64,10 @@ const meta: Meta<typeof WorklistBody> = {
     view: "today",
     filter: "all",
     owner: "",
-    selectedId: "none",
     onScope: fn(),
     onView: fn(),
     onFilter: fn(),
     onOwner: fn(),
-    onSelect: fn(),
     onOpenEmail: fn(),
     onRefresh: fn(),
     onMore: fn(),
@@ -92,8 +90,8 @@ export const EmptyPageDark: Story = {
   ...EmptyPageWithContinuation,
   globals: { theme: "dark" },
 };
-// The Decisions view: its rows in one panel named by the view, and the line at
-// its end once every batch is loaded.
+// The Decisions view: one list, and the line at its end once every batch is
+// loaded.
 export const DecisionsView: Story = {
   args: {
     view: "decisions",
@@ -173,8 +171,7 @@ export const TodayWithUpcomingDark: Story = {
   globals: { theme: "dark" },
 };
 
-// The personal review took part in the order, so the heading is violet and
-// says AI. Without the server's word for it, as above, the heading is plain.
+// The personal review took part in the order, so the filter line says AI.
 export const TodayOrderedByReview: Story = {
   args: {
     ...TodayWithUpcoming.args,

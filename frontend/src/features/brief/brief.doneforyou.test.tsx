@@ -220,7 +220,9 @@ it("puts a change and its reason in one bubble", async () => {
   await screen.findByRole("link", { name: "Deal 1" });
   await userEvent.setup().click(dealToggle("Deal 1"));
   const bubble = screen.getByText("reason 1.0").closest("[data-voice]");
-  expect(bubble?.textContent).toContain(wholeEnd("Closed as lost"));
+  expect(bubble?.textContent).toContain(
+    wholeEnd(en["changes.kind.close_lost"]),
+  );
 });
 
 it("keeps an older server's summary whole and claims no missing reason", async () => {

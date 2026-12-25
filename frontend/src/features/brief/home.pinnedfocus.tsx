@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Heading } from "../../design-system/heading";
+import { WorkDetailHead } from "../../components/workdetail";
 import { Voice } from "../../design-system/voice";
 import { VoiceBlock } from "../../design-system/voiceblock";
 import { useNow } from "../../format/now";
@@ -34,19 +34,11 @@ export function HomePinnedFocus({
       : [];
   return (
     <>
-      <div className="home-focus-meta">
-        <span className="home-focus-who">{pinned.contact}</span>
-      </div>
-      <VoiceBlock
-        label={
-          <Heading size="large" as="h2" tabIndex={-1}>
-            {pinned.target.name}
-          </Heading>
-        }
-      >
+      <WorkDetailHead above={pinned.contact} title={pinned.target.name} />
+      <VoiceBlock>
         <Voice kind="insight">{pinned.said}</Voice>
       </VoiceBlock>
-      <div className="home-focus-go" role="status">
+      <div className="work-detail-captions" role="status">
         <p className="home-row-held">
           {reads
             ? t("home.pinned.changed", { now: reads })

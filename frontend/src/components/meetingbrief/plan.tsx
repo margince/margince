@@ -88,7 +88,7 @@ export function Headline({
   const objective = plan?.objective;
   if (plan && objective) {
     return (
-      <section className="mb-headline">
+      <section data-testid="meeting-headline">
         <VoiceBlock
           label={
             <Mark tone={plan.generated_by === "model" ? "ai" : undefined}>
@@ -112,7 +112,7 @@ export function Headline({
     return null;
   }
   return (
-    <section className="mb-headline">
+    <section data-testid="meeting-headline">
       <VoiceBlock
         label={
           <Mark tone={brief.generated_by === "model" ? "ai" : undefined}>
