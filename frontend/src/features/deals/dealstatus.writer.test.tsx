@@ -79,49 +79,26 @@ function show(answer: Card) {
 const bubbleOf = async (text: string) =>
   (await screen.findByText(text)).closest("[data-voice]");
 
-describe("the deal's own call", () => {
-  it("stands in the bubble where a model wrote the card", async () => {
-    show(card({}));
-    expect(await bubbleOf(CALL)).not.toBeNull();
-  });
+// The bubble is Margince's voice, so the slot decides it and the writer does
+// not. The violet count of sources still claims a model.
+describe.each(["model", "deterministic"] as const)(
+  "written by: %s",
+  (writer) => {
+    it("draws the deal's own call in the bubble", async () => {
+      show(card({ generated_by: writer }));
+      expect(await bubbleOf(CALL)).not.toBeNull();
+    });
 
-  it("is plain where the records wrote it", async () => {
-    show(card({ generated_by: "deterministic" }));
-    expect(await bubbleOf(CALL)).toBeNull();
-  });
-});
+    it("draws the reason of the deal's move in the bubble", async () => {
+      show(card({ generated_by: writer, next: move({ reason_by: writer }) }));
+      expect(await bubbleOf(REASON)).not.toBeNull();
+    });
 
-describe("the reason of the deal's move", () => {
-  it.each([
-    ["a model's reason on a model's card", "model", "model", true],
-    ["a rule's reason on a model's card", "deterministic", "model", false],
-    [
-      "a stored reason with no writer, on a model's card",
-      undefined,
-      "model",
-      true,
-    ],
-    [
-      "a stored reason with no writer, on the records' card",
-      undefined,
-      "deterministic",
-      false,
-    ],
-  ] as const)("%s", async (_case, reason_by, generated_by, voiced) => {
-    show(card({ generated_by, next: move({ reason_by }) }));
-    expect((await bubbleOf(REASON)) !== null).toBe(voiced);
-  });
-});
-
-describe("Home's sentence on a card a model wrote", () => {
-  it("is plain with no count of sources where a rule wrote it", async () => {
-    show(card({ home_row: homeRow("rule") }));
-    expect(await bubbleOf(HOME)).toBeNull();
-    expect(document.querySelector(".focus-card .badge-ai")).toBeNull();
-  });
-
-  it("stands in the bubble where a model wrote it", async () => {
-    show(card({ home_row: homeRow("model") }));
-    expect(await bubbleOf(HOME)).not.toBeNull();
-  });
-});
+    it("draws Home's sentence in the bubble, with no count of sources", async () => {
+      const made_by = writer === "model" ? "model" : "rule";
+      show(card({ home_row: homeRow(made_by) }));
+      expect(await bubbleOf(HOME)).not.toBeNull();
+      expect(document.querySelector(".focus-card .badge-ai")).toBeNull();
+    });
+  },
+);

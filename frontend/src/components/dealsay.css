@@ -1,0 +1,12 @@
+.deal-say {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+.deal-say-quote {
+  margin: 0;
+  font: var(--fontBody);
+  overflow-wrap: anywhere;
+}

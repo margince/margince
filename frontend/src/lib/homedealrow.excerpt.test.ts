@@ -6,12 +6,7 @@ import { browserZone } from "../format/timezone";
 import { translate } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { dealRow } from "../testing/home.fixtures";
-import {
-  actionText,
-  colleagueNotes,
-  dealSaid,
-  dealSentence,
-} from "./homedealrow";
+import { actionText, colleagueNotes, dealSentence } from "./homedealrow";
 
 const quoted = dealRow("d1", "waiting", {
   source: {
@@ -46,36 +41,6 @@ it("keeps a task title and the reason for acting on it", () => {
   expect(dealSentence(row, (key) => key)).toBe(
     "Send scope · The buyer meets the board at noon.",
   );
-});
-
-const model = (text: string) =>
-  ({ made_at: "2026-08-31T06:42:00Z", made_by: "model", text }) as const;
-const key = (name: MessageKey) => name;
-
-it("gives a rule's sentence, a buyer's quote and a task's title no voice", () => {
-  expect(dealSaid(dealRow("d", "act_now"), key)?.voice).toBe(false);
-  expect(dealSaid(quoted, key)?.voice).toBe(false);
-  const task = dealRow("d", "act_now", {
-    source: { kind: "task", task_title: "Send scope" },
-  });
-  expect(dealSaid(task, key)).toEqual({ text: "Send scope", voice: false });
-});
-
-it("keeps a model's sentence in the voice over a buyer's quote, and a task's title out of it", () => {
-  const sentence = model("The buyer meets the board at noon.");
-  expect(dealSaid({ ...quoted, sentence }, key)).toEqual({
-    text: sentence.text,
-    voice: true,
-  });
-  const task = dealRow("d", "act_now", {
-    source: { kind: "task", task_title: "Send scope" },
-    sentence,
-  });
-  expect(dealSaid(task, key)).toEqual({
-    text: sentence.text,
-    voice: true,
-    before: "Send scope",
-  });
 });
 
 it("uses a colleague's known name only for the same ID", () => {

@@ -6,10 +6,10 @@ import { useId } from "react";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { LeadArrival } from "../../components/leadinquiry";
 import { LeadSpam } from "../../components/leadspam";
-import { SaidLine } from "../../components/saidline";
 import { AppLink } from "../../design-system/applink";
 import { Card } from "../../design-system/atoms";
 import { SurfaceState } from "../../design-system/surfacestate";
+import { Voice } from "../../design-system/voice";
 import { activityDay } from "../../format/activitywhen";
 import {
   formatDayMonth,
@@ -38,7 +38,7 @@ import {
   type HomeLeadRow,
   leadDueText,
   leadHref,
-  leadSaid,
+  leadSentence,
   leadSourceText,
   leadsInHomeOrder,
   replyOverdue,
@@ -49,6 +49,17 @@ type SectionRead = Parameters<typeof useSectionView>[2];
 
 /** How many lead cards the front page shows. */
 const LEADS_ON_FRONT = 3;
+
+/** What Margince says about a lead, as the last line of its card. */
+function LeadSay({ children }: Readonly<{ children: string }>) {
+  return (
+    <span className="daily-lead-say">
+      <Voice as="span" kind="insight" wide>
+        {children}
+      </Voice>
+    </span>
+  );
+}
 
 /**
  * One lead as a card: the whole card opens it in the Worklist's Leads view,
@@ -97,12 +108,7 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
                 .join(" · ")}
             </span>
           )}
-          <SaidLine
-            said={leadSaid(row, t)}
-            className="daily-lead-say"
-            phrasing
-            wide
-          />
+          <LeadSay>{leadSentence(row, t)}</LeadSay>
           <span className="sr-only">{t("daily.priority.enquiry")}</span>
         </button>
         <div className="daily-lead-foot">
@@ -269,12 +275,7 @@ function QuietLeadCard({
               {[row.title, row.company].filter(Boolean).join(" · ")}
             </span>
           )}
-          <SaidLine
-            said={{ text: explanation, voice: !!reason }}
-            className="daily-lead-say"
-            phrasing
-            wide
-          />
+          <LeadSay>{explanation}</LeadSay>
         </AppLink>
       </Card>
     </li>

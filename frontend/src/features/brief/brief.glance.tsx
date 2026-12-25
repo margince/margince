@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import { Heading } from "../../design-system/heading";
+import { Voice } from "../../design-system/voice";
 import { isoWeekOf } from "../../format/calendarday";
 import {
   calendarDaysBetween,
@@ -253,9 +254,9 @@ function GlanceOpening({
   const t = useT();
   if (sentence)
     return (
-      <p className="glance-sentence" data-testid="glance-sentence">
+      <Voice kind="summary" data-testid="glance-sentence">
         {t(sentence.key, sentence.values)}
-      </p>
+      </Voice>
     );
   return null;
 }

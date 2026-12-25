@@ -56,7 +56,7 @@ const TASK: components["schemas"]["Activity"] = {
 };
 
 const LOOK: TaskHomeLook = {
-  title: { text: "Send Alice the renewal terms", voice: true },
+  title: "Send Alice the renewal terms",
   when: { text: "Due today", urgent: true },
 };
 

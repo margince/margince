@@ -3,9 +3,9 @@
 
 import { LeadArrival, LeadInquiry } from "../../components/leadinquiry";
 import { LeadSpam } from "../../components/leadspam";
-import { SaidLine } from "../../components/saidline";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
+import { Voice } from "../../design-system/voice";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { isLeadNotice, leadAssessment } from "../../lib/leadassessment";
@@ -17,7 +17,7 @@ import { LeadAction } from "./homeleadaction";
 import {
   leadDueText,
   leadHref,
-  leadSaid,
+  leadSentence,
   leadSourceText,
   replyOverdue,
 } from "./homeleadrow";
@@ -68,7 +68,9 @@ export function LeadFocus({
         {score.mark}
       </div>
       <LeadArrival lead={lead} />
-      <SaidLine said={leadSaid(lead, t)} className="home-focus-say" />
+      <div className="home-focus-say">
+        <Voice kind="insight">{leadSentence(lead, t)}</Voice>
+      </div>
       {lead.last_inbound_id && (
         <LeadInquiry key={lead.last_inbound_id} id={lead.last_inbound_id} />
       )}

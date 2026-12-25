@@ -206,7 +206,6 @@ export function TaskWhyFolded({
       {rest.length > 0 && (
         <SentenceList
           kind="insight"
-          writtenBy={explanation.data?.generated_by}
           sentences={rest}
           onOpenRecord={openCitation}
           natures={false}

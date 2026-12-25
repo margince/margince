@@ -186,5 +186,5 @@ it("opens the mail a status line was read from", () => {
 it("keeps the page's own reading while no status line is written", () => {
   const text = standingText({ ...VIEW, relationship_direction: "two_way" });
   expect(text).toContain(en["contact.standing.direction.twoWay"]);
-  expect(document.querySelector(".focus-card [data-voice]")).toBeNull();
+  expect(document.querySelector(".focus-card [data-voice]")).not.toBeNull();
 });

@@ -16,7 +16,6 @@ import { looksLikeEmail } from "./emailshape";
 import { recordRoute } from "./entity";
 import type { HomeDealRow, HomeDealState } from "./homedeals";
 import { routeHash } from "./router";
-import type { Said } from "./writtenby";
 
 /** What colours the row's mark: a deal's state, or Other work. */
 export type HomeMark =
@@ -259,16 +258,29 @@ export function dealStateWord(row: HomeDealRow, t: Translator): string {
   return stateWord(displayState(row), t);
 }
 
-/** Whether a model wrote the words `dealSentence` shows. A task's title, the
- *  buyer's quote and catalog text stand in only for a rule's sentence. */
-export function dealSentenceByMargince(row: HomeDealRow): boolean {
-  return row.sentence.made_by === "model" && !!row.sentence.text;
-}
+/** A deal row's sentence: Margince's words, and the buyer's own, quoted from `email_excerpt`. */
+export type DealWords = Readonly<{ said?: string; quote?: string }>;
 
+/** `dealWords` as one line of text. */
 export function dealSentence(
   row: HomeDealRow,
   t: Translator,
 ): string | undefined {
+  const { said, quote } = dealWords(row, t);
+  return [said, quote].filter(Boolean).join(" · ") || undefined;
+}
+
+export function dealWords(row: HomeDealRow, t: Translator): DealWords {
+  const { text, made_by } = row.sentence;
+  const excerpt = row.source.email_excerpt;
+  if (text && excerpt && made_by === "rule") {
+    const quote = t("commitment.quote", { quote: excerpt });
+    return row.pause_ends_at ? { said: text, quote } : { quote };
+  }
+  return { said: ownWords(row) };
+}
+
+function ownWords(row: HomeDealRow): string | undefined {
   if (!row.sentence.text) return row.source.task_title;
   // The live due time outlasts the relative date written in the brief.
   if (
@@ -276,14 +288,9 @@ export function dealSentence(
     row.due &&
     row.source.kind === "meeting" &&
     row.sentence.made_by === "rule" &&
-    !row.pause_ends_at &&
-    !row.source.email_excerpt
+    !row.pause_ends_at
   )
     return undefined;
-  if (row.source.email_excerpt && row.sentence.made_by === "rule") {
-    const excerpt = t("commitment.quote", { quote: row.source.email_excerpt });
-    return row.pause_ends_at ? `${row.sentence.text} · ${excerpt}` : excerpt;
-  }
   // The dated source already explains a review. The rule cannot tell whether
   // the reader saw it, and the Review chip already names the action.
   if (
@@ -302,14 +309,18 @@ export function dealSentence(
     : task;
 }
 
-/** `dealSentence` with its writer, and a typed task title apart from a model's words. */
-export function dealSaid(row: HomeDealRow, t: Translator): Said | undefined {
-  const text = dealSentence(row, t);
-  if (!text) return undefined;
-  if (!dealSentenceByMargince(row)) return { text, voice: false };
-  const own = row.sentence.text;
-  const task = row.source.task_title;
-  return { text: own, voice: true, before: task === own ? undefined : task };
+/**
+ * The row for what it says besides its task, or nothing when it says no more.
+ * The rule's own line for a task only counts its due day, which the task gives.
+ */
+export function besideTheTask(row: HomeDealRow): HomeDealRow | undefined {
+  const { task_title: task, email_excerpt: excerpt } = row.source;
+  if (!task?.trim()) return row;
+  const { made_by, text } = row.sentence;
+  const own = made_by === "model" || row.pause_ends_at || excerpt;
+  return own && text && text !== task
+    ? { ...row, source: { ...row.source, task_title: undefined } }
+    : undefined;
 }
 
 function colleagueName(row: HomeDealRow, party: { id: string; name: string }) {

@@ -31,7 +31,7 @@ type Activity = components["schemas"]["Activity"];
 
 /** What Home's queue already says about the task, so the detail reads alike. */
 export type TaskHomeLook = Readonly<{
-  title?: Readonly<{ text: string; voice: boolean }>;
+  title?: string;
   /** The queue's words for the deadline, and the deadline they were said of. */
   when?: Readonly<{ text?: string; urgent: boolean; at?: string | null }>;
   /** One or two sentences: what changed last, and what to do about it. */
@@ -66,12 +66,12 @@ export function TaskHomeHead({
         tabIndex={-1}
         className="task-home-title"
       >
-        {look.title?.voice ? (
+        {look.title ? (
           <Voice as="span" kind="suggestion">
-            {look.title.text}
+            {look.title}
           </Voice>
         ) : (
-          (look.title?.text ?? <TaskDetailTitle task={task} />)
+          <TaskDetailTitle task={task} />
         )}
       </Heading>
       {task?.links && task.links.length > 0 && (

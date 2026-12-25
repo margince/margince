@@ -52,7 +52,6 @@ export function GlanceLine({ brief }: Readonly<{ brief: MeetingBrief }>) {
     <SentenceList
       quiet
       kind="summary"
-      writtenBy={brief.generated_by}
       natures={false}
       citations="none"
       sentences={header.sentences}
@@ -89,7 +88,6 @@ export function ContextRows({
           <SentenceList
             quiet
             kind="summary"
-            writtenBy={brief.generated_by}
             natures={false}
             sourcesOnce
             sentences={section.sentences}
@@ -131,7 +129,6 @@ export function Background({
           <SentenceList
             quiet
             kind="summary"
-            writtenBy={brief.generated_by}
             natures={false}
             sourcesOnce
             sentences={context.sentences}

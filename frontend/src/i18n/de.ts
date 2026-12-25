@@ -13634,6 +13634,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "voiceKind.suggestion": "Vorschlag",
   "voiceKind.summary": "Zusammenfassung",
   "voiceKind.insight": "Erkenntnisse",
+  "voiceKind.update": "Update",
   "aiBadge.ai": "KI",
   "aiBadge.answer": "Antwort",
   "aiBadge.draft": "Entwurf",

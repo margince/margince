@@ -228,19 +228,6 @@ it("keeps an actual first-reply deadline visible alongside a personal review", (
   });
 });
 
-it("names the model as the writer of its own review only", () => {
-  const writer = (over: Parameters<typeof newLead>[0]) =>
-    leadFocusStatus(newLead(over), ctx, []).status.writtenBy;
-  expect(
-    writer({
-      assessment_status: "review",
-      assessment_reason: "The buyer wants two options.",
-    }),
-  ).toBe("model");
-  expect(writer({ assessment_status: "review" })).toBe("deterministic");
-  expect(writer({})).toBe("deterministic");
-});
-
 it("keeps qualification available after the rep replies to an engaged buyer", () => {
   const record = newLead({
     status: "engaged",

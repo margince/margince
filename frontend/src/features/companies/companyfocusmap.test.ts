@@ -89,9 +89,13 @@ describe("companyFocusStatus", () => {
     (dimension, key) => {
       expect(
         companyFocusStatus(
-          { word: "co.health.rating.atRisk", tone: "danger", dimension },
+          {
+            word: "co.health.rating.atRisk",
+            tone: "danger",
+            dimension,
+            sentence: "Payment is overdue.",
+          },
           "Payment is overdue.",
-          "deterministic",
           t,
         ),
       ).toEqual({
@@ -99,7 +103,6 @@ describe("companyFocusStatus", () => {
           word: "At risk",
           tone: "danger",
           driver: "Payment is overdue.",
-          writtenBy: "deterministic",
           repeated: true,
         },
         driving: key,
@@ -109,12 +112,8 @@ describe("companyFocusStatus", () => {
 
   it("lights the last contact when the dormancy rung made the call", () => {
     expect(
-      companyFocusStatus(
-        { word: "co.verdict.new", tone: "neutral" },
-        "x",
-        "deterministic",
-        t,
-      ).driving,
+      companyFocusStatus({ word: "co.verdict.new", tone: "neutral" }, "x", t)
+        .driving,
     ).toBe("lastContact");
   });
 
@@ -124,12 +123,11 @@ describe("companyFocusStatus", () => {
         word: "co.health.rating.atRisk",
         tone: "danger",
         dimension: "payment",
+        sentence: "Payment is overdue.",
       },
       "They asked for a new payment date.",
-      "model",
       t,
     );
-    expect(status.writtenBy).toBe("model");
     expect(status.repeated).toBeUndefined();
   });
 });

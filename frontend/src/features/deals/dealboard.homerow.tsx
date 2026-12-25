@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { DealSay } from "../../components/dealsay";
 import { DealAction } from "../../components/homedealaction";
-import { SaidLine } from "../../components/saidline";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import {
-  dealSaid,
   dealStateWord,
+  dealWords,
   displayState,
   dueText,
   type RowWords,
@@ -34,10 +34,9 @@ export function BoardHomeRow({ row }: Readonly<{ row: HomeDealRow }>) {
   const facts = [sourceText(row, words), dueText(row, words)].filter(
     (line): line is string => !!line,
   );
-  const said = dealSaid(row, t);
   return (
     <span className="deal-home" data-state={displayState(row)}>
-      {said && <SaidLine said={said} phrasing inline />}
+      <DealSay words={dealWords(row, t)} inline />
       {/* The state leads the small print, so a column scans by it. */}
       <span className="deal-home-meta">
         <span className="deal-home-state">{dealStateWord(row, t)}</span>

@@ -7,7 +7,7 @@ import { Button } from "../../design-system/atoms";
 import { GeneratedText } from "../../design-system/generatedtext";
 import { Voice } from "../../design-system/voice";
 import { useT } from "../../i18n";
-import { displayedTitle, subjectByModel } from "../../lib/systemdisplay";
+import { displayedTitle } from "../../lib/systemdisplay";
 
 export function RowName({
   title,
@@ -25,17 +25,13 @@ export function RowName({
   const t = useT();
   const original = item && displayedTitle(item);
   // The task's own words and the record after them ("Send the offer · Alice").
-  // A model's subject reads in the voice; the record's name stays a name.
-  const voiced = Boolean(item && subjectByModel(item));
-  const said = (subject: string, rest: string) =>
-    voiced ? (
-      <>
-        <Voice inline>{subject}</Voice>
-        {rest}
-      </>
-    ) : (
-      subject + rest
-    );
+  // The step Margince puts forward reads in its voice; the record's name stays a name.
+  const said = (subject: string, rest = "") => (
+    <>
+      <Voice inline>{subject}</Voice>
+      {rest}
+    </>
+  );
   const text =
     item?.source === "task" ? (
       <GeneratedText
@@ -45,15 +41,15 @@ export function RowName({
         renderText={(translated) =>
           original && title.startsWith(original)
             ? said(translated, title.slice(original.length))
-            : title
+            : said(title)
         }
       >
         {original && title.startsWith(original)
           ? said(original, title.slice(original.length))
-          : title}
+          : said(title)}
       </GeneratedText>
     ) : (
-      title
+      said(title)
     );
   const name = open ? (
     <Button

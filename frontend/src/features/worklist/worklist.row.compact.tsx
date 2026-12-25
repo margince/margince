@@ -5,13 +5,12 @@
 // Details expose supporting evidence; sorting diagnostics stay off the agenda.
 
 import type { ReactNode } from "react";
-import { SaidLine } from "../../components/saidline";
 import { Badge } from "../../design-system/atoms";
 import { Popover } from "../../design-system/popover";
 import { useTruncationTooltip } from "../../design-system/tooltip";
+import { Voice } from "../../design-system/voice";
 import { useT } from "../../i18n";
 import { isUnprepared } from "../../lib/meetingreadiness";
-import { detailByModel } from "../../lib/worklistreader";
 import { PinnedMark } from "./worklist.pinmark";
 import type { WorklistItem } from "./worklist.queries";
 import { RowName } from "./worklist.rowname";
@@ -100,12 +99,9 @@ export function CompactRowLine({
   const rest: ReactNode[] = [];
   if (readings.detail && item.source !== "notice") {
     rest.push(
-      <SaidLine
-        key="detail"
-        said={{ text: readings.detail, voice: detailByModel(item) }}
-        className="t-caption"
-        inline
-      />,
+      <div key="detail">
+        <Voice inline>{readings.detail}</Voice>
+      </div>,
     );
   }
   if (readings.sample.length > 0) {
@@ -151,11 +147,9 @@ export function CompactRowLine({
         </span>
       )}
       {item.source === "notice" && readings.detail && (
-        <SaidLine
-          said={{ text: readings.detail, voice: detailByModel(item) }}
-          className="t-caption"
-          inline
-        />
+        <div>
+          <Voice inline>{readings.detail}</Voice>
+        </div>
       )}
       <VerdictLine verdict={item.verdict} zone={zone} />
       {rest.length > 0 && (

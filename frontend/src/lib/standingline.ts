@@ -10,7 +10,6 @@ import type { Locale, Translator } from "../i18n";
 import { labelFor } from "./labelfor";
 import type { SourceOpenerFor } from "./opensource";
 import type { StandingSources } from "./standingverdict";
-import type { WrittenByWriter } from "./writtenby";
 
 type StandingLine = components["schemas"]["StandingLine"];
 type Activity = components["schemas"]["Activity"];
@@ -37,17 +36,12 @@ export function withStandingLine<V extends { sentence?: unknown }>(
   words: CitationWords,
 ): Readonly<{
   verdict: V;
-  // Who wrote the sentence the verdict now holds, the page's own being a rule's.
-  writtenBy: WrittenByWriter;
   sources?: StandingSources;
   citations?: readonly StandingCitation[];
 }> {
-  if (!line || line.text.trim() === "") {
-    return { verdict, writtenBy: "deterministic" };
-  }
+  if (!line || line.text.trim() === "") return { verdict };
   return {
     verdict: { ...verdict, sentence: line.text },
-    writtenBy: "model",
     sources: { by: "model", count: line.activity_ids.length },
     citations: line.activity_ids.map((id) => citation(id, words)),
   };

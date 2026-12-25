@@ -6,10 +6,8 @@ import type { Locale, PluralTranslator, Translator } from "../../i18n";
 import { looksLikeEmail } from "../../lib/emailshape";
 import { actionText } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
-import { subjectByModel } from "../../lib/systemdisplay";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
-import type { Said } from "../../lib/writtenby";
 import { everySourceAnswered } from "./home.model";
 import {
   activeDecisions,
@@ -295,16 +293,18 @@ export function dealGroups(deals: readonly HomeDealRow[]) {
 const firstWord = (name: string) =>
   looksLikeEmail(name) ? name : (name.trim().split(/\s+/)[0] ?? name);
 
+/** A row's headline. `named` is a record's own name, which is no step to say. */
+export type Headline = Readonly<{ text: string; named?: boolean }>;
+
 /**
  * What an entry asks, as a headline. A call or a mail is catalog text ("Write
- * to Daniel"); a row with no such step is named by its record. Only a task
- * title a model wrote takes the voice.
+ * to Daniel"); a row with no such step is named by its record.
  */
 export function entryHeadline(
   entry: QueueEntry,
   t: Translator,
   locale: Locale,
-): Said {
+): Headline {
   if (entry.kind === "deal") {
     const { deal } = entry;
     const kind = deal.action?.kind;
@@ -312,7 +312,7 @@ export function entryHeadline(
       entry.reviewAction !== "check" && (kind === "call" || kind === "email")
         ? actionText(deal, t)
         : undefined;
-    return { text: asked ?? deal.name, voice: false };
+    return asked ? { text: asked } : { text: deal.name, named: true };
   }
   if (entry.kind === "lead") {
     const { lead } = entry;
@@ -326,17 +326,12 @@ export function entryHeadline(
             : "home.action.email",
           { name },
         ),
-        voice: false,
       };
-    if (kind === "call")
-      return { text: t("home.action.call", { name }), voice: false };
-    return { text: lead.name, voice: false };
+    if (kind === "call") return { text: t("home.action.call", { name }) };
+    return { text: lead.name, named: true };
   }
   // The contact goes on the meta line under it, so the step stays one clause.
-  return {
-    text: itemTitle(entry.item, t, locale, true),
-    voice: subjectByModel(entry.item),
-  };
+  return { text: itemTitle(entry.item, t, locale, true) };
 }
 
 /** Advice that leaves nothing to say: no review, or a whole, current one with no recommendation. */

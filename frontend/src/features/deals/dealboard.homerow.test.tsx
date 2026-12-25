@@ -117,29 +117,20 @@ it("draws the state, sentence, source, due time and action of Home's row", () =>
   expect(mine.getByText("Act now")).toBeInTheDocument();
   expect(
     mine.getByText("The buyer's request is due today.").closest("[data-voice]"),
-  ).toBeNull();
+  ).toHaveAttribute("data-inline");
   expect(mine.getByText(/^Request from Mira Keller/)).toBeInTheDocument();
   expect(mine.getByText(/^Mira asked:/)).toBeInTheDocument();
   expect(mine.getByRole("link", { name: /^Call Mira/ })).toBeInTheDocument();
 });
 
-it("puts only a model's sentence in the voice", () => {
-  show(
-    new Map([
-      [
-        "d1",
-        {
-          ...homeRow,
-          sentence: { ...homeRow.sentence, made_by: "model" as const },
-        },
-      ],
-    ]),
-  );
-  expect(
-    within(card("d1"))
-      .getByText("The buyer's request is due today.")
-      .closest("[data-voice]"),
-  ).toHaveAttribute("data-inline");
+it("sets a buyer's quote as plain text, not as words of Margince's", () => {
+  const source = {
+    ...homeRow.source,
+    email_excerpt: "Please call before 11:00",
+  };
+  show(new Map([["d1", { ...homeRow, source }]]));
+  const quote = within(card("d1")).getByText("“Please call before 11:00”");
+  expect(quote.closest("[data-voice]")).toBeNull();
 });
 
 it("draws no stalled badge on a card whose row was read", () => {

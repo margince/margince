@@ -7,46 +7,36 @@ import { useLocale, usePlural, useT } from "../i18n";
 import { Badge, Button } from "./atoms";
 import { ExpanderChevron } from "./disclosure";
 import { useFoldBody } from "./focuscard.fold";
-import {
-  type FocusMore,
-  type FocusSnooze,
-  type FocusStep,
-  type FocusWriter,
-  modelWords,
-} from "./focuscard.steps";
+import type { FocusMore, FocusSnooze, FocusStep } from "./focuscard.steps";
 import { usePeek } from "./peek";
 import { badgeTone } from "./readingtone";
 import { useTooltip } from "./tooltip";
 import { Voice } from "./voice";
 
-/** A line of the card and who wrote it. */
-export type FocusLine = Readonly<{ words: ReactNode; writtenBy: FocusWriter }>;
-
 /** What the card says behind its face: why Margince raises the step, and the
- *  driver that yielded its place on the status line. */
-export type FocusBehind = Readonly<{ why?: FocusLine; driver?: FocusLine }>;
-
-/** A line in its writer's look: a model's in the inline bubble. */
-export function Written({ words, writtenBy }: FocusLine) {
-  return modelWords(writtenBy) ? <Voice inline>{words}</Voice> : words;
-}
+ *  driver a step's fact took the place of. */
+export type FocusBehind = Readonly<{ why?: ReactNode; driver?: ReactNode }>;
 
 /**
  * The step in the slot: its line, what the reader needs before they act, and
  * its verbs. A step that states a fact has no line here, since the status line
- * says it. `behind` is given on a card with no Breakdown to hold it.
+ * says it. `behind` is given on a card with no Breakdown to hold it, and is
+ * plain there, since the face holds one bubble. `voiced` gives that bubble to
+ * open work, when the status line leaves it free.
  */
 export function LeadStep({
   step,
   statement,
   more,
   behind,
+  voiced,
   others,
 }: Readonly<{
   step: FocusStep;
   statement?: string;
   more?: FocusMore;
   behind?: FocusBehind;
+  voiced: boolean;
   others: readonly FocusStep[];
 }>) {
   const said =
@@ -65,20 +55,16 @@ export function LeadStep({
             <div className="focus-card-move-text">
               {!said && (
                 <p className="focus-card-move">
-                  <StepTitle step={step} />
+                  <StepTitle step={step} voiced={voiced} />
                   <LateBadge late={step.late} />
                 </p>
               )}
               <StepText step={step} />
               {behind?.why && (
-                <span className="focus-card-sub">
-                  <Written {...behind.why} />
-                </span>
+                <span className="focus-card-sub">{behind.why}</span>
               )}
               {behind?.driver && (
-                <span className="focus-card-sub">
-                  <Written {...behind.driver} />
-                </span>
+                <span className="focus-card-sub">{behind.driver}</span>
               )}
             </div>
           )}
@@ -96,27 +82,21 @@ function hasText(step: FocusStep, behind?: FocusBehind): boolean {
   );
 }
 
-// A rule's suggestion says it is one in the neutral badge, or it would read as
-// a task somebody holds.
-function StepTitle({ step }: Readonly<{ step: FocusStep }>) {
-  const t = useT();
-  const { title, says, writtenBy } = step;
-  if (says !== "suggestion") {
+function StepTitle({
+  step: { title, says },
+  voiced = false,
+}: Readonly<{ step: FocusStep; voiced?: boolean }>) {
+  if (says === "suggestion") {
     return (
-      <span>
-        <Written words={title} writtenBy={writtenBy} />
-      </span>
+      <Voice as="span" kind="suggestion">
+        {title}
+      </Voice>
     );
   }
-  return modelWords(writtenBy) ? (
-    <Voice as="span" kind="suggestion">
-      {title}
-    </Voice>
+  return says === "fact" || voiced ? (
+    <Voice inline>{title}</Voice>
   ) : (
-    <>
-      <Badge job="category">{t("voiceKind.suggestion")}</Badge>
-      <span>{title}</span>
-    </>
+    <span>{title}</span>
   );
 }
 
@@ -206,11 +186,7 @@ function StepRow({
           <LateBadge late={step.late} />
         </p>
         <StepText step={step} />
-        {step.why && (
-          <span className="focus-card-sub">
-            <Written words={step.why} writtenBy={step.writtenBy} />
-          </span>
-        )}
+        {step.why && <span className="focus-card-sub">{step.why}</span>}
       </div>
       <StepVerbs step={step} hideVerbs={Boolean(statement)} />
     </div>

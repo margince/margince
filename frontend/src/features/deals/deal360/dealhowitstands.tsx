@@ -123,7 +123,6 @@ export function closedVerdict(
     sentence: lines.length > 0 ? lines.join(" · ") : undefined,
     ...(why.note ? { note: why.note } : {}),
     tone: outcomeTone(deal.status),
-    writtenBy: "deterministic",
   };
 }
 

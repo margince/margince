@@ -155,7 +155,7 @@ function openHome(
 
 test("the head reads as the queue row, with the story under it", async () => {
   openHome({
-    title: { text: "Check the plan acceptance", voice: true },
+    title: "Check the plan acceptance",
     when: { text: "Due Friday", urgent: true },
   });
 
@@ -173,21 +173,19 @@ test("the head reads as the queue row, with the story under it", async () => {
   ).toBeTruthy();
 });
 
-test("a story a rule wrote is plain text, and a model's is in the voice", async () => {
-  const story =
-    "A revised plan went out on Friday. Check for a reply before you ask again.";
-  openHome({});
-  const voiced = await screen.findByText(story);
-  expect(voiced.closest("[data-voice]")).not.toBeNull();
-  cleanup();
-
-  openHome({}, TASK, { ...EXPLANATION, generated_by: "deterministic" });
-  const plain = await screen.findByText(story);
-  expect(plain.closest("[data-voice]")).toBeNull();
-});
+test.each(["model", "deterministic"] as const)(
+  "the story of a %s explanation is in the voice",
+  async (writer) => {
+    openHome({}, TASK, { ...EXPLANATION, generated_by: writer });
+    const story = await screen.findByText(
+      "A revised plan went out on Friday. Check for a reply before you ask again.",
+    );
+    expect(story.closest("[data-voice]")).not.toBeNull();
+  },
+);
 
 test("an undated task shows no deadline, and an agent's task no badge in the head", async () => {
-  openHome({ title: { text: "Check the plan acceptance", voice: true } });
+  openHome({ title: "Check the plan acceptance" });
 
   await screen.findByText(en["task.type.review"]);
   const line = document.querySelector(".task-home-line");
@@ -225,7 +223,7 @@ test("the reasons and sources are folded, and each sentence is said once", async
 
 test("drops the queue's deadline words once the task's own deadline moved", async () => {
   openHome({
-    title: { text: "Check the plan acceptance", voice: true },
+    title: "Check the plan acceptance",
     when: { text: "Due Friday", urgent: true, at: "2026-09-11T23:59:59Z" },
   });
 
@@ -246,7 +244,7 @@ test("marks a deadline moved into the past as late from the task's own date", as
   vi.setSystemTime(new Date("2026-01-06T05:00:00Z"));
   openHome(
     {
-      title: { text: "Check the plan acceptance", voice: true },
+      title: "Check the plan acceptance",
       when: QUEUED_FRIDAY,
     },
     { ...TASK, due_at: "2026-01-05T09:00:00Z" },

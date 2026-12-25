@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
-import type { FocusWriter } from "../design-system/focuscard";
 import type { ReadingTone } from "../design-system/readingtone";
 
 /**
@@ -19,8 +18,8 @@ export type StandingSources =
 export type StandingVerdict = Readonly<{
   word: string;
   sentence?: ReactNode;
+  // The sentence quotes the buyer, so the card sets it as plain text.
+  typed?: boolean;
   note?: string;
   tone: ReadingTone;
-  // Who wrote the sentence.
-  writtenBy: FocusWriter;
 }>;

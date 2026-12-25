@@ -10,6 +10,7 @@ import { BundleUndo, bundleKinds } from "../../components/marginchanges";
 import { AppLink } from "../../design-system/applink";
 import { Badge, Card, Checkbox } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
+import { Voice } from "../../design-system/voice";
 import {
   formatDayMonth,
   formatMoneyWhole,
@@ -143,12 +144,12 @@ export function DealCard({
           </Disclosure>
         </div>
         {!open && newest && (
-          <p className="brief-done-what">
+          <Voice kind="update">
             <ChangeWhat receipt={newest} />
-          </p>
+          </Voice>
         )}
         {deal.receipts.length === 0 && deal.unloaded > 0 && (
-          <p className="brief-done-what">{bundleKinds(deal.kinds, t)}</p>
+          <Voice kind="update">{bundleKinds(deal.kinds, t)}</Voice>
         )}
       </Card>
     </li>

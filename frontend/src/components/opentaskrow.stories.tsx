@@ -123,7 +123,6 @@ export const NamedByMargince: Story = {
     task: {
       ...task,
       subject: "Ask Nordlicht for the signed scope before the board meets",
-      voice: true,
     },
   },
 };

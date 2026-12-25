@@ -35,6 +35,7 @@ import {
   type SectionState,
   SurfaceState,
 } from "../../design-system/surfacestate";
+import { Voice } from "../../design-system/voice";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
@@ -168,9 +169,9 @@ export function HandledForYouPanel() {
                       const actor = receiptActor(row, t);
                       return (
                         <div className="worklist-handled-what">
-                          <span>
+                          <Voice inline>
                             {receiptSummary(row, t, locale, readerZone)}
-                          </span>
+                          </Voice>
                           {actor && (
                             <p className="t-caption">
                               {t("home.change.by", { actor })}

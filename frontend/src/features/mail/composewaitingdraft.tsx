@@ -137,7 +137,6 @@ function draftStep(
     key: "draft",
     kind: "draft",
     title: t("compose.waitingDraftTitle"),
-    writtenBy: "deterministic",
     sub: t(
       draft.agent_drafted
         ? "compose.waitingDraftByAgent"

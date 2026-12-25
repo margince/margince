@@ -61,6 +61,7 @@ function IssueRow({ issue }: Readonly<{ issue: Issue }>) {
       mark="other"
       title={title}
       context={provider ? t(provider) : kind}
+      sentenceKind="update"
       sentence={
         concern
           ? t(concern)

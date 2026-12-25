@@ -133,7 +133,6 @@ export function ProjectFocusCard({
           key: "rate",
           kind: "task",
           title: t("project.focus.rate"),
-          writtenBy: "deterministic",
           says: "suggestion",
           why: t("project.standing.unassessed"),
           action: (
@@ -151,7 +150,7 @@ export function ProjectFocusCard({
       status={{
         ...focus.status,
         driver: line.verdict.sentence,
-        writtenBy: line.sources ? line.writtenBy : focus.status.writtenBy,
+        typed: line.sources ? undefined : focus.status.typed,
       }}
       modelSources={
         line.sources?.by === "model" ? line.sources.count : undefined
@@ -350,7 +349,6 @@ function useNextTaskStep(
         {next.subject}
       </button>
     ),
-    writtenBy: "typed",
     late,
     sub: sub.length > 0 ? sub.join(" · ") : undefined,
     action: canUpdate ? (

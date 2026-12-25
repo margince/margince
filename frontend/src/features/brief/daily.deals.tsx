@@ -3,7 +3,7 @@
 
 import { Minus, Plus } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
-import { SaidLine } from "../../components/saidline";
+import { DealSay } from "../../components/dealsay";
 import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
 import { GeneratedText } from "../../design-system/generatedtext";
@@ -17,8 +17,8 @@ import { useCompanyZone } from "../../lib/companyzone";
 import { recordRoute } from "../../lib/entity";
 import {
   amountOf,
-  dealSaid,
   dealStateWord,
+  dealWords,
   displayState,
   dueText,
   exchangeNotes,
@@ -32,7 +32,6 @@ import {
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
-import { subjectByModel } from "../../lib/systemdisplay";
 import { useViewerZone } from "../../lib/viewerzone";
 import { DealGo, DealName } from "./daily.dealactions";
 import { useShownDeals } from "./daily.deals.shown";
@@ -163,7 +162,12 @@ function DealMeta({
 function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
   const { t } = kit.words;
   const details = kit.facts.get(row.id) ?? [];
-  const said = dealSaid(row, t);
+  const sentence = dealWords(row, t);
+  const task =
+    row.action?.kind === "open_task" &&
+    (!row.sentence.text || row.sentence.text === row.source.task_title)
+      ? row.action.task_id
+      : undefined;
   const opens = details.length > 0;
   const open = opens && kit.opened.has(row.id);
   const detailsId = useId();
@@ -189,15 +193,15 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
         </p>
       </div>
       <div className="daily-deal-reason">
-        {said &&
-          ((!row.sentence.text ||
-            row.sentence.text === row.source.task_title) &&
-          row.action?.kind === "open_task" &&
-          row.action.task_id ? (
-            <TaskSentence id={row.action.task_id} title={said.text} />
-          ) : (
-            <SaidLine said={said} className="daily-deal-say" inline />
-          ))}
+        {(sentence.said || sentence.quote) && (
+          <div className="daily-deal-say">
+            <DealSay words={sentence} inline>
+              {task && sentence.said && (
+                <TaskTitle id={task} title={sentence.said} />
+              )}
+            </DealSay>
+          </div>
+        )}
         <DealMeta
           row={row}
           kit={kit}
@@ -461,18 +465,12 @@ function EmptyDeals({ full }: Readonly<{ full: boolean }>) {
   );
 }
 
-/** A task's title as the row's sentence, in the voice only where a model wrote it. */
-function TaskSentence({ id, title }: Readonly<{ id: string; title: string }>) {
+/** A task's title as the row's sentence, in the reader's language. */
+function TaskTitle({ id, title }: Readonly<{ id: string; title: string }>) {
   const { data } = useActivity(id);
   return (
-    <SaidLine
-      said={{ text: title, voice: !!data && subjectByModel(data) }}
-      className="daily-deal-say"
-      inline
-    >
-      <GeneratedText inline activityId={id} display={data?.system_display}>
-        {title}
-      </GeneratedText>
-    </SaidLine>
+    <GeneratedText inline activityId={id} display={data?.system_display}>
+      {title}
+    </GeneratedText>
   );
 }

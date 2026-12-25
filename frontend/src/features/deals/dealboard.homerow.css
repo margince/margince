@@ -1,7 +1,7 @@
 /* A pipeline card's recommendation, from Home's row of the deal. Tokens only. */
 
-/* The card's foot: the deal's sentence, then the state and its facts as one
-   line of small print. The card's own gap sets it off. */
+/* The card's foot: Margince's sentence, then the state and its facts as one
+   line of small print. The card's own gap sets it off; the bubble is its edge. */
 .deal-card .deal-home {
   display: flex;
   flex-direction: column;

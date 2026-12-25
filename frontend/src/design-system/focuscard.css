@@ -490,10 +490,9 @@
   align-items: flex-start;
   gap: var(--space-1);
 }
-.focus-card-behind-line {
-  margin: 0;
-  font: var(--fontBody);
-  color: var(--textSecondary);
+/* The first line runs on from the chip. */
+.focus-card-behind-line:not(:first-child) {
+  display: block;
 }
 .focus-card-measures .standing-dims {
   min-inline-size: 18rem;

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { DealSay } from "../../components/dealsay";
 import { DealSummary } from "../../components/dealsummary";
 import { DealAction } from "../../components/homedealaction";
-import { SaidLine } from "../../components/saidline";
 import { WhyFrame } from "../../components/whyframe";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
@@ -12,10 +12,11 @@ import { type Translator, useLocale, useT } from "../../i18n";
 import {
   actionText,
   amountOf,
+  besideTheTask,
   colleagueNotes,
   dealHref,
-  dealSaid,
   dealStateWord,
+  dealWords,
   displayState,
   dueText,
   heldText,
@@ -40,26 +41,36 @@ import { PrivateCheck } from "./home.privatecheck";
 import type { QueueEntry } from "./home.queue";
 import { DealClocks } from "./homedealclocks";
 
+/** Why the deal is listed; the frame goes too when there is nothing to say. */
 function DealEvidence({
   deal,
   words,
-}: Readonly<{ deal: HomeDealRow; words: RowWords }>) {
-  const said = dealSaid(deal, words.t);
+  task,
+}: Readonly<{
+  deal: HomeDealRow;
+  words: RowWords;
+  /** The task the step below draws with its own title, so it is not said here. */
+  task: string | undefined;
+}>) {
+  const cites = task !== undefined && deal.source.ref?.id === task;
+  const row = cites ? besideTheTask(deal) : deal;
+  const { said, quote } = row ? dealWords(row, words.t) : {};
   const source = sourceText(deal, words);
   const cited = deal.source.ref
     ? subjectHref({ subject: deal.source.ref })
     : undefined;
   const age = sourceAge(deal, words);
+  if (!said && !quote && !source && !age) return null;
   return (
-    <>
-      {said && <SaidLine said={said} />}
+    <WhyFrame plain>
+      <DealSay words={{ said, quote }} />
       {source && (
         <p className="t-caption">
           {cited ? <AppLink href={cited}>{source}</AppLink> : source}
         </p>
       )}
       {age && <p className="t-caption">{age}</p>}
-    </>
+    </WhyFrame>
   );
 }
 
@@ -86,6 +97,23 @@ type DealFocusProps = Readonly<{
   onOpenTask: (id: string) => void;
   onStartDraft?: (generate: boolean) => void;
 }>;
+/** The reader's own open task behind the deal, which the step draws in full. */
+function ownTask(
+  { deal, task: item, reviewAction }: DealFocusProps["entry"],
+  viewer: string | undefined,
+) {
+  const action = deal.action;
+  return reviewAction !== "check" &&
+    action?.kind === "open_task" &&
+    action.task_id &&
+    !action.follow_up_move &&
+    viewer &&
+    item?.owner?.kind === "user" &&
+    item.owner.id === viewer
+    ? { id: action.task_id, item }
+    : undefined;
+}
+
 function DealStep({
   queue,
   entry,
@@ -100,24 +128,19 @@ function DealStep({
   if (mailed) return null;
   if (entry.reviewAction === "check")
     return <PrivateCheck row={deal} queue={queue} onOpenTask={onOpenTask} />;
-  const task = deal.action?.task_id;
-  if (
-    task &&
-    entry.task &&
-    viewer &&
-    entry.task.owner?.kind === "user" &&
-    entry.task.owner.id === viewer &&
-    deal.action?.kind === "open_task" &&
-    !deal.action.follow_up_move
-  ) {
-    const item = entry.task;
+  const task = ownTask(entry, viewer);
+  if (task)
     return (
       <HomeTaskPane
-        activityId={task}
-        entry={{ kind: "other", key: entry.key, item, at: entry.at }}
+        activityId={task.id}
+        entry={{
+          kind: "other",
+          key: entry.key,
+          item: task.item,
+          at: entry.at,
+        }}
       />
     );
-  }
   if (deal.action?.kind === "create_task" && readersOwn(deal))
     return (
       <div className="home-verbs">
@@ -174,6 +197,7 @@ export function DealFocus(props: DealFocusProps) {
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
+  const viewer = useViewerId();
   const words = { t, locale, zone, now };
   const { deal } = entry;
   const amount = amountOf(deal, locale);
@@ -218,9 +242,11 @@ export function DealFocus(props: DealFocusProps) {
           {updatedLine}
         </p>
       )}
-      <WhyFrame plain>
-        <DealEvidence deal={deal} words={words} />
-      </WhyFrame>
+      <DealEvidence
+        deal={deal}
+        words={words}
+        task={props.mailed ? undefined : ownTask(entry, viewer)?.id}
+      />
       <DealSummary id={deal.id} />
       <HomeForecast row={deal} />
       {colleagueNotes(deal, words).map((note) => (

@@ -49,7 +49,6 @@ const meetingStep: FocusStep = {
   key: "move",
   kind: "urgent",
   title: "Book a meeting with Annabelle Malherbe, the champion",
-  writtenBy: "deterministic",
   why: "The last recorded exchange was 19 days ago and no meeting is recorded.",
   says: "suggestion",
   action: (
@@ -153,7 +152,6 @@ export const Rich: Story = {
     status: {
       word: "Slipping",
       tone: "warning",
-      writtenBy: "deterministic",
       driver: "No meeting in 19 days · no engaged champion",
     },
     steps: [meetingStep],
@@ -209,7 +207,6 @@ export const Sparse: Story = {
     status: {
       word: "No activity yet",
       tone: "neutral",
-      writtenBy: "deterministic",
       driver: "Nothing has been filed on this deal yet.",
     },
     add: <Button onClick={noop}>Add task</Button>,
@@ -224,7 +221,6 @@ export const NoNextStep: Story = {
     status: {
       word: "On track",
       tone: "success",
-      writtenBy: "deterministic",
       driver: "Last activity 2 Dec",
     },
     add: <Button onClick={noop}>Add task</Button>,
@@ -253,7 +249,6 @@ export const SetAsideForMe: Story = {
     status: {
       word: "Cooling",
       tone: "warning",
-      writtenBy: "deterministic",
       driver: "No reply in 40 days",
     },
     steps: [
@@ -261,7 +256,6 @@ export const SetAsideForMe: Story = {
         key: "quiet",
         kind: "task",
         title: "Dana has gone quiet",
-        writtenBy: "deterministic",
         why: "Your last message went out 40 days ago.",
         says: "fact",
         action: (
@@ -292,7 +286,6 @@ export const Closed: Story = {
     status: {
       word: "Won",
       tone: "success",
-      writtenBy: "deterministic",
       driver: "Closed 12 Aug",
     },
     empty: null,
@@ -319,7 +312,6 @@ export const LostLightsDanger: Story = {
     status: {
       word: "Lost",
       tone: "neutral",
-      writtenBy: "deterministic",
       driver: "Closed 2 Dec",
     },
     light: "danger",
@@ -331,7 +323,6 @@ export const NoticesRanked: Story = {
     status: {
       word: "Your move",
       tone: "warning",
-      writtenBy: "deterministic",
       driver: "Waiting 3 days",
     },
     steps: [
@@ -339,7 +330,6 @@ export const NoticesRanked: Story = {
         key: "inbound",
         kind: "inbound",
         title: "Re: retrofit timeline",
-        writtenBy: "typed",
         late: { label: "New email", tone: "success" },
         detail: "Could you send the revised plan before Friday?",
         action: <Button onClick={noop}>Create task</Button>,
@@ -359,7 +349,6 @@ export const OverdueOnItsDay: Story = {
     status: {
       word: "No first touch",
       tone: "warning",
-      writtenBy: "deterministic",
       driver: "Added 7 days ago",
     },
     steps: [
@@ -367,7 +356,6 @@ export const OverdueOnItsDay: Story = {
         key: "task",
         kind: "urgent",
         title: "Follow up with the new lead",
-        writtenBy: "typed",
         late: { label: "Overdue", tone: "danger", on: "3 Dec" },
         action: <Button onClick={noop}>Log call</Button>,
       },
@@ -405,7 +393,6 @@ const writtenStatus: FocusStatus = {
   word: "Slipping",
   tone: "warning",
   driver: "They wait for the revised rollout plan.",
-  writtenBy: "model",
 };
 
 /** The rows a written driver rests on follow it on the status line. */
@@ -483,7 +470,7 @@ export const AiOff: Story = {
 export const UnbrokenSubjectPhone: Story = {
   ...PHONE,
   args: {
-    status: { word: "Your move", tone: "warning", writtenBy: "deterministic" },
+    status: { word: "Your move", tone: "warning" },
     steps: [{ ...meetingStep, title: UNBROKEN_SUBJECT }],
   },
   play: async ({ canvasElement }) => {

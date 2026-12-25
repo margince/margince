@@ -420,17 +420,17 @@ describe("the Focus round a front page proposes", () => {
   });
 });
 
-it("sets a step and a bare record name as plain text", () => {
+it("words a call or a mail as its step, and names a row without one by its record", () => {
   const write = dealRow("a", "act_now", {
     action: { kind: "email", label: { verb: "Write", object: "Ana" } },
   });
   const plain = dealRow("b", "review", { action: undefined });
   expect(
     entryHeadline({ kind: "deal", key: "deal:a", deal: write }, t, "en"),
-  ).toEqual({ text: "Write to Ana", voice: false });
+  ).toEqual({ text: "Write to Ana" });
   expect(
     entryHeadline({ kind: "deal", key: "deal:b", deal: plain }, t, "en"),
-  ).toEqual({ text: plain.name, voice: false });
+  ).toEqual({ text: plain.name, named: true });
 });
 
 describe("isClearDay", () => {

@@ -44,7 +44,6 @@ const move: DealMoveFocus = {
     key: "move",
     kind: "urgent",
     title: "Book a meeting with Dana Buyer, the champion.",
-    writtenBy: "typed",
     sub: "Offer v2 went out 12 days ago and nobody has answered.",
     action: <Button variant="primary">Create follow-up</Button>,
     snooze: { onSnooze: () => undefined },
@@ -113,7 +112,6 @@ export const ActiveWithFindingAiOff: Story = {
       verdict: {
         word: "On track",
         tone: "success",
-        writtenBy: "deterministic",
       },
       standing: "live",
       sources: { by: "records" },
@@ -139,7 +137,6 @@ export const Sparse: Story = {
       verdict: {
         word: "Not assessed",
         tone: "neutral",
-        writtenBy: "deterministic",
       },
       sources: { by: "records" },
     },

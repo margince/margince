@@ -12,7 +12,6 @@ import {
 } from "../../design-system/overviewcard";
 import { Panel, PanelRow } from "../../design-system/panel";
 import { badgeTone } from "../../design-system/readingtone";
-import { Voice } from "../../design-system/voice";
 import { useNow } from "../../format/now";
 import { type Translator, useLocale, useT } from "../../i18n";
 import { companyTabRoute } from "../../lib/companytab";
@@ -20,7 +19,7 @@ import { useCompanyZone } from "../../lib/companyzone";
 import { useHiddenCoreFeatures } from "../../lib/corefeatures";
 import { useSourceOpener } from "../../lib/opensource";
 import { navigate } from "../../lib/router";
-import { displayedSubject, subjectByModel } from "../../lib/systemdisplay";
+import { displayedSubject } from "../../lib/systemdisplay";
 import { useViewerZone } from "../../lib/viewerzone";
 import { worklistKey } from "../../lib/workkeys";
 import { AutoKeptLine, LooksKeptLine } from "./claimlookskept";
@@ -112,15 +111,9 @@ export function ContactCommitmentsCard({
                         className="pe-card-open"
                         onClick={() => setOpenTask(task)}
                       >
-                        {subjectByModel(task) ? (
-                          <Voice inline>
-                            {displayedSubject(task) ?? t("task.untitled")}
-                          </Voice>
-                        ) : (
-                          <span>
-                            {displayedSubject(task) ?? t("task.untitled")}
-                          </span>
-                        )}
+                        <span>
+                          {displayedSubject(task) ?? t("task.untitled")}
+                        </span>
                       </Button>
                     }
                     note={taskNote(claims, task.id, t)}

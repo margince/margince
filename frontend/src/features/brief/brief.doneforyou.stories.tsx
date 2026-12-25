@@ -346,8 +346,8 @@ export const OpenDealPhone: Story = {
   tags: ["uat-phone"],
 };
 
-/** Margince read this reason from the customer's words, so it stands in the voice. */
-export const ReasonByAModel: Story = {
+/** Why Margince made the change, under what it changed. */
+export const ChangeWithReason: Story = {
   render: () => {
     stub([]);
     return (

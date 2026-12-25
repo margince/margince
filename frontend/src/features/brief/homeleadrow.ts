@@ -17,7 +17,6 @@ import {
   nonBuyer,
 } from "../../lib/leadassessment";
 import { routeHash } from "../../lib/router";
-import type { Said } from "../../lib/writtenby";
 
 export type HomeLeadRow = components["schemas"]["HomeLeadRow"];
 
@@ -73,22 +72,15 @@ export function replyTimerText(
   return t(gap < 0 ? "home.lead.overdue" : "home.lead.left", { span });
 }
 
-/**
- * The row's one sentence and its writer. Only the review's reason is a
- * model's; the task the lead waits on leads it, and the rest is catalog text.
- */
-export function leadSaid(row: HomeLeadRow, t: Translator): Said {
+/** The row's one sentence. The task the lead waits on leads the review's reason. */
+export function leadSentence(row: HomeLeadRow, t: Translator): string {
   const why = row.assessment_reason?.trim();
   const reason = why ? (leadAssessment(row, t)?.driver ?? why) : undefined;
   const task =
     (row.state === "attempt_due" && row.next_attempt?.subject) || undefined;
   if (reason)
-    return {
-      text: reason,
-      voice: true,
-      before: task === reason ? undefined : task,
-    };
-  return { text: task ?? leadStateText(row, t), voice: false };
+    return task && task !== reason ? [task, reason].join(" · ") : reason;
+  return task ?? leadStateText(row, t);
 }
 
 function leadStateText(row: HomeLeadRow, t: Translator): string {
@@ -99,12 +91,6 @@ function leadStateText(row: HomeLeadRow, t: Translator): string {
   if (row.state === "attempt_due" && !row.next_attempt)
     return t("lead.assessment.reviewWhy");
   return t(`home.lead.sentence.${row.state}` as MessageKey);
-}
-
-/** The same sentence as one string. */
-export function leadSentence(row: HomeLeadRow, t: Translator): string {
-  const { before, text } = leadSaid(row, t);
-  return before ? [before, text].join(" · ") : text;
 }
 
 const CHANNELS = new Set([

@@ -9,9 +9,10 @@ import { taskDueZone } from "../../format/calendarday";
 import type { PluralTranslator } from "../../i18n";
 import {
   actionText,
+  besideTheTask,
   dealSentence,
-  dealSentenceByMargince,
   dealStateWord,
+  dealWords,
   displayState,
   dueText,
   type RowWords,
@@ -54,20 +55,6 @@ function rowFacts(row: HomeDealRow, words: RowWords): ReactNode {
 
 const taskTitle = (row: HomeDealRow) => row.source.task_title?.trim();
 
-// The row for what it says besides its task, or nothing when it says no more.
-// The rule's own line for a task only counts its due day, which the step gives.
-function besideTheTask(row: HomeDealRow): HomeDealRow | undefined {
-  if (!taskTitle(row)) {
-    return row;
-  }
-  const { made_by, text } = row.sentence;
-  const own =
-    made_by === "model" || row.pause_ends_at || row.source.email_excerpt;
-  return own && text && text !== row.source.task_title
-    ? { ...row, source: { ...row.source, task_title: undefined } }
-    : undefined;
-}
-
 /**
  * The head of the Focus card made from Home's row. The state word and the
  * sentence replace the card's own verdict line.
@@ -84,8 +71,7 @@ export function homeRowHead(
       word: dealStateWord(row, words.t),
       tone: displayState(row) === "act_now" ? "warning" : "neutral",
       sentence: (said && dealSentence(said, words.t)) || null,
-      writtenBy:
-        said && dealSentenceByMargince(said) ? "model" : "deterministic",
+      typed: Boolean(said && dealWords(said, words.t).quote),
     },
     // The count of sources is the card's own call's, which this row replaces.
     sources: { by: "records" },
@@ -116,7 +102,6 @@ export function homeRowMove(
       step: {
         ...step,
         title: task,
-        writtenBy: "typed",
         late: taskLateness(row, words),
         sub: rowFacts(row, words),
         // Opening the task writes nothing, so a row with no action offers it.
@@ -135,7 +120,6 @@ export function homeRowMove(
     step: {
       ...step,
       title: label,
-      writtenBy: "deterministic",
       // A thread to review brings its own verb, which does not say the label.
       titleInVerb: !row.action?.follow_up_move,
     },

@@ -278,7 +278,6 @@
 }
 .daily-win-title {
   margin: 0;
-  font: var(--fontDailyLabel);
 }
 .daily-win-title em {
   font-style: normal;
@@ -706,7 +705,7 @@
 .daily-deal-main {
   min-inline-size: 0;
 }
-/* The deal's sentence, the deadline and the opened facts share one 8px step,
+/* Margince's sentence, the deadline and the opened facts share one 8px step,
    the step the pipeline card uses under its sentence. */
 .daily-deal-reason {
   display: flex;
@@ -1201,11 +1200,6 @@
 .daily-strip-title {
   margin: 0;
 }
-.daily-strip-words > p,
-.daily-empty-line > p {
-  margin: 0;
-  color: var(--textSecondary);
-}
 
 /* A front-page section with nothing in it: one ruled line and the way to add. */
 .daily-empty-line {
@@ -1251,7 +1245,6 @@
 .daily-clear-note {
   max-inline-size: 41ch;
   margin: 0 0 var(--space-5);
-  color: var(--textSecondary);
 }
 .daily-city {
   display: block;
@@ -1409,33 +1402,35 @@
   color: var(--daily-ink);
   border-block-end: 1px solid var(--daily-hair);
 }
-.daily-done-line > span {
+/* One word of the bubble's line, after its mark: it leaves the mark its width, and
+   takes on the hover underline, which does not reach into an inline box. */
+.daily-done-parts {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  max-inline-size: calc(100% - var(--space-4));
+  vertical-align: top;
+  text-decoration: inherit;
+}
+.daily-done-parts > span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.daily-done-line > span:first-child {
+.daily-done-parts > span:first-child {
   min-inline-size: 28%;
-  font-weight: var(--fontWeightMedium);
 }
-.daily-done-line > span:nth-child(2) {
+.daily-done-parts > span:nth-child(2) {
   flex-shrink: 0;
   max-inline-size: 60%;
 }
-.daily-done-line:has(> span:nth-child(3)) > span:nth-child(2) {
+.daily-done-parts:has(> span:nth-child(3)) > span:nth-child(2) {
   max-inline-size: 45%;
 }
-.daily-done-line > span:nth-child(3) {
+.daily-done-parts > span:nth-child(3) {
   flex: none;
   max-inline-size: 22%;
-}
-.daily-done-line > span:not(:first-child) {
-  color: var(--textSecondary);
-}
-@media (hover: hover) {
-  .daily-done-line:hover > span:first-child {
-    color: var(--accent);
-  }
 }
 @container daily (inline-size < 48rem) {
   .daily-deals-side .daily-done {

@@ -3,8 +3,8 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useAssignableUserOptions } from "../../components/assigneepicker";
+import { DealSay } from "../../components/dealsay";
 import { LogActivityAction } from "../../components/logactivity.action";
-import { SaidLine } from "../../components/saidline";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
@@ -16,9 +16,9 @@ import { useCan, useCanWrite } from "../../lib/capability";
 import {
   colleagueNotes,
   dealHref,
-  dealSaid,
   dealSentence,
   dealStateWord,
+  dealWords,
   displayState,
   dueText,
   readersOwn,
@@ -151,7 +151,6 @@ export function HomeDealDetail({
   const source = sourceText(row, words);
   const due = dueText(row, words);
   const notes = colleagueNotes(row, words);
-  const said = dealSaid(row, t);
   const refused = notRightNote(row, t);
   const cited = row.source.ref
     ? subjectHref({ subject: row.source.ref })
@@ -171,7 +170,7 @@ export function HomeDealDetail({
           {row.name}
         </Heading>
       </div>
-      {said && <SaidLine said={said} />}
+      <DealSay words={dealWords(row, t)} />
       <HomeForecast row={row} />
       {refused && <p className="home-held-note">{refused}</p>}
       <div className="home-verbs">

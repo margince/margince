@@ -20,7 +20,6 @@ import { translatePlural } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";
 import { dealRoleLabel } from "../../lib/recordlabels";
 import { readerOpens } from "../../lib/standingmarks";
-import type { WrittenByWriter } from "../../lib/writtenby";
 import { omitted } from "./contact360";
 import { owedPromises } from "./contactpromises";
 import type { ContactVerdict } from "./contactstanding";
@@ -64,11 +63,10 @@ export function contactFocusStatus(
   view: Contact360,
   verdict: ContactVerdict | null,
   notShown: string,
-  writtenBy: WrittenByWriter,
 ): ContactFocusStatus {
   if (!verdict) {
     return {
-      status: { word: notShown, tone: "neutral", writtenBy: "deterministic" },
+      status: { word: notShown, tone: "neutral" },
     };
   }
   const band = view.strength?.bucket;
@@ -82,13 +80,9 @@ export function contactFocusStatus(
       word: verdict.word,
       tone,
       driver: verdict.sentence,
-      writtenBy,
-      // The moment's own headline counts the same silence in days; a model's
-      // line says more than that count.
+      // The moment's own headline counts the same silence in days.
       repeated:
-        (writtenBy !== "model" &&
-          rule === "gone_quiet" &&
-          verdict.change?.kind === "went_quiet") ||
+        (rule === "gone_quiet" && verdict.change?.kind === "went_quiet") ||
         undefined,
     },
     driving: rule ? MOMENT_SIGNAL[rule] : undefined,

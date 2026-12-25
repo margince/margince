@@ -112,7 +112,7 @@ const pilot = dealRow("a", "act_now", {
 });
 const pilotCall = pinnedAt(
   { key: "deal:a", kind: "deal", deal: pilot },
-  { text: "Mira Vogel asked for a call before 11:00.", voice: false },
+  "Mira Vogel asked for a call before 11:00.",
 );
 
 /** The row of a call in progress was settled by a colleague. */

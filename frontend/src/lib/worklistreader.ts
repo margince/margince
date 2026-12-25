@@ -18,7 +18,6 @@ import {
   suggestionBasis,
 } from "./domainquestioncopy";
 import { valueFor } from "./labelfor";
-import { bodyByModel } from "./systemdisplay";
 import type { Viewer } from "./worklistcopy";
 import type { WorklistItem } from "./worklisttypes";
 
@@ -74,11 +73,6 @@ function domainQuestionDetail(
   ]
     .filter(Boolean)
     .join(" ");
-}
-
-/** Whether a model wrote the words `noticeDetail` shows: a lead's reply row carries the review's reason. */
-export function detailByModel(item: WorklistItem): boolean {
-  return item.source === "lead_response" || bodyByModel(item);
 }
 
 export function noticeDetail(

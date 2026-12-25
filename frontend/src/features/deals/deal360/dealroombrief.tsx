@@ -13,6 +13,7 @@ import { AiPending } from "../../../design-system/aipending";
 import { AiReveal } from "../../../design-system/aireveal";
 import { ContactLink } from "../../../design-system/contactlink";
 import { Panel, PanelBody } from "../../../design-system/panel";
+import { Voice } from "../../../design-system/voice";
 import { useT } from "../../../i18n";
 import { unwrap } from "../../../lib/problem";
 import { writtenByRule } from "../../../lib/writtenby";
@@ -91,9 +92,10 @@ export function BriefSentences({
   if (!settled) {
     return <AiPending label={t("roomtab.brief.pending")} lines={2} />;
   }
-  const said = (
+  const quiet = writtenByRule(brief.generated_by);
+  const list = (
     <ul className="roombrief">
-      {brief.sentences.map((sentence) => {
+      {brief.sentences.map((sentence, index) => {
         const sources = sentence.evidence.map(
           (evidence) => nameOf(evidence) ?? t("roomtab.brief.unknownSource"),
         );
@@ -102,7 +104,9 @@ export function BriefSentences({
           : undefined;
         return (
           <li key={sentence.text}>
-            <p>{sentence.text}</p>
+            <Voice kind="summary" follows={index > 0} quiet={quiet}>
+              {sentence.text}
+            </Voice>
             <p className="t-caption">
               {t("roomtab.brief.from", {
                 sources: [...new Set(sources)].join(", "),
@@ -126,14 +130,11 @@ export function BriefSentences({
       })}
     </ul>
   );
-  // The violet arrival is for words a model wrote.
-  return writtenByRule(brief.generated_by) ? (
-    said
-  ) : (
+  return (
     <AiReveal
       text={brief.sentences.map((sentence) => sentence.text).join("\n")}
     >
-      {said}
+      {list}
     </AiReveal>
   );
 }

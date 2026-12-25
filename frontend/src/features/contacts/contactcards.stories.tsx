@@ -64,44 +64,6 @@ export const Populated: Story = {
   ),
 };
 
-// A task whose subject a model wrote reads in the voice inside the row's link.
-export const MarginceNamedTask: Story = {
-  render: () => (
-    <ContactCommitmentsCard
-      view={{
-        ...populated,
-        next_steps: {
-          data: [
-            {
-              id: "t-margince",
-              kind: "task",
-              subject: "Send Dana the signed pilot scope before Friday",
-              occurred_at: populated.as_of,
-              occurred_precision: "instant",
-              offers_email: false,
-              is_done: false,
-              writable: true,
-              source: "manual",
-              captured_by: "human:u-1",
-              created_at: populated.as_of,
-              updated_at: populated.as_of,
-              system_display: {
-                locale: "en",
-                source_version: 1,
-                generated_parts: ["subject"],
-                subject_by_system: true,
-              },
-            },
-          ],
-          page: { has_more: false },
-        },
-      }}
-      firstName="Dana"
-      onAllTasks={() => undefined}
-    />
-  ),
-};
-
 // Nothing captured: each card is its one empty line.
 export const Empty: Story = {
   render: () => {

@@ -117,7 +117,7 @@ it("lists the earliest deadline first, then the rest in Home's order, and none o
   expect(within(queue).queryByText("€12,000")).toBeNull();
 });
 
-it("sets each row as its step, then the company with its deadline at the end, in the voice where a model wrote it", async () => {
+it("sets each row as its step, then the company with its deadline at the end, every step in the voice and a bare name plain", async () => {
   answer(
     homeDeals(
       [dealRow("a", "act_now", due(30))],
@@ -146,9 +146,10 @@ it("sets each row as its step, then the company with its deadline at the end, in
   expect(meta?.firstElementChild?.textContent).toContain("Company a");
   expect(meta?.lastElementChild?.classList).toContain("daily-entry-due");
   expect(written?.querySelector("[data-voice]")).not.toBeNull();
-  expect(typed?.querySelector("[data-voice]")).toBeNull();
+  expect(typed?.querySelector("[data-voice]")).not.toBeNull();
   expect(filed?.textContent).toContain("Reply to Felix");
-  expect(filed?.querySelector("[data-voice]")).toBeNull();
+  expect(filed?.querySelector("[data-voice]")).not.toBeNull();
+  expect(deal?.querySelector("[data-voice]")).toBeNull();
   expect(typed?.querySelector(".daily-entry-name")).not.toBeNull();
 });
 

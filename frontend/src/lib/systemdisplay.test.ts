@@ -2,11 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import {
-  bodyByModel,
-  subjectByMargince,
-  subjectByModel,
-} from "./systemdisplay";
+import { subjectByMargince, subjectByModel } from "./systemdisplay";
 
 describe("whose words a task's subject is", () => {
   it("is Margince's when the server says it wrote the subject", () => {
@@ -41,11 +37,9 @@ describe("whose words a task's subject is", () => {
       system_display: { locale: "en", subject_by_system: true } as const,
     };
     expect(subjectByModel(template)).toBe(false);
-    expect(bodyByModel(template)).toBe(false);
-    const body: Parameters<typeof bodyByModel>[0] = {
+    const body: Parameters<typeof subjectByModel>[0] = {
       system_display: { locale: "en", generated_parts: ["body"] },
     };
-    expect(bodyByModel(body)).toBe(true);
     expect(subjectByModel(body)).toBe(false);
   });
 });

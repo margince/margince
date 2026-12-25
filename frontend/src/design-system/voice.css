@@ -22,7 +22,9 @@ span.voice {
   background: var(--voiceWash);
   color: var(--voiceInk);
   font: var(--fontVoice);
-  text-wrap: pretty;
+  /* Lines fill from the first: a balanced or pretty wrap counts the chip and
+     leaves one word beside it. */
+  text-wrap: wrap;
   /* Not anywhere: it lets an auto-width table column shrink to one letter. */
   overflow-wrap: break-word;
   text-align: start;

@@ -70,7 +70,6 @@ const verdict = {
   word: "Act now",
   tone: "warning",
   sentence: "The sentence of the Home row.",
-  writtenBy: "deterministic",
 } as const;
 
 it("keeps Home's word and sentence when the records would head the card with their own verdict", async () => {
@@ -82,7 +81,7 @@ it("keeps Home's word and sentence when the records would head the card with the
 
 it("lets the records' verdict head the card when there is no Home row", async () => {
   show({
-    verdict: { word: "Drifting", tone: "warning", writtenBy: "deterministic" },
+    verdict: { word: "Drifting", tone: "warning" },
     standing: "drifting",
     sources: { by: "records" },
   });
@@ -96,45 +95,38 @@ const taskMove: DealMoveFocus = {
     key: "home",
     kind: "urgent",
     title: "Check the timeline",
-    writtenBy: "typed",
   },
 };
 const home: DealStandingHead = {
-  verdict: { word: "Act now", tone: "warning", writtenBy: "deterministic" },
+  verdict: { word: "Act now", tone: "warning" },
   sources: { by: "records" },
   fromHome: true,
 };
 
-it("suggests a task whose subject a model wrote", async () => {
-  show(home, taskMove, "model");
-  const words = await screen.findByText("Check the timeline");
-  expect(words.closest("[data-voice]")).toHaveTextContent(
-    en["voiceKind.suggestion"],
-  );
-});
-
-it.each(["template", "typed"] as const)(
-  "keeps a task with a %s subject plain, as open work and no suggestion",
+it.each(["model", "template"] as const)(
+  "suggests a task whose subject Margince wrote (%s)",
   async (worded) => {
     show(home, taskMove, worded);
     const words = await screen.findByText("Check the timeline");
-    expect(words.closest("[data-voice]")).toBeNull();
-    expect(words.closest(".focus-card-move")).not.toBeNull();
-    expect(screen.queryByText(en["voiceKind.suggestion"])).toBeNull();
+    expect(words.closest("[data-voice]")).toHaveTextContent(
+      en["voiceKind.suggestion"],
+    );
   },
 );
 
-it("keeps the bubble on a sentence a model wrote for Home", async () => {
-  show({
-    ...home,
-    verdict: { ...verdict, writtenBy: "model" },
-  });
-  const words = await screen.findByText("The sentence of the Home row.");
+it("puts a task somebody typed forward in the bubble, called no suggestion", async () => {
+  show(home, taskMove, "typed");
+  const words = await screen.findByText("Check the timeline");
   expect(words.closest("[data-voice]")).not.toBeNull();
+  expect(words.closest(".focus-card-move")).not.toBeNull();
+  expect(screen.queryByText(en["voiceKind.suggestion"])).toBeNull();
 });
 
-it("draws a rule's sentence for Home as plain text", async () => {
-  show({ ...home, verdict });
+it("draws Home's sentence in the bubble and the task beside it plain", async () => {
+  show({ ...home, verdict }, taskMove);
   const words = await screen.findByText("The sentence of the Home row.");
-  expect(words.closest("[data-voice]")).toBeNull();
+  expect(words.closest("[data-voice]")).not.toBeNull();
+  expect(
+    screen.getByText("Check the timeline").closest("[data-voice]"),
+  ).toBeNull();
 });

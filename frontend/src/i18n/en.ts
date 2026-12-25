@@ -13483,6 +13483,7 @@ export const en = {
   "voiceKind.suggestion": "Suggested",
   "voiceKind.summary": "Summary",
   "voiceKind.insight": "Insights",
+  "voiceKind.update": "Update",
   // The words of an AI badge. The sentence behind each is the badge's `detail`.
   "aiBadge.ai": "AI",
   "aiBadge.answer": "Answer",

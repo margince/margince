@@ -242,7 +242,8 @@ then `[data-theme="dark"]`.
 - **At most one filled control in view**, in the accent: the move the page names. Every other button is
   a pane with an outline.
 - **The violet tint marks the agent's work**. The agent's read is a row on `--aiBg`. A staged change is a row
-  with a dashed `--aiLine` edge until a human accepts it. Nothing else is violet.
+  with a dashed `--aiLine` edge until a human accepts it. The one other violet is the bubble Margince
+  speaks in (section 4).
 - **States are soft badges first**. A column of states is a column of soft badges, one weight down
   the page. The solid fill is for a count and the one state a reader must not miss.
 - **A chip with no picture shows a tone**. Most records never get a logo or a picture. So the
@@ -261,13 +262,15 @@ then `[data-theme="dark"]`.
 Four families, which is the limit `check-font-lock.sh` holds. The third is for code alone. A mono
 face made an amount or a date look like machine text. In a full row, it pulled the eye too much. `tabular-nums` gives a column the lined-up figures that mono was once used for.
 
-The fourth is `Aleo`: **Margince speaks in its own face**, on every screen. It sets what Margince's AI model wrote: a full sentence, and the title of a task the model worded. What a fixed rule or the catalog wrote is plain sans with no bubble and no violet, such as a brief compiled from CRM records. The server names the writer (`generated_by`, `reason_by`); a screen never guesses it from the words, and a writer it does not name keeps the bubble.
+The fourth is `Aleo`: **Margince speaks in its own face**, on every screen. It sets what Margince says to the reader: a reason, advice, a suggestion, a summary or a brief. It also sets the task Margince puts forward as the next step. The place on the screen decides, and the writer does not. A model, a fixed rule and the catalog all speak there in the same bubble, so all rows of one list look alike.
 
-Names, numbers, labels, buttons, chips, empty states, system notices and the buyer's own words stay in the sans face. So does text that has become the user's: a draft once it is in the composer, a task the user typed or renamed. A short line of computed facts ("Best route Alice, of 3 contacts") is a label, not a sentence. A reader sees at once which words are Margince's and which are the buyer's or their own.
+The bubble makes no claim that a model wrote the words. That claim is the "AI" badge and the violet head of a panel. They show only where the server names a model as the writer (`generated_by`).
 
-A screen sets these words with the `Voice` component (`frontend/src/design-system/voice.tsx`): `Aleo` in a bubble, at one size everywhere. A chip before the first word names what the text is (Suggested, Summary or Insights). `inline` is for a line of other words, such as a row title or a link. It draws a small bubble with no chip: the mark, then the words.
+Names, numbers, labels, buttons and chips stay in the sans face. So does typed text that the app only lists: a field, a note, a message, a task in a record's list. A draft in the composer is the user's too. A short line of computed facts ("Best route Alice, of 3 contacts") is a label, not a sentence.
 
-In both bubbles, words that wrap go on under the chip or the mark. A name, a link or a citation chip inside such a sentence keeps the sans. A task title is the model's when the server lists the subject in `system_display.generated_parts` (`subjectByModel`), which it stops doing once someone edits the subject.
+A screen sets these words with the `Voice` component (`frontend/src/design-system/voice.tsx`): `Aleo` in a bubble, at one size everywhere. A chip before the first word names what the text is (Suggested, Summary, Insights or Update). `inline` is for a line of other words, such as a row title or a link. It draws a small bubble with no chip: the mark, then the words.
+
+In both bubbles, words that wrap go on under the chip or the mark. A name, a link or a citation chip inside such a sentence keeps the sans. The title of an open task is in the bubble when Margince filed the task (`subjectByMargince`). It is plain once someone edits the subject.
 
 `Aleo` loads weights 400 and 700, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. A rare letter it has no glyph for comes from a system font. Margince's words are 400. Home's section titles and its open tab are 700, the two places a paper sets its own headings.
 
@@ -309,7 +312,7 @@ target for that new build. The shipped sheet may not match it.
 | Display figure | **Outfit**, tabular | The one figure a report view leads with, such as Sales won, at `--fontDisplayFigure`. It sits beside the line of how it was reached. It stays smaller than the greeting, so the readings and the first action fit the first screen. |
 | Body and UI | **Geist** | Everything else, prose included. |
 | Figures | **Geist**, tabular (`.t-num`) | Every amount, count, share in %, length of time and date in a row or a cell. An id is plain body type. |
-| Margince's words | **Aleo**, weight 400 (700 for Home's headings) | What Margince's AI model wrote, on every screen: its sentences and the titles of tasks it worded, through the `Voice` component: at 13 on a line of 18, in a bubble or in the small inline one. Never a name, a number, a label, a button, the buyer's words or the user's own. |
+| Margince's words | **Aleo**, weight 400 (700 for Home's headings) | What Margince says to the reader, on every screen, through the `Voice` component: at 13 on a line of 18, in a bubble or in the small inline one. Never a number, a label, a button, or typed text that the app only lists. |
 | Code | **Geist** `Mono` | `<pre>`, `<code>` and `<samp>` through one rule in `base.css`, and the `.code-block` surface; nothing else. A `<kbd>` is body type. |
 
 ## 5. Space, shape, depth

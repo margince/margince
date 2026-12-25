@@ -91,10 +91,6 @@
   color: var(--textPrimary);
 }
 
-.mb-said {
-  color: var(--textPrimary);
-}
-
 /* A part's label, with the ✦ where the model wrote it. */
 .mb-mark {
   display: inline-flex;

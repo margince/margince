@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
-import { type WrittenByWriter, writtenByRule } from "../lib/writtenby";
+import type { WrittenByWriter } from "../lib/writtenby";
 import type { PeekContent } from "./peek";
 import type { ReadingTone } from "./readingtone";
 
@@ -25,23 +25,13 @@ export type FocusStepKind = (typeof FOCUS_STEP_KINDS)[number];
 /** The most signals a card shows: past four, the row stops being read. */
 export const FOCUS_SIGNAL_LIMIT = 4;
 
-/** Who wrote a line of the card. `typed` is a colleague's or a customer's own
- *  words. `undefined` is a writer the server left unnamed. */
-export type FocusWriter = WrittenByWriter | "typed" | undefined;
-
-/** Whether the line stands in Margince's bubble: violet always means AI, so
- *  only a model's words do, and a line with no named writer keeps its mark. */
-export function modelWords(writtenBy: FocusWriter): boolean {
-  return writtenBy !== "typed" && !writtenByRule(writtenBy);
-}
-
 /** The status line: one word in its tone, and the one fact behind it. */
 export type FocusStatus = Readonly<{
   word: string;
   tone: ReadingTone;
   driver?: ReactNode;
-  // Who wrote the driver.
-  writtenBy: FocusWriter;
+  // Somebody typed the driver, such as a closing reason, so it is plain text.
+  typed?: boolean;
   // Another line on the card gives the driver too, so it needs no place of its
   // own once a step's fact takes the status line.
   repeated?: boolean;
@@ -67,8 +57,6 @@ export type FocusStep = Readonly<{
   key: string;
   kind: FocusStepKind;
   title: ReactNode;
-  // Who wrote the title and `why`.
-  writtenBy: FocusWriter;
   // How late, or what makes it due ("19 days late", "New email"). `on` is the
   // day a bare "Overdue" fell due, which the badge reads as the timeline does.
   late?: Readonly<{ label: string; tone: ReadingTone; on?: string }>;
@@ -80,7 +68,7 @@ export type FocusStep = Readonly<{
   // step on a card with none.
   why?: ReactNode;
   // A fact takes the status line. A suggestion is the step's own line and says
-  // that it is one. Absent, the step is open work and its title stands alone.
+  // that it is one. Absent, the step is open work.
   says?: FocusSays;
   // The verb carries the title's words, so the line is drawn only for a
   // reader who gets no verb.

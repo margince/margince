@@ -12,9 +12,6 @@ import { daysWaiting, waitingSince } from "./dealwaiting";
 
 type Words = Readonly<{ t: Translator; locale: Locale; zone: string }>;
 
-// A fact on the record, in catalog words.
-type RecordedVerdict = Omit<StandingVerdict, "writtenBy">;
-
 /**
  * The word an open deal is headed with. A fact on the record that asks
  * something of the reader comes before the card's written call. The call can
@@ -29,9 +26,8 @@ export function openDealVerdict(
 ): StandingVerdict {
   const recorded =
     standing === "blocked" ? undefined : recordedVerdict(inputs, words);
-  const verdict: StandingVerdict = recorded
-    ? { ...recorded, writtenBy: "deterministic" }
-    : (unfiledStep(written, standing, inputs, words) ?? written);
+  const verdict =
+    recorded ?? unfiledStep(written, standing, inputs, words) ?? written;
   if (!inputs.deal.last_activity_at) return verdict;
   return {
     ...verdict,
@@ -61,7 +57,7 @@ function unfiledStep(
 function recordedVerdict(
   { deal, card, asOf }: DealStandingInputs,
   { t, locale, zone }: Words,
-): RecordedVerdict | undefined {
+): StandingVerdict | undefined {
   const day = (iso: string) =>
     formatDayMonthNearYear(iso, locale, zone, new Date(asOf));
   const waiting = card ? waitingSince(card) : null;
@@ -135,7 +131,7 @@ function repliedVerdict(
   replied: RequestReply,
   asOf: string,
   { t, locale, zone }: Words,
-): RecordedVerdict {
+): StandingVerdict {
   const date = activityDayNearYear(
     replied.replied_at,
     replied.replied_precision,

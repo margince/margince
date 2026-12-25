@@ -80,8 +80,8 @@ export const ActNowWithCall: Story = {
   render: () => <BoardHomeRow row={askedForACall} />,
 };
 
-/** The night's review wrote the sentence, so it stands in the voice. */
-export const SentenceByAModel: Story = {
+/** A sentence of the night's review, long enough to wrap under the bubble's mark. */
+export const LongSentence: Story = {
   render: () => (
     <BoardHomeRow
       row={{
@@ -90,6 +90,22 @@ export const SentenceByAModel: Story = {
           ...askedForACall.sentence,
           text: "Mira needs the revised terms before the board meets on Thursday.",
           made_by: "model",
+        },
+      }}
+    />
+  ),
+};
+
+/** The buyer's own words, from the mail the row cites: plain, in quotation marks. */
+export const QuotesTheBuyer: Story = {
+  render: () => (
+    <BoardHomeRow
+      row={{
+        ...waiting,
+        source: {
+          kind: "exchange",
+          activity_kind: "email",
+          email_excerpt: "We come back to this after the January budget round.",
         },
       }}
     />

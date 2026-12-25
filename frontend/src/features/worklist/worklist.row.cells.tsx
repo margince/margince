@@ -2,14 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
-import { SaidLine } from "../../components/saidline";
 import { TaskMeta } from "../../components/taskmeta";
 import { Badge } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
+import { Voice } from "../../design-system/voice";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { isUnprepared } from "../../lib/meetingreadiness";
-import { detailByModel } from "../../lib/worklistreader";
 import { PinnedMark } from "./worklist.pinmark";
 import { RowCaptions, useListed } from "./worklist.row.captions";
 import type { RowReadings } from "./worklist.row.compact";
@@ -136,11 +135,9 @@ export function RowText({
           AI task was about, which rule failed and how. On most of these rows
           it is the line that decides. Typed values travel in other fields. */}
       {detail && (
-        <SaidLine
-          said={{ text: detail, voice: detailByModel(item) }}
-          className="t-caption worklist-row-detail"
-          inline
-        />
+        <div className="worklist-row-detail">
+          <Voice inline>{detail}</Voice>
+        </div>
       )}
       {sample.length > 0 && (
         // A group nobody can see into is a group nobody trusts, and an

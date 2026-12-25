@@ -140,7 +140,8 @@ export function DossierPanel({
     <Panel
       title={t("co.dossier.title")}
       footer={footer}
-      // Text put together by rule is no model's, so it takes no tint.
+      // Text put together by rule is no model's, so it takes neither the tint
+      // nor the bubble's chip.
       tone={ruled ? undefined : "ai"}
     >
       {hasBody && (
@@ -158,7 +159,7 @@ export function DossierPanel({
             // sentence, not as a heading.
             <SentenceList
               kind="summary"
-              writtenBy={readable.generated_by}
+              quiet={ruled}
               nameOf={nameOf}
               sentences={readable.sections.flatMap(
                 (section) => section.sentences,

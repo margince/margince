@@ -179,7 +179,6 @@ describe("company view — the citations under a finding", () => {
     render(
       <SentenceList
         kind="summary"
-        writtenBy="model"
         sentences={[
           {
             text: "The company operates from three regional offices.",
@@ -220,7 +219,6 @@ describe("company view — the citations under a finding", () => {
     render(
       <SentenceList
         kind="summary"
-        writtenBy="model"
         sentences={[
           {
             text: "Two deals are open with this account.",

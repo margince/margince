@@ -4,10 +4,8 @@
 import { useCallback, useState } from "react";
 import { useT } from "../../i18n";
 import { useHostedCompose } from "../../lib/channelreply";
-import { dealSentenceByMargince } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerId } from "../../lib/session";
-import type { Said } from "../../lib/writtenby";
 import { mayAct } from "./home.dealfocus";
 import {
   holdCall,
@@ -18,15 +16,10 @@ import {
   useHeldCall,
 } from "./home.pinned";
 import type { QueueEntry } from "./home.queue";
-import { leadSaid } from "./homeleadrow";
+import { leadSentence } from "./homeleadrow";
 
 const markOf = (entry: Extract<QueueEntry, { kind: "deal" | "lead" }>) =>
   `${entry.key}:${requestOf(entry)}`;
-
-const dealWords = (deal: HomeDealRow): Said => ({
-  text: deal.sentence.text,
-  voice: dealSentenceByMargince(deal),
-});
 
 /**
  * What the panel is held on: the call the seller dialled, else the mail it
@@ -63,7 +56,9 @@ export function usePinnedPanel(asked: string | null, view: string) {
     isAnswered,
     startCall: (entry: Extract<QueueEntry, { kind: "deal" | "lead" }>) => {
       const said =
-        entry.kind === "deal" ? dealWords(entry.deal) : leadSaid(entry.lead, t);
+        entry.kind === "deal"
+          ? entry.deal.sentence.text
+          : leadSentence(entry.lead, t);
       holdCall(seat, pinnedAt(entry, said));
     },
     /**
@@ -80,7 +75,7 @@ export function usePinnedPanel(asked: string | null, view: string) {
         !isAnswered(entry)
       ) {
         setDraft({
-          ...pinnedAt(entry, dealWords(entry.deal)),
+          ...pinnedAt(entry, entry.deal.sentence.text),
           deal: entry.deal,
           generate,
         });

@@ -6,35 +6,11 @@ import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { isUrgent, whenText } from "../../lib/homedealrow";
 import { useViewerZone } from "../../lib/viewerzone";
-import type { Said } from "../../lib/writtenby";
 import { entryHeadline } from "./daily.model";
 import { useWhen } from "./home.otherdue";
 import type { QueueEntry } from "./home.queue";
 import { leadDueText, replyOverdue } from "./homeleadrow";
 import "./daily.css";
-
-/** Words in the voice when a model wrote them, in the page's face when not. */
-export function Voiced({
-  said,
-  as: Tag = "p",
-  className,
-}: Readonly<{
-  said: Said;
-  as?: "p" | "h2" | "h3" | "span";
-  className: string;
-}>) {
-  return (
-    <Tag className={className}>
-      {said.voice ? (
-        <Voice as="span" kind="suggestion">
-          {said.text}
-        </Voice>
-      ) : (
-        said.text
-      )}
-    </Tag>
-  );
-}
 
 /** An entry's deadline as one line of words, and whether it has passed. */
 export function useEntryWhen() {
@@ -101,12 +77,14 @@ export function DailyEntryLine({
   const { locale } = useLocale();
   const due = when(entry);
   const end = status ?? due.text;
-  const said = entryHeadline(entry, t, locale);
+  const { text, named } = entryHeadline(entry, t, locale);
   return (
     <>
-      <Voiced said={said} as="span" className="daily-entry-name" />
+      <span className="daily-entry-name">
+        {named ? text : <Voice inline>{text}</Voice>}
+      </span>
       <span className="daily-entry-meta">
-        <span>{entryAbout(entry, said.text)}</span>
+        <span>{entryAbout(entry, text)}</span>
         {end && (
           <span
             className="daily-entry-due t-num"

@@ -3,6 +3,7 @@
 
 import type { components } from "../../api/schema";
 import { Heading } from "../../design-system/heading";
+import { Voice } from "../../design-system/voice";
 import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
@@ -79,17 +80,23 @@ export function HomeNothingDue({
           : t("home.drawer.nothingNow")}
       </Heading>
       {failed && (
-        <p className="home-focus-say">
-          {t("home.state.failedDelivery")} · {failed}
-          {staleSince !== undefined &&
-            ` · ${t("state.staleAsOf", { when: formatDateTime(new Date(staleSince).toISOString(), locale, zone) })}`}
-        </p>
+        <div className="home-focus-say">
+          <Voice kind="update">
+            {t("home.state.failedDelivery")} · {failed}
+            {staleSince !== undefined &&
+              ` · ${t("state.staleAsOf", { when: formatDateTime(new Date(staleSince).toISOString(), locale, zone) })}`}
+          </Voice>
+        </div>
       )}
       {words && (
-        <p className="home-focus-say">{t("home.drawer.next", words)}</p>
+        <div className="home-focus-say">
+          <Voice kind="update">{t("home.drawer.next", words)}</Voice>
+        </div>
       )}
       {!answered && (
-        <p className="home-focus-say">{t("home.sentence.unread")}</p>
+        <div className="home-focus-say">
+          <Voice kind="update">{t("home.sentence.unread")}</Voice>
+        </div>
       )}
     </div>
   );

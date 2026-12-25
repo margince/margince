@@ -295,12 +295,7 @@ describe("SentenceList leading claim", () => {
   function renderList(sentences: BriefSentence[]) {
     render(
       <LocaleProvider initial="en">
-        <SentenceList
-          kind="summary"
-          writtenBy="model"
-          sentences={sentences}
-          leadWithJudgement
-        />
+        <SentenceList kind="summary" sentences={sentences} leadWithJudgement />
       </LocaleProvider>,
     );
   }
@@ -353,7 +348,6 @@ describe("SentenceList sources", () => {
       <LocaleProvider initial="en">
         <SentenceList
           kind="summary"
-          writtenBy="model"
           sentences={[
             line("Kickoff in 1 hour.", [meeting]),
             line("You last met today.", [meeting]),
@@ -376,7 +370,6 @@ describe("SentenceList sources", () => {
       <LocaleProvider initial="en">
         <SentenceList
           kind="summary"
-          writtenBy="model"
           sentences={[
             line("Kickoff in 1 hour.", [meeting]),
             line("Fleet is open.", [deal]),
@@ -393,7 +386,6 @@ describe("SentenceList sources", () => {
       <LocaleProvider initial="en">
         <SentenceList
           kind="summary"
-          writtenBy="model"
           sentences={[
             line("Kickoff in 1 hour.", [meeting]),
             line("Fleet is in Qualified.", [meeting, deal]),
@@ -412,7 +404,6 @@ describe("SentenceList sources", () => {
       <LocaleProvider initial="en">
         <SentenceList
           kind="summary"
-          writtenBy="model"
           leadWithJudgement
           sentences={[
             {
@@ -596,7 +587,6 @@ describe("SentenceList voice", () => {
       <LocaleProvider initial="en">
         <SentenceList
           kind="summary"
-          writtenBy="model"
           sentences={[line("Win the pilot."), line("Bring the CFO.")]}
         />
       </LocaleProvider>,
@@ -612,7 +602,6 @@ describe("SentenceList voice", () => {
       <LocaleProvider initial="en">
         <SentenceList
           kind="summary"
-          writtenBy="model"
           sentences={[line("Win the pilot."), line("Bring the CFO.")]}
         />
       </LocaleProvider>,
@@ -625,54 +614,11 @@ describe("SentenceList voice", () => {
     expect(voiceOf("Bring the CFO.")?.querySelector(".voice-name")).toBeNull();
   });
 
-  it("sets a rule's sentences as plain lines of one list, sources kept", () => {
-    const { container } = render(
-      <LocaleProvider initial="en">
-        <SentenceList
-          kind="summary"
-          writtenBy="deterministic"
-          sentences={[
-            line("Two deals are open."),
-            {
-              text: "They pay on time.",
-              evidence: [
-                { entity_type: "deal", entity_id: "d-1", name: "Fleet" },
-              ],
-            },
-          ]}
-          leadWithJudgement
-        />
-      </LocaleProvider>,
-    );
-    expect(container.querySelector("[data-voice]")).toBeNull();
-    expect(container.querySelector(".badge-ai")).toBeNull();
-    expect(container.querySelector(".co-brief-lead")).toBeNull();
-    const lines = screen.getAllByRole("listitem");
-    expect(lines.map((item) => item.textContent)).toEqual([
-      "Two deals are open.",
-      "They pay on time.Fleet",
-    ]);
-  });
-
-  it("keeps the voice while the writer is not named", () => {
-    const { container } = render(
-      <LocaleProvider initial="en">
-        <SentenceList
-          kind="summary"
-          writtenBy={undefined}
-          sentences={[line("Win the pilot.")]}
-        />
-      </LocaleProvider>,
-    );
-    expect(container.querySelector("[data-voice]")).not.toBeNull();
-  });
-
   it("draws no chip on any bubble when quiet, the led one included", () => {
     const { container } = render(
       <LocaleProvider initial="en">
         <SentenceList
           kind="summary"
-          writtenBy="model"
           sentences={[line("Win the pilot."), line("Bring the CFO.")]}
           leadWithJudgement
           quiet

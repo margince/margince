@@ -55,7 +55,7 @@ export function moveWords(
   reason: string,
   rule: string | undefined,
   writtenBy: WrittenByWriter,
-): Pick<FocusStep, "title" | "writtenBy" | "sub" | "why" | "says"> {
+): Pick<FocusStep, "title" | "sub" | "why" | "says"> {
   const { says, title, onFace } = valueFor<string, MoveWords>(
     MOVE_WORDS,
     rule ?? "",
@@ -67,7 +67,6 @@ export function moveWords(
       : oneSentence(reason, title);
   return {
     title: said,
-    writtenBy,
     says,
     ...(onFace ? { sub: rest } : { why: rest }),
   };

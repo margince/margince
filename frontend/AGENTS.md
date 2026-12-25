@@ -66,7 +66,8 @@ look for one.
 
 ### Violet is a claim about the source
 
-Violet (`--ai*`) means an agent is its source. Never use it for looks. `--orbAmber` / `--orbRed`
+Violet (`--ai*`) means an agent is its source. Never use it for looks. The `Voice` bubble is apart:
+it marks what Margince says, whoever wrote it. `--orbAmber` / `--orbRed`
 mean a result, not a source. The tokens, the edge and text rules, and `ProvenanceTag` are
 in [the catalog](src/design-system/README.md#violet-says-a-machine-did-it). `check-ds-purity.sh`
 holds that these values come from tokens; nothing can tell you that the token you use means the wrong

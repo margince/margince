@@ -307,20 +307,22 @@ export const Quiet: Story = {
 export const Kinds: Story = {
   render: () => (
     <div data-testid="kinds" style={{ display: "grid", gap: "var(--space-2)" }}>
-      {(["suggestion", "summary", "insight"] as VoiceKind[]).map((kind) => (
-        <Voice key={kind} kind={kind}>
-          Anna asked for the depot plan twice.
-        </Voice>
-      ))}
+      {(["suggestion", "summary", "insight", "update"] as VoiceKind[]).map(
+        (kind) => (
+          <Voice key={kind} kind={kind}>
+            Anna asked for the depot plan twice.
+          </Voice>
+        ),
+      )}
     </div>
   ),
   play: async ({ canvasElement }) => {
-    // browser: layout, three bubbles, each led by its own kind
+    // browser: layout, four bubbles, each led by its own kind
     const kinds = await within(canvasElement).findByTestId("kinds");
     const names = [...kinds.querySelectorAll(".voice-name")].map(
       (name) => name.textContent,
     );
-    await expect(names).toEqual(["Suggested", "Summary", "Insights"]);
+    await expect(names).toEqual(["Suggested", "Summary", "Insights", "Update"]);
   },
 };
 

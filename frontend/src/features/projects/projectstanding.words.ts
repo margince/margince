@@ -73,21 +73,18 @@ export function projectVerdict(view: Project360, ctx: Ctx): StandingVerdict {
             word,
             sentence: reading.note,
             tone: reading.tone,
-            writtenBy: "model",
           }
         : {
             word,
             sentence: assessedSentence(reading, view, ctx),
             note: reading.note,
             tone: reading.tone,
-            writtenBy: "deterministic",
           };
     }
     case "withheld":
       return {
         word: ctx.t("state.withheld"),
         tone: "neutral",
-        writtenBy: "deterministic",
       };
     default:
       return (
@@ -95,7 +92,6 @@ export function projectVerdict(view: Project360, ctx: Ctx): StandingVerdict {
           word: ctx.t("standing.notAssessed"),
           sentence: ctx.t("project.standing.unassessed"),
           tone: "neutral",
-          writtenBy: "deterministic",
         }
       );
   }
@@ -135,7 +131,6 @@ export function deliveryVerdict(
         date: dayNearYear(used.startsOn, view, ctx),
       }),
       tone: "neutral",
-      writtenBy: "deterministic",
     };
   }
   const tasks = commitmentsReading(view);
@@ -149,7 +144,6 @@ export function deliveryVerdict(
         date: dayNearYear(used.endsOn, view, ctx),
       }),
       tone: "danger",
-      writtenBy: "deterministic",
     };
   }
   if (tasks.overdue > 0) {
@@ -157,7 +151,6 @@ export function deliveryVerdict(
       word: ctx.t("project.verdict.behind"),
       sentence: overdueSentence(tasks, ctx),
       tone: "warning",
-      writtenBy: "deterministic",
     };
   }
   const left = used.total - used.day;
@@ -171,7 +164,6 @@ export function deliveryVerdict(
                 count: String(left),
               }),
         tone: "success",
-        writtenBy: "deterministic",
       }
     : {
         word: ctx.t("project.verdict.onSchedule"),
@@ -180,7 +172,6 @@ export function deliveryVerdict(
           total: String(used.total),
         }),
         tone: "success",
-        writtenBy: "deterministic",
       };
 }
 

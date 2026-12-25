@@ -182,7 +182,7 @@ export function HomeTaskPane({
   const item = entry?.item;
   // The queue's own words for the row, so the list and the detail read alike.
   const home = entry
-    ? { title: entryHeadline(entry, t, locale), when: when(entry) }
+    ? { title: entryHeadline(entry, t, locale).text, when: when(entry) }
     : {};
   return (
     <div className="home-task">

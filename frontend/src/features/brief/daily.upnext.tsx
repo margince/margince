@@ -44,13 +44,9 @@ function UpNextRow({
   const title = (
     <>
       <span className="daily-entry-name">
-        {rec.worklist ? (
-          rec.title
-        ) : (
-          <Voice as="span" kind="suggestion">
-            {rec.title}
-          </Voice>
-        )}
+        <Voice as="span" kind="suggestion">
+          {rec.title}
+        </Voice>
       </span>
       {(context || due?.text) && (
         <span className="daily-entry-meta">

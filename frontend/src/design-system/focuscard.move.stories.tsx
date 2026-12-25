@@ -45,15 +45,14 @@ const measures = (
   />
 );
 
-/** The step states a fact, so it takes the status line and its verbs follow.
- *  The reason and the driver it took the place of wait in the Breakdown. A
- *  rule wrote all of it, so all of it is plain. */
+/** The step states a fact, so it takes the status line in the card's one
+ *  bubble and its verbs follow. The reason and the driver it took the place of
+ *  wait in the Breakdown. */
 export const Fact: Story = {
   args: {
     status: {
       word: "Gone quiet",
       tone: "danger",
-      writtenBy: "deterministic",
       driver: "Only your team has written so far.",
     },
     steps: [
@@ -61,7 +60,6 @@ export const Fact: Story = {
         key: "quiet",
         kind: "task",
         title: "No reply to the last message for 132 days",
-        writtenBy: "deterministic",
         why: "Your team wrote 132 days ago. Margince flags this after 7 days.",
         says: "fact",
         action: (
@@ -97,14 +95,12 @@ export const FactWithItsDay: Story = {
     status: {
       word: "Commitment overdue",
       tone: "danger",
-      writtenBy: "deterministic",
     },
     steps: [
       {
         key: "promise",
         kind: "urgent",
         title: "You owe Dana: the revised price list",
-        writtenBy: "deterministic",
         sub: "Due nine days ago and still open.",
         says: "fact",
         late: { label: "9 days late", tone: "danger" },
@@ -125,14 +121,13 @@ export const FactWithItsDay: Story = {
 };
 export const FactWithItsDayPhone: Story = { ...FactWithItsDay, ...PHONE };
 
-/** A rule's suggestion: plain words after the neutral badge, which keeps it
- *  apart from a task somebody holds. */
+/** The step names something to do: the bubble holds the suggestion, and the
+ *  driver by the word is plain. */
 export const Suggestion: Story = {
   args: {
     status: {
       word: "Slipping",
       tone: "danger",
-      writtenBy: "deterministic",
       driver: "No meeting in 19 days, no engaged champion",
     },
     steps: [
@@ -140,7 +135,6 @@ export const Suggestion: Story = {
         key: "meet",
         kind: "urgent",
         title: "Book a meeting with Dana Buyer, the champion.",
-        writtenBy: "deterministic",
         why: "The last recorded exchange was 19 days ago.",
         says: "suggestion",
         action: (
@@ -157,52 +151,17 @@ export const Suggestion: Story = {
 export const SuggestionPhone: Story = { ...Suggestion, ...PHONE };
 export const SuggestionDark: Story = { ...Suggestion, ...DARK };
 
-const asModel = (story: Story): Story["args"] => ({
-  ...story.args,
-  steps: story.args?.steps?.map((step) => ({ ...step, writtenBy: "model" })),
-});
-
-/** The same two steps in a model's words: the fact in the inline bubble, the
- *  suggestion in the labelled one. */
-export const ModelFact: Story = { args: asModel(Fact) };
-export const ModelFactBreakdown: Story = {
-  args: ModelFact.args,
-  play: FactBreakdown.play,
-};
-export const ModelSuggestion: Story = { args: asModel(Suggestion) };
-export const ModelSuggestionPhone: Story = { ...ModelSuggestion, ...PHONE };
-export const ModelSuggestionDark: Story = { ...ModelSuggestion, ...DARK };
-
-/** A model wrote the driver too: the suggestion keeps the card's one bubble, and
- *  the driver waits in the Breakdown with its own. */
-export const ModelSuggestionAndDriver: Story = {
-  args: {
-    ...ModelSuggestion.args,
-    status: {
-      word: "Slipping",
-      tone: "danger",
-      driver: "They asked for the terms in writing.",
-      writtenBy: "model",
-    },
-    modelSources: 2,
-  },
-};
-export const ModelSuggestionAndDriverPhone: Story = {
-  ...ModelSuggestionAndDriver,
-  ...PHONE,
-};
-export const ModelSuggestionAndDriverBreakdown: Story = {
-  args: ModelSuggestionAndDriver.args,
+export const SuggestionBreakdown: Story = {
+  args: Suggestion.args,
   play: FactBreakdown.play,
 };
 
-/** A task somebody typed stands alone: no badge calls it a suggestion. */
+/** Open work is no suggestion, so the driver keeps the bubble. */
 export const SomebodysTask: Story = {
   args: {
     status: {
       word: "At risk",
       tone: "danger",
-      writtenBy: "deterministic",
       driver: "No reply from them and no meeting in 61 days.",
     },
     steps: [
@@ -210,7 +169,6 @@ export const SomebodysTask: Story = {
         key: "task",
         kind: "urgent",
         title: "Review the partner referral",
-        writtenBy: "typed",
         sub: "You · Due one day ago and still open.",
         late: { label: "1 day late", tone: "danger" },
         action: <Button onClick={noop}>Open task</Button>,
@@ -220,21 +178,31 @@ export const SomebodysTask: Story = {
   },
 };
 
-/** The verb says the step's words, so no line repeats them. */
+/** With no driver, the open work the card puts forward has the bubble. */
+export const TaskAlone: Story = {
+  args: {
+    ...SomebodysTask.args,
+    status: { word: "Act now", tone: "warning" },
+  },
+};
+export const TaskAlonePhone: Story = { ...TaskAlone, ...PHONE };
+export const TaskAloneDark: Story = { ...TaskAlone, ...DARK };
+
+/** The verb says the step's words, so no line repeats them. A driver somebody
+ *  typed is plain. */
 export const VerbSaysIt: Story = {
   args: {
     status: {
       word: "Act now",
       tone: "warning",
       driver: "Send the revised proposal",
-      writtenBy: "typed",
+      typed: true,
     },
     steps: [
       {
         key: "home",
         kind: "urgent",
         title: "Open task",
-        writtenBy: "typed",
         titleInVerb: true,
         action: (
           <Button variant="primary" onClick={noop}>
@@ -248,13 +216,13 @@ export const VerbSaysIt: Story = {
 };
 
 /** With no Breakdown to hold them, the reason and the driver stand under the
- *  status line. */
+ *  status line in plain text. */
 export const NoBreakdown: Story = {
   args: { ...Fact.args, measures: undefined },
 };
 
-/** A model's sentence keeps its bubble, its receipt and its source count when a
- *  rule's fact takes its place. */
+/** A model's sentence keeps its receipt and its source count beside it when a
+ *  step's fact takes its place. */
 export const WrittenDriverBehind: Story = {
   args: {
     ...Fact.args,
@@ -262,7 +230,6 @@ export const WrittenDriverBehind: Story = {
       word: "Gone quiet",
       tone: "danger",
       driver: "They asked for the terms in writing.",
-      writtenBy: "model",
     },
     modelSources: 1,
     receipts: (

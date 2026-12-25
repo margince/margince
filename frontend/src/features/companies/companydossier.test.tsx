@@ -99,11 +99,14 @@ describe("what this company is", () => {
     serving(DESCRIBED);
     show();
 
-    // A rule wrote them, so they are plain lines of one list, in written order.
-    const first = await screen.findByText(
+    // The block's leading claim is pulled out of the list and set as the
+    // block's own opening line; the rest follow underneath in written order.
+    const lead = await screen.findByText(
       /What they offer: load-shifting software/,
     );
-    expect(first.closest("[data-voice]")).toBeNull();
+    expect(lead.closest(".co-brief-lead [data-voice]")).not.toBeNull();
+    // A rule wrote them, so no chip names a kind.
+    expect(document.querySelector(".voice-name")).toBeNull();
     // The sentences, not every row: the card renders one collected sources row
     // underneath them, which is a receipt rather than a claim.
     const sentences = screen
@@ -111,7 +114,6 @@ describe("what this company is", () => {
       .filter((item) => !item.classList.contains("co-brief-sources"))
       .map((item) => item.textContent?.trim());
     expect(sentences).toEqual([
-      expect.stringContaining("What they offer: load-shifting software."),
       expect.stringContaining(
         "Ideal customer: energy-intensive manufacturers.",
       ),

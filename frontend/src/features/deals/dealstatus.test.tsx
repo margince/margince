@@ -390,15 +390,16 @@ describe("Deal360's brief discloses the machine that wrote it", () => {
     ).toContain("btn-aiQuiet");
   });
 
-  it("draws a composition as plain text, and says it was assembled", async () => {
-    // Violet means a model wrote it, so a rule's brief takes none of it. The
-    // foot still names the writer.
+  it("sets a composition in the voice, on a plain panel that says it was assembled", async () => {
+    // The bubble is Margince's voice; the violet head and the chip claim a
+    // model, so a rule's brief has neither. The foot names the writer.
     serve({ writer: "deterministic" });
     const { container } = renderCard();
     await screen.findByText("They asked for slots.");
     const brief = within(briefPanel(container));
     expect(briefPanel(container).classList).not.toContain("panel-ai");
-    expect(briefPanel(container).querySelector("[data-voice]")).toBeNull();
+    expect(briefPanel(container).querySelector("[data-voice]")).not.toBeNull();
+    expect(briefPanel(container).querySelector(".voice-name")).toBeNull();
     expect(
       brief.getByText(en["co.brief.by.deterministic"]),
     ).toBeInTheDocument();

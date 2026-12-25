@@ -189,7 +189,7 @@ function CallAndMove({
         word: head.verdict.word,
         tone: head.verdict.tone,
         driver: head.verdict.sentence,
-        writtenBy: head.verdict.writtenBy,
+        typed: head.verdict.typed,
       }}
       modelSources={
         head.sources.by === "model" ? head.sources.count : undefined
@@ -221,7 +221,6 @@ export function unreadHead(
         ? { word: t("deal.stalledBadge"), tone: "warning" }
         : { word: t("standing.notAssessed"), tone: "neutral" }),
       sentence,
-      writtenBy: "deterministic",
     },
     sources: { by: "records" },
   };
@@ -246,7 +245,6 @@ function cardHead(
       word: verdictLabel(card.verdict.standing, t),
       tone: dealVerdictTone(card.verdict.standing),
       sentence: lead?.text,
-      writtenBy: card.generated_by,
     },
     // The lead line keeps its receipts: it is the sentence a reader is most
     // likely to challenge.
@@ -313,7 +311,7 @@ function Briefing({
     >
       <SignalStrip signals={coverage.signals} />
       <Section
-        writtenBy={card.generated_by}
+        quiet={ruled}
         section={card.story}
         onOpenRecord={openCitation}
         onOpenEmail={onOpenEmail}
@@ -323,7 +321,7 @@ function Briefing({
         <details className="deal360-fold">
           <summary>{t("deal360.readFull")}</summary>
           <Section
-            writtenBy={card.generated_by}
+            quiet={ruled}
             heading={t("deal360.blocker")}
             section={card.blocker}
             onOpenRecord={openCitation}
@@ -331,7 +329,7 @@ function Briefing({
             tone="warning"
           />
           <Section
-            writtenBy={card.generated_by}
+            quiet={ruled}
             heading={t("deal360.buyer")}
             section={card.buyer}
             onOpenRecord={openCitation}
@@ -339,7 +337,7 @@ function Briefing({
           />
           {/* Its first line is already the verdict's sentence. */}
           <Section
-            writtenBy={card.generated_by}
+            quiet={ruled}
             section={rest}
             onOpenRecord={openCitation}
             onOpenEmail={onOpenEmail}
@@ -366,7 +364,7 @@ function Section({
   onOpenEmail,
   tone,
   lead,
-  writtenBy,
+  quiet,
 }: Readonly<{
   heading?: string;
   section: DealStatusCardSection | undefined;
@@ -377,7 +375,8 @@ function Section({
   // The brief's opening block leads with its judgement, the way every other
   // written reading on a record does.
   lead?: boolean;
-  writtenBy: DealStatusCard["generated_by"];
+  // A rule put the sentences together, so no chip calls them a summary.
+  quiet: boolean;
 }>) {
   if (!hasSentences(section)) {
     return null;
@@ -391,7 +390,7 @@ function Section({
       ) : null}
       <SentenceList
         kind="summary"
-        writtenBy={writtenBy}
+        quiet={quiet}
         sentences={section.sentences}
         onOpenRecord={onOpenRecord}
         onOpenEmail={onOpenEmail}

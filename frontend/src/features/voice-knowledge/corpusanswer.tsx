@@ -12,7 +12,6 @@ import { useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { routeHash } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
-import { writtenByRule } from "../../lib/writtenby";
 
 // What an ANSWER looks like once there is one, including every way there is not
 // one. Its own file because the dialog around it is a different concern: that
@@ -108,14 +107,11 @@ export function AnswerView({
         <Badge>{t("corpusAsk.byPassages")}</Badge>
       )}
       {/* Quiet, since the badge over it already names what it is. */}
-      {written &&
-        (writtenByRule(answer.generated_by) ? (
-          <p>{written}</p>
-        ) : (
-          <Voice kind="summary" quiet>
-            {written}
-          </Voice>
-        ))}
+      {written && (
+        <Voice kind="summary" quiet>
+          {written}
+        </Voice>
+      )}
       {/* The claims, when the summary did not carry them. A deterministic answer
           has no summary at all — nothing wrote prose — and a written one whose
           markers resolve to nothing is the same situation for a reader: a

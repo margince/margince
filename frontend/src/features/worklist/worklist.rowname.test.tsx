@@ -76,7 +76,7 @@ it("retains the linked record's name beside a translated task title", async () =
       </LocaleProvider>
     </QueryClientProvider>,
   );
-  // A model wrote the subject, so it reads in the voice; the name stays sans.
+  // The step reads in the voice; the record's name stays sans.
   const subject = await screen.findByText("Review the contract");
   const voice = subject.closest("[data-voice]");
   expect(voice).not.toBeNull();

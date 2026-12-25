@@ -845,9 +845,9 @@ it("shows a live urgent task under Up next even without an AI pick", async () =>
     await screen.findByRole("region", { name: en["daily.upNext"] }),
   );
   expect(next.getByText(en["nav.worklist"])).toBeTruthy();
-  expect(next.getByText("Confirm delivery date").closest("[data-voice]")).toBe(
-    null,
-  );
+  expect(
+    next.getByText("Confirm delivery date").closest("[data-voice]"),
+  ).not.toBeNull();
   expect(screen.queryByText(en["daily.priority.quiet"])).toBeNull();
   await userEvent
     .setup()

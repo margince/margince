@@ -408,8 +408,11 @@ it("shows the buyer's timing beside a real pause without inventing a deadline", 
   });
   answer(homeDeals([row]));
   render(<BriefScreen />);
-  const text = await screen.findByText(new RegExp(email));
-  expect(text.textContent).toContain(row.sentence.text);
+  const quote = await screen.findByText(new RegExp(email));
+  expect(quote.closest("[data-voice]")).toBeNull();
+  expect(
+    screen.getByText(row.sentence.text).closest("[data-voice]"),
+  ).not.toBeNull();
   const card = await dealWithDetails(row.name);
   expect(card.getByText(/Mail from Ari Chan/)).toBeTruthy();
   fireEvent.click(card.getByRole("button", { name: row.name }));

@@ -107,11 +107,11 @@ it.each([false, true])(
   },
 );
 
-it("sets a rule's sentence and its suggested state without the voice", () => {
+it("sets a rule's sentence in the voice, and its suggested state as no claim of AI", () => {
   const row = { ...bare("a"), state: "suggested" as const };
   render(<DailyDeals data={homeDeals([row])} read={read} />);
   const text = screen.getByText(row.sentence.text);
-  expect(text.closest("[data-voice]")).toBeNull();
+  expect(text.closest("[data-voice]")).not.toBeNull();
   const state = screen.getByText(en["home.state.suggested"]);
   expect(state.closest(".badge")?.classList).not.toContain("badge-ai");
 });

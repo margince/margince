@@ -396,7 +396,7 @@ function GrowthFitReasons({
               <Eyebrow as="h3">{t(group.key)}</Eyebrow>
               <SentenceList
                 kind="insight"
-                writtenBy={fit.generated_by}
+                quiet={writtenByRule(fit.generated_by)}
                 sentences={group.sentences ?? []}
                 onOpenRecord={onOpenRecord}
                 onOpenReceipt={onOpenReceipt}
@@ -413,7 +413,7 @@ function GrowthFitReasons({
             <GrowthFitRow key={group.key} label={group.key}>
               <SentenceList
                 kind="insight"
-                writtenBy={fit.generated_by}
+                quiet={writtenByRule(fit.generated_by)}
                 sentences={group.sentences}
                 onOpenRecord={onOpenRecord}
                 onOpenReceipt={onOpenReceipt}

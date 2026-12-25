@@ -375,10 +375,17 @@
   .worklist-row .link-button {
     min-block-size: 44px;
   }
-  /* A chipped row's name keeps that target but not its height: the 20px line
-     reaches a step and a half each way, so the name stays level with the rank. */
+  /* A chipped row's name keeps that target but not its height: the bubble's
+     29px line reaches a step each way, so the name stays level with the rank. */
   .worklist-row:has(.task-meta) .worklist-row-title > .btn-valuelabel {
-    margin-block: calc(-1 * var(--space-3));
+    position: relative;
+    min-block-size: 0;
+    padding-block: 0;
+  }
+  .worklist-row:has(.task-meta) .worklist-row-title > .btn-valuelabel::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--space-2)) 0;
   }
 }
 

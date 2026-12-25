@@ -78,17 +78,12 @@ export function leadFocusStatus(
         word: ended.word,
         tone: ended.tone,
         driver: ended.sentence,
-        writtenBy: "deterministic",
       },
       note: ended.note,
     };
   }
   const assessment = leadAssessment(lead, t);
   if (assessment) {
-    // The reason is set from the AI review alone; the words without it are the
-    // catalog's.
-    const reviewed = focusShowsReview(lead, t);
-    const writtenBy = reviewed ? "model" : "deterministic";
     if (
       allowsReplyClock(lead) &&
       !lead.first_response_at &&
@@ -98,14 +93,13 @@ export function leadFocusStatus(
       return {
         status: {
           ...assessment,
-          driver: reviewed ? assessment.driver : wait.words,
+          driver: focusShowsReview(lead, t) ? assessment.driver : wait.words,
           tone: wait.tone,
-          writtenBy,
         },
         driving: "speed",
       };
     }
-    return { status: { ...assessment, writtenBy } };
+    return { status: assessment };
   }
   if (lead.status === "engaged") {
     return engagedStatus(lead, ctx);
@@ -117,7 +111,6 @@ export function leadFocusStatus(
         word: t("lead.focus.noTouch"),
         tone: wait.tone,
         driver: wait.words,
-        writtenBy: "deterministic",
       },
       driving: "speed",
     };
@@ -129,7 +122,6 @@ export function leadFocusStatus(
       driver: t("lead.standing.answeredOn", {
         at: formatDateAbbrev(lead.first_response_at, locale, zone),
       }),
-      writtenBy: "deterministic",
     },
     driving: "speed",
   };
@@ -146,7 +138,6 @@ function engagedStatus(lead: Lead, ctx: ReadingContext): LeadFocusStatus {
         word: t("lead.focus.unconfirmed"),
         tone: "neutral",
         driver: t("lead.focus.engagedUnbacked"),
-        writtenBy: "deterministic",
       },
     };
   }
@@ -155,7 +146,6 @@ function engagedStatus(lead: Lead, ctx: ReadingContext): LeadFocusStatus {
       word: t("lead.standing.inMotion"),
       tone: "success",
       driver: leadStanding(lead, t, locale, zone, record, undefined).sentence,
-      writtenBy: "deterministic",
     },
   };
 }

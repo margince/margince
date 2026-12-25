@@ -14,7 +14,6 @@ describe("the words of a deal's move", () => {
       ),
     ).toEqual({
       title: "Book a meeting with Dana, the champion.",
-      writtenBy: "deterministic",
       why: "The last exchange was 19 days ago.",
       says: "suggestion",
     });
@@ -29,7 +28,6 @@ describe("the words of a deal's move", () => {
       ),
     ).toEqual({
       title: "Margince set a review of this deal.",
-      writtenBy: "deterministic",
       sub: "It is due in 3 days. Open it to finish it.",
       says: "fact",
     });
@@ -44,7 +42,6 @@ describe("the words of a deal's move", () => {
     const reason = "The call promised the terms. Send them before Friday.";
     expect(moveWords(reason, "meeting_request", "model")).toEqual({
       title: reason,
-      writtenBy: "model",
       says: "suggestion",
     });
   });
@@ -54,7 +51,6 @@ describe("the words of a deal's move", () => {
     (rule) => {
       expect(moveWords("This deal is won.", rule, "deterministic")).toEqual({
         title: "This deal is won.",
-        writtenBy: "deterministic",
         says: "fact",
       });
     },

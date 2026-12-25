@@ -40,20 +40,14 @@ const filed = (generated_parts?: Parts): Item => ({
 const voiceOf = (text: string) =>
   screen.getByText(text).closest("[data-voice]");
 
-it("sets a task filed from a template as plain text", () => {
-  show(filed());
-  expect(voiceOf("Send the terms")).toBeNull();
-  expect(voiceOf(why.text)).toBeNull();
-});
-
-it("gives the voice to the parts of a task a model wrote", () => {
-  show(filed(["body"]));
-  expect(voiceOf("Send the terms")).toBeNull();
-  expect(voiceOf(why.text)).not.toBeNull();
-  cleanup();
-  show(filed(["subject"]));
+it.each([
+  ["a person typed", taskRow("t1", "Send the terms")],
+  ["filed from a template", filed()],
+  ["a model wrote", filed(["subject", "body"])],
+])("gives a task %s the voice for its step and its reason", (_, item) => {
+  show({ ...item, why });
   expect(voiceOf("Send the terms")).not.toBeNull();
-  expect(voiceOf(why.text)).toBeNull();
+  expect(voiceOf(why.text)).not.toBeNull();
 });
 
 it("gives the voice to the review's reason on a lead owed a reply", () => {
@@ -66,7 +60,7 @@ it("gives the voice to the review's reason on a lead owed a reply", () => {
   expect(voiceOf("The buyer asked for a quote.")).not.toBeNull();
 });
 
-it("keeps the voice on an approval's reason, whose writer the server does not name", () => {
+it("gives the voice to an approval's reason", () => {
   show({
     ...taskRow("a1", "Move the deal"),
     source: "approval",

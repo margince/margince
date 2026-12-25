@@ -111,6 +111,16 @@ it("heads the overview with the state, sentence, source, due time and action of 
   ).not.toBeInTheDocument();
 });
 
+it("sets a buyer's quote on the status line as plain text", async () => {
+  const source = {
+    ...homeRow.source,
+    email_excerpt: "Please call before 11:00",
+  };
+  show(card({ home_row: { ...homeRow, source } }));
+  const quote = await screen.findByText("“Please call before 11:00”");
+  expect(quote.closest("[data-voice]")).toBeNull();
+});
+
 it("keeps the card's own headline when the server sent no Home row", async () => {
   show(card({}));
   expect(

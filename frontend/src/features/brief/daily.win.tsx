@@ -12,6 +12,7 @@ import {
 } from "../../design-system/drawerbands";
 import { EmailReference } from "../../design-system/emailreference";
 import { Heading } from "../../design-system/heading";
+import { Voice } from "../../design-system/voice";
 import { formatMoneyWhole } from "../../format/format";
 import { formatDayMonth } from "../../format/format.dates";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
@@ -221,9 +222,11 @@ function WinStory({
         </DrawerHead>
         <DrawerBody className="daily-story">
           <DailyPlate scene={sceneOf(milestone)} />
-          <p className="daily-win-title">
-            <em>{said.name}</em> {said.outcome}
-          </p>
+          <div className="daily-win-title">
+            <Voice kind="update">
+              <em>{said.name}</em> {said.outcome}
+            </Voice>
+          </div>
           <p className="daily-story-title">{t("daily.win.trailTitle")}</p>
           <ol className="daily-win-trail-steps">
             {trail.map((step) => (
@@ -328,9 +331,11 @@ function WinStrip({
     >
       {!folded && <DailyPlate scene={sceneOf(milestone)} />}
       <div className="daily-win-text">
-        <p className="daily-win-title">
-          <em>{said.name}</em> {said.outcome}
-        </p>
+        <div className="daily-win-title">
+          <Voice kind="update">
+            <em>{said.name}</em> {said.outcome}
+          </Voice>
+        </div>
         {!folded && (
           <p className="daily-win-proof">
             {[when, stagesOf(milestone, t), record.amount]

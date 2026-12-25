@@ -41,7 +41,6 @@ function ClaimCard({
         status={{
           word: t("lead.statusNew"),
           tone: "neutral",
-          writtenBy: "deterministic",
         }}
         steps={ownerId ? [] : [claimStep(kind, 1, claim, t)]}
       />

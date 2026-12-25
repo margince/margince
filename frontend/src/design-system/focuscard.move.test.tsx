@@ -15,14 +15,11 @@ const status: FocusStatus = {
   word: "Gone quiet",
   tone: "danger",
   driver: "Only you have written.",
-  writtenBy: "deterministic",
 };
-const written: FocusStatus = { ...status, writtenBy: "model" };
 const step: FocusStep = {
   key: "quiet",
   kind: "task",
   title: "No reply for 132 days",
-  writtenBy: "deterministic",
   why: "Margince flags this after 7 days.",
 };
 const verb = <button type="button">Draft</button>;
@@ -45,48 +42,24 @@ async function openBreakdown() {
 describe("a step that states a fact", () => {
   const fact: FocusStep = { ...step, says: "fact", action: verb };
 
-  it("takes the status line, plain where a rule wrote it", () => {
+  it("takes the status line in the bubble, with no line of its own", () => {
     render(<FocusCard status={status} steps={[fact]} measures={measures} />);
     expect(screen.getByRole("region")).toHaveAccessibleName(
       "Gone quiet No reply for 132 days",
     );
-    expect(bubbles()).toEqual([]);
-    expect(document.querySelector(".focus-card .badge-ai")).toBeNull();
+    expect(bubbles()).toEqual(["No reply for 132 days"]);
     expect(document.querySelector(".focus-card-move")).toBeNull();
     expect(screen.getByRole("button", { name: "Draft" })).toBeVisible();
   });
 
-  it.each(["model", undefined] as const)(
-    "stands in the bubble where its writer is %s",
-    (writtenBy) => {
-      render(
-        <FocusCard
-          status={status}
-          steps={[{ ...fact, writtenBy }]}
-          measures={measures}
-        />,
-      );
-      expect(bubbles()).toEqual(["No reply for 132 days"]);
-    },
-  );
-
-  it("puts its reason and the driver it displaced in the Breakdown", async () => {
+  it("puts its reason and the driver it displaced in the Breakdown's bubble", async () => {
     render(<FocusCard status={status} steps={[fact]} measures={measures} />);
     expect(screen.queryByText("Only you have written.")).toBeNull();
     const panel = await openBreakdown();
-    expect(
-      within(panel).getByText("Margince flags this after 7 days."),
-    ).toBeVisible();
-    expect(within(panel).getByText("Only you have written.")).toBeVisible();
-    expect(within(panel).getByText("The readings")).toBeVisible();
-    expect(bubblesIn(panel)).toEqual([]);
-  });
-
-  it("marks only the line a model wrote in the Breakdown", async () => {
-    render(<FocusCard status={written} steps={[fact]} measures={measures} />);
-    expect(bubblesIn(await openBreakdown())).toEqual([
-      `${INSIGHT} Only you have written.`,
+    expect(bubblesIn(panel)).toEqual([
+      `${INSIGHT} Margince flags this after 7 days.Only you have written.`,
     ]);
+    expect(within(panel).getByText("The readings")).toBeVisible();
   });
 
   it("does not repeat a driver the card gives elsewhere", async () => {
@@ -104,7 +77,7 @@ describe("a step that states a fact", () => {
   it("takes the driver's receipts and source with it", async () => {
     render(
       <FocusCard
-        status={written}
+        status={status}
         steps={[fact]}
         measures={measures}
         receipts={<a href="#/call">Call · 2 Dec</a>}
@@ -117,10 +90,11 @@ describe("a step that states a fact", () => {
     expect(panel.getByText("Margince · 3 sources")).toBeVisible();
   });
 
-  it("keeps both on its face with no Breakdown, each in its writer's look", () => {
-    render(<FocusCard status={written} steps={[fact]} />);
+  it("keeps both as plain text on a card with no Breakdown", () => {
+    render(<FocusCard status={status} steps={[fact]} />);
     expect(screen.getByText("Margince flags this after 7 days.")).toBeVisible();
-    expect(bubbles()).toEqual(["Only you have written."]);
+    expect(screen.getByText("Only you have written.")).toBeVisible();
+    expect(bubbles()).toEqual(["No reply for 132 days"]);
   });
 });
 
@@ -128,27 +102,16 @@ describe("a step that suggests something", () => {
   const suggestion: FocusStep = {
     ...step,
     title: "Book a meeting",
+    why: undefined,
     says: "suggestion",
   };
 
-  it("is plain after the neutral badge where a rule wrote it", () => {
+  it.each([
+    ["with a Breakdown", measures],
+    ["with none", undefined],
+  ])("holds the one bubble beside a plain driver, %s", (_case, readings) => {
     render(
-      <FocusCard status={status} steps={[suggestion]} measures={measures} />,
-    );
-    const line = document.querySelector(".focus-card-move");
-    expect(line).toHaveTextContent(`${SUGGESTED}Book a meeting`);
-    expect(screen.getByText(SUGGESTED)).toBeVisible();
-    expect(bubbles()).toEqual([]);
-    expect(document.querySelector(".focus-card .badge-ai")).toBeNull();
-  });
-
-  it("holds the labelled bubble where a model wrote it", () => {
-    render(
-      <FocusCard
-        status={status}
-        steps={[{ ...suggestion, writtenBy: "model" }]}
-        measures={measures}
-      />,
+      <FocusCard status={status} steps={[suggestion]} measures={readings} />,
     );
     expect(bubbles()).toEqual([`${SUGGESTED} Book a meeting`]);
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
@@ -156,70 +119,49 @@ describe("a step that suggests something", () => {
     );
   });
 
-  describe("beside a driver a model wrote too", () => {
-    const both = {
-      status: written,
-      steps: [{ ...suggestion, why: undefined, writtenBy: "model" as const }],
-      receipts: <a href="#/call">Call · 2 Dec</a>,
-      modelSources: 3,
-    };
-
-    it("keeps the one bubble and leaves the word alone on its line", async () => {
-      render(<FocusCard {...both} measures={measures} />);
-      expect(bubbles()).toEqual([`${SUGGESTED} Book a meeting`]);
-      expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
-        /^Gone quiet$/,
-      );
-      expect(screen.queryByRole("link", { name: "Call · 2 Dec" })).toBeNull();
-      const panel = await openBreakdown();
-      expect(bubblesIn(panel)).toEqual([`${INSIGHT} Only you have written.`]);
-      expect(
-        within(panel).getByRole("link", { name: "Call · 2 Dec" }),
-      ).toBeVisible();
-      expect(within(panel).getByText("Margince · 3 sources")).toBeVisible();
-    });
-
-    it("puts the driver under the suggestion with no Breakdown to hold it", () => {
-      render(<FocusCard {...both} />);
-      expect(bubbles()).toEqual([
-        `${SUGGESTED} Book a meeting`,
-        "Only you have written.",
-      ]);
-    });
-  });
-
-  it("leaves a model's driver its mark beside a rule's suggestion", () => {
+  it("puts its reason in the Breakdown, not the driver the card still shows", async () => {
     render(
-      <FocusCard status={written} steps={[suggestion]} measures={measures} />,
+      <FocusCard
+        status={status}
+        steps={[{ ...suggestion, why: step.why }]}
+        measures={measures}
+      />,
     );
-    expect(bubbles()).toEqual(["Only you have written."]);
+    expect(bubblesIn(await openBreakdown())).toEqual([
+      `${INSIGHT} Margince flags this after 7 days.`,
+    ]);
   });
 });
 
-describe("a step somebody wrote", () => {
-  const typed: FocusStep = {
-    ...step,
-    title: "Call Dana",
-    writtenBy: "typed",
-  };
+describe("a step that is open work", () => {
+  const task: FocusStep = { ...step, title: "Call Dana", why: undefined };
+  const silent: FocusStatus = { word: "Act now", tone: "warning" };
 
-  it("stands alone, with no badge that calls it a suggestion", () => {
-    render(<FocusCard status={status} steps={[typed]} measures={measures} />);
-    expect(bubbles()).toEqual([]);
-    expect(screen.queryByText(SUGGESTED)).toBeNull();
+  it("is plain beside a driver, which has the bubble", () => {
+    render(<FocusCard status={status} steps={[task]} measures={measures} />);
+    expect(bubbles()).toEqual(["Only you have written."]);
     expect(document.querySelector(".focus-card-move")).toHaveTextContent(
       "Call Dana",
     );
   });
 
   it.each([
-    ["typed", []],
-    ["deterministic", []],
-    ["model", ["Only you have written."]],
-  ] as const)("leaves a %s driver its own look", (writtenBy, shown) => {
-    render(<FocusCard status={{ ...status, writtenBy }} empty={null} />);
-    expect(bubbles()).toEqual(shown);
-    expect(screen.getByText("Only you have written.")).toBeVisible();
+    ["no driver", silent],
+    ["a driver somebody typed", { ...status, typed: true }],
+  ])(
+    "takes the bubble beside %s, and is called no suggestion",
+    (_case, head) => {
+      render(<FocusCard status={head} steps={[task]} measures={measures} />);
+      expect(bubbles()).toEqual(["Call Dana"]);
+      expect(screen.queryByText(SUGGESTED)).toBeNull();
+    },
+  );
+
+  it("stays plain where it is the customer's own message", () => {
+    render(
+      <FocusCard status={silent} steps={[{ ...task, kind: "inbound" }]} />,
+    );
+    expect(bubbles()).toEqual([]);
   });
 });
 
@@ -228,7 +170,6 @@ describe("a step its own verb names", () => {
     key: "home",
     kind: "urgent",
     title: "Open task",
-    writtenBy: "deterministic",
     titleInVerb: true,
     action: verb,
   };

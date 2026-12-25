@@ -50,7 +50,7 @@ export const ActNow: Story = {
   },
 };
 
-// A title a model wrote is a bubble in the row's link, on the selected ground too.
+// A step Margince puts forward is a bubble in the row's link, on the selected ground too.
 export const TitledByMargince: Story = {
   args: {
     ...base,
@@ -63,10 +63,6 @@ export const TitledByMargince: Story = {
     due: "Tomorrow",
     action: call,
   },
-};
-
-export const SentenceByAModel: Story = {
-  args: { ...ActNow.args, sentenceVoice: true },
 };
 
 export const Suggested: Story = {

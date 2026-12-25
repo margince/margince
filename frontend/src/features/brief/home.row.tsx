@@ -3,10 +3,9 @@
 
 import { Lock, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
-import { SaidLine } from "../../components/saidline";
 import { AppLink } from "../../design-system/applink";
 import { PanelRow } from "../../design-system/panel";
-import { Voice } from "../../design-system/voice";
+import { Voice, type VoiceKind } from "../../design-system/voice";
 import { useT } from "../../i18n";
 import type {
   HomeMark,
@@ -30,9 +29,10 @@ export type HomeRowProps = Readonly<{
   context?: string;
   forecast?: ReactNode;
   owner?: string;
+  /** What Margince says about the row. */
   sentence?: string;
-  /** A model wrote the sentence, so it reads in the voice. */
-  sentenceVoice?: boolean;
+  /** What the sentence is to the reader; a reading unless the caller says. */
+  sentenceKind?: VoiceKind;
   /** The one source line: who wrote it and when. */
   source?: string;
   notes?: readonly HomeRowNote[];
@@ -54,7 +54,7 @@ export type HomeRowProps = Readonly<{
   flag?: string;
   /** The row a link selected, as the morning email's does. */
   selected?: boolean;
-  /** A model wrote the title, so it reads in the voice. */
+  /** The title is a step Margince puts forward, so it reads in its voice. */
   titleVoice?: boolean;
 }>;
 
@@ -124,7 +124,7 @@ export function HomeRow({
   forecast,
   owner,
   sentence,
-  sentenceVoice = false,
+  sentenceKind = "insight",
   source,
   notes,
   due,
@@ -166,17 +166,15 @@ export function HomeRow({
           {forecast}
           {owner && <span className="home-row-owner">{owner}</span>}
           {sentence && quiet && (
-            <SaidLine
-              said={{ text: sentence, voice: sentenceVoice }}
-              className="home-row-say-inline"
-              phrasing
-            />
+            <span className="home-row-say-inline">
+              <Voice as="span" kind={sentenceKind}>
+                {sentence}
+              </Voice>
+            </span>
           )}
           <RowFlags stateLabel={stateLabel} fresh={fresh} flag={flag} />
         </div>
-        {sentence && !quiet && (
-          <SaidLine said={{ text: sentence, voice: sentenceVoice }} />
-        )}
+        {sentence && !quiet && <Voice kind={sentenceKind}>{sentence}</Voice>}
         {source && <p className="home-row-source">{source}</p>}
         {notes?.map((note) => (
           <p key={note.text} className="home-row-note" data-tone={note.tone}>

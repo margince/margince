@@ -152,7 +152,7 @@ export function AskSection({
           ) : (
             <SentenceList
               kind="summary"
-              writtenBy={readable.generated_by}
+              quiet={writtenByRule(readable.generated_by)}
               sentences={readable.sentences}
               onOpenRecord={onOpenRecord}
               onOpenReceipt={onOpenReceipt}

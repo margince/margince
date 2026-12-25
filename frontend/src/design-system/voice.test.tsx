@@ -145,6 +145,7 @@ describe("Voice", () => {
     ["suggestion", "Suggested"],
     ["summary", "Summary"],
     ["insight", "Insights"],
+    ["update", "Update"],
   ] as const)("names a %s on its chip as %s", (kind, label) => {
     render(<Voice kind={kind}>The pilot runs in two depots.</Voice>);
     expect(

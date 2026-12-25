@@ -64,8 +64,3 @@ const meta: Meta<typeof TaskExplanationSections> = {
 export default meta;
 
 export const Written: StoryObj<typeof TaskExplanationSections> = {};
-
-/** A rule put the sentences together: plain lines, and no violet. */
-export const ByRule: StoryObj<typeof TaskExplanationSections> = {
-  parameters: { writer: "deterministic" },
-};

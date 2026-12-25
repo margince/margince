@@ -128,7 +128,6 @@ function OnRecord({
 const ACTIVE = {
   word: "Active",
   tone: "neutral",
-  writtenBy: "deterministic",
 } as const;
 
 // The item as a record's Focus card takes it, beside the page's own steps.
@@ -190,7 +189,6 @@ export const UrgentNext: Story = {
             key: "pilot",
             kind: "urgent",
             title: "Send the pilot results",
-            writtenBy: "typed",
             sub: "Promised for Monday",
             late: { label: "3 days late", tone: "danger" },
           },
