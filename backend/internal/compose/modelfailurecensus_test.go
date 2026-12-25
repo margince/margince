@@ -32,6 +32,7 @@ import (
 // model, so the failure never reaches modelfailure.Write. An entry names the
 // function that drops the error: the handler inline, or the shared helper.
 var modelHandlersThatDegrade = gatekit.Waive(map[string]string{
+	"compose.applyHomeRepairDeal":                          "a card that cannot be staged after the direct write has committed is logged and left to the nightly reading, which is the honest answer; the error is the staging's own, never a model's",
 	"compose.homeRepairDataTask":                           "the data task engine calls no model; its home repair batch only builds the approvals service that stages a deal card, and the call graph reaches a model through that service",
 	"compose.taskRecommendationFrom":                       "the data task engine calls no model; its home repair batch only builds the approvals service that stages a deal card, and the call graph reaches a model through that service",
 	"(compose.dataTaskHandlers).ListDataTasks":             "the data task engine calls no model; its home repair batch only builds the approvals service that stages a deal card, and the call graph reaches a model through that service",
