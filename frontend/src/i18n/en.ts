@@ -23313,6 +23313,8 @@ export const en = {
     "This mailbox connection cannot send mail. Connect a mailbox that can in your settings.",
   "deliveryReason.replyWindowClosed":
     "The customer’s reply window closed before this reply could reach them. Reply again once the customer writes.",
+  "deliveryReason.chatWithColleague":
+    "This chat is with a colleague, so the reply was not sent. Write to the customer in their own chat.",
   "deliveryReason.recipientRefused":
     "The provider refused to deliver to this recipient, and sending again will not change that. Check their address or number, or reach them another way.",
   "deliveryReason.recipientNotAllowed":

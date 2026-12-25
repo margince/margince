@@ -23669,6 +23669,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Postfachverbindung kann keine E-Mails senden. Verbinde in den Einstellungen ein Postfach, das es kann.",
   "deliveryReason.replyWindowClosed":
     "Das Antwortfenster des Kunden hat sich geschlossen, bevor diese Antwort ankommen konnte. Antworte erneut, sobald der Kunde wieder schreibt.",
+  "deliveryReason.chatWithColleague":
+    "Dieser Chat ist mit einem Teammitglied, deshalb wurde die Antwort nicht gesendet. Schreibe dem Kunden in seinem eigenen Chat.",
   "deliveryReason.recipientRefused":
     "Der Anbieter hat die Zustellung abgelehnt, und erneutes Senden ändert daran nichts. Prüfe die Adresse oder Nummer des Kontakts, oder erreiche den Kontakt auf anderem Weg.",
   "deliveryReason.recipientNotAllowed":
