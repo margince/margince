@@ -35,9 +35,11 @@ func MailKeepsThreadShownSQL(alias, importerSQL string) string {
 // MailHiddenByRuleSQL is the test that a standing hide rule hid the email and
 // nobody has acted on it since. Such a hide is one seat's choice about its
 // own mailbox, so it never spreads to a thread or to a second mailbox. A hide
-// by hand names its hider, and a copy of one has a rule-free audit trail.
+// by hand names its hider. A copy of one carries its source's time, which
+// is not the time of a rule audit row.
 // alias is a compile-time SQL alias of activity.
 func MailHiddenByRuleSQL(alias string) string {
 	return `(` + alias + `.hidden_by IS NULL AND EXISTS (SELECT 1 FROM audit_log rh
-	    WHERE rh.entity_type = 'activity' AND rh.entity_id = ` + alias + `.id AND rh.evidence->>'rule_id' IS NOT NULL))`
+	    WHERE rh.entity_type = 'activity' AND rh.entity_id = ` + alias + `.id AND rh.evidence->>'rule_id' IS NOT NULL
+	      AND rh.occurred_at BETWEEN ` + alias + `.hidden_at - interval '5 seconds' AND ` + alias + `.hidden_at + interval '5 seconds'))`
 }

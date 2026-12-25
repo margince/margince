@@ -130,7 +130,7 @@ func (s *HideRuleStore) Add(ctx context.Context, scope, value string) (HideRule,
 		}
 		// An unchanged retry answers the rule it made, even at the cap.
 		err = tx.QueryRow(ctx, `SELECT id, scope, value, created_at FROM capture_hide_rule
-		  WHERE user_id = $1 AND scope = $2 AND value = $3`, seat, scope, folded).
+		  WHERE user_id = $1 AND scope = $2 AND value IN ($3, $4)`, seat, scope, folded, legacyHideRuleValue(scope, value)).
 			Scan(&out.ID, &out.Scope, &out.Value, &out.CreatedAt)
 		if err == nil {
 			return nil
@@ -236,8 +236,18 @@ func foldedSenderDomain(address string) string {
 	return ""
 }
 
+// legacyHideRuleValue is the spelling a sender rule had before its domain was
+// folded, so asking again for a rule saved then answers that rule.
+func legacyHideRuleValue(scope, raw string) string {
+	if scope != HideRuleSender {
+		return ""
+	}
+	legacy, _ := parseSingleAddress(correspondence.Fold(raw))
+	return legacy
+}
+
 // foldedSenderAddress spells the domain part of an address as a domain rule
-// does, so a sender rule meets mail whichever spelling of the domain it used.
+// does. A sender rule then meets mail whichever spelling of the domain it used.
 func foldedSenderAddress(address string) string {
 	at := strings.LastIndex(address, "@")
 	domain := foldedSenderDomain(address)
@@ -272,8 +282,8 @@ func liftRuleHideForNewImporter(ctx context.Context, tx pgx.Tx, id ids.ActivityI
 }
 
 // shownAfterRuleLift answers visibility of the incumbent a replay resolved onto.
-// A refusal for a hide that only a standing rule set is lifted for a new
-// importer whose arrival is proven to be the same message.
+// A hide that only a standing rule set is lifted for a new importer. That
+// importer must hold the same message and be one the import row will record.
 func (s *Sink) shownAfterRuleLift(
 	ctx context.Context, tx pgx.Tx, id ids.ActivityID, fields ActivityFields, rec connector.NormalizedRecord,
 ) error {
@@ -283,6 +293,9 @@ func (s *Sink) shownAfterRuleLift(
 	}
 	proven, err := replayClaimIsProvenTx(ctx, tx, id, fields, rec.Parts)
 	if err != nil || !proven {
+		return apperrors.ErrNotFound
+	}
+	if delivered, err := seatDeliveredTx(ctx, tx, id, rec, false); err != nil || !delivered {
 		return apperrors.ErrNotFound
 	}
 	// A savepoint keeps a lift that still leaves the row unreadable from standing.
