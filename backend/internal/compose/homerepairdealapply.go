@@ -6,6 +6,8 @@ package compose
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"slices"
 
 	"github.com/jackc/pgx/v5"
@@ -117,37 +119,58 @@ func applyHomeRepairDeal(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, exp
 	if err != nil {
 		return false, err
 	}
-	wrote := false
+	wrote, dropped := false, ""
 	if len(changes) > 0 {
-		read := dealVerdictRead{checksum: expected.Snapshot, state: dealverdict.State{Seen: plan.Seen, SwitchedOn: switched}}
-		if err := tx.QueryRow(ctx, `SELECT count(*) FROM offer o WHERE o.deal_id = $1 AND o.archived_at IS NULL AND o.accepted_at IS NOT NULL`, expected.ID).Scan(&read.acceptedOffers); err != nil {
+		var skipReason string
+		if wrote, dropped, skipReason, err = applyDealChanges(ctx, tx, pass, member, expected, plan, switched, changes); err != nil {
 			return false, err
+		} else if skipReason != "" {
+			return skip(skipReason)
 		}
-		outcomes, _, err := pass.applyAsOwner(ctx, verdictCandidate{deal: expected.ID, owner: member, switched: switched}, read, changes)
-		if replySkippable(err) {
-			return skip(classificationSkipReason(err))
-		}
-		if err != nil {
-			return false, err
-		}
-		if !slices.Contains(outcomes, deals.VerdictApplied) {
-			return skip("deal_" + outcomes[0])
-		}
-		wrote = true
 	}
 	staged, err := stageDealProposals(ctx, tx, pass, member, expected.ID, plan, switched)
-	if err != nil {
+	switch {
+	case err != nil && !wrote:
 		return false, err
-	}
-	if wrote || staged {
+	case err != nil:
+		// The direct write has committed on its own, so the cards wait for the nightly reading.
+		slog.WarnContext(ctx, "deal cards were not staged after the direct write", "deal", expected.ID, "error", err)
+	case wrote || staged:
 		return true, nil
+	}
+	if dropped != "" {
+		return skip("deal_" + dropped)
 	}
 	return skip(reasonDealOwnerOnly)
 }
 
+// applyDealChanges writes the close date and probability corrections. dropped
+// names why none applied, and skipReason is set when the whole deal must be skipped.
+func applyDealChanges(
+	ctx context.Context, tx pgx.Tx, pass dealVerdictPass, member ids.UUID, expected homeRepairTaskRef,
+	plan reviewedDealPlan, switched map[string]bool, changes []deals.VerdictChange,
+) (wrote bool, dropped, skipReason string, err error) {
+	read := dealVerdictRead{checksum: expected.Snapshot, state: dealverdict.State{Seen: plan.Seen, SwitchedOn: switched}}
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM offer o WHERE o.deal_id = $1 AND o.archived_at IS NULL AND o.accepted_at IS NOT NULL`, expected.ID).Scan(&read.acceptedOffers); err != nil {
+		return false, "", "", err
+	}
+	outcomes, _, err := pass.applyAsOwner(ctx, verdictCandidate{deal: expected.ID, owner: member, switched: switched}, read, changes)
+	if replySkippable(err) {
+		return false, "", classificationSkipReason(err), nil
+	}
+	if err != nil {
+		return false, "", "", err
+	}
+	if slices.Contains(outcomes, deals.VerdictApplied) {
+		return true, "", "", nil
+	}
+	return false, outcomes[0], "", nil
+}
+
 // stageDealProposals puts each amount or stage proposal to the owner as a card,
 // staged by their agent. A correction the owner's switch no longer leaves on is
-// never put, and a change the owner refused before is not asked again.
+// never put, and a change the owner refused before is not asked again. The
+// cards go in one savepoint, so a failure leaves the batch transaction usable.
 func stageDealProposals(
 	ctx context.Context, tx pgx.Tx, pass dealVerdictPass, owner, deal ids.UUID, plan reviewedDealPlan, switched map[string]bool,
 ) (bool, error) {
@@ -173,14 +196,18 @@ func stageDealProposals(
 	if err != nil {
 		return false, err
 	}
+	savepoint, err := tx.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
 	staged := false
 	svc := NewApprovalsService(InstallationDB(pass.pool))
 	for _, ask := range wanted {
-		put, err := dealchange.Stage(asOwner, tx, svc, owner, ask.change, ask.label)
+		put, err := dealchange.Stage(asOwner, savepoint, svc, owner, ask.change, ask.label)
 		if err != nil {
-			return false, err
+			return false, errors.Join(err, savepoint.Rollback(ctx))
 		}
 		staged = staged || put
 	}
-	return staged, nil
+	return staged, savepoint.Commit(ctx)
 }

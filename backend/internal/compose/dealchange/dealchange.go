@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 
 	"github.com/jackc/pgx/v5"
 
@@ -43,6 +44,9 @@ func Register(svc *approvals.Service, store *deals.Store) {
 // the owner refused this exact change before or nobody may decide it.
 func Stage(ctx context.Context, tx pgx.Tx, svc *approvals.Service, owner ids.UUID, p deals.DealChangeProposal, label string) (bool, error) {
 	p.Basis = textcut.Bytes(p.Basis, maxBasis)
+	if p.AmountMinor != nil {
+		p.AmountAsked = strconv.FormatInt(*p.AmountMinor, 10)
+	}
 	body, err := json.Marshal(p)
 	if err != nil {
 		return false, fmt.Errorf("compose: encoding the deal change proposal: %w", err)

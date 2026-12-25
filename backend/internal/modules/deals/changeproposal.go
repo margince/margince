@@ -34,8 +34,11 @@ type DealChangeProposal struct {
 	Change string   `json:"change"`
 	// AmountMinor is the amount in the deal's currency. Currency is set only
 	// when the deal has none, so the amount keeps the currency the buyer named.
-	AmountMinor *int64    `json:"amount_minor,omitempty"`
-	Currency    string    `json:"currency,omitempty"`
+	AmountMinor *int64 `json:"amount_minor,omitempty"`
+	Currency    string `json:"currency,omitempty"`
+	// AmountAsked spells the amount as text, because a refusal is remembered by
+	// string-valued fields that the payload also carries.
+	AmountAsked string    `json:"amount_asked,omitempty"`
 	ToStageID   *ids.UUID `json:"to_stage_id,omitempty"`
 	Basis       string    `json:"basis"`
 }
@@ -44,7 +47,7 @@ type DealChangeProposal struct {
 func (p DealChangeProposal) Identity() map[string]any {
 	identity := map[string]any{"deal_id": p.DealID.String(), "change": p.Change}
 	if p.AmountMinor != nil {
-		identity["amount_minor"] = strconv.FormatInt(*p.AmountMinor, 10)
+		identity["amount_asked"] = strconv.FormatInt(*p.AmountMinor, 10)
 	}
 	if p.ToStageID != nil {
 		identity["to_stage_id"] = p.ToStageID.String()
