@@ -180,31 +180,36 @@ describe("an Undo that fails while a newer Undo is on offer", () => {
       says: "1 was not reached.",
       retries: ["a-2"],
     },
-  ])("keeps both messages when it $failure", async (failed) => {
-    const user = steppedClock();
-    const { decide } = renderDecision();
+  ])(
+    "keeps both messages when it $failure",
+    async (failed) => {
+      const user = steppedClock();
+      const { decide } = renderDecision();
 
-    decide(["a-1", "a-2"], true);
-    await answer(0, decided);
-    await pressUndo(user);
-    decide(["b"], true);
-    await answer(2, decided);
-    await button(en["common.undo"]);
+      decide(["a-1", "a-2"], true);
+      await answer(0, decided);
+      await pressUndo(user);
+      decide(["b"], true);
+      await answer(2, decided);
+      await button(en["common.undo"]);
 
-    await answer(1, failed.respond);
-    const retry = await button(en["common.retry"]);
-    expect(screen.getByRole("status")).toHaveTextContent(failed.says);
-    const failureDot = toastDot();
+      await answer(1, failed.respond);
+      const retry = await button(en["common.retry"]);
+      expect(screen.getByRole("status")).toHaveTextContent(failed.says);
+      const failureDot = toastDot();
 
-    await user.click(retry);
-    await waitFor(() => expect(sent).toHaveLength(4));
-    expect(keptKeys(3)).toEqual(failed.retries);
+      await user.click(retry);
+      await waitFor(() => expect(sent).toHaveLength(4));
+      expect(keptKeys(3)).toEqual(failed.retries);
 
-    await user.click(screen.getByRole("button", { name: en["common.undo"] }));
-    await waitFor(() => expect(sent).toHaveLength(5));
-    expect(keptKeys(4)).toEqual(["b"]);
-    expect(failureDot).toHaveClass("toast-dot-danger");
-  });
+      await user.click(screen.getByRole("button", { name: en["common.undo"] }));
+      await waitFor(() => expect(sent).toHaveLength(5));
+      expect(keptKeys(4)).toEqual(["b"]);
+      expect(failureDot).toHaveClass("toast-dot-danger");
+    },
+    // Nine waits in turn, one more than the default ceiling covers.
+    40_000,
+  );
 
   it("keeps the Retry when a newer share offers its own Undo", async () => {
     const user = steppedClock();
