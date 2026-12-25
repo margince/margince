@@ -1,0 +1,82 @@
+"""Export the eight synthetic messages for offline import rehearsals."""
+
+from datetime import date, datetime, time, timedelta, timezone
+from email.message import EmailMessage
+from email.policy import SMTP
+from email.utils import format_datetime
+from html import escape
+from itertools import islice
+
+from history import history
+
+EXPECTED = [
+    "One reply today. The offer includes fitting both lines.|Eine Antwort heute. Die Montage beider Linien ist enthalten.|Một phản hồi hôm nay. Giá đã gồm lắp cả hai dây chuyền.",
+    "Delivery notice. No answer due.|Versandmeldung. Keine Antwort nötig.|Thông báo vận chuyển. Không cần trả lời.",
+    "Newsletter. No buyer request.|Rundbrief. Keine Kundenanfrage.|Bản tin. Không có yêu cầu từ khách.",
+    "Out of office. No reply credit.|Abwesenheit. Keine Antwortpunkte.|Vắng mặt. Không cộng điểm phản hồi.",
+    "Failed delivery. No buyer engagement.|Zustellfehler. Keine Kundenreaktion.|Gửi lỗi. Không tính là tương tác khách.",
+    "Update the calendar once. No sales task.|Kalender einmal ändern. Keine Vertriebsaufgabe.|Cập nhật lịch một lần. Không tạo việc bán hàng.",
+    "Respect the buyer’s pause.|Wartefrist beachten.|Tôn trọng yêu cầu chờ.",
+    "The drawing remains due after the installation reply.|Die Zeichnung bleibt nach der Montageantwort fällig.|Sau khi trả lời về lắp đặt vẫn cần gửi bản vẽ.",
+]
+
+
+def addresses(data, event):
+    i, n = event["account"], event["index"]
+    buyer = data["leads"][i // 5]["email"] if 8 <= n < 48 and i % 5 == 0 else data["contacts"][i]["email"]
+    owner = next((d["owner"] for d in data["deals"] if d["account"] == i), i % 8)
+    if 8 <= n < 48 and i % 5 == 0:
+        owner = data["leads"][i // 5]["owner"]
+    # The first eight messages form one inbox, including a colleague’s paused deal.
+    seller = data["seats"][10 if n < 8 else owner]["email"]
+    if n == 4:
+        buyer = "postmaster@" + data["accounts"][i]["domain"]
+    return (seller, buyer) if event["outbound"] else (buyer, seller)
+
+
+def inbox(data, folder, tr):
+    title = tr("Inbox exercise|Posteingang prüfen|Kiểm tra hộp thư")
+    html = [f'<section id="inbox"><h2>{title}</h2>']
+    for event in islice(history(data), 8):
+        n = event["index"]
+        msg = EmailMessage(policy=SMTP)
+        msg["From"], msg["To"] = addresses(data, event)
+        msg["Message-ID"] = f"<m{n}@lattice.example>"
+        msg["Date"] = format_datetime(
+            datetime.combine(date.fromisoformat(event["day"]), time(event["hour"], tzinfo=timezone.utc))
+        )
+        msg["Subject"] = event["body"].split(".")[0] if n in (3, 4, 5) else event["subject"]
+        if n in (3, 4):
+            msg["Auto-Submitted"] = "auto-replied" if n == 3 else "auto-generated"
+        if n == 2:
+            msg["List-ID"] = "<news.lattice.example>"
+        msg.set_content(event["body"])
+        if n == 5:
+            day = (date.fromisoformat(data["day"]) + timedelta(days=2)).strftime("%Y%m%d")
+            calendar = "\r\n".join(
+                [
+                    "BEGIN:VCALENDAR",
+                    "VERSION:2.0",
+                    "PRODID:-//Lattice Vale//Demo//EN",
+                    "METHOD:REQUEST",
+                    "BEGIN:VEVENT",
+                    "UID:trial@lattice.example",
+                    "SEQUENCE:2",
+                    f"DTSTAMP:{event['day'].replace('-', '')}T080000Z",
+                    f"DTSTART:{day}T090000Z",
+                    f"DTEND:{day}T093000Z",
+                    f"ORGANIZER:mailto:{msg['From']}",
+                    f"ATTENDEE:mailto:{msg['To']}",
+                    "SUMMARY:" + event["subject"],
+                    "END:VEVENT",
+                    "END:VCALENDAR",
+                    "",
+                ]
+            )
+            msg.add_alternative(calendar, subtype="calendar", params={"method": "REQUEST"})
+        filename = f"message-{n + 1}.eml"
+        (folder / filename).write_bytes(msg.as_bytes())
+        html.append(
+            f'<details><summary>{n + 1}. {escape(event["body"])}</summary><p>{tr(EXPECTED[n])}</p><a href="{filename}" download>{filename}</a></details>'
+        )
+    return html + ["</section>"]

@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 from edition import build
+from mail import addresses
 
 
 def zone(locale):
@@ -28,6 +29,8 @@ class Seed:
             me["non_production"] and me["data_reset_available"] and me["user"]["email"] == "admin@demo.test"
         ):
             raise SystemExit("Requires a disposable dev stack")
+        if self.request("connectors")["data"]:
+            raise SystemExit("Disconnect external sources first")
         self.path = folder / "records.jsonl"
         self.keys = {}
         if self.path.exists():
@@ -231,7 +234,7 @@ class Seed:
                 subject=event["subject"],
                 body=event["body"],
             )
-            stamp = event["day"] + ("T10:00:00Z" if event["outbound"] else "T08:00:00Z")
+            stamp = f"{event['day']}T{event['hour']:02}:00:00Z"
             if kind == "task":
                 body.update(due_at=stamp, assignee_id=self.keys["seat" + str(n % 8)])
             else:
@@ -239,12 +242,13 @@ class Seed:
             if kind in ("call", "message", "email"):
                 body.update(direction="outbound" if event["outbound"] else "inbound")
             if kind == "email":
-                buyer = data["leads"][i // 5]["email"] if "lead" in links else data["contacts"][i]["email"]
-                seller = data["seats"][10 if i == 40 else 0]["email"]
-                sender, to = (seller, buyer) if event["outbound"] else (buyer, seller)
+                sender, to = addresses(data, event)
+                recipients = [to]
+                if n == 9:
+                    recipients.append(data["contacts"][351]["email"])
                 thread = n if n < 48 else n // 2 * 2
                 body.update(
-                    participants={"from": sender, "to": [to]},
+                    participants={"from": sender, "to": recipients},
                     rfc_message_id=f"<m{n}@lattice.example>",
                     thread_key=f"<m{thread}@lattice.example>",
                 )
@@ -430,6 +434,7 @@ def main():
     folder = Path(directory)
     day = datetime.now(ZoneInfo(zone(locale))).date()
     seed = Seed(port, input(), locale, folder, day)
+    seed.conn.close()
     password = input()
     (folder / "verified.json").unlink(missing_ok=True)
     export(locale, day, folder)

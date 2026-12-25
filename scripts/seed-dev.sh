@@ -213,6 +213,7 @@ rotate_admin_password_via_detour() {
 }
 
 if [[ "${1:-}" == --edition ]]; then
+  [[ -z "${OWNER_DSN:-}" && -z "${APP_DSN:-}" ]] || fail "use default development storage"
   root="$(git rev-parse --show-toplevel)"
   [[ "${DEV_SLUG:-}" =~ ^fictional-demo-(en|de|vi)-[a-z0-9-]+$ ]] || fail "use a fresh fictional-demo-<language>-<suffix> stack"
   language="${BASH_REMATCH[1]}"
@@ -222,7 +223,7 @@ if [[ "${1:-}" == --edition ]]; then
   [[ "$(lsof -a -p "$pid" -d cwd -Fn | sed -n 's/^n//p')" == "$root" ]] || fail "wrong worktree"
   port="$(dev_recorded_stack API_PORT)"
   [[ "$port" =~ ^[0-9]+$ && "$(lsof -nP -a -p "$pid" -iTCP:"$port" -sTCP:LISTEN -t)" == "$pid" ]] || fail "wrong API port"
-  curl -fsS "http://127.0.0.1:$port/readyz" | grep -qx 'ai: fake' || fail "offline AI required"
+  curl -fsS "http://127.0.0.1:$port/readyz" | grep -x 'ai: fake' >/dev/null || fail "offline AI required"
   API_BASE="http://localhost:$port"
 fi
 
@@ -235,16 +236,17 @@ sign_in_as_admin
 
 if [[ "${1:-}" == --edition ]]; then
   dir="$(dev_state_dir "$DEV_SLUG")/edition"
-  [[ -z "${OWNER_DSN:-}" && -z "${APP_DSN:-}" ]] || fail "use default development storage"
   export ADMIN_PASSWORD
   printf '%s\n' "$SESSION" "$ADMIN_PASSWORD" | python3 -B "$root/scripts/demo/load.py" "$port" "$language" "$dir" "$(dev_recorded_stack FE_PORT)"
   bash "$root/scripts/dev-psql.sh" 15432 "$(dev_recorded_stack DB)" -v anchor="$(cat "$dir/anchor")" < "$root/scripts/demo/history.sql"
   # Linking a customer can start a partial sync before all seven are linked.
-  for attempt in 1 2 3 4; do
+  for ((attempt=1; attempt<=25; attempt++)); do
     count="$(bash "$root/scripts/dev-psql.sh" 15432 "$(dev_recorded_stack DB)" -Atc 'SELECT count(*) FROM finance_invoice')"
     [[ "$count" == 280 ]] && break
-    [[ "$attempt" != 4 ]] || fail "expected 280 ledger entries, found $count"
-    [[ "$(api POST /finance/source/sync)" =~ ^2 ]] || fail "could not queue the ledger sync"
+    [[ "$attempt" != 25 ]] || fail "expected 280 ledger entries, found $count"
+    if (( attempt == 2 || attempt == 12 )); then
+      [[ "$(api POST /finance/source/sync)" =~ ^2 ]] || fail "could not queue the ledger sync"
+    fi
     sleep 5
   done
   bash "$root/scripts/demo/verify.sh"

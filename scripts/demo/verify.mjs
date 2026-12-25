@@ -56,12 +56,16 @@ try {
 		await visit("home", edition.deals[seat === 0 ? 0 : 32].name);
 		if (seat === 0) {
 			await visit("leads", edition.leads[0].full_name);
+			assert.equal((await read("leads/" + keys.lead0)).origin, "website");
 			assert.equal(
 				(await read("leads/" + keys.lead600)).assessment_status,
 				"dormant",
 			);
 			await visit("deals/" + keys.deal0, edition.deals[0].name);
 		} else {
+			const home = await page.locator("body").innerText();
+			assert.match(home, /100[.,\s]000[.,]00/);
+			assert.ok(home.includes(edition.deals[33].name));
 			let weighted = 0,
 				open = 0;
 			for (const n of [32, 33]) {
@@ -78,7 +82,10 @@ try {
 				(o) => o.id === keys.offer32,
 			);
 			assert.equal(offer.language, edition.locale);
-			assert.equal(offer.gross_minor, 4000000);
+			assert.equal(offer.net_minor, 4000000);
+			const expires = new Date(edition.day + "T00:00:00Z");
+			expires.setUTCDate(expires.getUTCDate() + 15);
+			assert.equal(offer.valid_until, expires.toISOString().slice(0, 10));
 			await visit("deals/" + keys.deal32, edition.deals[32].name);
 		}
 		await api.post(app + "/v1/auth/logout", { data: {} });
@@ -88,6 +95,7 @@ try {
 		join(dir, "verified.json"),
 		JSON.stringify({
 			day: edition.day,
+			verifiedAt: new Date().toISOString(),
 			locale: edition.locale,
 			checked: [
 				"seller Home",
@@ -95,7 +103,7 @@ try {
 				"dormant lead",
 				"quiet proposal",
 				"forecast Home",
-				"weighted value",
+				"weighted value calculated from API probabilities",
 				"offer total",
 			],
 		}),

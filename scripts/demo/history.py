@@ -52,11 +52,12 @@ def history(data):
             subject=subject or tr(SUBJECTS[kind]),
             body=body,
             day=at(days),
+            hour=1 if kind == "email" and n == 0 else 10 if outbound else 8,
             outbound=outbound,
         )
 
     for i, body in enumerate(data["inbox"]):
-        yield activity("email", i, [40, 58, 59, 60, 61, 62, 4, 40][i], -1, body, i == 7)
+        yield activity("email", i, [40, 58, 59, 60, 61, 62, 4, 40][i], 0 if i == 0 else -1, body, i == 7)
     for i, story in enumerate(data["stories"]):
         quiet = i % 5 == 1
         yield activity("email", 8 + i, i, -83 if quiet else -2, story["message"], quiet, story["title"])
@@ -81,7 +82,11 @@ def history(data):
             body = tr(EXCHANGES[(pair + pair // 260) % len(EXCHANGES)][n % 2])
             if kind == "task":
                 body = tr("Check the delivery address.|Lieferadresse prüfen.|Kiểm tra địa chỉ giao hàng.")
-            if kind == "meeting" and n < 92:
+            if kind == "meeting" and n < 12:
+                body = tr(
+                    "Agenda for the pilot review|Tagesordnung für den Pilottest|Nội dung đánh giá thử nghiệm"
+                )
+            if kind == "meeting" and 12 <= n < 92:
                 body = tr(
                     "Buyer: Can we start the trial?\nSeller: I will send the plan on {day}.|Kunde: Können wir den Test starten?\nVertrieb: Ich sende den Plan am {day}.|Khách: Ta thử nghiệm được chưa?\nBán hàng: Tôi sẽ gửi kế hoạch vào {day}."
                 ).format(day=at(-age + 2))

@@ -1,5 +1,5 @@
 H01 email0 Answer the installation question before the larger paused deal|Montagefrage vor dem größeren pausierten Auftrag klären|Trả lời về lắp đặt trước hợp đồng lớn đang tạm dừng
-H02 email9 Reply on the original proposal thread with both recipients|Im Angebotsverlauf beiden Empfängern antworten|Trả lời cả hai người trong chuỗi báo giá
+H02 email9 Add the second recipient before checking a reply to both|Vor der Antwort an beide den zweiten Empfänger ergänzen|Thêm người nhận thứ hai trước khi trả lời cả hai
 H03 email7 Answering the price question leaves the drawing due|Nach der Preisantwort bleibt die Zeichnung fällig|Trả lời về giá vẫn còn việc gửi bản vẽ
 H04 deal1 Inspect the cited change and undo only that change|Beleg prüfen und nur diese Änderung zurücknehmen|Xem bằng chứng và chỉ hoàn tác thay đổi này
 H05 deal75 Recognize yesterday’s win once and keep its history|Gestrigen Gewinn einmal feiern und im Verlauf behalten|Ghi nhận hợp đồng thắng hôm qua một lần và giữ lịch sử
@@ -49,11 +49,11 @@ R16 account40 Compare customer needs with seller capabilities|Bedarf und eigene 
 E01 email0 Draft in the buyer’s thread with the correct recipient|Im Kundenverlauf an den richtigen Empfänger schreiben|Soạn đúng chuỗi và người nhận
 E02 email3 Neither absence nor bounce earns reply points|Abwesenheit und Rückläufer geben keine Antwortpunkte|Thư vắng mặt và trả lại không được điểm phản hồi
 E03 email7 Sending the drawing resolves only that promise|Versand der Zeichnung erfüllt nur diese Zusage|Gửi bản vẽ chỉ hoàn tất lời hứa đó
-E04 message0 Turn a specific chat promise into one task|Konkrete Chatzusage einmal als Aufgabe erfassen|Tạo một việc từ cam kết trong trò chuyện
-E05 email8 Keep the buyer’s promise separate from seller tasks|Kundenzusage von eigenen Aufgaben trennen|Tách cam kết khách khỏi việc bên bán
+E04 message0 Promise a drawing in chat and check for one task|Zeichnung im Chat zusagen und genau eine Aufgabe prüfen|Hứa gửi bản vẽ trong tin nhắn và kiểm tra một việc
+E05 email8 Add a buyer promise and keep it separate from seller tasks|Kundenzusage ergänzen und von eigenen Aufgaben trennen|Thêm cam kết của khách và tách khỏi việc bên bán
 E06 email0 Verify access before sharing the message|Vor Freigabe Leserecht prüfen|Kiểm tra quyền trước khi chia sẻ thư
 E07 email48 Refile the message and remove the old link|Nachricht umhängen und alten Verweis entfernen|Chuyển thư và xóa liên kết cũ
-E08 email50 Leave uncertain mail unassigned|Unklare Post ohne Zuordnung lassen|Để thư chưa rõ ở trạng thái chưa gán
+E08 email50 Rehearse with an unknown sender and leave the copy unassigned|Mit unbekanntem Absender wiederholen und Kopie nicht zuordnen|Thử với người gửi lạ và để bản sao chưa gán
 E09 email2 Hide the newsletter and retain the buyer question|Rundbrief ausblenden und Kundenfrage behalten|Ẩn bản tin và giữ câu hỏi của khách
 E10 email4 Retry capture without duplicating the message|Erfassung ohne Dublette wiederholen|Thử thu lại mà không nhân đôi thư
 E11 email9 Check style and one signature in the draft|Stil und genau eine Signatur im Entwurf prüfen|Kiểm tra văn phong và một chữ ký trong thư nháp
@@ -84,7 +84,7 @@ M03 meeting0 Log the new transcript and separate two seller promises from one bu
 M04 meeting9 Find a slot in both time zones|Freien Termin in beiden Zeitzonen finden|Tìm giờ trống ở cả hai múi giờ
 M05 meeting10 Check a guest booking without sending an invitation|Gastbuchung ohne Einladungsversand prüfen|Kiểm tra đặt lịch khách mà không gửi lời mời
 M06 meeting11 Count only external meetings on Home|Auf Home nur externe Termine zählen|Chỉ đếm cuộc họp bên ngoài trên trang chủ
-M07 meeting12 A missed meeting must not count as held|Verpasster Termin zählt nicht als durchgeführt|Không tính cuộc hẹn bị lỡ là đã họp
+M07 meeting11 Mark a booked visit as missed and exclude it from held meetings|Gebuchten Besuch als verpasst markieren und nicht als durchgeführt zählen|Đánh dấu lỡ hẹn và không tính là đã họp
 M08 meeting13 Trace a commitment to its speaker|Zusage zum Sprecher zurückverfolgen|Xác định người nói lời cam kết
 D01 deal1 Advance only when all stage conditions hold|Nur bei erfüllten Bedingungen weiterstufen|Chỉ chuyển khi đủ điều kiện
 D02 deal0 A committee date alone leaves the proposal open|Ausschusstermin allein lässt Angebot offen|Ngày họp hội đồng chưa đủ để chuyển giai đoạn

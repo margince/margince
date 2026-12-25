@@ -51,8 +51,16 @@ def impact(paths):
                     groups.update(GROUPS[name])
                 else:
                     unknown.add(prefix + name)
-        if path.startswith(("backend/api/", "backend/internal/compose/", "frontend/src/i18n/")):
-            unknown.add(path.split("/")[1] + " shared surface")
+        for area in (
+            "backend/api/",
+            "backend/internal/compose/",
+            "frontend/src/i18n/",
+            "frontend/src/components/",
+            "backend/migrations/",
+            "frontend/src/lib/",
+        ):
+            if path.startswith(area):
+                unknown.add(area)
     return groups, unknown
 
 

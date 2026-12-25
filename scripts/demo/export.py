@@ -8,6 +8,7 @@ from pathlib import Path
 
 from edition import LOCALES, build, person
 from guide import guide
+from mail import inbox
 
 
 def export(locale, day, folder, port=None, records=None):
@@ -52,6 +53,7 @@ def export(locale, day, folder, port=None, records=None):
             + "</nav>",
         ]
     )
+    html.extend(inbox(data, folder, tr))
     for s in data["stories"]:
         i = s["account"]
         account = data["accounts"][i]

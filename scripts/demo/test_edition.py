@@ -6,6 +6,9 @@ import unittest
 from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
+from email import policy
+from email.parser import BytesParser
+from impact import impact
 
 from edition import LOCALES, build
 from export import export
@@ -30,6 +33,35 @@ class Editions(unittest.TestCase):
                 self.assertTrue(all("2028-03-08" in c["transcript"] for c in data["cards"]))
                 with self.assertRaisesRegex(ValueError, "H01 lacks email0"):
                     guide(data, folder, 8081, {})
+
+    def test_mail(self):
+        for locale in LOCALES:
+            with tempfile.TemporaryDirectory() as temp:
+                folder = Path(temp)
+                export(locale, date(2028, 2, 29), folder)
+                messages = [
+                    BytesParser(policy=policy.default).parsebytes(path.read_bytes())
+                    for path in sorted(folder.glob("*.eml"))
+                ]
+                self.assertEqual(8, len(messages))
+                self.assertEqual(8, len(set(m["Message-ID"] for m in messages)))
+                self.assertTrue(all(m["To"] == "seat10@lattice.example" for m in messages[:7]))
+                self.assertEqual(messages[7]["From"], messages[0]["To"])
+                self.assertEqual("auto-replied", messages[3]["Auto-Submitted"])
+                self.assertTrue(str(messages[4]["From"]).startswith("postmaster@"))
+                self.assertIn("20280302T090000Z", messages[5].get_payload(1).get_content())
+
+    def test_impact(self):
+        groups, unknown = impact(
+            [
+                "frontend/src/features/leads/view.ts",
+                "backend/migrations/new.sql",
+                "frontend/src/components/form.ts",
+                "frontend/src/features/other/list.ts",
+            ]
+        )
+        self.assertEqual({"L"}, groups)
+        self.assertEqual(3, len(unknown))
 
     def test_population(self):
         for locale in LOCALES:

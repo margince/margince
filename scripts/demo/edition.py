@@ -198,7 +198,7 @@ def build(locale, day):
                 if n == 25
                 else None,
                 email=f"lead{n}@{accounts[i]['domain']}",
-                created=at(-120 - n % 490 if n >= 520 else -1 - n % 21),
+                created=at(-120 - n % 490 if n >= 520 else 0),
                 owner=0 if n < 5 else 1 + n % 7,
             )
         )
