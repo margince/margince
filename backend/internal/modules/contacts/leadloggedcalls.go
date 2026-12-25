@@ -5,11 +5,14 @@ package contacts
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -20,25 +23,18 @@ func CountLoggedCallsTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit in
 	if err := requireLeadRepair(ctx); err != nil {
 		return nil, 0, err
 	}
-	rows, err := tx.Query(ctx, `SELECT id, status_set_by IS NOT DISTINCT FROM $4 FROM lead
-		WHERE id > $1 AND archived_at IS NULL AND status = ANY($2) ORDER BY id LIMIT $3`, after, openLeadStatusNames(), limit,
-		string(commonapi.LeadStatusSetByLeadStatusSetByHuman))
+	rows, err := tx.Query(ctx, `SELECT id FROM lead
+		WHERE id > $1 AND archived_at IS NULL AND status = ANY($2) ORDER BY id LIMIT $3`, after, openLeadStatusNames(), limit)
 	if err != nil {
 		return nil, 0, err
 	}
-	type openLead struct {
-		ID            ids.UUID
-		PlacedByHuman bool
-	}
-	page, err := pgx.CollectRows(rows, pgx.RowToStructByPos[openLead])
+	scanned, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 	if err != nil {
 		return nil, 0, err
 	}
-	scanned := make([]ids.UUID, 0, len(page))
 	changed := 0
-	for _, lead := range page {
-		scanned = append(scanned, lead.ID)
-		moved, err := countLeadsLoggedCalls(ctx, tx, ids.From[ids.LeadKind](lead.ID), lead.PlacedByHuman, now)
+	for _, lead := range scanned {
+		moved, err := countLeadsLoggedCalls(ctx, tx, ids.From[ids.LeadKind](lead), now)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -49,7 +45,19 @@ func CountLoggedCallsTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit in
 	return scanned, changed, nil
 }
 
-func countLeadsLoggedCalls(ctx context.Context, tx pgx.Tx, lead ids.LeadID, placedByHuman bool, now time.Time) (bool, error) {
+// countLeadsLoggedCalls reads who placed the lead under its lock. A colleague
+// may have moved or closed the lead since its page was read.
+func countLeadsLoggedCalls(ctx context.Context, tx pgx.Tx, lead ids.LeadID, now time.Time) (bool, error) {
+	if _, err := storekit.LockRow(ctx, tx, "lead", lead.UUID, storekit.LiveOnly); errors.Is(err, apperrors.ErrNotFound) {
+		return false, nil
+	} else if err != nil {
+		return false, err
+	}
+	var placedByHuman bool
+	if err := tx.QueryRow(ctx, `SELECT status_set_by IS NOT DISTINCT FROM $2 FROM lead WHERE id = $1`,
+		lead, string(commonapi.LeadStatusSetByLeadStatusSetByHuman)).Scan(&placedByHuman); err != nil {
+		return false, err
+	}
 	touches, err := leadTouchesFor(ctx, tx, lead, now)
 	if err != nil {
 		return false, err

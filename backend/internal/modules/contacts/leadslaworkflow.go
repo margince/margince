@@ -61,18 +61,17 @@ func (leadFirstResponse) Plan(_ context.Context, ev workflow.Event) (workflow.Ef
 }
 
 func (w leadFirstResponse) Apply(ctx context.Context, ev workflow.Event, eff workflow.Effect, _ *workflow.ApprovalToken) (workflow.RunResult, error) {
-	touches, err := w.store.leadResponseTouches(ctx, ids.From[ids.ActivityKind](ev.Entity.ID))
+	activity := ids.From[ids.ActivityKind](ev.Entity.ID)
+	touches, err := w.store.leadResponseTouches(ctx, activity)
 	if err != nil {
 		return workflow.RunResult{}, err
 	}
 	applied := false
 	for _, t := range touches {
-		// A day touch dated today is not yet an answer. The SLA scan stamps it
-		// once its date ends (stampDayAnswers).
-		if !isFirstResponseActivity(t) || t.respondedAt.After(slaNow(ctx)) {
+		if _, answers := answersByNow(ctx, t); !answers {
 			continue
 		}
-		set, err := w.store.RecordLeadFirstResponse(ctx, t.lead, t.respondedAt)
+		set, err := w.store.recordAnswer(ctx, t.lead, activity)
 		if err != nil {
 			return workflow.RunResult{}, fmt.Errorf("record first response on lead %s: %w", t.lead, err)
 		}
@@ -82,6 +81,50 @@ func (w leadFirstResponse) Apply(ctx context.Context, ev workflow.Event, eff wor
 		return workflow.RunResult{}, nil
 	}
 	return workflow.RunResult{Applied: eff.Actions}, nil
+}
+
+// answersByNow is when the touch answers, and whether it is a first response
+// already. A day touch dated today is not one yet. The SLA scan stamps it once
+// its date ends (stampDayAnswers).
+func answersByNow(ctx context.Context, t leadResponseTouch) (time.Time, bool) {
+	at, passed := touchFirstResponse(t, time.Time{}, slaNow(ctx))
+	return at, passed && isFirstResponseActivity(t)
+}
+
+// recordAnswer stamps the lead's first response from the activity as it stands
+// once the lead is locked. A correction that landed since the caller read the
+// activity has either been seen here, or waits for the lock and finds the stamp.
+func (s *Store) recordAnswer(ctx context.Context, leadID ids.LeadID, activity ids.ActivityID) (bool, error) {
+	if err := auth.Require(ctx, "lead", principal.ActionUpdate); err != nil {
+		return false, err
+	}
+	set := false
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		if err := auth.EnsureWritableLive(ctx, tx, "lead", leadID.UUID); err != nil {
+			return err
+		}
+		if _, err := storekit.LockRow(ctx, tx, "lead", leadID.UUID, storekit.LiveOnly); err != nil {
+			return err
+		}
+		touches, err := leadResponseTouchesTx(ctx, tx, activity)
+		if err != nil {
+			return err
+		}
+		for _, t := range touches {
+			at, answers := answersByNow(ctx, t)
+			if t.lead != leadID || !answers {
+				continue
+			}
+			if set, err = recordFirstResponseTx(ctx, tx, leadID, at); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
+		return false, nil // closed or gone: it owes no reply
+	}
+	return set, err
 }
 
 func (leadFirstResponse) IdempotencyKey(ev workflow.Event) string {
@@ -298,27 +341,35 @@ func humanCaptured(t leadResponseTouch) bool {
 func (s *Store) leadResponseTouches(ctx context.Context, activityID ids.ActivityID) ([]leadResponseTouch, error) {
 	var out []leadResponseTouch
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		args := []any{activityID}
-		arg := func(value any) int { args = append(args, value); return len(args) }
-		q := `SELECT l.lead_id, ` + leadTouchColumns(ctx, "l.lead_id", arg) + `
-			FROM activity_link l JOIN activity a ON a.id = l.activity_id
-			WHERE l.activity_id = $1 AND l.lead_id IS NOT NULL AND a.archived_at IS NULL
-			  AND ` + leadResponseEvidenceSQL
-		rows, err := tx.Query(ctx, q, args...)
-		if err != nil {
-			return err
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var t leadResponseTouch
-			if err := scanLeadTouch(rows, &t, &t.lead); err != nil {
-				return err
-			}
-			out = append(out, t)
-		}
-		return rows.Err()
+		var err error
+		out, err = leadResponseTouchesTx(ctx, tx, activityID)
+		return err
 	})
 	return out, err
+}
+
+// leadResponseTouchesTx is leadResponseTouches inside the caller's transaction.
+func leadResponseTouchesTx(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID) ([]leadResponseTouch, error) {
+	args := []any{activityID}
+	arg := func(value any) int { args = append(args, value); return len(args) }
+	q := `SELECT l.lead_id, ` + leadTouchColumns(ctx, "l.lead_id", arg) + `
+		FROM activity_link l JOIN activity a ON a.id = l.activity_id
+		WHERE l.activity_id = $1 AND l.lead_id IS NOT NULL AND a.archived_at IS NULL
+		  AND ` + leadResponseEvidenceSQL
+	rows, err := tx.Query(ctx, q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []leadResponseTouch
+	for rows.Next() {
+		var t leadResponseTouch
+		if err := scanLeadTouch(rows, &t, &t.lead); err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
 }
 
 // AdvanceLeadStatus climbs the open ladder for one lead from captured

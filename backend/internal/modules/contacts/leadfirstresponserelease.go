@@ -7,6 +7,8 @@ package contacts
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -40,8 +42,9 @@ func (s *Store) ReleaseFirstResponse(ctx context.Context, leadID ids.LeadID, now
 }
 
 // restampFromTouchesTx moves the stamp of the locked lead to the earliest live
-// touch that answers it by now, or clears it when there is none. It says whether
-// the stamp moved. A lead with no stamp keeps none.
+// touch that answers it by now. A mark a colleague made by hand counts as one.
+// With neither, it clears the stamp. It says whether the stamp moved. A lead with
+// no stamp keeps none.
 func restampFromTouchesTx(ctx context.Context, tx pgx.Tx, lock storekit.RowLock, leadID ids.LeadID, now time.Time) (bool, error) {
 	var stamp *time.Time
 	var created time.Time
@@ -56,11 +59,22 @@ func restampFromTouchesTx(ctx context.Context, tx pgx.Tx, lock storekit.RowLock,
 		return false, err
 	}
 	earliest := earliestFirstResponse(touches, created, now)
+	mark, err := displacedMark(ctx, tx, leadID)
+	if err != nil {
+		return false, err
+	}
+	marked := mark != nil && (earliest == nil || mark.At.Before(*earliest))
+	if marked {
+		earliest = &mark.At
+	}
 	if earliest != nil && earliest.Equal(*stamp) {
 		return false, nil
 	}
 	p := storekit.NewPatch()
 	p.Set(firstResponseColumn, stamp, earliest)
+	if marked {
+		p.Set(firstResponseMarkedByColumn, nil, mark.By)
+	}
 	if err := p.ApplyLocked(ctx, tx, lock); err != nil {
 		return false, err
 	}
@@ -71,6 +85,37 @@ func restampFromTouchesTx(ctx context.Context, tx pgx.Tx, lock storekit.RowLock,
 	return true, storekit.EmitEvent(ctx, tx, auditID, leadID.UUID, eventsapi.PublicEventLeadUpdated{
 		ChangedFields: map[string]any{eventKeyDelta: p.Moved()},
 	})
+}
+
+// handMark is a first response a colleague recorded by moving the lead's status.
+type handMark struct {
+	At time.Time
+	By ids.UUID
+}
+
+// displacedMark is the earliest hand mark that an earlier touch replaced on this
+// lead, or on one merged into it. The audit trail holds it. There is none once a
+// colleague has put the lead back to New, which takes the mark back.
+func displacedMark(ctx context.Context, tx pgx.Tx, leadID ids.LeadID) (*handMark, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT CAST(past.before->>'first_response_at' AS timestamptz), CAST(past.before->>'first_response_marked_by' AS uuid)
+		  FROM audit_log past
+		 WHERE past.entity_type = 'lead' AND past.entity_id IN (`+foldedLeadsSQL+`)
+		   AND past.before->>'first_response_at' IS NOT NULL AND past.before->>'first_response_marked_by' IS NOT NULL
+		   AND past.after->>'first_response_at' IS NOT NULL
+		   AND EXISTS (SELECT 1 FROM lead WHERE id = $1 AND status <> $2)
+		 ORDER BY 1 LIMIT 1`, leadID, string(LeadStatusNew))
+	if err != nil {
+		return nil, fmt.Errorf("read the reply a colleague marked by hand: %w", err)
+	}
+	mark, err := pgx.CollectOneRow(rows, pgx.RowToAddrOfStructByPos[handMark])
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil //nolint:nilnil // no mark was displaced, which is the ordinary lead
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read the reply a colleague marked by hand: %w", err)
+	}
+	return mark, nil
 }
 
 // earliestFirstResponse is the stamp of the earliest touch that answers the lead
