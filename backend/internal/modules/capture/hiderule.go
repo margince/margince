@@ -70,7 +70,7 @@ func foldHideRule(scope, raw string) (string, error) {
 		if !ok {
 			return "", &InvalidHideRuleError{Field: fieldValue, Reason: "give one email address"}
 		}
-		return folded, nil
+		return foldedSenderAddress(folded), nil
 	case HideRuleDomain:
 		domain := strings.TrimPrefix(strings.TrimSpace(raw), "@")
 		// ParseDomain only judges the value; it drops a leading www, which ingest keeps.
@@ -215,7 +215,7 @@ func auditHideRule(ctx context.Context, tx pgx.Tx, change string, rule ids.UUID,
 // hideRuleMatchSQL is the rule of the importing seat $2 that names the sender
 // $3 or the folded domain $4 of a message. The newest of two matches wins.
 const hideRuleMatchSQL = `SELECT r.id, r.scope FROM capture_hide_rule r WHERE r.user_id = $2
-	  AND ((r.scope = 'sender' AND r.value = $3) OR (r.scope = 'domain' AND r.value = $4))
+	  AND ((r.scope = 'sender' AND r.value IN ($3, $5)) OR (r.scope = 'domain' AND r.value = $4))
 	ORDER BY r.created_at DESC, r.id LIMIT 1`
 
 // hideRuleProtectedSQL is a message or thread a colleague filed, or whose
@@ -233,6 +233,37 @@ func foldedSenderDomain(address string) string {
 		return *folded
 	}
 	return ""
+}
+
+// foldedSenderAddress spells the domain part of an address as a domain rule
+// does, so a sender rule meets mail whichever spelling of the domain it used.
+func foldedSenderAddress(address string) string {
+	at := strings.LastIndex(address, "@")
+	domain := foldedSenderDomain(address)
+	if at < 0 || domain == "" {
+		return address
+	}
+	return address[:at+1] + domain
+}
+
+// liftRuleHideForNewImporter shows a mail that only a standing rule hid once
+// another mailbox imports it. The rule is one seat's choice about its own
+// mailbox, and the row is shared, so it must not hide the colleague's copy.
+func liftRuleHideForNewImporter(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (bool, error) {
+	importer, shared := currentImporter(ctx)
+	if importer == ids.Nil {
+		return false, nil
+	}
+	tag, err := tx.Exec(ctx, `UPDATE activity n SET hidden_at = NULL
+	  WHERE n.id = $1 AND n.hidden_at IS NOT NULL AND `+provenance.MailHiddenByRuleSQL("n")+`
+	    AND NOT EXISTS (SELECT 1 FROM capture_import ci WHERE ci.activity_id = n.id AND `+importerSQL(shared)+`)`,
+		id, importer)
+	if err != nil || tag.RowsAffected() == 0 {
+		return false, err
+	}
+	_, err = storekit.AuditEventWithEvidence(ctx, tx, "restore", "activity", id.UUID,
+		map[string]any{"hidden": false}, map[string]any{"reason": "second_mailbox"})
+	return err == nil, err
 }
 
 // applyHideRules hides a newly captured inbound email that one of the
@@ -260,7 +291,7 @@ func applyHideRules(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
 	err = tx.QueryRow(ctx, `UPDATE activity n SET hidden_at = now(), hidden_by = NULL
 	  FROM (`+hideRuleMatchSQL+`) m
 	  WHERE n.id = $1 AND n.hidden_at IS NULL AND NOT `+hideRuleProtectedSQL+`
-	  RETURNING m.id, m.scope`, id, seat, *sender, foldedSenderDomain(*sender)).Scan(&rule, &scope)
+	  RETURNING m.id, m.scope`, id, seat, *sender, foldedSenderDomain(*sender), foldedSenderAddress(*sender)).Scan(&rule, &scope)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}

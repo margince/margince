@@ -204,3 +204,69 @@ func TestAFirstDeliveryOfAStoredReplyStillJoinsTheSeatsHiddenThread(t *testing.T
 		t.Error("a reply the seat first received after a colleague stored it came back visible")
 	}
 }
+
+// A rule is one seat's choice about its own mailbox. The mail it hid stays
+// hidden for that seat's own sync, but a colleague's mailbox that holds the same
+// message shows it, and a hidden message does not hide the replies of others.
+func TestAStandingRuleNeverHidesAColleaguesMailOrTheRestOfAThread(t *testing.T) {
+	t.Parallel()
+	ctx, db := bootstrapInternalMailWorkspace(t)
+	owner, _ := setupCaptureDB(t)
+	seat, other := ids.NewV7(), ids.NewV7()
+	for _, user := range []ids.UUID{seat, other} {
+		email := user.String() + "@seat.test"
+		if _, err := owner.Exec(ctx, `INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Seat')`, user, email); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := owner.Exec(ctx, `INSERT INTO capture_owner_identity (user_id, kind, value, created_by) VALUES ($1, 'address', $2, 'test')`, user, email); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := capture.NewHideRuleStore(db).Add(hideRuleSeat(ctx, seat), capture.HideRuleSender, "news@promo.example"); err != nil {
+		t.Fatal(err)
+	}
+	sink := capture.NewSink(db)
+	captured := func(sourceID, from, thread string, user ids.UUID) {
+		t.Helper()
+		as := principal.WithActor(ctx, principal.Principal{
+			Type: principal.PrincipalConnector, ID: "connector:imap", UserID: user, OnBehalfOf: user,
+			Permissions: principal.Permissions{
+				RoleKeys: []string{"capture"},
+				Objects:  map[string]principal.ObjectGrant{"activity": {Create: true}, "contact": {Create: true}},
+				RowScope: principal.RowScopeAll,
+			},
+		})
+		rec := mailRecord(sourceID, from, from, user.String()+"@seat.test")
+		rec.ThreadKey = thread
+		if _, err := sink.Upsert(as, rec); err != nil {
+			t.Fatalf("capturing %s: %v", sourceID, err)
+		}
+	}
+	hiddenNow := func(sourceID string) bool {
+		t.Helper()
+		var at *string
+		if err := owner.QueryRow(ctx, `SELECT hidden_at::text FROM activity WHERE source_id = $1`, sourceID).Scan(&at); err != nil {
+			t.Fatal(err)
+		}
+		return at != nil
+	}
+
+	captured("shared-news", "news@promo.example", "thread-news", seat)
+	if !hiddenNow("shared-news") {
+		t.Fatal("the rule did not hide the mail the seat received")
+	}
+	captured("shared-news", "news@promo.example", "thread-news", other)
+	if hiddenNow("shared-news") {
+		t.Error("a colleague's copy of the same mail stayed hidden by the first seat's rule")
+	}
+	var importers int
+	if err := owner.QueryRow(ctx, `SELECT count(*) FROM capture_import ci JOIN activity a ON a.id = ci.activity_id WHERE a.source_id = 'shared-news'`).Scan(&importers); err != nil || importers != 2 {
+		t.Errorf("importers = %d, %v; want both mailboxes linked", importers, err)
+	}
+
+	captured("only-news", "news@promo.example", "thread-only", seat)
+	captured("thread-reply", "customer@client.example", "thread-only", seat)
+	if !hiddenNow("only-news") || hiddenNow("thread-reply") {
+		t.Errorf("rule-hidden = %v, customer reply hidden = %v; want true, false", hiddenNow("only-news"), hiddenNow("thread-reply"))
+	}
+}
