@@ -10,6 +10,7 @@ import {
 import { useEffect } from "react";
 import { addressFrom } from "../features/brief/brief.view";
 import { type AccessSnapshot, grants } from "../lib/accessgrants";
+import { healthScope } from "../lib/healthscopekey";
 import { homeDealsOptions } from "../lib/homedeals";
 import { currentParams, type UrlParams } from "../lib/urlstate";
 import { notePrefetched } from "./queryclient";
@@ -78,7 +79,7 @@ export function prefetchHome(
 export function useHomePrefetch(opensHome: boolean, me: AccessSnapshot): void {
   const client = useQueryClient();
   const readsDeals = mayReadHomeDeals(me);
-  const seat = me?.user?.id;
+  const seat = healthScope(me);
   useEffect(() => {
     if (!opensHome || !readsDeals || seat === undefined) {
       return;

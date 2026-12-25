@@ -117,13 +117,17 @@ const DRAWER_DIALS = [
   "selected",
 ];
 
-/** Close the drawer onto Home as it stood under it. */
-export function closeQueue(): void {
+export function withoutQueue() {
   const next = new Map(currentParams());
-  if (!drawerOpen(next)) return;
   next.delete("queue");
   for (const dial of DRAWER_DIALS) next.delete(dial);
-  closeOnto({ screen: "home" }, next);
+  return next;
+}
+
+/** Close the drawer onto Home as it stood under it. */
+export function closeQueue(): void {
+  if (drawerOpen(currentParams()))
+    closeOnto({ screen: "home" }, withoutQueue());
 }
 
 /**

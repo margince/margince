@@ -13,15 +13,20 @@ import { Button } from "../../design-system/atoms";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { useT } from "../../i18n";
 import { markJourney } from "../../lib/journeymarks";
-import { replaceDial, useUrlParams } from "../../lib/urlstate";
+import {
+  replaceDial,
+  useAddressWriters,
+  useUrlParams,
+} from "../../lib/urlstate";
 import { WORKLIST_VIEW_PARAM } from "../../lib/worklistrouting";
+import { withoutQueue } from "./brief.queue";
 import {
   DailyEmptyTab,
   DailyLeftPane,
   DailyRoundHead,
   DrawerFoot,
 } from "./daily.drawer";
-import { beginRound, type Round } from "./daily.round";
+import { beginRound, type Round, useBeginRound } from "./daily.round";
 import {
   type DrawerPlace,
   TASK_KEY,
@@ -261,19 +266,6 @@ function DailyPanel({
   );
 }
 
-/** Opening Focus begins its round from the day's proposal, once. */
-function useBeginRound(
-  on: boolean,
-  round: Round,
-  proposal: readonly string[],
-  day: string,
-) {
-  const begin = on && !round.begun && proposal.length > 0;
-  useEffect(() => {
-    if (begin) beginRound(day, proposal);
-  }, [begin, day, proposal]);
-}
-
 /** The drawer is drawn: the benchmark reads how long that took from the press. */
 function useDrawnMark() {
   useLayoutEffect(() => {
@@ -427,6 +419,22 @@ function QueuePanel({
 
 function HomeQueue({ view }: Readonly<{ view: ListView }>) {
   const read = useDrawerRead();
+  const { replaceParams } = useAddressWriters();
+  const leave = useLeaveCall();
+  useEffect(() => {
+    if (read.withdrawn) {
+      leave();
+      replaceParams(withoutQueue());
+    }
+  }, [read.withdrawn, leave, replaceParams]);
+  if (!read.data || read.withdrawn) return null;
+  return <AuthorisedQueue read={read} view={view} />;
+}
+
+function AuthorisedQueue({
+  read,
+  view,
+}: Readonly<{ read: DrawerRead; view: ListView }>) {
   const { queue, waiting, round, proposal, day } = read;
   const shown = rowsOf(view, read);
   const known = useMemo(() => [...queue, ...waiting], [queue, waiting]);

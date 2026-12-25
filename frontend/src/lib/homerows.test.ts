@@ -12,7 +12,7 @@ import { worklistKey } from "./workkeys";
 
 type Item = HomeDeals["other_work"][number];
 
-const key = homeDealsKeyFor("seat-a");
+const key = homeDealsKeyFor(JSON.stringify(["seat-a", null, null]));
 
 // A client whose signed-in seat is seat-a: Home is edited for that seat only.
 const seated = () => {

@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { homeDeals } from "../testing/home.fixtures";
 import { meFixture, READS_RECORDS } from "../testing/mefixture";
+import { healthScope } from "./healthscopekey";
 import { homeDealsOptions, useHomeDeals } from "./homedeals";
 
 afterEach(() => {
@@ -28,7 +29,7 @@ it("never renders the previous seat's Home to the next seat", async () => {
   const client = new QueryClient();
   client.setQueryData(["me"], seat("seat-a"));
   client.setQueryData(
-    homeDealsOptions("seat-a").queryKey,
+    homeDealsOptions(healthScope(seat("seat-a")) ?? "").queryKey,
     homeDeals([], [], { as_of: "2026-08-31T06:00:00Z" }),
   );
   const seen: Array<string | undefined> = [];
@@ -52,4 +53,60 @@ it("never renders the previous seat's Home to the next seat", async () => {
   });
   expect(seen.length).toBeGreaterThan(0);
   expect(seen.every((as_of) => as_of === undefined)).toBe(true);
+});
+
+it.each([401, 403, 503])(
+  "handles cached Home after HTTP %i",
+  async (status) => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const options = homeDealsOptions("scope");
+    const home = homeDeals([], []);
+    client.setQueryData(options.queryKey, home);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ status }, { status })),
+    );
+    await expect(
+      client.fetchQuery({ ...options, staleTime: 0 }),
+    ).rejects.toBeDefined();
+    expect(client.getQueryData(options.queryKey)).toEqual(
+      status === 503 ? home : undefined,
+    );
+    client.clear();
+  },
+);
+
+it("expires protected data when a recheck hangs and rejects its late answer", async () => {
+  vi.useFakeTimers();
+  const client = new QueryClient({
+    defaultOptions: { queries: { gcTime: Infinity } },
+  });
+  try {
+    const options = { ...homeDealsOptions("scope"), staleTime: 0 };
+    const home = homeDeals([], []);
+    const held = Promise.withResolvers<Response>();
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json(home))
+        .mockReturnValueOnce(held.promise),
+    );
+    await client.fetchQuery(options);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(client.getQueryData(options.queryKey)).toEqual(home);
+    const late = client.fetchQuery(options);
+    const cancelled = expect(late).rejects.toBeDefined();
+    await vi.advanceTimersByTimeAsync(780_000);
+    expect(client.getQueryData(options.queryKey)).toBeUndefined();
+    held.resolve(Response.json(home));
+    await cancelled;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(client.getQueryData(options.queryKey)).toBeUndefined();
+  } finally {
+    client.clear();
+    vi.useRealTimers();
+  }
 });

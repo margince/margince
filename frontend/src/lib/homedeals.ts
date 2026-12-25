@@ -6,17 +6,19 @@
 // own prefix, so a disposition write that stales the Worklist stales Home too.
 
 import {
-  keepPreviousData,
+  type QueryClient,
   queryOptions,
   useMutation,
   useQueries,
   useQuery,
+  useQueryClient,
 } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { stable } from "../format/collate";
-import { unwrap } from "./problem";
-import { useMe } from "./session";
+import { previousOfScope, useHealthScope } from "./healthscope";
+import { ProblemError, unwrap } from "./problem";
 import { HOME_DAY_FRESH_MS, worklistKey } from "./workkeys";
 
 export type HomeDeals = components["schemas"]["HomeDeals"];
@@ -82,7 +84,13 @@ export function untilNextHomeDue(
     [
       data?.review?.next_review,
       ...(data?.deals ?? []).flatMap((row) => [row.due?.at, row.pause_ends_at]),
-      ...(data?.other_work ?? []).map((item: WorklistItem) => item.due_at),
+      ...(data?.other_work ?? []).flatMap((item: WorklistItem) => {
+        const due = Date.parse(item.due_at ?? "");
+        return Number.isFinite(due) &&
+          item.because.some((r) => r.kind === "promised")
+          ? [item.due_at, new Date(due - 30 * 60_000).toISOString()]
+          : [item.due_at];
+      }),
       ...(data?.leads.rows ?? []).flatMap((lead) => [
         lead.reply?.sla_deadline_at,
         lead.next_attempt?.at,
@@ -115,11 +123,121 @@ function personalWork(home: HomeDeals): HomeDeals {
   return { ...home, counts, deals };
 }
 
+const withdrawalChannel = "home-access-withdrawn";
+
+const accessLifetime = 15 * 60_000;
+const checked = new WeakMap<
+  object,
+  { until: number; timer: ReturnType<typeof setTimeout> }
+>();
+const tab = Math.random().toString(36);
+
+function announceWithdrawal(recheck: boolean) {
+  if (typeof BroadcastChannel === "undefined") return;
+  const channel = new BroadcastChannel(withdrawalChannel);
+  channel.postMessage({ tab, recheck });
+  channel.close();
+}
+
+function narrowed(before: HomeDeals, after: HomeDeals) {
+  return (
+    (["deals", "leads", "other_work", "meetings"] as const).some(
+      (key) =>
+        before.sections[key]?.state === "loaded" &&
+        after.sections[key]?.state !== "loaded",
+    ) ||
+    (before.review?.as_of && !after.review?.as_of)
+  );
+}
+
+function withdrawHome(
+  client: QueryClient,
+  current?: readonly unknown[],
+  expiredOnly = false,
+) {
+  for (const query of client
+    .getQueryCache()
+    .findAll({ queryKey: homeDealsKey })) {
+    if (expiredOnly && (checked.get(query)?.until ?? Infinity) > Date.now())
+      continue;
+    clearTimeout(checked.get(query)?.timer);
+    checked.delete(query);
+    if (query.queryKey !== current) void query.cancel({ silent: true });
+    query.setState({
+      data: undefined,
+      dataUpdatedAt: 0,
+      error: new ProblemError(null, undefined, expiredOnly ? 503 : 403),
+      isInvalidated: true,
+      fetchStatus: "idle",
+      status: "error",
+    });
+  }
+}
+
+function useHomeWithdrawal() {
+  const client = useQueryClient();
+  useEffect(() => {
+    const expire = () => withdrawHome(client, undefined, true);
+    const channel =
+      typeof BroadcastChannel === "undefined"
+        ? undefined
+        : new BroadcastChannel(withdrawalChannel);
+    if (channel)
+      channel.onmessage = ({ data }) => {
+        if (data?.tab === tab) return;
+        withdrawHome(client);
+        if (data?.recheck)
+          void client.invalidateQueries({ queryKey: homeDealsKey });
+      };
+    window.addEventListener("pageshow", expire);
+    document.addEventListener("visibilitychange", expire);
+    expire();
+    return () => {
+      window.removeEventListener("pageshow", expire);
+      document.removeEventListener("visibilitychange", expire);
+      channel?.close();
+    };
+  }, [client]);
+}
+
+function checkAccess(
+  client: QueryClient,
+  key: readonly unknown[],
+  signal: AbortSignal,
+  response?: Response,
+) {
+  signal.throwIfAborted();
+  if (response?.ok) {
+    const query = client.getQueryCache().find({ queryKey: key, exact: true });
+    if (query) {
+      const until = Date.now() + accessLifetime;
+      clearTimeout(checked.get(query)?.timer);
+      const ref = new WeakRef(query);
+      const timer = setTimeout(() => {
+        const current = ref.deref();
+        if (current && checked.get(current)?.until === until)
+          withdrawHome(client, undefined, true);
+      }, accessLifetime);
+      checked.set(query, { until, timer });
+    }
+  }
+  if (response?.status !== 401 && response?.status !== 403) return;
+  withdrawHome(client, key);
+  announceWithdrawal(false);
+}
+
 export function homeDealsOptions(seat: string) {
   return queryOptions({
     queryKey: homeDealsKeyFor(seat),
-    queryFn: async ({ signal }) =>
-      personalWork(unwrap(await api.GET("/home/deals", { signal }))),
+    queryFn: async ({ signal, client, queryKey }) => {
+      const result = await api.GET("/home/deals", { signal });
+      checkAccess(client, queryKey, signal, result.response);
+      const home = personalWork(unwrap(result));
+      const previous = client.getQueryData<HomeDeals>(queryKey);
+      if (previous && narrowed(previous, home)) announceWithdrawal(true);
+      return home;
+    },
+    retry: false,
     staleTime: HOME_FOLLOW_MS,
     refetchOnWindowFocus: (query) =>
       query.state.data?.plan?.mode === "dated" ? "always" : true,
@@ -130,7 +248,8 @@ export function homeDealsOptions(seat: string) {
 }
 
 export function useHomeDeals() {
-  const seat = useMe().data?.user?.id;
+  const seat = useHealthScope();
+  useHomeWithdrawal();
   return useQuery({
     ...homeDealsOptions(seat ?? ""),
     enabled: seat !== undefined,
@@ -156,14 +275,16 @@ export function homeRowChunks(dealIds: readonly string[]): string[][] {
  */
 export function homeDealRowsOptions(seat: string, dealIds: readonly string[]) {
   return queryOptions({
-    queryKey: [...homeDealsKey, "rows", seat, dealIds] as const,
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/home/deals/rows", {
-          params: { query: { id: [...dealIds] } },
-          signal,
-        }),
-      ),
+    queryKey: [...homeDealsKey, "rows", dealIds, seat] as const,
+    queryFn: async ({ signal, client, queryKey }) => {
+      const result = await api.GET("/home/deals/rows", {
+        params: { query: { id: [...dealIds] } },
+        signal,
+      });
+      checkAccess(client, queryKey, signal, result.response);
+      return unwrap(result);
+    },
+    retry: false,
     staleTime: HOME_DAY_FRESH_MS,
     refetchOnWindowFocus: true,
     refetchInterval: (query) =>
@@ -175,7 +296,7 @@ export function homeDealRowsOptions(seat: string, dealIds: readonly string[]) {
         Date.now(),
       ),
     // Cards that load later change the ids. The rows read before stay drawn.
-    placeholderData: keepPreviousData,
+    placeholderData: previousOfScope(seat),
   });
 }
 
@@ -193,7 +314,8 @@ export type HomeDealRowsRead = Readonly<{
  * in a failed request, which `failed` names.
  */
 export function useHomeDealRows(dealIds: readonly string[]): HomeDealRowsRead {
-  const seat = useMe().data?.user?.id;
+  const seat = useHealthScope();
+  useHomeWithdrawal();
   const chunks = homeRowChunks(dealIds);
   const queries = useQueries({
     queries: chunks.map((chunk) => ({
@@ -219,7 +341,9 @@ export function useHomeDealRows(dealIds: readonly string[]): HomeDealRowsRead {
 }
 
 export function useRefreshHomeReview() {
+  const client = useQueryClient();
   return useMutation({
+    onSuccess: () => client.invalidateQueries({ queryKey: homeDealsKey }),
     mutationFn: async () => unwrap(await api.POST("/home/review/refresh")),
     retry: false,
   });

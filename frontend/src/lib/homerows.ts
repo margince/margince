@@ -7,6 +7,7 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 import type { components } from "../api/schema";
+import { healthScope } from "./healthscopekey";
 import {
   type HomeDealRow,
   type HomeDealState,
@@ -173,9 +174,7 @@ export async function patchHome(
   client: QueryClient,
   change: (home: HomeDeals) => HomeDeals,
 ): Promise<() => void> {
-  const seat = client.getQueryData<{ user?: { id?: string } }>(
-    sessionOptions.queryKey,
-  )?.user?.id;
+  const seat = healthScope(client.getQueryData(sessionOptions.queryKey));
   if (seat === undefined) return () => {};
   const queryKey = homeDealsKeyFor(seat);
   const cache = client.getQueryCache();

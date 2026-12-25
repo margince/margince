@@ -74,6 +74,12 @@ function useDailyRead() {
   const complete = !!data && !stale && everySourceAnswered(data.sections);
   return {
     data,
+    withdrawn:
+      (query.isError && !data) ||
+      (data?.sections.deals.state === "failed" &&
+        data.sections.leads.state === "failed" &&
+        !queue.length &&
+        !data.other_work.length),
     queue,
     now,
     staleSince,
