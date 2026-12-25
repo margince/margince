@@ -53,7 +53,7 @@ func (u units) run(ctx context.Context, view capture.ChatView, who capture.ChatC
 	for _, unit := range u.withHook() {
 		in := extension.ChatView{Provider: view.Provider, Channel: view.Channel, Sender: view.Sender, Text: view.Text}
 		out, err := mailhooks.Call(ctx, func(c context.Context) (extension.ChatCounterparty, error) {
-			return unit.ChatHooks.Counterparty(c, in, extension.ChatCounterparty{DisplayName: who.DisplayName, LinkOnly: who.LinkOnly, Hold: who.Hold, LabelIDs: slices.Clone(who.LabelIDs)})
+			return unit.ChatHooks.Counterparty(c, in, extension.ChatCounterparty{DisplayName: who.DisplayName, LinkOnly: who.LinkOnly, Hold: who.Hold, LabelIDs: labelSlots(who.LabelIDs)})
 		})
 		base := capture.HookChange{Unit: string(unit.Name), Hook: hookCounterparty}
 		if err != nil {
@@ -96,12 +96,18 @@ func effectOf(before capture.ChatCounterparty, out extension.ChatCounterparty) s
 	return capture.EffectRenamed
 }
 
-// addLabels keeps what is already chosen and adds the new ids, without repeats,
-// up to extension.ChatLabelLimit.
-func addLabels(have, add []string) []string {
+// labelSlots lays the chosen ids into the hook's fixed slots.
+func labelSlots(chosen []string) (slots [extension.ChatLabelLimit]string) {
+	copy(slots[:], chosen)
+	return slots
+}
+
+// addLabels keeps what is already chosen and adds the new ids, without repeats
+// and without empty slots, up to extension.ChatLabelLimit.
+func addLabels(have []string, add [extension.ChatLabelLimit]string) []string {
 	out := slices.Clone(have)
 	for _, id := range add {
-		if len(out) < extension.ChatLabelLimit && !slices.Contains(out, id) {
+		if id != "" && len(out) < extension.ChatLabelLimit && !slices.Contains(out, id) {
 			out = append(out, id)
 		}
 	}

@@ -11,7 +11,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"reflect"
 	"strings"
 	"testing"
 
@@ -252,7 +251,7 @@ func TestTheFixtureDeclaresAChatHookThatKeepsCoresAnswer(t *testing.T) {
 		t.Fatalf("declared chat hook is not valid: %v", err)
 	}
 	in := extension.ChatCounterparty{DisplayName: "Ann"}
-	if out, err := hooks.Counterparty(context.Background(), extension.ChatView{}, in); err != nil || !reflect.DeepEqual(out, in) {
+	if out, err := hooks.Counterparty(context.Background(), extension.ChatView{}, in); err != nil || out != in {
 		t.Fatalf("hook changed core's answer: %v, %v", out, err)
 	}
 }

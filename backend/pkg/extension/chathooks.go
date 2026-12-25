@@ -55,12 +55,13 @@ type ChatCounterparty struct {
 	// opens it, and the contact is filed link-only. It is never a drop or a
 	// delete. A hook may set it and never clear it.
 	Hold bool
-	// LabelIDs are ids of labels the workspace already defines, to file the
+	// LabelIDs are ids of labels the workspace already defines, one per slot and
+	// empty slots unused, to file the
 	// sender's contact under. A hook may only add: it cannot create a label, name
 	// one that is retired or unknown (core skips it), or remove one. At most
 	// ChatLabelLimit are kept, a label changes who reads nothing, and a label a human removed stays
 	// removed. Core files none when the answer is a hold.
-	LabelIDs []string
+	LabelIDs [ChatLabelLimit]string
 	// Reason is one of the unit's declared ChatHooks.Reasons. A hook that
 	// changes the result must name one, or core ignores the change.
 	Reason string

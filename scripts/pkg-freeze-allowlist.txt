@@ -43,4 +43,3 @@ github.com/margince/margince/backend/pkg/extension: Deals.Get: removed # an outs
 github.com/margince/margince/backend/pkg/extension: Deals.Responsible: removed # an outside extension calling it stops compiling; use Deals.ResponsibleAs with the unit's service member, ratified in #14180
 github.com/margince/margince/backend/pkg/extension: Directory.Emails: removed # an outside extension calling it stops compiling; use Directory.EmailsAs with the unit's service member, ratified in #14180
 github.com/margince/margince/backend/pkg/extension: Core.ChatThreads: added # one new read-only door on Core that lists the threads of a connected Teams channel, gated by activity:read and the unit read allowance; ratified in #15005
-github.com/margince/margince/backend/pkg/extension: ChatCounterparty: old is comparable, new is not # an outside extension comparing two ChatCounterparty values with == stops compiling; compare the fields or use reflect.DeepEqual, ratified in #15527

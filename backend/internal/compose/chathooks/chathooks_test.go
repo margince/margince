@@ -137,7 +137,7 @@ func TestAHoldAnswerWithoutADeclaredReasonIsIgnored(t *testing.T) {
 func TestLabelsAreAddedWithoutRepeatsUpToTheLimit(t *testing.T) {
 	label := func(ids ...string) chatHook {
 		return func(_ context.Context, _ extension.ChatView, w extension.ChatCounterparty) (extension.ChatCounterparty, error) {
-			w.LabelIDs, w.Reason = ids, "declared"
+			w.LabelIDs, w.Reason = labelSlots(ids), "declared"
 			return w, nil
 		}
 	}
@@ -153,7 +153,7 @@ func TestLabelsAreAddedWithoutRepeatsUpToTheLimit(t *testing.T) {
 
 func TestLabelsWithoutADeclaredReasonAreIgnored(t *testing.T) {
 	hook := func(_ context.Context, _ extension.ChatView, w extension.ChatCounterparty) (extension.ChatCounterparty, error) {
-		w.LabelIDs = []string{"a"}
+		w.LabelIDs = labelSlots([]string{"a"})
 		return w, nil
 	}
 	out, changes := New(serve(unit(hook))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{})
