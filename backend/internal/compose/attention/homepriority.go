@@ -4,6 +4,7 @@
 package attention
 
 import (
+	"math"
 	"slices"
 	"time"
 
@@ -96,8 +97,8 @@ func (bands *priorityGroups) collectBuyers(home briefapi.HomeDeals, requests map
 	}
 }
 
-// Rows arrive in factual order. Bucket once so ties stay stable and a
-// reviewed obligation promoted by a live signal keeps its explanation.
+// The briefing and OtherWork share one order. Starting from factual order
+// keeps ties stable when live work overtakes a recommendation.
 func homeOrder(home briefapi.HomeDeals) []briefapi.HomePriorityRef {
 	var bands priorityGroups
 	requests := bands.collectWork(home)
@@ -110,13 +111,13 @@ func homeOrder(home briefapi.HomeDeals) []briefapi.HomePriorityRef {
 		}
 	}
 	order := []briefapi.HomePriorityRef{}
-	seen := map[string]bool{}
+	ranks := reviewRanks{}
 	for _, band := range bands {
 		for _, key := range band {
-			if seen[key] {
+			if ranks[key] != 0 {
 				continue
 			}
-			seen[key] = true
+			ranks[key] = math.MaxInt - len(order)
 			origin := briefapi.HomePriorityRefOriginLive
 			if reviewed[key] {
 				origin = briefapi.HomePriorityRefOriginReviewed
@@ -124,6 +125,7 @@ func homeOrder(home briefapi.HomeDeals) []briefapi.HomePriorityRef {
 			order = append(order, briefapi.HomePriorityRef{Obligation: key, Origin: origin})
 		}
 	}
+	ranks.orderWork(home.OtherWork)
 	return order
 }
 

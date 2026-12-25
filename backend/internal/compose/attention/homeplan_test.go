@@ -268,3 +268,25 @@ func TestWithheldMailCannotCarrySavedWords(t *testing.T) {
 		t.Fatal("a later scan overrode a withheld message")
 	}
 }
+
+func TestHomeWorkFollowsLivePromotionsAndKeepsAdvice(t *testing.T) {
+	t.Parallel()
+	due := rankInstant.Add(10 * time.Minute)
+	promise := classifyCommitment(briefapi.AttentionItem{Id: "promise", Source: "conversation_claim", DueAt: &due}, rankInstant)
+	buyer := briefapi.WorklistItem{Id: "buyer", Source: sourceWaiting, Level: levelWaiting, Consequence: buyerWaits}
+	routine := briefapi.WorklistItem{Id: "routine", Source: sourceTask}
+	items := []briefapi.HomeDecision{
+		{Obligation: "activity:routine", Action: briefapi.HomeDecisionActionAct, Why: "Share case study."},
+		{Obligation: "mail:buyer", Action: briefapi.HomeDecisionActionAct, Why: "Confirm the scope."},
+	}
+	home := briefapi.HomeDeals{AsOf: rankInstant, Plan: &briefapi.HomePlan{Items: items}, OtherWork: []briefapi.WorklistItem{promise.item, buyer, routine}}
+	order := homeOrder(home)
+	if len(order) != 3 || order[1].Origin != briefapi.HomePriorityRefOriginReviewed {
+		t.Fatalf("lost advice from promoted buyer: %+v", order)
+	}
+	for i, want := range []string{"activity:promise", "mail:buyer", "activity:routine"} {
+		if got := workObligation(home.OtherWork[i]); got != want || order[i].Obligation != want {
+			t.Errorf("position %d: work %q, briefing %q, want %q", i, got, order[i].Obligation, want)
+		}
+	}
+}
