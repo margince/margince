@@ -434,10 +434,8 @@ test.describe("calling a contact", () => {
       await page.getByRole("button", { name: de["daily.other.tasks"] }).click();
       const opener = page.getByRole("button", { name: subject, exact: true });
       await opener.click();
-      const panel = page.getByRole("dialog").locator(".home-task");
-      await expect(
-        panel.getByRole("heading", { level: 2, name: subject }),
-      ).toBeVisible();
+      const panel = page.getByRole("dialog").locator(".home-focus");
+      await expect(panel.getByText(subject).first()).toBeVisible();
       return { opener, panel };
     }
 
@@ -457,7 +455,11 @@ test.describe("calling a contact", () => {
       await settleAnimations(page);
       await expectNoAaViolations(page, "home (task to call open)");
 
-      await panel.locator("a[href], button:not([disabled])").first().focus();
+      await panel
+        .locator("a[href], button:not([disabled])")
+        .filter({ visible: true })
+        .first()
+        .focus();
       for (let press = 0; press < 12; press += 1) {
         if (await number.evaluate((node) => node === document.activeElement)) {
           break;

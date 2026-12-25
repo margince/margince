@@ -328,6 +328,42 @@ describe("SentenceList leading claim", () => {
   });
 });
 
+describe("SentenceList marks", () => {
+  const read = [
+    { text: "The account is drifting.", nature: "assessment", evidence: [] },
+    { text: "Call them this week.", nature: "recommendation", evidence: [] },
+  ] satisfies BriefSentence[];
+
+  it.each([
+    [false, 1, 0],
+    [true, 0, 2],
+  ])(
+    "names the block by its chip or each line by its kind, quiet %s",
+    (quiet, chips, kinds) => {
+      render(
+        <LocaleProvider initial="en">
+          <SentenceList kind="summary" quiet={quiet} sentences={read} />
+        </LocaleProvider>,
+      );
+      expect(document.querySelectorAll(".voice-name")).toHaveLength(chips);
+      expect(document.querySelectorAll(".co-brief-nature")).toHaveLength(kinds);
+    },
+  );
+
+  it("draws no list under a lead that says it all", () => {
+    render(
+      <LocaleProvider initial="en">
+        <SentenceList
+          kind="summary"
+          sentences={read.slice(0, 1)}
+          leadWithJudgement
+        />
+      </LocaleProvider>,
+    );
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+});
+
 describe("SentenceList sources", () => {
   const meeting: Cited = {
     entity_type: "activity",

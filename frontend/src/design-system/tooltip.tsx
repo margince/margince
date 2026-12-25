@@ -207,9 +207,11 @@ export type { Tooltip };
  * so the ref this hands back fits the element it goes on. A ref typed to
  * HTMLElement would not: a `Ref<HTMLSpanElement>` may be written by React with
  * any span, which a holder of the wider type cannot promise to accept.
+ *
+ * Without `text` the tip says what the element draws, for words a child decides.
  */
 export function useTruncationTooltip<T extends HTMLElement = HTMLElement>(
-  text: string,
+  text?: string,
 ): Tooltip<T> {
   return useTip<T>(text, clipped, true);
 }
@@ -219,7 +221,7 @@ export function useTruncationTooltip<T extends HTMLElement = HTMLElement>(
  * link. Focus on that control raises the tip, so the anchor takes no tab stop.
  */
 export function useTruncationTooltipAround<T extends HTMLElement = HTMLElement>(
-  text: string,
+  text?: string,
 ): Tooltip<T> {
   return useTip<T>(text, clipped, false);
 }
@@ -343,7 +345,7 @@ export function useEscapeDismisses(
  * stop of its own — a truncated heading does, and a button already has one.
  */
 function useTip<T extends HTMLElement>(
-  text: string,
+  text: string | undefined,
   worthShowing: (anchor: T | null) => boolean,
   earnsTabStop: boolean,
   side: TipSide = "above",
@@ -351,6 +353,7 @@ function useTip<T extends HTMLElement>(
   const anchor = useRef<T | null>(null);
   const box = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
+  const [drawn, setDrawn] = useState("");
   useTopLayer(box, open);
   // Whether the text is clipped AT REST, which is a different question from
   // whether to show the tip now: this one decides whether the element is worth
@@ -403,6 +406,7 @@ function useTip<T extends HTMLElement>(
       const shown = worth && !hasOpenPopup(anchor.current);
       if (shown) {
         raisedBy.current = by;
+        setDrawn(anchor.current?.textContent ?? "");
       }
       setOpen(shown);
     },
@@ -457,7 +461,7 @@ function useTip<T extends HTMLElement>(
                 : undefined
             }
           >
-            {text}
+            {text ?? drawn}
           </div>,
           document.body,
         )

@@ -284,11 +284,9 @@ describe("CompanyScreen — Ask Margince", () => {
         screen.getByText("Two open deals, worth about 57000 EUR."),
       ).toBeTruthy(),
     );
-    // The bubble's chip names it and its writer, so no second badge does.
-    expect(document.querySelectorAll(".co-ask-answer .badge-ai")).toHaveLength(
-      1,
-    );
-    expect(screen.getByText(en["voiceKind.summary"])).toBeTruthy();
+    // The panel's head has the AI mark, so the answer adds none.
+    expect(document.querySelectorAll(".badge-ai")).toHaveLength(1);
+    expect(document.querySelector(".co-ask-answer .badge-ai")).toBeNull();
     // The question is repeated over its answer, so a reader who has scrolled
     // cannot pair the wrong one with it.
     expect(

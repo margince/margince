@@ -42,7 +42,7 @@ func inheritHiddenThread(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in L
 	tag, err := tx.Exec(ctx, `UPDATE activity n SET hidden_at = h.hidden_at, hidden_by = NULL
 	  FROM (SELECT hidden_at FROM activity s
 	         WHERE s.thread_key = $2 AND s.kind = 'email' AND s.hidden_at IS NOT NULL
-	           AND (s.hidden_by = $3 OR `+mailOwnerSQL("s", "$3")+`)
+	           AND (s.hidden_by = $3 OR `+mailOwnerSQL("s", "$3")+`) AND NOT `+provenance.MailHiddenByRuleSQL("s")+`
 	         ORDER BY s.hidden_at LIMIT 1) h
 	 WHERE n.id = $1 AND n.archived_at IS NULL
 	   AND NOT EXISTS (SELECT 1 FROM activity p WHERE p.thread_key = $2

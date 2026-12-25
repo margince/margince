@@ -7,23 +7,24 @@ import { dealConversation } from "../../components/homedealaction";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { AppLink } from "../../design-system/applink";
 import { Button, Card } from "../../design-system/atoms";
+import { FactLine } from "../../design-system/factline";
 import { Heading } from "../../design-system/heading";
 import { ArrowRight } from "../../design-system/icons";
 import { Voice } from "../../design-system/voice";
 import { formatNumber } from "../../format/format";
 import { formatDateTime } from "../../format/format.dates";
-import { useNow } from "../../format/now";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import {
   amountOf,
+  type DealWords,
   dealHref,
-  type RowWords,
-  sourceText,
+  sourceFacts,
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
 import { useOpenSource } from "../../lib/opensource";
 import { routeHash } from "../../lib/router";
+import { useRowWords } from "../../lib/rowwords";
 import { settingsHref } from "../../lib/settingsrouting";
 import { taskHref } from "../../lib/taskreminders";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -38,10 +39,10 @@ import {
   type DailyFront,
   nextRows,
   priorityWords,
-  quietWords,
   type Recommendation,
   recordWords,
 } from "./daily.model";
+import { quietWords } from "./daily.quiet";
 import { reviewSummary } from "./daily.review";
 import { UpNext } from "./daily.upnext";
 import { HOME_DAY_TIMING } from "./elementtiming";
@@ -66,20 +67,19 @@ function openWords(entry: QueueEntry, t: Translator): string {
 }
 
 /** The source a deal recommendation stands on, linked when it can be opened. */
-function DealSource({
-  deal,
-  words,
-}: Readonly<{ deal: HomeDealRow; words: RowWords }>) {
-  const text = sourceText(deal, words);
-  if (!text) return null;
+function DealSource({ deal }: Readonly<{ deal: HomeDealRow }>) {
+  const facts = sourceFacts(deal, useRowWords());
+  if (facts.length === 0) return null;
   const ref = deal.source.ref;
   const href = ref ? subjectHref({ subject: ref }) : undefined;
   return href ? (
     <AppLink className="daily-source" href={href}>
-      {text}
+      <FactLine facts={facts} />
     </AppLink>
   ) : (
-    <span className="daily-source">{text}</span>
+    <span className="daily-source">
+      <FactLine facts={facts} />
+    </span>
   );
 }
 
@@ -181,7 +181,9 @@ function LeadText({
         size="large"
         as="h3"
         id={titleId}
-        className="daily-lead-title"
+        className={
+          rec.named ? "daily-lead-title" : "daily-lead-title daily-lead-step"
+        }
         elementtiming={HOME_DAY_TIMING}
       >
         {rec.named ? (
@@ -192,9 +194,9 @@ function LeadText({
           </Voice>
         )}
       </Heading>
-      {rec.more || rec.quote ? (
+      {rec.more || rec.plain || rec.quote ? (
         <div className="daily-lead-dek">
-          <DealSay words={{ said: rec.more, quote: rec.quote }} />
+          <DealSay words={{ ...rec, said: rec.more }} follows={!rec.named} />
         </div>
       ) : rec.item?.source === "task" ? (
         <ActivityExcerpt
@@ -215,10 +217,8 @@ function LeadStory({
   rec,
   nextAvailable,
 }: Readonly<{ rec: Recommendation; nextAvailable: boolean }>) {
-  const t = useT();
   const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
+  const t = useT();
   const deal =
     rec.deal ?? (rec.entry?.kind === "deal" ? rec.entry.deal : undefined);
   const lead =
@@ -251,7 +251,7 @@ function LeadStory({
         <div className="daily-lead-go">
           <RecommendationGo rec={rec} />
           {rec.suggestDeal && lead && <LeadDealReview lead={lead} />}
-          {deal && <DealSource deal={deal} words={{ t, locale, zone, now }} />}
+          {deal && <DealSource deal={deal} />}
         </div>
       </div>
       {deal && <LeadFacts deal={deal} />}
@@ -279,13 +279,14 @@ function QuietLead({
   const plural = usePlural();
   const { locale } = useLocale();
   const countId = useId();
+  const steps: DealWords = { said: t("homeReview.steps"), step: true };
   if (pending && !data)
     return (
       <DailyStrip
         titleId="brief-loading"
         loading
         title={t("common.loading")}
-        note={t("homeReview.steps")}
+        words={steps}
         action={
           <AppLink href={routeHash({ screen: "worklist" })}>
             {t("home.workThrough")}
@@ -294,23 +295,24 @@ function QuietLead({
       />
     );
   const next = front.advice.state === "pending" ? front.advice.next : undefined;
-  const { said, quote } =
+  const words =
     next && next.kind !== "other" && !stale && data?.plan?.mode !== "working"
       ? recordWords(
           next.kind === "deal" ? { deal: next.deal } : { lead: next.lead },
           t,
         )
-      : {};
+      : steps;
   return (
     <DailyStrip
       titleId="brief-today"
       title={quietWords(t, plural, locale, data, front, stale)}
-      note={
+      words={
         data?.plan?.mode === "quiet"
           ? undefined
-          : said || (quote ? undefined : t("homeReview.steps"))
+          : words.said || words.plain || words.quote
+            ? words
+            : steps
       }
-      quote={data?.plan?.mode === "quiet" ? undefined : quote}
       action={
         work > 0 ? (
           <>

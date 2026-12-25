@@ -10,8 +10,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import {
+  answerSession,
+  NEXT_READER,
+  nextReaderSeen,
+  READER,
+  signIn,
+} from "../../testing/seat.testkit";
 import { day, jsonResponse, row, stub } from "../../testing/worklist.testkit";
 import { WorklistScreen } from "./worklist";
+import { pressInRowMenu } from "./worklist.row.testing";
 
 afterEach(() => {
   cleanup();
@@ -38,6 +46,7 @@ describe("a contact the reader is not chasing", () => {
         summary: { urgent: 0, due: 0, lower_priority: 0, total: 0 },
       }),
     );
+    answerSession(() => READER);
     const user = userEvent.setup();
     renderUnderAToastRegion();
 
@@ -136,17 +145,40 @@ describe("a contact the reader is not chasing", () => {
   });
 });
 
+describe("an Undo pressed once another member is signed in", () => {
+  it.each([
+    {
+      verb: "worklist.verb.dismiss" as const,
+      shown: () => DAY_WITH_THE_CONTACT,
+    },
+    { verb: "worklist.verb.dismissAll" as const, shown: () => QUIET_DAY },
+  ])("puts nobody back after $verb", async ({ verb, shown }) => {
+    let reader = READER;
+    stub(shown());
+    answerSession(() => reader);
+    const user = userEvent.setup();
+    const client = renderUnderAToastRegion();
+    const [first] = await screen.findAllByRole("button", { name: en[verb] });
+    if (first) await user.click(first);
+    const undo = await screen.findByRole("button", {
+      name: en["worklist.verb.dismissUndo"],
+    });
+    reader = NEXT_READER;
+    await user.click(undo);
+
+    await nextReaderSeen(client);
+    expect((await dismissal())?.method).toBe("PUT");
+  });
+});
+
 describe("a relationship the reader has decided is over", () => {
   it("is stopped with no end date, and the undo resumes it", async () => {
     stub(DAY_WITH_THE_CONTACT);
+    answerSession(() => READER);
     const user = userEvent.setup();
     renderUnderAToastRegion();
 
-    await user.click(
-      await screen.findByRole("button", {
-        name: en["worklist.verb.stopFollowing"],
-      }),
-    );
+    await pressInRowMenu(en["worklist.verb.stopFollowing"]);
     await waitFor(async () => {
       expect(await dismissal()).toEqual({
         method: "PUT",
@@ -293,6 +325,7 @@ function stubVanishingContact() {
       if (url.split("?")[0].endsWith("/worklist")) {
         return jsonResponse(dismissed ? day() : DAY_WITH_THE_CONTACT);
       }
+      if (url.endsWith("/v1/me")) return jsonResponse(READER);
       return jsonResponse({ data: [] });
     }),
   );
@@ -318,24 +351,18 @@ const DAY_WITH_THE_CONTACT = day({
 // home. So the region is mounted here, in a file the gate does not scan, the
 // same way worklist.taskdone.test.tsx does it.
 function renderUnderAToastRegion() {
-  return render(
-    <QueryClientProvider
-      client={
-        new QueryClient({
-          defaultOptions: {
-            queries: { retry: false },
-            // The removed mutation is reclaimed at once rather than after the
-            // five-minute default. A reader takes seconds to read the
-            // confirmation and press Undo, so by then the observer the
-            // dismissal ran under is long gone; holding it for the length of
-            // the test instead would keep a per-call `onError` alive that
-            // production has already dropped, and the refused-undo test below
-            // would pass against the bug it exists to catch.
-            mutations: { gcTime: 0 },
-          },
-        })
-      }
-    >
+  const client = signIn(
+    new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        // Reclaimed at once: a reader presses Undo after the observer is gone.
+        // A kept one would hold an `onError` that production has dropped.
+        mutations: { gcTime: 0 },
+      },
+    }),
+  );
+  render(
+    <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ToastProvider>
           <WorklistScreen />
@@ -344,6 +371,7 @@ function renderUnderAToastRegion() {
       </LocaleProvider>
     </QueryClientProvider>,
   );
+  return client;
 }
 
 // dismissal is the LAST nudge-dismissal call this render sent.

@@ -45,8 +45,8 @@ function directImports(
 /**
  * Points an import from design-system/icons at the file of each icon it names.
  *
- * The app's chunk groups follow the import graph, so one import of the index
- * would put every icon in the start-up chunk, whatever the page draws.
+ * The app's chunk groups follow the import graph. One import of the index would
+ * put every icon in the start-up chunk, whatever the page draws.
  */
 export function directIconImports(
   code: string,

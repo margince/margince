@@ -17,6 +17,7 @@ span.voice {
 /* Set from the start in a centred holder too, or the chip leaves its corner. */
 .voice-bubble {
   min-inline-size: 0;
+  max-inline-size: 34rem;
   padding: 6px 10px 5px;
   border-radius: var(--r-voice);
   background: var(--voiceWash);
@@ -34,8 +35,6 @@ span.voice {
    line of 18, so it gives a pixel back at each end, and hangs out to sit as near
    the edge as the top. */
 .voice-name {
-  /* The wash a second time, over the bubble's own. */
-  --aiChipGround: var(--voiceWash);
   display: inline-flex;
   margin: -1px 3px -1px -5px;
   vertical-align: top;
@@ -48,19 +47,16 @@ span.voice {
   fill: var(--voiceMark);
 }
 
-.voice[data-wide] {
-  display: flex;
-  inline-size: 100%;
-}
-.voice:is([data-wide], [data-inline]) > .voice-bubble {
+.voice[data-inline] > .voice-bubble {
   flex: 1;
 }
 
-/* The mark is a word of the first line, as the chip is. With its margins it is
-   one line high, so it adds nothing to the bubble's height. */
+/* The mark is a word of the first line, as the chip is, and starts where the
+   chip's own mark does. With its margins it is one line high, so it adds nothing
+   to the bubble's height. */
 .voice[data-inline] .voice-mark {
   display: inline-block;
-  margin: 4px 5px 4px 1px;
+  margin: 4px 5px 4px 3px;
   vertical-align: top;
 }
 /* A holder that keeps its text on one line keeps the bubble on it too, and the
@@ -85,8 +81,39 @@ span.voice {
   font: inherit;
 }
 /* A link's underline does not reach into the bubble, so the words draw it. */
-:is(a, button):hover:where(:not(:disabled, [aria-disabled="true"]))
-  .voice[data-inline]
+:is(a, button):is(:hover, :focus-visible):where(
+    :not(:disabled, [aria-disabled="true"])
+  )
+  .voice
   .voice-words {
   text-decoration: underline;
+}
+
+/* VoiceBlock: the space between a bubble and what belongs to it. Its holder
+   keeps the 16 to whatever comes next. */
+.voice-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:where(.voice-block > *) {
+  margin: 0;
+}
+/* An inline bubble grows to fill its box, so the box fits the words. */
+.voice-block:not([data-beside]) > .voice[data-inline] {
+  align-self: flex-start;
+}
+.voice-block[data-beside] {
+  flex-flow: row wrap;
+  align-items: baseline;
+}
+.voice-block > .voice-block-meta {
+  margin-block-start: calc(var(--space-1) - var(--space-2));
+}
+.voice-block[data-beside] > .voice-block-meta {
+  flex-basis: 100%;
 }

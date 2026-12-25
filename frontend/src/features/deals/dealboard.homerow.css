@@ -1,9 +1,10 @@
 /* A pipeline card's recommendation, from Home's row of the deal. Tokens only. */
 
-/* The card's foot: Margince's sentence, then the state and its facts as one
-   line of small print. The card's own gap sets it off; the bubble is its edge. */
+/* The card's foot: Margince's sentence, then the state, its source and its due
+   time as small print, each on a line of its own. It stands 16 under the card's own lines, which are 12 apart. */
 .deal-card .deal-home {
   display: flex;
+  margin-block-start: calc(var(--space-4) - var(--space-3));
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-2);
@@ -12,31 +13,19 @@
 
 .deal-card .deal-home-meta {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-1);
+  flex-direction: column;
   min-width: 0;
-}
-
-.deal-card .deal-home-meta > * + *::before {
-  content: "·";
-  margin-inline-end: var(--space-1);
+  font: var(--fontBodySmall);
   color: var(--textSecondary);
+  overflow-wrap: anywhere;
 }
 
 .deal-card .deal-home-state {
-  font: var(--fontBodySmall);
   font-weight: var(--fontWeightMedium);
-  color: var(--textSecondary);
 }
 
 .deal-card .deal-home[data-state="act_now"] .deal-home-state {
   color: var(--warningText);
-}
-
-.deal-card .deal-home-fact {
-  font: var(--fontBodySmall);
-  color: var(--textSecondary);
-  overflow-wrap: anywhere;
 }
 
 /* Above the card's stretched link, so a press on the action is its own. */

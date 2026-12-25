@@ -32,7 +32,7 @@ endif
 # The deterministic script gates `check-root-gates` fans out. One list, one
 # consumer — see the comment on check-root-gates for why they are not that
 # target's prerequisites.
-ROOT_SCRIPT_GATES := check-craft-doc test-dev-isolation test-dev-dsn test-dev-env-local test-dev-tunnel test-api-entrypoint \
+ROOT_SCRIPT_GATES := demo-check check-craft-doc test-dev-isolation test-dev-dsn test-dev-env-local test-dev-tunnel test-api-entrypoint \
   test-dev-cleanup test-disk-headroom test-dev-ready test-composed-units test-compose-recreate-guard \
   test-golangci-guard test-scheduled-report test-clock-drift-host test-renovate-liveness test-pace-workflow test-ci-verdict test-ci-integration-proven test-ci-gates-passed-before test-ci-test-budget test-ci-scope-touched test-merge-verdict \
   test-review-coverage test-home-budget-compare test-repeat-changed-tests \
@@ -228,12 +228,16 @@ CHECK_LANES := check-lane-craft check-lane-gates check-lane-backend check-lane-f
 # reaches, generators-twice is left to main-health, as on a pull request, and
 # the frontend lane runs only when the `frontend` filter in ci.yml would run it.
 # The test-input census is left to the unit leg of a pull request into main;
-# one into develop runs no census, so run CHECK_FULL=1 there. CHECK_FULL=1 runs
-# all of them, and CI runs the lanes in full and the census in its own step.
+# one into develop runs no census, so run CHECK_FULL=1 there. fe-census is left
+# to the pull request's frontend job: its one type-checked program of the whole
+# frontend holds about 10 GB. CHECK_FULL=1 runs all of them, and CI runs the
+# lanes in full and the census in its own step.
+FE_CHECK_CENSUS = fe-census
 ifneq ($(CI)$(CHECK_FULL),)
 CHECK_LANES += check-lane-generators
 else
 FE_UNIT_SCOPE = --changed $(CHECK_BASE_REF) --passWithNoTests
+FE_CHECK_CENSUS =
 endif
 
 # How many lanes run at once. CI runs all of them. A local run takes the width
@@ -252,6 +256,21 @@ endif
 # dry run of `make check` from inside a lane (make-target-parity) points this
 # folder somewhere else, so it does not write over the logs of the real run.
 CHECK_LANE_LOGS ?= .tmp/check-lanes
+
+.PHONY: demo-check demo-seed demo-guide demo-verify
+demo-check:
+	@python3 -B scripts/demo/test_edition.py
+	@python3 -B scripts/demo/impact.py
+
+demo-seed:
+	@bash scripts/seed-dev.sh --edition
+
+demo-guide: demo-check
+	@python3 -B scripts/demo/export.py "$$(date +%F)"
+	@for lang in en de vi; do (cd .tmp/demo/$$lang && node "$(CURDIR)/scripts/demo/assets.mjs") || exit 1; done
+
+demo-verify:
+	@bash scripts/demo/verify.sh
 
 ## check — the full merge gate: both halves, plus the craft bar CI's
 ## craftsmanship job holds. The writers run first, then five lanes, as many at
@@ -293,6 +312,7 @@ check-lane-fe:
 		echo "check: the frontend lane is left out, since no path the frontend filter in ci.yml lists has changed since $(CHECK_BASE_REF) (CHECK_FULL=1 runs it)"; \
 		exit 0; \
 	fi; \
+	$(if $(FE_CHECK_CENSUS),,echo "check: fe-census is left out of the frontend lane (CHECK_FULL=1 or make fe-census runs it)";) \
 	mkdir -p "$(CHECK_LANE_LOGS)" && PHASE_LANE=fe $(MAKE) check-fe >"$(CHECK_LANE_LOGS)/fe.log" 2>&1; bash scripts/check-lane-end.sh fe $$? "$(CHECK_LANE_LOGS)/fe.log"
 
 check-lane-generators:
@@ -496,8 +516,8 @@ FE_HEAP = NODE_OPTIONS="$${NODE_OPTIONS:-} --max-old-space-size=6144"
 ## fe-lint — Biome lint the frontend.
 fe-lint:
 	cd frontend && pnpm install --frozen-lockfile && pnpm lint
-## fe-compiler-lint — the React Compiler's rules (eslint-plugin-react-hooks),
-## ratcheted per file and rule via frontend/scripts/compiler-lint-waivers.txt.
+## fe-compiler-lint — the React Compiler's rules (eslint-plugin-react-hooks);
+## any finding fails.
 fe-compiler-lint:
 	cd frontend && pnpm install --frozen-lockfile && pnpm lint:compiler
 ## fe-build — production build of the web app.
@@ -686,7 +706,7 @@ verify-boot:
 ## names every finding. -j1 keeps the legs one at a time under a parallel
 ## caller, because several of them install into one frontend/node_modules.
 frontend-check:
-	$(MAKE) -k -j1 fe-ds-gates fe-drift fe-file-length fe-lint fe-compiler-lint fe-unit fe-census fe-build
+	$(MAKE) -k -j1 fe-ds-gates fe-drift fe-file-length fe-lint fe-compiler-lint fe-unit $(FE_CHECK_CENSUS) fe-build
 
 ## fe-ds-gates — the frontend's cheap grep gates on their own, so the CI job that
 ## wants only them does not also pull a vitest run behind them. Most are
@@ -1651,8 +1671,9 @@ test-keep-unchanged-mtimes:
 	@bash scripts/keep-unchanged-mtimes.test.sh
 
 ## gate-slot.sh gives check, check-backend, check-go, check-fe and (in backend/)
-## test-integration one of the machine's gate slots for the whole run: one by
-## default, GATE_SLOTS=N to change, 0 to switch off, never taken when CI is set.
+## test-integration one of the machine's gate slots for the whole run: one per
+## 8 GiB of memory by default (scripts/mem-gib.sh), GATE_SLOTS=N to change, 0 to
+## switch off, never taken when CI is set.
 ## The make running the recipe is the holder, so the slot frees itself when that
 ## make ends, and a sub-make under it takes none.
 ##

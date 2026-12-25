@@ -3,19 +3,10 @@
 
 // Margince speaks in one voice, from one place.
 //
-// A screen sets Margince's words with `Voice` (design-system/voice.tsx), and
-// voice.css is the sheet that reads the voice tokens and dresses the component.
+// A screen sets Margince's words with `Voice` (design-system/voice.tsx).
+// voice.css is the sheet that reads the voice tokens. It dresses the component
+// and `VoiceBlock`, which holds the space around it.
 // A copy in a feature drifts the day the voice changes.
-//
-// Four spellings bring a copy back:
-//  (a) a read of a `--fontVoice*` token anywhere but tokens.css and voice.css,
-//      or of `--fontFamilySerif` anywhere but tokens.css and base.css (the
-//      Daily's editorial furniture, which is no voice);
-//  (b) the serif's name ("Aleo") anywhere
-//      but tokens.css and the font faces that load it;
-//  (c) a `t-voice` class name anywhere under src/, tests and comments included;
-//  (d) a stylesheet other than voice.css that selects the component's classes
-//      or attributes, which would change its look past its props.
 
 import type { CensusRule } from "../tree";
 
@@ -30,7 +21,7 @@ const SERIF_READ = /var\(\s*--(fontFamilySerif)\s*[,)]/g;
 const SERIF_NAME = /(?<![\w-])Aleo(?![\w-])/g;
 const ROLE_CLASS = /(?<![\w-])t-voice(?:-[a-z]+)*(?![\w-])/g;
 const COMPONENT_SELECTOR =
-  /\.voice(?:-bubble|-name|-words|-mark)?(?![\w-])|\[data-voice(?![\w-])/g;
+  /\.voice(?:-bubble|-name|-words|-mark|-block(?:-label|-meta)?)?(?![\w-])|\[data-voice(?![\w-])/g;
 // Other components own attributes of these names, so one counts only in a
 // compound that names the voice too.
 const PROP_SELECTOR = /\[data-(?:follows|quiet|inline|wide)(?![\w-])/g;
@@ -109,7 +100,7 @@ export function roleClassNames(file: string, text: string): string[] {
   );
 }
 
-// A test naming a token is its assertion, so only (c) reads a test; a `.d.ts`
+// A test naming a token is its assertion, so only the old class name is read there; a `.d.ts`
 // sets no face.
 const SOURCE = /\.(css|html|mdx|[cm]?[jt]sx?)$/;
 const NOT_SHIPPED = /\.test\.[cm]?[jt]sx?$/;
@@ -148,5 +139,5 @@ export const rule: CensusRule = {
     ...roleClassNames(file.rel, file.text),
   ],
   advice:
-    "Set Margince's own words with <Voice as follows quiet inline> (design-system/voice.tsx); never a t-voice class, a --fontVoice* read, or a selector on the Voice's classes outside voice.css.",
+    "Set Margince's own words with <Voice as follows quiet inline> (design-system/voice.tsx); never a t-voice class, a --fontVoice* read, or a selector on the Voice's classes outside voice.css. The space around it is <VoiceBlock label meta> (design-system/voiceblock.tsx).",
 };

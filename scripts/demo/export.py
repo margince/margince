@@ -1,0 +1,113 @@
+"""Materialize a dated rehearsal kit without contacting the product."""
+
+import json
+import sys
+from datetime import date, timedelta
+from html import escape
+from pathlib import Path
+
+from edition import LOCALES, build, synthetic_name
+from guide import guide
+from mail import inbox
+
+
+def export(locale, day, folder, port=None, records=None):
+    data = build(locale, day)
+    folder.mkdir(parents=True, exist_ok=True)
+
+    def tr(words):
+        return words.split("|")[LOCALES.index(locale)]
+
+    cards = []
+    title = tr("Sales rehearsal|Vertriebsprobe|Diễn tập bán hàng")
+    html = [
+        f'<!doctype html><html lang="{locale}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title>',
+        "<style>body{max-width:870px;margin:auto;color:#113731;background:#f6f8f6;font:17px/1.55 system-ui;padding:4%}section{border-top:2px solid #286b55;margin:32px 0}a{color:#175a44;margin-right:1em}h1,h2{font-family:Georgia,serif}blockquote{border-left:4px solid #cca35d;margin:0;padding:12px}</style>",
+        f"<h1>{title} · {day}</h1>",
+    ]
+    html.append("<p>" + tr(
+        "Home uses prepared review examples. No live model is called.|Die Empfehlungen auf der Startseite sind vorbereitete Beispiele. Es läuft kein Live-Modell.|Trang chủ dùng nhận định mẫu đã chuẩn bị. Không gọi mô hình trực tuyến."
+    ) + "</p>")
+    link, checks = guide(data, folder, port, records)
+    if records is not None:
+        html.append("<p>" + link("home", tr("Open Home|Startseite öffnen|Mở trang chủ")) + "</p>")
+    html.extend(
+        [
+            "<p>"
+            + tr("Seller|Vertrieb|Nhân viên")
+            + " · seat0@lattice.example · "
+            + link("deal0", data["deals"][0]["name"])
+            + "</p>",
+            "<p>"
+            + tr("Forecast|Prognose|Dự báo")
+            + " · seat10@lattice.example · "
+            + link("deal32", "€40,000")
+            + " + "
+            + link("deal33", "€60,000")
+            + "</p>",
+            '<p><a href="documents/40.pdf">'
+            + tr("Offer|Angebot|Báo giá")
+            + '</a><a href="#checks">'
+            + tr("200 checks|200 Prüfpunkte|200 bước kiểm tra")
+            + "</a></p>",
+            "<nav>"
+            + "".join(
+                f'<a href="#{item["id"]}">{data["accounts"][item["account"]]["industry"]}</a>'
+                for item in data["stories"][::5]
+            )
+            + "</nav>",
+        ]
+    )
+    html.extend(inbox(data, folder, tr))
+    for s in data["stories"]:
+        i = s["account"]
+        account = data["accounts"][i]
+        name = synthetic_name(2400 + i)
+        transcript = tr("""Buyer: We need the {doc} before we can approve the order.
+Seller: I will send it on {a}.
+Buyer: Could you also separate delivery costs?
+Seller: Yes. I will send the breakdown on {b}.
+Buyer: I will confirm receipt on {c}.
+Seller: When will the committee meet?
+Buyer: On {d}. We might add a second site later.
+Seller: Shall I quote that separately?
+Buyer: Please wait until we decide.|Kunde: Vor der Freigabe brauchen wir das Dokument „{doc}“.
+Vertrieb: Ich sende es am {a}.
+Kunde: Können Sie die Lieferkosten einzeln ausweisen?
+Vertrieb: Ja, ich schicke die Aufstellung am {b}.
+Kunde: Ich bestätige den Eingang am {c}.
+Vertrieb: Wann tagt der Ausschuss?
+Kunde: Am {d}. Vielleicht kommt ein zweiter Standort dazu.
+Vertrieb: Soll ich den gesondert anbieten?
+Kunde: Bitte warten Sie unsere Entscheidung ab.|Khách: Trước khi duyệt, chúng tôi cần tài liệu {doc}.
+Bán hàng: Tôi sẽ gửi vào {a}.
+Khách: Anh chị có thể tách phí giao hàng không?
+Bán hàng: Được, tôi sẽ gửi bảng chi tiết vào {b}.
+Khách: Tôi sẽ xác nhận đã nhận vào {c}.
+Bán hàng: Khi nào hội đồng họp?
+Khách: Ngày {d}. Sau này có thể thêm cơ sở thứ hai.
+Bán hàng: Có cần báo giá riêng không?
+Khách: Xin đợi đến khi chúng tôi quyết định.""").format(
+            doc=s["document"], **{key: day + timedelta(days=n) for key, n in zip("abcd", [2, 3, 5, 8])}
+        )
+        cards.append(dict(name=name, email="review@" + account["domain"], transcript=transcript))
+        key = s["id"]
+        html.append(
+            f'<section id="{key}"><h2>{link("account" + str(i), account["display_name"])} · {link("email" + str(8 + i), s["title"])}</h2><blockquote>{escape(s["message"])}</blockquote><p>{s["action"]}</p><p><b>{s["expect"]}</b></p>'
+        )
+        for path, label in [
+            (key + ".jpg", "Card|Visitenkarte|Danh thiếp"),
+            (key + ".txt", "Transcript|Transkript|Biên bản"),
+            (f"documents/{i}.pdf", "File|Datei|Tài liệu"),
+        ]:
+            html.append(f'<a href="{path}">{tr(label)}</a>')
+        html.append("</section>")
+    html.extend(checks)
+    data["cards"] = cards
+    (folder / "edition.json").write_text(json.dumps(data, ensure_ascii=False, indent=2))
+    (folder / "index.html").write_text("\n".join(html) + "</html>")
+
+
+if __name__ == "__main__":
+    for language in LOCALES:
+        export(language, date.fromisoformat(sys.argv[1]), Path(".tmp/demo") / language)

@@ -437,7 +437,7 @@ function MeetStep({ contactId }: Readonly<{ contactId: string }>) {
     <CalendarPlus aria-hidden="true" />,
     t("scheduling.bookContact"),
     undefined,
-    "btn btn-primary",
+    true,
   );
 }
 

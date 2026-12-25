@@ -616,6 +616,7 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "captureActivity.col.message",
     "hideRules.addDescription",
     "hideRules.scope.sender",
+    "hideRules.senderAction",
     "hideRules.spared",
     "hideRules.sub",
     "senders.byYou",

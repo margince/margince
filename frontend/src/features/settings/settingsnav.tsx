@@ -4,9 +4,8 @@ import { CardBoundary } from "../../design-system/cardboundary";
 //
 // Split from the screen so `src/app/**` can ask those three questions without
 // importing the cards. The shell, the topbar, the palette, the account menu and
-// the search kinds each need an address or a visibility answer; none of them
-// renders a settings page, and every one was pulling in a hundred and fifty
-// imports — every card, every mutation, the whole icon set — to get one.
+// the search kinds each need an address or a visibility answer. None of them
+// renders a settings page, so none should load every card and mutation.
 //
 // Nothing here renders and nothing here imports a card. That keeps the cost of
 // asking "where does this go" separate from the cost of drawing it.

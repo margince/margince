@@ -121,6 +121,24 @@ it("sets a buyer's quote on the status line as plain text", async () => {
   expect(quote.closest("[data-voice]")).toBeNull();
 });
 
+it("sets an absence on the status line as plain text", async () => {
+  const row = {
+    ...homeRow,
+    state: "waiting",
+    sentence: {
+      ...homeRow.sentence,
+      text: "No next step recorded.",
+      states_absence: true,
+    },
+    source: { kind: "none" },
+    due: undefined,
+    action: undefined,
+  } as HomeDealRow;
+  show(card({ home_row: row }));
+  const words = await screen.findByText("No next step recorded.");
+  expect(words.closest("[data-voice]")).toBeNull();
+});
+
 it("keeps the card's own headline when the server sent no Home row", async () => {
   show(card({}));
   expect(

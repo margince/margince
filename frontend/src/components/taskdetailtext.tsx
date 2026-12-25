@@ -19,16 +19,22 @@ import {
 
 type Activity = components["schemas"]["Activity"];
 
+/** The task's words in the reader's language, for the caller to draw. */
+export function TaskSubject({ task }: Readonly<{ task: Activity }>) {
+  const t = useT();
+  return (
+    <GeneratedText activityId={task.id} display={task.system_display} inline>
+      {displayedSubject(task) ?? t("tasks.detail")}
+    </GeneratedText>
+  );
+}
+
 export function TaskDetailTitle({
   task,
 }: Readonly<{ task: Activity | undefined }>) {
   const t = useT();
   if (!task) return t("tasks.detail");
-  const subject = (
-    <GeneratedText activityId={task.id} display={task.system_display} inline>
-      {displayedSubject(task) ?? t("tasks.detail")}
-    </GeneratedText>
-  );
+  const subject = <TaskSubject task={task} />;
   return subjectByMargince(task) ? (
     <Voice as="span" kind="suggestion">
       {subject}

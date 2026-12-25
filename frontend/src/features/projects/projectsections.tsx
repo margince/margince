@@ -35,15 +35,16 @@ import { useCompanyZone } from "../../lib/companyzone";
 import { CONTRACT_STATUS_LABEL } from "../../lib/contractstatus";
 import { labelFor } from "../../lib/labelfor";
 import { usePipelines } from "../../lib/pipelines.queries";
+import { projectRoleLabel } from "../../lib/recordlabels";
 import { navigate } from "../../lib/router";
 import { dueOnDay } from "../../lib/standingpeeks";
 import { useViewerZone } from "../../lib/viewerzone";
-import { projectRoleLabel } from "../records/record360";
 import { stateOf } from "./projectsectionstate";
 import {
   AddProjectStakeholder,
   RemoveProjectStakeholder,
 } from "./projectstakeholders";
+import "../../components/company360.css";
 
 // The project page's cards, each drawn from one composite read
 // (GET /projects/{id}/360). Every card answers the same three questions in the

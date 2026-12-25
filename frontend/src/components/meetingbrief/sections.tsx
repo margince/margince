@@ -12,6 +12,7 @@ import { Heading } from "../../design-system/heading";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { useT } from "../../i18n";
 import { SentenceList } from "../citations";
+import { PlainFacts } from "./plainfacts";
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
 type BriefSection = components["schemas"]["MeetingBriefSection"];
@@ -48,15 +49,7 @@ export function GlanceLine({ brief }: Readonly<{ brief: MeetingBrief }>) {
   if (!header) {
     return null;
   }
-  return (
-    <SentenceList
-      quiet
-      kind="summary"
-      natures={false}
-      citations="none"
-      sentences={header.sentences}
-    />
-  );
+  return <PlainFacts sentences={header.sentences} sources={false} />;
 }
 
 // Everything between the plan and the background, as label and prose rows
@@ -85,15 +78,23 @@ export function ContextRows({
           <Heading size="xsmall" as="h3" className="mb-row-label">
             {t(`contact.meeting.${section.kind}`)}
           </Heading>
-          <SentenceList
-            quiet
-            kind="summary"
-            natures={false}
-            sourcesOnce
-            sentences={section.sentences}
-            onOpenRecord={onOpenRecord}
-            onOpenEmail={onOpenEmail}
-          />
+          {section.kind === "talking_points" ? (
+            <SentenceList
+              quiet
+              kind="suggestion"
+              natures={false}
+              sourcesOnce
+              sentences={section.sentences}
+              onOpenRecord={onOpenRecord}
+              onOpenEmail={onOpenEmail}
+            />
+          ) : (
+            <PlainFacts
+              sentences={section.sentences}
+              onOpenRecord={onOpenRecord}
+              onOpenEmail={onOpenEmail}
+            />
+          )}
         </div>
       ))}
     </section>
@@ -126,11 +127,7 @@ export function Background({
     <Disclosure summary={t("contact.meeting.background")}>
       <div className="form-stack mb-background">
         {context && (
-          <SentenceList
-            quiet
-            kind="summary"
-            natures={false}
-            sourcesOnce
+          <PlainFacts
             sentences={context.sentences}
             onOpenRecord={onOpenRecord}
             onOpenEmail={onOpenEmail}

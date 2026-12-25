@@ -2,28 +2,25 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import {
+  type BriefSentence,
+  type OpenReceipt,
+  SentenceList,
+  WrittenBy,
+} from "../../components/citations";
 import { AiTag } from "../../design-system/aitag";
 import { Badge, Button, EmptyState } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Eyebrow } from "../../design-system/eyebrow";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { Meter } from "../../design-system/readings";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import { formatNumber } from "../../format/format";
 import { type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import type { Locale } from "../../i18n/locale";
 import { unwrap } from "../../lib/problem";
-import {
-  type BriefSentence,
-  type OpenReceipt,
-  SentenceList,
-  WrittenBy,
-} from "../records/record360";
-// The row and card shapes this file draws — co-rowlink, co-row-meta, co-card —
-// are defined in company360.css. Imported HERE rather than left to the caller:
-// it works today only because the company record page pulls that stylesheet in
-// for its own sake, so this file renders unstyled anywhere else.
-import "./company360.css";
+import "../../components/company360.css";
 import { listFormat } from "../../format/formatters";
 import { labelFor } from "../../lib/labelfor";
 import { writtenByRule } from "../../lib/writtenby";
@@ -97,6 +94,13 @@ const BAND_TONES: Partial<Record<Band, "success" | "warning">> = {
   weak: "warning",
 };
 
+type Opens = Readonly<{
+  onOpenRecord?: (entityType: string, entityId: string) => void;
+  onOpenReceipt: OpenReceipt;
+  // Opens a cited message in the page's email drawer; see `Citations`.
+  onOpenEmail?: (activityId: string) => void;
+}>;
+
 /**
  * GrowthFitPanel answers what this company is worth to US, where the dossier
  * beside it answers what the company IS.
@@ -112,18 +116,13 @@ const BAND_TONES: Partial<Record<Band, "success" | "warning">> = {
  */
 export function GrowthFitPanel({
   company,
-  onOpenRecord,
-  onOpenReceipt,
-  onOpenEmail,
+  ...opens
 }: Readonly<{
   // The record itself, not its id: the inputs checklist edits its fields
   // under the same write gate the rest of the page uses.
   company: Company;
-  onOpenRecord?: (entityType: string, entityId: string) => void;
-  onOpenReceipt: OpenReceipt;
-  // Opens a cited message in the page's email drawer; see `Citations`.
-  onOpenEmail?: (activityId: string) => void;
-}>) {
+}> &
+  Opens) {
   const t = useT();
   const companyId = company.id;
   const fit = useQuery({
@@ -157,20 +156,18 @@ export function GrowthFitPanel({
       : undefined;
 
   const ruled = writtenByRule(readable?.generated_by);
+  const byModel = readable?.generated_by === "model";
   return (
     <Panel
       className="co-worth"
       title={t("co.growthFit.title")}
       help={t("co.growthFit.help")}
-      // Text put together by rule is no model's, so it takes neither the tint
-      // nor an AI badge.
-      tone={ruled ? undefined : "ai"}
-      // The same shape the account brief beside it keeps: the "as of" stamp
-      // reads as the header's own fact — when this reading was assembled —
-      // while who wrote it and the verb to have it written again sit together
-      // in the footer band, which is the panel's sourcing rather than part of
-      // what it says. The disclosure closes the band and stands for the model,
-      // so the foot names the writer only when that is a rule.
+      tone={byModel ? "ai" : undefined}
+      // The shape the account brief beside it keeps. The "as of" stamp says when
+      // the reading was assembled, so it stands in the header. The footer band is
+      // the sourcing: who wrote it, and the verb to have it written again. The
+      // disclosure closes the band and stands for the model, so the foot names
+      // the writer only when that is a rule.
       titleAction={
         <>
           {readable && (
@@ -179,7 +176,7 @@ export function GrowthFitPanel({
               servedFrom={readable.served_from}
             />
           )}
-          {readable && !ruled && <AiTag />}
+          {byModel && <AiTag />}
         </>
       }
       footer={
@@ -211,13 +208,7 @@ export function GrowthFitPanel({
       ) : (
         <>
           <GrowthFitVerdict fit={readable} />
-          <GrowthFitReasons
-            fit={readable}
-            company={company}
-            onOpenRecord={onOpenRecord}
-            onOpenReceipt={onOpenReceipt}
-            onOpenEmail={onOpenEmail}
-          />
+          <GrowthFitReasons fit={readable} company={company} {...opens} />
         </>
       )}
       {/* Mounted before the answer, so a screen reader announces it when it
@@ -333,9 +324,7 @@ function GrowthFitVerdict({ fit }: Readonly<{ fit: GrowthFit }>) {
 }
 
 /**
- * GrowthFitReasons renders the claims behind a band, in the one claim
- * vocabulary every generated surface here uses — so a reader learns the
- * fact/assessment/recommendation distinction once and it holds everywhere.
+ * GrowthFitReasons renders the claims behind a band.
  *
  * A group with nothing in it is ABSENT rather than empty. An empty "what
  * argues against them" heading reads as a finding that nothing does, which is
@@ -344,17 +333,8 @@ function GrowthFitVerdict({ fit }: Readonly<{ fit: GrowthFit }>) {
 function GrowthFitReasons({
   fit,
   company,
-  onOpenRecord,
-  onOpenReceipt,
-  onOpenEmail,
-}: Readonly<{
-  fit: GrowthFit;
-  company: Company;
-  onOpenRecord?: (entityType: string, entityId: string) => void;
-  onOpenReceipt: OpenReceipt;
-  // Opens a cited message in the page's email drawer; see `Citations`.
-  onOpenEmail?: (activityId: string) => void;
-}>) {
+  ...opens
+}: Readonly<{ fit: GrowthFit; company: Company }> & Opens) {
   const t = useT();
   const { locale } = useLocale();
   const missing = fit.data_completeness.missing;
@@ -392,17 +372,15 @@ function GrowthFitReasons({
       {sides.length > 0 && (
         <PanelBody className={sides.length > 1 ? "co-worth-split" : undefined}>
           {sides.map((group) => (
-            <div key={group.key} className="co-worth-column">
-              <Eyebrow as="h3">{t(group.key)}</Eyebrow>
-              <SentenceList
-                kind="insight"
-                quiet={writtenByRule(fit.generated_by)}
+            <VoiceBlock
+              key={group.key}
+              label={<Eyebrow as="h3">{t(group.key)}</Eyebrow>}
+            >
+              <GrowthFitSentences
                 sentences={group.sentences ?? []}
-                onOpenRecord={onOpenRecord}
-                onOpenReceipt={onOpenReceipt}
-                onOpenEmail={onOpenEmail}
+                {...opens}
               />
-            </div>
+            </VoiceBlock>
           ))}
         </PanelBody>
       )}
@@ -411,14 +389,7 @@ function GrowthFitReasons({
           group.sentences &&
           group.sentences.length > 0 && (
             <GrowthFitRow key={group.key} label={group.key}>
-              <SentenceList
-                kind="insight"
-                quiet={writtenByRule(fit.generated_by)}
-                sentences={group.sentences}
-                onOpenRecord={onOpenRecord}
-                onOpenReceipt={onOpenReceipt}
-                onOpenEmail={onOpenEmail}
-              />
+              <GrowthFitSentences sentences={group.sentences} {...opens} />
             </GrowthFitRow>
           ),
       )}
@@ -438,6 +409,23 @@ function GrowthFitReasons({
             </GrowthFitRow>
           )}
     </>
+  );
+}
+
+/** The panel's head says Margince wrote it and each label what its lines are,
+ *  so no line opens with a chip or a word for its kind. */
+function GrowthFitSentences({
+  sentences,
+  ...opens
+}: Readonly<{ sentences: BriefSentence[] }> & Opens) {
+  return (
+    <SentenceList
+      kind="insight"
+      quiet
+      natures={false}
+      sentences={sentences}
+      {...opens}
+    />
   );
 }
 

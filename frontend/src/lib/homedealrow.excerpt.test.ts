@@ -6,7 +6,12 @@ import { browserZone } from "../format/timezone";
 import { translate } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { dealRow } from "../testing/home.fixtures";
-import { actionText, colleagueNotes, dealSentence } from "./homedealrow";
+import {
+  actionText,
+  colleagueNotes,
+  dealSentence,
+  dealWords,
+} from "./homedealrow";
 
 const quoted = dealRow("d1", "waiting", {
   source: {
@@ -43,6 +48,45 @@ it("keeps a task title and the reason for acting on it", () => {
   );
 });
 
+const ruled = (text: string) =>
+  ({ text, made_by: "rule", made_at: "2026-08-31T06:42:00Z" }) as const;
+const worded = (row: ReturnType<typeof dealRow>) =>
+  dealWords(row, (key) => key);
+
+it.each([
+  ["an absence", { sentence: { ...ruled("Quiet."), states_absence: true } }],
+  [
+    "a failed send",
+    {
+      state: "review",
+      source: { kind: "exchange", delivery_issue: "bounced" },
+      sentence: ruled("Quiet."),
+    },
+  ],
+] as const)("lets nobody speak for %s", (_, over) => {
+  const row = dealRow("d", "waiting", over);
+  expect(worded(row)).toEqual({ plain: "Quiet." });
+  expect(dealSentence(row, (key) => key)).toBe("Quiet.");
+});
+
+it("keeps the bubble where the server marks no absence", () => {
+  const row = dealRow("d", "waiting", { sentence: ruled("Quiet.") });
+  expect(worded(row)).toEqual({ said: "Quiet.", step: false });
+});
+
+it("calls a task and the rules' own advice a step", () => {
+  const task = dealRow("d", "act_now", {
+    source: { kind: "task", task_title: "Send scope" },
+    sentence: ruled("An open task is overdue."),
+  });
+  expect(worded(task)).toEqual({ said: "Send scope", step: true });
+  const advice = dealRow("d", "suggested", {
+    source: { kind: "readiness" },
+    sentence: ruled("A call is suggested."),
+  });
+  expect(worded(advice).step).toBe(true);
+});
+
 it("uses a colleague's known name only for the same ID", () => {
   const at = "2026-08-31T06:42:00Z";
   const row = dealRow("d", "review", {
@@ -61,6 +105,7 @@ it("uses a colleague's known name only for the same ID", () => {
     t: (k, p) => translate("en", k, p),
     locale: "en",
     zone: browserZone(),
+    companyZone: browserZone(),
     now: Date.parse(at),
   });
   expect(lines[0]?.text).toContain("Sam Example");

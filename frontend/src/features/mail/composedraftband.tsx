@@ -1,5 +1,6 @@
 import { memo, type ReactNode, useId } from "react";
 import type { components } from "../../api/schema";
+import { openCitation } from "../../components/citationroute";
 import { ActionRow } from "../../design-system/actionrow";
 import { Badge, Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
@@ -10,7 +11,6 @@ import { useT } from "../../i18n";
 import { useOpenEmail } from "../../lib/openemail";
 import { REWRITES, type RewriteVerb } from "../../lib/rewrites";
 import { useViewerZone } from "../../lib/viewerzone";
-import { openCitation } from "../records/record360";
 import { VoiceDegradedNotice } from "./compose.notices";
 import {
   type DraftProvenance,

@@ -419,7 +419,7 @@ export interface paths {
          * @description Requires data_task:read and each record's content permissions. This operation changes no work.
          *     Classification review uses the ordinary model check and holds its proposed results for fifteen minutes.
          *     Classification pages contain at most 25 records and may be narrowed to chosen messages or a time window; a window larger than one page is read in order with `after`. Each preview predicts within its own budget, so two previews of one window may differ.
-         *     Source `deal` reads each open deal the reader owns that the reader's own imported chosen mail is filed on, once per deal. It applies a close date or win probability only where the stored value is untouched machine output (an empty close date with no audit entry also counts), and only shows amount and stage changes. The preview names the AI configuration it used, and a changed configuration refuses an older review. Suggestion and proposal pages contain at most 200.
+         *     Source `deal` reads each open deal the reader owns that the reader's own imported chosen mail is filed on, once per deal. It applies a close date or win probability only where the stored value is untouched machine output (an empty close date with no audit entry also counts), and puts amount and stage changes to the owner as approval cards. The preview names the AI configuration it used, and a changed configuration refuses an older review. Suggestion and proposal pages contain at most 200.
          *     Other pages accept up to 1000 records, but activation also limits the encoded selection to 256 KiB.
          *     The application reviews 25 records per page.
          */
@@ -68938,6 +68938,8 @@ export interface components {
              * @description The earliest open task among them. Null when none has one.
              */
             next_due_at?: string | null;
+            /** @description False when that task is due by its day alone, on the company calendar. Absent without `next_due_at`, and from a server older than this field. */
+            next_due_has_time?: boolean;
         };
         HomeQuietLead: {
             readonly last_inbound_precision?: components["schemas"]["OccurredPrecision"];
@@ -69018,6 +69020,8 @@ export interface components {
              * @enum {string}
              */
             state: "reply_due" | "answered" | "attempt_due";
+            /** @description True when the lead wrote after the newest reply to them, by mail or by a first response of another kind. Absent otherwise, and from a server older than this field. */
+            wrote_again?: boolean;
             /** @description The place of this row in the order of the section, from 0. */
             rank: number;
             /** @description True for an unassigned lead whose first reply is overdue. The reader may take it. */
@@ -69063,6 +69067,8 @@ export interface components {
             at: string | null;
             has_time: boolean;
             subject?: string | null;
+            /** @description True when Margince wrote the subject, such as the follow-up it plans for a new lead. False when somebody typed it. Absent without a subject, and from a server older than this field. */
+            subject_by_system?: boolean;
         };
         /** @description Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls. */
         HomeLeadChannels: {
@@ -69084,6 +69090,8 @@ export interface components {
             made_by: "rule" | "model";
             /** Format: date-time */
             made_at: string;
+            /** @description True when the sentence only says that something is not recorded, not assessed or not readable, so a client draws it as plain text. Absent otherwise, and from a server older than this field. */
+            states_absence?: boolean;
         };
         HomeDealSource: {
             /** @enum {string} */
@@ -69299,13 +69307,14 @@ export interface components {
             queue: components["schemas"]["WorklistItem"][];
             /**
              * @description True when the reader's personal review, which a model writes, took part in the
-             *     order of `queue`: at least one of the ranked rows stands where it does by a rank
-             *     from it. Pins and the urgency bands still come before that rank, and fixed rules
+             *     order of `queue`: its rank separates at least two rows that pins and the urgency
+             *     bands leave level. Those two still come before that rank, and fixed rules
              *     decide the rest. New website inquiries keep their own order among themselves, so a
              *     rank on them counts only against other work in the same band. Absent
              *     when fixed rules alone gave the order: no review ran, it named none of these rows,
-             *     it could not be read, or the read is not of the reader's own day. Only the first
-             *     page of a walk carries it, so a client keeps the answer that page gave.
+             *     each row it named had no other row to compare with, it could not be read, or the
+             *     read is not of the reader's own day. Only the first page of a walk carries it, so
+             *     a client keeps the answer that page gave.
              */
             ordered_by_review?: boolean;
             /**
@@ -70640,6 +70649,8 @@ export interface components {
              */
             recipients?: components["schemas"]["WorklistContactFacts"][];
             company?: components["schemas"]["WorklistCompanyFacts"];
+            /** @description The company of the deal in `subject`. Absent on every other row, for a deal with no company, and where the reader may not read the deal or its company. Also absent where a field mask withholds the deal's company from the reader. */
+            deal_company?: components["schemas"]["WorklistDealCompany"];
             /**
              * @description Who hosted the meeting a `meeting` or `meeting_outcome` row is about. That
              *     is the colleague who organized it, where exactly one seat is bound to the
@@ -71662,6 +71673,12 @@ export interface components {
             /** Format: uuid */
             id: string;
             touch?: components["schemas"]["WorklistContactTouch"];
+        };
+        /** @description The company a deal is filed under, as this reader may see it. */
+        WorklistDealCompany: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         /**
          * @description When they last wrote to your company and when your company last wrote to them, the same two dates,

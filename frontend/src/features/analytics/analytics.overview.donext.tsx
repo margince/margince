@@ -8,17 +8,16 @@ import { Panel, PanelBody, PanelRow } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatAnalyticsNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { useCompanyZone } from "../../lib/companyzone";
+import { itemDeadline } from "../../lib/itemdeadline";
 import { problemStatus } from "../../lib/problem";
 import { routeHash } from "../../lib/router";
-import { useViewerZone } from "../../lib/viewerzone";
+import { useRowWords } from "../../lib/rowwords";
 import { listReadState } from "../../lib/worklist.listread";
 import { itemTitle, rowHref } from "../../lib/worklistcopy";
 import {
   partyName,
   phrasedReasons,
   reasonText,
-  whenText,
 } from "../../lib/worklistcopyreasons";
 import { worklistDayOptions } from "../../lib/worklistday";
 import { worklistLaneHref } from "../../lib/worklistrouting";
@@ -94,7 +93,7 @@ export function DoNext() {
       )}
       {state === "ready" &&
         items.map((item) => (
-          <WorkRow key={`${item.source}-${item.id}`} item={item} />
+          <AttentionRow key={`${item.source}-${item.id}`} item={item} />
         ))}
     </Panel>
   );
@@ -102,13 +101,11 @@ export function DoNext() {
 
 // One Worklist item in the Worklist's own words: its title, the reasons it is
 // here, the clock it races, and the record it opens.
-function WorkRow({ item }: Readonly<{ item: WorklistItem }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const recordZone = useCompanyZone();
-  const zone = useViewerZone();
-  const when = whenText(item, t, locale, zone, recordZone, new Date());
-  const reasons = phrasedReasons(item, when !== null)
+function AttentionRow({ item }: Readonly<{ item: WorklistItem }>) {
+  const words = useRowWords();
+  const { t, locale, zone } = words;
+  const when = itemDeadline(item, words)?.text;
+  const reasons = phrasedReasons(item, when !== undefined)
     .map((reason) => reasonText(reason, t, locale, zone, partyName(item)))
     .filter((phrase): phrase is string => phrase !== null);
   const facts = [when, ...new Set(reasons)].filter(

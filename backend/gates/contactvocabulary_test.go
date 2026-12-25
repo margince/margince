@@ -268,7 +268,7 @@ var retired = gatekit.Waive(map[string]string{
 	"frontend/src/lib/settingscatalog.ts":                            "the seats settings group",
 	"frontend/src/lib/settingscatalog.business.ts":                   "the seats settings group",
 	"frontend/src/app/shell.stories.tsx":                             "the seats settings group",
-	"frontend/src/features/settings/settings-chrome.test.tsx":        "the seats settings group",
+	"frontend/src/app/settings/settings-chrome.test.tsx":             "the seats settings group",
 	"frontend/src/features/settings/license.stories.tsx":             "a page under the seats settings group",
 	"frontend/src/features/settings/licenseholder.stories.tsx":       "a page under the seats settings group",
 	"frontend/src/features/settings/roles-detail.stories.tsx":        "a page under the seats settings group",

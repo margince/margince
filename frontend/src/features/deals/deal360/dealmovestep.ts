@@ -7,7 +7,7 @@ import { oneSentence } from "../../../lib/sentences";
 import { type WrittenByWriter, writtenByRule } from "../../../lib/writtenby";
 
 /** The rules the server picks a deal's move by (`recommendation.rule`). */
-export type DealMoveRule =
+type DealMoveRule =
   | "prepare_meeting"
   | "open_task"
   | "open_review"
@@ -48,13 +48,13 @@ const UNKNOWN_MOVE: MoveWords = { says: "fact", title: "first", onFace: true };
 
 /**
  * The move's reason as the step's words. A rule's reason splits into its title
- * and the rest of it, under the step or behind the Breakdown. A model's is one
- * sentence of its own shape and stays whole.
+ * and the rest of it, under the step or behind the Breakdown. A model's, or one
+ * whose writer the card does not name, has a shape of its own and stays whole.
  */
 export function moveWords(
   reason: string,
   rule: string | undefined,
-  writtenBy: WrittenByWriter,
+  writtenBy: WrittenByWriter | undefined,
 ): Pick<FocusStep, "title" | "sub" | "why" | "says"> {
   const { says, title, onFace } = valueFor<string, MoveWords>(
     MOVE_WORDS,

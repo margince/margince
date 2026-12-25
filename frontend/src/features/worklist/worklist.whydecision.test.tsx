@@ -9,12 +9,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { ToastProvider } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
+import { ItemDetailModal } from "./taskdetailmodal";
 import { row } from "./worklist.fixtures";
 import { WorklistRow } from "./worklist.row";
-import { WorklistWhy } from "./worklist.why";
 
-// A decision row shows what was proposed where it is read, not only behind the
-// Decide drawer. The card shows the proposal; its details carry the decision.
+// A decision row holds one button; its details carry the whole decision.
 
 type Approval = components["schemas"]["Approval"];
 
@@ -83,42 +82,27 @@ function draw(node: ReactNode) {
   );
 }
 
-it("shows the proposed task on the card it is read on", async () => {
-  serve();
-  draw(<WorklistRow item={decision} position={1} owner="" framed />);
+it("offers the decision on the row, and reads the proposal only when asked", () => {
+  const read = serve();
+  draw(<WorklistRow item={decision} owner="" />);
 
-  expect(await screen.findByText("Follow up on Acme Rollout")).toBeTruthy();
-  expect(screen.getByText("Task")).toBeTruthy();
-  expect(screen.getByText("Due")).toBeTruthy();
-  expect(screen.getByText(/Re: pricing/)).toBeTruthy();
-  // The identifiers the write uses are not facts a reader weighs.
-  expect(screen.queryByText(followUp.target_entity_id ?? "")).toBeNull();
+  expect(screen.getByRole("button", { name: "Decide" })).toBeTruthy();
+  expect(approvalReads(read)).toHaveLength(0);
 });
 
 it("answers the decision in its details instead of opening a second drawer", async () => {
   serve();
-  draw(<WorklistWhy item={decision} answer />);
+  draw(<ItemDetailModal item={decision} onClose={() => {}} />);
 
   expect(await screen.findByText("Follow up on Acme Rollout")).toBeTruthy();
   expect(screen.getByRole("button", { name: /reject/i })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Decide" })).toBeNull();
 });
 
-it("reads nothing for a row that asks no decision", () => {
-  const read = serve();
-  draw(
-    <WorklistRow
-      item={row({ title: "Call Acme" })}
-      position={1}
-      owner=""
-      framed
-    />,
-  );
-
-  const approvalReads = read.mock.calls.filter(([input]) =>
+function approvalReads(read: ReturnType<typeof serve>) {
+  return read.mock.calls.filter(([input]) =>
     String(input instanceof Request ? input.url : input).includes(
       "/approvals/",
     ),
   );
-  expect(approvalReads).toHaveLength(0);
-});
+}

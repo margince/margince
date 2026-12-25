@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import {
+  type OpenReceipt,
+  SentenceList,
+  WrittenBy,
+} from "../../components/citations";
 import { Badge, Button, EmptyState } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Panel, PanelBody } from "../../design-system/panel";
@@ -8,12 +13,8 @@ import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { unwrap } from "../../lib/problem";
 import { writtenByRule } from "../../lib/writtenby";
-import {
-  type OpenReceipt,
-  SentenceList,
-  WrittenBy,
-} from "../records/record360";
 import { AssemblyStamp, AssemblyWait } from "./companyassembly";
+import "../../components/company360.css";
 
 type Dossier = components["schemas"]["CompanyDossier"];
 type SectionKind = Dossier["sections"][number]["kind"];
@@ -140,9 +141,7 @@ export function DossierPanel({
     <Panel
       title={t("co.dossier.title")}
       footer={footer}
-      // Text put together by rule is no model's, so it takes neither the tint
-      // nor the bubble's chip.
-      tone={ruled ? undefined : "ai"}
+      tone={readable?.generated_by === "model" ? "ai" : undefined}
     >
       {hasBody && (
         <PanelBody className="co-brief-body">

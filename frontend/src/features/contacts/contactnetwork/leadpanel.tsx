@@ -17,9 +17,9 @@ import { relayMemberFor } from "../../../design-system/provenanceof";
 import { StrengthMeter } from "../../../design-system/strengthmeter";
 import { formatNumber } from "../../../format/format";
 import { type Locale, useLocale, usePlural, useT } from "../../../i18n";
+import { BAND_BADGE } from "../../../lib/companygraph";
 import { labelFor } from "../../../lib/labelfor";
 import { useMe, useViewerId } from "../../../lib/session";
-import { BAND_BADGE } from "../companygraph";
 import { lastContactBucket, RouteList, useOwnRoute } from "../contactroutes";
 import { ReceiptList } from "./receipts";
 

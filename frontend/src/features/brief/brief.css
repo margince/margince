@@ -340,19 +340,6 @@
   white-space: pre-wrap;
 }
 
-/* What the duty's deadline rests on, set apart from the sentence above it. */
-.notice-duty-facts {
-  margin-block: var(--space-3);
-}
-
-/* The three ways to discharge a privacy-notice duty, side by side. */
-.notice-duty-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gapActions);
-  margin-top: var(--space-3);
-}
-
 /* ── Folds ────────────────────────────────────────────────────────────────
  * `PageZones` folds the columns; what folds here is the head: under 640px the
  * dial stands under the sentence. */
@@ -526,10 +513,19 @@
 .brief-done-change:not([data-state="open"])::before {
   border-color: var(--borderStrong);
 }
-.brief-done-change > .brief-done-reason,
+.brief-done-change strong {
+  font-weight: var(--fontWeightBold);
+}
+.brief-done-reason {
+  display: block;
+}
 .brief-done-change > .brief-done-quote,
 .brief-done-change > .brief-done-controls {
   grid-column: 1 / -1;
+}
+/* The grid has no row gap here, so the verbs keep their own room. */
+.brief-done-change > .brief-done-controls {
+  margin-block-start: var(--space-2);
 }
 .brief-done-quote {
   margin: 0;
@@ -590,6 +586,7 @@
   }
   .brief-done-when {
     grid-row: 2;
+    margin-block-start: calc(var(--space-1) - var(--space-2));
   }
   .brief-done-verbs {
     display: grid;

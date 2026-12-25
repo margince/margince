@@ -9,9 +9,9 @@ import { RecordView } from "./recordview";
 
 afterEach(cleanup);
 
-// The rail says who wrote before a reader reads a word: a change the agent
-// made carries the violet mark, a change a contact made the hollow one, and a
-// thing that was said the solid one. Held on the class the sheet colours by.
+// The rail says who wrote before a reader reads a word. A change the agent made
+// carries the violet mark, and a change a contact made the hollow one. A thing
+// that was said has the solid one. Held on the class the sheet colours by.
 describe("the timeline's rail marks who wrote", () => {
   it("draws an agent's change violet, a contact's hollow, and an exchange solid", () => {
     const { container } = render(

@@ -15,10 +15,12 @@ import { Modal } from "../../design-system/modal";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { SparksGlyph } from "../../design-system/sparksmark";
 import { Voice } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import { type Locale, useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { isVersionSkewOf, problemFieldErrors, unwrap } from "../../lib/problem";
 import { reloadReportingFigures } from "../../lib/reportingfigures";
+import { writtenByRule } from "../../lib/writtenby";
 import {
   assessmentResidue,
   assessmentText,
@@ -126,10 +128,9 @@ export function useSalesAssessment(
 }
 
 function legacyAssessmentRefusal(problem: unknown): boolean {
-  const fields = problemFieldErrors(problem);
-  const field = fields[0];
+  const [field, ...others] = problemFieldErrors(problem);
   return (
-    fields.length === 1 &&
+    others.length === 0 &&
     field?.field === "body" &&
     field.code === "unknown_field" &&
     /^unknown fields? "(?:receipt|view)"(?:, "(?:receipt|view)")?$/.test(
@@ -244,8 +245,7 @@ export function AssessmentPanel({
   );
 }
 
-// The outlook's name as a small AI label: the spark says Margince wrote it,
-// so the column needs no tinted frame to say so.
+// The spark says Margince wrote it, so the column needs no tinted frame.
 function OutlookTitle({
   id,
   children,
@@ -306,10 +306,14 @@ function WrittenAssessment({
   return (
     <>
       <section className="analytics-outlook" aria-labelledby={titleId}>
-        <OutlookTitle id={titleId}>
-          {t(outlookTitle(view, evaluation))}
-        </OutlookTitle>
-        <OutlookProse assessment={assessment} />
+        <OutlookProse
+          assessment={assessment}
+          title={
+            <OutlookTitle id={titleId}>
+              {t(outlookTitle(view, evaluation))}
+            </OutlookTitle>
+          }
+        />
         {next && (
           <div className="actions">
             <p>
@@ -331,7 +335,10 @@ function WrittenAssessment({
           <Button variant="link" onClick={refresh}>
             {t("analytics.assessment.refresh")}
           </Button>
-          <WrittenBy by={assessment.generated_by} />
+          {/* The title's spark already says a model wrote it. */}
+          {writtenByRule(assessment.generated_by) && (
+            <WrittenBy by={assessment.generated_by} />
+          )}
         </div>
       </section>
       {reading && (
@@ -360,8 +367,14 @@ function WrittenAssessment({
 // remaining paragraphs fold behind one door, so the rail reads at a glance.
 export function OutlookProse({
   assessment,
+  title,
   more: moreLabel,
-}: Readonly<{ assessment: SalesAssessment; more?: string }>) {
+}: Readonly<{
+  assessment: SalesAssessment;
+  // A title that carries the mark itself. Without one the lead has the chip.
+  title?: ReactNode;
+  more?: string;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const [first = [], ...later] = assessmentParagraphs(assessment).map(
@@ -372,23 +385,29 @@ export function OutlookProse({
   // A paragraph the model repeats is said once, so each keys itself.
   const more = [...new Set(later.map((paragraph) => paragraph.join(" ")))];
   return (
-    <div className="analytics-outlook-prose">
-      {lead && <Voice kind="summary">{lead}</Voice>}
-      {rest.length > 0 && (
-        <Voice kind="summary" follows={Boolean(lead)}>
-          {rest.join(" ")}
-        </Voice>
-      )}
+    <div className="analytics-outlook-reading">
+      <VoiceBlock label={title}>
+        {lead && (
+          <Voice kind="summary" quiet={Boolean(title)}>
+            {lead}
+          </Voice>
+        )}
+        {rest.length > 0 && (
+          <Voice kind="summary" follows={Boolean(lead)} quiet={Boolean(title)}>
+            {rest.join(" ")}
+          </Voice>
+        )}
+      </VoiceBlock>
       {more.length > 0 && (
         <div className="analytics-outlook-more">
           <Disclosure summary={moreLabel ?? t("analytics.outlook.more")}>
-            <div className="analytics-outlook-prose">
-              {more.map((paragraph, at) => (
-                <Voice key={paragraph} kind="summary" follows={at > 0}>
+            <VoiceBlock>
+              {more.map((paragraph) => (
+                <Voice key={paragraph} kind="summary" follows quiet>
                   {paragraph}
                 </Voice>
               ))}
-            </div>
+            </VoiceBlock>
           </Disclosure>
         </div>
       )}
@@ -411,9 +430,7 @@ function InterpretationDrawer({
   const { locale } = useLocale();
   const name = useMetricNames();
   const titleId = useId();
-  const paragraphs = assessment.paragraphs?.length
-    ? assessment.paragraphs
-    : [assessment.sentences];
+  const paragraphs = assessmentParagraphs(assessment);
   const labelOf = (id: string) => {
     if (id.startsWith("metric:")) {
       const metric = evaluation.metrics.find((m) => `metric:${m.id}` === id);
@@ -462,9 +479,7 @@ function evidenceOf(
   evaluation: ReportingEvaluation,
   cell: string,
 ): ReportingEvidenceRef | undefined {
-  const metric = evaluation.metrics.find(
-    (candidate) => `metric:${candidate.id}` === cell,
-  );
+  const metric = evaluation.metrics.find((m) => `metric:${m.id}` === cell);
   return metric ? metricOf(evaluation, metric.id)?.evidence : undefined;
 }
 
@@ -477,10 +492,9 @@ export function readableAssessment(
     /\b(?:qualified_likely|no_target|nothing checked|i checked|i verified|i couldn[’']t confirm)\b/i;
   return assessmentParagraphs(assessment)
     .flat()
-    .every((line) => {
-      return (
+    .every(
+      (line) =>
         !unsupported.test(assessmentText(line, assessment, locale)) &&
-        readableQuantities(assessmentResidue(line, assessment, locale))
-      );
-    });
+        readableQuantities(assessmentResidue(line, assessment, locale)),
+    );
 }

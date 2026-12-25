@@ -40,6 +40,16 @@ func decodeNextTask(raw []byte, reader textlang.Lang) (*leadNextTask, *string, e
 	return &task, new(task.SystemText.SubjectIn(*task.Subject, reader)), nil
 }
 
+// subjectBySystem says Margince wrote the subject and nobody has changed it:
+// the descriptor the task was written with still matches its text.
+func (t leadNextTask) subjectBySystem() bool {
+	if t.Subject == nil {
+		return false
+	}
+	shown, _ := t.SystemText.Displays(*t.Subject, "", textlang.English)
+	return systemtext.SubjectBySystem(shown, t.SystemText.GeneratedParts(*t.Subject, ""))
+}
+
 // nameNextTask names the lead's next task for the reader.
 func nameNextTask(l *commonapi.Lead, raw []byte, reader textlang.Lang) error {
 	task, subject, err := decodeNextTask(raw, reader)

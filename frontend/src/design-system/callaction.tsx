@@ -18,6 +18,7 @@ import { Phone } from "./icons";
 import "./callaction.css";
 import { IconAction } from "./iconaction";
 import { ProviderMark } from "./provider-mark";
+import { useQuietVerbs } from "./verbvolume";
 
 type CallActionProps = { record: CallRecord } & (
   | {
@@ -139,23 +140,46 @@ function callVerb(
   onClick: ((event: MouseEvent<HTMLAnchorElement>) => void) | undefined,
   glyph: ReactNode,
 ) {
-  const look = filled ? "btn btn-primary" : undefined;
-  return linkVerb(href, glyph, label, onClick, look);
+  return linkVerb(href, glyph, label, onClick, filled);
 }
 
-// A labelled verb that goes somewhere: `Button`'s ghost look on an anchor, which
+// A labelled verb that goes somewhere: `Button`'s look on an anchor, which
 // `Button` cannot render.
 export function linkVerb(
   href: string,
   glyph: ReactNode,
   label: string,
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void,
-  className = "btn btn-ghost",
+  filled = false,
 ) {
   return (
-    <AppLink className={className} href={href} onClick={onClick}>
+    <VerbLink href={href} filled={filled} onClick={onClick}>
       {glyph}
       {label}
+    </VerbLink>
+  );
+}
+
+// Its own component, so a quiet region takes the fill as it does a Button's.
+function VerbLink({
+  href,
+  filled,
+  onClick,
+  children,
+}: Readonly<{
+  href: string;
+  filled: boolean;
+  onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  children: ReactNode;
+}>) {
+  const quiet = useQuietVerbs();
+  return (
+    <AppLink
+      className={filled && !quiet ? "btn btn-primary" : "btn btn-ghost"}
+      href={href}
+      onClick={onClick}
+    >
+      {children}
     </AppLink>
   );
 }

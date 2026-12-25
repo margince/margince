@@ -31,7 +31,7 @@ export type CrawlPage = Readonly<{
  * hang off the pages that linked to them, so the picture is the site's own
  * structure appearing, and a reader can see their own site in it.
  *
- * WHY IT IS THE AGENT'S COLOUR. Violet throughout, because every mark here is
+ * Violet throughout, because every mark here is
  * something a machine did (see the README's provenance rule). The evidence
  * flying into the Core is the same claim in motion: what the crawl found is
  * going somewhere, and that somewhere is the thing doing the reading.

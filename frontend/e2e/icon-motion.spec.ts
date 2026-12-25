@@ -7,8 +7,8 @@ import { mockApi } from "./seed";
 
 /**
  * When a line icon plays. The rule rests on `:hover`, `:focus-visible` and a
- * custom property that is empty or invalid, which only a real browser resolves,
- * and on the built stylesheet, where a minifier could drop the empty value.
+ * custom property that is empty or invalid, which only a real browser resolves.
+ * It runs on the built stylesheet, where a minifier could drop the empty value.
  */
 
 // A card that is one link with a button on it, a refused button, and a plain one.

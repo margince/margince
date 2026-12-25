@@ -208,11 +208,9 @@ it("labels a sentence the fixed rules wrote as such, in German", async () => {
   renderGerman(<BriefScreen />);
   await user.click(await screen.findByRole("button", { name: "Deal w" }));
   const dialog = await screen.findByRole("dialog");
-  expect(
-    await within(dialog).findByText(de["home.detail.madeBy"]),
-  ).toBeTruthy();
+  expect(await within(dialog).findByText(de["home.pane.why"])).toBeTruthy();
   expect(dialog.querySelector("details")?.open).toBe(false);
-  await user.click(within(dialog).getByText(de["home.detail.madeBy"]));
+  await user.click(within(dialog).getByText(de["home.pane.why"]));
   expect(within(dialog).getByText(/^Aus dem Datensatz · /)).toBeTruthy();
   expect(within(dialog).queryByText(/By a fixed rule/)).toBeNull();
 });
@@ -269,7 +267,9 @@ it("keeps the whole of a long German company and deal name, so two rows stay apa
           quiet
           title={`${prefix} ${tail}`}
           context="Donaueschingen"
-          sentence="Die Käuferseite ist am Zug, und es liegt noch nichts Neues vor."
+          words={{
+            said: "Die Käuferseite ist am Zug, und es liegt noch nichts Neues vor.",
+          }}
         />
       ))}
     </div>,
@@ -307,7 +307,7 @@ function leafTexts(): Set<string> {
 // What the fixture itself supplies (names, titles and figures), the paper's
 // own name and the product's. They read the same in both languages; nothing else may match.
 const FROM_THE_DATA =
-  /^(The sentence for |Margince( Daily)?$|Deals$|Leads$|Worklist$|Update$|Deal |Company |Lead |Vertrag|Mira|Felix|Anna|Jonas|Proposal|[\d\s.,:€$%+\-·]+$)/;
+  /^([A-Z]{2}$|The sentence for |Margince( Daily)?$|Deals$|Leads$|Worklist$|Update$|Deal |Company |Lead |Vertrag|Mira|Felix|Anna|Jonas|Proposal|[\d\s.,:€$%+\-·]+$)/;
 
 const everyState: HomeDealRow[] = [
   callRow("act_now", {

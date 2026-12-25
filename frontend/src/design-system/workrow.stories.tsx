@@ -1,0 +1,203 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { LocaleProvider } from "../i18n";
+import { Button, Checkbox } from "./atoms";
+import { OverflowMenu } from "./overflowmenu";
+import { WorkGroup, WorkRow, type WorkRowProps } from "./workrow";
+
+// One piece of work in a list: who, what, when. The same row is a button in a
+// list beside its detail, and a row with its own actions in the full Worklist.
+const meta: Meta = {
+  title: "Components/Text and data display/Work row",
+  parameters: { layout: "padded" },
+  decorators: [
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+};
+export default meta;
+
+type Story = StoryObj;
+
+type Listed = Pick<
+  WorkRowProps,
+  "mark" | "title" | "detail" | "detailTone" | "time"
+> &
+  Readonly<{ id: string }>;
+
+const late = (days: number) => ({
+  text: `${days} d late`,
+  spoken: `${days} days late, due Monday 21 December`,
+  late: true,
+});
+
+const LEADS: readonly Listed[] = [
+  {
+    id: "l1",
+    mark: { kind: "lead", name: "Mareike Kessler", identity: "l1" },
+    title: "Mareike Kessler",
+    detail: "Contentsquare",
+    time: {
+      text: "5 d",
+      spoken: "They wrote 5 days ago, on Sunday 20 December",
+      late: true,
+    },
+  },
+  {
+    id: "l2",
+    mark: { kind: "lead", name: "Trang Phạm", identity: "l2" },
+    title: "Trang Phạm",
+    detail: "SORA",
+    time: { text: "today", spoken: "They wrote today" },
+  },
+];
+
+const DEALS: readonly Listed[] = [
+  "Fulfilment-Integration Phase 2",
+  "Conversion-Optimierung Retainer für das nächste Jahr",
+  "Pimcore",
+  "Affiliate-Tracking Migration",
+  "Qonto",
+  "TeamOne",
+  "ERP-Anbindung Pilotprojekt",
+  "GXO",
+].map((title, at) => ({
+  id: `d${at}`,
+  mark: { kind: "company", name: title, identity: `d${at}` },
+  title,
+  detail: "Follow up on the pricing feedback from procurement",
+  time: late(8 - at),
+}));
+
+const TASKS: readonly Listed[] = [
+  {
+    id: "t1",
+    title: "Update the forecast before the weekly pipeline review",
+    time: late(4),
+  },
+  {
+    id: "t2",
+    title: "Book the room",
+    time: { text: "14:00", spoken: "due 14:00" },
+  },
+  {
+    id: "t3",
+    mark: { kind: "company", name: "Ratepay", identity: "t3" },
+    title: "Ratepay",
+    detail: "Sending failed",
+    detailTone: "warning",
+    time: { text: "28 Dec", spoken: "due Monday 28 December" },
+  },
+];
+
+function Column({ open = false }: Readonly<{ open?: boolean }>) {
+  const [picked, setPicked] = useState("l1");
+  const rows = (listed: readonly Listed[]) =>
+    listed.map(({ id, ...row }) => (
+      <WorkRow
+        key={id}
+        {...row}
+        rowKey={id}
+        current={picked === id}
+        onPress={() => setPicked(id)}
+      />
+    ));
+  return (
+    <div style={{ maxInlineSize: "20rem" }}>
+      <WorkGroup heading="Waiting for your reply" sticky>
+        {rows(LEADS)}
+      </WorkGroup>
+      <WorkGroup heading="Deals to move" sticky open={open}>
+        {rows(DEALS)}
+      </WorkGroup>
+      <WorkGroup heading="Tasks" sticky>
+        {rows(TASKS)}
+      </WorkGroup>
+    </div>
+  );
+}
+
+/** A list beside its detail: the row is one button, and a long group folds. */
+export const BesideADetail: Story = { render: () => <Column /> };
+
+/** The selected row is in the folded part, so the caller opened the group. */
+export const GroupHeldOpen: Story = { render: () => <Column open /> };
+
+function Full({ picking = false }: Readonly<{ picking?: boolean }>) {
+  const actions = (
+    <>
+      <Button variant="ghost">Done</Button>
+      <OverflowMenu glyphs="action" label="More actions">
+        <Button variant="ghost" action="snooze">
+          Move to tomorrow
+        </Button>
+      </OverflowMenu>
+    </>
+  );
+  const rows = (listed: readonly Listed[]) =>
+    listed.map(({ id, ...row }) => (
+      <WorkRow
+        key={id}
+        {...row}
+        href={row.mark ? "#/home" : undefined}
+        actions={actions}
+        pick={
+          picking ? (
+            <Checkbox label={`Select ${row.title}`} labelHidden />
+          ) : undefined
+        }
+      />
+    ));
+  return (
+    <>
+      <WorkGroup heading="Waiting for your reply">{rows(LEADS)}</WorkGroup>
+      <WorkGroup heading="Tasks" count="12">
+        {rows(TASKS)}
+      </WorkGroup>
+    </>
+  );
+}
+
+/** Rows with actions. Under 36rem the actions go below the words. */
+export const WithActions: Story = { render: () => <Full /> };
+
+export const Selecting: Story = { render: () => <Full picking /> };
+
+/** Rows a tab names already: no heading, on the same columns. */
+export const NoHeading: Story = {
+  render: () => (
+    <WorkGroup open>
+      <WorkRow title="Update the forecast" href="#/home" />
+      <WorkRow
+        mark={{ kind: "company", name: "Arvato", identity: "c2" }}
+        title="Phase 2"
+        detail="Has gone quiet"
+        time={{ text: "9 d", spoken: "no activity for 9 days" }}
+        href="#/home"
+      />
+    </WorkGroup>
+  ),
+};
+
+/** What a decision needs stays open under the row's words. */
+export const WithContent: Story = {
+  render: () => (
+    <WorkGroup heading="Decisions">
+      <WorkRow
+        mark={{ kind: "company", name: "Neocom", identity: "c1" }}
+        title="Neocom"
+        detail="Possible duplicate records"
+        onOpen={() => undefined}
+        actions={<Button variant="ghost">Merge</Button>}
+      >
+        Neocom GmbH and Neocom share the domain neocom.example.
+      </WorkRow>
+    </WorkGroup>
+  ),
+};

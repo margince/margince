@@ -3,9 +3,10 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { useFocusHandoff } from "../design-system/focushandoff";
-import { undoAction, useToast } from "../design-system/toast";
+import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
 import { problemMessageOf } from "./problem";
+import { useSeatUndo } from "./seatundo";
 
 // On the hook, not on `mutate`: an Undo runs after its row has unmounted, and
 // React Query drops a `mutate` call's own callbacks once its observer is gone.
@@ -28,6 +29,7 @@ export function useUndoableRemoval<Handle>(
 ) {
   const t = useT();
   const toast = useToast();
+  const seatUndo = useSeatUndo();
   const refuse = (message: string) =>
     toast.show(message, { tone: "danger", sticky: true });
   const refused = (error: Error) => refuse(problemMessageOf(error, t));
@@ -46,7 +48,7 @@ export function useUndoableRemoval<Handle>(
         toast.show(
           words.removed,
           handle && undoable
-            ? { action: undoAction(t("common.undo"), () => restore(handle)) }
+            ? { action: seatUndo(t("common.undo"), () => restore(handle)) }
             : undefined,
         ),
     }),

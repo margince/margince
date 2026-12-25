@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { Heading } from "../../design-system/heading";
 import { Voice } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import { isoWeekOf } from "../../format/calendarday";
 import {
   calendarDaysBetween,
@@ -220,22 +221,27 @@ export function BriefGlance({
             briefedAt={briefedAt}
           />
         )}
-        <div className="glance-title">
-          <Heading size="large" as="h1" className="glance-greeting">
-            {view === "weekly" ? (
-              <WeekTitle weekStart={week?.local_week_start} />
-            ) : (
-              <Greeting
-                text={greetingText(firstName, hour, t)}
-                firstName={firstName}
-              />
-            )}
-          </Heading>
-          {titleAside}
-        </div>
-        {view === "weekly" && !narratedWeek(week) && (
-          <GlanceOpening sentence={weekSentence(week, t, locale)} />
-        )}
+        <GlanceOpening
+          sentence={
+            view === "weekly" && !narratedWeek(week)
+              ? weekSentence(week, t, locale)
+              : null
+          }
+        >
+          <div className="glance-title">
+            <Heading size="large" as="h1" className="glance-greeting">
+              {view === "weekly" ? (
+                <WeekTitle weekStart={week?.local_week_start} />
+              ) : (
+                <Greeting
+                  text={greetingText(firstName, hour, t)}
+                  firstName={firstName}
+                />
+              )}
+            </Heading>
+            {titleAside}
+          </div>
+        </GlanceOpening>
       </div>
       {controls}
     </header>
@@ -248,15 +254,21 @@ function narratedWeek(week: GlanceFacts["week"]): boolean {
   return Boolean(week?.narrated_at && week.narrative);
 }
 
+/** The title, with the counted sentence under it where there is one. */
 function GlanceOpening({
   sentence,
-}: Readonly<{ sentence: BriefSentence | null }>) {
+  children,
+}: Readonly<{ sentence: BriefSentence | null; children: ReactNode }>) {
   const t = useT();
-  if (sentence)
-    return (
-      <Voice kind="summary" data-testid="glance-sentence">
-        {t(sentence.key, sentence.values)}
-      </Voice>
-    );
-  return null;
+  // One shape with or without the sentence, so the stepper keeps its focus
+  // while a week loads.
+  return (
+    <VoiceBlock label={children}>
+      {sentence && (
+        <Voice kind="summary" data-testid="glance-sentence">
+          {t(sentence.key, sentence.values)}
+        </Voice>
+      )}
+    </VoiceBlock>
+  );
 }

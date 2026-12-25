@@ -62,7 +62,7 @@ const canonical: Record<string, string> = {
   "--aiMed": "rgba(100,43,180,.32)",
   "--aiChipGround": "color-mix(in srgb, #642bb4 15.4%, var(--bgElevated))",
   "--textOnAi": "#fff",
-  "--voiceWash": "var(--aiLight)",
+  "--voiceWash": "color-mix(in srgb, #642bb4 8%, var(--bgElevated))",
   "--voiceMark": "var(--ai)",
   // The five states, light. Only the BASE of each is a choice; every other
   // member is derived from it, and the derivation itself is asserted further

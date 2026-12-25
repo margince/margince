@@ -7,8 +7,9 @@ import type { MessageKey } from "../i18n/en";
 import { Badge } from "./atoms";
 import { SparksMark } from "./sparksmark";
 import "./voice.css";
+import { InVoice, VoiceWords } from "./voiceend";
 
-export type VoiceElement = "p" | "span" | "div" | "li" | "h2" | "h3" | "h4";
+type VoiceElement = "p" | "span" | "div" | "li" | "h2" | "h3" | "h4";
 
 // What the words are to the reader, named on the chip before them. A new kind is one
 // member here and one label key in each catalog.
@@ -34,8 +35,6 @@ type Bubble = Said & {
   // is named once, on the first.
   follows?: boolean;
   quiet?: boolean;
-  // The bubble fills its holder's inline size instead of fitting its words.
-  wide?: boolean;
   inline?: false;
 };
 
@@ -46,11 +45,10 @@ type Inline = Said & {
   as?: never;
   follows?: never;
   quiet?: never;
-  wide?: never;
   kind?: never;
 };
 
-export type VoiceProps = Readonly<Bubble | Inline>;
+type VoiceProps = Readonly<Bubble | Inline>;
 
 // A paragraph or block of its own is a note, and its speaker is read. Inside a
 // heading, a list item or a line, no role, so the words alone name what holds them.
@@ -66,17 +64,23 @@ export function Voice({
   follows = false,
   quiet = false,
   inline = false,
-  wide = false,
   kind,
   ...semantics
 }: VoiceProps) {
   const t = useT();
+  const words = (
+    <span className="voice-words">
+      <InVoice value={true}>
+        <VoiceWords>{children}</VoiceWords>
+      </InVoice>
+    </span>
+  );
   if (inline) {
     return (
       <span className="voice" data-voice="" data-inline="" {...semantics}>
         <span className="voice-bubble">
           <SparksMark className="voice-mark" />
-          <span className="voice-words">{children}</span>
+          {words}
         </span>
       </span>
     );
@@ -89,7 +93,6 @@ export function Voice({
       data-voice=""
       data-follows={follows || undefined}
       data-quiet={quiet || undefined}
-      data-wide={wide || undefined}
       role={note ? "note" : undefined}
       {...semantics}
     >
@@ -103,7 +106,7 @@ export function Voice({
         )}
         {quiet && !follows && note && <span className="sr-only">{label}</span>}
         {!follows && " "}
-        <span className="voice-words">{children}</span>
+        {words}
       </span>
     </Element>
   );

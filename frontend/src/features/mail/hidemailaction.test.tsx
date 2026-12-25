@@ -11,6 +11,12 @@ import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en } from "../../i18n/en";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { meFixture } from "../../testing/mefixture";
+import {
+  NEXT_READER,
+  nextReaderSeen,
+  READER,
+} from "../../testing/seat.testkit";
+import { steppedClock } from "../../testing/steppedclock";
 import { HideMailAction } from "./hidemailaction";
 
 afterEach(cleanup);
@@ -83,6 +89,31 @@ describe("the hide as not relevant action", () => {
     await waitFor(() =>
       expect(screen.queryByText("The thread is busy.")).toBeNull(),
     );
+  });
+
+  it("undoes nothing once another member is signed in", async () => {
+    let reader = READER;
+    const calls = stubApi({
+      "GET /me": () => jsonResponse(reader),
+      "POST /activities/threads/t1/hide": () =>
+        jsonResponse({ changed: [], skipped: [] }),
+    });
+    const { client } = render(
+      <ToastProvider>
+        <HideMailAction threadKey="t1" eligible onHidden={() => {}} />
+        <ToastRegion />
+      </ToastProvider>,
+    );
+    const user = steppedClock();
+    await user.click(await screen.findByText(en["hiddenMail.action"]));
+    const undo = await screen.findByRole("button", {
+      name: en["common.undo"],
+    });
+    reader = NEXT_READER;
+    await user.click(undo);
+
+    await nextReaderSeen(client);
+    expect(calls.some(({ path }) => path.endsWith("/restore"))).toBe(false);
   });
 
   // The sibling that is drawn proves the session was read. The absence asked

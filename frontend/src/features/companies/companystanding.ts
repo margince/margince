@@ -23,6 +23,8 @@ export type CompanyVerdict = Readonly<{
   word: MessageKey;
   tone: ReadingTone;
   sentence?: string;
+  // The sentence says nothing is recorded, which is not Margince speaking.
+  absent?: boolean;
   // The rated dimension the word is, when a rating made the call.
   dimension?: RatedDimension["key"];
 }>;

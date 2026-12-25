@@ -14,6 +14,7 @@ import { AiReveal } from "../../../design-system/aireveal";
 import { ContactLink } from "../../../design-system/contactlink";
 import { Panel, PanelBody } from "../../../design-system/panel";
 import { Voice } from "../../../design-system/voice";
+import { VoiceBlock } from "../../../design-system/voiceblock";
 import { useT } from "../../../i18n";
 import { unwrap } from "../../../lib/problem";
 import { writtenByRule } from "../../../lib/writtenby";
@@ -66,8 +67,13 @@ export function RoomBrief({
   return (
     <Panel
       title={t("roomtab.brief.title")}
-      tone={writtenByRule(brief.data?.generated_by) ? undefined : "ai"}
-      footer={brief.data ? <WrittenBy by={brief.data.generated_by} /> : null}
+      tone={brief.data?.generated_by === "model" ? "ai" : undefined}
+      // The model's own text opens with a bubble that says so.
+      footer={
+        writtenByRule(brief.data?.generated_by) && brief.data ? (
+          <WrittenBy by={brief.data.generated_by} />
+        ) : null
+      }
     >
       <PanelBody>
         {brief.data ? (
@@ -104,14 +110,15 @@ export function BriefSentences({
           : undefined;
         return (
           <li key={sentence.text}>
-            <Voice kind="summary" follows={index > 0} quiet={quiet}>
-              {sentence.text}
-            </Voice>
-            <p className="t-caption">
-              {t("roomtab.brief.from", {
+            <VoiceBlock
+              meta={t("roomtab.brief.from", {
                 sources: [...new Set(sources)].join(", "),
               })}
-            </p>
+            >
+              <Voice kind="summary" follows={index > 0} quiet={quiet}>
+                {sentence.text}
+              </Voice>
+            </VoiceBlock>
             {address !== undefined && (
               <ContactLink
                 kind="email"
@@ -132,7 +139,11 @@ export function BriefSentences({
   );
   return (
     <AiReveal
-      text={brief.sentences.map((sentence) => sentence.text).join("\n")}
+      text={
+        brief.generated_by === "model"
+          ? brief.sentences.map((sentence) => sentence.text).join("\n")
+          : undefined
+      }
     >
       {list}
     </AiReveal>

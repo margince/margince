@@ -7,15 +7,15 @@ import { Callout } from "../../design-system/callout";
 import { Heading } from "../../design-system/heading";
 import { Check, Lock, Mail } from "../../design-system/icons";
 import { useT } from "../../i18n";
-import { labelOf, type PurposeView } from "../../lib/preferences.logic";
 import { throwProblem } from "../../lib/problem";
 import {
   explainPublicError,
   LinkInvalidError,
   RateLimitedError,
-} from "../settings/preferences";
+} from "./preferences";
+import { labelOf, type PurposeView } from "./preferences.logic";
 import { DeadLinkPage, PublicPage } from "./publicpage";
-import "../settings/preferences.css";
+import "./preferences.css";
 
 // The human unsubscribe page: where the VISIBLE "Unsubscribe" link in an
 // outgoing message lands.

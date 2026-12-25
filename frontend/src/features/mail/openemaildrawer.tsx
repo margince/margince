@@ -24,6 +24,7 @@ import { ComposeModal } from "./compose";
 import { RelinkModal } from "./composerelink";
 import { EmailRecordLinks } from "./emailrecords";
 import { EmailDrawerActions, replyAnchor } from "./emailreply";
+import { HideLaterMailAction } from "./hidelatermailaction";
 import { HideMailAction } from "./hidemailaction";
 import { MailAttention } from "./mailattention";
 import { forwardSubject } from "./replysubject";
@@ -138,6 +139,7 @@ export function OpenEmailDrawer({
               eligible={presentation.access.can_change}
               onHidden={onClose}
             />
+            <HideLaterMailAction presentation={presentation} />
             {presentation.mail_attention && (
               <MailAttention
                 key={

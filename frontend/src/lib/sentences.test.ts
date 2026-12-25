@@ -25,6 +25,32 @@ it("does not end a sentence at a title before a name", () => {
   });
 });
 
+it("does not end a sentence at an initial in a name", () => {
+  expect(
+    oneSentence("Nobody is contacted yet. Open with John A. Smith.", "last"),
+  ).toEqual({
+    said: "Open with John A. Smith.",
+    rest: "Nobody is contacted yet.",
+  });
+});
+
+it.each(["first", "last"] as const)(
+  "never ends a sentence inside a subject after a colon, asked for the %s",
+  (which) => {
+    const reason = "Review whether this thread needs a follow-up: Offer v2. Q3";
+    expect(oneSentence(reason, which)).toEqual({ said: reason });
+  },
+);
+
+it("still splits before the colon", () => {
+  expect(
+    oneSentence("You replied today. Still asked: Price v2. Q3", "first"),
+  ).toEqual({
+    said: "You replied today.",
+    rest: "Still asked: Price v2. Q3",
+  });
+});
+
 it("gives one sentence no rest", () => {
   expect(oneSentence("Review the thread: Slots", "first")).toEqual({
     said: "Review the thread: Slots",

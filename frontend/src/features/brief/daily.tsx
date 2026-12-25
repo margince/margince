@@ -241,7 +241,7 @@ function MeetingsPage({
       {view.currency === "confirmed_empty" ? (
         <DailyStrip
           title={t("daily.empty.meetings")}
-          note={clear}
+          words={{ plain: clear }}
           action={
             <button
               type="button"

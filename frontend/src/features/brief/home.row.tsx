@@ -2,12 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
+import { DealSay } from "../../components/dealsay";
 import { AppLink } from "../../design-system/applink";
 import { Lock, TriangleAlert } from "../../design-system/icons";
 import { PanelRow } from "../../design-system/panel";
-import { Voice, type VoiceKind } from "../../design-system/voice";
+import { Voice } from "../../design-system/voice";
 import { useT } from "../../i18n";
 import type {
+  DealWords,
   HomeMark,
   HomeRowAmount,
   HomeRowNote,
@@ -29,10 +31,8 @@ export type HomeRowProps = Readonly<{
   context?: string;
   forecast?: ReactNode;
   owner?: string;
-  /** What Margince says about the row. */
-  sentence?: string;
-  /** What the sentence is to the reader; a reading unless the caller says. */
-  sentenceKind?: VoiceKind;
+  /** What the row says, by whose words they are. */
+  words?: DealWords;
   /** The one source line: who wrote it and when. */
   source?: string;
   notes?: readonly HomeRowNote[];
@@ -123,8 +123,7 @@ export function HomeRow({
   context,
   forecast,
   owner,
-  sentence,
-  sentenceKind = "insight",
+  words = {},
   source,
   notes,
   due,
@@ -140,6 +139,7 @@ export function HomeRow({
   titleVoice,
 }: HomeRowProps) {
   const t = useT();
+  const spoken = words.said || words.plain || words.quote;
   return (
     <PanelRow
       record
@@ -165,17 +165,18 @@ export function HomeRow({
           {context && <span className="home-row-context">{context}</span>}
           {forecast}
           {owner && <span className="home-row-owner">{owner}</span>}
-          {sentence && quiet && (
+          {quiet && spoken && (
             <span className="home-row-say-inline">
-              <Voice as="span" kind={sentenceKind}>
-                {sentence}
-              </Voice>
+              <DealSay words={words} inline />
             </span>
           )}
           <RowFlags stateLabel={stateLabel} fresh={fresh} flag={flag} />
         </div>
-        {sentence && !quiet && <Voice kind={sentenceKind}>{sentence}</Voice>}
-        {source && <p className="home-row-source">{source}</p>}
+        {!quiet && spoken ? (
+          <DealSay words={words} inline meta={source} />
+        ) : (
+          source && <p className="home-row-source t-caption">{source}</p>
+        )}
         {notes?.map((note) => (
           <p key={note.text} className="home-row-note" data-tone={note.tone}>
             {note.text}

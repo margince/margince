@@ -57,7 +57,7 @@ function useContactConsent(contactId: string) {
   });
 }
 
-// Same cache key settings.tsx's ConsentPurposesCard uses, so the two
+// Same cache key ConsentPurposesCard uses, so the two
 // surfaces share one fetch. No pagination — the endpoint hardcodes
 // has_more:false, so there is no second page to walk.
 export function useConsentPurposes() {

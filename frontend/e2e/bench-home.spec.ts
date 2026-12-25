@@ -788,13 +788,16 @@ test.describe("vitals: pages built to break or keep the budget", () => {
     expect(reasons).toEqual(["load 1: Home's day content never painted"]);
   });
 
-  for (const title of ["daily-strip-title", "daily-clear-title"]) {
+  for (const [title, hook] of [
+    ["quiet band's", 'data-testid="daily-strip-title"'],
+    ["clear day's", 'class="daily-clear-title"'],
+  ]) {
     test(`the ${title} heading counts on a day without a lead`, async ({
       page,
     }) => {
       const reasons = await vitalsOf(
         page,
-        `<main><h2 class="${title}" elementtiming="${HOME_DAY_TIMING}">Today</h2></main><script>complete();</script>`,
+        `<main><h2 ${hook} elementtiming="${HOME_DAY_TIMING}">Today</h2></main><script>complete();</script>`,
       );
       expect(reasons).toEqual([]);
     });

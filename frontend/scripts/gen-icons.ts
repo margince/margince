@@ -8,8 +8,8 @@
 // this app never sets, and a length of its own. Only the drawing at rest and
 // the hover motion are kept, and the motion is written as shares of one token.
 //
-// The files are third-party input: an element, attribute or value this reader
-// does not know stops the run, so nothing but paths and keyframes gets through.
+// The files are third-party input. An element, attribute or value this reader
+// does not know stops the run, so only paths and keyframes get through.
 
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

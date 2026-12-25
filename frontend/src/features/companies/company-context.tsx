@@ -7,9 +7,9 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { usePublishSelection } from "../../app/attention";
 import { useUnsavedGuard } from "../../components/unsaved";
 import { useT } from "../../i18n";
+import { usePublishSelection } from "../../lib/attention";
 import { useCanUpsert, useHoldsAdminRole } from "../../lib/capability";
 import {
   companyContextShown,
@@ -140,7 +140,7 @@ export function CompanyContextCard() {
   const [readID, setReadID] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // The agent surface reports what the reader is doing, and a selection is the
-  // clearest statement of it a screen can make (app/attention.tsx).
+  // clearest statement of it a screen can make (lib/attention.tsx).
   usePublishSelection(selected.size);
   const [resolutions, setResolutions] = useState<Record<string, Resolution>>(
     {},

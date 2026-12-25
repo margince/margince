@@ -2,6 +2,7 @@ import { Badge, Button } from "../design-system/atoms";
 import { EmailReference } from "../design-system/emailreference";
 import { Popover } from "../design-system/popover";
 import { Voice, type VoiceKind } from "../design-system/voice";
+import { wholeEnd } from "../design-system/voiceend";
 import { formatActivityWhen } from "../format/activitywhen";
 import { formatDate } from "../format/format";
 import { useLocale, useT } from "../i18n";
@@ -213,9 +214,9 @@ export function SentenceList({
   nameOf,
   citations = "per-sentence",
   leadWithJudgement = false,
-  natures = true,
   sourcesOnce = false,
   quiet = false,
+  natures = quiet,
 }: Readonly<{
   // What the block is to the reader, named once on its first bubble.
   kind: VoiceKind;
@@ -248,8 +249,8 @@ export function SentenceList({
   // block adds is what the agent makes of them. Four sentences at one volume
   // have no shape to scan.
   leadWithJudgement?: boolean;
-  // Whether each line names its kind ("Suggested:"). Off where every line of a
-  // panel is the same kind, so the word would repeat on every line.
+  // Whether each line names its kind ("Suggested:"). Off where a chip already
+  // says what the block is, and where every line of a panel is the same kind.
   natures?: boolean;
   // Whether a source shows once in the whole list rather than once per run of
   // lines. The meeting brief sets it on every panel, multi-record ones too. A
@@ -288,7 +289,7 @@ export function SentenceList({
           quiet={quiet}
         >
           {natures && <NatureBadge sentence={sentence} />}
-          {sentence.text}
+          {wholeEnd(sentence.text)}
           {citations === "per-sentence" && citationsFor(shown[index] ?? [])}
         </Voice>
       ))}
@@ -306,11 +307,11 @@ export function SentenceList({
         {/* No nature word: being set apart is the lead's mark; the lines
             under it need theirs to tell a suggestion from a fact. */}
         <Voice as="div" kind={kind} quiet={quiet}>
-          {lead.text}
+          {wholeEnd(lead.text)}
           {citations === "per-sentence" && citationsFor(leadShown ?? [])}
         </Voice>
       </div>
-      {list}
+      {(rest.length > 0 || citations === "collected") && list}
     </div>
   );
 }

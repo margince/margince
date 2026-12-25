@@ -22,6 +22,7 @@ import { useToast } from "../../design-system/toast";
 import { formatDate } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { captureValueMessage } from "../../lib/capturevalue";
 import { labelFor } from "../../lib/labelfor";
 import {
   blankRequired,
@@ -36,7 +37,6 @@ import {
   useUndoableRemoval,
 } from "../../lib/undoableremoval";
 import { useViewerZone } from "../../lib/viewerzone";
-import { captureValueMessage } from "./capturevalue";
 import { DomainQuestionCallout, domainQuestionOf } from "./domainquestion";
 import "./capture-owner-identities.css";
 

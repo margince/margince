@@ -26,7 +26,7 @@ import {
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
-import { SentenceMadeBy } from "./home.detail";
+import { HomeDealDetail } from "./home.detail";
 
 vi.mock("./brief.deferred", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./brief.deferred")>()),
@@ -332,7 +332,9 @@ it("shows a shared account's deadline and task without assigning the reader work
   ).toBeNull();
   const row = await dealWithDetails("Deal team");
   expect(row.getAllByText(/Check delivery dates/).length).toBeGreaterThan(0);
-  expect(row.getByText(/Assigned to Sam May · Task created/)).toBeTruthy();
+  expect(
+    row.getByText("Assigned to Sam May").closest(".fact-line")?.textContent,
+  ).toMatch(/^Assigned to Sam May · Task created /);
   expect(row.getByText(/^Due /)).toBeTruthy();
   expect(shared.getByText("Robin Adler’s deal")).toBeTruthy();
   expect(
@@ -356,7 +358,10 @@ it("dates the review from its email even if it predates the brief", async () => 
     ]),
   );
   render(<BriefScreen />);
-  expect(await screen.findByText(/Mail from Mira Hoff · /)).toBeTruthy();
+  const source = await screen.findByText("Mail from Mira Hoff");
+  expect(source.closest(".fact-line")?.textContent).toMatch(
+    /^Mail from Mira Hoff · \S/,
+  );
   expect(screen.queryByText(/New since the morning brief/)).toBeNull();
   expect(screen.queryByText("The sentence for review.")).toBeNull();
 });
@@ -482,17 +487,17 @@ it("does not attribute the task title to the model after the reason is cleared",
     sentence: { text: "", made_by: "model", made_at: "2026-08-31T06:42:00Z" },
     source: { kind: "task", task_title: "Check the timeline" },
   });
-  const { rerender } = render(<SentenceMadeBy row={row} />);
-  expect(screen.queryByText(en["home.detail.madeBy"])).toBeNull();
+  const { rerender } = render(<HomeDealDetail row={row} />);
+  expect(screen.queryByText(/^AI summary/)).toBeNull();
   rerender(
-    <SentenceMadeBy
+    <HomeDealDetail
       row={{
         ...row,
         sentence: { ...row.sentence, text: "The buyer presents tomorrow." },
       }}
     />,
   );
-  expect(screen.getByText(en["home.detail.madeBy"])).toBeTruthy();
+  expect(screen.getByText(/^AI summary/)).toBeTruthy();
 });
 
 it.each([0, 2])(

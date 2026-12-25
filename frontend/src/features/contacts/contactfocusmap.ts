@@ -80,6 +80,7 @@ export function contactFocusStatus(
       word: verdict.word,
       tone,
       driver: verdict.sentence,
+      typed: verdict.absent,
       // The moment's own headline counts the same silence in days.
       repeated:
         (rule === "gone_quiet" && verdict.change?.kind === "went_quiet") ||

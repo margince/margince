@@ -70,7 +70,7 @@ const waiting: HomeDealRow = dealRow("d2", "waiting", {
   name: "Harbour crane",
   sentence: {
     text: "The buyer asked to wait until the January budget round.",
-    made_by: "rule",
+    made_by: "model",
     made_at: "2026-12-11T06:00:00Z",
   },
   due: { at: "2027-01-12T09:00:00Z", has_time: false, owner: "buyer" },
@@ -102,6 +102,7 @@ export const QuotesTheBuyer: Story = {
     <BoardHomeRow
       row={{
         ...waiting,
+        sentence: { ...waiting.sentence, made_by: "rule" },
         source: {
           kind: "exchange",
           activity_kind: "email",
@@ -112,8 +113,43 @@ export const QuotesTheBuyer: Story = {
   ),
 };
 
+/** An absence is the record's, not Margince's: plain text, no bubble. */
+export const NothingRecorded: Story = {
+  render: () => (
+    <BoardHomeRow
+      row={dealRow("d3", "waiting", {
+        sentence: {
+          text: "No next step recorded.",
+          made_by: "rule",
+          made_at: "2026-12-11T06:00:00Z",
+          states_absence: true,
+        },
+        source: { kind: "none" },
+      })}
+    />
+  ),
+};
+
 export const WaitingWithoutAction: Story = {
   render: () => <BoardHomeRow row={waiting} />,
+};
+
+/** State, source and due time each take a line; a dot stands only inside the source. */
+export const AssignedTask: Story = {
+  render: () => (
+    <BoardHomeRow
+      row={dealRow("d4", "act_now", {
+        source: {
+          kind: "task",
+          activity_kind: "task",
+          task_title: "Send revised proposal with volume pricing",
+          task_assignee: "Demo Admin",
+          at: "2026-12-10T04:16:00Z",
+        },
+        due: { at: "2026-12-11T10:00:00Z", has_time: false, owner: "seller" },
+      })}
+    />
+  ),
 };
 
 export const ActNowWithCallDark: Story = {

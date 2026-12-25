@@ -20,9 +20,8 @@ no such limit. A `biome-ignore` for either rule in product
 code names the issue that splits the function, and `census/rules/complexity-waivers.census.ts` checks it.
 
 `make fe-compiler-lint` runs the rules of the React Compiler (`eslint-plugin-react-hooks`). Two
-examples: no read or write of `ref.current` during render, and no state set in an effect body. Findings from before the
-gate are counted per file and rule in `scripts/compiler-lint-waivers.txt`. When you fix a finding,
-lower its count there. Never raise a count to let a new one in.
+examples: no read or write of `ref.current` during render, and no state set in an effect body. Any
+finding fails it, and there is no list of allowed findings: fix the component.
 
 ## Read the design system before you build something a user can see
 
@@ -58,7 +57,7 @@ grep is still your job.
 
 **A short label is one `Badge`**: `soft` or `primary`, 7 tones, its icon first. `soft` has a fill
 with some of the tone, plus a line in the tone; `primary` has a fill with all of the tone. `ai` shows
-Sparkles. No `uppercase` but on `ai`, no click; `census/rules/badge-spelling.census.ts` fails a badge built by hand or a new
+the `SparksMark`. No `uppercase` but on `ai`, no click; `census/rules/badge-spelling.census.ts` fails a badge built by hand or a new
 look for one.
 
 **A settings `Panel` has no `tone`** and at most one primary. System health may tint its one leading action panel with its result tone. A page saves through one `PageSaveBar`

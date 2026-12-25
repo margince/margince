@@ -1,7 +1,0 @@
-# React Compiler rule findings, frozen per file and rule when the gate landed
-# (scripts/compiler-lint.ts). A count may only fall. When you fix a finding,
-# lower its count here; when a count reaches 0, delete the line.
-#
-# This list is the debt as it stood. Never raise a count or add a line: fix the
-# new finding instead.
-# Format: <count> <rule> <path>

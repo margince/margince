@@ -54,9 +54,9 @@ const TONE_ICONS: Readonly<Record<CalloutTone, Glyph>> = {
   warning: WarningFilled,
   danger: ErrorFilled,
   success: CheckCircleFilled,
-  // Something the reader has not met yet. Deliberately NOT the sparks: that
-  // family is the AI mark, and a notice about a new capability drawn in it
-  // would claim a machine wrote the notice.
+  // Something the reader has not met yet. It never takes the sparks: that family
+  // is the AI mark. A notice about a new capability drawn in it would claim a
+  // machine wrote the notice.
   discovery: Lightbulb2Filled,
   // The product's one mark for "a machine did this", the same glyph the
   // provenance tags and the AI badge wear.

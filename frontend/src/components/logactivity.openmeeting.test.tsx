@@ -317,7 +317,7 @@ describe("logging a meeting where one owes its outcome", () => {
     const user = await logMeeting();
     expect(await screen.findByText(QUESTION)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: en["log.polish"] }));
-    await screen.findByText(en["co.assistant.aiTag"]);
+    await screen.findByText(en["aiBadge.assisted"]);
     await user.click(screen.getByRole("button", { name: "Log" }));
 
     await waitFor(() =>

@@ -120,6 +120,7 @@ export function openDealStatus(
       word: open.word,
       tone: open.tone,
       driver,
+      typed: servedWords === undefined ? open.typed : undefined,
       updated: fromRecords
         ? undefined
         : staleSince(head.readAt, asOf, { t, locale, zone }),

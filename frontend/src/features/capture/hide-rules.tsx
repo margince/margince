@@ -23,14 +23,7 @@ import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
-import { labelFor } from "../../lib/labelfor";
-import { blankRequired } from "../../lib/problem";
-import {
-  neighbourVerb,
-  useRowHandoff,
-  useUndoableRemoval,
-} from "../../lib/undoableremoval";
-import { hideRuleMessage } from "./capturevalue";
+import { hideRuleMessage } from "../../lib/capturevalue";
 import {
   HIDE_RULE_MAX,
   type HideRule,
@@ -39,7 +32,14 @@ import {
   useAddHideRule,
   useHideRules,
   useRemoveHideRule,
-} from "./hide-rules.store";
+} from "../../lib/hiderules";
+import { labelFor } from "../../lib/labelfor";
+import { blankRequired } from "../../lib/problem";
+import {
+  neighbourVerb,
+  useRowHandoff,
+  useUndoableRemoval,
+} from "../../lib/undoableremoval";
 
 // The seat's standing rules, each naming a sender or a domain whose later mail
 // is hidden. The rules are the reader's own; nobody else's are listed here.

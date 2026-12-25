@@ -1,228 +1,289 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { createContext, type ReactNode, useContext, useState } from "react";
-import { ActionGlyph } from "../../design-system/actionicons";
-import { AppLink } from "../../design-system/applink";
+import { Fragment, type ReactNode } from "react";
+import { WorkDetailVerbs } from "../../components/workdetail";
 import { Button, OverflowMenu } from "../../design-system/atoms";
-import { faceClass } from "../../design-system/button";
-import { ErrorLine } from "../../design-system/errorline";
 import { MenuGroup } from "../../design-system/overflowmenu";
-import { SparksMark } from "../../design-system/sparksmark";
-import {
-  atRegionVolume,
-  QuietVerbs,
-  useQuietVerbs,
-} from "../../design-system/verbvolume";
+import { QuietVerbs } from "../../design-system/verbvolume";
 import { useT } from "../../i18n";
-import { useCurrentMove } from "../../lib/currentmove";
-import { opensElsewhere } from "../../lib/linkclick";
-import { type Departure, fromHere } from "../../lib/navigatefrom";
-import { parseHash } from "../../lib/router";
-import { panelFor, salesActions } from "../../lib/salesactions";
-import { parseParams } from "../../lib/urlstate";
-import { useFoldedViewport } from "../../lib/viewport";
-import {
-  moveHref,
-  moveLabel,
-  moveOpensComposer,
-  subjectHref,
-} from "../../lib/worklistcopy";
+import type { MessageKey } from "../../i18n/en";
+import { salesActions } from "../../lib/salesactions";
+import { moveHref } from "../../lib/worklistcopy";
 import { type RoutedVerb, routedVerbs } from "./worklist.destinations";
 import {
   DoneVerb,
   HandBackLines,
+  type PutDown,
   PutDownLines,
   useRowPutDown,
 } from "./worklist.dispositions";
-import { LeadAnswer, spamFor } from "./worklist.leadanswer";
-import { ReassignForm } from "./worklist.manager";
+import { LeadMenu, waitingLead } from "./worklist.leadanswer";
 import { PinLine } from "./worklist.pinline";
 import type { WorklistItem } from "./worklist.queries";
-import { replyIsTheMove, taskConversation } from "./worklist.reply";
-import { TakeVerb } from "./worklist.take";
+import type { LineAnswer } from "./worklist.row.lineanswer";
+import { moveState, PreparedMove } from "./worklist.row.move";
+import { NativeChatLine, useRecordWays, WayLink } from "./worklist.row.ways";
+import type { RowStep } from "./worklist.rowstep";
+import { offersTake, TakeVerb } from "./worklist.take";
 
-/** A surface that draws rows as calm cards keeps one line of verbs on each,
- *  as a framed card does: the lane's equal verbs fold into the menu. */
-export const FoldsEqualVerbs = createContext(false);
+type Verb = Readonly<{ key: string; node: ReactNode }>;
 
-// A calm card folds like a framed one.
-function useFoldsEquals(
-  item: WorklistItem,
-  equals: ReactNode,
-  framed: boolean | undefined,
-): boolean {
-  const calmCards = useContext(FoldsEqualVerbs);
-  return foldsEquals(item, equals, framed === true || calmCards);
-}
-
-/** Every verb a row carries: Done, the lane's answer, then the row's menu. */
-export function RowActs({
-  item,
-  title,
-  href,
-  owner,
-  allowPin = true,
-  primary,
-  equals,
-  onReview,
-  onOpenEmail,
-  context,
-  verbs,
-  menu,
-  framed,
-  titled,
-}: Readonly<{
+type RowActsProps = Readonly<{
   item: WorklistItem;
   /** The row's name, which names its menu among every other row's. */
   title: string;
+  /** The page the row leads to. */
   href: string | undefined;
-  /** Whose queue this row is on, which the hand-off moves work away from. */
-  owner: string;
   allowPin?: boolean;
-  /** The lane's one call to action, drawn last before the menu. */
-  primary?: ReactNode;
-  /** The lane's verbs of equal weight, drawn before Done. None is the row's
-   *  answer: a promoted "Held" would call a cancelled meeting held. */
-  equals?: ReactNode;
+  answer?: LineAnswer;
+  step?: RowStep;
   /** Where a grouped row is reviewed, on the surface that has a filter. */
   onReview?: () => void;
   onOpenEmail?: (id: string) => void;
-  /** The way into what the row is about, where the surface has one; first. */
-  context?: ReactNode;
-  /** The surface's own verbs, after the answer on a card. */
-  verbs?: ReactNode;
-  /** Lines the surface puts first in the menu, such as other ways to call. */
+  /** Opens the form that hands a task to a colleague. */
+  onHandOff?: () => void;
+  /** What the row itself can open: its email, an earlier assessment. */
   menu?: ReactNode;
-  /** A card around this row already names and links its record. */
-  framed?: boolean;
-  /** The row's title already links the record the row is about. */
-  titled?: boolean;
-}>) {
-  const t = useT();
-  const folded = useDoneFolded(framed);
-  const [handingOff, setHandingOff] = useState(false);
-  const reviews = item.batch !== undefined && onReview !== undefined;
-  const routed = reviews ? [] : routedVerbs(item, href);
-  // A row with no answer of its own is answered on the page a verb reaches, so
-  // that verb stands on the line. An Open only reaches the record.
-  const lead =
-    primary === undefined && routed[0]?.action !== "open"
-      ? routed[0]
-      : undefined;
-  // The other ways to the record are withheld wherever the row already links
-  // it: two controls opening one page ask for the same choice twice.
-  const linked = framed || titled;
-  const ways = routed.filter(
-    (way) => way !== lead && !(linked && way.destination === href),
-  );
-  const pins = allowPin && !item.batch;
-  const handsOff = handsOffTask(item);
-  // One write for Done and the menu's lines, so the two cannot write twice.
-  const write = useRowPutDown(item);
-  const putsDown = write.offered.some(
-    (disposition) => folded || disposition !== "handled",
-  );
-  const answer = (
-    <RowAnswer
-      item={item}
-      lead={lead}
-      primary={primary}
-      onOpenEmail={onOpenEmail}
-      framed={framed}
-    />
-  );
-  // A card keeps one line of verbs: its answer, Done and the way on. The
-  // lane's equal verbs and the take are folded into the menu there.
-  const folds = useFoldsEquals(item, equals, framed);
-  const equalVerbs = (
-    <>
-      {equals}
-      <TakeVerb item={item} />
-    </>
-  );
-  const others = (
-    <>
-      {reviews && onReview && <BatchVerb onReview={onReview} />}
-      {!folds && equalVerbs}
-      <DoneVerb write={write} kept={framed} />
-    </>
-  );
-  // A card is read top to bottom and finished on its answer. So the answer and
-  // the card's own step lead, then the way into why. Down the queue the answer
-  // stands last, at one x on every row.
+}>;
+
+/**
+ * A row's verbs: the one that moves the work, then a menu with every other.
+ * The menu keeps the row to one line, and loses nothing that can be done now.
+ */
+export function RowActs(props: RowActsProps) {
+  const { verbs, lead, ...rest } = useRowVerbs(props);
   return (
-    <div className="worklist-row-acts">
-      {spamFor(item)}
-      {framed ? (
-        <>
-          {answer}
-          <LeadAnswer item={item} title={title} href={href} />
-          {verbs}
-          {context}
-          {others}
-        </>
-      ) : (
-        <>
-          {context}
-          {verbs}
-          {others}
-          {answer}
-          <LeadAnswer item={item} title={title} href={href} />
-        </>
-      )}
-      {[menu, ways.length > 0, pins, handsOff, putsDown, folds].some(
-        Boolean,
-      ) && (
-        <OverflowMenu label={t("worklist.rowMenu", { title })} glyphs="action">
-          <MenuGroup>
-            {menu}
-            {folds && equals}
-          </MenuGroup>
-          <MenuGroup>
-            <PutDownLines write={write} kept={framed} />
-          </MenuGroup>
-          <MenuGroup>
-            {ways.map(({ action, destination }) => (
-              <AppLink
-                key={action}
-                className={NAVIGATING_VERB}
-                href={destination}
-              >
-                <ActionGlyph action="open" />
-                {VERB_LABEL[action](t)}
-              </AppLink>
-            ))}
-          </MenuGroup>
-          <MenuGroup>
-            {folds && <TakeVerb item={item} />}
-            {pins && <PinLine item={item} />}
-            {handsOff && (
-              <HandOffLine item={item} onHandOff={() => setHandingOff(true)} />
-            )}
-          </MenuGroup>
-          <MenuGroup>
-            <HandBackLines write={write} />
-          </MenuGroup>
-        </OverflowMenu>
-      )}
-      {/* An open form is the panel in hand, so its confirm keeps the fill. */}
-      {handingOff && (
-        <QuietVerbs quiet={false}>
-          <ReassignForm
-            item={item}
-            owner={owner}
-            onClose={() => setHandingOff(false)}
-          />
-        </QuietVerbs>
-      )}
-    </div>
+    <>
+      {lead?.node}
+      <RowMenu
+        {...props}
+        {...rest}
+        rest={verbs.filter((each) => each !== lead)}
+      />
+    </>
   );
 }
 
-// A card wraps its verbs, so Done keeps its place on the line below the fold.
-function useDoneFolded(framed: boolean | undefined): boolean {
-  return useFoldedViewport() && framed !== true;
+/**
+ * The same verbs where a drawer has the room, side by side with the first one
+ * filled. The menu keeps what puts the row down or looks into it.
+ * `linked` are the addresses the head links already.
+ */
+export function DetailActs({
+  linked,
+  ...props
+}: RowActsProps & Readonly<{ linked: readonly string[] }>) {
+  const { item, href, answer = {}, step = {} } = props;
+  const { verbs, routed, named, write } = useRowVerbs(props);
+  const { records, pages } = useRowWays(item, {
+    href,
+    routed,
+    step,
+    named: [...named, ...linked],
+  });
+  const [first, ...others] = verbs;
+  return (
+    <WorkDetailVerbs>
+      {first?.node}
+      <QuietVerbs>
+        {others.map(({ key, node }) => (
+          <Fragment key={key}>{node}</Fragment>
+        ))}
+        {answer.equals}
+        {records.map((way) => (
+          <WayLink key={way.href} {...way} />
+        ))}
+        {pages}
+        <RowMenu
+          {...props}
+          answer={{ menu: answer.menu }}
+          rest={[]}
+          routed={[]}
+          href={undefined}
+          named={records.map((way) => way.href).concat(linked)}
+          write={write}
+          allowPin={false}
+        />
+      </QuietVerbs>
+    </WorkDetailVerbs>
+  );
+}
+
+function useRowVerbs(props: RowActsProps) {
+  const { item, href, answer = {}, step = {}, onReview, onOpenEmail } = props;
+  const write = useRowPutDown(item);
+  const review = item.batch && onReview;
+  const move = moveState(item, onOpenEmail !== undefined);
+  const prepared = <PreparedMove item={item} onOpenEmail={onOpenEmail} />;
+  const routed = review ? [] : routedVerbs(item, href);
+  // A row with no answer of its own is answered on the page a verb reaches. An
+  // Open only reaches the record.
+  const answered = answer.primary !== undefined || step.lead !== undefined;
+  const routedLead =
+    !answered && routed[0]?.action !== "open" ? routed[0] : undefined;
+  // Answers that stand open under the row are its verbs; the line names no other.
+  const answeredBelow =
+    step.below !== undefined ||
+    (answer.below !== undefined && answer.primary === undefined);
+  const record = recordLead(item, href, answer);
+  const verbs: Verb[] = [
+    verb("review", review && <BatchVerb onReview={review} />),
+    verb("step", step.lead),
+    verb("move", move === "ready" && prepared),
+    verb("answer", answer.primary),
+    verb("routed", routedLead && <RoutedLink way={routedLead} />),
+    verb("record", record),
+    verb("take", offersTake(item) && <TakeVerb item={item} />),
+    verb(
+      "done",
+      write.offered.includes("handled") && <DoneVerb write={write} />,
+    ),
+    verb("refusedMove", move === "refused" && prepared),
+    verb("refusedDraft", answer.refused),
+  ].flat();
+  return {
+    verbs,
+    lead: answeredBelow ? undefined : verbs[0],
+    routed,
+    /** The addresses a verb of its own already leads to. */
+    named: [routedLead?.destination, record ? href : undefined],
+    write,
+  };
+}
+
+/** The records and pages the row leads to, each once, past those `named`. */
+function useRowWays(
+  item: WorklistItem,
+  {
+    href,
+    routed,
+    step,
+    named,
+  }: Readonly<{
+    href: string | undefined;
+    routed: readonly RoutedVerb[];
+    step: RowStep;
+    named: readonly (string | undefined)[];
+  }>,
+) {
+  const ways = useRecordWays(item);
+  // A row can lead to a page that none of its verbs names.
+  const led: RoutedVerb[] = href
+    ? [...routed, { action: "open", destination: href }]
+    : [...routed];
+  const pages = led.filter(
+    ({ destination }, at) =>
+      !named.includes(destination) &&
+      !ways.some((way) => way.href === destination) &&
+      led.findIndex((way) => way.destination === destination) === at,
+  );
+  return {
+    records: ways.filter(
+      (way) => !named.includes(way.href) && !namedByStep(way, step),
+    ),
+    pages: pages.map((way) => (
+      <RoutedLink
+        key={way.action}
+        way={way}
+        label={item.business_reply && "worklist.businessReply.history"}
+      />
+    )),
+  };
+}
+
+/** Every verb the line does not show: act, put down, look into, organise, hand back. */
+function RowMenu({
+  item,
+  title,
+  href,
+  allowPin = true,
+  answer = {},
+  step = {},
+  onHandOff,
+  menu,
+  rest,
+  routed,
+  named,
+  write,
+}: RowActsProps &
+  Readonly<{
+    rest: readonly Verb[];
+    routed: readonly RoutedVerb[];
+    named: readonly (string | undefined)[];
+    write: PutDown;
+  }>) {
+  const t = useT();
+  const { records, pages } = useRowWays(item, { href, routed, step, named });
+  const handOff = handsOffTask(item) ? onHandOff : undefined;
+  const pins = allowPin && !item.batch;
+  const holds = [
+    rest.length + records.length + pages.length > 0,
+    answer.equals,
+    answer.menu,
+    step.menu,
+    menu,
+    waitingLead(item),
+    pins,
+    handOff,
+    write.offered.some((disposition) => disposition !== "handled"),
+  ].some(Boolean);
+  if (!holds) return null;
+  return (
+    <OverflowMenu label={t("worklist.rowMenu", { title })} glyphs="action">
+      <MenuGroup>
+        {rest.map(({ key, node }) => (
+          <Fragment key={key}>{node}</Fragment>
+        ))}
+        {answer.equals}
+        {step.menu}
+        {answer.menu}
+        <LeadMenu item={item} title={title} />
+      </MenuGroup>
+      <MenuGroup>
+        <PutDownLines write={write} />
+      </MenuGroup>
+      <MenuGroup>
+        {menu}
+        {records.map((way) => (
+          <WayLink key={way.href} {...way} />
+        ))}
+        {pages}
+        <NativeChatLine item={item} />
+      </MenuGroup>
+      <MenuGroup>
+        {pins && <PinLine item={item} />}
+        {handOff && <HandOffLine item={item} onHandOff={handOff} />}
+      </MenuGroup>
+      <MenuGroup>
+        <HandBackLines write={write} />
+      </MenuGroup>
+    </OverflowMenu>
+  );
+}
+
+const verb = (key: string, node: ReactNode): Verb[] =>
+  node ? [{ key, node }] : [];
+
+// A task's other ways end with its contact, which the row would name again.
+const namedByStep = (
+  { label }: Readonly<{ label: MessageKey }>,
+  step: RowStep,
+) => Boolean(step.menu) && label === "notifications.action.openContact";
+
+// Opening the record, where that is what the row is for. That is a lead to answer,
+// or a deal the brief asks the reader to look at.
+function recordLead(
+  item: WorklistItem,
+  href: string | undefined,
+  answer: LineAnswer,
+): ReactNode {
+  if (!href) return undefined;
+  if (waitingLead(item))
+    return <WayLink href={href} label="notifications.action.openLead" />;
+  return item.source === "brief_item" && !answer.primary && !moveHref(item) ? (
+    <WayLink href={href} label="deal.openDeal" />
+  ) : undefined;
 }
 
 // Only a task carries an assignee, and a group row names no single activity.
@@ -241,7 +302,7 @@ function HandOffLine({
 }: Readonly<{ item: WorklistItem; onHandOff: () => void }>) {
   const t = useT();
   return (
-    <Button action="changeOwner" variant="ghost" onClick={onHandOff}>
+    <Button action="changeOwner" onClick={onHandOff}>
       {t(
         item.kind === "website_inquiry"
           ? "inquiry.assignment.assign"
@@ -251,237 +312,42 @@ function HandOffLine({
   );
 }
 
-/** Whether a card folds the lane's equal verbs and the take into its menu. */
-function foldsEquals(
-  item: WorklistItem,
-  equals: ReactNode,
-  framed: boolean | undefined,
-): boolean {
-  if (framed !== true) return false;
-  return equals !== undefined || item.actions.includes("take");
-}
-
-/** The row's answer: the prepared move, the verb a page reaches, the lane's. */
-function RowAnswer({
-  item,
-  lead,
-  primary,
-  onOpenEmail,
-  framed,
-}: Readonly<{
-  item: WorklistItem;
-  lead: RoutedVerb | undefined;
-  primary?: ReactNode;
-  onOpenEmail?: (id: string) => void;
-  framed?: boolean;
-}>) {
-  const t = useT();
-  const quiet = useQuietVerbs();
-  return (
-    <>
-      {!item.batch && (
-        <PreparedMove item={item} onOpenEmail={onOpenEmail} framed={framed} />
-      )}
-      {lead && (
-        <AppLink className={NAVIGATING_VERB} href={lead.destination}>
-          {VERB_LABEL[lead.action](t)}
-        </AppLink>
-      )}
-      {item.source === "brief_item" &&
-        !primary &&
-        !moveHref(item) &&
-        subjectHref(item) && (
-          <AppLink className={reviewVerb(quiet)} href={subjectHref(item)}>
-            {t("deal.openDeal")}
-          </AppLink>
-        )}
-      {primary}
-    </>
-  );
-}
-
-// The way into a group.
-//
-// It narrows the queue to decisions rather than opening a screen of its own:
-// that screen is its own piece of work, and a row whose only verb led nowhere
-// would be worse than the pile it replaced.
-//
-// A button, not a link. The dials live in this screen's state today, so an
-// address carrying `?filter=decisions` would be read by nobody and the control
-// would do nothing — which is the defect it exists to avoid. Moving them into
-// the URL is the right shape and is its own change.
+// The way into a group. A button, not a link: it moves this list's own view.
 function BatchVerb({ onReview }: Readonly<{ onReview: () => void }>) {
   const t = useT();
   return <Button onClick={onReview}>{t("worklist.verb.review_batch")}</Button>;
 }
 
-// The step the product already worked out, offered where the reader stands.
-//
-// The ✦ only where the press makes the model write. That is the composer,
-// which drafts on arrival, and the meeting brief, assembled on open. Where the
-// row's answer is this reply, that control already carries the move.
-function PreparedMove({
-  item,
-  onOpenEmail,
-  framed,
-}: Readonly<{
-  item: WorklistItem;
-  onOpenEmail?: (id: string) => void;
-  framed?: boolean;
-}>) {
-  const t = useT();
-  const check = useCurrentMove<
-    { activityId: string } | { href: string; from: Departure }
-  >((target) => {
-    if ("activityId" in target) {
-      onOpenEmail?.(target.activityId);
-    } else {
-      target.from.navigate(parseHash(target.href), parseParams(target.href));
-    }
-  });
-  if (!panelFor(item) || taskConversation(item) || replyIsTheMove(item)) {
-    return null;
-  }
-  if (item.move?.task_id && item.move.blocker)
-    return (
-      <Button
-        variant="ghost"
-        reason={item.move.blocked_reason ?? t("worklist.ask.task_unchecked")}
-      >
-        {moveLabel(item, t)}
-      </Button>
-    );
-  const replyActivity =
-    item.move?.action === "draft_reply" ? item.move.activity_id : undefined;
-  if (replyActivity && onOpenEmail && item.subject?.type !== "contact") {
-    return (
-      <>
-        <Button
-          variant="ghost"
-          reason={item.move?.blocked_reason}
-          pending={check.isPending}
-          onClick={() =>
-            check.mutate({
-              receipt: item.move?.recommendation,
-              operand: { activityId: replyActivity },
-            })
-          }
-        >
-          {t("worklist.verb.draft_reply")}
-        </Button>
-        <ErrorLine error={check.error} />
-      </>
-    );
-  }
-  const move = moveHref(item);
-  if (!move) {
-    return null;
-  }
-  // A refused verb is no link: it is drawn as the button it would be, with why.
-  const refused = item.move?.blocked_reason;
-  if (refused !== undefined) {
-    return (
-      <Button variant="ghost" reason={refused}>
-        {moveLabel(item, t)}
-      </Button>
-    );
-  }
-  // Home's card keeps its one ✦ for the drafting move, so the meeting brief
-  // stands there plain, and still leads as the card's answer.
-  const plainBrief =
-    framed === true && item.move?.action === "open_meeting_brief";
-  const modelWrites =
-    moveOpensComposer(item) ||
-    (item.move?.action === "open_meeting_brief" && !plainBrief);
-  return (
-    <>
-      <AppLink
-        className={moveFace(modelWrites, plainBrief)}
-        href={move}
-        aria-busy={check.isPending}
-        aria-disabled={check.isPending}
-        onClick={(event) => {
-          const receipt = item.move?.recommendation;
-          if (!receipt || opensElsewhere(event)) return;
-          event.preventDefault();
-          if (check.isPending) return;
-          check.mutate({ receipt, operand: { href: move, from: fromHere() } });
-        }}
-      >
-        {modelWrites && <SparksMark />}
-        {moveLabel(item, t)}
-      </AppLink>
-      <ErrorLine error={check.error} />
-    </>
-  );
+function RoutedLink({
+  way: { action, destination },
+  label,
+}: Readonly<{ way: RoutedVerb; label?: MessageKey }>) {
+  return <WayLink href={destination} label={label ?? VERB_LABEL[action]} />;
 }
 
-// A verb that NAVIGATES, wearing the same face as the verbs that act.
-//
-// It stays an anchor, because that is what it is: middle-click, copy-link and
-// the browser's own status bar are the whole difference between a link and a
-// button, and a reader who wants the record in a second tab is a reader this
-// row is for. What changes is the chrome. Drawn as link text among the verbs,
-// "Draft the reply" — the most-pressed control on a waiting row — read as a
-// caption beside them, and the row had two visual grammars for one question.
-//
-// The atom's own classes rather than a face of this screen's. `Button` renders
-// a `<button>` and takes no `href`, so there is no component to reach for.
-// The alternative is a second spelling of the ghost button in worklist.css.
-// `features/settings/client.tsx` reaches the same conclusion the same way.
-const NAVIGATING_VERB = "btn btn-ghost";
-// The move the product worked out, as an anchor with the face `Button` draws
-// for an AI verb.
-const PREPARED_VERB = `btn ${faceClass("aiQuiet")}`;
-function moveFace(modelWrites: boolean, plainBrief: boolean): string {
-  if (modelWrites) return PREPARED_VERB;
-  return plainBrief ? `${NAVIGATING_VERB} worklist-answer` : NAVIGATING_VERB;
-}
-// Reviewing the deal is what a brief item asks, so it is the card's filled
-// verb and outlined down the queue.
-function reviewVerb(quiet: boolean): string {
-  return `btn ${faceClass(atRegionVolume("primary", quiet))}`;
-}
-
-// What each routable verb is called. Spelled as a map of functions rather than
-// a composed key, so a verb the contract adds without copy here does not
-// compile — which is the only way this cannot reach a reader as a raw word.
-const VERB_LABEL: Record<
-  WorklistItem["actions"][number],
-  (t: ReturnType<typeof useT>) => string
-> = {
-  decide: (t) => t(salesActions.decide.label),
-  merge: (t) => t("worklist.verb.merge"),
-  open: (t) => t("worklist.verb.open"),
-  complete: (t) => t("worklist.verb.complete"),
-  snooze: (t) => t("worklist.verb.snooze"),
-  acknowledge: (t) => t("worklist.verb.acknowledge"),
-  // The briefing queue's three verbs. Named here because the map is total over
-  // the contract's actions — they route nowhere from this page yet, so
-  // VERB_DESTINATION does not carry them and no control is drawn.
-  act: (t) => t("worklist.verb.open"),
-  dismiss: (t) => t("worklist.verb.open"),
-  set_aside: (t) => t("worklist.verb.open"),
-  // Named for the same reason: the map is total. `retry` is drawn by
-  // AutomationRetry, which acts in place, so VERB_DESTINATION routes it
-  // nowhere and this label is never the one a reader sees.
-  retry: (t) => t("worklist.verb.retry"),
-  // Domain review owns the inline controls; these labels keep the contract map total.
-  reopen: (t) => t("worklist.domainReview.retry"),
-  keep: (t) => t("worklist.verb.keep"),
-  keep_as_vendor: (t) => t("worklist.verb.keepAsVendor"),
-  discard: (t) => t("worklist.verb.discard"),
-  // The composer's own word, not a second one: ChannelReplyAction draws the
-  // button this labels, and two spellings of one act would read as two acts.
-  reply: (t) => t("compose.reply"),
-  take: (t) => t("worklist.take.action"),
-  cancel: (t) => t("worklist.verb.meetingCanceled"),
-  // The record history's own word. `undo` is drawn in place by ReceiptUndo, so
-  // this label is never the one a reader sees: the map is total.
-  undo: (t) => t("history.undo.action"),
-  send_again: (t) => t("worklist.verb.sendAgain"),
-  // HeldConversationAnswers draws these in place, from the task's own answers.
-  share: (t) => t("task.held.share"),
-  keep_private: (t) => t("task.held.keepPrivate"),
-  not_about_deal: (t) => t("task.held.notThisDeal"),
+// What each routable verb is called. Total over the contract's actions, so a
+// verb it adds without copy here does not compile.
+const VERB_LABEL: Record<WorklistItem["actions"][number], MessageKey> = {
+  decide: salesActions.decide.label,
+  merge: "worklist.verb.merge",
+  open: "worklist.verb.open",
+  complete: "worklist.verb.complete",
+  snooze: "worklist.verb.snooze",
+  acknowledge: "worklist.verb.acknowledge",
+  act: "worklist.verb.open",
+  dismiss: "worklist.verb.open",
+  set_aside: "worklist.verb.open",
+  retry: "worklist.verb.retry",
+  reopen: "worklist.domainReview.retry",
+  keep: "worklist.verb.keep",
+  keep_as_vendor: "worklist.verb.keepAsVendor",
+  discard: "worklist.verb.discard",
+  reply: "compose.reply",
+  take: "worklist.take.action",
+  cancel: "worklist.verb.meetingCanceled",
+  undo: "history.undo.action",
+  send_again: "worklist.verb.sendAgain",
+  share: "task.held.share",
+  keep_private: "task.held.keepPrivate",
+  not_about_deal: "task.held.notThisDeal",
 };

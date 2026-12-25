@@ -123,7 +123,7 @@ export function IntroDecisionDrawer({
         {request.forwardable_note ? (
           <section>
             <Heading size="medium">{t("contact.intro.noteLabel")}</Heading>
-            {/* The ✦ stands beside the note's words, since the colleague
+            {/* The AI badge stands beside the note's words, since the colleague
                 forwards them under their own name. */}
             {request.note_ai_generated ? (
               <Badge

@@ -21,7 +21,7 @@ import {
   RollupPeriodControl,
   rollupQuery,
 } from "./companies.hierarchy.period";
-import "./company360.css";
+import "../../components/company360.css";
 
 type CompanyHierarchyRollup = components["schemas"]["CompanyHierarchyRollup"];
 

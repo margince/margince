@@ -32,13 +32,13 @@ import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { useToast } from "../../design-system/toast";
 import { useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
+import { captureValueMessage } from "../../lib/capturevalue";
 import { blankRequired, throwProblem, unwrap } from "../../lib/problem";
 import {
   type MutationOutcome,
   useRowHandoff,
   useUndoableRemoval,
 } from "../../lib/undoableremoval";
-import { captureValueMessage } from "./capturevalue";
 
 // The own-domain surface (CAP-WIRE-2a, ADR-0082/A127): which domains this
 // installation treats as its own, and therefore whose mail it does not store.

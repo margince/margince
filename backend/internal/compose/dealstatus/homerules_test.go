@@ -90,12 +90,12 @@ func TestHomeSentenceSaysWhoseDateAndWhenFromTheFixedRules(t *testing.T) {
 		{"withheld exchange", "en", Shown{State: StateWaiting}, true, "unavailable"},
 	}
 	for _, c := range cases {
-		got := HomeSentence(c.language, now, loc, c.shown, 0, c.withheld)
+		got := HomeSentence(c.language, now, loc, c.shown, 0, c.withheld).Text
 		if !strings.Contains(got, c.want) {
 			t.Errorf("%s: %q does not contain %q", c.name, got, c.want)
 		}
 	}
-	if got := HomeSentence("en", now, loc, Shown{State: StateSuggested}, 3, false); !strings.Contains(got, "3 separate messages") {
+	if got := HomeSentence("en", now, loc, Shown{State: StateSuggested}, 3, false).Text; !strings.Contains(got, "3 separate messages") {
 		t.Errorf("suggested sentence = %q, want the count of messages", got)
 	}
 }
@@ -105,8 +105,8 @@ func TestAPassedBuyerWindowChangesTheRowWithoutAnyWrite(t *testing.T) {
 	loc := time.UTC
 	at := time.Date(2026, 12, 14, 11, 0, 0, 0, loc)
 	shown := Shown{State: StateActNow, Owner: OwnerBuyer, DueAt: &at, DueHasTime: true, Source: Source{Kind: SourceRequest}}
-	before := HomeSentence("en", at.Add(-time.Minute), loc, shown, 0, false)
-	after := HomeSentence("en", at.Add(time.Minute), loc, shown, 0, false)
+	before := HomeSentence("en", at.Add(-time.Minute), loc, shown, 0, false).Text
+	after := HomeSentence("en", at.Add(time.Minute), loc, shown, 0, false).Text
 	if WindowPassed(shown, at.Add(-time.Minute)) || WindowPassed(shown, at) {
 		t.Error("the window counts as passed before 11:01")
 	}
@@ -130,13 +130,13 @@ func TestDaysAreCalendarDaysAcrossTheSpringClockChange(t *testing.T) {
 	last := time.Date(2027, 3, 27, 12, 0, 0, 0, berlin)
 	now := time.Date(2027, 3, 29, 12, 0, 0, 0, berlin)
 	waiting := Shown{State: StateWaiting, Source: Source{Kind: SourceExchange}, EventAt: &last}
-	if got := HomeSentence("en", now, berlin, waiting, 0, false); !strings.Contains(got, "2 days ago") {
+	if got := HomeSentence("en", now, berlin, waiting, 0, false).Text; !strings.Contains(got, "2 days ago") {
 		t.Errorf("waiting sentence = %q, want 2 days ago", got)
 	}
 	due := time.Date(2027, 3, 29, 12, 0, 0, 0, berlin)
 	ahead := time.Date(2027, 3, 27, 12, 0, 0, 0, berlin)
 	meeting := Shown{State: StateScheduled, Source: Source{Kind: SourceMeeting}, DueAt: &due}
-	if got := HomeSentence("en", ahead, berlin, meeting, 0, false); !strings.Contains(got, "in 2 days") {
+	if got := HomeSentence("en", ahead, berlin, meeting, 0, false).Text; !strings.Contains(got, "in 2 days") {
 		t.Errorf("scheduled sentence = %q, want in 2 days", got)
 	}
 }
@@ -149,15 +149,42 @@ func TestOnlyAnActualPauseGivesHomeAPauseDate(t *testing.T) {
 	for _, c := range []struct {
 		stored, hidden bool
 		pause          *time.Time
-		want           string
+		want           HomeSaid
 	}{
-		{false, false, nil, "Not assessed yet."},
-		{true, false, nil, "No next step recorded."},
-		{true, true, nil, "Some activity on this deal is unavailable."},
-		{true, false, &tomorrow, "Follow-up resumes tomorrow."},
+		{false, false, nil, HomeSaid{"Not assessed yet.", true}},
+		{true, false, nil, HomeSaid{"No next step recorded.", true}},
+		{true, true, nil, HomeSaid{"Some activity on this deal is unavailable.", true}},
+		{true, true, &tomorrow, HomeSaid{"Some activity on this deal is unavailable.", true}},
+		{true, false, &tomorrow, HomeSaid{"Follow-up resumes tomorrow.", false}},
 	} {
 		if got := HomeContext("en", now, time.UTC, shown, 0, HomeEvidence{Withheld: c.hidden, Stored: c.stored, PauseEndsAt: c.pause}); got != c.want {
-			t.Errorf("got %q, want %q", got, c.want)
+			t.Errorf("got %+v, want %+v", got, c.want)
+		}
+	}
+}
+
+func TestOnlyASentenceAboutWhatIsMissingStatesAnAbsence(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 9, 14, 10, 0, 0, 0, time.UTC)
+	past := now.AddDate(0, 0, -3)
+	waiting := func(kind SourceKind) Shown { return Shown{State: StateWaiting, Source: Source{Kind: kind}} }
+	for _, c := range []struct {
+		name  string
+		shown Shown
+		facts HomeEvidence
+		want  bool
+	}{
+		{"nothing recorded", waiting(SourceNone), HomeEvidence{Stored: true}, true},
+		{"a last exchange with no stored source", waiting(SourceNone), HomeEvidence{Stored: true, Newest: past}, false},
+		{"a last exchange with its source", waiting(SourceExchange), HomeEvidence{Stored: true, Newest: past}, false},
+		{"a passed close date", waiting(SourceNone), HomeEvidence{Stored: true, PastForecast: &past}, false},
+		{"unreadable activity after a passed close date", waiting(SourceNone), HomeEvidence{Stored: true, Withheld: true, PastForecast: &past}, true},
+		{"a deal that needs the reader today", Shown{State: StateActNow}, HomeEvidence{Stored: true}, false},
+		{"a suggested call", Shown{State: StateSuggested}, HomeEvidence{Stored: true}, false},
+		{"a message to review", Shown{State: StateReview}, HomeEvidence{Stored: true}, false},
+	} {
+		if got := HomeContext("en", now, time.UTC, c.shown, 2, c.facts); got.StatesAbsence != c.want {
+			t.Errorf("%s: %+v, want StatesAbsence %v", c.name, got, c.want)
 		}
 	}
 }
@@ -166,10 +193,10 @@ func TestHomeShowsAPastForecastWithoutDisplacingARealRequest(t *testing.T) {
 	now := time.Date(2026, 1, 6, 12, 0, 0, 0, time.UTC)
 	forecast := now.AddDate(0, 0, -1)
 	evidence := HomeEvidence{Stored: true, PastForecast: &forecast}
-	if text := HomeContext("en", now, time.UTC, Shown{State: StateWaiting}, 0, evidence); !strings.Contains(text, "2026-01-05") {
+	if text := HomeContext("en", now, time.UTC, Shown{State: StateWaiting}, 0, evidence).Text; !strings.Contains(text, "2026-01-05") {
 		t.Fatal(text)
 	}
-	if text := HomeContext("en", now, time.UTC, Shown{State: StateActNow, Source: Source{Kind: SourceRequest}, DueAt: &now}, 0, evidence); strings.Contains(text, "2026-01-05") {
+	if text := HomeContext("en", now, time.UTC, Shown{State: StateActNow, Source: Source{Kind: SourceRequest}, DueAt: &now}, 0, evidence).Text; strings.Contains(text, "2026-01-05") {
 		t.Fatal(text)
 	}
 }

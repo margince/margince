@@ -39,6 +39,9 @@ const targetsOf = (pages: readonly CensusFile[]) =>
 
 const listsDir = join(srcDir, "features", "lists");
 
+// The settings pages load in their own chunk, so they may draw a filter page.
+const LAZY_SETTINGS = "src/app/settings/";
+
 const LIGHT_MODULES = [
   join(srcDir, "lib", "filtersaddress.ts"),
   join(listsDir, "savedviews.queries.ts"),
@@ -74,9 +77,9 @@ export const rule: CensusRule = {
   across: (corpus, tree) => {
     const pages = pagesOf(corpus);
     const targets = targetsOf(pages);
-    const shell = productionModules(corpus, ["app", "lib"]).map(
-      (file) => file.path,
-    );
+    const shell = productionModules(corpus, ["app", "lib"])
+      .filter((file) => !file.rel.startsWith(LAZY_SETTINGS))
+      .map((file) => file.path);
     const reach = trailsFrom(tree, [...shell, ...LIGHT_MODULES], targets).map(
       (trail) => `reaches a filter page: ${trail.join(" -> ")}`,
     );

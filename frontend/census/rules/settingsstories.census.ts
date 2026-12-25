@@ -4,9 +4,8 @@
 // Storybook's settings tree and the product's settings sidebar say the same
 // words, or the workbench describes a product that no longer exists.
 //
-// This does not hold that the page a story names is the page whose dispatch
-// arm renders its card. settings.tsx keeps that map as a switch, and a card
-// nested in another card cannot be read from it.
+// It does not check that a story names the page that draws its card. A card
+// nested in another card cannot be read from the page map.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -54,8 +53,8 @@ const ACROSS_PAGE_STORIES = new Set([
 // Pinned rather than floored: a story retitled away from `Settings/` drops out
 // of the corpus, and only an exact count notices it go. A move rewrites the
 // line directly below this one (pinned-count.ts says why).
-// Last: what a connector app unlocks, in a story of its own.
-export const SETTINGS_STORY_COUNT = 339;
+// Moved by what a connector app unlocks, beside the mail for other addresses story.
+export const SETTINGS_STORY_COUNT = 340;
 
 // Read off Storybook's own globs, so a new kind of story file joins the corpus.
 const mainPath = join(frontendRoot, ".storybook", "main.ts");

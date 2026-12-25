@@ -13,10 +13,11 @@ import {
 
 import { api } from "../api/client";
 import type { components } from "../api/schema";
-import { undoAction, useOwnToast, useToast } from "../design-system/toast";
+import { useOwnToast, useToast } from "../design-system/toast";
 import { useT } from "../i18n";
 import { showsAMessage } from "./activitykeys";
 import { problemMessageOf, unwrap } from "./problem";
+import { useSeatUndo } from "./seatundo";
 
 export type HiddenThread = components["schemas"]["MailHideThread"];
 
@@ -85,6 +86,7 @@ export function useRestoreThread({
 }> = {}) {
   const t = useT();
   const toast = useToast();
+  const seatUndo = useSeatUndo();
   const refusal = useOwnToast({ leavesWithCaller: refusalLeavesWithCaller });
   const mutation = useHideThread();
   // Awaited: callbacks passed to `mutate()` are dropped once the caller unmounts.
@@ -96,7 +98,7 @@ export function useRestoreThread({
     } catch (error) {
       refusal.show(problemMessageOf(error, t), {
         tone: "danger",
-        action: undoAction(t("common.retry"), () => void restore(threadKey)),
+        action: seatUndo(t("common.retry"), () => void restore(threadKey)),
       });
     }
   };

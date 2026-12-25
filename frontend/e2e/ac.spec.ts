@@ -228,10 +228,10 @@ test.describe("§3.8: 390px mobile", () => {
     await page.goto("/#/home?queue=1");
     await page.waitForLoadState("networkidle");
     await settleAnimations(page);
-    const first = page.locator(".home-queue li button.home-q").first();
+    const first = page.locator(".home-queue .work-row").first();
     await expect(first).toBeVisible();
     await first.click();
-    const main = page.locator(".home-focus .home-focus-go .home-main").first();
+    const main = page.locator(".home-focus .home-main").first();
     await expect(main).toBeVisible();
     await settleAnimations(page);
 
@@ -276,7 +276,7 @@ test.describe("§3.8: 390px mobile", () => {
     ).toHaveCount(0);
 
     // Selecting the proposal shows the draft and its answers in this drawer.
-    await page.locator(".home-queue li button.home-q").first().click();
+    await page.locator(".home-queue .work-row").first().click();
     const decision = page.getByRole("dialog");
     await expect(decision).toHaveCount(1);
     await expect(decision.getByText("Hi Anna", { exact: false })).toBeVisible();
@@ -287,29 +287,25 @@ test.describe("§3.8: 390px mobile", () => {
     }
   });
 
-  // A row is its title's 24px lines, at most two, one 18px line for any facts,
-  // and 29px of inset, gap and rule. One more line of anything is over.
+  // A row is one line of title and one of detail, 52px. A row with no detail
+  // may give its title two lines, 66px. One more line of anything is over.
   for (const view of ["today", "decisions", "focus"]) {
     test(`AC-WORKLIST-SDR-07: no row outgrows its ceiling at 390x844 (${view})`, async ({
       page,
     }) => {
       await page.goto(`/#/home?queue=1&queue_view=${view}`);
       await page.waitForLoadState("networkidle");
-      const rows = page.locator(".home-queue .home-q");
+      const rows = page.locator(".home-queue .work-row");
       await expect(rows.first()).toBeVisible();
       await settleAnimations(page);
 
       const tall = await rows.evaluateAll((found) =>
         found
           .map((row) => {
-            const title = row.querySelector(".daily-entry-name");
-            const lines = Math.floor(
-              (title?.getBoundingClientRect().height ?? 0) / 24,
-            );
-            const facts = row.querySelector(".daily-entry-meta")?.textContent;
+            const title = row.querySelector(".work-row-title");
             return {
               height: row.getBoundingClientRect().height,
-              ceiling: Math.min(lines, 2) * 24 + (facts ? 18 : 0) + 29,
+              ceiling: row.querySelector(".work-row-detail") ? 52 : 66,
               title: (title?.textContent ?? "").trim().slice(0, 40),
             };
           })
@@ -346,8 +342,9 @@ test.describe("§3.8: 390px mobile", () => {
       await page.goto("/#/home?queue=1");
       await page.waitForLoadState("networkidle");
       await settleAnimations(page);
+      // A bubble ties its last words with no-break spaces, which \s matches.
       await expect(
-        page.getByText(/Send the follow-up to Anna Weber/).first(),
+        page.getByText(/Send the follow-up\sto\sAnna\sWeber/).first(),
       ).toBeVisible();
 
       // Nothing runs off the side. The row wraps instead of pushing the page
@@ -361,7 +358,7 @@ test.describe("§3.8: 390px mobile", () => {
       // longer verb.
       const narrow = await page.evaluate(() => {
         const floor = 390 / 2;
-        return Array.from(document.querySelectorAll(".daily-entry-name"))
+        return Array.from(document.querySelectorAll(".work-row-title"))
           .map((element) => ({
             width: element.getBoundingClientRect().width,
             text: (element.textContent ?? "").slice(0, 40),
@@ -951,7 +948,10 @@ test("AC-meetings-row-menu: a past meeting's verbs wait in a menu named for it, 
   await expect(verb("meeting.transcripts")).toBeVisible();
   await expect(verb("record.edit")).toBeVisible();
   expect(await pageOverflow(page)).toEqual([]);
-  await expectNoAaViolations(page, "meetings tab, a past meeting's menu open (390px)");
+  await expectNoAaViolations(
+    page,
+    "meetings tab, a past meeting's menu open (390px)",
+  );
   await page.keyboard.press("Escape");
   await expect(verb("record.edit")).toBeHidden();
   await expect(menu).toBeFocused();

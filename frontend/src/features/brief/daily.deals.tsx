@@ -5,12 +5,12 @@ import { type ReactNode, useId, useState } from "react";
 import { DealSay } from "../../components/dealsay";
 import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
+import { FactLine } from "../../design-system/factline";
 import { GeneratedText } from "../../design-system/generatedtext";
 import { Heading } from "../../design-system/heading";
 import { Minus, Plus } from "../../design-system/icons";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatDate, formatNumber } from "../../format/format";
-import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useActivity } from "../../lib/activityread";
 import { useCompanyZone } from "../../lib/companyzone";
@@ -28,11 +28,11 @@ import {
   type RowWords,
   readersOwn,
   softNotes,
-  sourceText,
+  sourceFacts,
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
-import { useViewerZone } from "../../lib/viewerzone";
+import { useRowWords } from "../../lib/rowwords";
 import { DealGo, DealName } from "./daily.dealactions";
 import { useShownDeals } from "./daily.deals.shown";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
@@ -47,17 +47,24 @@ type SectionRead = Parameters<typeof useSectionView>[2];
 
 function dealCopy(row: HomeDealRow, words: RowWords) {
   const sentence = dealWords(row, words.t);
-  const facts = [
-    sourceText(row, words),
+  const source = sourceFacts(row, words);
+  const notes = [
     ...exchangeNotes(row, words).map((note) => note.text),
     ...softNotes(row, words.t).map((note) => note.text),
     heldText(row, words),
-  ].filter((fact): fact is string => !!fact);
-  const details = [...new Set(facts)].filter((fact) => fact !== sentence.said);
+  ].filter((note): note is string => !!note);
+  const lines = [source, ...[...new Set(notes)].map((note) => [note])];
+  const spoken = sentence.said ?? sentence.plain;
+  const details = lines.filter(
+    (facts) => facts.length > 0 && facts.join(" · ") !== spoken,
+  );
   // The dated source stays current when a meeting's relative date has expired.
-  const said =
-    sentence.said || sentence.quote ? sentence : { said: details.shift() };
-  return { said, details };
+  const speaks = sentence.said || sentence.plain || sentence.quote;
+  return {
+    said: sentence,
+    bare: speaks ? undefined : details.shift(),
+    details,
+  };
 }
 
 /**
@@ -143,7 +150,7 @@ function DealMeta({
   const { t, now } = kit.words;
   const due = dueText(row, kit.words);
   return (
-    <p className="daily-deal-meta">
+    <span className="daily-deal-meta">
       <CloseDate row={row} words={kit.words} />
       {due && <span data-urgent={isUrgent(row, now) || undefined}>{due}</span>}
       {opens && (
@@ -158,13 +165,14 @@ function DealMeta({
           {open ? <Minus aria-hidden="true" /> : <Plus aria-hidden="true" />}
         </button>
       )}
-    </p>
+    </span>
   );
 }
 
 function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
   const { t } = kit.words;
-  const { said, details } = kit.facts.get(row.id) ?? dealCopy(row, kit.words);
+  const { said, bare, details } =
+    kit.facts.get(row.id) ?? dealCopy(row, kit.words);
   const task =
     row.source.task_title &&
     row.action?.kind === "open_task" &&
@@ -196,24 +204,30 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
         </p>
       </div>
       <div className="daily-deal-reason">
-        {(said.said || said.quote) && (
-          <div className="daily-deal-say">
-            <DealSay words={said} inline>
-              {task && said.said && <TaskTitle id={task} title={said.said} />}
-            </DealSay>
-          </div>
-        )}
-        <DealMeta
-          row={row}
-          kit={kit}
-          open={open}
-          opens={opens}
-          controls={detailsId}
-        />
+        <div className="daily-deal-say">
+          <DealSay
+            words={said}
+            source={bare}
+            inline
+            meta={
+              <DealMeta
+                row={row}
+                kit={kit}
+                open={open}
+                opens={opens}
+                controls={detailsId}
+              />
+            }
+          >
+            {task && said.said && <TaskTitle id={task} title={said.said} />}
+          </DealSay>
+        </div>
         {open && (
           <ul className="daily-deal-details" id={detailsId}>
-            {details.map((fact) => (
-              <li key={fact}>{fact}</li>
+            {details.map((facts) => (
+              <li key={facts.join(" · ")}>
+                <FactLine facts={facts} />
+              </li>
             ))}
           </ul>
         )}
@@ -276,12 +290,8 @@ function useRowKit(
   rows: readonly HomeDealRow[],
   linked: string | undefined,
 ) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
+  const words = useRowWords();
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
-  const words: RowWords = { t, locale, zone, now };
   const facts = new Map(rows.map((row) => [row.id, dealCopy(row, words)]));
   const expandable = rows
     .filter((row) => (facts.get(row.id)?.details.length ?? 0) > 0)
@@ -458,7 +468,7 @@ function EmptyDeals({ full }: Readonly<{ full: boolean }>) {
   return full ? (
     <DailyStrip
       title={title}
-      note={t("daily.deals.emptyNote")}
+      words={{ said: t("daily.deals.emptyNote"), step: true }}
       action={action}
     />
   ) : (

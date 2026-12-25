@@ -6,6 +6,8 @@ import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { ArrowRight } from "../../design-system/icons";
 import { Voice } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
+import { wholeEnd } from "../../design-system/voiceend";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { dealHref } from "../../lib/homedealrow";
@@ -29,25 +31,32 @@ function contextOf(rec: NextRow): string | undefined {
 /** Titles past this length take two lines in the list, so only three are shown. */
 const LONG_TITLE = 60;
 
-function NextText({ rec }: Readonly<{ rec: NextRow }>) {
-  const reason = rec.more && (
-    <span className="daily-next-reason">{rec.more}</span>
-  );
+function NextText({ rec, meta }: Readonly<{ rec: NextRow; meta: ReactNode }>) {
+  const beside = rec.quote ?? rec.plain;
   return (
-    <>
-      <span className="daily-entry-name">
-        {rec.named ? (
-          rec.title
-        ) : (
-          <Voice as="span" kind="suggestion">
-            {reason ? <strong>{rec.title}</strong> : rec.title}
-            {reason}
+    <VoiceBlock
+      as="span"
+      label={rec.named && <span className="daily-entry-name">{rec.title}</span>}
+      meta={meta}
+    >
+      {!rec.named ? (
+        <span className="daily-entry-name">
+          <Voice inline>
+            {rec.more ? (
+              <>
+                <strong>{rec.title}</strong>
+                <span className="daily-next-reason">{wholeEnd(rec.more)}</span>
+              </>
+            ) : (
+              rec.title
+            )}
           </Voice>
-        )}
-      </span>
-      {rec.named && rec.more && <Voice inline>{rec.more}</Voice>}
-      {rec.quote ? (
-        <span className="daily-next-reason">{rec.quote}</span>
+        </span>
+      ) : (
+        rec.more && <Voice inline>{rec.more}</Voice>
+      )}
+      {beside ? (
+        <span className="daily-next-reason">{beside}</span>
       ) : !rec.more && rec.item?.source === "task" && !rec.worklist ? (
         <ActivityExcerpt
           id={rec.item.id}
@@ -55,7 +64,7 @@ function NextText({ rec }: Readonly<{ rec: NextRow }>) {
           className="daily-next-reason"
         />
       ) : null}
-    </>
+    </VoiceBlock>
   );
 }
 
@@ -78,20 +87,22 @@ function UpNextRow({
     .filter(Boolean)
     .join(" · ");
   const title = (
-    <>
-      <NextText rec={rec} />
-      <span className="daily-entry-meta">
-        <span>{context}</span>
-        {due?.text && (
-          <span
-            className="daily-entry-due t-num"
-            data-urgent={due.urgent || undefined}
-          >
-            {due.text}
-          </span>
-        )}
-      </span>
-    </>
+    <NextText
+      rec={rec}
+      meta={
+        <span className="daily-entry-meta">
+          <span>{context}</span>
+          {due?.text && (
+            <span
+              className="daily-entry-due t-num"
+              data-urgent={due.urgent || undefined}
+            >
+              {due.text}
+            </span>
+          )}
+        </span>
+      }
+    />
   );
   if (rec.entry) {
     const { key } = rec.entry;

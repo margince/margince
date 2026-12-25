@@ -62,7 +62,7 @@ export const Reading: Story = {
   }),
 };
 
-// A queued run has started nothing yet, so it wears plain ground: violet is a
+// A queued run has started nothing yet, so it wears plain ground. Violet is a
 // claim about who is doing the work, and nobody is doing any.
 export const Queued: Story = {
   render: view({ state: "queued", window: "6m", counts: {} }),

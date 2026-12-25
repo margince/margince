@@ -13,11 +13,10 @@ import "./provider-mark.css";
  * colour check in `census/rules/conformance.census.ts`, each carrying that
  * reason.
  *
- * The icon set holds no brand logos, so the marks are inline SVG. They live in the
- * design system rather than in the auth screen because the mailbox-connect step
- * needs the same two (Google, Microsoft) and the network-connect step needs
- * LinkedIn: a second copy of any of these palettes is a second place for the
- * rule above to quietly stop holding.
+ * The icon set holds no brand logos, so the marks are inline SVG. They live in
+ * the design system because the auth screen, the mailbox step and the network
+ * step share them. A second copy of a palette is a second place for the rule
+ * above to stop holding.
  *
  * Webflow's and Typeform's marks come from the CC0 sets Simple Icons and SVG
  * Logos. The WhatsApp and Telegram marks are Simple Icons 16.40.0 (CC0), one

@@ -292,21 +292,18 @@ export const UnreachableOffersNothing: Story = {
 };
 
 /**
- * THE PREPARED REPLY: the same control, wearing the agent's face.
+ * The prepared reply: the same control, wearing the agent's face.
  *
  * The queue ranks a waiting message and works out what the answer should be
- * about, and both of those are a machine's doing — so the button takes violet
- * and the sparks mark, the claim this house makes about who decided, and the
- * caller's word for the act rather than the bare "Reply".
+ * about, and a machine does both. So the button takes the sparks mark, which says
+ * who decided. It takes the caller's word for the act and not the bare "Reply".
  *
- * It is the SAME control: pressing it opens the same composer the frames above
- * open, over the row rather than away from it. That sameness is the point —
- * the row used to draw this move as a second button beside the reply, and the
- * marked one was the one that navigated instead of drafting.
+ * It is the same control: a press opens the same composer the frames above open,
+ * over the row and not away from it.
  *
- * What to check: the fill reads as the answer against the row, the mark reads
- * as a mark rather than as a stray glyph, and the word sits on one line beside
- * it. In DARK too, where violet lifts and the ink under it is re-derived.
+ * What to check: the fill reads as the answer against the row, and the mark does
+ * not read as a stray glyph. The word sits on one line beside it. Check dark too,
+ * where violet lifts and the ink under it is derived again.
  */
 export const PreparedReply: Story = {
   render: () => {

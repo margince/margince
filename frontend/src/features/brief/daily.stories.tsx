@@ -29,7 +29,6 @@ import { DailyCity } from "./daily.city";
 import { DailyDeals } from "./daily.deals";
 import { DailyRoundHead } from "./daily.drawer";
 import { DailyClearDay } from "./daily.empty";
-import { DailyEntryLine, useEntryWhen } from "./daily.entry";
 import { Kicker } from "./daily.kicker";
 import { DailyLeads } from "./daily.leads";
 import { dailyFront } from "./daily.model";
@@ -458,7 +457,6 @@ export const DayPeek: Story = {
 export const DayPeekPhone: Story = { ...DayPeek, tags: ["uat-phone"] };
 
 function InterruptedRound() {
-  const when = useEntryWhen();
   const { advice } = dailyFront(dailyDay, queue);
   return (
     <div className="daily">
@@ -473,9 +471,6 @@ function InterruptedRound() {
       {advice.state === "reviewed" && advice.first && (
         <Kicker rec={advice.first} />
       )}
-      {queue.map((entry) => (
-        <DailyEntryLine key={entry.key} entry={entry} when={when} />
-      ))}
     </div>
   );
 }

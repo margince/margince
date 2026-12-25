@@ -179,6 +179,6 @@ export function ReviewStep({ record }: Readonly<{ record: ReviewRecord }>) {
     <ClipboardCheck aria-hidden="true" />,
     t(record.verb),
     undefined,
-    "btn btn-primary",
+    true,
   );
 }

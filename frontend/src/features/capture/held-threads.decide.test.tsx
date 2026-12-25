@@ -134,6 +134,23 @@ const keptKeys = (at: number) => {
   return sent[at]?.asked.threads.map((thread) => thread.thread_key);
 };
 
+it("keeps the threads private without asking who is signed in", async () => {
+  const user = steppedClock();
+  const { decide } = renderDecision();
+  decide(["a-1"], true);
+  await answer(0, decided);
+  await user.click(await button(en["common.undo"]));
+
+  await waitFor(() => expect(sent).toHaveLength(2));
+  expect(keptKeys(1)).toEqual(["a-1"]);
+  const asked = vi
+    .mocked(fetch)
+    .mock.calls.map(([input]) =>
+      input instanceof Request ? input.url : String(input),
+    );
+  expect(asked.filter((url) => url.endsWith("/v1/me"))).toEqual([]);
+});
+
 describe("an Undo that fails while a newer Undo is on offer", () => {
   it.each([
     {

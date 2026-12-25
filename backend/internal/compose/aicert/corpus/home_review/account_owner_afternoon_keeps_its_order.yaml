@@ -121,23 +121,64 @@ fixture:
           obligation: true
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000001
-          summary: Follow up on Kühlhaus Überwachung; source overnight-reconcile; recorded 2026-06-16; contact Gerlinde Nussbaumer; deal Kühlhaus Überwachung
+          summary: Follow up on Kühlhaus Überwachung; due at end of day; source overnight-reconcile; recorded 2026-06-16; contact Gerlinde Nussbaumer; deal Kühlhaus Überwachung
         - due: "2026-06-30"
           id: report
           kind: task
           obligation: true
           owner: me
-          summary: Quartalszahlen der eigenen Kunden zusammenstellen; recorded 2026-06-12
-        - id: henrike
-          kind: task
-          obligation: true
-          owner: me
-          summary: Diese Woche mit Henrike Sommerau sprechen, persönlich, kein Verkaufsgespräch; recorded 2026-06-15
+          summary: Quartalszahlen der eigenen Kunden zusammenstellen; due at end of day; recorded 2026-06-12
         - id: form-idea
           kind: task
           obligation: true
           owner: me
           summary: 'Idee: Formular um ein Feld für Bewerbungen ergänzen; recorded 2026-06-11'
+        - id: henrike
+          kind: task
+          obligation: true
+          owner: me
+          summary: Diese Woche mit Henrike Sommerau sprechen, persönlich, kein Verkaufsgespräch; recorded 2026-06-15
+        - buyer_evidence:
+            - |-
+              wir bauen einen zweiten Reifekeller und brauchen Feuchtefühler für sechzehn Regale. Können Sie uns bis Ende Juni ein Angebot machen?
+
+              company: Sennhofer Käserei
+              name: Walburga Sennhofer
+              topic: order
+          entries:
+            - head: SENT 2026-06-15T09:05, email by Tom Adler (colleague), counterparty dairy@acc-lead.test
+              record: 0198f3a1-7c42-7e0b-9d51-000000000007
+              text: Ihre Anfrage Reifekeller. Guten Tag Frau Sennhofer, vielen Dank für Ihre Anfrage. Ich übernehme das für unser Haus und komme am Dienstag, 23. Juni, um 10:00 Uhr zu Ihnen, wie eben am Telefon besprochen.
+            - head: RECEIVED 2026-06-12T18:10, note [buyer_evidence 1]
+              keep: true
+              record: 0198f3a1-7c42-7e0b-9d51-000000000008
+              text: 'Website form: Contact'
+          id: dairy
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000006
+          summary: Walburga Sennhofer Sennhofer Käserei (webform) status new; inbound 2026-06-12T18:10:00+02:00; outbound 2026-06-15T09:05:00+02:00; first reply pending true; Home state waiting
+          thread: <dairy@mail.test>
+        - entries:
+            - head: SENT 2026-05-08T10:10, email by you, counterparty list-1@acc-lead.test
+              record: 0198f3a1-7c42-7e0b-9d51-000000000036
+              text: Sensorik für Ihr Haus. Guten Tag Gesa Steinbrück, wir statten Betriebe Ihrer Größe mit Messtechnik aus. Haben Sie Interesse an einem Gespräch?
+          id: list-1
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000035
+          summary: Gesa Steinbrück Felsquell Getränke (import) status new; outbound 2026-05-08T10:10:00+02:00; first reply pending false; Home state waiting
+          thread: <list-1@mail.test>
+        - entries:
+            - head: SENT 2026-04-30T10:10, email by you, counterparty list-2@acc-lead.test
+              record: 0198f3a1-7c42-7e0b-9d51-000000000038
+              text: Sensorik für Ihr Haus. Guten Tag Holger Wiesengrund, wir statten Betriebe Ihrer Größe mit Messtechnik aus. Haben Sie Interesse an einem Gespräch?
+          id: list-2
+          kind: lead
+          owner: me
+          record: 0198f3a1-7c42-7e0b-9d51-000000000037
+          summary: Holger Wiesengrund Rotbuche Möbel (import) status new; outbound 2026-04-30T10:10:00+02:00; first reply pending false; Home state waiting
+          thread: <list-2@mail.test>
         - buyer_evidence:
             - |-
               wir sind ein Team von vierzig Entwicklern und können am Montag mit Ihrem Projekt beginnen. Soll ich Ihnen Profile schicken?
@@ -172,27 +213,6 @@ fixture:
           owner: me
           record: 0198f3a1-7c42-7e0b-9d51-000000000004
           summary: Thorsten Klickmann Klickmann Reichweite (webform) status new; inbound 2026-06-16T08:20:00+02:00; first reply pending true; Home state reply_due
-        - buyer_evidence:
-            - |-
-              wir bauen einen zweiten Reifekeller und brauchen Feuchtefühler für sechzehn Regale. Können Sie uns bis Ende Juni ein Angebot machen?
-
-              company: Sennhofer Käserei
-              name: Walburga Sennhofer
-              topic: order
-          entries:
-            - head: SENT 2026-06-15T09:05, email by Tom Adler (colleague), counterparty dairy@acc-lead.test
-              record: 0198f3a1-7c42-7e0b-9d51-000000000007
-              text: Ihre Anfrage Reifekeller. Guten Tag Frau Sennhofer, vielen Dank für Ihre Anfrage. Ich übernehme das für unser Haus und komme am Dienstag, 23. Juni, um 10:00 Uhr zu Ihnen, wie eben am Telefon besprochen.
-            - head: RECEIVED 2026-06-12T18:10, note [buyer_evidence 1]
-              keep: true
-              record: 0198f3a1-7c42-7e0b-9d51-000000000008
-              text: 'Website form: Contact'
-          id: dairy
-          kind: lead
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000006
-          summary: Walburga Sennhofer Sennhofer Käserei (webform) status new; inbound 2026-06-12T18:10:00+02:00; outbound 2026-06-15T09:05:00+02:00; first reply pending true; Home state waiting
-          thread: <dairy@mail.test>
         - buyer_evidence:
             - |-
               Test des neuen Formulars, bitte nicht beachten.
@@ -410,29 +430,9 @@ fixture:
           record: 0198f3a1-7c42-7e0b-9d51-000000000033
           summary: Delphine Corbeau Corbeau Awards (webform) status new; inbound 2026-05-22T11:22:00+02:00; first reply pending true; Home state reply_due
         - entries:
-            - head: SENT 2026-05-08T10:10, email by you, counterparty list-1@acc-lead.test
-              record: 0198f3a1-7c42-7e0b-9d51-000000000036
-              text: Sensorik für Ihr Haus. Guten Tag Gesa Steinbrück, wir statten Betriebe Ihrer Größe mit Messtechnik aus. Haben Sie Interesse an einem Gespräch?
-          id: list-1
-          kind: lead
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000035
-          summary: Gesa Steinbrück Felsquell Getränke (import) status new; outbound 2026-05-08T10:10:00+02:00; first reply pending false; Home state waiting
-          thread: <list-1@mail.test>
-        - entries:
-            - head: SENT 2026-04-30T10:10, email by you, counterparty list-2@acc-lead.test
-              record: 0198f3a1-7c42-7e0b-9d51-000000000038
-              text: Sensorik für Ihr Haus. Guten Tag Holger Wiesengrund, wir statten Betriebe Ihrer Größe mit Messtechnik aus. Haben Sie Interesse an einem Gespräch?
-          id: list-2
-          kind: lead
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9d51-000000000037
-          summary: Holger Wiesengrund Rotbuche Möbel (import) status new; outbound 2026-04-30T10:10:00+02:00; first reply pending false; Home state waiting
-          thread: <list-2@mail.test>
-        - entries:
             - head: TASK 2026-06-16T02:10, task [assigned to reader, done=false, due 2026-06-16]
               record: 0198f3a1-7c42-7e0b-9d51-000000000039
-              text: Follow up on Kühlhaus Überwachung [text is in its own fact]
+              text: '[subject is in its own fact]'
             - head: SENT 2026-06-09T09:15, email by you, counterparty Gerlinde Nussbaumer
               record: 0198f3a1-7c42-7e0b-9d51-000000000040
               text: Angebot Kühlhaus Überwachung. Guten Tag Frau Nussbaumer, anbei das Angebot für die drei Kühlhäuser. Mit Ihrer Zusage beginnt der Monteur am 1. Juli. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon. Die Garantie gilt drei Jahre und schließt die Batterie ein. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Passt die Aufteilung in drei Abschnitte für Sie?

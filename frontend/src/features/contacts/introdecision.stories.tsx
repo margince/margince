@@ -10,11 +10,10 @@ import type { IntroRequest } from "./introrequests";
 
 // The colleague's side of an introduction ask.
 //
-// The one thing on this surface that is not a fact about the relationship is
-// the provenance of the forwardable note, and it is the fact that changes what
-// the colleague is deciding: they are about to send those words under their own
-// name. So the mark is violet when a model drafted them and absent when a
-// contact wrote them — the two frames below are the whole difference.
+// One thing here is not a fact about the relationship: who wrote the note to
+// forward. It changes what the colleague decides, since they send those words
+// under their own name. So the mark is violet when a model drafted them and absent
+// when a contact wrote them. The two frames below are the whole difference.
 //
 // EVERY INSTANT IS FIXED. `make fe-clock-drift` runs the suite at +200 days and
 // requires the same verdict.
@@ -87,9 +86,9 @@ const meta: Meta<typeof IntroDecisionDrawer> = {
 export default meta;
 type Story = StoryObj<typeof IntroDecisionDrawer>;
 
-// A note Margince drafted. The mark above the quotation is violet, because
-// violet is what says "a machine wrote this" everywhere in the product and this
-// is the sentence the colleague would be signing.
+// A note Margince drafted. The mark above the quotation is violet, which says "a
+// machine wrote this" everywhere in the product. The colleague would sign this
+// sentence.
 export const ModelDraftedNote: Story = { render: drawer({}) };
 
 // The same ask with a note the requester typed. No mark at all: there is

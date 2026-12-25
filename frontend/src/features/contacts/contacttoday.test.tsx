@@ -10,6 +10,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { wholeEnd } from "../../design-system/voiceend";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import {
@@ -176,7 +177,7 @@ describe("the move the panel leads with", () => {
     });
 
     expect(statusLine().textContent).toBe(
-      "No next step The deal is open and no meeting is recorded.",
+      wholeEnd("No next step The deal is open and no meeting is recorded."),
     );
     expect(screen.queryByText("Their role is X.")).toBeNull();
     await user.click(

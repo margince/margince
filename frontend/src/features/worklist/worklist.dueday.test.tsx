@@ -10,6 +10,7 @@ import { CompanyZoneProvider } from "../../lib/companyzone";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
 import { day, row, stub } from "../../testing/worklist.testkit";
 import { WorklistScreen } from "./worklist";
+import { rowTime } from "./worklist.row.testing";
 
 afterEach(() => {
   cleanup();
@@ -50,10 +51,7 @@ it("names a task's due day on the company's clock, not the reader's", async () =
       </LocaleProvider>
     </QueryClientProvider>,
   );
-  const title = await screen.findByText("Send the signed order");
-  const rowText = title.closest(
-    "li, article, [role='row'], .worklist-row",
-  )?.textContent;
-  expect(rowText).toContain("10/09/2026");
-  expect(rowText).not.toContain("11/09/2026");
+  await screen.findByText("Send the signed order");
+  expect(rowTime()).toContain("10 Sept");
+  expect(rowTime()).not.toContain("11 Sept");
 });

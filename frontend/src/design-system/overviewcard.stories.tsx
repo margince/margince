@@ -12,6 +12,7 @@ import {
   OverviewRow,
   OverviewText,
 } from "./overviewcard";
+import { Voice } from "./voice";
 
 const meta: Meta<typeof OverviewCard> = {
   title: "Components/Layout and structure/Overview card",
@@ -47,6 +48,27 @@ export const Tasks: Story = {
           title="Find a second contact at Brandt"
           sub="Only Dana is in touch · single-threaded"
           right="No date"
+        />
+      </OverviewList>
+    </OverviewCard>
+  ),
+};
+
+/** Rows Margince titles, each bubble 16 from the rules and 4 from its line. */
+export const VoicedRows: Story = {
+  render: () => (
+    <OverviewCard title="Changes by Margince">
+      <OverviewList>
+        <OverviewRow title="Checked today" sub="2 emails · 1 meeting" />
+        <OverviewRow
+          voiced
+          title={<Voice inline>Moved the close date to 14 March</Voice>}
+          sub="From the call · 2 Dec"
+        />
+        <OverviewRow
+          voiced
+          title={<Voice inline>Set the stage to Proposal</Voice>}
+          sub="From an email · 1 Dec"
         />
       </OverviewList>
     </OverviewCard>

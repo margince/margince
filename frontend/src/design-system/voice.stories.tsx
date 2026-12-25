@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { Button } from "./atoms";
 import { Voice, type VoiceKind } from "./voice";
@@ -152,8 +152,8 @@ export const Inline: Story = {
     const { voice, mark, words } = boxes(line);
     await expect(voice.height).toBeCloseTo(29, 1);
     await expect(mark.width).toBeCloseTo(10, 1);
-    await expect(mark.left - voice.left).toBeCloseTo(11, 1);
-    await expect(words.left - voice.left).toBeCloseTo(26, 1);
+    await expect(mark.left - voice.left).toBeCloseTo(13, 1);
+    await expect(words.left - voice.left).toBeCloseTo(28, 1);
     await expect(mark.top + mark.height / 2).toBeCloseTo(
       words.top + words.height / 2,
       1,
@@ -191,7 +191,7 @@ export const InlineWrapped: Story = {
       },
     );
     await expect(chipped?.[1]).toBeCloseTo(10, 1);
-    await expect(inline?.[0]).toBeCloseTo(26, 1);
+    await expect(inline?.[0]).toBeCloseTo(28, 1);
     await expect(inline?.[1]).toBeCloseTo(10, 1);
   },
 };
@@ -256,7 +256,7 @@ export const InlineInAButton: Story = {
     const { voice, mark, words } = boxes(canvasElement);
     await expect(voice.height).toBeCloseTo(29, 1);
     await expect(mark.width).toBeCloseTo(10, 1);
-    await expect(words.left - voice.left).toBeCloseTo(26, 1);
+    await expect(words.left - voice.left).toBeCloseTo(28, 1);
   },
 };
 
@@ -323,27 +323,6 @@ export const Kinds: Story = {
       (name) => name.textContent,
     );
     await expect(names).toEqual(["Suggested", "Summary", "Insights", "Update"]);
-  },
-};
-
-// A bubble that fills its holder, as on a pipeline card, even for a short line.
-export const Wide: Story = {
-  render: () => (
-    <div data-testid="holder" style={{ inlineSize: "16rem" }}>
-      <Voice kind="insight" wide>
-        No next step recorded.
-      </Voice>
-    </div>
-  ),
-  play: async ({ canvasElement }) => {
-    // browser: layout, the wide bubble spans its holder's whole inline size
-    const holder = await within(canvasElement).findByTestId("holder");
-    const bubble = holder.querySelector(".voice-bubble");
-    if (!(bubble instanceof HTMLElement)) throw new Error("no bubble drawn");
-    await expect(bubble.getBoundingClientRect().width).toBeCloseTo(
-      holder.getBoundingClientRect().width,
-      0,
-    );
   },
 };
 
@@ -427,6 +406,13 @@ export const InATableCell: Story = {
   globals: { viewport: { value: "phone" } },
   render: () => (
     <table data-testid="table" style={{ inlineSize: "100%" }}>
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Deal</th>
+          <th>Note</th>
+        </tr>
+      </thead>
       <tbody>
         <tr>
           <td style={{ whiteSpace: "nowrap" }}>21 Dec, 14:00</td>
@@ -451,6 +437,94 @@ export const InATableCell: Story = {
     const words = (said.textContent ?? "").trim().split(/\s+/).length;
     await expect(lines).toBeLessThanOrEqual(words);
     await expect(bubble.scrollWidth).toBeLessThanOrEqual(bubble.clientWidth);
+  },
+};
+
+const LONG_LINE =
+  "Mareike has not answered the proposal you sent last week, so check with Tomas before you follow up with Ines about the depot.";
+
+// On a wide page a line stays short enough to read, and the mark starts at one
+// place with a chip or without.
+export const LongLine: Story = {
+  render: () => (
+    <div
+      data-testid="column"
+      style={{ display: "grid", gap: "var(--space-2)", inlineSize: "60rem" }}
+    >
+      <Voice kind="insight">{LONG_LINE}</Voice>
+      <span>
+        <Voice inline>{LONG_LINE}</Voice>
+      </span>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, 544px at most, both marks 13px in
+    const column = await within(canvasElement).findByTestId("column");
+    const [chipped, inline] = [...column.querySelectorAll(".voice-bubble")].map(
+      (bubble) => {
+        const box = bubble.getBoundingClientRect();
+        const mark = bubble.querySelector("svg")?.getBoundingClientRect();
+        return { width: box.width, mark: (mark?.left ?? 0) - box.left };
+      },
+    );
+    await expect(chipped?.width).toBeLessThanOrEqual(544);
+    await expect(inline?.width).toBeLessThanOrEqual(544);
+    await expect(inline?.mark).toBeCloseTo(chipped?.mark ?? 0, 1);
+  },
+};
+
+// The bubble keeps its violet on a selected, a warned and a refused ground.
+export const OnTintedGrounds: Story = {
+  render: () => (
+    <div style={{ display: "grid", gap: "var(--space-2)" }}>
+      {[
+        "var(--bgElevated)",
+        "var(--groundHover)",
+        "var(--accentLight)",
+        "var(--warningBg)",
+        "var(--dangerBg)",
+      ].map((background) => (
+        <div
+          key={background}
+          style={{
+            display: "grid",
+            gap: "var(--space-2)",
+            padding: "var(--space-4)",
+            background,
+          }}
+        >
+          <Voice kind="insight">Tomas leads procurement.</Voice>
+          <span>
+            <Voice inline>Ask for the signed scope</Voice>
+          </span>
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+export const OnTintedGroundsDark: Story = {
+  ...OnTintedGrounds,
+  globals: { theme: "dark" },
+};
+
+// A link or a button underlines the words of any bubble in it, chip or not.
+export const FocusedInALink: Story = {
+  render: () => (
+    <a href="#deal">
+      <Voice as="span" kind="suggestion">
+        Ask Northwind for the signed scope
+      </Voice>
+    </a>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: css-visibility, keyboard focus on the link underlines the words
+    await userEvent.tab();
+    const link = await within(canvasElement).findByRole("link");
+    await expect(link).toHaveFocus();
+    const words = link.querySelector(".voice-words");
+    if (!words) throw new Error("no bubble drawn");
+    await expect(getComputedStyle(words).textDecorationLine).toBe("underline");
   },
 };
 

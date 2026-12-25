@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { calendarDay } from "../format/calendarday";
+import { calendarDay, taskDueZone } from "../format/calendarday";
 import { calendarDaysUntil } from "../format/daysuntil";
 import {
   formatDueCompact,
@@ -39,6 +39,8 @@ export type RowWords = Readonly<{
   t: Translator;
   locale: Locale;
   zone: string;
+  /** Whose calendar a deadline with no time keeps. */
+  companyZone: string;
   now: number;
 }>;
 
@@ -85,8 +87,9 @@ function sourceName(row: HomeDealRow) {
 export function whenText(
   at: string,
   hasTime: boolean,
-  { t, locale, zone, now }: RowWords,
+  { t, locale, zone: reader, companyZone, now }: RowWords,
 ): string {
+  const zone = taskDueZone(hasTime, reader, companyZone);
   const sameDay =
     calendarDay(new Date(at), zone) === calendarDay(new Date(now), zone);
   if (sameDay) {
@@ -172,38 +175,35 @@ const ACTIVITY_SOURCE: Record<string, readonly [MessageKey, MessageKey]> = {
   meeting: ["home.source.meetingWith", "home.source.meetingWithAnon"],
 };
 
-function taskSource(source: HomeDealRow["source"], words: RowWords): string {
+function taskSource(source: HomeDealRow["source"], words: RowWords): string[] {
   const { t } = words;
   const name = labelName(source.task_assignee);
   const assigned = name ? t("home.source.assigned", { name }) : undefined;
   const created = source.at
     ? t("home.source.created", { when: sourceWhen(source.at, words) })
     : undefined;
-  return (
-    [assigned, created].filter(Boolean).join(" · ") || t("home.source.task")
-  );
+  const facts = present([assigned, created]);
+  return facts.length > 0 ? facts : [t("home.source.task")];
 }
 
-/** The one source line: what it is, who, and when. */
-export function sourceText(
-  row: HomeDealRow,
-  words: RowWords,
-): string | undefined {
+const present = (facts: readonly (string | undefined)[]): string[] =>
+  facts.filter((fact): fact is string => !!fact);
+
+/** The facts of the one source line: what it is, who, and when. */
+export function sourceFacts(row: HomeDealRow, words: RowWords): string[] {
   const { source } = row;
   const { t } = words;
   if (source.delivery_issue) {
-    return [
+    return present([
       t("home.source.mailFromAnon"),
-      source.at && sourceWhen(source.at, words),
-    ]
-      .filter(Boolean)
-      .join(" · ");
+      source.at ? sourceWhen(source.at, words) : undefined,
+    ]);
   }
   if (source.booked_at) {
     return [
       t("home.source.bookedByBuyer"),
       sourceWhen(source.booked_at, words),
-    ].join(" · ");
+    ];
   }
   if (source.activity_kind === "task" || source.kind === "task") {
     return taskSource(source, words);
@@ -213,10 +213,9 @@ export function sourceText(
   const pair = kinds ?? named;
   const name = sourceName(row);
   const key = pair ? pair[name ? 0 : 1] : SOURCE_KIND[source.kind];
-  if (!key) return undefined;
+  if (!key) return [];
   const what = t(key, { name: name ?? "" });
-  const when = source.at ? sourceWhen(source.at, words) : "";
-  return [what, when].filter(Boolean).join(" · ");
+  return present([what, source.at ? sourceWhen(source.at, words) : undefined]);
 }
 
 export function amountOf(
@@ -259,16 +258,25 @@ export function dealStateWord(row: HomeDealRow, t: Translator): string {
   return stateWord(displayState(row), t);
 }
 
-/** A deal row's sentence: Margince's words, and the buyer's own, quoted from `email_excerpt`. */
-export type DealWords = Readonly<{ said?: string; quote?: string }>;
+/** What a row says, by whose words they are. */
+export type DealWords = Readonly<{
+  /** Margince's words. */
+  said?: string;
+  /** They put a step forward, where they otherwise read how things stand. */
+  step?: boolean;
+  /** An absence, a limit, a fault or a bare source: nobody is speaking. */
+  plain?: string;
+  /** The buyer's own words, quoted from `email_excerpt`. */
+  quote?: string;
+}>;
 
 /** `dealWords` as one line of text. */
 export function dealSentence(
   row: HomeDealRow,
   t: Translator,
 ): string | undefined {
-  const { said, quote } = dealWords(row, t);
-  return [said, quote].filter(Boolean).join(" · ") || undefined;
+  const { said, plain, quote } = dealWords(row, t);
+  return [said, plain, quote].filter(Boolean).join(" · ") || undefined;
 }
 
 export function dealWords(row: HomeDealRow, t: Translator): DealWords {
@@ -278,7 +286,29 @@ export function dealWords(row: HomeDealRow, t: Translator): DealWords {
     const quote = t("commitment.quote", { quote: excerpt });
     return row.pause_ends_at ? { said: text, quote } : { quote };
   }
-  return { said: ownWords(row) };
+  const words = ownWords(row);
+  if (words === text && isPlainFact(row)) return { plain: words };
+  return { said: words, step: asksForAStep(row, words) };
+}
+
+// An absence as the server marks it, or a failed send, which is a fault.
+function isPlainFact({ source, sentence }: HomeDealRow): boolean {
+  return (
+    sentence.states_absence === true ||
+    (sentence.made_by === "rule" && !!source.delivery_issue)
+  );
+}
+
+function asksForAStep(row: HomeDealRow, words: string | undefined): boolean {
+  const task = row.source.task_title;
+  if (task && words?.startsWith(task)) return true;
+  return (
+    row.sentence.made_by === "rule" &&
+    !row.expected_close_past &&
+    (row.state === "suggested" ||
+      row.state === "review" ||
+      row.due?.window_passed === true)
+  );
 }
 
 function ownWords(row: HomeDealRow): string | undefined {

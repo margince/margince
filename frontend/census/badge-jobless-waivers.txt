@@ -5,7 +5,6 @@
 ../extensions/openchannel/frontend/endpointcard.tsx 3
 ../extensions/openchannel/frontend/traffic.tsx 2
 src/app/agentrecap.tsx 2
-src/app/attention.stories.tsx 1
 src/app/navlevel.tsx 1
 src/app/setup-reminder.tsx 1
 src/app/shelltitle.tsx 1
@@ -29,7 +28,6 @@ src/components/relationshiprows.tsx 2
 src/components/share.parts.tsx 1
 src/components/stops.tsx 1
 src/components/taskdetailmeta.tsx 1
-src/components/taskmeta.tsx 2
 src/components/vertex-location.tsx 2
 src/components/viewonly.stories.tsx 1
 src/components/voicekinds.tsx 1
@@ -134,6 +132,7 @@ src/features/companies/company360.deals.tsx 1
 src/features/companies/companycommercial.tsx 2
 src/features/companies/companycontactcard.tsx 1
 src/features/companies/companycontacts/contacts.tsx 1
+src/features/companies/companycontacts/coverageexplorer.tsx 1
 src/features/companies/companycontacts/summary.board.tsx 1
 src/features/companies/companycontextfacts.tsx 1
 src/features/companies/companycontracts.state.tsx 1
@@ -153,6 +152,8 @@ src/features/companies/companytriage.tsx 1
 src/features/companies/companyvatmark.tsx 1
 src/features/companies/financematch.tsx 1
 src/features/companies/financeoverdue.tsx 2
+src/features/companies/labels.stories.tsx 1
+src/features/companies/today.stories.tsx 2
 src/features/contacts/contactarchived.tsx 1
 src/features/contacts/contactbillingroles.tsx 1
 src/features/contacts/contactcards.tsx 1
@@ -166,7 +167,6 @@ src/features/contacts/contactnetwork/moments.tsx 1
 src/features/contacts/contactprovider.tsx 1
 src/features/contacts/contactrail.tsx 1
 src/features/contacts/contactroutes.tsx 2
-src/features/contacts/coverageexplorer.tsx 1
 src/features/contacts/introasks.tsx 4
 src/features/deals/buyerroomframe.tsx 1
 src/features/deals/deal360/dealcommitments.tsx 2
@@ -183,6 +183,7 @@ src/features/deals/offers.tsx 1
 src/features/deals/offertemplates.tsx 1
 src/features/deals/products.display.tsx 1
 src/features/deals/reviewtemplates.tsx 2
+src/features/deals/verdict.tsx 1
 src/features/import/import.guide.tsx 1
 src/features/import/import.problems.tsx 1
 src/features/import/import.template.tsx 1
@@ -207,6 +208,7 @@ src/features/onboarding/onboarding-conversation/review-deck.tsx 1
 src/features/onboarding/onboarding-ignition.tsx 1
 src/features/privacy/consent.tsx 2
 src/features/privacy/noticecases.tsx 2
+src/features/privacy/preferencerow.tsx 1
 src/features/privacy/privacy.corrections.tsx 2
 src/features/privacy/privacy.purposes.tsx 1
 src/features/privacy/retention.tsx 2
@@ -221,9 +223,6 @@ src/features/records/activityfollowups.tsx 1
 src/features/records/customfields.builder.tsx 1
 src/features/records/customfields.table.tsx 1
 src/features/records/dealdecline.tsx 3
-src/features/records/record360/labels.stories.tsx 1
-src/features/records/record360/today.stories.tsx 2
-src/features/records/record360/verdict.tsx 1
 src/features/records/recordaccess.stories.tsx 1
 src/features/records/recordaccesspanel.tsx 1
 src/features/records/recordroles.tsx 2
@@ -242,7 +241,6 @@ src/features/settings/grantmatrix.tsx 1
 src/features/settings/installation-configuration.tsx 1
 src/features/settings/jobhealth.tsx 2
 src/features/settings/legalentities.tsx 2
-src/features/settings/preferencerow.tsx 1
 src/features/settings/public-origin.tsx 1
 src/features/settings/rate-catalogue-refresh.tsx 1
 src/features/settings/roles-drawer.tsx 3
@@ -274,10 +272,7 @@ src/features/voice-knowledge/voice-versions.tables.tsx 1
 src/features/voice-knowledge/webformsubmission.tsx 3
 src/features/worklist/worklist.board.tsx 1
 src/features/worklist/worklist.gaplist.tsx 1
-src/features/worklist/worklist.ready.tsx 1
 src/features/worklist/worklist.recipients.tsx 1
 src/features/worklist/worklist.requests.tsx 1
-src/features/worklist/worklist.row.cells.tsx 2
-src/features/worklist/worklist.row.compact.tsx 2
-src/features/worklist/worklist.row.tsx 1
 src/features/worklist/worklist.verdict.tsx 1
+src/lib/attention.stories.tsx 1

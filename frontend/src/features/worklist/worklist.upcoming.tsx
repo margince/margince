@@ -9,7 +9,6 @@ import { useState } from "react";
 import { Button, OptionCount } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
 import { ErrorLine } from "../../design-system/errorline";
-import { Eyebrow } from "../../design-system/eyebrow";
 import { ScrollSentinel } from "../../design-system/scrollsentinel";
 import { useT } from "../../i18n";
 import { rowIdentity } from "../../lib/worklistrouting";
@@ -18,7 +17,7 @@ import { dueRunHeading, dueRuns } from "./worklist.bands";
 import { NO_PICKS } from "./worklist.bulkdone";
 import type { Worklist, WorklistScope } from "./worklist.queries";
 import { loadedQueue, useWorklist } from "./worklist.queries";
-import { QueueRows, type RowContext } from "./worklist.queue";
+import { type RowContext, WorklistRows } from "./worklist.queue";
 import { exactCount } from "./worklistcounts";
 
 /** The section's count, or null when the day holds no upcoming work at all. */
@@ -51,9 +50,7 @@ export function UpcomingSection({
   const count = upcomingCount(day);
   if (count === null) return null;
   const items = read.data ? loadedQueue(read.data.pages) : [];
-  const positions = new Map(
-    items.map((item, at) => [rowIdentity(item), at] as const),
-  );
+  const runs = dueRuns(items);
   return (
     <Disclosure
       onToggle={setOpen}
@@ -67,21 +64,16 @@ export function UpcomingSection({
       {/* Grouped by the day the work is due, as the queue's bands are, so
           tomorrow's deadline reads apart from next month's. A look-ahead, not
           today's work: its rows take no part in selection. */}
-      {dueRuns(items).map((run) => (
-        // Keyed by the run's first row: one group can open more than one run.
-        <div key={rowIdentity(run.items[0])}>
-          {run.group && (
-            <Eyebrow as="h4" className="worklist-due-run">
-              {t(dueRunHeading(run.group))}
-            </Eyebrow>
-          )}
-          <QueueRows
-            items={run.items}
-            {...rows}
-            positions={positions}
-            picks={NO_PICKS}
-          />
-        </div>
+      {runs.map((run, at) => (
+        <WorklistRows
+          // Keyed by the run's first row: one group can open more than one run.
+          key={rowIdentity(run.items[0])}
+          heading={run.group && t(dueRunHeading(run.group))}
+          growing={read.hasNextPage && at === runs.length - 1}
+          items={run.items}
+          {...rows}
+          picks={NO_PICKS}
+        />
       ))}
       {read.data && items.length === 0 && !read.hasNextPage && (
         <p className="t-body">{t("worklist.upcoming.empty")}</p>

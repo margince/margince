@@ -7,6 +7,7 @@ import {
 import { MeetingBriefDrawer } from "./drawer";
 import {
   briefEmpty,
+  briefGerman,
   briefManager,
   briefModel,
   briefModelPlan,
@@ -161,6 +162,13 @@ export const PreparedDark: Story = {
 
 export const PreparedPhone: Story = {
   render: () => drawer(() => jsonResponse(briefPrepared)),
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
+// Long German words, which must wrap inside a 390px sheet.
+export const GermanPhone: Story = {
+  render: () => drawer(() => jsonResponse(briefGerman)),
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
 };

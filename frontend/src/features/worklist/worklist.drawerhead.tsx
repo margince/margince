@@ -5,6 +5,7 @@
 // work sits behind one button at the tab row's end. The kind of work is one menu
 // over the list. The page keeps its own head (worklist.header.tsx).
 
+import type { ReactNode } from "react";
 import { SegmentedControl } from "../../design-system/atoms";
 import { ChevronDown } from "../../design-system/icons";
 import { Popover } from "../../design-system/popover";
@@ -120,14 +121,15 @@ function WhoseWorkButton({
   );
 }
 
-/** The kind of work in view, and how much the view holds. */
+/** The kind of work in view, how much the view holds, and what acts on it. */
 export function DrawerTypeBar({
   day,
   loaded,
   view,
   filter,
   onFilter,
-}: DrawerHeadProps) {
+  tools,
+}: DrawerHeadProps & Readonly<{ tools?: ReactNode }>) {
   const t = useT();
   const { locale } = useLocale();
   const pills: readonly ViewPill[] = valueFor(VIEW_PILLS, view, []);
@@ -163,6 +165,7 @@ export function DrawerTypeBar({
         />
       )}
       <p className="worklist-lead">{viewHeadline(day, view, locale, loaded)}</p>
+      {tools}
     </div>
   );
 }

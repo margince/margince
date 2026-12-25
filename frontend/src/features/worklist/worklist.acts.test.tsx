@@ -3,10 +3,7 @@
 
 /** @vitest-environment happy-dom */
 
-// One right-aligned line of verbs: Done, the lane's answer, then the row's menu.
-// The menu closes every row's line, so the answer lands at one x down the queue.
-// These assert the order, because on a lane whose answer is a ghost button the
-// order alone says which verb is the answer.
+// One verb on the line, then the row's menu, which holds every other.
 
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -17,9 +14,11 @@ import {
   findRowMenu,
   renderWorklist,
   row,
+  rowMenuName,
   stub,
   type WorklistItem,
 } from "../../testing/worklist.testkit";
+import { openRowMenu, rowMenuLines } from "./worklist.row.testing";
 
 afterEach(() => {
   cleanup();
@@ -36,8 +35,7 @@ function oneRow(item: WorklistItem) {
   renderWorklist();
 }
 
-// A buyer waiting on an answer: the lane with the most verbs on it. The reply is
-// the answer, Done stands before it, and the rest are lines of the menu.
+// A buyer waiting on an answer: the lane with the most verbs on it.
 const WAITING = "Re: pricing for the retrofit";
 function waitingRow(): WorklistItem {
   return row({
@@ -62,8 +60,8 @@ function waitingRow(): WorklistItem {
 // control stands, and a page-wide query would answer with whatever the screen
 // drew above the queue.
 function verbsInOrder(): HTMLElement[] {
-  const acts = document.querySelector(".worklist-row-acts");
-  expect(acts, "the row drew no line of verbs").not.toBeNull();
+  const acts = document.querySelector(".work-row-actions");
+  expect(acts, "the row drew no verbs").not.toBeNull();
   return [...(acts?.querySelectorAll("button, a") ?? [])].filter(
     (node): node is HTMLElement => node instanceof HTMLElement,
   );
@@ -74,60 +72,28 @@ function filled(verbs: readonly HTMLElement[]): HTMLElement[] {
   return verbs.filter((verb) => verb.classList.contains("btn-primary"));
 }
 
-// The lines of the row's menu, in order, read off the panel the trigger opens.
-// The panel is portalled to the body, so it is reached through the trigger.
-async function menuLines(): Promise<string[]> {
-  const trigger = await findRowMenu();
-  await userEvent.setup().click(trigger);
-  const panel = document.getElementById(
-    trigger.getAttribute("aria-controls") ?? "",
-  );
-  expect(panel, "the menu opened no panel").not.toBeNull();
-  return [...(panel?.querySelectorAll("button, a") ?? [])].map(
-    (line) => line.textContent ?? "",
-  );
-}
-
-describe("a row's verbs are one line with the row's menu last", () => {
-  it("ends the line with the menu, the lane's answer just before it", async () => {
+describe("a row's verbs are one answer and the row's menu", () => {
+  it("draws the answer, then the menu, and nothing else", async () => {
     oneRow(waitingRow());
 
     const reply = await screen.findByRole("button", {
       name: en["compose.reply"],
     });
-    const drawn = verbsInOrder();
-    expect(drawn.at(-1)).toBe(await findRowMenu());
-    expect(drawn.at(-2)).toBe(reply);
+    expect(verbsInOrder()).toEqual([reply, await findRowMenu()]);
   });
 
-  // The whole line in order, every control named, because the order is the
-  // layout. A test naming two of three would let a verb pass the answer with
-  // nothing failing. The Brief's card reads in the same order.
-  it("draws Done, then the answer, then the menu", async () => {
-    oneRow(waitingRow());
-
-    const reply = await screen.findByRole("button", {
-      name: en["compose.reply"],
-    });
-    expect(verbsInOrder()).toEqual([
-      screen.getByRole("button", {
-        name: en["worklist.disposition.verb.handled"],
-      }),
-      reply,
-      await findRowMenu(),
-    ]);
-  });
-
-  // The menu reads most often first: the snooze, then the reader's own mark,
-  // then the judgement that takes the row off the list. The row's title links
-  // its record, so the menu offers no second way there.
-  it("puts the snooze first in the menu and the hand-backs last", async () => {
+  // What puts the work down comes first, the judgement that takes the row off the
+  // list last. The title links the record, so the menu offers no second way there.
+  it("starts the menu with Done and the snooze, and ends it with the hand-backs", async () => {
     oneRow(waitingRow());
     await screen.findByRole("button", { name: en["compose.reply"] });
 
-    const lines = await menuLines();
+    const lines = await rowMenuLines();
 
-    expect(lines[0]).toBe(en["worklist.disposition.verb.snooze"]);
+    expect(lines.slice(0, 2)).toEqual([
+      en["worklist.disposition.verb.handled"],
+      en["worklist.disposition.verb.snooze"],
+    ]);
     expect(lines.at(-1)).toBe(en["worklist.disposition.verb.not_mine"]);
     expect(lines.at(-2)).toBe(en["worklist.verb.pin"]);
     expect(lines).not.toContain(en["worklist.verb.open"]);
@@ -148,7 +114,7 @@ describe("a row's verbs are one line with the row's menu last", () => {
     );
     await screen.findByText("Send the quote");
 
-    expect(await menuLines()).toEqual([
+    expect(await rowMenuLines()).toEqual([
       en["worklist.verb.pin"],
       en["worklist.manager.reassign"],
       en["worklist.disposition.verb.not_mine"],
@@ -213,15 +179,37 @@ describe("a row's verbs are one line with the row's menu last", () => {
       )
       .map((link) => link.getAttribute("href"));
     expect(addresses).toEqual([decide.getAttribute("href")]);
-    expect(await menuLines()).not.toContain(en["worklist.verb.open"]);
+    expect(await rowMenuLines()).not.toContain(en["worklist.verb.open"]);
   });
 
-  // A lane whose verbs are EQUAL has no call to action, and drawing one would
-  // be the product claiming an expectation it has not got: saying what came of
-  // a meeting and recording that it was called off are two answers of equal
-  // standing. Nothing on the line is filled, and the two keep the order the
-  // lane drew them in.
-  it("promotes none of a lane's equal verbs", async () => {
+  // The reader cannot write it now, so it does not lead; its reason is a line.
+  it("leads with Done where the server refuses the draft, and keeps the draft in the menu", async () => {
+    const REFUSED = "Your mailbox is not connected.";
+    oneRow({
+      ...waitingRow(),
+      move: {
+        action: "draft_reply",
+        activity_id: "01a05500-0000-7000-8000-0000000000a1",
+        blocked_reason: REFUSED,
+      },
+    });
+
+    const done = await screen.findByRole("button", {
+      name: en["worklist.disposition.verb.handled"],
+    });
+    expect(verbsInOrder()).toEqual([done, await findRowMenu()]);
+    await openRowMenu();
+    expect(
+      screen.getByRole("button", {
+        name: en["worklist.verb.draft_reply_now"],
+        description: REFUSED,
+      }),
+    ).toHaveProperty("disabled", true);
+  });
+
+  // Four outcomes of equal weight: the row asks its question and names none of
+  // them as the expected one.
+  it("asks one question where a lane's answers are equal", async () => {
     oneRow(
       row({
         id: "01a05500-0000-7000-8000-0000000000m1",
@@ -233,28 +221,11 @@ describe("a row's verbs are one line with the row's menu last", () => {
       }),
     );
 
-    const update = await screen.findByRole("button", {
-      name: en["worklist.verb.meetingHeldFor"].replace(
-        "{subject}",
-        "Quarterly review with Turbinenbau",
-      ),
+    const asks = await screen.findByRole("button", {
+      name: `${en["worklist.verb.meetingHowDidItGo"]} Quarterly review with Turbinenbau`,
     });
-    const drawn = verbsInOrder();
-    expect(filled(drawn)).toEqual([]);
-    const at = drawn.indexOf(update);
-    expect(
-      at,
-      "the outcomes are not on the row's line of verbs",
-    ).toBeGreaterThan(-1);
-    const cancelled = drawn.indexOf(
-      screen.getByRole("button", {
-        name: en["worklist.verb.meetingCanceled"],
-      }),
-    );
-    expect(
-      cancelled,
-      "cancelled is out of the lane's own order",
-    ).toBeGreaterThan(at);
+    expect(verbsInOrder()[0]).toBe(asks);
+    expect(filled(verbsInOrder())).toEqual([]);
   });
 
   it("draws one control per destination, not one per verb", async () => {
@@ -282,7 +253,7 @@ describe("a row's verbs are one line with the row's menu last", () => {
     await userEvent.setup().click(await findRowMenu());
     const verbsToRecord = [
       ...document.querySelectorAll(
-        ".worklist-row-acts a, .overflow-menu-items a",
+        ".work-row-actions a, .overflow-menu-items a",
       ),
     ].filter((link) =>
       link
@@ -290,9 +261,7 @@ describe("a row's verbs are one line with the row's menu last", () => {
         ?.includes("01a05500-0000-7000-8000-000000000009"),
     );
     expect(verbsToRecord).toHaveLength(1);
-    expect(
-      screen.getByRole("button", { name: /^Send the proposal/ }),
-    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Anna Weber" })).toBeTruthy();
   });
 
   it("offers a verb that goes somewhere, and none that does not", async () => {
@@ -313,7 +282,7 @@ describe("a row's verbs are one line with the row's menu last", () => {
           }),
           row({
             id: "no-destination",
-            title: "Add contact from mail",
+            title: "Read the scanned card",
             source: "approval",
             category: "decisions",
             consequence: "data_drifts",
@@ -326,14 +295,23 @@ describe("a row's verbs are one line with the row's menu last", () => {
     );
     renderWorklist();
 
-    // The row that names a record links it, from its title. The row whose
-    // verb has nowhere to go links nothing.
-    const record = await screen.findByRole("link", { name: /Anna Weber/ });
-    expect(record.getAttribute("href")).toContain(
-      "01a05500-0000-7000-8000-000000000001",
+    // The row that names a record links it from its menu. The row whose verb
+    // has nowhere to go links nothing.
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: rowMenuName("Anna Weber") }),
     );
     expect(
-      screen.queryByRole("link", { name: /Add contact from mail/ }),
-    ).toBeNull();
+      screen
+        .getByRole("link", { name: en["notifications.action.openContact"] })
+        .getAttribute("href"),
+    ).toContain("01a05500-0000-7000-8000-000000000001");
+    await user.keyboard("{Escape}");
+    await user.click(
+      screen.getByRole("button", {
+        name: rowMenuName("Read the scanned card"),
+      }),
+    );
+    expect(screen.queryByRole("link", { name: /^Open/ })).toBeNull();
   });
 });

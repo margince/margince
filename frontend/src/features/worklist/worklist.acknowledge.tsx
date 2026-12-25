@@ -3,6 +3,7 @@
 
 import {
   type QueryKey,
+  useIsMutating,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -35,6 +36,7 @@ export function useApprovalFailureAcknowledge(
   const t = useT();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: SEEN_KEY,
     mutationFn: async (seen: { id: string; failedAt: string }) => {
       unwrap(
         await api.POST("/approvals/{id}/failure-acknowledgement", {
@@ -62,6 +64,7 @@ export function useApprovalRetry() {
   const t = useT();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: RETRY_KEY,
     mutationFn: async (id: string) => {
       unwrap(
         await api.POST("/approvals/{id}/approve", {
@@ -80,59 +83,76 @@ export function useApprovalRetry() {
   });
 }
 
-// A failed approval's verbs. The row's id is the approval's, which both
-// endpoints take, and `occurred_at` is the failure the reader is shown. Each
-// button is disabled only by the other's request: `disabled` would override
-// its own `pending` and drop the keyboard focus.
-export function FailedApprovalAnswer({
+// A failed approval's two verbs. The row's id is the approval's, which both
+// endpoints take. Each waits while the other's request is out: `disabled` on
+// its own would drop the keyboard focus.
+const RETRY_KEY = ["approval-retry"] as const;
+const SEEN_KEY = ["approval-failure-seen"] as const;
+
+export function ApprovalRetry({ item }: Readonly<{ item: WorklistItem }>) {
+  const t = useT();
+  const toast = useToast();
+  const retry = useApprovalRetry();
+  const seeing = useIsMutating({
+    mutationKey: SEEN_KEY,
+    predicate: ({ state }) => namesApproval(state.variables, item.id),
+  });
+  return (
+    <Button
+      action="retry"
+      pending={retry.isPending}
+      disabled={seeing > 0}
+      onClick={() =>
+        retry.mutate(item.id, {
+          onSuccess: () => toast.show(t("worklist.verb.approvalRetried")),
+          onError: () =>
+            toast.show(t("worklist.verb.approvalRetryFailed"), {
+              tone: "danger",
+            }),
+        })
+      }
+    >
+      {t("worklist.verb.retry")}
+    </Button>
+  );
+}
+
+/** Says the failure was seen. `failedAt` is the failure the reader is shown. */
+export function ApprovalFailureSeen({
   item,
-}: Readonly<{ item: WorklistItem }>) {
+  failedAt,
+}: Readonly<{ item: WorklistItem; failedAt: string }>) {
   const t = useT();
   const toast = useToast();
   const acknowledge = useApprovalFailureAcknowledge([worklistKey]);
-  const retry = useApprovalRetry();
-  const failedAt = item.occurred_at;
+  const retrying = useIsMutating({
+    mutationKey: RETRY_KEY,
+    predicate: ({ state }) => state.variables === item.id,
+  });
   return (
-    <>
-      {item.actions.includes("retry") ? (
-        <Button
-          pending={retry.isPending}
-          disabled={acknowledge.isPending}
-          onClick={() =>
-            retry.mutate(item.id, {
-              onSuccess: () => toast.show(t("worklist.verb.approvalRetried")),
-              onError: () =>
-                toast.show(t("worklist.verb.approvalRetryFailed"), {
-                  tone: "danger",
-                }),
-            })
-          }
-        >
-          {t("worklist.verb.retry")}
-        </Button>
-      ) : null}
-      {failedAt ? (
-        <Button
-          pending={acknowledge.isPending}
-          disabled={retry.isPending}
-          onClick={() =>
-            acknowledge.mutate(
-              { id: item.id, failedAt },
-              {
-                onError: () =>
-                  toast.show(t("worklist.verb.acknowledgeFailed"), {
-                    tone: "danger",
-                  }),
-              },
-            )
-          }
-        >
-          {t("worklist.verb.acknowledge")}
-        </Button>
-      ) : null}
-    </>
+    <Button
+      action="markRead"
+      pending={acknowledge.isPending}
+      disabled={retrying > 0}
+      onClick={() =>
+        acknowledge.mutate(
+          { id: item.id, failedAt },
+          {
+            onError: () =>
+              toast.show(t("worklist.verb.acknowledgeFailed"), {
+                tone: "danger",
+              }),
+          },
+        )
+      }
+    >
+      {t("worklist.verb.acknowledge")}
+    </Button>
   );
 }
+
+const namesApproval = (sent: unknown, id: string) =>
+  typeof sent === "object" && sent !== null && "id" in sent && sent.id === id;
 
 // A notice's one verb: the reader has seen it, and it leaves the lane.
 // Settled here rather than routed as a link. The mutation is the notice's own
@@ -143,6 +163,7 @@ export function NoticeAcknowledge({ id }: Readonly<{ id: string }>) {
   const acknowledge = useNoticeRead([worklistKey]);
   return (
     <Button
+      action="markRead"
       pending={acknowledge.isPending}
       onClick={() =>
         acknowledge.mutate(id, {
@@ -172,7 +193,11 @@ export function BounceSendAgain({ item }: Readonly<{ item: WorklistItem }>) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <Button
+        action="send"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
         {t("worklist.verb.sendAgain")}
       </Button>
       <FieldEditDialog

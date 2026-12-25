@@ -352,6 +352,31 @@ describe("the front page's recommendations", () => {
     expect(priorityWords(rec, t, "en")).toBe(rec);
   });
 
+  it("names a saved mail by its subject and keeps a saved task's step", () => {
+    const rec = (item: WorklistItem) => ({
+      obligation: `mail:${item.id}`,
+      kind: "mail" as const,
+      id: item.id,
+      action: "check" as const,
+      priorityOnly: true,
+      title: "Older words",
+      more: "",
+      item,
+      suggestDeal: false,
+    });
+    const mail = {
+      ...taskRow(id(7), "Prices for 25 licences"),
+      source: "customer_waiting" as const,
+    };
+    expect(priorityWords(rec(mail), t, "en")).toMatchObject({
+      title: "Prices for 25 licences",
+      named: true,
+    });
+    expect(
+      priorityWords(rec(taskRow(id(8), "Call Ana")), t, "en"),
+    ).toMatchObject({ title: "Call Ana", named: false });
+  });
+
   it("titles a pick with its short headline and keeps the rest of the reason", () => {
     const data = morning(
       [
@@ -504,6 +529,20 @@ it("words a call or a mail as its step, and names a row without one by its recor
   expect(
     entryHeadline({ kind: "deal", key: "deal:b", deal: plain }, t, "en"),
   ).toEqual({ text: plain.name, named: true });
+});
+
+it("names a row by a typed subject, and a task by its step", () => {
+  const meeting = {
+    ...taskRow("m", "Quarterly review"),
+    source: "meeting" as const,
+  };
+  const headlineOf = (item: WorklistItem) =>
+    entryHeadline({ kind: "other", key: "other", item }, t, "en");
+  expect(headlineOf(meeting)).toEqual({
+    text: "Quarterly review",
+    named: true,
+  });
+  expect(headlineOf(taskRow("a", "Call Ana"))).toEqual({ text: "Call Ana" });
 });
 
 it("asks for a lead by the name after a title, or the whole name of a title alone", () => {

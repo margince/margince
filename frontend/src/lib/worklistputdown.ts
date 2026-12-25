@@ -8,9 +8,10 @@
 
 import { useRef, useState } from "react";
 import type { components } from "../api/schema";
-import { useToast } from "../design-system/toast";
+import { undoAction, useToast } from "../design-system/toast";
 import { formatNumber } from "../format/format";
 import { type Locale, translatePlural, useLocale, useT } from "../i18n";
+import { useSeatUndo } from "./seatundo";
 import { calendarSnooze } from "./snoozetime";
 import { useViewerZone } from "./viewerzone";
 import { doneFailure, useMarkRowsDone } from "./worklistdone";
@@ -98,6 +99,15 @@ function undoScope(disposition: WorklistDisposition): "mine" | "thread" {
   return disposition === "not_sales" ? "thread" : "mine";
 }
 
+// A judgement for the whole workspace is anybody's to take back, so there the
+// server's permission check decides alone.
+function undoVerb(
+  scope: "mine" | "thread",
+  seatUndo: ReturnType<typeof useSeatUndo>,
+) {
+  return scope === "mine" ? seatUndo : undoAction;
+}
+
 type T = ReturnType<typeof useT>;
 
 // Putting one row down, as an action the caller places.
@@ -111,6 +121,7 @@ export function usePutDown(item: WorklistItem) {
   const t = useT();
   const { locale } = useLocale();
   const toast = useToast();
+  const seatUndo = useSeatUndo();
   const set = useSetDisposition();
   const clear = useClearDisposition();
   const done = useMarkRowsDone();
@@ -156,20 +167,16 @@ export function usePutDown(item: WorklistItem) {
       onError: () =>
         toast.show(t("worklist.disposition.undoFailed"), { tone: "danger" }),
     };
+    const scope = undoScope(disposition);
+    const undo = undoVerb(scope, seatUndo);
     const settled = {
       onSuccess: () =>
         toast.show(doneText(disposition, until, item.source, t, locale), {
-          action: {
-            kind: "undo",
-            label: t("worklist.disposition.undo"),
-            onAct: () =>
-              handled
-                ? done.mutate({ rows: [row], reopen: true }, undoFailed)
-                : clear.mutate(
-                    { activityId: item.id, scope: undoScope(disposition) },
-                    undoFailed,
-                  ),
-          },
+          action: undo(t("worklist.disposition.undo"), () =>
+            handled
+              ? done.mutate({ rows: [row], reopen: true }, undoFailed)
+              : clear.mutate({ activityId: item.id, scope }, undoFailed),
+          ),
         }),
       onError: (error: unknown) => {
         const failure = handled

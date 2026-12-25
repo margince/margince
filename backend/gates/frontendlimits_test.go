@@ -95,7 +95,7 @@ func TestTheFrontendsCopiesOfServerLimitsMatchTheirOwners(t *testing.T) {
 			drift: "the import names a card limit contacts.CardPhotoMaxCards does not hold, so change both together",
 		},
 		{
-			file: "../frontend/src/features/capture/hide-rules.store.ts", name: "HIDE_RULE_MAX",
+			file: "../frontend/src/lib/hiderules.ts", name: "HIDE_RULE_MAX",
 			read:  regexp.MustCompile(`(?m)^export const HIDE_RULE_MAX = ([0-9_]+);`),
 			owner: fixed(strconv.Itoa(capture.HideRuleMax)),
 			drift: "the screen offers a rule capture.HideRuleMax refuses, or refuses one it takes, so change both together",

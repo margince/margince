@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { wholeEnd } from "../../design-system/voiceend";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { OpenSourceProvider } from "../../lib/opensource";
@@ -11,8 +12,8 @@ import { ContactFocusCard } from "./contactfocus";
 type Contact360 = components["schemas"]["Contact360"];
 
 const AS_OF = "2026-08-13T09:00:00Z";
-const REPLIED = "First message after 30 days without contact.";
-const COOLED = "The relationship cooled from strong to moderate.";
+const REPLIED = wholeEnd("First message after 30 days without contact.");
+const COOLED = wholeEnd("The relationship cooled from strong to moderate.");
 
 // A band-only reading (nothing_needed) over a moderate band, with changes that
 // point opposite ways. The verdict sentence and the ring's caption must come
@@ -132,7 +133,7 @@ it("says what the newest mail said once a status line is written", () => {
     </QueryClientProvider>,
   );
   const sentence = container.querySelector(".focus-card-driver");
-  expect(sentence?.textContent).toBe(line);
+  expect(sentence?.textContent).toBe(wholeEnd(line));
   expect(sentence?.querySelector("[data-voice]")).not.toBeNull();
   expect(container.textContent).not.toContain(
     en["contact.standing.direction.twoWay"],
@@ -183,8 +184,14 @@ it("opens the mail a status line was read from", () => {
   expect(openSource).toHaveBeenCalledWith("a-1");
 });
 
+it("says that nobody has written as plain text", () => {
+  const text = standingText({ ...VIEW, relationship_direction: "none" });
+  expect(text).toContain(en["contact.standing.direction.none"]);
+  expect(document.querySelector(".focus-card-driver [data-voice]")).toBeNull();
+});
+
 it("keeps the page's own reading while no status line is written", () => {
   const text = standingText({ ...VIEW, relationship_direction: "two_way" });
-  expect(text).toContain(en["contact.standing.direction.twoWay"]);
+  expect(text).toContain(wholeEnd(en["contact.standing.direction.twoWay"]));
   expect(document.querySelector(".focus-card [data-voice]")).not.toBeNull();
 });

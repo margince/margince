@@ -14,14 +14,11 @@ import {
 import { RowActs } from "./worklist.rowverbs";
 // The screen's sheet, imported as worklist.tsx and brief.feed.tsx import it.
 import "./worklist.css";
-// And the ROW's own sheet, because `.worklist-row-acts` is the row's line
-// rather than the screen's — a story mounting the verbs without it draws them
-// as a bare inline flow with no gap between them.
+// And the row's own sheet.
 import "./worklist.row.css";
 
-// The ways a row can be put down: Done on the row's line, the rest as lines of
-// the row's menu. These frames are the menu open, everything in the menu below
-// 720px, and a judgement mid-write.
+// The ways a row can be put down. Done is on the row's line where nothing else
+// moves the work, and the rest are lines of its menu.
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -73,7 +70,6 @@ const meta: Meta<typeof RowActs> = {
     item: WAITING,
     title: WAITING.title ?? "",
     href: undefined,
-    owner: "",
   },
   decorators: [
     (Story) => (
@@ -175,11 +171,7 @@ export const HowLongToPutItDownForDark: Story = {
 };
 
 /**
- * The same judgements at 390px, where the band is a MENU.
- *
- * Below 720px Done joins the menu too: the width belongs to the work and a
- * swipe carries the fast path. Opened, because its lines are the whole
- * arrangement. `uat-phone` makes the capture gate draw it at 390px.
+ * The same menu at 390px. `uat-phone` makes the capture gate draw it there.
  */
 export const FoldedToAMenu: Story = {
   globals: { viewport: { value: "phone" } },

@@ -209,7 +209,7 @@ paths:
         Requires data_task:read and each record's content permissions. This operation changes no work.
         Classification review uses the ordinary model check and holds its proposed results for fifteen minutes.
         Classification pages contain at most 25 records and may be narrowed to chosen messages or a time window; a window larger than one page is read in order with `after`. Each preview predicts within its own budget, so two previews of one window may differ.
-        Source `deal` reads each open deal the reader owns that the reader's own imported chosen mail is filed on, once per deal. It applies a close date or win probability only where the stored value is untouched machine output (an empty close date with no audit entry also counts), and only shows amount and stage changes. The preview names the AI configuration it used, and a changed configuration refuses an older review. Suggestion and proposal pages contain at most 200.
+        Source `deal` reads each open deal the reader owns that the reader's own imported chosen mail is filed on, once per deal. It applies a close date or win probability only where the stored value is untouched machine output (an empty close date with no audit entry also counts), and puts amount and stage changes to the owner as approval cards. The preview names the AI configuration it used, and a changed configuration refuses an older review. Suggestion and proposal pages contain at most 200.
         Other pages accept up to 1000 records, but activation also limits the encoded selection to 256 KiB.
         The application reviews 25 records per page.
 
@@ -60258,6 +60258,7 @@ components:
         text: {type: string}
         made_by: {type: string, enum: [rule, model]}
         made_at: {type: string, format: date-time}
+        states_absence: {type: boolean, description: 'True when the sentence only says that something is not recorded, not assessed or not readable, so a client draws it as plain text. Absent otherwise, and from a server older than this field.'}
     HomeDealSource:
       type: object
       required: [kind]
@@ -60434,13 +60435,14 @@ components:
           type: boolean
           description: |-
             True when the reader's personal review, which a model writes, took part in the
-            order of `queue`: at least one of the ranked rows stands where it does by a rank
-            from it. Pins and the urgency bands still come before that rank, and fixed rules
+            order of `queue`: its rank separates at least two rows that pins and the urgency
+            bands leave level. Those two still come before that rank, and fixed rules
             decide the rest. New website inquiries keep their own order among themselves, so a
             rank on them counts only against other work in the same band. Absent
             when fixed rules alone gave the order: no review ran, it named none of these rows,
-            it could not be read, or the read is not of the reader's own day. Only the first
-            page of a walk carries it, so a client keeps the answer that page gave.
+            each row it named had no other row to compare with, it could not be read, or the
+            read is not of the reader's own day. Only the first page of a walk carries it, so
+            a client keeps the answer that page gave.
         optional_relationships:
           type: array
           items: {$ref: '#/components/schemas/WorklistItem'}
@@ -61446,6 +61448,9 @@ components:
             `meeting_follow_up` rows only, and absent where no attendee is on file.
         company:
           $ref: '#/components/schemas/WorklistCompanyFacts'
+        deal_company:
+          allOf: [{$ref: '#/components/schemas/WorklistDealCompany'}]
+          description: 'The company of the deal in `subject`. Absent on every other row, for a deal with no company, and where the reader may not read the deal or its company. Also absent where a field mask withholds the deal''s company from the reader.'
         host:
           allOf:
             - $ref: '#/components/schemas/WorklistOwner'
@@ -62250,6 +62255,13 @@ components:
         id: {type: string, format: uuid}
         touch:
           $ref: '#/components/schemas/WorklistContactTouch'
+    WorklistDealCompany:
+      type: object
+      description: The company a deal is filed under, as this reader may see it.
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
     WorklistContactTouch:
       type: object
       description: |-

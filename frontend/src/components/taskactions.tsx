@@ -18,24 +18,22 @@ import {
   PendingBody,
 } from "../design-system/atoms";
 import { focusableWithin } from "../design-system/dialogfocus";
-import { Disclosure } from "../design-system/disclosure";
 import { DrawerBody, DrawerHead } from "../design-system/drawerbands";
 import { Heading } from "../design-system/heading";
 import { ChevronDown } from "../design-system/icons";
 import { MenuGroup } from "../design-system/overflowmenu";
-import { ProvenanceTag } from "../design-system/provenance";
-import { provenanceOf } from "../design-system/provenanceof";
 import { WriteRefused } from "../design-system/querystates";
 import { SourceEvidence } from "../design-system/sourceevidence";
-import { formatNumber } from "../format/format";
-import { useLocale, useT } from "../i18n";
+import { useT } from "../i18n";
 import { useCanWriteRecord } from "../lib/capability";
 import { isWebsiteInquiryTask } from "../lib/websiteinquiries";
 import {
+  TaskHomeActions,
+  TaskHomeFacts,
   TaskHomeHead,
   type TaskHomeLook,
-  TaskHomeVerbs,
 } from "./taskdetail.home";
+import { TaskHomeFold } from "./taskdetail.homefold";
 import { TaskDetailReading, TaskDetailTitle } from "./taskdetailtext";
 import "./taskactions.css";
 import { ErrorLine } from "../design-system/errorline";
@@ -164,6 +162,9 @@ export type TaskPanelHandle = Readonly<{
 type HeadProps = Readonly<{ className?: string; children: ReactNode }>;
 type BodyProps = HeadProps & Readonly<{ ref?: Ref<HTMLDivElement> }>;
 
+const heldByAnother = (task: Activity | undefined, viewer?: string) =>
+  Boolean(task?.assignee_id) && task?.assignee_id !== viewer;
+
 /**
  * The task's head and body without a window around them.
  * The dialog above puts them in a drawer, and Home's drawer puts them in its panel.
@@ -202,8 +203,7 @@ export function TaskDetailPanel({
   Head: ComponentType<HeadProps>;
   Body: ComponentType<BodyProps>;
   ref?: Ref<TaskPanelHandle>;
-  // Home's drawer: the queue's title and deadline, the story, one filled verb,
-  // and the reasons and sources folded under them.
+  // Home's drawer: its record, why now, the verbs, the facts, then one fold.
   home?: TaskHomeLook;
 }>) {
   const t = useT();
@@ -218,11 +218,18 @@ export function TaskDetailPanel({
   const body = useRef<HTMLDivElement>(null);
   const own = useRef<HTMLSpanElement>(null);
   const viewer = useViewerId(personal);
-  const elsewhere =
-    personal && task?.assignee_id && task.assignee_id !== viewer;
+  const elsewhere = personal && heldByAnother(task, viewer);
   const canAct = Boolean(
     task && !task.is_done && !readOnly && rowWritable && !elsewhere,
   );
+  const verbs = {
+    contactMode,
+    canAct,
+    elsewhere,
+    update,
+    own,
+    onLog: () => setLogging(true),
+  };
   // Done, else the box: Enter on a first-focused step could send mail or
   // start a call, and on More it would open a menu.
   const firstFocus = () =>
@@ -240,48 +247,48 @@ export function TaskDetailPanel({
       (controls.find((c) => c.tagName !== "BUTTON") ?? controls[0])?.focus();
     } else queueMicrotask(() => firstFocus()?.focus());
   };
+  // The verbs give way to the log form while it is open.
+  const acting = logging ? undefined : task;
+  const failure = acting && (
+    <TaskWriteFailure taskId={acting.id} update={update} />
+  );
+  // What the reader holds open: the log form, or the call they started.
+  const held = task && (
+    <>
+      {logging && (
+        <div ref={formMounted}>
+          <TaskOutcomeForm task={task} onLogged={closeLog} onBack={closeLog} />
+        </div>
+      )}
+      {callLog.call && (
+        <CallLogInline
+          key={callLog.call.entityId}
+          call={callLog.call}
+          onClose={callLog.close}
+        />
+      )}
+    </>
+  );
   return (
     <CallStartProvider start={callLog.start}>
-      <Head
-        className={home ? "task-detail-head task-home" : "task-detail-head"}
-      >
-        {home ? (
+      {home ? (
+        <Head className="work-detail">
           <TaskHomeHead task={task} look={home} titleId={titleId} />
-        ) : (
+          {acting && <TaskHomeActions {...verbs} task={acting} look={home} />}
+          {failure}
+        </Head>
+      ) : (
+        <Head className="task-detail-head">
           <Heading size="medium" as="h2" id={titleId}>
             {title ?? <TaskDetailTitle task={task} />}
           </Heading>
-        )}
-        {task && (
-          <>
-            {home?.story}
-            {!home && (
-              <TaskDetailMeta task={task} update={update} canAct={canAct} />
-            )}
-            {!logging && home && !elsewhere && (
-              <TaskHomeVerbs
-                contactMode={contactMode}
-                task={task}
-                canAct={canAct}
-                update={update}
-                own={own}
-                onLog={() => setLogging(true)}
-              />
-            )}
-            {!logging && !home && !elsewhere && (
-              <TaskDetailVerbs
-                contactMode={contactMode}
-                task={task}
-                canAct={canAct}
-                update={update}
-                own={own}
-                onLog={() => setLogging(true)}
-              />
-            )}
-            {!logging && <TaskWriteFailure taskId={task.id} update={update} />}
-          </>
-        )}
-      </Head>
+          {task && (
+            <TaskDetailMeta task={task} update={update} canAct={canAct} />
+          )}
+          {acting && <TaskDetailVerbs {...verbs} task={acting} />}
+          {failure}
+        </Head>
+      )}
       <Body ref={body}>
         {query.isPending && <PendingBody label={t("tasks.detailLoading")} />}
         <WriteRefused
@@ -297,35 +304,21 @@ export function TaskDetailPanel({
             </Button>
           }
         />
-        {task && (
-          <div className="form-stack task-detail-sections">
-            {logging && (
-              <div ref={formMounted}>
-                <TaskOutcomeForm
-                  task={task}
-                  onLogged={closeLog}
-                  onBack={closeLog}
-                />
-              </div>
-            )}
-            {callLog.call && (
-              <CallLogInline
-                key={callLog.call.entityId}
-                call={callLog.call}
-                onClose={callLog.close}
-              />
-            )}
-            {home ? (
-              <TaskHomeFolds task={task} look={home} openerFor={openerFor} />
-            ) : (
-              <>
-                {why}
-                <TaskDetailContext task={task} openerFor={openerFor} />
-                <TaskDetailFootnote task={task} />
-              </>
-            )}
-          </div>
-        )}
+        {task &&
+          (home ? (
+            <div className="work-detail">
+              {held}
+              <TaskHomeFacts task={task} look={home} />
+              <TaskHomeFold task={task} look={home} openerFor={openerFor} />
+            </div>
+          ) : (
+            <div className="form-stack task-detail-sections">
+              {held}
+              {why}
+              <TaskDetailContext task={task} openerFor={openerFor} />
+              <TaskDetailFootnote task={task} />
+            </div>
+          ))}
       </Body>
     </CallStartProvider>
   );
@@ -339,12 +332,15 @@ function TaskDetailVerbs({
   contactMode,
   task,
   canAct,
+  elsewhere,
   update,
   own,
   onLog,
 }: Readonly<{
   task: Activity;
   canAct: boolean;
+  /** A colleague holds it, so the reader's own panel offers no verbs. */
+  elsewhere: boolean;
   update: ReturnType<typeof useTaskUpdate>;
   contactMode?: TaskContactMode;
   own: React.RefObject<HTMLSpanElement | null>;
@@ -353,7 +349,8 @@ function TaskDetailVerbs({
   const t = useT();
   // The type's own step is the panel's one filled verb, so Done steps back.
   const next = useTaskDetailSteps(task, contactMode);
-  if (!canAct && next.steps === null && !next.others) return null;
+  if (elsewhere || (!canAct && next.steps === null && !next.others))
+    return null;
   return (
     <div className="task-detail-verbs">
       {/* Done's weight waits on the contact read, so its place is held. */}
@@ -391,62 +388,6 @@ function TaskDetailVerbs({
         </MenuGroup>
         <MenuGroup>{next.others}</MenuGroup>
       </OverflowMenu>
-    </div>
-  );
-}
-
-/**
- * Home folds what the head does not say. First why the task is on the list
- * and who made it; then its records, its note and who holds it.
- */
-function TaskHomeFolds({
-  task,
-  look,
-  openerFor,
-}: Readonly<{
-  task: Activity;
-  look: TaskHomeLook;
-  openerFor: SourceOpenerFor;
-}>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const origin = taskOriginKey(task);
-  const agent = provenanceOf(task.captured_by);
-  const count = (look.sourceCount ?? 0) + (task.source_activity_id ? 1 : 0);
-  return (
-    <div className="task-home-folds">
-      {(look.why || origin || agent.kind === "agent") && (
-        <Disclosure summary={t("worklist.why.title")}>
-          {look.why}
-          {origin ? (
-            <p className="t-caption task-home-hint">{t(origin)}</p>
-          ) : (
-            agent.kind === "agent" && <ProvenanceTag provenance={agent} />
-          )}
-        </Disclosure>
-      )}
-      <Disclosure
-        summary={
-          <span className="task-home-count">
-            {t("worklist.why.sources")}
-            {count > 0 && (
-              <span className="t-num">{formatNumber(count, locale)}</span>
-            )}
-          </span>
-        }
-      >
-        {look.sources}
-        {task.body && <TaskDetailReading task={task} />}
-        {task.source_activity_id && (
-          <SourceEvidence
-            activityId={task.source_activity_id}
-            openerFor={openerFor}
-          />
-        )}
-        <MeetingBriefLink task={task} />
-      </Disclosure>
-      {/* Who holds the task stays in sight: a colleague's task shows no verbs. */}
-      <TaskDetailFootnote task={task} />
     </div>
   );
 }

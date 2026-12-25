@@ -17,12 +17,10 @@ import type { BriefSentence } from "./brief.sentence";
 // The weekly Brief's opening sentence, composed from the counts the week was
 // frozen with.
 //
-// Same construction rule as the morning's `briefSentence`, and for the same
-// reason: it is built from the very figures the strip below draws, so the
-// sentence cannot say something those figures contradict, and no pass has to
-// have run before the page can speak. It carries no agent tag — violet means
-// Margince decided, and a client-composed sentence marked that way would claim
-// an authorship that is not true.
+// It follows the rule of the morning's `briefSentence`: it is built from the very
+// figures the strip below draws. So the sentence cannot contradict them, and no
+// pass has to run before the page can speak. It carries no agent tag. Violet
+// means Margince decided, and the client put this sentence together.
 //
 // What it says is fixed by two questions a closed week answers: what moved, and
 // what did not finish. The result leads because a rep opening a closed week

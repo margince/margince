@@ -72,7 +72,7 @@ div.home-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -178,7 +178,11 @@ div.home-main {
   }
 }
 
-.home-row-source,
+/* The line under the title, 4px below it as a bubble's own line is. */
+.home-row-source {
+  margin: calc(var(--space-1) - var(--space-2)) 0 0;
+}
+
 .home-row-note {
   margin: 0;
   color: var(--textSecondary);
@@ -300,42 +304,6 @@ div.home-main {
   }
 }
 
-/* The detail of a waiting or scheduled deal. */
-.home-detail-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-  font: var(--fontBodySmall);
-  color: var(--textSecondary);
-}
-
-.home-detail {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.disclosure.home-evidence {
-  margin-bottom: 0;
-}
-
-.home-detail-facts {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  color: var(--textSecondary);
-  font: var(--fontBody);
-}
-
-.home-detail-facts dt {
-  font: var(--fontBodySmall);
-  font-weight: var(--fontWeightMedium);
-}
-
-.home-detail-facts dd {
-  margin: 0 0 var(--space-2);
-  color: var(--textPrimary);
-}
-
 @media (max-width: 1360px) {
   .home-row.panel-row {
     grid-template-columns: var(--space-1) minmax(0, 1fr) 6.5rem 9rem;
@@ -381,7 +349,7 @@ div.home-main {
 @media (max-width: 720px) {
   .home-row.panel-row {
     grid-template-columns: var(--space-1) minmax(0, 1fr) auto;
-    row-gap: var(--space-2);
+    row-gap: var(--space-1);
   }
 
   .home-row-amount {
@@ -407,6 +375,7 @@ div.home-main {
   .home-row-action {
     grid-column: 2 / -1;
     grid-row: 3;
+    margin-block-start: var(--space-3);
   }
 }
 

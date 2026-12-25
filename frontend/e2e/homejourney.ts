@@ -333,7 +333,7 @@ const ACTIVITY_KEY = "__homeDayActivity";
 const DRAIN_KEY = "__homeDayDrain";
 
 /** Time the single front-page heading, including days with no selected priority. */
-export const DAY_ROOT = `:is(.daily-lead-title,.daily-strip-title,.daily-clear-title)[elementtiming="${HOME_DAY_TIMING}"]`;
+export const DAY_ROOT = `:is(.daily-lead-title,[data-testid="daily-strip-title"],.daily-clear-title)[elementtiming="${HOME_DAY_TIMING}"]`;
 
 /**
  * Records, from the start of every document the page loads, each Element

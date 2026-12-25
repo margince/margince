@@ -11,6 +11,7 @@ import { AppLink } from "../../design-system/applink";
 import { Badge, Card, Checkbox } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
 import { Voice } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import {
   formatDayMonth,
   formatMoneyWhole,
@@ -144,12 +145,16 @@ export function DealCard({
           </Disclosure>
         </div>
         {!open && newest && (
-          <Voice kind="update">
-            <ChangeWhat receipt={newest} />
-          </Voice>
+          <VoiceBlock>
+            <Voice inline>
+              <ChangeWhat receipt={newest} />
+            </Voice>
+          </VoiceBlock>
         )}
         {deal.receipts.length === 0 && deal.unloaded > 0 && (
-          <Voice kind="update">{bundleKinds(deal.kinds, t)}</Voice>
+          <VoiceBlock>
+            <Voice inline>{bundleKinds(deal.kinds, t)}</Voice>
+          </VoiceBlock>
         )}
       </Card>
     </li>

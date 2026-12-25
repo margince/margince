@@ -196,7 +196,7 @@ function useContactStanding(
     line,
     // A model's line says more than the count it stands in for.
     focus: line.sources
-      ? { ...focus, status: { ...focus.status, repeated: false } }
+      ? { ...focus, status: { ...focus.status, repeated: false, typed: false } }
       : focus,
   };
 }

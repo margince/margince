@@ -65,7 +65,7 @@ describe("the prepared brief", () => {
     expect(document.querySelector(".voice-name")).toBeNull();
   });
 
-  it("speaks in the same bubble when a rule wrote the brief, with no spark on its labels", () => {
+  it("puts only the advice in a bubble, whoever wrote the brief", () => {
     const { plan } = briefPrepared;
     if (!plan) throw new Error("the prepared brief carries no plan");
     mount({
@@ -76,12 +76,48 @@ describe("the prepared brief", () => {
         plan: { ...plan, generated_by: "deterministic" },
       },
     });
-    const voiceOf = (text: string) =>
-      screen.getByText(text).closest("[data-voice]");
-    expect(voiceOf(plan.questions[0].listen_for)).not.toBeNull();
-    expect(voiceOf(plan.likely_asks[0].prepare)).not.toBeNull();
-    expect(document.querySelector(".mb-rows [data-voice]")).not.toBeNull();
+    const spoken = [...document.querySelectorAll(".voice-words")].map((words) =>
+      words.textContent?.replace(/\s/g, " "),
+    );
+    const advice = [
+      plan.objective?.sentence.text,
+      plan.objective?.caveat,
+      plan.opening?.text,
+      ...plan.questions.map((question) => question.why),
+      plan.top_risk?.text.text,
+      ...plan.likely_asks.map((ask) => ask.prepare),
+      "Bring the depot survey findings before the pricing question.",
+    ];
+    expect(spoken).toHaveLength(advice.length);
+    advice.forEach((text, index) => {
+      expect(spoken[index]).toContain(text);
+    });
     expect(document.querySelector(".mb-mark .sparks-mark")).toBeNull();
+  });
+
+  it("opens the record behind a plain fact", async () => {
+    const onOpenRecord = mount({ kind: "ready", brief: briefPrepared });
+    const fact = screen
+      .getByText("The deal sits at proposal with no decision date captured.")
+      .closest("li") as HTMLElement;
+    expect(fact.closest("[data-voice]")).toBeNull();
+    await userEvent
+      .setup()
+      .click(within(fact).getByRole("button", { name: "Fleet retrofit" }));
+    expect(onOpenRecord.mock.calls[0]?.slice(0, 2)).toEqual([
+      "deal",
+      "3f7c1a90-0000-4000-8000-00000000d001",
+    ]);
+  });
+
+  it("keeps the meeting's own lines, as plain text", () => {
+    mount({ kind: "ready", brief: briefPrepared });
+    for (const text of [
+      "Retrofit-Abstimmung with Brandt Automotive.",
+      "Last touch was 4 days ago.",
+    ]) {
+      expect(screen.getByText(text).closest("[data-voice]")).toBeNull();
+    }
   });
 
   it("draws no heading for a section the server did not send", () => {

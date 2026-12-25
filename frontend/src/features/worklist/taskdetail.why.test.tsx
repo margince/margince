@@ -2,7 +2,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { en } from "../../i18n/en";
 import { OpenSourceProvider } from "../../lib/opensource";
@@ -16,6 +22,10 @@ import { TaskDetailModal } from "./taskdetailmodal";
 import type { WorklistItem } from "./worklist.queries";
 
 afterEach(cleanup);
+
+// A bubble keeps its last two words together with a no-break space.
+const plain = (element: HTMLElement) =>
+  element.textContent?.replace(/\s+/g, " ") ?? "";
 
 // A task opened from the list says what made it and why it is on the list.
 //
@@ -108,7 +118,7 @@ test("a reminder an automation wrote says which one and what it asks", async () 
   expect(
     await screen.findByText(en["tasks.origin.no_activity_reminder"]),
   ).toBeTruthy();
-  expect(screen.getByText(en["worklist.why.title"])).toBeTruthy();
+  expect(screen.getByText(en["home.pane.why"])).toBeTruthy();
   expect(
     screen.getByText(`due today, ${en["worklist.because.unassigned"]}`),
   ).toBeTruthy();
@@ -151,16 +161,13 @@ test("a task a colleague typed claims no automation", async () => {
 test("a task's details say what happened, what it costs and what to do, from its own records", async () => {
   openTask(QUIET_REMINDER, ROW);
 
-  await screen.findByText(EXPLANATION.sentences[0]?.text ?? "");
-  const sections = ["happened", "consequence", "todo"] as const;
-  for (const [i, nature] of sections.entries()) {
-    const heading = await screen.findByText(en[`worklist.why.${nature}`]);
-    expect(
-      heading
-        .closest("section")
-        ?.textContent?.includes(EXPLANATION.sentences[i]?.text ?? ""),
-    ).toBe(true);
-  }
+  const words = EXPLANATION.sentences.map(({ text }) => text);
+  const drawer = screen.getByRole("dialog");
+  // The fact and the next step lead; what it costs waits in the fold.
+  await waitFor(() =>
+    expect(plain(drawer)).toContain(`${words[0]} ${words[2]}`),
+  );
+  expect(plain(drawer)).toContain(words[1]);
 });
 
 test("a task's details never fall back to a sentence any task would get", async () => {
@@ -172,11 +179,10 @@ test("a task's details never fall back to a sentence any task would get", async 
 
   const line = await screen.findByText(EXPLANATION.sentences[0]?.text ?? "");
   expect(line.closest("[data-voice]")).not.toBeNull();
-  expect(screen.queryByText(en["worklist.why.consequence"])).toBeNull();
   expect(screen.queryByText(/stays undone|mark it done/)).toBeNull();
 });
 
-test("an overdue task keeps its reason, since nothing else dates it", async () => {
+test("an overdue task says so once, over its words", async () => {
   openTask(QUIET_REMINDER, {
     ...ROW,
     due_at: "2026-09-10T21:59:59Z",
@@ -185,25 +191,29 @@ test("an overdue task keeps its reason, since nothing else dates it", async () =
   });
 
   expect(
-    await screen.findByText(
-      `${en["worklist.because.overdue"]}, ${en["worklist.because.unassigned"]}`,
-    ),
+    await screen.findByText(en["worklist.because.unassigned"]),
   ).toBeTruthy();
+  const due = document.querySelector(".work-detail-due");
+  expect(due?.textContent).toMatch(/due/);
+  expect(due?.hasAttribute("data-late")).toBe(true);
+  expect(screen.queryByText(/overdue/)).toBeNull();
 });
 
 test("a task opened from a record page has no list to explain it", async () => {
   openTask(QUIET_REMINDER);
 
   await screen.findByText(en["tasks.origin.no_activity_reminder"]);
-  expect(screen.queryByText(en["worklist.why.title"])).toBeNull();
+  expect(screen.queryByText(en["home.pane.why"])).toBeNull();
 });
 
 test("a row with no reasons still says what to do", async () => {
   openTask(QUIET_REMINDER, { ...ROW, because: [], consequence: "none" });
 
-  expect(
-    await screen.findByText(EXPLANATION.sentences[2]?.text ?? ""),
-  ).toBeTruthy();
+  await waitFor(() =>
+    expect(plain(screen.getByRole("dialog"))).toContain(
+      EXPLANATION.sentences[2]?.text,
+    ),
+  );
   expect(screen.queryByText(en["worklist.why.now"])).toBeNull();
 });
 
@@ -258,7 +268,6 @@ test("a reminder Margince cannot check keeps its ask outside a heading no recomm
   );
 
   expect(await screen.findByText(en["worklist.ask.task_partial"])).toBeTruthy();
-  expect(screen.queryByText(en["worklist.why.todo"])).toBeNull();
 });
 
 test("a partial source has one warning and a named deal link", async () => {

@@ -5,6 +5,7 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
+import { wholeEnd } from "../../design-system/voiceend";
 import { en } from "../../i18n/en";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { removeStored, STORAGE_KEYS } from "../../lib/storage";
@@ -98,7 +99,7 @@ it.each([false, true])(
     row.sentence = { ...row.sentence, text, made_by: "model" };
     render(<DailyDeals data={homeDeals([row])} read={read} full={full} />);
     const advice = screen.getByText(/Ask the buyer to confirm/);
-    expect(advice.textContent).toBe(text);
+    expect(advice.textContent).toBe(wholeEnd(text));
     expect(advice.closest("[data-voice]")?.hasAttribute("data-inline")).toBe(
       true,
     );

@@ -68,6 +68,14 @@ export function code(path: string, source: string): string {
 // cannot stand in for.
 const pinnedZones: { file: string; why: string }[] = [
   {
+    file: "features/brief/home.duezone.test.ts",
+    why: "A deadline with no time keeps the company's day: a reader in Tokyo against a company in Berlin tells the two calendars apart.",
+  },
+  {
+    file: "lib/workrow.test.ts",
+    why: "A task is late by the company's day and a mail known by its date keeps it: readers in Ho Chi Minh City and Auckland against a company in Berlin show both.",
+  },
+  {
     file: "features/worklist/taskdetail.home.test.tsx",
     why: "A date-only deadline set in Honolulu is read on the company's day: a zone behind Berlin stores an instant still ahead when that day has ended.",
   },
@@ -402,10 +410,6 @@ const pinnedZones: { file: string; why: string }[] = [
   {
     file: "features/companies/companynextbar.test.ts",
     why: "The days-late count takes the zone its date is drawn in; the fixture pins UTC so the expected count does not move with the test machine.",
-  },
-  {
-    file: "features/brief/brief.taskcard.words.test.ts",
-    why: "A task card counts the days a task is late in the zone it is given; the fixture pins UTC so the count does not move with the test machine.",
   },
   {
     file: "features/companies/companynextbar.late.test.tsx",
@@ -762,7 +766,7 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "Proves a task's deadline reads the same day on the row and in the detail modal, which only says anything from a zone where the record's clock has already turned over.",
   },
   {
-    file: "features/automations/connected-agents.test.tsx",
+    file: "app/settings/connected-agents.test.tsx",
     why: "Proves the record/viewer split on one row, which only works by naming both zones and a boundary-straddling instant.",
   },
   {
@@ -842,15 +846,15 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "endOfDayInZone is a zone-taking function and is proven by naming one.",
   },
   {
-    file: "features/privacy/privacy.test.tsx",
+    file: "app/settings/privacy.test.tsx",
     why: "Pretends to be in a zone behind UTC to prove a DSR deadline mints and reads back on the same calendar day; the claim is unwritable without naming that zone.",
   },
   {
-    file: "features/privacy/privacy.dsr.test.tsx",
+    file: "app/settings/privacy.dsr.test.tsx",
     why: "Pretends to be in a zone behind UTC to prove a DSR opened there gets its deadline on the day the reader chose.",
   },
   {
-    file: "features/privacy/privacy.deadline.test.tsx",
+    file: "app/settings/privacy.deadline.test.tsx",
     why: "Pretends to be in a zone behind UTC to prove an earlier deadline mints at the end of the chosen day there and never passes an hour-exact deadline.",
   },
   {

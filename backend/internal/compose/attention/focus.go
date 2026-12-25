@@ -155,13 +155,14 @@ func (s *Service) nameRows(ctx context.Context, rows []briefapi.WorklistItem, fi
 
 // RowRequest groups the IDs a page needs after ranking.
 type RowRequest struct {
-	Contacts, Unnamed, Companies, Meetings, Rooms []ids.UUID
-	Owners                                        bool
+	Contacts, Unnamed, Companies, Deals, Meetings, Rooms []ids.UUID
+	Owners                                               bool
 }
 
 // RowFacts omits names and touch dates withheld from the reader.
 type RowFacts struct {
 	Contacts, Companies map[ids.UUID]TouchMoments
+	DealCompanies       map[ids.UUID]CompanyName
 	Labels, Owners      map[ids.UUID]string
 	Organizers          map[ids.UUID]ids.UUID
 	Rooms               map[ids.UUID]briefapi.WorklistMeetingRoom
@@ -177,7 +178,7 @@ func (s *Service) WithRowBatch(read RowBatch) *Service {
 }
 
 func (s *Service) nameBatch(ctx context.Context, rows []briefapi.WorklistItem) error {
-	request := RowRequest{Contacts: contactsOn(rows), Companies: companiesOn(rows), Owners: anyOwnerNeedsAName(rows)}
+	request := RowRequest{Contacts: contactsOn(rows), Companies: companiesOn(rows), Deals: dealsOn(rows), Owners: anyOwnerNeedsAName(rows)}
 	if len(request.Contacts) > 0 {
 		request.Unnamed = unnamedContacts(rows)
 	}
@@ -199,6 +200,7 @@ func (s *Service) nameBatch(ctx context.Context, rows []briefapi.WorklistItem) e
 	applyLabels(rows, facts.Labels)
 	applyContactTouches(rows, facts.Contacts)
 	applyCompanyTouches(rows, facts.Companies)
+	applyDealCompanies(rows, facts.DealCompanies)
 	applyOrganizers(rows, facts.Organizers)
 	applyRooms(rows, facts.Rooms)
 	applyOwners(rows, facts.Owners)

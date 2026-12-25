@@ -18,6 +18,12 @@ import {
   stub,
   type WorklistItem,
 } from "../../testing/worklist.testkit";
+import {
+  linksIn,
+  openDetails,
+  openRowMenu,
+  rowDetail,
+} from "./worklist.row.testing";
 
 // The ranked queue, and the ways it can mislead the reader reading it.
 //
@@ -111,12 +117,8 @@ describe("what the ranked queue tells a reader", () => {
     );
     renderWorklist();
 
-    // Eight rows reading the same sentence cannot be ordered or chosen between.
-    // Each row's chip line names its lead, so the two read apart.
     expect(await screen.findByText("Katrin Seibert")).toBeTruthy();
-    expect(
-      screen.getByText("Philipp Hartwig").closest(".task-meta"),
-    ).not.toBeNull();
+    expect(screen.getByText("Philipp Hartwig")).toBeTruthy();
   });
 
   // A brief item's chip line withholds its record, so the title keeps it.
@@ -282,7 +284,7 @@ describe("what the ranked queue tells a reader", () => {
     });
   });
 
-  it("states the money and offers the reply the product already worked out", async () => {
+  it("offers the reply the product already worked out", async () => {
     stub(
       day({
         queue: [
@@ -309,12 +311,13 @@ describe("what the ranked queue tells a reader", () => {
     );
     renderWorklist();
 
-    // The concept's sharpest example: a €160,100 deal reduced to "no contact
-    // for 83 days". The money was on the wire the whole time.
-    expect(await screen.findByText(/160,100/)).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: en["worklist.verb.draft_reply"] }),
+      await screen.findByRole("button", {
+        name: en["worklist.verb.draft_reply"],
+      }),
     ).toBeTruthy();
+    // The deal's value is in its details, not on the row.
+    expect(screen.queryByText(/160,100/)).toBeNull();
   });
 
   it("sends a privacy request to the case it names", async () => {
@@ -333,15 +336,13 @@ describe("what the ranked queue tells a reader", () => {
     );
     renderWorklist();
 
-    // The row names no record, so without an address it is a legal clock a
-    // reader cannot follow. It names the CASE and not the queue: the queue
-    // pages twenty at a time, so the page alone left an officer with no sign
-    // of which row they were sent to read.
-    const request = await screen.findByRole("link", {
-      name: en["worklist.untitled.dsr"],
-    });
+    // The row names no record, so without an address its details are a legal clock
+    // a reader cannot follow. The address names the case and not the queue. The
+    // queue pages twenty at a time, so the page alone does not show the officer
+    // which row to read.
+    const drawer = await openDetails(en["worklist.untitled.dsr"]);
     const dsr = "01a05500-0000-7000-8000-00000000dddd";
-    expect(request.getAttribute("href")).toBe(
+    expect(linksIn(drawer)).toContain(
       `/#/settings/privacy/requests?case=${dsr}`,
     );
   });
@@ -385,7 +386,7 @@ describe("what the ranked queue tells a reader", () => {
     // reversed would still show a reason line, so the DOM order is what this
     // asserts.
     const titles = Array.from(
-      container.querySelectorAll(".worklist-row-title"),
+      container.querySelectorAll(".work-row-title"),
     ).map((node) => node.textContent ?? "");
     expect(titles[0]).toContain("Closing tomorrow");
     expect(titles[1]).toContain("Closing later");
@@ -441,7 +442,7 @@ describe("what the ranked queue tells a reader", () => {
     );
     const { container } = renderWorklist();
 
-    await screen.findAllByText(en["worklist.category.tasks"]);
+    await screen.findByText("A task");
     expect(container.textContent).not.toContain("customer_escalated");
     expect(container.textContent).not.toContain("worklist.because");
   });
@@ -466,45 +467,16 @@ describe("what the ranked queue tells a reader", () => {
         summary: { urgent: 0, due: 0, lower_priority: 1, total: 1 },
       }),
     );
-    const { container } = renderWorklist();
+    renderWorklist();
 
     await screen.findByText("A buyer is waiting on a funded deal");
-    expect(
-      container.querySelector("details.worklist-row-because-fold"),
-    ).toBeNull();
-    const annotation = container.querySelector(".worklist-row-because");
-    expect(annotation?.textContent).toBe(
-      en["worklist.because.buyer_wrote_last"],
-    );
+    expect(rowDetail()).toContain(en["worklist.because.no_reply_history"]);
+    expect(rowDetail()).not.toContain(en["worklist.because.asks_nothing"]);
   });
 
   // Three reasons still fit on one line at 390px, so folding them would cost a
   // tap and save nothing. Measured 2026-09-05: two and three are both 19px; the
   // fourth wraps to 37px.
-  it("draws no fold when every reason fits", async () => {
-    stub(
-      day({
-        queue: [
-          row({
-            title: "A task",
-            because: [
-              { kind: "overdue" },
-              { kind: "due_today" },
-              { kind: "unassigned" },
-            ],
-          }),
-        ],
-        summary: { urgent: 0, due: 0, lower_priority: 1, total: 1 },
-      }),
-    );
-    const { container } = renderWorklist();
-
-    await screen.findAllByText(en["worklist.category.tasks"]);
-    expect(container.textContent).toContain(en["worklist.because.unassigned"]);
-    expect(
-      container.querySelector("details.worklist-row-because-fold"),
-    ).toBeNull();
-  });
 
   it("lets a staged decision be answered on the page", async () => {
     stub(
@@ -688,21 +660,20 @@ describe("a lead still owed its first reply", () => {
     );
     renderWorklist();
 
-    await screen.findByText("Get back to new lead Weber GmbH");
-    // The category badge, and the reason — both from the catalog, so an
-    // unregistered kind renders its raw key here and fails visibly.
-    expect(screen.getByText(en["worklist.category.leads"])).toBeTruthy();
     expect(
-      screen.getByText(new RegExp(en["worklist.because.response_overdue"])),
+      await screen.findByText(
+        new RegExp(en["worklist.because.response_overdue"]),
+      ),
     ).toBeTruthy();
   });
 
-  it("gives the voice to the review's reason", async () => {
+  it("says the review's reason", async () => {
     stub(day({ queue: [leadRow({ detail: "The buyer asked for a quote." })] }));
     renderWorklist();
 
-    const reason = await screen.findByText("The buyer asked for a quote.");
-    expect(reason.closest("[data-voice]")).not.toBeNull();
+    expect(
+      await screen.findByText(/The buyer asked for a quote\./),
+    ).toBeTruthy();
   });
 
   // A lead with no name of its own still gets a sentence rather than a blank.
@@ -711,7 +682,7 @@ describe("a lead still owed its first reply", () => {
     renderWorklist();
 
     expect(
-      await screen.findByRole("link", {
+      await screen.findByRole("button", {
         name: en["worklist.untitled.lead_response"],
       }),
     ).toBeTruthy();
@@ -723,16 +694,14 @@ describe("a lead still owed its first reply", () => {
     stub(day({ queue: [leadRow()] }));
     renderWorklist();
 
-    const link = await screen.findByRole("link", {
-      name: "Get back to new lead Weber GmbH",
-    });
-    expect(link.getAttribute("href")).toBe(
+    const drawer = await openDetails("Get back to new lead Weber GmbH");
+    expect(linksIn(drawer)).toContain(
       "/#/leads/11111111-2222-4333-8444-555555555555",
     );
   });
 
   // Whoever gets the website's leads answers them here as in the mail.
-  it("offers the lead to be opened first and handed on second", async () => {
+  it("offers the lead to be opened on the row and handed on from its menu", async () => {
     const page = day({ queue: [leadRow()] });
     installFetchStub({
       "GET /me": meRoute({ lead: ["read", "update"] }),
@@ -740,17 +709,17 @@ describe("a lead still owed its first reply", () => {
     });
     renderWorklist();
 
-    const assign = await screen.findByRole("button", {
-      name: "Assign to a colleague: Get back to new lead Weber GmbH",
-    });
-    const open = screen.getByRole("link", {
+    const open = await screen.findByRole("link", {
       name: en["notifications.action.openLead"],
     });
     expect(open.getAttribute("href")).toBe(
       "/#/leads/11111111-2222-4333-8444-555555555555",
     );
+    await openRowMenu();
     expect(
-      open.compareDocumentPosition(assign) & Node.DOCUMENT_POSITION_FOLLOWING,
+      screen.getByRole("button", {
+        name: "Assign to a colleague: Get back to new lead Weber GmbH",
+      }),
     ).toBeTruthy();
   });
 
