@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useQueryClient } from "@tanstack/react-query";
 import { useLayoutEffect, useRef } from "react";
 import { useFocusHandoff } from "../design-system/focushandoff";
-import { undoAction, useToast } from "../design-system/toast";
+import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
 import { problemMessageOf } from "./problem";
-import { holdSeat, SeatChangedError } from "./session";
+import { useSeatUndo } from "./seatundo";
 
 // On the hook, not on `mutate`: an Undo runs after its row has unmounted, and
 // React Query drops a `mutate` call's own callbacks once its observer is gone.
@@ -20,9 +19,6 @@ export type MutationOutcome<V> = Readonly<{
  * The toasts of a removal that runs at once: what it says, and the Undo that
  * hands its handle to `restore`. A refusal of either is a sticky danger toast;
  * `restoreRefused` words a refused Undo where the server's detail would not.
- *
- * The toast can outlive the session it was shown in, and a restore writes for
- * whoever is signed in. So an Undo asks first, and does nothing for another seat.
  */
 export function useUndoableRemoval<Handle>(
   words: Readonly<{
@@ -33,18 +29,10 @@ export function useUndoableRemoval<Handle>(
 ) {
   const t = useT();
   const toast = useToast();
-  const client = useQueryClient();
+  const seatUndo = useSeatUndo();
   const refuse = (message: string) =>
     toast.show(message, { tone: "danger", sticky: true });
   const refused = (error: Error) => refuse(problemMessageOf(error, t));
-  const undoFor = (restore: () => void) => {
-    const checkSeat = holdSeat(client);
-    return undoAction(t("common.undo"), () => {
-      void checkSeat().then(restore, (error: Error) => {
-        if (!(error instanceof SeatChangedError)) refused(error);
-      });
-    });
-  };
   return {
     restored: {
       onError: (error: Error) =>
@@ -60,7 +48,7 @@ export function useUndoableRemoval<Handle>(
         toast.show(
           words.removed,
           handle && undoable
-            ? { action: undoFor(() => restore(handle)) }
+            ? { action: seatUndo(t("common.undo"), () => restore(handle)) }
             : undefined,
         ),
     }),

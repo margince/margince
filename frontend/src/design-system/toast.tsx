@@ -165,7 +165,8 @@ const NO_REGION: Toast = { show: () => 0, dismiss: () => {} };
  * on screen holds the region. An undo is the only way back, and a refusal says a
  * write failed. Anything arriving queues behind it, but a refusal goes ahead of
  * all except waiting refusals. A newer undo replaces the older one wherever it
- * waits, and never a refusal. Otherwise the newest message wins.
+ * waits, and never a refusal. A failed undo that comes back to a newer one
+ * waits behind it without its Retry. Otherwise the newest message wins.
  */
 export function ToastProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [queue, setQueue] = useState<readonly ToastMessage[]>([]);
@@ -250,7 +251,13 @@ function enqueue(
   const isUndo = (message: ToastMessage) =>
     message.action?.kind === "undo" && !isRefusal(message);
   const replacing = { ...arriving, replacedShown: waiting.length > 0 };
-  if (isUndo(arriving) && waiting.some(isUndo)) {
+  const undo = waiting.find(isUndo);
+  if (isUndo(arriving) && undo) {
+    // A failed undo's Retry comes late: an undo here is for a newer choice,
+    // unless it is itself a Retry.
+    if (arriving.tone === "danger" && undo.tone !== "danger") {
+      return [...waiting, { ...arriving, action: null }];
+    }
     return waiting.map((message, at) =>
       isUndo(message) ? (at === 0 ? replacing : arriving) : message,
     );
