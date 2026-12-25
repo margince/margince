@@ -377,7 +377,8 @@ func (s *Sink) upsertActivity(
 	if err != nil {
 		return ids.ActivityID{}, false, fmt.Errorf("capture: activity replay lookup: %w", err)
 	}
-	if err := auth.EnsureActivityVisible(ctx, tx, id.UUID); err != nil {
+	err = s.shownAfterRuleLift(ctx, tx, id, fields, rec)
+	if err != nil {
 		if errors.Is(err, apperrors.ErrNotFound) {
 			// The id rides WITH the refusal: the caller's next question is
 			// whether this seat can prove anything about that row, and asking

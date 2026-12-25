@@ -139,8 +139,11 @@ The preview asks the deal verdict about each deal and does not change any deal. 
 date or a win probability only while the stored value is untouched machine output. A value a
 colleague wrote, or one no audit entry explains, stays protected and shows a reason. An empty close date with no audit entry is not protected and can be filled. The write
 runs as the owner's agent with the owner's switches and an Undo, as the nightly reading does.
-An amount or a stage change is shown with the deal and never written: no approval card exists for
-them yet, so the nightly reading decides them under the owner's switches.
+An amount or a stage change is never written by the run. Activation puts each one to the owner
+as an approval card of kind `deal_change_proposal`, staged by their agent, and only while the
+owner's switch for that correction is on. The owner's accept writes it through the deal update or
+the stage move, and a deal edited since the card refuses it. A change the owner declined once is
+not asked again.
 
 The page names the AI configuration it judged under. The configuration is part of the review, so
 a page made before the instructions changed is refused at activation. A layer that adds

@@ -75,6 +75,7 @@ func TestCommercialPreviewAccountsForEveryGovernedKind(t *testing.T) {
 		"update_record":         `{"fields":{"owner_id":null}}`,
 		"assign_owner":          `{"owner_id":null}`,
 		"lifecycle_change":      `{"proposed_lifecycle":"former_customer"}`,
+		"deal_change_proposal":  `{"to_stage_id":"stage"}`,
 		"set_up_partner":        `{"partner_role":"hosting"}`,
 	}
 	seen := map[string]bool{}

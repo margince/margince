@@ -27,7 +27,7 @@ func (failingHideTx) Exec(context.Context, string, ...any) (pgconn.CommandTag, e
 func TestASharedMailboxReplyCopiesWhatTheMailboxImportedWhoeverHidIt(t *testing.T) {
 	t.Parallel()
 	shared, seat := hiddenSiblingSQL(true), hiddenSiblingSQL(false)
-	if !strings.Contains(shared, "ci.connection_id = $2") || strings.Contains(shared, "hidden_by") {
+	if !strings.Contains(shared, "ci.connection_id = $2") || strings.Contains(shared, "s.hidden_by = $2") {
 		t.Errorf("shared mailbox predicate = %q", shared)
 	}
 	if !strings.Contains(seat, "s.hidden_by = $2") || !strings.Contains(seat, "ci.user_id = $2") {

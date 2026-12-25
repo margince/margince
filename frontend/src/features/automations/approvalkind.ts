@@ -125,6 +125,8 @@ export const EDITABLE_FIELDS: Readonly<
   employer_change: [],
   // A proposal-stage question is answered yes or no; the stage is not retyped.
   deal_proposal_stage: [],
+  // An amount or stage proposal is accepted or declined as it stands.
+  deal_change_proposal: [],
   // The owner keeps, changes or clears the captured day.
   task_due_date: [
     { field: "due_date", as: "date", label: "approval.field.due_date" },

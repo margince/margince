@@ -24,6 +24,7 @@ var hideJoinedMailSQL = `UPDATE activity n SET hidden_at = h.hidden_at, hidden_b
 	          JOIN activity s ON s.thread_key = ANY(@keys::text[]) AND s.thread_key <> k.key
 	         WHERE s.kind = 'email' AND s.hidden_at IS NOT NULL
 	           AND (s.hidden_by = @seat OR ` + mailOwnerSQL("s", "@seat") + `)
+	           AND NOT ` + provenance.MailHiddenByRuleSQL("s") + `
 	         GROUP BY k.key) h
 	 WHERE n.thread_key = h.key AND n.kind = 'email' AND n.archived_at IS NULL AND n.hidden_at IS NULL
 	   AND n.created_at <> now() AND (h.restored_at IS NULL OR n.created_at > h.restored_at)

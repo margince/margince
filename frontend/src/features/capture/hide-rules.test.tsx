@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en } from "../../i18n/en";
+import { HIDE_RULE_MAX, type HideRule } from "../../lib/hiderules";
 import {
   jsonResponse,
   type Routes,
@@ -17,7 +18,6 @@ import {
 } from "../../testing/brief.testkit";
 import { meFixture } from "../../testing/mefixture";
 import { HideRules } from "./hide-rules";
-import { HIDE_RULE_MAX, type HideRule } from "./hide-rules.store";
 
 afterEach(cleanup);
 

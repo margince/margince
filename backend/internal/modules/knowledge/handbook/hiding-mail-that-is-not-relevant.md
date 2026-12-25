@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/modules/activities/mailhide.go backend/internal/modules/activities/mailhideinherit.go backend/internal/modules/activities/threadmergehidden.go backend/internal/modules/activities/handlers_mailhide.go backend/internal/platform/auth/inheritedscope.go frontend/src/features/mail/hidemailaction.tsx frontend/src/features/capture/hidden-mail.tsx frontend/src/features/capture/hide-rules.tsx frontend/src/features/records/restoremailaction.tsx backend/internal/modules/capture/hiderule.go -->
+<!-- describes: backend/internal/modules/activities/mailhide.go backend/internal/modules/activities/mailhideinherit.go backend/internal/modules/activities/threadmergehidden.go backend/internal/modules/activities/handlers_mailhide.go backend/internal/platform/auth/inheritedscope.go frontend/src/features/mail/hidemailaction.tsx frontend/src/features/capture/hidden-mail.tsx frontend/src/features/capture/hide-rules.tsx frontend/src/features/mail/hidelatermailaction.tsx frontend/src/features/records/restoremailaction.tsx backend/internal/modules/capture/hiderule.go -->
 # Hiding mail that is not relevant
 
 Some mail is not worth anyone's time: a newsletter, a notice, a thread that has nothing to do with your work. You can hide such a thread without deleting it. A hidden thread leaves timelines, lists, search and briefs. No AI step reads it: not the review, the tasks, the deal signals, the briefs or the digest.
@@ -47,6 +47,8 @@ Open Settings, then Connections, then Activity, and choose **Hide rules**. The l
 
 - **Add rule** asks for the address of a sender or a domain, such as `example.com`. A domain rule covers every address of that domain. For a free mail provider such as `gmail.com`, that is everyone who writes from it. If you have the rule already, nothing changes.
 - The button beside a rule removes it at once, and a message offers **Undo** for a few seconds. The rule then hides no new thread, but another of your rules may still do so. A reply in a thread that is already hidden stays hidden until you restore the thread.
+
+You can also make a rule from an email. Open it and choose **Hide later mail from this sender**. The choice shows on mail someone sent to your own mailbox. The open thread stays as it is, and a message offers **Undo** if the rule is new. When the sender writes again in that thread, the rule hides the new message.
 
 You can keep at most 200 rules. At that number, **Add rule** stays off until you remove one. You need the right to change mail to add or remove a rule. Without it you only see the list.
 
