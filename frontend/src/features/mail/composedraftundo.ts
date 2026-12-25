@@ -15,37 +15,16 @@ import {
 } from "./composesaveddraftcalls";
 import { fieldsOfDraft } from "./composesaveddraftfields";
 
-/**
- * The Undo of a deleted draft holds the only copy of its words, so its Retry
- * stays. The write only creates, so it never replaces a newer draft.
- */
-export const KEEPS_THE_WORDS = { sticky: true } as const;
-
 // The toast's Delete outlives the composer it came from. So it is a plain call
 // on the client, not a mutation owned by a component that may be gone.
-export function deleteFromToast(input: {
-  queryClient: QueryClient;
-  toast: Toast;
-  anchor: SavedDraftAnchor;
-  id: string;
-  t: ReturnType<typeof useT>;
-  fields: SavedDraftFields;
-  where: DeletedFrom;
-  onDeleted: () => void;
-  onRestored: (fields: SavedDraftFields) => void;
-}) {
+export function deleteFromToast(
+  input: DeletedDraft & Readonly<{ id: string; onDeleted: () => void }>,
+) {
   deleteDraft(input.id).then(
     () => {
       input.queryClient.setQueryData(draftKey(input.anchor), null);
       input.onDeleted();
-      input.toast.show(input.t("compose.savedDraftDeleted"), {
-        action: seatUndo(
-          input,
-          input.t("common.undo"),
-          () => restoreDeleted(input),
-          KEEPS_THE_WORDS,
-        ),
-      });
+      showDraftDeleted(input);
     },
     (error: unknown) => {
       input.toast.show(problemMessageOf(error, input.t), {
@@ -62,11 +41,7 @@ export type DeletedFrom = Readonly<{
   now: () => Readonly<{ sends: number; here: boolean }>;
 }>;
 
-// A new draft with the same words: the server keeps no copy of a deleted one.
-// A draft written meanwhile refuses this as a conflict, which the toast names.
-// After a send nothing is written. A closed composer, or one on another record,
-// gets the draft on the server only.
-export function restoreDeleted(input: {
+type DeletedDraft = Readonly<{
   queryClient: QueryClient;
   toast: Toast;
   t: ReturnType<typeof useT>;
@@ -74,7 +49,29 @@ export function restoreDeleted(input: {
   fields: SavedDraftFields;
   where: DeletedFrom;
   onRestored: (fields: SavedDraftFields) => void;
-}) {
+}>;
+
+/**
+ * Says a draft is deleted, with the Undo. That Undo holds the only copy of the
+ * words, so its Retry stays. The write only creates, so it never replaces a
+ * newer draft.
+ */
+export function showDraftDeleted(input: DeletedDraft) {
+  input.toast.show(input.t("compose.savedDraftDeleted"), {
+    action: seatUndo(
+      input,
+      input.t("common.undo"),
+      () => restoreDeleted(input),
+      { sticky: true },
+    ),
+  });
+}
+
+// A new draft with the same words: the server keeps no copy of a deleted one.
+// A draft written meanwhile refuses this as a conflict, which the toast names.
+// After a send nothing is written. A closed composer, or one on another record,
+// gets the draft on the server only.
+function restoreDeleted(input: DeletedDraft) {
   const before = input.where.now();
   if (before.sends !== input.where.sends) {
     input.toast.show(input.t("compose.savedDraftUndoSent"), { tone: "danger" });

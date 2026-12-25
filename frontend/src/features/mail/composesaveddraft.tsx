@@ -14,14 +14,12 @@ import { paragraphsFrom } from "../../design-system/richtext";
 import { undoAction, useOwnToast, useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { problemCodeOf, problemMessageOf } from "../../lib/problem";
-import { useSeatUndo } from "../../lib/seatundo";
 import type { ChosenFile } from "./composeattachments";
 import { type DraftKeeper, saveOutcome, writeKept } from "./composeautosave";
 import {
   type DeletedFrom,
   deleteFromToast,
-  KEEPS_THE_WORDS,
-  restoreDeleted,
+  showDraftDeleted,
 } from "./composedraftundo";
 import type { ComposeFields } from "./composefields";
 import {
@@ -199,7 +197,6 @@ export function useSavedDraft(input: {
 }) {
   const t = useT();
   const toast = useToast();
-  const seatUndo = useSeatUndo();
   const queryClient = useQueryClient();
   const { open, fields } = input;
   const anchor = savedDraftAnchor(input.where);
@@ -343,21 +340,14 @@ export function useSavedDraft(input: {
       queryClient.setQueryData(draftKey(target.anchor), null);
       amend({ restoredKey: null, conflict: null });
       onCleared();
-      toast.show(t("compose.savedDraftDeleted"), {
-        action: seatUndo(
-          t("common.undo"),
-          () =>
-            restoreDeleted({
-              queryClient,
-              toast,
-              t,
-              anchor: target.anchor,
-              fields: target.fields,
-              where: target.where,
-              onRestored: onRestore,
-            }),
-          KEEPS_THE_WORDS,
-        ),
+      showDraftDeleted({
+        queryClient,
+        toast,
+        t,
+        anchor: target.anchor,
+        fields: target.fields,
+        where: target.where,
+        onRestored: onRestore,
       });
     },
   });
