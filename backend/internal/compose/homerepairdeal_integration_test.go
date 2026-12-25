@@ -337,3 +337,19 @@ func TestAStageCardForADealAlreadyOnThatStageMovesNothing(t *testing.T) {
 		t.Fatalf("stage %s, want the stage the member chose", got)
 	}
 }
+
+func TestAnAmountCardNamingTheCurrencyWritesBoth(t *testing.T) {
+	t.Parallel()
+	r := setupDealReview(t)
+	amount := int64(1200)
+	plan := reviewedDealPlan{Proposed: []dealProposal{{Correction: deals.VerdictAmountCorrection, Value: "12.00 EUR", AmountMinor: &amount, Currency: "EUR"}}}
+	if !r.putCards(t, plan, map[string]bool{deals.VerdictAmountCorrection: true}) {
+		t.Fatal("no card was put for the amount")
+	}
+	if _, err := r.cardService().Decide(r.operator, r.pendingCard(t), true, nil); err != nil {
+		t.Fatalf("approving the amount card: %v", err)
+	}
+	if got := r.field(t, "amount_minor"); got != "1200" {
+		t.Fatalf("amount %s after approval, want 1200", got)
+	}
+}
