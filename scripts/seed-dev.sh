@@ -237,7 +237,9 @@ sign_in_as_admin
 if [[ "${1:-}" == --edition ]]; then
   dir="$(dev_edition_dir)"
   export ADMIN_PASSWORD
-  printf '%s\n' "$SESSION" "$ADMIN_PASSWORD" | python3 -B "$root/scripts/demo/load.py" "$port" "$language" "$dir" "$(dev_recorded_stack FE_PORT)"
+  web="$(dev_recorded_stack FE_PORT)"
+  mkdir -p "$dir"
+  printf '%s\n' "$SESSION" "$ADMIN_PASSWORD" | (cd "$dir" && python3 -B "$root/scripts/demo/load.py" "$port" "$language" "$web")
   bash "$root/scripts/dev-psql.sh" 15432 "$(dev_recorded_stack DB)" -v anchor="$(cat "$dir/anchor")" < "$root/scripts/demo/history.sql"
   # Linking a customer can start a partial sync before all seven are linked.
   for ((attempt=1; attempt<=25; attempt++)); do
@@ -251,7 +253,7 @@ if [[ "${1:-}" == --edition ]]; then
   done
   reviews="$(bash "$root/scripts/dev-psql.sh" 15432 "$(dev_recorded_stack DB)" -Atc 'SELECT count(*) FROM home_review')"
   case "$reviews" in
-    0) printf '%s\n' "$SESSION" | bash "$root/scripts/demo/review.sh" ;;
+    0) printf '%s\n' "$SESSION" | bash "$root/scripts/dev.sh" demo-review ;;
     3) echo "Existing reviews found. Checking all three presenters." ;;
     *) fail "Incomplete Home reviews. Use a new edition slug." ;;
   esac

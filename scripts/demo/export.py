@@ -108,4 +108,4 @@ Khách: Xin đợi đến khi chúng tôi quyết định.""").format(
 
 if __name__ == "__main__":
     for language in LOCALES:
-        export(language, date.fromisoformat(sys.argv[2]), Path(sys.argv[1]) / language)
+        export(language, date.fromisoformat(sys.argv[1]), Path(".tmp/demo") / language)

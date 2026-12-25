@@ -107,4 +107,4 @@ def prepare(folder, port):
 
 
 if __name__ == "__main__":
-    print(json.dumps(prepare(Path(sys.argv[1]), sys.argv[2])))
+    print(json.dumps(prepare(Path.cwd(), sys.argv[1])))

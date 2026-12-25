@@ -432,15 +432,15 @@ def main():
 
     from export import export
 
-    port, locale, directory, web = sys.argv[1:]
-    folder = Path(directory)
+    port, locale, web = sys.argv[1:]
+    folder = Path.cwd()
     day = datetime.now(ZoneInfo(zone(locale))).date()
     seed = Seed(port, input(), locale, folder, day)
     seed.conn.close()
     password = input()
     (folder / "verified.json").unlink(missing_ok=True)
     export(locale, day, folder)
-    subprocess.run(["node", str(Path(__file__).with_name("assets.mjs")), str(folder)], check=True)
+    subprocess.run(["node", str(Path(__file__).with_name("assets.mjs"))], check=True)
     seed.load(build(locale, day), password)
     seed.upload(folder)
     export(locale, day, folder, web, seed.keys)

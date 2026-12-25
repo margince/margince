@@ -262,11 +262,6 @@ dev_seed_override() { # dsn api bucket [seed_args]
   return 1
 }
 
-# The offline edition runner and the local app must use the same compose role.
-dev_default_app_dsn() {
-  printf '%s' "postgres://margince_app:margince_app_dev@localhost:15432/margince"
-}
-
 # A normal stop removes the process directory but retains the database.
 dev_edition_dir() {
   printf '%s' "$(dev_state_root)-editions/$DEV_SLUG"

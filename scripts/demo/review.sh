@@ -4,9 +4,9 @@ set -euo pipefail
 [[ "${DEV_SLUG:-}" =~ ^fictional-demo-(en|de|vi)-[a-z0-9-]+$ ]]
 [[ "$(dev_recorded_stack DB)" == "margince_dev_$DEV_SLUG" ]]
 dir="$(dev_edition_dir)"
-base="$(dev_default_app_dsn)"
+port="$(dev_recorded_stack API_PORT)"
+script="$PWD/scripts/demo/review.py"
 runner="$(mktemp -d)"
 trap 'rm -rf "$runner"' EXIT
 (cd backend && go test -p 2 -tags demoseed -c -o "$runner/review" ./internal/compose/integration/demoreview) </dev/null
-python3 -B scripts/demo/review.py "$dir" "$(dev_recorded_stack API_PORT)" |
-  DEMO_LOCAL_BASE="${base%/*}/" "$runner/review"
+(cd "$dir" && python3 -B "$script" "$port") | "$runner/review"

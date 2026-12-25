@@ -6,7 +6,8 @@ import { join } from "node:path";
 const { chromium, expect } = createRequire(
 	new URL("../../frontend/package.json", import.meta.url),
 )("@playwright/test");
-const [dir, port] = process.argv.slice(2);
+const dir = process.cwd();
+const port = process.argv[2];
 assert.match(port, /^\d+$/);
 const app = "http://localhost:" + port;
 const edition = JSON.parse(await readFile(join(dir, "edition.json"), "utf8"));

@@ -5,7 +5,7 @@ import { join } from "node:path";
 const { chromium } = createRequire(
 	new URL("../../frontend/package.json", import.meta.url),
 )("@playwright/test");
-const dir = process.argv[2];
+const dir = process.cwd();
 const model = JSON.parse(await readFile(join(dir, "edition.json"), "utf8"));
 const language = ["en", "de", "vi"].indexOf(model.locale);
 if (language < 0) throw Error("Unsupported language");
@@ -52,6 +52,7 @@ try {
 		);
 		if ((await page.locator("main").evaluate((el) => el.offsetHeight)) > 560)
 			throw Error("Card overflow");
+		if (!/^[a-z]+[.][a-z]+$/.test(story.id)) throw Error("Invalid story ID");
 		await page.screenshot({ path: join(dir, story.id + ".jpg"), quality: 93 });
 		await writeFile(join(dir, story.id + ".txt"), contact.transcript);
 	}

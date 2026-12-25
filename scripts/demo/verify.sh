@@ -7,4 +7,7 @@ rm -f "$dir/verified.json"
 database="$(dev_recorded_stack DB)"
 [[ "$database" == "margince_dev_$DEV_SLUG" ]]
 bash scripts/dev-psql.sh 15432 "$database" -v anchor="$(cat "$dir/anchor")" < scripts/demo/verify.sql
-node scripts/demo/verify.mjs "$dir" "$(dev_recorded_stack FE_PORT)"
+port="$(dev_recorded_stack FE_PORT)"
+script="$PWD/scripts/demo/verify.mjs"
+cd "$dir"
+node "$script" "$port"
