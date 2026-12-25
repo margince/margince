@@ -4,9 +4,8 @@
 // Storybook's settings tree and the product's settings sidebar say the same
 // words, or the workbench describes a product that no longer exists.
 //
-// This does not hold that the page a story names is the page whose dispatch
-// arm renders its card, because a card nested in another card cannot be read
-// from the page map.
+// It does not check that a story names the page that draws its card. A card
+// nested in another card cannot be read from the page map.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
