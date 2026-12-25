@@ -29,6 +29,7 @@ import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanUpsert, useCanWrite } from "../../lib/capability";
+import { captureValueMessage } from "../../lib/capturevalue";
 import { labelFor } from "../../lib/labelfor";
 import { isOption } from "../../lib/options";
 import {
@@ -37,7 +38,6 @@ import {
   throwProblem,
   unwrap,
 } from "../../lib/problem";
-import { captureValueMessage } from "./capturevalue";
 import { DomainQuestionCallout, domainQuestionOf } from "./domainquestion";
 import "./consumer-mail-domains.css";
 
