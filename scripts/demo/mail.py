@@ -32,10 +32,13 @@ def timestamp(data, event):
 
 def addresses(data, event):
     i, n = event["account"], event["index"]
-    buyer = data["leads"][i // 5]["email"] if 8 <= n < 48 and i % 5 == 0 else data["contacts"][i]["email"]
-    owner = next((d["owner"] for d in data["deals"] if d["account"] == i), i % 8)
-    if 8 <= n < 48 and i % 5 == 0:
-        owner = data["leads"][i // 5]["owner"]
+    if event.get("lead") is not None:
+        lead = data["leads"][event["lead"]]
+        buyer, owner = lead["email"], lead["owner"]
+    else:
+        buyer = data["contacts"][i]["email"]
+        deal = event["links"].get("deal")
+        owner = data["deals"][deal]["owner"] if deal is not None else i % 8
     # The first eight messages form one inbox, including a colleague’s paused deal.
     if n < 8:
         owner = 10

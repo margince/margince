@@ -29,6 +29,8 @@ def export(locale, day, folder, port=None, records=None):
         "Home uses prepared review examples. No live model is called.|Die Empfehlungen auf der Startseite sind vorbereitete Beispiele. Es läuft kein Live-Modell.|Trang chủ dùng nhận định mẫu đã chuẩn bị. Không gọi mô hình trực tuyến."
     ) + "</p>")
     link, checks = guide(data, folder, port, records)
+    if records is not None:
+        html.append("<p>" + link("home", tr("Open Home|Startseite öffnen|Mở trang chủ")) + "</p>")
     html.extend(
         [
             "<p>"
@@ -91,7 +93,7 @@ Khách: Xin đợi đến khi chúng tôi quyết định.""").format(
         cards.append(dict(name=name, email="review@" + account["domain"], transcript=transcript))
         key = s["id"]
         html.append(
-            f'<section id="{key}"><h2>{link("account" + str(i), account["display_name"])} · {s["title"]}</h2><blockquote>{escape(s["message"])}</blockquote><p>{s["action"]}</p><p><b>{s["expect"]}</b></p>'
+            f'<section id="{key}"><h2>{link("account" + str(i), account["display_name"])} · {link("email" + str(8 + i), s["title"])}</h2><blockquote>{escape(s["message"])}</blockquote><p>{s["action"]}</p><p><b>{s["expect"]}</b></p>'
         )
         for path, label in [
             (key + ".jpg", "Card|Visitenkarte|Danh thiếp"),
