@@ -2,7 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useState } from "react";
-import { type ToastOptions, useToast } from "../../design-system/toast";
+import {
+  type ToastOptions,
+  undoAction,
+  useToast,
+} from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import {
@@ -10,7 +14,6 @@ import {
   useThreadAudiences,
 } from "../../lib/audienceservice";
 import { refusedForGood } from "../../lib/problem";
-import { useSeatUndo } from "../../lib/seatundo";
 import {
   nextDecision,
   notSharedSince,
@@ -56,7 +59,6 @@ const RETRY: Offer = { label: "common.retry", ...REFUSAL };
 export function useHeldDecision(): HeldDecide {
   const t = useT();
   const toast = useToast();
-  const seatUndo = useSeatUndo();
   const report = useDecisionReport();
   const batch = useThreadAudiences({ invalidate: () => [["held-threads"]] });
   const [decided, setDecided] = useState<ReadonlySet<string>>(new Set());
@@ -127,16 +129,15 @@ export function useHeldDecision(): HeldDecide {
       toast.show(message);
       return;
     }
-    const until: ToastOptions["until"] = (withdraw) =>
-      whenAllSharedSince(order, threads, withdraw);
+    // No seat check: it can only make the presser's own mail private, and a
+    // check that fails would leave the mail shared.
     toast.show(message, {
       ...options,
-      action: seatUndo(
+      action: undoAction(
         t(label),
         () => void send(notSharedSince(order, threads), false),
-        { sticky: true, until },
       ),
-      until,
+      until: (withdraw) => whenAllSharedSince(order, threads, withdraw),
     });
   };
   const run = (rows: readonly HeldThread[], share: boolean) =>

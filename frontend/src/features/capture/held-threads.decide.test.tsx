@@ -19,12 +19,6 @@ import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { useThreadAudience } from "../../lib/audienceservice";
-import {
-  NEXT_READER,
-  READER,
-  signIn,
-  undoRefusedForSeat,
-} from "../../testing/seat.testkit";
 import { steppedClock } from "../../testing/steppedclock";
 import type { HeldThread } from "./held-threads";
 import { useHeldDecision } from "./held-threads.decide";
@@ -40,18 +34,12 @@ type Sent = Readonly<{ asked: Asked; answer: (response: Response) => void }>;
 
 // Every batch write in order, each answered only when a test says so.
 let sent: Sent[] = [];
-let reader: typeof READER | null = READER;
 
 beforeEach(() => {
   sent = [];
-  reader = READER;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = input instanceof Request ? input.url : String(input);
-      if (url.endsWith("/v1/me")) {
-        return reader ? json(reader) : json({}, 502);
-      }
       const body = input instanceof Request ? await input.text() : init?.body;
       const asked: Asked = JSON.parse(String(body));
       return new Promise<Response>((answer) => sent.push({ asked, answer }));
@@ -101,7 +89,7 @@ const row = (thread_key: string): HeldThread => ({
 });
 
 function renderDecision() {
-  const client = signIn(new QueryClient());
+  const client = new QueryClient();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
@@ -120,7 +108,6 @@ function renderDecision() {
     { wrapper },
   );
   return {
-    client,
     decide: (keys: string[], share: boolean) =>
       act(() => {
         void result.current.list.run(keys.map(row), share);
@@ -139,13 +126,6 @@ async function answer(at: number, response: (asked: Asked) => Response) {
   await act(async () => write.answer(response(write.asked)));
 }
 
-/** Presses Undo and waits for its write, which leaves once the seat is checked. */
-async function pressUndo(user: ReturnType<typeof steppedClock>) {
-  const writes = sent.length;
-  await user.click(await button(en["common.undo"]));
-  await waitFor(() => expect(sent).toHaveLength(writes + 1));
-}
-
 const button = (name: string) => screen.findByRole("button", { name });
 const toastDot = () => screen.getByRole("status").querySelector(".dot");
 
@@ -154,16 +134,21 @@ const keptKeys = (at: number) => {
   return sent[at]?.asked.threads.map((thread) => thread.thread_key);
 };
 
-it("keeps nothing private once another member is signed in", async () => {
+it("keeps the threads private without asking who is signed in", async () => {
   const user = steppedClock();
-  const { client, decide } = renderDecision();
+  const { decide } = renderDecision();
   decide(["a-1"], true);
   await answer(0, decided);
-  reader = NEXT_READER;
   await user.click(await button(en["common.undo"]));
 
-  await undoRefusedForSeat(client);
-  expect(sent).toHaveLength(1);
+  await waitFor(() => expect(sent).toHaveLength(2));
+  expect(keptKeys(1)).toEqual(["a-1"]);
+  const asked = vi
+    .mocked(fetch)
+    .mock.calls.map(([input]) =>
+      input instanceof Request ? input.url : String(input),
+    );
+  expect(asked.filter((url) => url.endsWith("/v1/me"))).toEqual([]);
 });
 
 describe("an Undo that fails while a newer Undo is on offer", () => {
@@ -180,36 +165,31 @@ describe("an Undo that fails while a newer Undo is on offer", () => {
       says: "1 was not reached.",
       retries: ["a-2"],
     },
-  ])(
-    "keeps both messages when it $failure",
-    async (failed) => {
-      const user = steppedClock();
-      const { decide } = renderDecision();
+  ])("keeps both messages when it $failure", async (failed) => {
+    const user = steppedClock();
+    const { decide } = renderDecision();
 
-      decide(["a-1", "a-2"], true);
-      await answer(0, decided);
-      await pressUndo(user);
-      decide(["b"], true);
-      await answer(2, decided);
-      await button(en["common.undo"]);
+    decide(["a-1", "a-2"], true);
+    await answer(0, decided);
+    await user.click(await button(en["common.undo"]));
+    decide(["b"], true);
+    await answer(2, decided);
+    await button(en["common.undo"]);
 
-      await answer(1, failed.respond);
-      const retry = await button(en["common.retry"]);
-      expect(screen.getByRole("status")).toHaveTextContent(failed.says);
-      const failureDot = toastDot();
+    await answer(1, failed.respond);
+    const retry = await button(en["common.retry"]);
+    expect(screen.getByRole("status")).toHaveTextContent(failed.says);
+    const failureDot = toastDot();
 
-      await user.click(retry);
-      await waitFor(() => expect(sent).toHaveLength(4));
-      expect(keptKeys(3)).toEqual(failed.retries);
+    await user.click(retry);
+    await waitFor(() => expect(sent).toHaveLength(4));
+    expect(keptKeys(3)).toEqual(failed.retries);
 
-      await user.click(screen.getByRole("button", { name: en["common.undo"] }));
-      await waitFor(() => expect(sent).toHaveLength(5));
-      expect(keptKeys(4)).toEqual(["b"]);
-      expect(failureDot).toHaveClass("toast-dot-danger");
-    },
-    // Nine waits in turn, one more than the default ceiling covers.
-    40_000,
-  );
+    await user.click(screen.getByRole("button", { name: en["common.undo"] }));
+    await waitFor(() => expect(sent).toHaveLength(5));
+    expect(keptKeys(4)).toEqual(["b"]);
+    expect(failureDot).toHaveClass("toast-dot-danger");
+  });
 
   it("keeps the Retry when a newer share offers its own Undo", async () => {
     const user = steppedClock();
@@ -267,20 +247,6 @@ describe("an offer to keep a thread private, once it is shared again", () => {
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
   });
 
-  it("takes the Retry of a failed seat check off screen", async () => {
-    const user = steppedClock();
-    const { decide, decideOnEmail } = renderDecision();
-    decide(["a"], true);
-    await answer(0, decided);
-    reader = null;
-    await user.click(await button(en["common.undo"]));
-    await button(en["common.retry"]);
-
-    decideOnEmail("a", true);
-    await answer(1, decidedOne);
-    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
-  });
-
   it("takes an Undo off screen too", async () => {
     steppedClock();
     const { decide, decideOnEmail } = renderDecision();
@@ -332,7 +298,7 @@ describe("an offer to keep a thread private, once it is shared again", () => {
       const { decide, decideOnEmail, refused } = renderDecision();
       decide(["a"], true);
       await answer(0, decided);
-      await pressUndo(user);
+      await user.click(await button(en["common.undo"]));
       decide(["b"], true);
       await answer(2, decided);
       decideOnEmail("a", true);

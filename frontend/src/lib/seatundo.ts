@@ -13,7 +13,7 @@ import { useT } from "../i18n";
 import { problemMessageOf } from "./problem";
 import { holdSeat, SeatChangedError } from "./session";
 
-type RetryLife = Pick<ToastOptions, "sticky" | "until">;
+type RetryLife = Pick<ToastOptions, "sticky">;
 
 /** The newest choice that got an Undo, for each toast region. */
 const newestChoice = new WeakMap<Toast, symbol>();
