@@ -1,6 +1,6 @@
 import type { components } from "../api/schema";
 import { usePlural, useT } from "../i18n";
-import { Badge } from "./atoms";
+import { AiTag } from "./aitag";
 import { Eyebrow } from "./eyebrow";
 import { useLatestTranscriptRead } from "./transcriptread";
 import { formatSourceLines } from "./trust";
@@ -30,7 +30,7 @@ export function TranscriptSummary({
       aria-label={t("transcriptread.summaryTitle")}
     >
       <p className="transcript-status">
-        <Badge tone="ai">{t("co.assistant.aiTag")}</Badge>
+        <AiTag />
         <span className="t-caption">{t("transcriptread.summaryTitle")}</span>
       </p>
       <SummaryPoints

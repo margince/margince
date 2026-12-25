@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { activityTimeline } from "../design-system/activitytimeline";
+import { Button } from "../design-system/atoms";
 import { ErrorLine } from "../design-system/errorline";
 import { TimelineBody } from "../design-system/timelinetext";
 import { useLocale, useT } from "../i18n";
@@ -13,7 +14,21 @@ export function InquiryText({ id }: Readonly<{ id: string }>) {
   const me = useMe().data;
   const { locale } = useLocale();
   const t = useT();
-  if (query.isError) return <ErrorLine error={query.error} />;
+  if (query.isError)
+    return (
+      <ErrorLine
+        error={query.error}
+        actions={
+          <Button
+            variant="link"
+            pending={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            {t("common.retry")}
+          </Button>
+        }
+      />
+    );
   if (query.isPending) return <p>{t("common.loading")}</p>;
   const activity = query.data;
   if (!activity || activity.content_state === "withheld")
@@ -26,7 +41,11 @@ export function InquiryText({ id }: Readonly<{ id: string }>) {
   return (
     <>
       {entry.subject && <strong>{entry.subject}</strong>}
-      <TimelineBody entry={entry} body={entry.body ?? ""} />
+      {entry.body?.trim() ? (
+        <TimelineBody entry={entry} body={entry.body} />
+      ) : (
+        <p className="t-caption">{t("email.thread.noText")}</p>
+      )}
     </>
   );
 }

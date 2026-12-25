@@ -4970,6 +4970,9 @@ type HomeLeadAttempt struct {
 	At      *time.Time `json:"at"`
 	HasTime bool       `json:"has_time"`
 	Subject *string    `json:"subject,omitempty"`
+
+	// SubjectBySystem True when Margince wrote the subject, such as the follow-up it plans for a new lead. False when somebody typed it. Absent without a subject, and from a server older than this field.
+	SubjectBySystem *bool `json:"subject_by_system,omitempty"`
 }
 
 // HomeLeadChannels Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls.
@@ -5062,6 +5065,9 @@ type HomeLeadRow struct {
 
 	// Version The lead version, sent as `If-Match` when the reader takes an unassigned lead.
 	Version int64 `json:"version"`
+
+	// WroteAgain True when the lead wrote after the newest reply to them, by mail or by a first response of another kind. Absent otherwise, and from a server older than this field.
+	WroteAgain *bool `json:"wrote_again,omitempty"`
 }
 
 // HomeLeadWaiting defines model for HomeLeadWaiting.
@@ -5106,6 +5112,9 @@ type HomeLeadsFolded struct {
 
 	// NextDueAt The earliest open task among them. Null when none has one.
 	NextDueAt *time.Time `json:"next_due_at,omitempty"`
+
+	// NextDueHasTime False when that task is due by its day alone, on the company calendar. Absent without `next_due_at`, and from a server older than this field.
+	NextDueHasTime *bool `json:"next_due_has_time,omitempty"`
 }
 
 // HomeMilestone defines model for HomeMilestone.
@@ -7011,6 +7020,17 @@ type Worklist struct {
 	// OptionalRelationshipsMoreAvailable More optional contacts exist beyond the existing relationship read bound.
 	OptionalRelationshipsMoreAvailable *bool `json:"optional_relationships_more_available,omitempty"`
 
+	// OrderedByReview True when the reader's personal review, which a model writes, took part in the
+	// order of `queue`: its rank separates at least two rows that pins and the urgency
+	// bands leave level. Those two still come before that rank, and fixed rules
+	// decide the rest. New website inquiries keep their own order among themselves, so a
+	// rank on them counts only against other work in the same band. Absent
+	// when fixed rules alone gave the order: no review ran, it named none of these rows,
+	// each row it named had no other row to compare with, it could not be read, or the
+	// read is not of the reader's own day. Only the first page of a walk carries it, so
+	// a client keeps the answer that page gave.
+	OrderedByReview *bool `json:"ordered_by_review,omitempty"`
+
 	// PlanCoverage Whose weekly plans this read looked at, present only when `scope` is `team` or `all`.
 	// Both read the due commitments across the reader's team roster, the reader included.
 	// Absent under every other scope.
@@ -7387,6 +7407,12 @@ type WorklistCount struct {
 	Total *int `json:"total,omitempty" minimum:"0"`
 }
 
+// WorklistDealCompany The company a deal is filed under, as this reader may see it.
+type WorklistDealCompany struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+}
+
 // WorklistDealFacts The deal behind an item, with the facts its card states. `expected_minor_base` is
 // `amount_minor` converted to the installation's base currency: the only figure by
 // which two deals in different currencies may be compared. It is not weighted by
@@ -7684,6 +7710,9 @@ type WorklistItem struct {
 	// A reader must not multiply them together expecting the product to equal a
 	// risk-adjusted figure the API does not compute.
 	Deal *WorklistDealFacts `json:"deal,omitempty"`
+
+	// DealCompany The company of the deal in `subject`. Absent on every other row, for a deal with no company, and where the reader may not read the deal or its company. Also absent where a field mask withholds the deal's company from the reader.
+	DealCompany *WorklistDealCompany `json:"deal_company,omitempty"`
 
 	// Destination Which SCREEN this row belongs on. The server decides it once, and every count,
 	// fold and page in this response is computed from the same value the row carries,

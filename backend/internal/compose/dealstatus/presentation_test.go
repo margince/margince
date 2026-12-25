@@ -37,6 +37,22 @@ func TestFixedMoveCopyUsesTheReaderWhileTheStoredCardStaysCanonical(t *testing.T
 	}
 }
 
+func TestAModelsReasonGivesWayToTheRulesInAnotherLanguage(t *testing.T) {
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, lang: "en"}
+	written := decideMove(f)
+	written.Reason, written.ReasonBy = "the model's reason", new(commonapi.WrittenByModel)
+	card := dealsapi.DealStatusCard{Next: &written}
+	for language, want := range map[textlang.Lang]commonapi.WrittenBy{
+		textlang.English:    commonapi.WrittenByModel,
+		textlang.Vietnamese: commonapi.WrittenByDeterministic,
+	} {
+		shown := presentMove(systemtext.WithLocale(context.Background(), language), f, card)
+		if by := shown.Next.ReasonBy; by == nil || *by != want {
+			t.Errorf("%s: reason_by = %v, want %s", language, by, want)
+		}
+	}
+}
+
 func TestLocalizedTaskArgumentsKeepTheirAssessedRecommendation(t *testing.T) {
 	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, lang: "en"}
 	canonical, err := assessMove(f, decideMove(f))

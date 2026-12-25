@@ -29,7 +29,6 @@ import { CoachControl, coachableDeals } from "./worklist.coach";
 import { OwnerPicker } from "./worklist.manager";
 import type { WorklistItem } from "./worklist.queries";
 import { WorklistRow } from "./worklist.row";
-import { RowActs } from "./worklist.rowverbs";
 
 afterEach(() => {
   cleanup();
@@ -153,12 +152,7 @@ function completionMark(container: HTMLElement) {
 // The hand-off as a row offers it: a line of the row's menu.
 function rowOf(item: WorklistItem, owner: string) {
   return (
-    <RowActs
-      item={item}
-      title="Send the quote"
-      href={undefined}
-      owner={owner}
-    />
+    <WorklistRow item={{ ...item, title: "Send the quote" }} owner={owner} />
   );
 }
 
@@ -552,10 +546,7 @@ describe("the row a rep is standing on", () => {
     renderUnderAToastRegion(
       <WorklistRow
         item={row({ id: "a-1", source: "task", actions: ["complete"] })}
-        position={1}
         owner=""
-        selected={false}
-        onSelect={() => {}}
         onReview={() => {}}
         onOpenEmail={() => {}}
       />,

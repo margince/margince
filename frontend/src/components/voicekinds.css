@@ -34,7 +34,7 @@
   height: var(--space-8);
   border-radius: var(--r-md);
   background: var(--aiLight);
-  color: var(--aiText);
+  color: var(--ai);
 }
 
 .voicekind-icon svg {

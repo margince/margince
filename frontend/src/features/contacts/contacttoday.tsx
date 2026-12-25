@@ -21,7 +21,9 @@ import {
 import { colleagueWork } from "../../lib/colleaguework";
 import { latePromise } from "../../lib/latepromise";
 import { basisAddsARecord } from "../../lib/moment";
+import { momentReason, momentSays } from "../../lib/momentsays";
 import { useSourceOpener } from "../../lib/opensource";
+import { oneSentence } from "../../lib/sentences";
 import { tasksPeek } from "../../lib/standingpeeks";
 import { displayedSubject, subjectByMargince } from "../../lib/systemdisplay";
 import { taskDetail } from "../../lib/taskdetail";
@@ -215,15 +217,25 @@ const URGENT_RULES: ReadonlySet<ContactMoment["rule"]> = new Set([
   "overdue_promise",
 ]);
 
+// Rungs whose headline says the rule's name in other words.
+const NAMES_ITS_RULE: ReadonlySet<ContactMoment["rule"]> = new Set([
+  "awaiting_reply",
+  "missing_next_step",
+]);
+
 // The status line names the moment's rule, so a headline that only repeats
 // that name gives way to the reason under it.
-function freshHeadline(
+function momentWords(
   moment: ContactMoment,
+  reason: string,
   t: Words["t"],
-): string | undefined {
+): Readonly<{ said: string; rest?: string }> {
+  if (NAMES_ITS_RULE.has(moment.rule)) {
+    return oneSentence(reason, "first");
+  }
   return moment.headline === t(`contact.moment.rule.${moment.rule}`)
-    ? undefined
-    : moment.headline;
+    ? { said: reason }
+    : { said: moment.headline, rest: reason };
 }
 
 // The server's `why_now` is the only reason: one moment gives one reason, and
@@ -250,17 +262,17 @@ function momentStep(
   // the server's counts elapsed days.
   const reason =
     moment.rule === "overdue_promise" && late ? late.sentence : moment.why_now;
-  const headline = freshHeadline(moment, words.t);
+  const { said, rest } = momentWords(moment, reason, words.t);
   return {
     key: `moment-${moment.rule}`,
     kind: URGENT_RULES.has(moment.rule) || late ? "urgent" : "task",
-    title: headline ?? reason,
+    title: said,
+    says: momentSays(moment),
     late: late ? { label: late.badge, tone: "danger" } : undefined,
-    sub: headline && reason,
-    voice: { title: true, sub: true },
-    insight: basisAddsARecord(moment) ? (
+    ...momentReason(moment, rest),
+    insight: momentSource(moment) && (
       <MomentSource moment={moment} view={view} onOpenEmail={onOpenEmail} />
-    ) : undefined,
+    ),
     insightIds: moment.evidence
       .filter((item) => item.type === "activity")
       .slice(0, 1)
@@ -345,8 +357,14 @@ function momentVerbs(
   };
 }
 
-// The first record the move rests on that its headline does not name, as a
-// link to it.
+// The first record the move rests on that its headline does not name.
+function momentSource(moment: ContactMoment) {
+  return basisAddsARecord(moment)
+    ? moment.evidence.find((entry) => entry.type === "activity")
+    : undefined;
+}
+
+// That record as a link to it.
 function MomentSource({
   moment,
   view,
@@ -358,7 +376,7 @@ function MomentSource({
 }>) {
   const t = useT();
   const openerFor = useSourceOpener(onOpenEmail);
-  const item = moment.evidence.find((entry) => entry.type === "activity");
+  const item = momentSource(moment);
   if (!item) {
     return null;
   }
@@ -399,7 +417,7 @@ function taskStep(task: Activity, view: Contact360, words: Words): FocusStep {
     key: `task-${task.id}`,
     kind: late ? "urgent" : "task",
     title: displayedSubject(task) ?? t("task.untitled"),
-    voice: { title: subjectByMargince(task) },
+    says: subjectByMargince(task) ? "suggestion" : undefined,
     late: late ? { label: late.badge, tone: "danger" } : undefined,
     detail: taskDetail(task),
     sub: <TaskTerms task={task} />,
@@ -456,9 +474,9 @@ function answer(
         {
           key: "moment-thin_relationship",
           kind: "task",
-          title: freshHeadline(moment, t) ?? moment.why_now,
-          sub: t("contact.overview.coverage"),
-          voice: { title: true },
+          title: momentWords(moment, moment.why_now, t).said,
+          why: t("contact.overview.coverage"),
+          says: momentSays(moment),
           open: writes ? undefined : verb,
           action: writes ? verb : undefined,
         },

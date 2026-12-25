@@ -79,7 +79,8 @@ type ContactVerb = {
   // The AI verb in place of the plain one: the composer drafts on arrival.
   // Without a composer the reader's own client gets the plain `label`, since
   // nothing would draft there.
-  draft?: Readonly<{ label: string; intent: string }>;
+  // `filled` where drafting is the panel's one main step.
+  draft?: Readonly<{ label: string; intent: string; filled?: boolean }>;
   // A line in a menu: its glyph follows the menu's `glyphs`, as `CallAction`'s `bare`.
   bare?: boolean;
 };
@@ -102,7 +103,7 @@ function EmailButton(props: ContactVerb) {
   if (draft) {
     return (
       <Button
-        variant="ai"
+        variant={draft.filled ? "ai" : "aiQuiet"}
         onClick={() =>
           writeTo({ ...props.record, address, draftIntent: draft.intent })
         }

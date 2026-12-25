@@ -1,18 +1,16 @@
 import { Badge, Button } from "../design-system/atoms";
 import { EmailReference } from "../design-system/emailreference";
 import { Popover } from "../design-system/popover";
+import { Voice, type VoiceKind } from "../design-system/voice";
+import { wholeEnd } from "../design-system/voiceend";
 import { formatActivityWhen } from "../format/activitywhen";
 import { formatDate } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { labelFor } from "../lib/labelfor";
 import { useViewerZone } from "../lib/viewerzone";
-import type {
-  BriefSentence,
-  Cited,
-  CitedKind,
-  WrittenByWriter,
-} from "./citations";
+import type { WrittenByWriter } from "../lib/writtenby";
+import type { BriefSentence, Cited, CitedKind } from "./citations";
 import {
   type CitationChip,
   chipLabel,
@@ -208,6 +206,7 @@ const NATURE_LABELS: Record<
  * kind and is prose elsewhere, never a control that does nothing.
  */
 export function SentenceList({
+  kind,
   sentences,
   onOpenRecord,
   onOpenReceipt,
@@ -215,10 +214,12 @@ export function SentenceList({
   nameOf,
   citations = "per-sentence",
   leadWithJudgement = false,
-  natures = true,
   sourcesOnce = false,
-  headline = false,
+  quiet = false,
+  natures = quiet,
 }: Readonly<{
+  // What the block is to the reader, named once on its first bubble.
+  kind: VoiceKind;
   sentences: BriefSentence[];
   onOpenRecord?: (entityType: string, entityId: string) => void;
   onOpenReceipt?: OpenReceipt;
@@ -248,16 +249,15 @@ export function SentenceList({
   // block adds is what the agent makes of them. Four sentences at one volume
   // have no shape to scan.
   leadWithJudgement?: boolean;
-  // Whether each line names its kind ("Suggested:"). Off where every line of a
-  // panel is the same kind, so the word would repeat on every line.
+  // Whether each line names its kind ("Suggested:"). Off where a chip already
+  // says what the block is, and where every line of a panel is the same kind.
   natures?: boolean;
   // Whether a source shows once in the whole list rather than once per run of
   // lines. The meeting brief sets it on every panel, multi-record ones too. A
   // short panel reads better with each chip once, at the first line citing it.
   sourcesOnce?: boolean;
-  // Whether the list is its screen's headline. Its first sentence then takes
-  // the voice's lead size, which a screen spends once.
-  headline?: boolean;
+  // Drops the speaker chip where the panel's own heading already marks the text.
+  quiet?: boolean;
 }>) {
   const [lead, ...rest] = leadWithJudgement
     ? judgementFirst(sentences)
@@ -271,28 +271,27 @@ export function SentenceList({
       onOpenEmail={onOpenEmail}
     />
   );
-  const lines = lead ? rest : sentences;
   // Read in display order, so the lead's sources count as the line above.
-  const ordered = lead ? [lead, ...rest] : [undefined, ...sentences];
+  const ordered = [lead, ...rest];
   const [leadShown, ...shown] = sourcesOnce
     ? firstCitations(ordered.map((sentence) => sentence?.evidence ?? []))
     : sourcesNotAbove(ordered);
   const list = (
     <ul className="co-brief-lines">
-      {lines.map((sentence, index) => (
+      {rest.map((sentence, index) => (
         // Indexed: two sentences may read the same, and a text key merges them.
-        // biome-ignore lint/suspicious/noArrayIndexKey: the list is replaced wholesale on every read, never reordered in place
-        <li key={index}>
+        <Voice
+          // biome-ignore lint/suspicious/noArrayIndexKey: the list is replaced wholesale on every read, never reordered in place
+          key={index}
+          as="li"
+          kind={kind}
+          follows={Boolean(lead) || index > 0}
+          quiet={quiet}
+        >
           {natures && <NatureBadge sentence={sentence} />}
-          <span
-            className={
-              headline && !lead && index === 0 ? "t-voice-lead" : "t-voice"
-            }
-          >
-            {sentence.text}
-          </span>
+          {wholeEnd(sentence.text)}
           {citations === "per-sentence" && citationsFor(shown[index] ?? [])}
-        </li>
+        </Voice>
       ))}
       {citations === "collected" && (
         <li className="co-brief-sources">
@@ -304,15 +303,15 @@ export function SentenceList({
   if (!lead) return list;
   return (
     <div className="co-brief-read">
-      <p className="co-brief-lead">
+      <div className="co-brief-lead">
         {/* No nature word: being set apart is the lead's mark; the lines
             under it need theirs to tell a suggestion from a fact. */}
-        <span className={headline ? "t-voice-lead" : "t-voice"}>
-          {lead.text}
-        </span>
-        {citations === "per-sentence" && citationsFor(leadShown ?? [])}
-      </p>
-      {list}
+        <Voice as="div" kind={kind} quiet={quiet}>
+          {wholeEnd(lead.text)}
+          {citations === "per-sentence" && citationsFor(leadShown ?? [])}
+        </Voice>
+      </div>
+      {(rest.length > 0 || citations === "collected") && list}
     </div>
   );
 }
@@ -400,13 +399,19 @@ function judgementFirst(
 /**
  * WrittenBy names which writer produced a piece of prose. Always shown: a
  * reader weighing a sentence needs to know whether a model or the
- * deterministic fallback wrote it, and the two are not interchangeable.
+ * deterministic fallback wrote it, and the two are not interchangeable. The
+ * model's badge names what the prose is, and its ✦ who wrote it.
  */
-export function WrittenBy({ by }: Readonly<{ by: WrittenByWriter }>) {
+export function WrittenBy({
+  by,
+  kind = "summary",
+}: Readonly<{ by: WrittenByWriter; kind?: VoiceKind }>) {
   const t = useT();
-  return (
-    <Badge tone={by === "model" ? "ai" : undefined}>
-      {t(`co.brief.by.${by}`)}
+  return by === "model" ? (
+    <Badge job="category" tone="ai" detail={t("co.brief.by.model")}>
+      {t(`voiceKind.${kind}`)}
     </Badge>
+  ) : (
+    <Badge job="category">{t(`co.brief.by.${by}`)}</Badge>
   );
 }

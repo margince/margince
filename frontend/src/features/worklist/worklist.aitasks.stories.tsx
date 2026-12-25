@@ -28,7 +28,7 @@ const meta: Meta<typeof WorklistRow> = {
   title: "Records/Worklist/AI task names",
   component: WorklistRow,
   parameters: { layout: "padded" },
-  args: { item: incident, position: 1, owner: "" },
+  args: { item: incident, owner: "" },
   render: (args) => {
     installFetchStub({ "GET /me": meRoute({}) });
     return <WorklistRow {...args} />;

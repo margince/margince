@@ -17,7 +17,7 @@ export function SectionHead({
         size="large"
         as="h2"
         id={id}
-        className="daily-section-title t-editorial"
+        className="daily-section-title"
         tabIndex={-1}
       >
         {title}

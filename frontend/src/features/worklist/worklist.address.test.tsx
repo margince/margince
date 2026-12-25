@@ -25,7 +25,6 @@ it.each([true, false])(
     });
     expect(result.current.filter).toBe("all");
     expect(result.current.owner).toBe("7b0c2a8e-4f1d-4c3a-9e2b-1a5d6c7e8f90");
-    expect(result.current.selectedId).toBe("");
     expect(result.current.scope).toBe("team");
   },
 );

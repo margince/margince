@@ -309,7 +309,13 @@ function ChatReview({
         {(control) => (
           <>
             {edited === null && readText && (
-              <Badge tone="ai">{t("chatCapture.readBadge")}</Badge>
+              <Badge
+                job="category"
+                tone="ai"
+                detail={t("chatCapture.readBadge")}
+              >
+                {t("aiBadge.fromScreenshot")}
+              </Badge>
             )}
             <Textarea
               {...control}

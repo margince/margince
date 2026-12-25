@@ -12,13 +12,12 @@ import {
 } from "../../testing/story-utils";
 import { InstallationSetup } from "./installation-setup";
 
-// First run, both questions, in the room they are asked in. What the catalog is
-// for here is the thing no unit test can check: the AI step's stage carries no
-// indigo, because this installation has no model bound and indigo is a claim
+// First run, both questions, in the room they are asked in. The AI step's stage
+// carries no violet, because this installation has no model bound. Violet claims
 // that a machine did something. The Google step, one binding later, is lit.
 //
-// Worth flipping the Theme control on both — the stage's ground, the light and
-// the Core all resolve from tokens that move with it.
+// Check both in both themes: the stage's ground, the light and the Core all
+// resolve from tokens that move with the theme.
 const meta: Meta<typeof InstallationSetup> = {
   title: "Onboarding/First run/Questions",
   component: InstallationSetup,

@@ -888,8 +888,7 @@ export const homeWalk: HomeWalkStep[] = [
   {
     id: "W23",
     kind: "look",
-    title:
-      "Six text sizes, 32-high buttons, a 40-high main action, Margince's sentences in serif",
+    title: "Six text sizes, 32-high buttons, Margince's sentences in serif",
     async run(page, a, info) {
       await a.open(page, desktop);
       const sizes = await a.content(page).evaluate((root) => {
@@ -899,6 +898,8 @@ export const homeWalk: HomeWalkStep[] = [
           const el = node.parentElement;
           if (!el || !node.textContent?.trim() || !el.checkVisibility())
             continue;
+          // The bubble sets one type of its own wherever it stands.
+          if (el.closest("[data-voice]")) continue;
           seen.add(Number.parseFloat(getComputedStyle(el).fontSize));
         }
         return [...seen].sort((x, y) => x - y);
@@ -920,8 +921,10 @@ export const homeWalk: HomeWalkStep[] = [
       const title = a
         .row(page, "Nordwind pilot")
         .getByText("Nordwind pilot", { exact: true });
-      await expect(sentence).toHaveCSS("font-family", /Newsreader/);
-      await expect(title).not.toHaveCSS("font-family", /Newsreader/);
+      // In the product the bubble inside the sentence sets the face.
+      const spoken = sentence.or(sentence.locator(".voice-words")).last();
+      await expect(spoken).toHaveCSS("font-family", /Aleo/);
+      await expect(title).not.toHaveCSS("font-family", /Aleo/);
       const detail = await select(
         await openDrawer(page, a),
         a,
@@ -930,7 +933,7 @@ export const homeWalk: HomeWalkStep[] = [
       const main = detail.getByRole("link", {
         name: (a.words ?? englishWords).call("Mira"),
       });
-      expect(Math.round((await main.boundingBox())?.height ?? 0)).toBe(40);
+      expect(Math.round((await main.boundingBox())?.height ?? 0)).toBe(32);
       await shoot(page, info, "W23", desktop);
     },
   },

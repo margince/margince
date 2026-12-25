@@ -30,7 +30,7 @@ test("AC-inbox: the staged decision is in the Decisions view", async ({
     page.getByText(/Send the follow-up to Anna Weber/).first(),
   ).toBeVisible();
   // Selecting the proposal shows the draft and its answers in this drawer.
-  await page.locator(".home-queue li button.home-q").first().click();
+  await page.locator(".home-queue .work-row").first().click();
   const decision = page.getByRole("dialog");
   await expect(decision).toHaveCount(1);
   await expect(decision.getByText("Hi Anna", { exact: false })).toBeVisible();

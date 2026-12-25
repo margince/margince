@@ -211,12 +211,12 @@ describe("RestrictedRecordsCard", () => {
     expect(why).toHaveFocus();
     expect(sent.some((call) => call.key.endsWith("/release"))).toBe(false);
 
-    await user.type(why, "wrongly classified: marketing enquiry");
+    await user.type(why, "wrongly classified: marketing inquiry");
     await user.click(confirm);
 
     await waitFor(() =>
       expect(sent.find((call) => call.key.endsWith("/release"))?.body).toEqual({
-        reason: "wrongly classified: marketing enquiry",
+        reason: "wrongly classified: marketing inquiry",
       }),
     );
   });

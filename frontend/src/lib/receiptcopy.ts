@@ -13,10 +13,32 @@ import type { MessageKey } from "../i18n/en";
 import { summaryWords } from "./approvalpreviewfields";
 import type { Receipt } from "./handled";
 import { lineSentence } from "./magiccopy";
+import { magicByKey } from "./magickeys";
 
 // A close date the nightly verdict read from the customer's words. It is no
 // estimate, so it carries neither the estimate's wording nor its basis.
 const VERDICT_DATE = "deal_close_date";
+
+// Actors that are no part of Margince: a colleague, or an agent someone connected.
+const OUTSIDE = new Set([
+  "magic.by.member",
+  "magic.by.colleague",
+  "magic.by.agent",
+]);
+
+/**
+ * Who did it, for a list of changes: Margince for any of its own jobs, else the
+ * member or agent. Undefined on a response that names no actor.
+ */
+export function receiptActor(
+  receipt: Receipt,
+  t: Translator,
+): string | undefined {
+  const label = receipt.actor?.label;
+  if (!label) return undefined;
+  const key = OUTSIDE.has(label.key) ? magicByKey(label.key) : null;
+  return key ? t(key, label.values) : t("magic.by.system");
+}
 
 export function receiptSummary(
   receipt: Receipt,

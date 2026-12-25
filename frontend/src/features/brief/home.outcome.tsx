@@ -127,7 +127,7 @@ function useOutcomeFocus(
     heading.current =
       root.current
         ?.closest(".home-focus-body")
-        ?.querySelector<HTMLElement>(".home-focus-title h2") ?? null;
+        ?.querySelector<HTMLElement>(".work-detail-head h2") ?? null;
     if (wanted.current === null || (view !== "list" && view !== "reached"))
       return;
     root.current

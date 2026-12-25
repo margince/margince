@@ -178,6 +178,7 @@ describe("company view — the citations under a finding", () => {
     const opened: unknown[] = [];
     render(
       <SentenceList
+        kind="summary"
         sentences={[
           {
             text: "The company operates from three regional offices.",
@@ -217,6 +218,7 @@ describe("company view — the citations under a finding", () => {
   it("keeps a separate chip per record for a kind with its own screen", async () => {
     render(
       <SentenceList
+        kind="summary"
         sentences={[
           {
             text: "Two deals are open with this account.",

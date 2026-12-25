@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// A waiting email's line names when it arrived only as precisely as it is known.
+// A mail row goes by who wrote it, says the subject under the name, and opens the mail.
 
 /** @vitest-environment happy-dom */
 import { cleanup, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { renderWithQueryClient } from "../../testing/queryrender";
-import { WaitingEmailLine } from "./worklist.emailtitle";
 import { row } from "./worklist.fixtures";
+import { WorklistRow } from "./worklist.row";
 
 type EmailSummary = components["schemas"]["EmailSummary"];
 
@@ -45,32 +46,32 @@ function waiting(over: Partial<EmailSummary>) {
   });
 }
 
-const lineOf = (over: Partial<EmailSummary>, chipDated = false) => {
+it("goes by the sender, with the subject on its second line", () => {
   renderWithQueryClient(
-    <WaitingEmailLine
-      item={waiting(over)}
-      onOpen={() => undefined}
-      chipDated={chipDated}
+    <WorklistRow item={waiting({})} owner="" onOpenEmail={() => undefined} />,
+  );
+  expect(screen.getByRole("button", { name: "Dana Buyer" })).toBeTruthy();
+  expect(screen.getByText("Re: the renewal quote")).toBeTruthy();
+});
+
+it("opens the mail from its name", async () => {
+  const opened = vi.fn();
+  renderWithQueryClient(
+    <WorklistRow item={waiting({})} owner="" onOpenEmail={opened} />,
+  );
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: "Dana Buyer" }));
+  expect(opened).toHaveBeenCalledExactlyOnceWith(MESSAGE_ID);
+});
+
+it("leaves the preview to the mail it opens", () => {
+  renderWithQueryClient(
+    <WorklistRow
+      item={{ ...waiting({}), detail: "Can you hold the price until Friday?" }}
+      owner=""
+      onOpenEmail={() => undefined}
     />,
   );
-  return screen.getByRole("button", { name: /the renewal quote/ });
-};
-
-it("names the clock time of an email received at an instant", () => {
-  expect(lineOf({}).textContent).toMatch(/\d{1,2}:\d{2}/);
-});
-
-it("names no clock time for an email whose day alone is known", () => {
-  const line = lineOf({
-    occurred_at: "2026-08-29T12:00:00Z",
-    occurred_precision: "day",
-  });
-  expect(line.textContent).not.toMatch(/\d{1,2}:\d{2}/);
-});
-
-it("names no date where the card's chips already date the message", () => {
-  const line = lineOf({}, true);
-  expect(line.textContent).not.toMatch(/\d{1,2}:\d{2}/);
-  expect(line.querySelector(".emailentry__when")).toBeNull();
-  expect(line.textContent).toContain("Dana Buyer");
+  expect(screen.queryByText(/hold the price/)).toBeNull();
 });

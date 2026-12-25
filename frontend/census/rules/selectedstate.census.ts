@@ -32,6 +32,8 @@ const ACCENT = /var\(\s*--accent/;
 
 // Whole entries, so a new selector, sheet or property stays a finding.
 export const LOCATION_MARKERS = new Set([
+  // A list of work beside its detail: the row the detail shows is where the reader works.
+  'src/design-system/workrow.css: .work-row[aria-current="true"] { background: var(--accentLight) }',
   "src/app/shell.css: .rail .navitem.active { background: var(--accentLight) }",
   "src/app/shell.css: .rail .navitem.active { color: var(--accentText) }",
   "src/app/shell.css: .rail .railmore.active { color: var(--accentText) }",
@@ -39,9 +41,6 @@ export const LOCATION_MARKERS = new Set([
   "src/app/shell.css: .rail.collapsed:not(.menuopen) .navitem.active { box-shadow: inset 0 0 0 1px var(--accentText) }",
   "src/app/shell.css: .rail > .navlevel .navitem.active { box-shadow: inset 0 0 0 1px var(--accentText) }",
   "src/app/shell.css: .rail:not(.menuopen) .railmore.active { box-shadow: inset 0 0 0 1px var(--accentText) }",
-  // The Worklist drawer's current row is where the reader works, in green as the Daily design draws it.
-  'src/features/brief/home.drawer.css: .home-q[aria-current="true"] { background: var(--accentLight) }',
-  'src/features/brief/home.drawer.css: .home-q[aria-current="true"] { border-inline-start-color: var(--accent) }',
 ]);
 
 export function stateMarkers(selector: string): string[] {

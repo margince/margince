@@ -2,12 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
-import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useMe } from "../../lib/session";
 import { subjectByMargince } from "../../lib/systemdisplay";
 import { itemTitle } from "../../lib/worklistcopy";
 import { noticeDetail } from "../../lib/worklistreader";
+import { detailWords, titleByMargince } from "../../lib/worklistvoice";
 import { openQueue } from "./brief.queue";
 import { kindWord } from "./home.kind";
 import { rowKey, useWhen } from "./home.otherdue";
@@ -30,28 +30,29 @@ export function OtherRow({
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const now = useNow(60_000);
-  const due = useWhen()(item, now);
+  const due = useWhen()(item);
   const show = () => openQueue(rowKey(item));
   const { action, aside } = useOtherVerbs(item, show, onHold);
   const viewer = useMe(false).data?.user;
-  const generated = item.source === "task" && subjectByMargince(item);
   const mail = item.source_record?.label;
   const why = item.why?.text;
   const detail =
-    generated && mail?.includes("@")
+    item.source === "task" && subjectByMargince(item) && mail?.includes("@")
       ? why?.replace(mail, mail.replace(/\s*\([^()\s]+@[^()\s]+\)/gu, ""))
       : why;
+  const title = itemTitle(item, t, locale);
+  const served = noticeDetail(item, viewer, t);
+  const words = served ? detailWords(item, served, t) : { said: detail };
   return (
     <HomeRow
       mark="other"
-      title={itemTitle(item, t, locale)}
-      titleVoice={generated}
+      title={title}
+      titleVoice={titleByMargince(item, title)}
       onTitle={show}
       context={t(kindWord(item))}
-      sentence={noticeDetail(item, viewer, t) ?? detail}
-      due={due}
-      urgent={item.overdue}
+      words={words}
+      due={due?.text}
+      urgent={due?.late ?? item.overdue}
       action={action}
       aside={aside}
     />

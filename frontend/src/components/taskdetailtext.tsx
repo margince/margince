@@ -8,6 +8,7 @@ import {
   ReaderRendering,
   TranslateToggle,
 } from "../design-system/readerrendering";
+import { Voice } from "../design-system/voice";
 import { useLocale, useT } from "../i18n";
 import { useMe } from "../lib/session";
 import {
@@ -18,22 +19,28 @@ import {
 
 type Activity = components["schemas"]["Activity"];
 
+/** The task's words in the reader's language, for the caller to draw. */
+export function TaskSubject({ task }: Readonly<{ task: Activity }>) {
+  const t = useT();
+  return (
+    <GeneratedText activityId={task.id} display={task.system_display} inline>
+      {displayedSubject(task) ?? t("tasks.detail")}
+    </GeneratedText>
+  );
+}
+
 export function TaskDetailTitle({
   task,
-  voiceClass = "t-voice-lead",
-}: Readonly<{
-  task: Activity | undefined;
-  // The voice role a title Margince wrote takes; the reader's own stays sans.
-  voiceClass?: "t-voice-lead" | "t-voice-task";
-}>) {
+}: Readonly<{ task: Activity | undefined }>) {
   const t = useT();
   if (!task) return t("tasks.detail");
-  return (
-    <span className={subjectByMargince(task) ? voiceClass : undefined}>
-      <GeneratedText activityId={task.id} display={task.system_display} inline>
-        {displayedSubject(task) ?? t("tasks.detail")}
-      </GeneratedText>
-    </span>
+  const subject = <TaskSubject task={task} />;
+  return subjectByMargince(task) ? (
+    <Voice as="span" kind="suggestion">
+      {subject}
+    </Voice>
+  ) : (
+    <span>{subject}</span>
   );
 }
 

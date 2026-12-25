@@ -44431,6 +44431,11 @@ export interface components {
             action: string;
             /** @description One sentence saying why this move and not another. */
             reason: string;
+            /**
+             * @description Which writer produced `reason`. The rules' reason can stand on a card a model wrote, so
+             *     the card's `generated_by` does not answer for it. Absent on a card stored before the field.
+             */
+            reason_by?: components["schemas"]["WrittenBy"];
             /** @description `draft_email`, `open_task` and `open_meeting_brief` carry `{activity_id}`; `create_task` carries a `CreateTaskRequest` body. */
             arguments?: {
                 [key: string]: unknown;
@@ -68933,6 +68938,8 @@ export interface components {
              * @description The earliest open task among them. Null when none has one.
              */
             next_due_at?: string | null;
+            /** @description False when that task is due by its day alone, on the company calendar. Absent without `next_due_at`, and from a server older than this field. */
+            next_due_has_time?: boolean;
         };
         HomeQuietLead: {
             readonly last_inbound_precision?: components["schemas"]["OccurredPrecision"];
@@ -69013,6 +69020,8 @@ export interface components {
              * @enum {string}
              */
             state: "reply_due" | "answered" | "attempt_due";
+            /** @description True when the lead wrote after the newest reply to them, by mail or by a first response of another kind. Absent otherwise, and from a server older than this field. */
+            wrote_again?: boolean;
             /** @description The place of this row in the order of the section, from 0. */
             rank: number;
             /** @description True for an unassigned lead whose first reply is overdue. The reader may take it. */
@@ -69058,6 +69067,8 @@ export interface components {
             at: string | null;
             has_time: boolean;
             subject?: string | null;
+            /** @description True when Margince wrote the subject, such as the follow-up it plans for a new lead. False when somebody typed it. Absent without a subject, and from a server older than this field. */
+            subject_by_system?: boolean;
         };
         /** @description Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls. */
         HomeLeadChannels: {
@@ -69079,6 +69090,8 @@ export interface components {
             made_by: "rule" | "model";
             /** Format: date-time */
             made_at: string;
+            /** @description True when the sentence only says that something is not recorded, not assessed or not readable, so a client draws it as plain text. Absent otherwise, and from a server older than this field. */
+            states_absence?: boolean;
         };
         HomeDealSource: {
             /** @enum {string} */
@@ -69292,6 +69305,18 @@ export interface components {
             summary: components["schemas"]["WorklistSummary"];
             /** @description Everything actionable, best-first. The order is the product of this endpoint. */
             queue: components["schemas"]["WorklistItem"][];
+            /**
+             * @description True when the reader's personal review, which a model writes, took part in the
+             *     order of `queue`: its rank separates at least two rows that pins and the urgency
+             *     bands leave level. Those two still come before that rank, and fixed rules
+             *     decide the rest. New website inquiries keep their own order among themselves, so a
+             *     rank on them counts only against other work in the same band. Absent
+             *     when fixed rules alone gave the order: no review ran, it named none of these rows,
+             *     each row it named had no other row to compare with, it could not be read, or the
+             *     read is not of the reader's own day. Only the first page of a walk carries it, so
+             *     a client keeps the answer that page gave.
+             */
+            ordered_by_review?: boolean;
             /**
              * @description Optional reconnections, outside the work queue, counts and Focus. An open
              *     deal or relationship score does not establish an obligation. A reader may
@@ -70624,6 +70649,8 @@ export interface components {
              */
             recipients?: components["schemas"]["WorklistContactFacts"][];
             company?: components["schemas"]["WorklistCompanyFacts"];
+            /** @description The company of the deal in `subject`. Absent on every other row, for a deal with no company, and where the reader may not read the deal or its company. Also absent where a field mask withholds the deal's company from the reader. */
+            deal_company?: components["schemas"]["WorklistDealCompany"];
             /**
              * @description Who hosted the meeting a `meeting` or `meeting_outcome` row is about. That
              *     is the colleague who organized it, where exactly one seat is bound to the
@@ -71646,6 +71673,12 @@ export interface components {
             /** Format: uuid */
             id: string;
             touch?: components["schemas"]["WorklistContactTouch"];
+        };
+        /** @description The company a deal is filed under, as this reader may see it. */
+        WorklistDealCompany: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         /**
          * @description When they last wrote to your company and when your company last wrote to them, the same two dates,

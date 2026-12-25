@@ -9,9 +9,11 @@ import { readersOwn } from "../../lib/homedealrow";
 import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
 import { dailyFront } from "./daily.model";
+import { leadKey } from "./daily.quiet";
 import { focusRound, type Round, useRoundStart } from "./daily.round";
 import { everySourceAnswered } from "./home.model";
 import { buildQueue, isDecision, type QueueEntry } from "./home.queue";
+import { type QueueGroup, queueGroups } from "./home.queuegroups";
 
 export type DrawerView =
   | "focus"
@@ -79,6 +81,7 @@ function useDailyRead() {
     staleSince,
     round: focusRound(start, front.round, queue, complete),
     proposal: complete ? front.round : [],
+    startKey: leadKey(data, front, queue, stale),
     day,
   };
 }
@@ -105,16 +108,27 @@ export function useDrawerRead() {
 
 export type DrawerRead = ReturnType<typeof useDrawerRead>;
 
-/** The rows a tab lists. Focus lists its round; Waiting lists work outside the day's queue too. */
-export function rowsOf(
+type ListRead = Readonly<{
+  queue: readonly QueueEntry[];
+  round: Round;
+  waiting: readonly QueueEntry[];
+  deals: readonly QueueEntry[];
+  startKey?: string;
+}>;
+
+/** The rows a tab lists, in their groups. */
+export const groupsOf = (
   view: ListView,
-  read: Readonly<{
-    queue: readonly QueueEntry[];
-    round: Round;
-    waiting: readonly QueueEntry[];
-    deals: readonly QueueEntry[];
-  }>,
-): readonly QueueEntry[] {
+  read: ListRead,
+): readonly QueueGroup[] =>
+  queueGroups(view, listed(view, read), read.startKey);
+
+/** The same rows in the order they are drawn, a folded group's rows included. */
+export const rowsOf = (view: ListView, read: ListRead) =>
+  groupsOf(view, read).flatMap(({ rows }) => rows);
+
+// Focus lists its round. Waiting lists work outside the day's queue too.
+function listed(view: ListView, read: ListRead): readonly QueueEntry[] {
   const { queue } = read;
   switch (view) {
     case "focus":

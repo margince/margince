@@ -230,10 +230,7 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (commonapi.HomeDealR
 	evidence := dealstatus.HomeEvidence{Withheld: withheld, Stored: stored, Newest: f.lastExchange[d.ID], PauseEndsAt: row.PauseEndsAt}
 	ownerZone := f.zones.For(d.OwnerID)
 	evidence.DescribeForecast(&row, d, f.now, ownerZone, held)
-	row.Sentence = commonapi.HomeDealSentence{
-		Text:   dealstatus.HomeContext(f.language, f.now, ownerZone, shown, len(read.Readiness), evidence),
-		MadeBy: commonapi.HomeDealSentenceMadeByRule, MadeAt: madeAt,
-	}
+	row.Sentence = dealstatus.HomeContext(f.language, f.now, ownerZone, shown, len(read.Readiness), evidence).Sentence(madeAt)
 	row.Source = homeSourceOf(f, shown)
 	if !held && read.WithheldSource == nil {
 		dealstatus.DescribeHomeMail(&row, f.sources[shown.Source.ActivityID], f.lastExchange[d.ID], f.language)

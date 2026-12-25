@@ -65,7 +65,9 @@ export function contactFocusStatus(
   notShown: string,
 ): ContactFocusStatus {
   if (!verdict) {
-    return { status: { word: notShown, tone: "neutral" } };
+    return {
+      status: { word: notShown, tone: "neutral" },
+    };
   }
   const band = view.strength?.bucket;
   const tone: ReadingTone =
@@ -74,7 +76,16 @@ export function contactFocusStatus(
       : verdict.tone;
   const rule = view.moment?.rule;
   return {
-    status: { word: verdict.word, tone, driver: verdict.sentence },
+    status: {
+      word: verdict.word,
+      tone,
+      driver: verdict.sentence,
+      typed: verdict.absent,
+      // The moment's own headline counts the same silence in days.
+      repeated:
+        (rule === "gone_quiet" && verdict.change?.kind === "went_quiet") ||
+        undefined,
+    },
     driving: rule ? MOMENT_SIGNAL[rule] : undefined,
   };
 }

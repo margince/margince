@@ -22,6 +22,7 @@ import {
   row,
   stub,
 } from "../../testing/worklist.testkit";
+import { rowMenuLines } from "./worklist.row.testing";
 
 afterEach(() => {
   cleanup();
@@ -55,7 +56,7 @@ function aDayWith(item: ReturnType<typeof aQuietDeal>) {
 
 /** The agent's mark: the ✦ a control draws when its press makes the model write. */
 function wearsMark(control: Element): boolean {
-  return control.querySelector(".lucide-sparkles") !== null;
+  return control.querySelector(".sparks-mark") !== null;
 }
 
 describe("a deal row carrying a decided next step", () => {
@@ -157,13 +158,13 @@ describe("a deal row carrying a decided next step", () => {
     expect(
       screen.getByRole("button", { name: /^create follow-up$/i }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: en["brief.act"] })).toBeTruthy();
+    const lines = await rowMenuLines();
+    expect(lines).toContain(en["brief.act"]);
+    expect(lines).toContain(en["brief.snooze"]);
+    // The deal is one line of the menu, and no second verb on the row.
     expect(
-      screen.getByRole("button", { name: en["brief.snooze"] }),
-    ).toBeTruthy();
-    expect(
-      screen.queryByRole("link", { name: en["deal.openDeal"] }),
-    ).toBeNull();
+      screen.getAllByRole("link", { name: en["deal.openDeal"] }),
+    ).toHaveLength(1);
   });
 
   it("wears the mark only on a link where the model writes", async () => {
@@ -238,7 +239,7 @@ describe("a waiting message whose prepared move is the reply", () => {
 
   /** Every control on the row's own line, wearing the agent's mark. */
   function marked(): string[] {
-    const acts = document.querySelector(".worklist-row-acts");
+    const acts = document.querySelector(".work-row-actions");
     expect(acts, "the row drew no line of verbs").not.toBeNull();
     return [...(acts?.querySelectorAll(".btn") ?? [])]
       .filter(wearsMark)

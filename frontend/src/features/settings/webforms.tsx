@@ -45,7 +45,7 @@ import { FormOwnerCell } from "./webformowner";
 import { WebFormSetupModal } from "./webformsetup";
 import "./webforms.css";
 
-// Settings → Website forms: the website forms that turn a visitor's enquiry
+// Settings → Website forms: the website forms that turn a visitor's inquiry
 // into a lead. A form is an intake address; the setup dialog says how a
 // website, its server or a form builder posts to it.
 

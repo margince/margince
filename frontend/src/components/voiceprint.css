@@ -86,7 +86,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--aiText);
+  color: var(--ai);
   font-family: var(--fontFamilyHeading);
   font-weight: var(--fontWeightBold);
   font-variant-numeric: tabular-nums;

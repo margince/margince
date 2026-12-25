@@ -319,7 +319,7 @@ describe("FieldHistoryTimeline", () => {
       ]),
     );
     const { container } = render(<FieldHistoryTimeline kind="deal" id="d1" />);
-    expect(await screen.findByText("An agent")).toBeTruthy();
+    expect(await screen.findByText("Agent")).toBeTruthy();
     expect(container.textContent).not.toMatch(UUID);
   });
 

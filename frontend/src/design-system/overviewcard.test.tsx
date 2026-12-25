@@ -36,6 +36,18 @@ describe("Overview card", () => {
     expect(screen.getByText("€48,000")).toHaveClass("overviewrow-figure");
   });
 
+  it("marks a row whose title is a bubble, and only that one", () => {
+    render(
+      <OverviewList>
+        <OverviewRow voiced title="Moved the close date" sub="2 Dec" />
+        <OverviewRow title="Fleet retrofit" />
+      </OverviewList>,
+    );
+    expect(
+      screen.getAllByRole("listitem").map((row) => row.dataset.voiced),
+    ).toEqual(["true", undefined]);
+  });
+
   it("says why it is empty instead of drawing no rows", () => {
     render(
       <OverviewCard

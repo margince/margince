@@ -342,7 +342,7 @@ someone confirms it. Marking an empty account `degraded` would raise a warning o
 written to yet. That is every account on the day it is added.
 
 **The page.** While the read runs, the needs list keeps the rules' rows. It draws the `AiPending` row
-above them (the moving indigo tile, and lines of the answer still being drawn). It polls every three
+above them (the moving violet tile, and lines of the answer still being drawn). It polls every three
 seconds until the row settles.
 
 Then the merged list replaces the own rows of the 360. The foot says who wrote them, how many

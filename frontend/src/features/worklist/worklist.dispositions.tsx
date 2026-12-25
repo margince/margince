@@ -111,7 +111,7 @@ function PutDown({
 
 export type PutDown = ReturnType<typeof usePutDown>;
 
-// The row's one write, the one PutDownByThumb or OneRowWrite holds, so a press
+// The row's one write, the one PutDownByThumb holds, so a press
 // in the menu and a swipe confirm cannot write twice. Verbs drawn outside a row
 // get their own. Both hooks run either way: a hook cannot be called conditionally.
 export function useRowPutDown(item: WorklistItem): PutDown {
@@ -120,26 +120,10 @@ export function useRowPutDown(item: WorklistItem): PutDown {
   return shared?.rowId === item.id ? shared : own;
 }
 
-// One write for a card that draws its own controls around a row, such as a tick.
-export function OneRowWrite({
-  item,
-  children,
-}: Readonly<{ item: WorklistItem; children: React.ReactNode }>) {
-  return <PutDown value={usePutDown(item)}>{children}</PutDown>;
-}
-
-// Done, beside the row's answer: the one judgement that finishes the row. Below
-// the fold it is a line of the row's menu instead, for the width arithmetic in
-// design-system/swiperow.tsx's header. A card that wraps its verbs keeps it.
-export function DoneVerb({
-  write,
-  kept = false,
-}: Readonly<{ write: PutDown; kept?: boolean }>) {
-  const folded = useFoldedViewport() && !kept;
-  const { offered, put, writing, t, source } = write;
-  if (folded || !offered.includes("handled")) {
-    return null;
-  }
+// Done, the one judgement that finishes the row. It is the row's one verb where
+// nothing else moves the work, and the first line of its menu where something does.
+export function DoneVerb({ write }: Readonly<{ write: PutDown }>) {
+  const { put, writing, t, source } = write;
   return (
     <DispositionButton
       disposition="handled"
@@ -151,67 +135,54 @@ export function DoneVerb({
   );
 }
 
-// The judgements that put the row down for now, first in the row's menu: Done
-// below the fold, then the snooze and its longer answers. A swipe carries the
-// same judgements for a thumb. These lines are the route a keyboard, a switch
-// or a screen reader takes, and they mount on the menu's first open.
-export function PutDownLines({
-  write,
-  kept = false,
-}: Readonly<{ write: PutDown; kept?: boolean }>) {
-  const folded = useFoldedViewport() && !kept;
+// The judgements that put the row down for a while: the snooze and its longer
+// answers. A swipe carries the same judgements for a thumb. These lines are the
+// route a keyboard, a switch or a screen reader takes, and they mount on the
+// menu's first open.
+export function PutDownLines({ write }: Readonly<{ write: PutDown }>) {
   const { offered, put, writing, t, locale, source } = write;
-  const line = (disposition: WorklistDisposition) => (
-    <DispositionButton
-      disposition={disposition}
-      source={source}
-      writing={writing}
-      onPress={() => put(disposition)}
-      t={t}
-    />
-  );
-  const snoozes = offered.includes("snooze");
+  if (!offered.includes("snooze")) return null;
   return (
     <>
-      {folded && offered.includes("handled") && line("handled")}
-      {snoozes && line("snooze")}
+      <DispositionButton
+        disposition="snooze"
+        source={source}
+        writing={writing}
+        onPress={() => put("snooze")}
+        t={t}
+      />
       {/* The LONGER SPANS, as lines of their own rather than behind a second
           control: a popover inside a menu is a second layer over a surface
           already floating. The plain Snooze above still sends the default
           day. Each line carries its own sentence, "Snooze for 3 days", because
           a bare "3 days" is a fragment whose subject a reader has to guess. */}
-      {snoozes &&
-        SNOOZE_SPANS.filter((days) => days !== SNOOZE_DAYS).map((days) => (
-          <Button
-            key={days}
-            action="snooze"
-            variant="ghost"
-            {...writeState(writing, { disposition: "snooze", until: days })}
-            onClick={() => put("snooze", days)}
-          >
-            {translatePlural(
-              locale,
-              "worklist.disposition.snoozeForDays",
-              days,
-              { value: formatNumber(days, locale) },
-            )}
-          </Button>
-        ))}
+      {SNOOZE_SPANS.filter((days) => days !== SNOOZE_DAYS).map((days) => (
+        <Button
+          key={days}
+          action="snooze"
+          variant="ghost"
+          {...writeState(writing, { disposition: "snooze", until: days })}
+          onClick={() => put("snooze", days)}
+        >
+          {translatePlural(locale, "worklist.disposition.snoozeForDays", days, {
+            value: formatNumber(days, locale),
+          })}
+        </Button>
+      ))}
       {/* The event answers after the spans: a rep reaching for a snooze most
           often still means a duration, and these add the case a duration
           cannot state. */}
-      {snoozes &&
-        SNOOZE_EVENTS.map((event) => (
-          <Button
-            key={event}
-            action="snooze"
-            variant="ghost"
-            {...writeState(writing, { disposition: "snooze", until: event })}
-            onClick={() => put("snooze", event)}
-          >
-            {t(`worklist.disposition.snoozeUntil.${event}` as const)}
-          </Button>
-        ))}
+      {SNOOZE_EVENTS.map((event) => (
+        <Button
+          key={event}
+          action="snooze"
+          variant="ghost"
+          {...writeState(writing, { disposition: "snooze", until: event })}
+          onClick={() => put("snooze", event)}
+        >
+          {t(`worklist.disposition.snoozeUntil.${event}` as const)}
+        </Button>
+      ))}
     </>
   );
 }

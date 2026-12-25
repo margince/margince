@@ -13,10 +13,10 @@
 // Each row shape is one component. The list the rows sit in is the record's
 // own.
 
-import { Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import { Avatar, Button } from "../../design-system/atoms";
 import { PanelRow } from "../../design-system/panel";
+import { SparksGlyph } from "../../design-system/sparksmark";
 import { QuietVerbs } from "../../design-system/verbvolume";
 import { useT } from "../../i18n";
 import "../../components/company360.css";
@@ -112,7 +112,7 @@ export function FoundMove({
       <div className="co-move-body">
         {suggested && (
           <span className="co-move-by">
-            <Sparkles aria-hidden="true" className="co-move-spark" />
+            <SparksGlyph className="co-move-spark" />
             {t("co.suggest.byline")}
             {kicker && <span className="co-move-kicker">{kicker}</span>}
             {when && <span className="t-num">{when}</span>}
@@ -183,7 +183,7 @@ export function TodoRow({
   // one thing on the row that may shout.
   due?: { label: string; tone?: "warning" | "danger" };
   // The verb that advances it. `byMargince` marks a verb whose press makes the
-  // model write (a brief it assembles), because that is all indigo means.
+  // model write (a brief it assembles), because that is all violet means.
   verb?: { label: string; onAct: () => void; byMargince?: boolean };
   // For a shared action component that owns its drawer and pending state.
   action?: ReactNode;

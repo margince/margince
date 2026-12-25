@@ -563,11 +563,11 @@
   --panelToneInk: var(--discoveryText);
 }
 
-/* tone="ai": the panel a MACHINE wrote or read. Indigo is the product's one
+/* tone="ai": the panel a MACHINE wrote or read. Violet is the product's one
  * mark of machine authorship (tokens.css --ai), so this is a claim about who
  * produced the panel rather than about how the account is doing — which is why
  * it sits beside "accent" and "warning" rather than replacing either. A reader
- * seeing indigo anywhere knows the same thing: Margince did this. */
+ * seeing violet anywhere knows the same thing: Margince did this. */
 .panel-ai > .panel-head {
   gap: var(--space-2);
 }
@@ -577,7 +577,7 @@
   gap: var(--space-2);
 }
 /* The family's edge, and the members that are not panels read it here: a box
-   whose indigo drifted off the panel's would tell a reader the two were
+   whose violet drifted off the panel's would tell a reader the two were
    different claims about who wrote what. `.staging-card` is trust.tsx's
    StagingCard and the ground every DecisionCard carries; `.deal-card.staged`
    is one deal on the board drawn as one; `.filter-clause[data-proposed]` is a
@@ -595,7 +595,7 @@
   border-bottom: 1px solid var(--aiMed);
 }
 .panel-ai > .panel-head .panel-title {
-  color: var(--aiText);
+  color: var(--ai);
 }
 /* A flat head on a toned panel still draws its band, and a band is a box: it
    keeps the same air above and below, with its title and action centred. */

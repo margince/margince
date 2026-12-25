@@ -54,6 +54,7 @@ describe("a receipt opened", () => {
     render(panel(openSource));
     await screen.findByText("Moved the close date");
 
+    expect(screen.getByText("Changed by: Kirsten Vogel")).toBeTruthy();
     expect(screen.getByText("Kirsten Vogel")).toBeTruthy();
     expect(screen.getByText(en["receipt.detail.source"])).toBeTruthy();
     expect(screen.getByText(/2026-09-30/)).toBeTruthy();
@@ -113,6 +114,46 @@ describe("a capped list", () => {
       screen.queryByRole("button", { name: en["worklist.handled.showMore"] }),
     ).toBeNull();
     expect(screen.getByText("Recent changes: 2")).toBeTruthy();
+  });
+
+  it("says who did each change, and Margince for any of its own jobs", async () => {
+    const by = (
+      type: string,
+      key: string,
+      values?: Record<string, string>,
+    ) => ({
+      actor: { type, id: "actor", label: { key, values } },
+    });
+    stubPages(() => ({
+      as_of: "2026-09-05T09:00:00Z",
+      truncated: false,
+      receipts: [
+        { ...receipt("e301", "A"), ...by("system", "magic.by.auto_apply") },
+        { ...receipt("e302", "B"), ...by("agent", "magic.by.agent") },
+        {
+          ...receipt("e303", "C"),
+          ...by("human", "magic.by.member", { name: "Dana Reyes" }),
+        },
+        receipt("e304", "D"),
+      ],
+    }));
+
+    render(panel(vi.fn()));
+    await screen.findByText("A");
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(
+      rows.map(
+        (row) =>
+          row.textContent?.match(
+            /Changed by: [\w ]+?(?=Details|Done by|No record|$)/,
+          )?.[0],
+      ),
+    ).toEqual([
+      "Changed by: Margince",
+      "Changed by: An agent",
+      "Changed by: Dana Reyes",
+      undefined,
+    ]);
   });
 
   it("says the list is cut where the server gives no next page", async () => {

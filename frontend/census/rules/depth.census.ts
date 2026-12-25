@@ -126,10 +126,10 @@ export const NOT_DEPTH: readonly string[] = [
   // beat and fades, layered beside the browser's own focus ring. Four values:
   // the keyframe set, plus the static ring that replaces it under reduced
   // motion.
-  "src/features/onboarding/onboarding-conversation/conversation.css: box-shadow: 0 0 0 2px var(--aiText)",
+  "src/features/onboarding/onboarding-conversation/conversation.css: box-shadow: 0 0 0 2px var(--ai)",
   "src/features/onboarding/onboarding-conversation/conversation.css: box-shadow: 0 0 0 3px transparent",
-  "src/features/onboarding/onboarding-conversation/conversation.css: box-shadow: 0 0 0 3px var(--aiText)",
-  "src/features/onboarding/onboarding-conversation/conversation.css: box-shadow: 0 0 0 3px var(--aiText)",
+  "src/features/onboarding/onboarding-conversation/conversation.css: box-shadow: 0 0 0 3px var(--ai)",
+  "src/features/onboarding/onboarding-conversation/conversation.css: box-shadow: 0 0 0 3px var(--ai)",
   // Not a shadow at all: a sticky bar's full-bleed fill and the hairline
   // behind it. Only a spread reaches past the bar's own box, and
   // conversation.css explains the ordering that keeps the hairline to one pixel.

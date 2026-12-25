@@ -3,35 +3,35 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useAssignableUserOptions } from "../../components/assigneepicker";
+import { DealSay } from "../../components/dealsay";
 import { LogActivityAction } from "../../components/logactivity.action";
+import {
+  WorkDetailDue,
+  WorkDetailFacts,
+  WorkDetailFold,
+  WorkDetailVerbs,
+} from "../../components/workdetail";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
-import { Disclosure } from "../../design-system/disclosure";
-import { Heading } from "../../design-system/heading";
-import { formatDateTime } from "../../format/format";
-import { useNow } from "../../format/now";
-import { useLocale, useT } from "../../i18n";
+import { useT } from "../../i18n";
 import { useCan, useCanWrite } from "../../lib/capability";
-import {
-  colleagueNotes,
-  dealHref,
-  dealSentence,
-  dealStateWord,
-  displayState,
-  dueText,
-  readersOwn,
-  sourceText,
-} from "../../lib/homedealrow";
+import { dealHref, dealWords, readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { homeDealsKey } from "../../lib/homedeals";
 import { useOpenTasks } from "../../lib/opentasks";
 import { useViewerId } from "../../lib/session";
-import { useViewerZone } from "../../lib/viewerzone";
-import { subjectHref } from "../../lib/worklistcopy";
+import { useWorkWords } from "../../lib/workrow";
 import { conciseDealName } from "./daily.pipeline";
 import { checkLabel, colleague } from "./home.check";
-import { HomeForecast } from "./home.forecast";
+import {
+  DealHead,
+  DealPaneFacts,
+  dealReasons,
+  SourceLine,
+  sourceOnFace,
+} from "./home.dealparts";
 import { notRightNote } from "./home.notright";
+import { dealDue } from "./home.panedue";
 
 function taskDraft(
   row: HomeDealRow,
@@ -99,11 +99,19 @@ export function DealTasks({
       : tasks.data.length === 0);
   return (
     <>
-      {tasks.data.map((task) => (
-        <Button key={task.id} onClick={() => open(task.id)}>
-          {t("deal360.openTask")} · {task.subject}
-        </Button>
-      ))}
+      {tasks.data.map((task) => {
+        const label = `${t("deal360.openTask")} · ${task.subject}`;
+        return (
+          <Button
+            key={task.id}
+            className="home-task-open"
+            title={label}
+            onClick={() => open(task.id)}
+          >
+            <span>{label}</span>
+          </Button>
+        );
+      })}
       {canPlan && check && (
         <small>{t("activity.audience.workspaceHint")}</small>
       )}
@@ -129,104 +137,38 @@ export function DealTasks({
   );
 }
 
+/** A deal to read rather than to work on: one that waits, or a colleague's. */
 export function HomeDealDetail({
   row,
   onOpenTask,
 }: Readonly<{ row: HomeDealRow; onOpenTask?: (id: string) => void }>) {
   const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(0);
-  const words = { t, locale, zone, now };
-  const source = sourceText(row, words);
-  const due = dueText(row, words);
-  const notes = colleagueNotes(row, words);
+  const words = useWorkWords();
+  const due = dealDue(row, words);
   const refused = notRightNote(row, t);
-  const cited = row.source.ref
-    ? subjectHref({ subject: row.source.ref })
-    : undefined;
+  const onFace = sourceOnFace(row, t);
+  const reasons = dealReasons(row, words, !onFace, false);
   return (
-    <div className="home-detail">
-      <div className="home-detail-meta">
-        <span className="home-focus-who">
-          <span className="home-chip" data-mark={displayState(row)}>
-            {dealStateWord(row, t)}
-          </span>
-          {row.company?.name}
-        </span>
-      </div>
-      <div className="home-focus-title">
-        <Heading size="large" as="h2" tabIndex={-1}>
-          {row.name}
-        </Heading>
-      </div>
-      {dealSentence(row, t) && (
-        <p className="home-detail-say t-voice-lead">{dealSentence(row, t)}</p>
-      )}
-      <HomeForecast row={row} />
+    <div className="work-detail">
+      <DealHead deal={row} />
+      <DealSay
+        words={dealWords(row, t)}
+        label={due && <WorkDetailDue due={due} />}
+        meta={onFace && <SourceLine deal={row} words={words} />}
+      />
       {refused && <p className="home-held-note">{refused}</p>}
-      <div className="form-actions">
+      <WorkDetailVerbs>
         <AppLink className="btn btn-primary" href={dealHref(row)}>
           {t("compose.why.openDeal")}
         </AppLink>
         {onOpenTask && readersOwn(row) && (
           <DealTasks key={row.id} row={row} open={onOpenTask} />
         )}
-      </div>
-      <dl className="home-detail-facts">
-        {due && (
-          <>
-            <dt>{t("home.detail.next")}</dt>
-            <dd>{due}</dd>
-          </>
-        )}
-        {source && (
-          <>
-            <dt>{t("home.detail.source")}</dt>
-            <dd>{cited ? <AppLink href={cited}>{source}</AppLink> : source}</dd>
-          </>
-        )}
-        {notes.length > 0 && (
-          <>
-            <dt>{t("home.detail.colleagues")}</dt>
-            {notes.map((note) => (
-              <dd key={note.text}>{note.text}</dd>
-            ))}
-          </>
-        )}
-      </dl>
-      <SentenceMadeBy row={row} />
+      </WorkDetailVerbs>
+      <WorkDetailFacts>
+        <DealPaneFacts deal={row} words={words} />
+      </WorkDetailFacts>
+      {reasons && <WorkDetailFold>{reasons}</WorkDetailFold>}
     </div>
-  );
-}
-
-/** Who wrote the row's sentence and when, as the last fact of a detail list. */
-export function SentenceMadeBy({ row }: Readonly<{ row: HomeDealRow }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  if (
-    !row.sentence.text ||
-    !dealSentence(row, t) ||
-    (row.source.email_excerpt && row.sentence.made_by === "rule") ||
-    (row.source.task_title &&
-      !row.pause_ends_at &&
-      row.sentence.made_by === "rule")
-  )
-    return null;
-  return (
-    <Disclosure className="home-evidence" summary={t("home.detail.madeBy")}>
-      {row.mail_coverage_partial && (
-        <p className="t-caption">{t("home.detail.mailScope")}</p>
-      )}
-      <p className="t-caption">
-        {t(
-          row.sentence.made_by === "model"
-            ? "home.detail.madeByModel"
-            : "home.detail.madeByRule",
-          { when: formatDateTime(row.sentence.made_at, locale, zone) },
-        )}
-      </p>
-    </Disclosure>
   );
 }

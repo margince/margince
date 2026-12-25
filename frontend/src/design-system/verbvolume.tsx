@@ -11,8 +11,8 @@ const QuietContext = createContext(false);
 
 /**
  * Marks a region whose controls draw outlined. A row in a list wraps its verbs
- * in this. A `primary` or `ai` verb inside, however deep, keeps its job and
- * its ✦ and gives up the fill.
+ * in this. A `primary` or `ai` verb inside, however deep, keeps its job, an
+ * `ai` its ✦, and gives up the fill.
  */
 export function QuietVerbs({
   quiet = true,
@@ -29,7 +29,7 @@ export function useQuietVerbs(): boolean {
 }
 
 /**
- * The variant a control draws at its region's volume. Only the two fills step
+ * The variant a control draws at its region's volume. Only the green ones step
  * down; `danger` keeps its red, because a quiet destructive verb is a trap.
  */
 export function atRegionVolume<V extends ButtonVariant | "bare">(

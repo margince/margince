@@ -13,7 +13,7 @@
   overflow: hidden;
   background: color-mix(in srgb, var(--textSecondary) 18%, transparent);
 }
-/* Neutral ink: the wait is the app's own, and indigo would name an agent.
+/* Neutral ink: the wait is the app's own, and violet would name an agent.
    Still and whole unless `data-motion` (from pagewait.tsx) says it may run. */
 .pagewait-line::after {
   content: "";

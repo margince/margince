@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
+import type { WrittenByWriter } from "../lib/writtenby";
 import type { PeekContent } from "./peek";
 import type { ReadingTone } from "./readingtone";
 
@@ -29,6 +30,11 @@ export type FocusStatus = Readonly<{
   word: string;
   tone: ReadingTone;
   driver?: ReactNode;
+  // Somebody typed the driver, such as a closing reason, so it is plain text.
+  typed?: boolean;
+  // Another line on the card gives the driver too, so it needs no place of its
+  // own once a step's fact takes the status line.
+  repeated?: boolean;
   // "Updated 3 days ago", given only when the reading is old enough to doubt.
   updated?: string;
 }>;
@@ -42,6 +48,10 @@ export type FocusSnooze = Readonly<{
   hint?: string;
 }>;
 
+/** What a step Margince raised is: a situation it states, or an act it
+ *  suggests. */
+export type FocusSays = "fact" | "suggestion";
+
 /** One candidate for the next-step slot, with the verbs that settle it. */
 export type FocusStep = Readonly<{
   key: string;
@@ -52,11 +62,17 @@ export type FocusStep = Readonly<{
   late?: Readonly<{ label: string; tone: ReadingTone; on?: string }>;
   // The task's own words, one line cut at the edge.
   detail?: string;
-  // Why it is next.
+  // What the reader needs before they act: who holds it, when it is due.
   sub?: ReactNode;
-  // Which of the step's words Margince wrote, so they read in its voice. A
-  // task title the reader typed and a line of facts stay in the sans.
-  voice?: Readonly<{ title?: boolean; sub?: boolean }>;
+  // Why Margince raises it. It waits in the Breakdown, or stands under the
+  // step on a card with none.
+  why?: ReactNode;
+  // A fact takes the status line. A suggestion is the step's own line and says
+  // that it is one. Absent, the step is open work.
+  says?: FocusSays;
+  // The verb carries the title's words, so the line is drawn only for a
+  // reader who gets no verb.
+  titleInVerb?: boolean;
   // A link to what the step was read from.
   insight?: ReactNode;
   // The rows that link names; the card drops it when its evidence quotes them.
@@ -73,8 +89,10 @@ export type FocusEvidence = Readonly<{
   head?: ReactNode;
   // Its words, held to two lines.
   quote?: string;
-  // Margince wrote it, so the line wears the indigo source badge.
+  // Margince filed the row, so the byline names it.
   byMargince?: boolean;
+  // Who wrote its words, where the row says so; a model's badge is violet.
+  writtenBy?: WrittenByWriter;
   // The row it quotes, so a receipt naming only that row is not said twice.
   activityId?: string;
   onOpen?: () => void;

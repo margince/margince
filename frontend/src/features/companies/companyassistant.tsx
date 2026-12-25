@@ -1,5 +1,5 @@
 import type { OpenReceipt } from "../../components/citations";
-import { Badge } from "../../design-system/atoms";
+import { AiTag } from "../../design-system/aitag";
 import { Panel, PanelBody } from "../../design-system/panel";
 import type { PickableProject } from "../../design-system/projectpicker";
 import { useT } from "../../i18n";
@@ -39,14 +39,14 @@ export function AssistantPanel({
   return (
     <Panel
       title={t("co.assistant.title")}
-      // Indigo, because everything under this head is a machine's reading of
+      // Violet, because everything under this head is a machine's reading of
       // the account: the questions are the agent's and so is every answer.
       tone="ai"
       // The disclosure is the badge, and it rides in the header band so it is
       // read before anything under it. The sentence that used to sit beside it
       // explained the panel's own epistemology to a reader who came here to
       // sell something, which is the UI talking about itself.
-      titleAction={<Badge tone="ai">{t("co.assistant.aiTag")}</Badge>}
+      titleAction={<AiTag />}
     >
       <PanelBody>
         <AskSection

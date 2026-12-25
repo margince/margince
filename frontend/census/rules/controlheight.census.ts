@@ -190,11 +190,6 @@ export const ACCEPTED = new Map<string, string>([
       "filter rows, quick filters, pages, toolbar fields, menu rows) take the coarse-pointer 44px floor",
   ],
   [
-    "worklist-rank-select",
-    "the rank NUMBER made pressable, held at the column's floor so a row " +
-      "offering no press keeps its title at the same x",
-  ],
-  [
     ".field-shell .btn-icon",
     "a glyph button inside a field, a date's calendar: a box at the control " +
       "height would grow the field by its edge",
@@ -231,7 +226,7 @@ export const ACCEPTED = new Map<string, string>([
   ],
   ["commstatus-dense", "the same target, overflowing a short row instead"],
   [
-    ".worklist-row button:not(.worklist-rank-select), .worklist-row a.btn, .worklist-row .link-button",
+    ".work-row-actions :is(button, a.btn), .worklist-row-open :is(button, a.btn)",
     "the queue's touch floor at phone width, deliberately every pressable " +
       "thing in a row rather than a list of today's verb groups",
   ],
@@ -241,9 +236,9 @@ export const ACCEPTED = new Map<string, string>([
       "every Button gets, which the link variant otherwise drops",
   ],
   [
-    "worklist-row-why",
-    "the compact row's count, which keeps the row's first line rather than " +
-      "setting it",
+    ".work-group-more > .btn",
+    "a folded group's button takes the coarse-pointer 44px floor every Button " +
+      "gets, which the link variant otherwise drops",
   ],
   // Not controls at all: a menu row, a card, an area, a hit box.
   [

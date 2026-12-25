@@ -72,10 +72,10 @@ export function EnrichedFields({
     return null;
   }
   return (
-    // Indigo is the claim that a machine produced what is inside: every value
-    // in this panel was read out of a page or a signature by the enrichment
-    // pass, and the verdict controls exist because a reader may disagree with
-    // one. The tone says who wrote the body, not that the panel leads the page.
+    // Violet claims that a machine produced what is inside. The enrichment pass
+    // read every value here out of a page or a signature, and the verdict
+    // controls let a reader disagree with one. The tone says who wrote the body,
+    // not that the panel leads the page.
     <Panel tone="ai" title={t("contact.enriched.title")}>
       <PanelBody>
         <p className="t-sub">{t("contact.enriched.sub")}</p>

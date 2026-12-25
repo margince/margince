@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { ReactNode } from "react";
 import { markdownLines } from "../../design-system/markdown-text";
 import { emailSummaryText } from "../../format/emailtext";
 import { useT } from "../../i18n";
@@ -17,7 +18,8 @@ export function ActivityExcerpt({
 }: Readonly<{
   id: string;
   title?: string;
-  fallback?: string;
+  /** What stands here until the words are read, or when there are none to show. */
+  fallback?: ReactNode;
   className?: string;
 }>) {
   const t = useT();

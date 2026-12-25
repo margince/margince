@@ -22,15 +22,17 @@ type EmailTarget = components["schemas"]["ActivityEmailTarget"];
 export function RecordDraftStep({
   target,
   intent,
-}: Readonly<{ target: EmailTarget; intent: string }>) {
+  filled,
+}: Readonly<{ target: EmailTarget; intent: string; filled?: boolean }>) {
   const t = useT();
   const reasonId = useId();
   const writeTo = useWriteTo();
   const refusal = refusalOf(target, t);
+  const variant = filled ? "ai" : "aiQuiet";
   if (refusal !== undefined) {
     return (
       <>
-        <Button variant="ai" reasonId={reasonId}>
+        <Button variant={variant} reasonId={reasonId}>
           {t("task.next.draftEmail")}
         </Button>
         <p id={reasonId} className="t-caption task-next-reason">
@@ -42,7 +44,7 @@ export function RecordDraftStep({
   if (!writeTo || target.entity_type === "contact") return null;
   return (
     <Button
-      variant="ai"
+      variant={variant}
       onClick={() =>
         writeTo({
           entityType: target.entity_type,
@@ -97,16 +99,18 @@ export function EmailVerb({
   intent,
   reasonId,
   bare,
+  filled,
 }: Readonly<{
   contact: Contact;
   intent: string;
   reasonId: string | undefined;
   bare?: boolean;
+  filled?: boolean;
 }>) {
   const t = useT();
   if (reasonId !== undefined) {
     return (
-      <Button variant="ai" reasonId={reasonId}>
+      <Button variant={filled ? "ai" : "aiQuiet"} reasonId={reasonId}>
         {t("task.next.draftEmail")}
       </Button>
     );
@@ -116,7 +120,7 @@ export function EmailVerb({
       kind="email"
       appearance="button"
       label={t("record.verb.email")}
-      draft={{ label: t("task.next.draftEmail"), intent }}
+      draft={{ label: t("task.next.draftEmail"), intent, filled }}
       address={contact.primary_email ?? undefined}
       record={{ entityType: "contact", entityId: contact.id }}
       bare={bare}

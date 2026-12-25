@@ -17,10 +17,12 @@ import {
   useClearVanishedChoice,
   useSoleProjectDefault,
 } from "../../design-system/projectpicker";
+import { VoiceBlock } from "../../design-system/voiceblock";
 import { formatDateAbbrev } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
+import { writtenByRule } from "../../lib/writtenby";
 import "../../components/company360.css";
 
 type Question = components["schemas"]["CompanyQuestion"];
@@ -43,7 +45,7 @@ const QUESTIONS: readonly Question[] = Object.keys({
  * AskCard is "Ask Margince": three prepared questions, answered from this
  * account's own records.
  *
- * The questions are buttons, not a text box. They are indigo because the agent
+ * The questions are buttons, not a text box. They are violet because the agent
  * answers them, and quiet because no one of them is the move. Each names the
  * records its answer is written from, so every sentence carries a citation the
  * reader can open. A text box answering from a subset would look the same.
@@ -142,26 +144,40 @@ export function AskSection({
           {/* The question is repeated above its answer. With three buttons and
               one answer block, a reader who scrolled cannot tell which one they
               pressed. The wrong pairing is worse than none. */}
-          <p className="co-ask-asked">{t(`co.ask.q.${readable.question}`)}</p>
-          {readable.sentences.length === 0 ? (
-            // An empty answer is a real outcome, not a failure. This reader
-            // cannot see the question's records, so there is nothing to say.
-            // The card says so, rather than writing a sentence around the gap.
-            <p className="surfacestate-empty">{t("co.ask.nothing")}</p>
-          ) : (
-            <SentenceList
-              sentences={readable.sentences}
-              onOpenRecord={onOpenRecord}
-              onOpenReceipt={onOpenReceipt}
-              onOpenEmail={onOpenEmail}
-              // Gathered under the prose, not trailing each clause. An answer
-              // is one reply to one question. A chip after every sentence
-              // breaks the reply into a list of filed facts.
-              citations="collected"
-            />
-          )}
+          <VoiceBlock
+            label={
+              <p className="co-ask-asked">
+                {t(`co.ask.q.${readable.question}`)}
+              </p>
+            }
+          >
+            {readable.sentences.length === 0 ? (
+              // An empty answer is a real outcome, not a failure. This reader
+              // cannot see the question's records, so there is nothing to say.
+              // The card says so, rather than writing a sentence around the gap.
+              <p className="surfacestate-empty">{t("co.ask.nothing")}</p>
+            ) : (
+              <SentenceList
+                kind="summary"
+                // The panel's head has the AI mark.
+                quiet
+                natures={false}
+                sentences={readable.sentences}
+                onOpenRecord={onOpenRecord}
+                onOpenReceipt={onOpenReceipt}
+                onOpenEmail={onOpenEmail}
+                // Gathered under the prose, not trailing each clause. An answer
+                // is one reply to one question. A chip after every sentence
+                // breaks the reply into a list of filed facts.
+                citations="collected"
+              />
+            )}
+          </VoiceBlock>
           <p className="co-ask-foot co-row-meta t-caption">
-            <WrittenBy by={readable.generated_by} />
+            {/* The panel's head stands for the model. */}
+            {writtenByRule(readable.generated_by) && (
+              <WrittenBy by={readable.generated_by} />
+            )}
             <span>
               {t("co.brief.generatedAt", {
                 when: formatDateAbbrev(

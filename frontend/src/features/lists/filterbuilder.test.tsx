@@ -898,7 +898,7 @@ describe("a proposed condition", () => {
     render(<Harness start={proposedPair()} />);
 
     expect(document.querySelectorAll("[data-proposed]")).toHaveLength(2);
-    expect(screen.getAllByText("Proposed")).toHaveLength(2);
+    expect(screen.getAllByText("Suggested")).toHaveLength(2);
     expect(JSON.stringify(wire())).not.toContain("proposed");
   });
 

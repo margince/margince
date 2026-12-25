@@ -50,7 +50,7 @@ describe("ConfidenceMeter", () => {
   });
 });
 
-// The badge a label renders in. Its tone is the provenance claim: indigo says a
+// The badge a label renders in. Its tone is the provenance claim: violet says a
 // model wrote it, and every other arm is the neutral badge.
 function badgeReading(text: string): HTMLElement {
   const badge = screen.getByText(text).closest<HTMLElement>(".badge");
@@ -270,19 +270,30 @@ describe("ProvenanceTag", () => {
 describe("PassportChip", () => {
   const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
-  it("names the passport it is handed, in the agent tone", () => {
+  it("names the passport it is handed in plain text, beside the agent's chip", () => {
     render(<PassportChip name="Marcus's Claude" />);
-    expect(claimsAModel("Marcus's Claude")).toBe(true);
+    expect(claimsAModel("Agent")).toBe(true);
+    expect(screen.getByText("Marcus's Claude").closest(".badge")).toBeNull();
+  });
+
+  it("draws the name alone beside a tag that already says Agent", () => {
+    const { container } = render(<PassportChip name="Marcus's Claude" bare />);
+    expect(container.textContent).toBe("Marcus's Claude");
+    cleanup();
+    expect(render(<PassportChip bare />).container.textContent).toBe("");
   });
 
   it("reads a blank name as no name", () => {
-    render(<PassportChip name="   " />);
-    expect(claimsAModel("An agent")).toBe(true);
+    const { container } = render(<PassportChip name="   " />);
+    expect(claimsAModel("Agent")).toBe(true);
+    expect(container.querySelector(".provenance-line")?.children).toHaveLength(
+      1,
+    );
   });
 
   it("says an agent acted when it has no name, and never shows an id", () => {
     const { container } = render(<PassportChip />);
-    expect(claimsAModel("An agent")).toBe(true);
+    expect(claimsAModel("Agent")).toBe(true);
     expect(container.textContent).not.toMatch(UUID);
   });
 });

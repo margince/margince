@@ -6,18 +6,20 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  type LucideIcon,
-  Sparkles,
   Table2,
   TrendingUp,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { Badge, Button, Card, Disclosure } from "../../design-system/atoms";
+import { AiTag } from "../../design-system/aitag";
+import { Button, Card, Disclosure } from "../../design-system/atoms";
+import type { Glyph } from "../../design-system/materialsymbols";
 import { Panel, PanelBody } from "../../design-system/panel";
+import { SparksGlyph } from "../../design-system/sparksmark";
 import {
   type SectionState,
   SurfaceState,
 } from "../../design-system/surfacestate";
+import { Voice } from "../../design-system/voice";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { openAnalyticsSection } from "../../lib/analytics.address";
@@ -133,14 +135,14 @@ export function WeekStepper() {
  * Without one, the head's counted sentence opens the report instead.
  */
 function WeeklyNarrative({ review }: Readonly<{ review: WeeklyReview }>) {
-  const t = useT();
   if (!review.narrated_at || !review.narrative) {
     return null;
   }
   return (
-    <Card as="div" className="brief-report-narrative">
-      <Sparkles role="img" aria-label={t("co.assistant.aiTag")} />
-      <p>{review.narrative}</p>
+    <Card as="div">
+      <Voice kind="summary" data-testid="weekly-narrative">
+        {review.narrative}
+      </Voice>
     </Card>
   );
 }
@@ -210,7 +212,7 @@ type Section = Readonly<{
   key: string;
   title: MessageKey;
   // A section that brings its own card, as the plan does, has none.
-  icon?: LucideIcon;
+  icon?: Glyph;
   aside?: ReactNode;
   footer?: ReactNode;
   body: ReactNode;
@@ -261,7 +263,7 @@ function reportSections(review: WeeklyReview): readonly Section[] {
       : []),
     ...optional(learnings?.items.length, {
       key: "observations",
-      icon: Sparkles,
+      icon: SparksGlyph,
       title: "brief.report.chapter.observations",
       aside: <AiTag />,
       body: <LearningsPanel learnings={learnings} />,
@@ -286,12 +288,6 @@ function reportSections(review: WeeklyReview): readonly Section[] {
       body: <FiguresBreakdown review={review} figures={numeric.figures} />,
     },
   ];
-}
-
-/** Margince wrote this section, at the end of its label. */
-function AiTag() {
-  const t = useT();
-  return <Badge tone="ai">{t("co.assistant.aiTag")}</Badge>;
 }
 
 /** Whether the week carries a scorecard with a block to show. */

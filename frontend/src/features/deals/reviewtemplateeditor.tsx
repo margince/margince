@@ -7,7 +7,6 @@ import { useId, useState } from "react";
 import { api } from "../../api/client";
 import { ActionRow } from "../../design-system/actionrow";
 import {
-  Badge,
   Button,
   Card,
   Checkbox,
@@ -392,11 +391,7 @@ function QuestionCard({
           )}
         </Field>
         {index === 0 && (
-          <span>
-            <Badge tone="ai" wrap>
-              {t("reviewTemplates.prefilled")}
-            </Badge>
-          </span>
+          <p className="t-caption">{t("reviewTemplates.prefilled")}</p>
         )}
         <div className="rt-q-opts">
           <Field label={t("reviewTemplates.col.answer")}>

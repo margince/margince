@@ -3,6 +3,9 @@
 
 import { ReceiptDetail } from "../../components/receiptdetail";
 import { ReceiptVerbs } from "../../components/receiptverbs";
+import { Voice } from "../../design-system/voice";
+import { VoiceBlock } from "../../design-system/voiceblock";
+import { wholeEnd } from "../../design-system/voiceend";
 import { sameCalendarDay } from "../../format/calendarday";
 import {
   formatDateTime,
@@ -37,15 +40,30 @@ export function ChangeRow({
   // A closure is the deal under its linked name, so it says only what
   // happened to it. A closure with no reason the reader may read says so.
   const closed = receipt.kind === CLOSE_LOST;
-  const reason =
-    receiptReason(receipt, t, locale) ??
-    (closed && receipt.headline ? t("brief.done.noReason") : null);
+  const reason = toldByHeadline(receipt)
+    ? null
+    : receiptReason(receipt, t, locale);
   return (
     <li className="brief-done-change" data-state={changeState(receipt)}>
-      {showHeadline && (
-        <p className="brief-done-what t-voice-story">
-          <ChangeWhat receipt={receipt} />
-        </p>
+      {(showHeadline || reason) && (
+        <VoiceBlock
+          meta={
+            closed && receipt.headline && !reason && t("brief.done.noReason")
+          }
+        >
+          <Voice inline>
+            {showHeadline && reason ? (
+              <strong>
+                <ChangeWhat receipt={receipt} />
+              </strong>
+            ) : (
+              showHeadline && <ChangeWhat receipt={receipt} />
+            )}
+            {reason && (
+              <span className="brief-done-reason">{wholeEnd(reason)}</span>
+            )}
+          </Voice>
+        </VoiceBlock>
       )}
       <time
         className="t-caption brief-done-when"
@@ -54,7 +72,6 @@ export function ChangeRow({
       >
         {changeWhen(receipt.occurred_at, asOf, locale, zone)}
       </time>
-      {reason && <p className="brief-done-reason t-voice-story">{reason}</p>}
       {receipt.customer_quote && (
         <figure className="brief-done-quote">
           <figcaption className="t-caption">
@@ -68,6 +85,17 @@ export function ChangeRow({
         <ReceiptDetail receipt={receipt} />
       </div>
     </li>
+  );
+}
+
+// A receipt from an older server sends no headline, so its summary is drawn
+// there, which ends in the reason.
+function toldByHeadline(receipt: Receipt): boolean {
+  return Boolean(
+    receipt.reason &&
+      receipt.summary &&
+      !receipt.headline &&
+      !receipt.close_date_change,
   );
 }
 
@@ -85,7 +113,7 @@ export function ChangeWhat({
       : t("brief.done.markedLost");
   }
   const headline = headlineUnder(receipt, t, locale, zone);
-  return inline ? <>· {headline}</> : headline;
+  return inline ? <>· {headline}</> : wholeEnd(headline);
 }
 
 // The dot a change wears on the deal's line: it stands, was undone, or a

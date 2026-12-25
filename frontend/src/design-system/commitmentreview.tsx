@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Sparkles } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { components } from "../api/schema";
 import { formatDateTime, formatNumber } from "../format/format";
@@ -15,6 +14,7 @@ import { Disclosure } from "./disclosure";
 import { Heading } from "./heading";
 import { usePrefersReducedMotion } from "./motion";
 import { Panel, PanelBody, PanelRow } from "./panel";
+import { SparksMark } from "./sparksmark";
 
 type Admission = components["schemas"]["CommitmentAdmission"];
 const REASONS: Readonly<Record<string, MessageKey>> = {
@@ -137,9 +137,7 @@ export function CommitmentReviewFlag({
       aria-haspopup="dialog"
       onClick={onOpen}
     >
-      <ChipFace mark={<Sparkles size={12} aria-hidden="true" />}>
-        {label}
-      </ChipFace>
+      <ChipFace mark={<SparksMark />}>{label}</ChipFace>
     </button>
   ) : (
     <Badge tone="ai" job="status">

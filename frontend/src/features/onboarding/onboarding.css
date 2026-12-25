@@ -76,7 +76,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  color: var(--aiText);
+  color: var(--ai);
 }
 .rfprov svg {
   width: 13px;
@@ -190,7 +190,7 @@
 }
 .ob-manual-progress {
   font-family: var(--fontFamilyBody);
-  color: var(--aiText);
+  color: var(--ai);
 }
 .ob-core-dialog h1 {
   margin: var(--space-3) 0 0;
@@ -252,7 +252,7 @@
   padding: var(--space-2) var(--space-1) var(--space-3);
 }
 .mw-review-heading span {
-  color: var(--aiText);
+  color: var(--ai);
   font-family: var(--fontFamilyBody);
 }
 .mw-review-heading h2 {

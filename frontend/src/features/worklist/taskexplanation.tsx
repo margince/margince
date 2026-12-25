@@ -10,18 +10,17 @@
 // drawn, because no sentence here may fit any other task.
 
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import { openCitation } from "../../components/citationroute";
 import {
   type BriefSentence,
   Citations,
   type Cited,
-  SentenceList,
 } from "../../components/citations";
 import { AiPending } from "../../design-system/aipending";
 import { AiReveal } from "../../design-system/aireveal";
 import { Button } from "../../design-system/atoms";
+import { Voice, type VoiceKind } from "../../design-system/voice";
 import { useT } from "../../i18n";
 import { useOpenSource, useSourceOpener } from "../../lib/opensource";
 import { unwrap } from "../../lib/problem";
@@ -61,55 +60,13 @@ export function explanationParts(
   };
 }
 
-/** The sections a task's details draw, in the panel's own section shape. */
-export function TaskExplanationSections({
-  taskId,
-  section,
-  todo,
-}: Readonly<{
-  taskId: string;
-  section: (heading: string, children: ReactNode) => ReactNode;
-  // The row's verbs and request check: under the recommendation's heading when
-  // there is one, else on their own, since no heading names them.
-  todo?: ReactNode;
-}>) {
-  const t = useT();
-  const explanation = useTaskExplanation(taskId);
-  const openerFor = useSourceOpener();
-  const onOpenEmail = (id: string) => openerFor({ id, kind: "email" })?.();
-  if (explanation.isPending) {
-    return section(
-      t("worklist.why.happened"),
-      <AiPending label={t("worklist.why.writing")} lines={3} />,
-    );
-  }
-  const parts = explanationParts(explanation.data?.sentences ?? []);
-  const said = (sentences: BriefSentence[]) => (
-    <AiReveal text={sentences.map((s) => s.text).join(" ")}>
-      <SentenceList
-        sentences={sentences}
-        onOpenRecord={openCitation}
-        onOpenEmail={onOpenEmail}
-      />
-    </AiReveal>
-  );
-  return (
-    <>
-      {parts.happened.length > 0 &&
-        section(t("worklist.why.happened"), said(parts.happened))}
-      {parts.stakes.length > 0 &&
-        section(t("worklist.why.consequence"), said(parts.stakes))}
-      {parts.next.length > 0
-        ? section(
-            t("worklist.why.todo"),
-            <>
-              {said(parts.next)}
-              {todo}
-            </>,
-          )
-        : todo}
-    </>
-  );
+/** A block that puts a step forward is a suggestion; any other is a reading. */
+export function explanationKind(
+  sentences: readonly BriefSentence[],
+): VoiceKind {
+  return sentences.some((s) => s.nature === "recommendation")
+    ? "suggestion"
+    : "insight";
 }
 
 export type TaskStoryParts = Readonly<{
@@ -137,7 +94,7 @@ export function storyParts(
   };
 }
 
-/** The story under Home's task title, from the cached explanation. */
+/** What Margince says of a Home task, from the cached explanation. */
 export function TaskStory({
   taskId,
   factsOnly,
@@ -151,8 +108,10 @@ export function TaskStory({
   if (story.length === 0) return null;
   const text = story.map((sentence) => sentence.text).join(" ");
   return (
-    <AiReveal text={text}>
-      <p className="t-voice-story task-home-story">{text}</p>
+    <AiReveal
+      text={explanation.data?.generated_by === "model" ? text : undefined}
+    >
+      <Voice kind={explanationKind(story)}>{text}</Voice>
     </AiReveal>
   );
 }

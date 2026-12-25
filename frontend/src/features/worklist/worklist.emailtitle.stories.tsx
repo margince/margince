@@ -3,9 +3,14 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
-import { StoryProviders } from "../../testing/story-utils";
-import { WaitingEmailLine } from "./worklist.emailtitle";
+import { WorkGroup } from "../../design-system/workrow";
+import {
+  installFetchStub,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { row } from "./worklist.fixtures";
+import { WorklistRow } from "./worklist.row";
 
 type EmailSummary = components["schemas"]["EmailSummary"];
 
@@ -37,31 +42,36 @@ function waiting(over: Partial<EmailSummary>) {
 }
 
 const meta = {
-  title: "Records/Worklist/Waiting email line",
+  title: "Records/Worklist/Mail row",
   parameters: { layout: "padded" },
 } satisfies Meta;
 export default meta;
 type Story = StoryObj;
 
-export const ReceivedAtAnInstant: Story = {
-  render: () => (
+function inbox(over: Partial<EmailSummary>) {
+  installFetchStub({ "GET /me": meRoute({}) });
+  return (
     <StoryProviders>
-      <WaitingEmailLine item={waiting({})} onOpen={() => undefined} />
+      <WorkGroup heading="Now">
+        <WorklistRow
+          key="mail"
+          item={waiting(over)}
+          owner=""
+          onOpenEmail={() => undefined}
+        />
+      </WorkGroup>
     </StoryProviders>
-  ),
-};
+  );
+}
+
+// The sender names the row, the subject stands under it, and a press opens the mail.
+export const ReceivedAtAnInstant: Story = { render: () => inbox({}) };
 
 // A message logged by its day alone names the date and no clock time.
 export const OnlyItsDayKnown: Story = {
-  render: () => (
-    <StoryProviders>
-      <WaitingEmailLine
-        item={waiting({
-          occurred_at: "2026-08-29T12:00:00Z",
-          occurred_precision: "day",
-        })}
-        onOpen={() => undefined}
-      />
-    </StoryProviders>
-  ),
+  render: () =>
+    inbox({
+      occurred_at: "2026-08-29T12:00:00Z",
+      occurred_precision: "day",
+    }),
 };

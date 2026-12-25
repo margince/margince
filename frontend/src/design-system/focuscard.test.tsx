@@ -29,6 +29,7 @@ import {
   withDoors,
 } from "./focuscard";
 import { FocusCardSkeleton } from "./focuscard.skeleton";
+import { wholeEnd } from "./voiceend";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -285,7 +286,7 @@ describe("the status line", () => {
     expect(heading).toHaveTextContent("Slipping");
     expect(heading).toHaveTextContent("No meeting");
     expect(screen.getByRole("region")).toHaveAccessibleName(
-      "Slipping No meeting",
+      `Slipping ${wholeEnd("No meeting")}`,
     );
   });
 
@@ -323,7 +324,10 @@ describe("the signals", () => {
     expect(lit[0]).toHaveTextContent("Value c");
     rerender(
       <FocusCard
-        status={{ word: "Not assessed", tone: "neutral" }}
+        status={{
+          word: "Not assessed",
+          tone: "neutral",
+        }}
         empty={null}
         signals={many}
         driving="c"

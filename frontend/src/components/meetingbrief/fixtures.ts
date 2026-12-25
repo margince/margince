@@ -44,7 +44,12 @@ function section(
 const NINE: BriefSection[] = [
   section("header", [
     {
-      text: "Retrofit-Abstimmung with Anna Weber, 24 June, 15:00.",
+      text: "Retrofit-Abstimmung with Brandt Automotive.",
+      nature: "fact",
+      evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
+    },
+    {
+      text: "Last touch was 4 days ago.",
       nature: "fact",
       evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
     },
@@ -195,23 +200,11 @@ export const briefWithPlan: MeetingBrief = {
 
 // A booking the buyer asked for: the plan leads with their request, cites the
 // message it came from, and asks about it. Built by adding to the rep's plan.
-// The header line names the same moved start as `starts_at`.
 export const briefWithRequest: MeetingBrief = {
   ...briefWithPlan,
   starts_at: "2026-06-26T08:15:00Z",
   starts_precision: "instant",
   duration_seconds: 1800,
-  sections: NINE.map((part) =>
-    part.kind === "header"
-      ? section("header", [
-          {
-            text: "Retrofit-Abstimmung with Anna Weber, 26 June, 15:15.",
-            nature: "fact",
-            evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
-          },
-        ])
-      : part,
-  ),
   plan: {
     ...(briefWithPlan.plan as NonNullable<MeetingBrief["plan"]>),
     readiness: "prepared",
@@ -351,4 +344,39 @@ export const briefPrepared: MeetingBrief = {
       },
     ],
   },
+};
+
+// The prepared brief in German, with words no phone line holds whole.
+export const briefGerman: MeetingBrief = {
+  ...briefPrepared,
+  sections: [
+    section("header", [
+      {
+        text: "Retrofit-Abstimmung mit Brandt Fahrzeugtechnik.",
+        nature: "fact",
+        evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
+      },
+    ]),
+    section("commitments", [
+      {
+        text: "Dein Team schuldet Anna Weber: die Fahrzeugflottenmodernisierungskostenaufstellung je Betriebshof.",
+        nature: "fact",
+        evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
+      },
+      {
+        text: "Anna Weber schuldet deinem Team: die Ladeinfrastrukturgenehmigungsunterlagen.",
+        nature: "fact",
+        evidence: [
+          { entity_type: "deal", entity_id: DEAL, name: "Flottenumrüstung" },
+        ],
+      },
+    ]),
+    section("talking_points", [
+      {
+        text: "Zeig zuerst die Betriebshofbestandsaufnahmeergebnisse, dann den Preis.",
+        nature: "recommendation",
+        evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
+      },
+    ]),
+  ],
 };

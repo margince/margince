@@ -56,10 +56,14 @@ const canonical: Record<string, string> = {
   "--borderStrong": "#D1D8D4",
   "--teal": "#0E7490",
   "--bgInkField": "#13231D",
-  "--ai": "#5B61D6",
-  "--aiLight": "rgba(91,97,214,.08)",
-  "--aiMed": "rgba(91,97,214,.30)",
-  "--aiText": "#3F45B0",
+  "--ai": "#6526B9",
+  "--aiLight": "rgba(100,43,180,.08)",
+  "--aiChip": "rgba(100,43,180,.145)",
+  "--aiMed": "rgba(100,43,180,.32)",
+  "--aiChipGround": "color-mix(in srgb, #642bb4 15.4%, var(--bgElevated))",
+  "--textOnAi": "#fff",
+  "--voiceWash": "color-mix(in srgb, #642bb4 8%, var(--bgElevated))",
+  "--voiceMark": "var(--ai)",
   // The five states, light. Only the BASE of each is a choice; every other
   // member is derived from it, and the derivation itself is asserted further
   // down rather than repeated here — this table is the pin that says a value
@@ -114,8 +118,8 @@ const canonical: Record<string, string> = {
     "color-mix(in oklab, var(--discovery) 12%, var(--bgElevated))",
   "--borderNoticeDiscovery":
     "color-mix(in oklab, var(--discovery) 30%, var(--bgElevated))",
-  "--bgNoticeAi": "color-mix(in oklab, var(--ai) 12%, var(--bgElevated))",
-  "--borderNoticeAi": "color-mix(in oklab, var(--ai) 30%, var(--bgElevated))",
+  "--bgNoticeAi": "color-mix(in srgb, #642bb4 10%, var(--bgElevated))",
+  "--borderNoticeAi": "color-mix(in srgb, #642bb4 26%, var(--bgElevated))",
   "--r-xs": "4px",
   "--r-sm": "8px",
   "--r-control": "var(--r-sm)",
@@ -125,7 +129,7 @@ const canonical: Record<string, string> = {
   "--fontFamilyHeading": '"Outfit",system-ui,sans-serif',
   "--fontFamilyBody": '"Geist",system-ui,sans-serif',
   "--fontFamilyMono": '"Geist Mono",ui-monospace,monospace',
-  "--fontFamilySerif": '"Newsreader",ui-serif,serif',
+  "--fontFamilySerif": '"Aleo",ui-serif,serif',
 };
 
 // A media query opened INSIDE :root ends the block early, and every token
@@ -454,7 +458,8 @@ describe("Ledger-Green token layer (B-EP09.1)", () => {
         ),
         "--segmentPressed": ["--textPrimary"],
         "--accent": ["--textOnAccentControl"],
-        "--ai": ["--textOnAccent"],
+        "--ai": ["--textOnAi"],
+        "--aiChipGround": ["--ai"],
         "--textPrimary": ["--bgPage", "--textInverse"],
       };
       const failures: string[] = [];
@@ -483,7 +488,7 @@ describe("Ledger-Green token layer (B-EP09.1)", () => {
       // family left off this list is a contrast pair nothing measures.
       const pairs = [
         ["--accentText", "--accentLight"],
-        ["--aiText", "--aiLight"],
+        ["--ai", "--aiLight"],
         ...states.map((state) => [`--${state}Text`, `--${state}Bg`]),
         // --bgChip is the NEUTRAL member, whose ink its family does not fix:
         // it carries whatever the chip's rule sets, so every role that lands
@@ -509,6 +514,18 @@ describe("Ledger-Green token layer (B-EP09.1)", () => {
         }
       }
       expect(failures.join("\n")).toBe("");
+    });
+
+    // The AI chip carries words on a pane, and on a pane inside one.
+    it("reads the AI ink on its own chip, both themes", () => {
+      for (const [theme, pal] of Object.entries(themes)) {
+        for (const ground of ["--ladder1Solid", "--ladder2", "--ladder3"]) {
+          expect(
+            contrastOf(pal["--ai"], composite(pal["--aiChip"], pal[ground])),
+            `${theme} on ${ground}`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      }
     });
 
     // Tinted grounds known to hold a field, named by hand: which box holds a

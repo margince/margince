@@ -148,6 +148,7 @@ it("sets the moment aside, and the Undo puts it back", async () => {
   expect(undo.searchParams.get("evidence_fingerprint")).toBe("fp-quiet");
 });
 
+// Its headline says the rule's name again, so the card states the reason.
 const WAITING: ContactMoment = {
   ...MOMENT,
   claim_key: "moment:awaiting_reply",
@@ -205,21 +206,21 @@ it("marks our message done, and the Undo picks it back up", async () => {
   renderPage();
   const user = userEvent.setup();
 
-  await screen.findByText(WAITING.headline);
+  await screen.findByText(WAITING.why_now);
   await user.click(
     screen.getByRole("button", {
       name: en["worklist.disposition.verb.handled"],
     }),
   );
 
-  await waitFor(() => expect(screen.queryByText(WAITING.headline)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(WAITING.why_now)).toBeNull());
   expect(sent).toEqual([{ disposition: "handled" }]);
   await screen.findByText(en["contact.moment.doneToast"]);
   await user.click(
     await screen.findByRole("button", { name: en["common.undo"] }),
   );
 
-  await screen.findByText(WAITING.headline);
+  await screen.findByText(WAITING.why_now);
   const undo = new URL(undoUrls[0] ?? "", "https://margince.test");
   expect(undo.pathname).toMatch(/\/activities\/a-sent\/disposition$/);
   expect(undo.searchParams.get("scope")).toBe("mine");
@@ -236,7 +237,7 @@ it("offers no Done where the server named nothing a press would change", async (
   });
   renderPage();
 
-  await screen.findByText(WAITING.headline);
+  await screen.findByText(WAITING.why_now);
   expect(
     screen.queryByRole("button", {
       name: en["worklist.disposition.verb.handled"],

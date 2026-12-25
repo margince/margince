@@ -13,14 +13,17 @@ import type { Locale, Translator } from "../i18n";
 import { labelFor } from "./labelfor";
 import { messageDetail, NOT_HELD, readerOpens } from "./standingmarks";
 import { displayedBody, displayedSubject } from "./systemdisplay";
+import type { WrittenByWriter } from "./writtenby";
 
 type Activity = components["schemas"]["Activity"];
 
 /** The newest thing said on a record, in the words of the row that said it. */
 export type StandingLatest = Readonly<{
   id: string;
-  // Margince wrote it, so the line wears the indigo source badge.
+  // Margince filed it, so the line names Margince.
   byMargince: boolean;
+  // Who wrote its words, where the row says so.
+  writtenBy?: WrittenByWriter;
   kind: string;
   // Who it was from or to, when the row names them.
   detail?: string;
@@ -88,6 +91,7 @@ function latestOf(
   return {
     id: row.id,
     byMargince: row.automatic_kind === "product",
+    writtenBy: bodyWriter(row),
     kind: t(labelFor(ACTIVITY_KIND_LABEL, row.kind)),
     detail: messageDetail(row, t) ?? colleagueName(row),
     when: activityDay(
@@ -100,6 +104,17 @@ function latestOf(
     text,
     onOpen,
   };
+}
+
+// The server lists the parts a model wrote. A row with no system display says
+// nothing about its writer.
+function bodyWriter({
+  system_display: display,
+}: Activity): WrittenByWriter | undefined {
+  if (!display) {
+    return undefined;
+  }
+  return display.generated_parts?.includes("body") ? "model" : "deterministic";
 }
 
 /**
@@ -131,6 +146,7 @@ function evidenceOf(latest: StandingLatest): FocusEvidence {
     head: [latest.kind, latest.detail, latest.when].filter(Boolean).join(" · "),
     quote: latest.text,
     byMargince: latest.byMargince,
+    writtenBy: latest.writtenBy,
     activityId: latest.id,
     onOpen: latest.onOpen,
   };

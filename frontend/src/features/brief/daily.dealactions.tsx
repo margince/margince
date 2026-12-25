@@ -4,6 +4,7 @@
 import { ArrowRight } from "lucide-react";
 import { dealConversation } from "../../components/homedealaction";
 import { AppLink } from "../../design-system/applink";
+import { Button } from "../../design-system/button";
 import { useT } from "../../i18n";
 import { actionText, dealHref, readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
@@ -39,9 +40,14 @@ export function DealName({
   const name = conciseDealName(row.name);
   if (go.href) return <AppLink href={go.href}>{name}</AppLink>;
   return (
-    <button type="button" className="link-button" onClick={go.press}>
+    <Button
+      variant="link"
+      align="start"
+      className="btn-valuelabel"
+      onClick={go.press}
+    >
       {name}
-    </button>
+    </Button>
   );
 }
 

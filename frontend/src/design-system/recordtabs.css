@@ -187,7 +187,7 @@
   position: relative;
   isolation: isolate;
   padding-block: calc((var(--recordtabs-face) - 1lh) / 2)
-    calc((var(--recordtabs-face) - 1lh) / 2 + var(--recordtabs-band));
+    calc(var(--space-3) - 1px);
   padding-inline: var(--recordtabs-pad);
   border: 0;
   color: var(--textSecondary);
@@ -217,6 +217,17 @@
   inset-block-end: 0;
   border-block-end: var(--recordtabs-rule) solid var(--recordtabs-ink);
   pointer-events: none;
+}
+/* A finger's tab keeps its 44px, so the whole band stays under its words. */
+@media (pointer: coarse) {
+  .recordtabs-tab,
+  .recordtabs-more .overflow-menu-labelled {
+    padding-block-end: calc(
+      (var(--recordtabs-face) - 1lh) /
+      2 +
+      var(--recordtabs-band)
+    );
+  }
 }
 /* A count is a quiet figure after its name, not a chip: chips in a row of
    places read as buttons, and the current tab's count stays as quiet. */
@@ -314,8 +325,8 @@
   }
 }
 
-/* Something waits behind this tab. An accent dot rather than an indigo one:
-   indigo claims an agent proposed something, and what this marks is only that
+/* Something waits behind this tab. An accent dot rather than a violet one:
+   violet claims an agent proposed something, and what this marks is only that
    a surface holds an action nobody has taken yet. */
 .recordtabs-mark {
   display: inline-block;

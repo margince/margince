@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
 import { FocusCard, type FocusStep } from "../design-system/focuscard";
+import { wholeEnd } from "../design-system/voiceend";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
 import type { EntityKind } from "../lib/entity";
@@ -106,7 +107,10 @@ function scoped(
   );
 }
 
-const ACTIVE = { word: "Active", tone: "neutral" } as const;
+const ACTIVE = {
+  word: "Active",
+  tone: "neutral",
+} as const;
 
 const PILOT: FocusStep = {
   key: "pilot",
@@ -146,7 +150,7 @@ describe("what just came in, as a step on the Focus card", () => {
 
   it("adds no step when nothing came in", () => {
     withProviders(scoped(undefined, <Card steps={[PILOT]} />));
-    expect(slot()?.textContent).toContain("Send the pilot results");
+    expect(slot()?.textContent).toContain(wholeEnd("Send the pilot results"));
     expect(screen.queryByText("New email")).toBeNull();
   });
 
@@ -168,13 +172,13 @@ describe("what just came in, as a step on the Focus card", () => {
     withProviders(
       scoped(MAIL_IN, <Card steps={[{ ...PILOT, kind: "urgent" }]} />),
     );
-    expect(slot()?.textContent).toContain("Send the pilot results");
+    expect(slot()?.textContent).toContain(wholeEnd("Send the pilot results"));
     expect(screen.getByText("+1 more")).toBeTruthy();
   });
 
   it("stays out where the step in hand already cites it", () => {
     withProviders(scoped(MAIL_IN, <Card steps={[PILOT]} about={["mail"]} />));
-    expect(slot()?.textContent).toContain("Send the pilot results");
+    expect(slot()?.textContent).toContain(wholeEnd("Send the pilot results"));
     expect(screen.queryByText("Re: Pricing for 40 seats")).toBeNull();
   });
 

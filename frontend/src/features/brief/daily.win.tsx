@@ -4,7 +4,7 @@
 import { ArrowRight, Check, Minus, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { AppLink } from "../../design-system/applink";
-import { Modal } from "../../design-system/atoms";
+import { Card, Modal } from "../../design-system/atoms";
 import {
   DrawerBody,
   DrawerFoot,
@@ -12,6 +12,7 @@ import {
 } from "../../design-system/drawerbands";
 import { EmailReference } from "../../design-system/emailreference";
 import { Heading } from "../../design-system/heading";
+import { Voice } from "../../design-system/voice";
 import { formatMoneyWhole } from "../../format/format";
 import { formatDayMonth } from "../../format/format.dates";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
@@ -221,9 +222,11 @@ function WinStory({
         </DrawerHead>
         <DrawerBody className="daily-story">
           <DailyPlate scene={sceneOf(milestone)} />
-          <p className="daily-win-title t-voice-headline" data-voice>
-            <em>{said.name}</em> {said.outcome}
-          </p>
+          <div className="daily-win-title">
+            <Voice kind="update">
+              <em>{said.name}</em> {said.outcome}
+            </Voice>
+          </div>
           <p className="daily-story-title">{t("daily.win.trailTitle")}</p>
           <ol className="daily-win-trail-steps">
             {trail.map((step) => (
@@ -328,12 +331,11 @@ function WinStrip({
     >
       {!folded && <DailyPlate scene={sceneOf(milestone)} />}
       <div className="daily-win-text">
-        <p
-          className={`daily-win-title ${folded ? "t-voice" : "t-voice-lead"}`}
-          data-voice
-        >
-          <em>{said.name}</em> {said.outcome}
-        </p>
+        <div className="daily-win-title">
+          <Voice kind="update">
+            <em>{said.name}</em> {said.outcome}
+          </Voice>
+        </div>
         {!folded && (
           <p className="daily-win-proof">
             {[when, stagesOf(milestone, t), record.amount]
@@ -405,7 +407,7 @@ export function DailyMoved({
     : sentFiles(data, locale, zone).slice(0, MOVED_ROWS);
   if (!recent.length && !files.length) return null;
   return (
-    <section className="daily-moved" aria-labelledby={titleId}>
+    <Card className="daily-moved" ariaLabelledBy={titleId}>
       <p className="daily-moved-eyebrow">
         {t(files.length ? "daily.moved.work" : "daily.moved.eyebrow")}
       </p>
@@ -441,7 +443,7 @@ export function DailyMoved({
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }
 

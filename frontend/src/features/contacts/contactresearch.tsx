@@ -94,7 +94,7 @@ export function ContactResearchTab({
         answer={t("contact.chapter.sourcesAnswer")}
         action={
           onResearch ? (
-            <Button variant="ai" onClick={onResearch}>
+            <Button variant="aiQuiet" onClick={onResearch}>
               {t("contact.chapter.researchAction")}
             </Button>
           ) : undefined

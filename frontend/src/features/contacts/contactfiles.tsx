@@ -148,7 +148,7 @@ export function ContactFilesTab({
         titleAction={
           <>
             <Button
-              variant="ai"
+              variant="aiQuiet"
               reasonId={refusedReasonId}
               disabled={capturing}
               onClick={() => setCapturing(true)}

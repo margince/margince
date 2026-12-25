@@ -16,7 +16,6 @@ import {
 import { listIsComplete } from "./worklistcounts";
 import "./worklist.css";
 import "./worklist.embedded.css";
-import { FoldsEqualVerbs } from "./worklist.rowverbs";
 
 // The Worklist: one ranked list, not fourteen lanes.
 //
@@ -39,7 +38,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { WorklistBody } from "./worklist.body";
 import { accumulatedDay } from "./worklist.reads";
 
-// Home's drawer restyles the queue as Home's cards (worklist.embedded.css).
+// Home's drawer lays out the list's head for itself (worklist.embedded.css).
 function shellClass(embedded: boolean): string {
   return embedded ? "wrap worklist worklist-embedded" : "wrap worklist";
 }
@@ -56,31 +55,14 @@ type ScreenProps = Readonly<{
   embedded?: boolean;
 }>;
 
-// The Worklist screen. Home's drawer draws calm cards, so its rows fold their
-// equal verbs into the menu.
-export function WorklistScreen(props: ScreenProps = {}) {
-  return (
-    <FoldsEqualVerbs.Provider value={props.embedded ?? false}>
-      <WorklistShell {...props} />
-    </FoldsEqualVerbs.Provider>
-  );
-}
-
-function WorklistShell({ opensOn, embedded = false }: ScreenProps) {
+export function WorklistScreen({
+  opensOn,
+  embedded = false,
+}: ScreenProps = {}) {
   const readerZone = useViewerZone();
   const t = useT();
-  const {
-    scope,
-    view,
-    filter,
-    owner,
-    selectedId,
-    setScope,
-    setView,
-    setFilter,
-    setOwner,
-    setSelectedId,
-  } = useWorklistAddress(opensOn, embedded);
+  const { scope, view, filter, owner, setScope, setView, setFilter, setOwner } =
+    useWorklistAddress(opensOn, embedded);
   const [openEmail, setOpenEmail] = useOpenEmail();
   const day = useWorklist(
     scope,
@@ -151,12 +133,10 @@ function WorklistShell({ opensOn, embedded = false }: ScreenProps) {
             view={view}
             filter={filter}
             owner={owner}
-            selectedId={selectedId}
             onScope={setScope}
             onView={setView}
             onFilter={setFilter}
             onOwner={setOwner}
-            onSelect={setSelectedId}
             onOpenEmail={setOpenEmail}
             cursor={day.data?.pages.at(-1)?.next_cursor ?? undefined}
             complete={listIsComplete(day.data?.pages.at(-1))}

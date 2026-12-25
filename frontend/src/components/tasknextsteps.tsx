@@ -390,7 +390,7 @@ function MailSteps({
   }
   return (
     <>
-      {target && <RecordDraftStep target={target} intent={intent} />}
+      {target && <RecordDraftStep target={target} intent={intent} filled />}
       {after}
     </>
   );
@@ -437,7 +437,7 @@ function MeetStep({ contactId }: Readonly<{ contactId: string }>) {
     <CalendarPlus aria-hidden="true" />,
     t("scheduling.bookContact"),
     undefined,
-    "btn btn-primary",
+    true,
   );
 }
 
@@ -462,6 +462,7 @@ function ContactSteps({
         contact={contact}
         intent={intent}
         reasonId={refusal === undefined ? undefined : reasonId}
+        filled
       />
       {after}
       {offerOpen &&

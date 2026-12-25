@@ -244,7 +244,7 @@ export function OnboardingStage({
   flow: string;
   /**
    * Whether this installation has a model bound, which is the ONLY thing the
-   * room's indigo means. It is read from the server rather than set per screen:
+   * room's violet means. It is read from the server rather than set per screen:
    * inventing a second trigger is how one colour acquires two meanings.
    */
   lit: boolean;

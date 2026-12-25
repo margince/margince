@@ -1027,8 +1027,8 @@
   margin-inline-end: var(--controlGap);
 }
 
-/* Something waits behind this option. An accent dot rather than an indigo one:
- * indigo claims an agent proposed something, and what this marks is only that
+/* Something waits behind this option. An accent dot rather than a violet one:
+ * violet claims an agent proposed something, and what this marks is only that
  * a surface has an action nobody has taken yet. */
 .segmented-mark {
   display: inline-block;
@@ -2159,6 +2159,10 @@ span.error-line {
 }
 .overflow-menu-items .btn-danger > .action-glyph {
   color: inherit;
+}
+/* The spark is drawn smaller than a glyph and keeps a glyph's column. */
+.overflow-menu-items .btn > .sparks-mark {
+  margin-inline: calc((var(--controlIcon) - 12px) / 2);
 }
 /* One left x for every label while an item is in flight: a pending Button
    leads with its busy mark, so the other rows reserve that column, empty. */

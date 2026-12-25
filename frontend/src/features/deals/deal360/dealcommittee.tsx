@@ -5,11 +5,12 @@
 // face, a name and one line of facts. A seat Margince added carries its mark.
 // A row's verbs show while the row is hovered or holds focus.
 
-import { Plus, Sparkles } from "lucide-react";
+import { Plus } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import type { components } from "../../../api/schema";
 import { Avatar } from "../../../design-system/avatar";
 import { Heading } from "../../../design-system/heading";
+import { SparksGlyph } from "../../../design-system/sparksmark";
 import {
   SurfaceState,
   sectionState,
@@ -299,13 +300,13 @@ function ContactRow({
   );
 }
 
-// The indigo mark says an agent of ours chose this seat. The hidden words say
+// The violet mark says an agent of ours chose this seat. The hidden words say
 // so for a reader who cannot see the glyph.
 function AddedMark() {
   const t = useT();
   return (
     <span className="dc-added">
-      <Sparkles aria-hidden="true" />
+      <SparksGlyph />
       <span className="sr-only">{t("deal.committee.added")}</span>
     </span>
   );
@@ -327,7 +328,7 @@ function ColleagueName({
         <>
           {" "}
           <span ref={ref} className="dc-added" {...trigger}>
-            <Sparkles aria-hidden="true" />
+            <SparksGlyph />
             <span className="sr-only">{t("deal.committee.added")}</span>
           </span>
           {tip}

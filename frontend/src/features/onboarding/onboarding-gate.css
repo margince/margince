@@ -204,7 +204,7 @@
 }
 
 /* Which model is about to read the site, stated before the address is handed
-   over. AI indigo, never the brand accent — this is disclosure, not an action. */
+   over. AI violet, never the brand accent — this is disclosure, not an action. */
 .ob-gate-ai {
   display: flex;
   align-items: baseline;
@@ -214,7 +214,7 @@
 }
 
 .ob-gate-ai span {
-  color: var(--aiText);
+  color: var(--ai);
   font-family: var(--fontFamilyBody);
 }
 
@@ -280,7 +280,7 @@
   align-items: center;
   gap: var(--space-2);
   font-family: var(--fontFamilyBody);
-  color: var(--aiText);
+  color: var(--ai);
 }
 @keyframes ob-scan-fade {
   from {
@@ -304,7 +304,7 @@
   height: 9px;
   flex: none;
   border-radius: var(--r-full);
-  background: var(--aiText);
+  background: var(--ai);
   animation: ob-scan-pulse 2s ease-in-out infinite;
 }
 @keyframes ob-scan-pulse {
@@ -395,7 +395,7 @@
 .ob-scan-cost-label {
   margin: 0;
   font-family: var(--fontFamilyBody);
-  color: var(--aiText);
+  color: var(--ai);
 }
 .ob-scan-cost-line {
   margin: 0;

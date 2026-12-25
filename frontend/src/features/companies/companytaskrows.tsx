@@ -18,8 +18,8 @@ import { useLocale, useT } from "../../i18n";
 import { taskWriteKeys } from "../../lib/activitykeys";
 import { useTaskDueClocks } from "../../lib/companyzone";
 import { taskTypeOf } from "../../lib/tasktype";
-import "../../components/taskmeta.css";
 import "./companytabs.css";
+import "./taskmeta.css";
 
 type Company360 = components["schemas"]["Company360"];
 type NextStep = NonNullable<Company360["next_steps"]>["data"][number];

@@ -15,5 +15,5 @@ export const chipInks: readonly string[] = [
   "--textSecondary",
   "--tealText",
   "--accentText",
-  "--aiText",
+  "--ai",
 ];

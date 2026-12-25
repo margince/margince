@@ -137,5 +137,9 @@ function BriefEditor({
 /** Says Margince wrote the brief from the customer's email. */
 function ByModelMark({ shown }: Readonly<{ shown?: boolean }>) {
   const t = useT();
-  return shown ? <Badge tone="ai">{t("deal.brief.byModel")}</Badge> : null;
+  return shown ? (
+    <Badge job="category" tone="ai" detail={t("deal.brief.byModel")}>
+      {t("voiceKind.summary")}
+    </Badge>
+  ) : null;
 }
