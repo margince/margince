@@ -66,8 +66,8 @@ internal/modules/consent/qualifyingground.go
 internal/modules/contacts/acquiredhistory.go
 internal/modules/contacts/domainvendor.go
 internal/modules/contacts/enrichcandidates.go
-internal/modules/contacts/initialsrepair.go
 internal/modules/contacts/leadslaworkflow.go
+internal/modules/contacts/namerepairevidence.go
 internal/modules/deals/championcover.go
 internal/modules/deals/evidenceauthorship.go
 internal/modules/privacy/sarjudgements.go

@@ -32,6 +32,7 @@ const (
 	DeferredTooLong     = "deferred_too_long"
 	MailSetupIncomplete = "mail_setup_incomplete"
 	ReplyWindowClosed   = "reply_window_closed"
+	ChatWithColleague   = "chat_with_colleague"
 	RecipientRefused    = "recipient_refused"
 	RecipientNotAllowed = "recipient_not_allowed"
 	Undelivered         = "undelivered"
@@ -53,6 +54,7 @@ var byPhrase = []struct{ phrase, code string }{
 	{"cannot send messages", MailboxCannotSend},
 	{"connection cannot transmit messages", MailboxCannotSend},
 	{"reply window closed before the reply went out", ReplyWindowClosed},
+	{"chat is a colleague's own", ChatWithColleague},
 	{"no longer reads the shared mailbox", SharedMailboxGone},
 	{"account is no longer active", SenderInactive},
 	{"holds a read-only seat", SenderInactive},

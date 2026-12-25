@@ -2655,6 +2655,33 @@ public.capture_backfill_creation.text_bound_insert CREATE TRIGGER text_bound_ins
 public.capture_backfill_creation.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_backfill_creation FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"kind":20000}')
 public.capture_backfill_creation_pkey CREATE UNIQUE INDEX capture_backfill_creation_pkey ON public.capture_backfill_creation USING btree (backfill_id, kind, subject)
 public.capture_backfill_pkey CREATE UNIQUE INDEX capture_backfill_pkey ON public.capture_backfill USING btree (id)
+public.capture_chat_notice acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.capture_chat_notice.activity_id uuid gen=- def=-
+public.capture_chat_notice.capture_chat_notice_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES activity(id) ON DELETE SET NULL
+public.capture_chat_notice.capture_chat_notice_chat_hash_check CHECK ((octet_length(chat_hash) = 32))
+public.capture_chat_notice.capture_chat_notice_connection_id_event_hash_key UNIQUE NULLS NOT DISTINCT (connection_id, event_hash)
+public.capture_chat_notice.capture_chat_notice_connection_id_fkey FOREIGN KEY (connection_id) REFERENCES channel_connection(id) ON DELETE CASCADE
+public.capture_chat_notice.capture_chat_notice_event_hash_check CHECK ((octet_length(event_hash) = 32))
+public.capture_chat_notice.capture_chat_notice_kind_check CHECK ((kind = ANY (ARRAY['confirmed'::text, 'filed'::text, 'settled'::text, 'guide'::text, 'pick'::text])))
+public.capture_chat_notice.capture_chat_notice_member_id_fkey FOREIGN KEY (member_id) REFERENCES app_user(id) ON DELETE CASCADE
+public.capture_chat_notice.capture_chat_notice_pkey PRIMARY KEY (id)
+public.capture_chat_notice.channel_provider text NOT NULL gen=- def=-
+public.capture_chat_notice.chat_hash bytea NOT NULL gen=- def=-
+public.capture_chat_notice.claimed_at timestamp with time zone gen=- def=-
+public.capture_chat_notice.connection_id uuid gen=- def=-
+public.capture_chat_notice.created_at timestamp with time zone NOT NULL gen=- def=now()
+public.capture_chat_notice.event_hash bytea NOT NULL gen=- def=-
+public.capture_chat_notice.id uuid NOT NULL gen=- def=uuidv7()
+public.capture_chat_notice.kind text NOT NULL gen=- def=-
+public.capture_chat_notice.member_id uuid NOT NULL gen=- def=-
+public.capture_chat_notice.message_id text gen=- def=-
+public.capture_chat_notice.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_chat_notice FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"kind": 120, "message_id": 20000, "channel_provider": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"channel_provider":20000,"kind":120,"message_id":20000}')
+public.capture_chat_notice.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_chat_notice FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 120, "message_id": 20000, "channel_provider": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"channel_provider":20000,"kind":120,"message_id":20000}')
+public.capture_chat_notice.written_at timestamp with time zone NOT NULL gen=- def=-
+public.capture_chat_notice_activity_idx CREATE INDEX capture_chat_notice_activity_idx ON public.capture_chat_notice USING btree (activity_id) WHERE (activity_id IS NOT NULL)
+public.capture_chat_notice_connection_id_event_hash_key CREATE UNIQUE INDEX capture_chat_notice_connection_id_event_hash_key ON public.capture_chat_notice USING btree (connection_id, event_hash) NULLS NOT DISTINCT
+public.capture_chat_notice_member_idx CREATE INDEX capture_chat_notice_member_idx ON public.capture_chat_notice USING btree (member_id)
+public.capture_chat_notice_pkey CREATE UNIQUE INDEX capture_chat_notice_pkey ON public.capture_chat_notice USING btree (id)
 public.capture_connection acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.capture_connection.account_bound_at timestamp with time zone gen=- def=-
 public.capture_connection.account_label text gen=- def=-
@@ -10559,6 +10586,7 @@ BEGIN
     END IF;
 END
 public.raw_capture acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.raw_capture.ask_acked_at timestamp with time zone gen=- def=-
 public.raw_capture.ask_attempts smallint NOT NULL gen=- def=0
 public.raw_capture.ask_batch_id uuid gen=- def=-
 public.raw_capture.ask_claimed_at timestamp with time zone gen=- def=-

@@ -67,6 +67,7 @@ func CaptureMintedForSeatTx(ctx context.Context, tx pgx.Tx, seat ids.UUID, candi
 		        WHERE a.entity_type = 'contact' AND a.entity_id = p.id
 		          AND a.action <> 'create'
 		          AND NOT `+storekit.RecordSourceCorrectionSQL("a")+`
+		          AND coalesce(a.actor_id, '') NOT IN (`+nameRepairActorsSQL+`)
 		          AND NOT `+captureWriterSQL("a.actor_id", "$3", "$4", "$6")+`)
 		   -- A merge is audited on the contact it retired, naming the survivor.
 		   AND NOT EXISTS (
