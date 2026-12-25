@@ -393,7 +393,7 @@ func TestReviewRefusalUsesTheActualRemainingWaitAndTheLocalDay(t *testing.T) {
 	day := reviewDay{local: last.Add(8 * time.Minute), lastRequest: &last, extras: []string{"one", "two"}, requested: 1}
 	check := func(daily bool, want time.Time) {
 		t.Helper()
-		_, err := day.extra()
+		_, err := day.manual(reviewStamp{})
 		limit, ok := err.(*RefreshLimit)
 		if !ok || limit.Daily != daily || limit.RetryAfter != want.Sub(day.local) {
 			t.Fatalf("wanted limit daily=%t until %s, got %#v", daily, want, err)
@@ -401,7 +401,7 @@ func TestReviewRefusalUsesTheActualRemainingWaitAndTheLocalDay(t *testing.T) {
 	}
 	check(false, last.Add(10*time.Minute))
 	day.local = last.Add(10 * time.Minute)
-	if got, err := day.extra(); err != nil || got != "two" {
+	if got, err := day.manual(reviewStamp{}); err != nil || got != "two" {
 		t.Fatalf("at cooldown boundary: %s %v", got, err)
 	}
 	day.requested = 2

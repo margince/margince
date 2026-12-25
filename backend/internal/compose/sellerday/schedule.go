@@ -97,10 +97,7 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.P
 		if err != nil {
 			return err
 		}
-		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil {
-			return err
-		}
-		trigger, err = day.availableTrigger(runCtx, tx, stamp, ref)
+		trigger, err = day.availableTrigger(runCtx, tx, stamp, ref, false)
 		return err
 	})
 	if err != nil || day.local.IsZero() || day.busy {
