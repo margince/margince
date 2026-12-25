@@ -11,6 +11,7 @@ import type { components } from "../api/schema";
 import { useToast } from "../design-system/toast";
 import { formatNumber } from "../format/format";
 import { type Locale, translatePlural, useLocale, useT } from "../i18n";
+import { useSeatUndo } from "./seatundo";
 import { calendarSnooze } from "./snoozetime";
 import { useViewerZone } from "./viewerzone";
 import { doneFailure, useMarkRowsDone } from "./worklistdone";
@@ -111,6 +112,7 @@ export function usePutDown(item: WorklistItem) {
   const t = useT();
   const { locale } = useLocale();
   const toast = useToast();
+  const seatUndo = useSeatUndo();
   const set = useSetDisposition();
   const clear = useClearDisposition();
   const done = useMarkRowsDone();
@@ -159,17 +161,14 @@ export function usePutDown(item: WorklistItem) {
     const settled = {
       onSuccess: () =>
         toast.show(doneText(disposition, until, item.source, t, locale), {
-          action: {
-            kind: "undo",
-            label: t("worklist.disposition.undo"),
-            onAct: () =>
-              handled
-                ? done.mutate({ rows: [row], reopen: true }, undoFailed)
-                : clear.mutate(
-                    { activityId: item.id, scope: undoScope(disposition) },
-                    undoFailed,
-                  ),
-          },
+          action: seatUndo(t("worklist.disposition.undo"), () =>
+            handled
+              ? done.mutate({ rows: [row], reopen: true }, undoFailed)
+              : clear.mutate(
+                  { activityId: item.id, scope: undoScope(disposition) },
+                  undoFailed,
+                ),
+          ),
         }),
       onError: (error: unknown) => {
         const failure = handled

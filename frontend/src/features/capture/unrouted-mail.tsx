@@ -7,10 +7,11 @@ import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
-import { undoAction, useToast } from "../../design-system/toast";
+import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
+import { useSeatUndo } from "../../lib/seatundo";
 import { DomainQuestionCallout, domainQuestionOf } from "./domainquestion";
 
 // Mail in the reader's own mailbox that was sent to addresses that are not
@@ -46,6 +47,7 @@ function useRefresh() {
 function useReceive() {
   const t = useT();
   const toast = useToast();
+  const seatUndo = useSeatUndo();
   const refresh = useRefresh();
   const withdraw = useMutation({
     mutationFn: async (id: string) =>
@@ -80,9 +82,7 @@ function useReceive() {
     onSuccess: (identity) => {
       refresh();
       toast.show(t("unroutedMail.received"), {
-        action: undoAction(t("common.undo"), () =>
-          withdraw.mutate(identity.id),
-        ),
+        action: seatUndo(t("common.undo"), () => withdraw.mutate(identity.id)),
       });
     },
   });
@@ -91,6 +91,7 @@ function useReceive() {
 function useRefusal() {
   const t = useT();
   const toast = useToast();
+  const seatUndo = useSeatUndo();
   const refresh = useRefresh();
   const restore = useMutation({
     mutationFn: async (address: string) =>
@@ -118,7 +119,7 @@ function useRefusal() {
     onSuccess: (_, address) => {
       refresh();
       toast.show(t("unroutedMail.refused"), {
-        action: undoAction(t("common.undo"), () => restore.mutate(address)),
+        action: seatUndo(t("common.undo"), () => restore.mutate(address)),
       });
     },
   });

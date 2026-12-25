@@ -8,12 +8,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { Badge, Button } from "../../design-system/atoms";
-import { undoAction, useToast } from "../../design-system/toast";
+import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
 import { isUnprepared } from "../../lib/meetingreadiness";
 import { problemStatus, throwProblem } from "../../lib/problem";
+import { useSeatUndo } from "../../lib/seatundo";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
 
 type Preparation = NonNullable<WorklistItem["preparation"]>;
@@ -77,6 +78,7 @@ export function useMeetingReady() {
 export function MeetingReadyVerb({ item }: Readonly<{ item: WorklistItem }>) {
   const t = useT();
   const toast = useToast();
+  const seatUndo = useSeatUndo();
   const ready = useMeetingReady();
   const preparation = item.preparation;
   if (!preparation || !needsReadiness(item)) {
@@ -94,7 +96,7 @@ export function MeetingReadyVerb({ item }: Readonly<{ item: WorklistItem }>) {
         ready.mutate(sent, {
           onSuccess: () =>
             toast.show(t("worklist.ready.done"), {
-              action: undoAction(t("worklist.disposition.undo"), () =>
+              action: seatUndo(t("worklist.disposition.undo"), () =>
                 ready.mutate({ ...sent, undo: true }),
               ),
             }),

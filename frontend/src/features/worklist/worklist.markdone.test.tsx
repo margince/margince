@@ -3,12 +3,18 @@
 
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import {
+  NEXT_READER,
+  READER,
+  signIn,
+  undoRefusedForSeat,
+} from "../../testing/seat.testkit";
 import { rowMenuName } from "../../testing/worklist.testkit";
 import { swipeActions } from "./worklist.dispositions";
 import type { WorklistDisposition, WorklistItem } from "./worklist.queries";
@@ -40,7 +46,7 @@ async function sentBody(
   fetch: ReturnType<typeof vi.fn>,
   call = 0,
 ): Promise<Record<string, unknown>> {
-  const [input] = fetch.mock.calls[call] ?? [];
+  const input = writes(fetch)[call];
   expect(input, "nothing was sent").toBeInstanceOf(Request);
   return JSON.parse(await (input as Request).clone().text()) as Record<
     string,
@@ -49,22 +55,36 @@ async function sentBody(
 }
 
 function sentTo(fetch: ReturnType<typeof vi.fn>, call = 0): string {
-  const [input] = fetch.mock.calls[call] ?? [];
+  const input = writes(fetch)[call];
   return `${(input as Request).method} ${new URL((input as Request).url).pathname}`;
 }
 
-function draw(item: WorklistItem = colleaguesRow()) {
+/** Every request but the reads: an Undo asks who is signed in before it writes. */
+function writes(fetch: ReturnType<typeof vi.fn>): Request[] {
+  return fetch.mock.calls
+    .map(([input]) => input as Request)
+    .filter(({ method }) => method !== "GET");
+}
+
+let client: QueryClient;
+
+function draw(item: WorklistItem = colleaguesRow(), reader = READER) {
   const fetch = vi.fn(
-    async () =>
-      new Response("{}", {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      }),
+    async (request: Request) =>
+      new Response(
+        request.url.endsWith("/v1/me") ? JSON.stringify(reader) : "{}",
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
   );
   vi.stubGlobal("fetch", fetch);
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+  client = signIn(
+    new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    }),
+  );
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
@@ -167,10 +187,30 @@ describe("Done on a waiting row", () => {
     await user.click(
       screen.getByRole("button", { name: en["worklist.disposition.undo"] }),
     );
-    expect(sentTo(fetch, 1)).toBe("POST /v1/worklist/done/undo");
+    await waitFor(() =>
+      expect(sentTo(fetch, 1)).toBe("POST /v1/worklist/done/undo"),
+    );
     expect(await sentBody(fetch, 1)).toEqual({
       rows: [{ source: "deal_at_risk", row_id: deal.id }],
     });
+  });
+
+  it("puts nothing back once another member is signed in", async () => {
+    const user = userEvent.setup();
+    const fetch = draw(colleaguesRow(), NEXT_READER);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: en["worklist.disposition.verb.handled"],
+      }),
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["worklist.disposition.undo"],
+      }),
+    );
+    await undoRefusedForSeat(client);
+    expect(writes(fetch)).toHaveLength(1);
   });
 
   it("leads the forward swipe", () => {

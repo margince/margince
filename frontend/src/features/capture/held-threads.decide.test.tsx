@@ -19,6 +19,12 @@ import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { useThreadAudience } from "../../lib/audienceservice";
+import {
+  NEXT_READER,
+  READER,
+  signIn,
+  undoRefusedForSeat,
+} from "../../testing/seat.testkit";
 import { steppedClock } from "../../testing/steppedclock";
 import type { HeldThread } from "./held-threads";
 import { useHeldDecision } from "./held-threads.decide";
@@ -34,12 +40,16 @@ type Sent = Readonly<{ asked: Asked; answer: (response: Response) => void }>;
 
 // Every batch write in order, each answered only when a test says so.
 let sent: Sent[] = [];
+let reader = READER;
 
 beforeEach(() => {
   sent = [];
+  reader = READER;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (url.endsWith("/v1/me")) return json(reader);
       const body = input instanceof Request ? await input.text() : init?.body;
       const asked: Asked = JSON.parse(String(body));
       return new Promise<Response>((answer) => sent.push({ asked, answer }));
@@ -89,7 +99,7 @@ const row = (thread_key: string): HeldThread => ({
 });
 
 function renderDecision() {
-  const client = new QueryClient();
+  const client = signIn(new QueryClient());
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
@@ -108,6 +118,7 @@ function renderDecision() {
     { wrapper },
   );
   return {
+    client,
     decide: (keys: string[], share: boolean) =>
       act(() => {
         void result.current.list.run(keys.map(row), share);
@@ -133,6 +144,18 @@ const keptKeys = (at: number) => {
   expect(sent[at]?.asked.share).toBe(false);
   return sent[at]?.asked.threads.map((thread) => thread.thread_key);
 };
+
+it("keeps nothing private once another member is signed in", async () => {
+  const user = steppedClock();
+  const { client, decide } = renderDecision();
+  decide(["a-1"], true);
+  await answer(0, decided);
+  reader = NEXT_READER;
+  await user.click(await button(en["common.undo"]));
+
+  await undoRefusedForSeat(client);
+  expect(sent).toHaveLength(1);
+});
 
 describe("an Undo that fails while a newer Undo is on offer", () => {
   it.each([

@@ -25,6 +25,11 @@ import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { installComposeClock, pressSend } from "../../testing/compose.testkit";
 import {
+  NEXT_READER,
+  signIn,
+  undoRefusedForSeat,
+} from "../../testing/seat.testkit";
+import {
   calls,
   composer,
   foundUnderTyping,
@@ -396,7 +401,8 @@ describe("a saved draft", () => {
       const client = new QueryClient({
         defaultOptions: { queries: { retry: false } },
       });
-      return renderHook(
+      signIn(client);
+      const hook = renderHook(
         (props: { entityId: string; open: boolean }) =>
           useSavedDraft({
             where: {
@@ -437,6 +443,7 @@ describe("a saved draft", () => {
           ),
         },
       );
+      return { ...hook, client };
     }
     const routes = (extra: Record<string, Route> = {}) =>
       stubRoutes({
@@ -456,6 +463,18 @@ describe("a saved draft", () => {
       between();
       await user.click(screen.getByRole("button", { name: "Undo" }));
     };
+
+    it("keeps the words from another member who signed in meanwhile", async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const sent = routes({
+        "GET /me": () => jsonResponse(NEXT_READER),
+      });
+      const hook = hookFor(vi.fn());
+      await deleteThenUndo(user, hook);
+
+      await undoRefusedForSeat(hook.client);
+      expect(calls(sent, "PUT /mail-drafts")).toHaveLength(0);
+    });
 
     it("puts the server's answer on screen while the composer is still on that record", async () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });

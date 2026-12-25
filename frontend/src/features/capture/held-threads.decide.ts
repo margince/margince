@@ -2,11 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useState } from "react";
-import {
-  type ToastOptions,
-  undoAction,
-  useToast,
-} from "../../design-system/toast";
+import { type ToastOptions, useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import {
@@ -14,6 +10,7 @@ import {
   useThreadAudiences,
 } from "../../lib/audienceservice";
 import { refusedForGood } from "../../lib/problem";
+import { useSeatUndo } from "../../lib/seatundo";
 import {
   nextDecision,
   notSharedSince,
@@ -59,6 +56,7 @@ const RETRY: Offer = { label: "common.retry", ...REFUSAL };
 export function useHeldDecision(): HeldDecide {
   const t = useT();
   const toast = useToast();
+  const seatUndo = useSeatUndo();
   const report = useDecisionReport();
   const batch = useThreadAudiences({ invalidate: () => [["held-threads"]] });
   const [decided, setDecided] = useState<ReadonlySet<string>>(new Set());
@@ -131,7 +129,7 @@ export function useHeldDecision(): HeldDecide {
     }
     toast.show(message, {
       ...options,
-      action: undoAction(
+      action: seatUndo(
         t(label),
         () => void send(notSharedSince(order, threads), false),
       ),

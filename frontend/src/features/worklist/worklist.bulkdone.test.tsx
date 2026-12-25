@@ -26,6 +26,13 @@ import { Heading } from "../../design-system/heading";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import {
+  answerSession,
+  NEXT_READER,
+  nextReaderSeen,
+  READER,
+  signIn,
+} from "../../testing/seat.testkit";
 import { day, jsonResponse, row, stub } from "../../testing/worklist.testkit";
 import { WorklistScreen } from "./worklist";
 import { useWorklistPicks } from "./worklist.bulkdone";
@@ -620,16 +627,63 @@ describe("the two verbs for ticked rows", () => {
   });
 });
 
+describe("the Undo of rows taken off the list together", () => {
+  /** Takes the deal off the list, then presses Undo as `reader`. */
+  async function undoAs(reader: typeof READER) {
+    stub(
+      day({
+        queue: [aDealAtRisk],
+        summary: { urgent: 0, due: 0, lower_priority: 1, total: 1 },
+      }),
+    );
+    const requests = vi.mocked(globalThis.fetch).mock.calls;
+    let signedIn = READER;
+    answerSession(() => signedIn);
+    const { client } = renderUnderAToastRegion();
+    await screen.findByText("Retrofit for the north plant has gone quiet");
+    const user = await startSelecting();
+    await user.click(tickBox("Retrofit for the north plant"));
+    await user.click(
+      screen.getByRole("button", {
+        name: en["worklist.bulk.putDown_one"].replace("{count}", "1"),
+      }),
+    );
+    const undo = await screen.findByRole("button", {
+      name: en["worklist.disposition.undo"],
+    });
+    signedIn = reader;
+    await user.click(undo);
+    const undone = () =>
+      requests.filter(([input]) =>
+        String(input instanceof Request ? input.url : input).endsWith(
+          "/worklist/done/undo",
+        ),
+      );
+    return { client, undone };
+  }
+
+  it("puts them back for the reader who took them off", async () => {
+    const { undone } = await undoAs(READER);
+    await waitFor(() => expect(undone()).toHaveLength(1));
+  });
+
+  it("puts nothing back once another member is signed in", async () => {
+    const { client, undone } = await undoAs(NEXT_READER);
+    await nextReaderSeen(client);
+    expect(undone()).toHaveLength(0);
+  });
+});
+
 // The toast region is mounted here for the reason worklist.taskdone.test.tsx
 // gives: the app mounts the one region in main.tsx, which a screen test does
 // not render.
 function renderUnderAToastRegion(
   screenUnderTest: ReactNode = <WorklistScreen />,
 ) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return render(
+  const client = signIn(
+    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  );
+  const page = render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ToastProvider>
@@ -639,4 +693,5 @@ function renderUnderAToastRegion(
       </LocaleProvider>
     </QueryClientProvider>,
   );
+  return { ...page, client };
 }

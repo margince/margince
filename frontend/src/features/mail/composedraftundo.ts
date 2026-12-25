@@ -2,9 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { QueryClient } from "@tanstack/react-query";
-import { type Toast, undoAction } from "../../design-system/toast";
+import type { Toast } from "../../design-system/toast";
 import type { useT } from "../../i18n";
 import { problemMessageOf } from "../../lib/problem";
+import { seatUndo } from "../../lib/seatundo";
 import {
   deleteDraft,
   draftKey,
@@ -32,7 +33,9 @@ export function deleteFromToast(input: {
       input.queryClient.setQueryData(draftKey(input.anchor), null);
       input.onDeleted();
       input.toast.show(input.t("compose.savedDraftDeleted"), {
-        action: undoAction(input.t("common.undo"), () => restoreDeleted(input)),
+        action: seatUndo(input, input.t("common.undo"), () =>
+          restoreDeleted(input),
+        ),
       });
     },
     (error: unknown) => {

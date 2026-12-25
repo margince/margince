@@ -11,9 +11,10 @@ import {
 } from "react";
 import type { components } from "../../api/schema";
 import { paragraphsFrom } from "../../design-system/richtext";
-import { undoAction, useOwnToast, useToast } from "../../design-system/toast";
+import { useOwnToast, useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { problemCodeOf, problemMessageOf } from "../../lib/problem";
+import { useSeatUndo } from "../../lib/seatundo";
 import type { ChosenFile } from "./composeattachments";
 import { type DraftKeeper, saveOutcome, writeKept } from "./composeautosave";
 import {
@@ -197,6 +198,7 @@ export function useSavedDraft(input: {
 }) {
   const t = useT();
   const toast = useToast();
+  const seatUndo = useSeatUndo();
   const queryClient = useQueryClient();
   const { open, fields } = input;
   const anchor = savedDraftAnchor(input.where);
@@ -283,23 +285,19 @@ export function useSavedDraft(input: {
       amend({ conflict: null });
       if (ask.quiet) return;
       savedToast.show(t("compose.savedDraftSaved"), {
-        action: {
-          kind: "undo",
-          label: t("compose.savedDraftDelete"),
-          onAct: () => {
-            deleteFromToast({
-              queryClient,
-              toast,
-              anchor: ask.anchor,
-              id: saved.id,
-              t,
-              fields: ask.fields,
-              where: deletedFrom(ask.anchor),
-              onDeleted: onCleared,
-              onRestored: onRestore,
-            });
-          },
-        },
+        action: seatUndo(t("compose.savedDraftDelete"), () =>
+          deleteFromToast({
+            queryClient,
+            toast,
+            anchor: ask.anchor,
+            id: saved.id,
+            t,
+            fields: ask.fields,
+            where: deletedFrom(ask.anchor),
+            onDeleted: onCleared,
+            onRestored: onRestore,
+          }),
+        ),
       });
       onClose();
     },
@@ -344,7 +342,7 @@ export function useSavedDraft(input: {
       amend({ restoredKey: null, conflict: null });
       onCleared();
       toast.show(t("compose.savedDraftDeleted"), {
-        action: undoAction(t("common.undo"), () =>
+        action: seatUndo(t("common.undo"), () =>
           restoreDeleted({
             queryClient,
             toast,
