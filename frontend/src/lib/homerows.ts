@@ -91,17 +91,12 @@ function withoutPlanItems(home: HomeDeals, keys: readonly string[]): HomeDeals {
   };
 }
 
-function planKey(row: HomeRow) {
-  switch (row.source) {
-    case "task":
-      return `activity:${row.id}`;
-    case "customer_waiting":
-      return `mail:${row.id}`;
-    case "awaiting_reply":
-      return `sent:${row.id}`;
-    default:
-      return "";
-  }
+export function workKey({ source, id }: HomeRow) {
+  if (source === "awaiting_reply") return `sent:${id}`;
+  if (source === "customer_waiting") return `mail:${id}`;
+  if (source === "task" || source === "conversation_claim")
+    return `activity:${id}`;
+  return "";
 }
 
 /**
@@ -116,7 +111,7 @@ export function homeWithoutRows(
   rows: readonly HomeRow[],
   original: HomeDeals,
 ): HomeDeals {
-  const home = withoutPlanItems(original, rows.map(planKey));
+  const home = withoutPlanItems(original, rows.map(workKey));
   const named = (item: { id: string }, source: string) =>
     rows.some((row) => row.id === item.id && row.source === source);
   const gone = home.other_work.filter((item) => named(item, item.source));

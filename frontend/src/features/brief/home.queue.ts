@@ -4,7 +4,7 @@
 import type { components } from "../../api/schema";
 import { readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
-import { dueToday } from "../../lib/homerows";
+import { dueToday, workKey } from "../../lib/homerows";
 import { viewOfCategory } from "../../lib/worklistviews";
 import { isFullRow } from "./home.model";
 import { rowKey } from "./home.otherdue";
@@ -276,16 +276,8 @@ export function reviewKey(entry: QueueEntry): string {
     entry.deal.action?.task_id
   )
     return `activity:${entry.deal.action.task_id}`;
-  if (entry.kind === "other") return workKey(entry.item) ?? entry.key;
+  if (entry.kind === "other") return workKey(entry.item) || entry.key;
   return entry.key;
-}
-
-export function workKey({ source, id }: WorklistItem) {
-  if (source === "awaiting_reply") return `sent:${id}`;
-  if (source === "customer_waiting") return `mail:${id}`;
-  if (source === "task" || source === "conversation_claim")
-    return `activity:${id}`;
-  return undefined;
 }
 
 /** What comes next once the queue is done. */

@@ -849,3 +849,64 @@ it("keeps the first decision for a repeated obligation on both Home and Focus", 
     upNext: [],
   });
 });
+
+it.each(["act", "check"] as const)(
+  "keeps the deal's reviewed %s and explanation when its task rises above another priority",
+  (action) => {
+    const task = taskRow(id(2), "Revise the quote");
+    const deal = dealRow(id(1), "act_now", {
+      counts_for_today: true,
+      action: { kind: "open_task", task_id: task.id, label: { verb: "Open" } },
+    });
+    const other = taskRow(id(3), "Call another buyer");
+    const advice = {
+      obligation: `deal:${deal.id}`,
+      action,
+      why: "Procurement meets tomorrow.",
+    };
+    const call = act(`activity:${other.id}`, "Call before Friday.");
+    const day = homeDeals([deal], [task, other], {
+      plan: { mode: "personal", items: [call, advice] },
+      priority_order: [
+        { obligation: `activity:${task.id}`, origin: "live" },
+        { obligation: call.obligation, origin: "reviewed" },
+        { obligation: advice.obligation, origin: "reviewed" },
+      ],
+    });
+    const front = dailyFront(day);
+    expect(front.round[0]).toBe(advice.obligation);
+    expect(front.advice).toMatchObject({
+      first: { action, title: advice.why, obligation: advice.obligation },
+      upNext: [{ obligation: call.obligation }],
+    });
+  },
+);
+
+it.each([
+  ["task", "activity"],
+  ["conversation_claim", "activity"],
+  ["customer_waiting", "mail"],
+  ["awaiting_reply", "sent"],
+] as const)(
+  "removes the exact %s recommendation until a refused write restores it",
+  (source, prefix) => {
+    const row = { ...taskRow(id(1), "Review the request"), source };
+    const first = act(`${prefix}:${row.id}`, "The buyer needs a decision.");
+    const other = act(`lead:${row.id}`, "An unrelated prospect replied.");
+    const day = homeDeals([], [row], {
+      plan: { mode: "personal", items: [first, other] },
+      priority_order: [first, other].map(({ obligation }) => ({
+        obligation,
+        origin: "reviewed",
+      })),
+    });
+    const removed = homeWithoutRows([row], day);
+    expect(dailyFront(removed).advice).toMatchObject({
+      first: { obligation: other.obligation },
+      upNext: [],
+    });
+    expect(dailyFront(day).advice).toMatchObject({
+      first: { obligation: first.obligation, item: row },
+    });
+  },
+);

@@ -14,6 +14,7 @@ export {
 import type { Locale, PluralTranslator, Translator } from "../../i18n";
 import { dealSentence } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { workKey } from "../../lib/homerows";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
 import { reviewWords } from "./daily.review";
@@ -29,7 +30,6 @@ import {
   planMode,
   type QueueEntry,
   queueKeys,
-  workKey,
 } from "./home.queue";
 import { type HomeLeadRow, leadSentence } from "./homeleadrow";
 
@@ -166,19 +166,19 @@ export function recommendations(
   priorities = homePriorities(data),
 ): Recommendation[] {
   if (!priorities.size) return [];
-  const seen = new Set<string>();
   const targets = reviewTargets(data, queue);
-  const rows: Recommendation[] = [];
+  const rows = new Map<string, Recommendation>();
   for (const [obligation, { decision }] of priorities) {
     const target = targets.get(obligation);
     if (!target && !data.plan) continue;
     const row = recommendation(target, obligation, decision);
-    const key = row?.entry?.key ?? obligation;
-    if (!row || seen.has(key)) continue;
-    seen.add(key);
-    rows.push(row);
+    if (!row) continue;
+    // The first alias sets the position. Keep the first supported explanation there.
+    const key = row.entry?.key ?? obligation;
+    const prior = rows.get(key);
+    if (!prior || (prior.live && decision)) rows.set(key, row);
   }
-  return rows;
+  return [...rows.values()];
 }
 
 /** A record kind and UUID, or nothing when the obligation is not one. */
