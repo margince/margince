@@ -129,11 +129,11 @@ func trialCase(t *testing.T, fixture homeTestFixture) *agentLoopCase {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, ok := prepared.(*agentLoopCase)
+	c, ok := prepared.(*homeLoopCase)
 	if !ok {
 		t.Fatal("Home must use the production agent loop")
 	}
-	return c
+	return c.agentLoopCase
 }
 
 func TestAnAssistantCanCorrectAHomeAnswerButCannotChangeItsReaderOrSnapshot(t *testing.T) {

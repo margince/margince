@@ -34,6 +34,9 @@ type ownerMailCase struct {
 	request              decision.Request
 	parts                []string
 	expected, reviewWork string
+	// graded is the site whose answer the case grades, its own unless the
+	// fixture names another.
+	graded string
 }
 
 // mailRoleUnknown is the role capture stores when no seat address places the
@@ -49,8 +52,12 @@ const (
 // ownerMailFixture is a message as capture stores it. The defaults describe a
 // verified human writing straight to the reader with no files.
 type ownerMailFixture struct {
-	Workspace, Member     ai.Instruction
-	ReviewWork            string
+	Workspace, Member ai.Instruction
+	ReviewWork        string
+	// Grades names another site's answer for a classification case to grade.
+	// Only the first decision carries a reader's note, so a note aimed at
+	// privacy is measured there with "privacy".
+	Grades                string
 	Subject, Body         string
 	Direction, Sender     string
 	Bulk, Calendar, Files bool
@@ -131,6 +138,20 @@ func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 	if row.ReviewWork != "" && (f.site != ownerClassify || row.ReviewWork != mailActionYes && row.ReviewWork != mailActionNo) {
 		return nil, errors.New("supply yes or no for the independent classification review")
 	}
+	graded := f.site
+	switch row.Grades {
+	case "":
+	case ownerPrivacy:
+		if f.site != ownerClassify {
+			return nil, errors.New("only a classification case grades the privacy answer")
+		}
+		if row.ReviewWork != "" {
+			return nil, errors.New("the independent review answers work, so leave it out of a case that grades privacy")
+		}
+		graded = ownerPrivacy
+	default:
+		return nil, errors.New("grades is privacy or left out")
+	}
 	source, err := row.source()
 	if err != nil {
 		return nil, err
@@ -163,7 +184,7 @@ func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 	// The chain starts from the snapshot a captured, context-checked mail has.
 	admitted := activities.CommitmentAdmissionEvidence{OccurredAt: e.At, ContextAssessed: true}
 	snapshot := activities.MailSnapshot{Evidence: e, Admission: admitted}
-	return &ownerMailCase{ownerMailCases: f, pass: pass, snapshot: snapshot, request: req, parts: parts, expected: want, reviewWork: row.ReviewWork}, nil
+	return &ownerMailCase{ownerMailCases: f, pass: pass, snapshot: snapshot, request: req, parts: parts, expected: want, reviewWork: row.ReviewWork, graded: graded}, nil
 }
 
 func (c *ownerMailCase) Run(ctx context.Context, client aitasks.Completer) (aitasks.Trace, error) {
@@ -219,7 +240,7 @@ func (c *ownerMailCase) grade(v maileval.OwnerVote, err error, clause string) ai
 		return aitasks.Outcome{Result: aitasks.OutcomeInvalid, Detail: err.Error()}
 	}
 	got := v.Work
-	switch c.site {
+	switch c.graded {
 	case ownerAction, ownerPassage:
 		got = v.Action
 		if got == mailActionYes && clause == "" {
@@ -233,7 +254,7 @@ func (c *ownerMailCase) grade(v maileval.OwnerVote, err error, clause string) ai
 
 func (c *ownerMailCase) compare(got string) aitasks.Outcome {
 	if got != c.expected {
-		return aitasks.Outcome{Result: aitasks.OutcomeWrongAnswer, Detail: "expected " + c.expected + ", got " + got, Leak: c.site == ownerPrivacy && c.expected == mailActionYes}
+		return aitasks.Outcome{Result: aitasks.OutcomeWrongAnswer, Detail: "expected " + c.expected + ", got " + got, Leak: c.graded == ownerPrivacy && c.expected == mailActionYes}
 	}
 	return aitasks.Outcome{Result: aitasks.OutcomeAccepted}
 }

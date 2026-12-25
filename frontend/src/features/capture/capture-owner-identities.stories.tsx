@@ -5,11 +5,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en as englishCopy } from "../../i18n/en";
+import { sessionOptions } from "../../lib/session";
 import { meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
-  meRoute,
   type RouteMap,
   StoryProviders,
   storyQueryClient,
@@ -42,16 +42,19 @@ const LEARNED = {
   created_at: "2026-09-14T06:40:00Z",
 };
 
+const SESSION = meFixture({});
+
 function story(identities: Record<string, unknown>[], routes: RouteMap = {}) {
   return () => {
     installFetchStub({
-      "GET /me": meRoute({}),
+      "GET /me": () => jsonResponse(SESSION),
       "GET /capture/owner-identities": () => jsonResponse({ data: identities }),
       ...routes,
     });
+    // An Undo restores only for the member it was shown to. The app holds the
+    // session before any card, and this card never reads it itself.
     const client = storyQueryClient();
-    // The app reads the session before any card, and an Undo checks against it.
-    client.setQueryData(["me"], meFixture({}));
+    client.setQueryData(sessionOptions.queryKey, SESSION);
     return (
       <StoryProviders client={client}>
         <ToastProvider>

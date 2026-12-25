@@ -23,6 +23,7 @@ run:
     # does not remove an entry that has stopped being needed.
     - bench
     - browser
+    - demoseed
     - e2e_llm
     - voicelive
     - rolesweep

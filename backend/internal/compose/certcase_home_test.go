@@ -6,6 +6,7 @@ package compose
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -256,16 +257,17 @@ func TestHomeRecordsHowEachRunEndedItsCorrection(t *testing.T) {
 	refused := homeReply(t, "f1", [2]string{"f1", "act"}, [2]string{"f2", "skip"}, [2]string{"f3", "skip"})
 	patch := homeReply(t, "f1", [2]string{"f3", "routine"}, [2]string{"f2", "check"})
 	for name, tc := range map[string]struct {
-		replies []string
-		want    string
-		result  string
+		replies   []string
+		want      string
+		result    string
+		requested map[string]int
 	}{
-		"accepted at once":        {[]string{right}, aitasks.CorrectionNone, aitasks.OutcomeAccepted},
-		"patched in one reply":    {[]string{refused, patch}, aitasks.CorrectionCorrected, aitasks.OutcomeAccepted},
-		"refused a second time":   {[]string{refused, refused}, aitasks.CorrectionGaveUp, aitasks.OutcomeInvalid},
-		"retried a broken reply":  {[]string{"not a step", right}, aitasks.CorrectionNone, aitasks.OutcomeAccepted},
-		"stopped before the fix":  {[]string{refused}, aitasks.CorrectionGaveUp, aitasks.OutcomeInvalid},
-		"refused on its last try": {[]string{"not a step", refused}, aitasks.CorrectionGaveUp, aitasks.OutcomeInvalid},
+		"accepted at once":        {[]string{right}, aitasks.CorrectionNone, aitasks.OutcomeAccepted, nil},
+		"patched in one reply":    {[]string{refused, patch}, aitasks.CorrectionCorrected, aitasks.OutcomeAccepted, map[string]int{"deal_brief": 1, "obligation": 1}},
+		"refused a second time":   {[]string{refused, refused}, aitasks.CorrectionGaveUp, aitasks.OutcomeInvalid, map[string]int{"deal_brief": 1, "obligation": 1}},
+		"retried a broken reply":  {[]string{"not a step", right}, aitasks.CorrectionNone, aitasks.OutcomeAccepted, map[string]int{"format": 1}},
+		"stopped before the fix":  {[]string{refused}, aitasks.CorrectionGaveUp, aitasks.OutcomeInvalid, map[string]int{"deal_brief": 1, "obligation": 1}},
+		"refused on its last try": {[]string{"not a step", refused}, aitasks.CorrectionGaveUp, aitasks.OutcomeInvalid, map[string]int{"format": 1}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -277,12 +279,16 @@ func TestHomeRecordsHowEachRunEndedItsCorrection(t *testing.T) {
 			if err != nil {
 				t.Fatalf("running the case: %v", err)
 			}
-			home, ok := prepared.(*agentLoopCase)
+			home, ok := prepared.(*homeLoopCase)
 			if !ok {
 				t.Fatalf("the Home case is %T", prepared)
 			}
-			if got, outcome := home.CorrectionOutcome(trace), prepared.Evaluate(trace); got != tc.want || outcome.Result != tc.result {
-				t.Fatalf("correction %q, outcome %q; want %q, %q (%s)", got, outcome.Result, tc.want, tc.result, outcome.Detail)
+			got, outcome := home.CorrectionOutcome(trace), prepared.Evaluate(trace)
+			if got.Outcome != tc.want || outcome.Result != tc.result {
+				t.Fatalf("correction %q, outcome %q; want %q, %q (%s)", got.Outcome, outcome.Result, tc.want, tc.result, outcome.Detail)
+			}
+			if !maps.Equal(got.Requested, tc.requested) {
+				t.Fatalf("requested by rule %v, want %v", got.Requested, tc.requested)
 			}
 		})
 	}
@@ -290,7 +296,10 @@ func TestHomeRecordsHowEachRunEndedItsCorrection(t *testing.T) {
 
 func TestOnlyAHomeRunReportsACorrection(t *testing.T) {
 	t.Parallel()
-	if got := (&agentLoopCase{}).CorrectionOutcome(aitasks.Trace{Output: `{"replies":[]}`}); got != "" {
-		t.Fatalf("an agent loop run with no Home review reported %q", got)
+	var loop aitasks.PreparedCase = &agentLoopCase{}
+	if _, reports := loop.(interface {
+		CorrectionOutcome(aitasks.Trace) aitasks.Correction
+	}); reports {
+		t.Fatal("an agent loop run with no Home review reports a correction")
 	}
 }
