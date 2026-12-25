@@ -140,12 +140,15 @@ export function useAnchoredPopup(
   onLost: () => void,
 ): PopupFrame | null {
   const [frame, setFrame] = useState<PopupFrame | null>(null);
+  // In render, so a reopened popup never starts from the last one's place.
+  if (!open && frame !== null) {
+    setFrame(null);
+  }
 
   // Layout effect, not effect: the position is computed before the browser
   // paints, so the popup never appears at the wrong place for one frame.
   useLayoutEffect(() => {
     if (!open) {
-      setFrame(null);
       return;
     }
     const place = (event?: Event) => {

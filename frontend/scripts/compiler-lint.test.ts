@@ -65,7 +65,7 @@ describe("the React Compiler lint ratchet", () => {
     expect(() => parseLedger("2 react-hooks/refs")).toThrow();
   });
 
-  it("reads the committed ledger", () => {
-    expect(parseLedger(readFileSync(LEDGER, "utf8")).size).toBeGreaterThan(0);
+  it("freezes no finding in the committed ledger", () => {
+    expect([...parseLedger(readFileSync(LEDGER, "utf8"))]).toEqual([]);
   });
 });

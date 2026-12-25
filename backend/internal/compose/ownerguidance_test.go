@@ -153,3 +153,17 @@ func keysOf(m map[string]string) []string {
 	slices.Sort(out)
 	return out
 }
+
+func TestStampGuidanceNamesOnlyTheLayersThatApplied(t *testing.T) {
+	t.Parallel()
+	g := ai.NewGuidance(ai.Layer{Source: ai.LayerWorkspace, Instruction: noticeInstruction})
+	var guided, bare activities.MailAssessment
+	stampGuidance(&guided, g)
+	stampGuidance(&bare, nil)
+	if !slices.Equal(guided.Layers, []string{ai.LayerCore, ai.LayerWorkspace}) || guided.Configuration != g.Fingerprint() {
+		t.Fatalf("guided stamp %+v", guided)
+	}
+	if !slices.Equal(bare.Layers, []string{ai.LayerCore}) || bare.Configuration != ai.CoreConfiguration {
+		t.Fatalf("core stamp %+v", bare)
+	}
+}

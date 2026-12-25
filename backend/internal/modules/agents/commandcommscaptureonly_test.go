@@ -6,6 +6,7 @@ package agents
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -15,11 +16,14 @@ import (
 
 func TestAReplyIntoABusinessAccountsChatIsRefusedBeforeItIsStaged(t *testing.T) {
 	id := ids.NewV7()
-	reply := func(provider, threadKey string) error {
-		fields := `{"kind":"message","channel_provider":"` + provider + `","thread_key":"` + threadKey + `"}`
+	send := func(provider, threadKey, offer string) error {
+		fields := `{"kind":"message","channel_provider":"` + provider + `","thread_key":"` + threadKey + `"` + offer + `}`
 		call := NewSendMessageCall(oneRecord(datasource.EntityActivity, id, fields, 1),
 			channelProviderSet{"telegram": true, "whatsapp": true}, nil, SendMessageCommand{ActivityID: id, Body: "hello"})
 		return call.Guards(context.Background())
+	}
+	reply := func(provider, threadKey string) error {
+		return send(provider, threadKey, `,"business_reply":{"anchor_id":"`+id.String()+`","refusal":"needs_human"}`)
 	}
 
 	var needsHuman *connector.BusinessReplyRefusedError
@@ -33,7 +37,12 @@ func TestAReplyIntoABusinessAccountsChatIsRefusedBeforeItIsStaged(t *testing.T) 
 	if err := reply("whatsapp", "biz:880001:990001:42"); !errors.As(err, &readOnly) {
 		t.Fatalf("a reply into a retained WhatsApp forward is refused with %v, want the capture-only conversation error", err)
 	}
-	if err := reply("telegram", "telegram:42:990001"); err != nil {
+	err := send("whatsapp", "whatsapp:biz:880001:990001", "")
+	var told *BadArgsError
+	if !errors.As(err, &readOnly) || !errors.As(err, &told) || strings.Contains(told.Guidance, "draft") {
+		t.Fatalf("a reply into a chat that offers none is refused with %v, want the capture-only error and no draft", err)
+	}
+	if err := send("telegram", "telegram:42:990001", ""); err != nil {
 		t.Fatalf("a reply on the bot's own thread is refused: %v", err)
 	}
 }

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
+import { useId } from "react";
 import { Button } from "../../design-system/atoms";
 import { ThreadState } from "../../design-system/emaildetail";
 import {
@@ -27,10 +28,11 @@ export function ConversationPanel({
   const zone = useViewerZone();
   const viewerUserId = useViewerId();
   const openerFor = useSourceOpener();
-  // A message's content is an authorization result, so it is asked for on
-  // every open and never kept, as the email drawer asks.
+  const reader = useId();
+  // A message's content is an authorization result, so it is asked for on every
+  // open, never kept, and never drawn from what another surface read.
   const read = useQuery({
-    queryKey: emailDetailKey(activityId),
+    queryKey: [...emailDetailKey(activityId), reader],
     queryFn: () => readEmailPresentation(activityId),
     staleTime: 0,
     gcTime: 0,

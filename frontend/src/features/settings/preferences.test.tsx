@@ -294,6 +294,46 @@ describe("PreferenceCenterScreen", () => {
     expect(call).toBe(1);
   });
 
+  it("shows what the server holds after a save that landed some choices", async () => {
+    let applied = false;
+    stubCenter({
+      "GET /public/preferences/tok-123": () =>
+        jsonResponse({
+          ...CENTER,
+          purposes: CENTER.purposes.map((purpose) =>
+            applied && purpose.key === "marketing_email"
+              ? { ...purpose, state: "withdrawn", choice: "opted_out" }
+              : purpose,
+          ),
+        }),
+      "PUT /public/preferences/tok-123": () => {
+        applied = true;
+        return jsonResponse({ title: "server error", status: 500 }, 500);
+      },
+    });
+    render(<PreferenceCenterScreen token="tok-123" />);
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("checkbox", {
+        name: en["prefs.purpose.marketing_email"],
+      }),
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Events" }));
+    await user.click(screen.getByRole("button", { name: en["prefs.save"] }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("checkbox", { name: "Events" }),
+      ).not.toBeChecked(),
+    );
+    expect(
+      screen.getByRole("checkbox", {
+        name: en["prefs.purpose.marketing_email"],
+      }),
+    ).not.toBeChecked();
+    expect(screen.queryByText(en["prefs.notSaved"])).not.toBeInTheDocument();
+  });
+
   it("treats an unknown token as a 404 that reveals nothing", async () => {
     stubCenter({
       "GET /public/preferences/bad": () =>

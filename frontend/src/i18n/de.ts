@@ -649,6 +649,20 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "homeRepair.apply_other": "{count} geprüfte Änderungen anwenden",
   "homeRepair.settlements": "Beantwortete Anfragen",
   "homeRepair.correctDeal": "Deal korrigieren",
+  "homeRepair.deals": "Deal-Termine",
+  "homeRepair.dealSince": "E-Mails empfangen ab (UTC)",
+  "homeRepair.dealSinceHint":
+    "Die Prüfung liest deine eigenen E-Mails zu deinen offenen Deals ab diesem Tag.",
+  "homeRepair.configuration":
+    "Beurteilt mit den Anweisungen {name}, Version {version}. Eine Änderung daran lehnt diese Prüfung ab.",
+  "homeRepair.correction.closeDate": "Abschlussdatum",
+  "homeRepair.correction.probability": "Gewinnwahrscheinlichkeit (%)",
+  "homeRepair.correction.amount": "Betrag",
+  "homeRepair.correction.stage": "Phase",
+  "homeRepair.correction.stageValue": "Wechsel vorgeschlagen",
+  "homeRepair.correction.applies": "Die Prüfung schreibt dies.",
+  "homeRepair.correction.shown":
+    "Nur zur Ansicht. Die Entscheidung liegt beim Deal-Verantwortlichen.",
   "homeRepair.revalidate": "Anfrage neu beurteilen",
   "homeRepair.revalidateSummary_one": "{count} Anfrage wird neu beurteilt.",
   "homeRepair.revalidateSummary_other":
@@ -6046,6 +6060,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "mailAttention.request":
     "Eine Anfrage wartet möglicherweise auf deine Antwort.",
   "mailAttention.promise": "Eine Zusage von dir ist möglicherweise noch offen.",
+  "mailAttention.layers": "Entschieden mit:",
+  "mailAttention.layer.core": "Kernregeln",
+  "mailAttention.layer.workspace": "Anweisungen des Unternehmens",
+  "mailAttention.layer.member": "deine Anweisungen",
   "email.thread.replied": "Antwort gesendet und zum Thread hinzugefügt",
   "email.forward": "Weiterleiten",
   "email.forwardHeader": "Weitergeleitete Nachricht",
@@ -18509,6 +18527,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "extAccess.chat.recapRecord":
     "Den Anbieter, den Kanalnamen und den verknüpften Datensatz",
   "extAccess.chat.recapNote": "Die bisherige Zusammenfassungsnotiz",
+  "extAccess.brings.aiOverrides": "Ändert KI-Formulierungen",
+  "extAccess.override.append": "ergänzt den Kerntext",
+  "extAccess.override.prepend": "steht vor dem Kerntext",
+  "extAccess.override.replace": "ersetzt den Kerntext",
+  "extAccess.override.schemaOnly":
+    "ergänzt Antwortfelder und lässt den Kerntext",
   "extAccess.need.models": "KI-Modelle",
   "extAccess.need.objects": "Dateispeicher",
   "extAccess.brings.none": "Keine",
@@ -20020,9 +20044,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiInstructions.saved": "Anweisungen gespeichert",
   "aiInstructions.cleared": "Anweisungen gelöscht",
   "aiInstructions.failed": "Deine Anweisungen konnten nicht gespeichert werden",
+  "aiInstructions.draftTitle": "Deine Anweisungen für Entwürfe",
+  "aiInstructions.draftHelp":
+    "Ergänze den Standard-Antwortentwurf um eigene Worte. Diese gelten nur für die Entwürfe, die für dich entstehen. Diese ändern nie das Antwortformat, die Sprachregeln oder eine Sicherheitsregel.",
+  "aiInstructions.draftHint":
+    "Bis zu 600 Zeichen. Schreibe, wie deine Entwürfe klingen sollen, zum Beispiel Anrede oder Grußformel.",
   "aiInstructions.kind.business": "Geschäftlich",
   "aiInstructions.kind.schedule": "Termin",
-  "aiInstructions.kind.delivered": "Lieferung oder Versand",
+  "aiInstructions.kind.delivered": "Gelieferte Ergebnisse",
   "aiInstructions.kind.assignment": "Aufgabe",
   "aiInstructions.kind.legal": "Recht",
   "aiInstructions.kind.finance": "Finanzen",

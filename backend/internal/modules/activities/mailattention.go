@@ -84,6 +84,14 @@ func privateMailAttention(ctx context.Context, tx pgx.Tx, id ids.UUID, asOf time
 		Category: activitiesapi.MailAttentionCategory(d.Work), Reason: activitiesapi.MailAttentionReason(d.Reason),
 		Origin: activitiesapi.MailAttentionOrigin(d.Origin), Fresh: d.Fresh, Digest: s.Evidence.Digest, Version: s.Version,
 	}
+	if d.Origin == mailMachine && len(d.Layers) > 0 {
+		layers := make([]activitiesapi.MailAttentionLayers, len(d.Layers))
+		for i, name := range d.Layers {
+			layers[i] = activitiesapi.MailAttentionLayers(name)
+		}
+		out.Layers = &layers
+		out.Configuration = &d.Configuration
+	}
 	if config.Enabled(ctx, ShowMailSuggestions) && d.Fresh && s.canShowMailSuggestions(asOf) {
 		out.Requests = d.Suggestions.Requests
 		out.Promises = d.Suggestions.Promises

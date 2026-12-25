@@ -17,7 +17,7 @@ import {
   jsonResponse,
   StoryProviders,
 } from "../../testing/story-utils";
-import { AiInstructionsPanel } from "./aiinstructions";
+import { AiDraftNotesPanel, AiInstructionsPanel } from "./aiinstructions";
 
 afterEach(() => {
   cleanup();
@@ -36,6 +36,10 @@ const core = {
 
 function Panel() {
   return <AiInstructionsPanel toast={useToast()} />;
+}
+
+function DraftPanel() {
+  return <AiDraftNotesPanel toast={useToast()} />;
 }
 
 function show() {
@@ -109,4 +113,43 @@ it("shows the refusal when the save is refused", async () => {
   expect(
     await screen.findByText(en["aiInstructions.failed"]),
   ).toBeInTheDocument();
+});
+
+it("saves draft notes as text alone, with no kinds of mail", async () => {
+  const user = userEvent.setup();
+  let sent: unknown;
+  const draft = { ...core, task: "draft_reply" };
+  installFetchStub({
+    "GET /me/ai-task-instructions/draft_reply": () => jsonResponse(draft),
+    "PUT /me/ai-task-instructions/draft_reply": (body) => {
+      sent = body;
+      return jsonResponse({ ...draft, instruction: "sign off with Best" });
+    },
+  });
+  render(
+    <StoryProviders>
+      <ToastProvider>
+        <DraftPanel />
+        <ToastRegion />
+      </ToastProvider>
+    </StoryProviders>,
+  );
+  await user.type(
+    await screen.findByLabelText(en["aiInstructions.textLabel"]),
+    "sign off with Best",
+  );
+  expect(
+    screen.queryByRole("group", { name: en["aiInstructions.businessLegend"] }),
+  ).not.toBeInTheDocument();
+  await user.click(
+    screen.getByRole("button", { name: en["aiInstructions.save"] }),
+  );
+  expect(
+    await screen.findByText(en["aiInstructions.saved"]),
+  ).toBeInTheDocument();
+  expect(sent).toEqual({
+    instruction: "sign off with Best",
+    count_as_business: [],
+    count_as_not_business: [],
+  });
 });

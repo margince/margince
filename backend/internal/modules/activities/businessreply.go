@@ -35,6 +35,7 @@ type businessReply struct {
 	live          bool
 	mayReply      bool
 	reader        bool
+	colleague     bool
 	lastInbound   *time.Time
 }
 
@@ -50,6 +51,7 @@ func (b businessReply) windowClosesAt() *time.Time {
 // standing is this reply's side of connector.AllowChannelSend.
 func (b businessReply) standing(sender principal.Principal, now time.Time) connector.SendStanding {
 	return connector.SendStanding{
+		CustomerIsMember:   b.colleague,
 		SenderIsHuman:      sender.Type == principal.PrincipalHuman,
 		SenderReadsAccount: b.reader,
 		AccountLive:        b.live,
@@ -111,7 +113,8 @@ func readBusinessReplyTx(ctx context.Context, tx pgx.Tx, anchor ids.UUID, sender
 	if err != nil {
 		return businessReply{}, fmt.Errorf("activities: reading the business account a reply goes out as: %w", err)
 	}
-	return b, nil
+	b.colleague, err = storekit.IsColleaguesChatTx(ctx, tx, b.provider, b.threadKey)
+	return b, err
 }
 
 // resolveBusinessConversation answers who a reply into a business thread

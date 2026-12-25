@@ -11,12 +11,12 @@ import (
 )
 
 // CaptureOnlyConversationError refuses a reply into a conversation that is only
-// read here, such as a forward retained under its source key. Staff answer it
-// in the provider's app. It maps to 422 and stages nothing.
+// read here, such as a forward or a colleague's own chat. A reply in that chat
+// would reach the colleague.
 type CaptureOnlyConversationError struct{ Provider string }
 
 func (e *CaptureOnlyConversationError) Error() string {
-	return "this " + e.Provider + " conversation is read-only here: it belongs to a linked business account, so reply in the " +
+	return "this " + e.Provider + " conversation is read-only here; write to the customer in their own chat in the " +
 		e.Provider + " app"
 }
 
@@ -91,6 +91,9 @@ const (
 type SendStanding struct {
 	// RecipientIsVerifiedMember: the clarification goes to a verified colleague.
 	RecipientIsVerifiedMember bool
+	// CustomerIsMember: the other side of the chat is a verified member's own
+	// account, so a reply would reach a colleague and no customer.
+	CustomerIsMember bool
 	// SenderIsHuman: a signed-in human sends, not an agent.
 	SenderIsHuman bool
 	// SenderReadsAccount: the sender is a live member of the business
@@ -106,8 +109,9 @@ type SendStanding struct {
 
 // AllowChannelSend is the one rule behind every refusal to send into a chat.
 // A clarification goes only to a verified member of the workspace. A business
-// reply needs a network that takes one (RepliesIntoBusinessChat). It also needs
-// a member of the account's reader team, and an open link and window.
+// reply needs a network that takes one (RepliesIntoBusinessChat) and a chat that
+// is no member's own. It also needs a member of the account's reader team, and
+// an open link and window.
 // The send path, the agent's staging check and the clarification job all ask
 // it, so nothing is staged that the send would refuse.
 func AllowChannelSend(purpose SendPurpose, provider, threadKey string, standing SendStanding) error {
@@ -121,7 +125,7 @@ func AllowChannelSend(purpose SendPurpose, provider, threadKey string, standing 
 		return nil
 	}
 	switch {
-	case !RepliesIntoBusinessChat(provider, threadKey):
+	case !RepliesIntoBusinessChat(provider, threadKey), standing.CustomerIsMember:
 		return &CaptureOnlyConversationError{Provider: provider}
 	case !standing.SenderIsHuman:
 		return &BusinessReplyRefusedError{Reason: BusinessReplyNeedsHuman}
@@ -164,6 +168,18 @@ func BusinessReplyWindowOpen(provider string, lastInbound *time.Time, now time.T
 func RepliesIntoBusinessChat(provider, threadKey string) bool {
 	_, _, ok := BusinessConversation(provider, threadKey)
 	return ok && BusinessReplyWindow(provider) > 0
+}
+
+// ForwardThreadKey is a filed forward's own conversation, so a reply on it never
+// reaches the chat it came through. A key that is one already is kept.
+func ForwardThreadKey(provider, chatThread, sourceID string) string {
+	if strings.HasSuffix(chatThread, sourceID) {
+		return chatThread
+	}
+	if IsCaptureOnlyThread(provider, chatThread) {
+		return chatThread + ":" + sourceID
+	}
+	return sourceID
 }
 
 // BusinessConversation splits a business thread key,

@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/settings/aiinstructions.tsx backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/handlers_taskinstruction.go -->
+<!-- describes: frontend/src/features/settings/aiinstructions.tsx backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/handlers_taskinstruction.go backend/internal/compose/ownerinstructionprompt.go -->
 # Your own mail notes
 
 Margince decides for each mail in your mailbox whether it is work for you. You can add your own notes on top of that one decision.
@@ -8,10 +8,17 @@ Margince decides for each mail in your mailbox whether it is work for you. You c
 <!-- opens: settings/account -->
 Open Settings → **Account** and find the **Your notes for mail decisions** card.
 
-Write a short note of up to 600 characters, for example "mail from the shared admin inbox is not work for me". You can also tick kinds of mail to include or exclude. A kind can be on one side only.
+Write a short note of up to 600 characters, for example "the weekly vendor bulletin is not work for me". You can also tick kinds of mail to include or exclude. A kind can be on one side only.
+**Delivered work** means finished work or material someone asked for. A notice that a package is on its way belongs under **Notification**.
+
+The AI does not see the address a mail came from. Describe what the mail is about, not who sent it.
 Press **Save**. **Clear my notes** removes them again. The card shows when you last changed them.
 
-A rule applies only when the mail matches. For example, if you exclude marketing newsletters, a customer asking for approval still gets through. A request or promise can still count as work even in a kind of mail you exclude. Calendar copies and routine file shares keep their automatic labels.
+A rule applies only when the mail matches. For example, if you exclude marketing newsletters, a customer asking for approval still gets through. A request or promise can still count as work even in a kind of mail you exclude. You can exclude mail on a private subject, such as pay. That changes only your own work list, never who may read the mail.
+
+If a mail has a file with it or is long, Margince may not see all of it. Your notes can then count it as work, but they cannot exclude it.
+
+Calendar copies and routine file shares keep their automatic labels.
 
 Your matching note takes precedence over a kind you ticked. Your own matching rules take precedence over workspace rules. If Margince cannot use the notes for a message, it uses the usual rules alone. If you have already corrected the decision, your choice stands.
 
@@ -19,3 +26,13 @@ Your notes apply to your own mailbox only. A colleague who reads the same mail k
 
 Mail Margince already decided stays as it is until it is read again.
 Also called: my own rules for mail, what counts as work.
+
+## Your notes for drafts
+<!-- opens: settings/account -->
+Open Settings → **Account** and find the **Your notes for drafts** card. It works like the mail card, with text only and no kinds of mail.
+
+Write up to 600 characters on how you like the drafts Margince writes for you, for example "greet by first name and sign off with Best". Press **Save**. **Clear my notes** removes them again.
+
+Your notes apply to the reply drafts and the other drafts written in your name. A colleague's drafts keep their own notes. If your workspace added notes of its own, they come first and yours come after them.
+
+Your note only says what you want. It never changes the answer format, the language rules or a check, so a sentence that tries to give Margince orders has no effect. A draft you already have stays as it is until you ask for a new one.

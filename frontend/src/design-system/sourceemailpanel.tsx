@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
+import { useId } from "react";
 
 import { api } from "../api/client";
 import type { components } from "../api/schema";
@@ -54,13 +55,12 @@ export function SourceEmailPanel({
   onOpenThread?: () => void;
 }>) {
   const t = useT();
+  const reader = useId();
   const read = useQuery({
-    // The same key `EmailDetail` reads under, so the audience writes that
-    // invalidate one invalidate the other. No per-open segment here: this panel
-    // has no open and shut — it is mounted with the task and dies with it, so
-    // the hazard that segment exists for (a reopen repainting the last answer)
-    // cannot arise.
-    queryKey: emailDetailKey(activityId),
+    // Its own segment, so it never draws what another surface was allowed to
+    // read. The prefix lets the audience writes refresh it. No per-open segment,
+    // since the panel is mounted with the task and goes with it.
+    queryKey: [...emailDetailKey(activityId), reader],
     // A message's content is an authorization result, not a value that ages.
     staleTime: 0,
     gcTime: 0,

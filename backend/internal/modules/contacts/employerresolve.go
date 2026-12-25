@@ -174,7 +174,7 @@ func (s *Store) ensureCompanyAndEmployment(ctx context.Context, tx pgx.Tx, in En
 		return err
 	}
 
-	if err := plantEmploymentEdge(ctx, tx, in, base, res.ContactID, companyID); err != nil {
+	if err := plantEmploymentEdge(ctx, tx, in, base, res.ContactID, companyID, s.consumerMailMatcher); err != nil {
 		return err
 	}
 	return s.offerEmployerChangeTx(ctx, tx, capturedEmployerSignal(in, base, res.ContactID, companyID))

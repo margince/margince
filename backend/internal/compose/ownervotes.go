@@ -62,7 +62,9 @@ func (p *ownerPass) readDecision(stage maileval.OwnerStage, q decision.Request, 
 	v := maileval.OwnerVote{Work: ownerLabel(work.Choice), Action: ownerLabel(action.Choice), Protection: ownerLabel(protection.Choice)}
 	switch stage {
 	case maileval.DecisionStage:
-		p.preference = mailPreference(p.input.guidance, response.Answers)
+		if preferencesAnswered(q, response) {
+			p.preference = mailPreference(p.input.guidance, response.Answers)
+		}
 		v.Confidence = &maileval.OwnerConfidence{Work: work.Confidence, Protection: protection.Confidence, Action: action.Confidence}
 		return v, nil
 	case maileval.TopicStage:

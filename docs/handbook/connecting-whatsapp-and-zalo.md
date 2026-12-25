@@ -195,7 +195,9 @@ Meta can take a WhatsApp reply and only later fail to deliver it. **History** th
 
 The WhatsApp test number from Meta may message only the phones on its recipient list. To reach another phone, add it in Meta under **API Setup**, then **Manage phone number list**, and send the reply again. Or reply from a real number.
 
-**Reply** stays visible but is off when the reply cannot go, and it says why:
+A message a colleague forwarded shows no **Reply**. Neither does a chat with a colleague's own confirmed account. Write to the customer in their own chat.
+
+In other chats, **Reply** stays visible but is off when the reply cannot go, and it says why:
 
 - you are not in the team that reads the account;
 - the owner did not give the bot the right to reply in their Telegram Business settings;

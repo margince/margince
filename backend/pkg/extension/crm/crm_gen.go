@@ -3500,7 +3500,7 @@ type EmailDelivery struct {
 	// `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
 	// `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
 	// `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete`, `reply_window_closed`,
-	// `recipient_refused`, `recipient_not_allowed` or `unknown`. More codes may come; a client shows a neutral
+	// `chat_with_colleague`, `recipient_refused`, `recipient_not_allowed` or `unknown`. More codes may come; a client shows a neutral
 	// sentence for one it does not know. Null unless the state is `parked` or `bounced`.
 	ReasonCode *string `json:"reason_code,omitempty"`
 

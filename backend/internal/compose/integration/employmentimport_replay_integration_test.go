@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	contactsapi "github.com/margince/margince/backend/internal/contracts/contacts"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/employment"
@@ -105,7 +106,7 @@ func TestEmploymentImportOneMatchResolvesAllRolesAtEmployer(t *testing.T) {
 		t.Fatal("different roles collapsed")
 	}
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		if _, err := contacts.RevertProviderFills(e.Admin(), tx, "surfe", subject); err != nil {
+		if _, err := contacts.RevertProviderFills(e.Admin(), tx, "surfe", subject, capture.MatcherTx); err != nil {
 			return err
 		}
 		var count int

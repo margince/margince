@@ -88,6 +88,7 @@ func runOwnerAssessmentFor(ctx context.Context, brain completer, s activities.Ma
 func rankOwnerMail(ctx context.Context, client ownerModel, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error, guidance *ai.Guidance) (*ownerPass, maileval.Ranking, error) {
 	pass := &ownerPass{input: ownerEvidence(s.Evidence), authored: s.Evidence.Authored}
 	pass.input.guidance = applicableGuidance(s, guidance)
+	pass.input.Local.MayInclude = mayInclude(pass.input.guidance)
 	pass.input.Local.LocalWork = s.LocalAssessment(now).Work == ownerWorkLabel
 	subjects := &model.Subjects{Activities: []ids.UUID{id}}
 	rank, err := maileval.SelectOwnerMail(pass.input.Local, pass.input.Disputed, func(stage, purpose maileval.OwnerStage) (maileval.OwnerVote, error) {
@@ -168,10 +169,10 @@ func (p *ownerPass) supportedActs() []activities.MailAct {
 // and lifecycle checks own the final decision even after a second opinion.
 func (p *ownerPass) assessment(s activities.MailSnapshot, r maileval.Ranking, now time.Time) mailResult {
 	v := mailVote{Choice: ownerWorkLabel}
-	r.Work = maileval.PreferredWork(r.Work, r.ActionCandidate, r.Protection, p.preference)
+	r.Work = maileval.PreferredWork(r.Work, r.ActionCandidate, p.preference, s.Evidence.PartialMail())
 	switch {
 	case r.Work == mailActionYes, p.input.Local.LocalWork:
-	case r.Work == mailActionNo && r.Protection == mailActionNo && r.ActionCandidate == mailActionNo && !s.Evidence.PartialMail() && s.Evidence.Wrapper == "":
+	case r.Work == mailActionNo && (r.Protection == mailActionNo || p.preference == mailActionNo) && r.ActionCandidate == mailActionNo && !s.Evidence.PartialMail() && s.Evidence.Wrapper == "":
 		v.Choice = mailNoise
 		if s.Evidence.MeetingNotes() {
 			v.Choice = mailAutomation

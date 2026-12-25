@@ -86,7 +86,7 @@ func primaryEmployersOf(ctx context.Context, tx pgx.Tx, company ids.CompanyID) (
 // subject keys, address bases, names, each sorted across all contacts. The
 // re-check then re-takes locks it already holds. Locking contact by contact
 // could hold one name lane while waiting on the next contact's address lock.
-func fileMergedEmployerTwins(ctx context.Context, tx pgx.Tx, before map[ids.ContactID]ids.CompanyID, by string) error {
+func fileMergedEmployerTwins(ctx context.Context, tx pgx.Tx, before map[ids.ContactID]ids.CompanyID, by string, matcher ConsumerMailReader) error {
 	moved := make([]contactSubject, 0, len(before))
 	for contact, was := range before {
 		now, _, err := readCurrentEmployer(ctx, tx, contact.UUID)
@@ -109,7 +109,7 @@ func fileMergedEmployerTwins(ctx context.Context, tx pgx.Tx, before map[ids.Cont
 		return err
 	}
 	for _, subject := range moved {
-		if err := fileEmployerTwins(ctx, tx, subject.id, by); err != nil {
+		if err := fileEmployerTwins(ctx, tx, subject.id, by, matcher); err != nil {
 			return err
 		}
 	}

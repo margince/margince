@@ -338,6 +338,7 @@ var tableOwners = map[string]string{
 	"workspace_email_domain":           "internal/modules/capture",
 	"capture_sender_override":          "internal/modules/capture",
 	"capture_hide_rule":                "internal/modules/capture",
+	"capture_chat_notice":              "internal/modules/capture",
 	"capture_exclusion":                "internal/modules/capture",
 	"capture_owner_identity":           "internal/modules/capture",
 	"capture_alias_sighting":           "internal/modules/capture",

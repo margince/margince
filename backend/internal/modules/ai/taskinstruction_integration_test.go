@@ -135,3 +135,31 @@ func TestTheWorkspaceLayerReachesEveryMemberBeforeTheirOwn(t *testing.T) {
 		t.Fatalf("audit rows %d, %v", audits, err)
 	}
 }
+
+func TestReplyDraftingTakesTextAloneAndNeedsNoMailGrant(t *testing.T) {
+	t.Parallel()
+	env := setupRateStore(t)
+	ws, base := env.seedWorkspace(context.Background(), t)
+	store := NewInstructionStore(env.dbFor(ws))
+	alice := (&sendOutcomeEnv{owner: env.owner}).seedUser(t, "alice")
+	a := principal.WithCorrelationID(memberCtx(base, alice, principal.PrincipalHuman), ids.NewV7())
+
+	if _, err := store.SaveMine(a, TaskDraftReply, Instruction{Text: "x", CountAsBusiness: []string{"cold"}}); err == nil {
+		t.Fatal("reply drafting saved kinds of mail")
+	}
+	if _, err := store.SaveMine(a, TaskDraftReply, Instruction{Text: " sign off with Best "}); err != nil {
+		t.Fatal(err)
+	}
+	// A member who may not read mail still drafts under their own notes.
+	noMail := principal.WithActor(base, principal.Principal{
+		Type: principal.PrincipalHuman, ID: "human:nomail", UserID: alice,
+		Permissions: principal.Permissions{RoleKeys: []string{"fixture"}},
+	})
+	layers, err := store.Layers(noMail, TaskDraftReply)
+	if err != nil || len(layers) != 1 || layers[0].Instruction != "sign off with Best" {
+		t.Fatalf("layers %+v, %v", layers, err)
+	}
+	if _, err := store.Layers(noMail, TaskMailAssessment); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("mail layers without the mail grant: %v", err)
+	}
+}

@@ -99,12 +99,15 @@ function useTipFrame(
   side: TipSide,
 ): TipFrame | null {
   const [frame, setFrame] = useState<TipFrame | null>(null);
+  // In render, so a tip raised again never starts from its last place.
+  if (!open && frame !== null) {
+    setFrame(null);
+  }
 
   // Layout effect, not effect: the position is computed before the browser
   // paints, so the tip never appears at the wrong place for one frame.
   useLayoutEffect(() => {
     if (!open) {
-      setFrame(null);
       return;
     }
     const place = () => {

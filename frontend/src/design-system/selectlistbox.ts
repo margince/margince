@@ -124,53 +124,47 @@ type IntentActions = Readonly<{
 }>;
 
 // The typeahead reads time from the key event, so render stays pure.
-function keyDownHandler(
+function handleKeyDown(
+  event: ReactKeyboardEvent<HTMLElement>,
   open: boolean,
   actions: IntentActions,
   typing: (at: number) => boolean,
 ) {
-  return (event: ReactKeyboardEvent<HTMLElement>) => {
-    // A modified press belongs to the browser or the OS (Alt+Arrow is history
-    // navigation, Cmd+F is find) — never to a typeahead buffer.
-    if (event.altKey || event.ctrlKey || event.metaKey) {
-      return;
-    }
-    const intent: KeyIntent =
-      open && event.key === " " && typing(event.timeStamp)
-        ? { act: "search", char: " " }
-        : intentFor(event.key, open);
-    if (!intent) {
-      return;
-    }
-    // Tab keeps its default so focus can leave; every other press we claim is
-    // ours, and scrolling the page on Space is never what was meant.
-    //
-    // Claimed also means it STOPS HERE. A dropdown is usually inside something
-    // else that listens for the same keys on the document — `Modal` closes on
-    // Escape, a form submits on Enter — and a press meant for the open list must
-    // not also reach them: abandoning a dropdown would take the whole dialog
-    // with it, and choosing an option would submit the form around it.
-    if (intent.act !== "leave") {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-    switch (intent.act) {
-      case "open":
-        return actions.openFrom(intent.step);
-      case "move":
-        return actions.moveBy(intent.step);
-      case "edge":
-        return actions.toEdge(intent.step);
-      case "commit":
-        return actions.commitActive();
-      case "cancel":
-        return actions.cancel();
-      case "leave":
-        return actions.leave();
-      case "search":
-        return actions.search(intent.char, event.timeStamp);
-    }
-  };
+  // A modified press belongs to the browser or the OS (Alt+Arrow is history
+  // navigation, Cmd+F is find), never to a typeahead buffer.
+  if (event.altKey || event.ctrlKey || event.metaKey) {
+    return;
+  }
+  const intent: KeyIntent =
+    open && event.key === " " && typing(event.timeStamp)
+      ? { act: "search", char: " " }
+      : intentFor(event.key, open);
+  if (!intent) {
+    return;
+  }
+  // Tab keeps its default so focus can leave. Every other claimed press stops
+  // here, or Space would scroll the page, Escape close the `Modal` around the
+  // list and Enter submit its form.
+  if (intent.act !== "leave") {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  switch (intent.act) {
+    case "open":
+      return actions.openFrom(intent.step);
+    case "move":
+      return actions.moveBy(intent.step);
+    case "edge":
+      return actions.toEdge(intent.step);
+    case "commit":
+      return actions.commitActive();
+    case "cancel":
+      return actions.cancel();
+    case "leave":
+      return actions.leave();
+    case "search":
+      return actions.search(intent.char, event.timeStamp);
+  }
 }
 
 // The typeahead match, kept out of React: a buffer, the character just typed and
@@ -351,13 +345,15 @@ export function useSelectListbox<T extends ListboxOption>(
     popup,
     listboxId,
     optionDomId: (index: number) => `${listboxId}-option-${index}`,
-    onKeyDown: keyDownHandler(
-      open,
-      actions,
-      (at) =>
-        typed.current.query !== "" &&
-        at - typed.current.at < TYPEAHEAD_RESET_MS,
-    ),
+    onKeyDown: (event) =>
+      handleKeyDown(
+        event,
+        open,
+        actions,
+        (at) =>
+          typed.current.query !== "" &&
+          at - typed.current.at < TYPEAHEAD_RESET_MS,
+      ),
     // Pressing the trigger a second time closes on nothing chosen, which is
     // the same answer as Escape and as a press outside, so it leaves through
     // `abandon` like they do. Closed with `setOpen` alone it would be the one

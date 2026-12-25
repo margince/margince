@@ -885,6 +885,30 @@ func (e MailAttentionCategory) Valid() bool {
 // MailAttentionCategory defines model for MailAttention.Category.
 type MailAttentionCategory string
 
+// Defines values for MailAttentionLayers.
+const (
+	MailAttentionLayersCore      MailAttentionLayers = "core"
+	MailAttentionLayersMember    MailAttentionLayers = "member"
+	MailAttentionLayersWorkspace MailAttentionLayers = "workspace"
+)
+
+// Valid indicates whether the value is a known member of the MailAttentionLayers enum.
+func (e MailAttentionLayers) Valid() bool {
+	switch e {
+	case MailAttentionLayersCore:
+		return true
+	case MailAttentionLayersMember:
+		return true
+	case MailAttentionLayersWorkspace:
+		return true
+	default:
+		return false
+	}
+}
+
+// MailAttentionLayers defines model for MailAttention.Layers.
+type MailAttentionLayers string
+
 // Defines values for MailAttentionOrigin.
 const (
 	MailAttentionOriginDelegate MailAttentionOrigin = "delegate"
@@ -3815,13 +3839,19 @@ type MailAttention struct {
 	CanCorrect bool                  `json:"can_correct"`
 	Category   MailAttentionCategory `json:"category"`
 
+	// Configuration Opaque name of the layer content behind `layers`. Core rules are not part of it, so compare it only between decisions of one kind of mail. Present with `layers`.
+	Configuration *string `json:"configuration,omitempty"`
+
 	// Digest Opaque evidence revision for this reader.
-	Digest   string              `json:"digest"`
-	Fresh    bool                `json:"fresh"`
-	Origin   MailAttentionOrigin `json:"origin"`
-	Promises int                 `json:"promises" maximum:"16" minimum:"0"`
-	Reason   MailAttentionReason `json:"reason"`
-	Requests int                 `json:"requests" maximum:"16" minimum:"0"`
+	Digest string `json:"digest"`
+	Fresh  bool   `json:"fresh"`
+
+	// Layers The instruction layers a machine decision ran under, core first. Names only, never their text. Absent for a choice made by hand and for a decision stored before this was recorded.
+	Layers   *[]MailAttentionLayers `json:"layers,omitempty"`
+	Origin   MailAttentionOrigin    `json:"origin"`
+	Promises int                    `json:"promises" maximum:"16" minimum:"0"`
+	Reason   MailAttentionReason    `json:"reason"`
+	Requests int                    `json:"requests" maximum:"16" minimum:"0"`
 
 	// Version The reader's current decision version.
 	Version int64 `json:"version" minimum:"0"`

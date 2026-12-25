@@ -34,7 +34,7 @@ import {
   useMomentPicker,
   useSendAfterPick,
 } from "./composeschedule";
-import { useComposeSend } from "./composesend";
+import { type ComposeSend, useComposeSend } from "./composesend";
 import { InlineBlockers, markedRecipients } from "./composesendanyway";
 import { sendWording } from "./composesendhold";
 import {
@@ -175,17 +175,11 @@ function ComposeEditor({
   });
   const projectId = records.projectFiling.projectId;
   const { settle } = offer;
-  const { restoreSaved } = fields;
-  const { adoptSavedSubject } = records.projectFiling;
-  const restoreFields = useDraftRestore({
+  const { restore, putBack } = useDraftRestore({
     settle,
-    restoreSaved,
-    adoptSavedSubject,
+    fields,
+    filing: records.projectFiling,
     setFiles: attached.setFiles,
-    account: {
-      setDealId: fields.account.setDealId,
-      setProjectId: records.projectFiling.setProjectId,
-    },
     setOverrideExplanation: reason.setText,
   });
   const dealChoice = useDealChoice({
@@ -232,10 +226,11 @@ function ComposeEditor({
     offeredRecipient: offer.standing.offeredAddress,
     initialIntent: askedIntent,
     initialMessage,
-    onRestore: restoreFields,
+    onRestore: restore,
+    putBack,
     onClose,
   });
-  const send = useComposeSend({
+  const { fieldsRef, ...send } = useComposeSend({
     open,
     isChannelReply,
     answering,
@@ -296,20 +291,15 @@ function ComposeEditor({
     send.hold.blocks,
   ].includes(true);
   useKeptDraft(savedDraft.keeper, sendPending);
-  const selectMessage = useConversationSwitch({
+  const { selectMessage, changeTransport } = useConversationSwitch({
     answering,
     choose,
+    dial,
     fields,
     offer,
     busy,
     resetRequests: () => forgetRequests(voice, fields, send),
   });
-  // A new transport is a new conversation, and the offer is per conversation.
-  const changeTransport = (next: string) => {
-    fields.clearForTransport();
-    dial.turn(next);
-    offer.rearm();
-  };
   const scheduling = !isChannelReply && fields.sendAt !== "";
   const title = windowTitle({
     isChannelReply,
@@ -356,7 +346,7 @@ function ComposeEditor({
             />
           )}
           <ReadOnlyRecordNotice access={meeting.access} />
-          <div ref={send.fieldsRef} className="compose-window">
+          <div ref={fieldsRef} className="compose-window">
             <div className="compose-sheet">
               <ComposeHead
                 group={severalContacts(thread.anchorActivity)}
@@ -454,7 +444,7 @@ function ComposeEditor({
 function forgetRequests(
   voice: ReturnType<typeof useVoiceDraft>,
   fields: ComposeFields,
-  send: ReturnType<typeof useComposeSend>,
+  send: ComposeSend,
 ) {
   voice.draft.reset();
   fields.setDraftKept(false);
@@ -469,7 +459,7 @@ function MomentDialog({
 }: Readonly<{
   picker: ReturnType<typeof useMomentPicker>;
   fields: ComposeFields;
-  send: ReturnType<typeof useComposeSend>;
+  send: ComposeSend;
 }>) {
   const onChosen = useSendAfterPick(send.confirm);
   const now = new Date();

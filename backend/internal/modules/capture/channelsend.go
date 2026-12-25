@@ -313,24 +313,30 @@ func (r *Registry) RecheckBusinessReply(ctx context.Context, user ids.UserID, ne
 	return err
 }
 
-// businessReplyLink is the link reply goes out through. The link must be live,
-// user must read the account, and the customer's reply window must be open.
+// businessReplyLink is the link reply goes out through. It asks again what the
+// staging check asked, since any of it may have changed while the reply waited.
 func (r *Registry) businessReplyLink(ctx context.Context, user ids.UserID, network string, seat ids.UUID, reply ids.ActivityID) (string, ids.UUID, error) {
 	linkProvider, ok := businessReplyLinks[network]
 	if !ok {
 		return "", ids.Nil, fmt.Errorf("capture: %s business conversations take no reply: %w", network, ErrConnectorCannotSend)
 	}
 	var link ids.UUID
-	var live, reader bool
+	var thread string
+	var live, reader, colleague bool
 	var lastInbound *time.Time
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT link.id, `+chatLinkSendsSQL("link")+`, `+auth.SeatReadsSharedMailboxSQL("seat", "@user::uuid")+`,
+		if err := tx.QueryRow(ctx, `SELECT link.id, coalesce(reply.thread_key, ''), `+chatLinkSendsSQL("link")+`, `+auth.SeatReadsSharedMailboxSQL("seat", "@user::uuid")+`,
 			`+storekit.BusinessCustomerLastInboundSQL("reply.thread_key", "link")+`
 			FROM activity reply JOIN channel_connection link ON link.id = reply.business_chat_link_id
 			JOIN capture_connection seat ON seat.id = link.seat_id
 			WHERE reply.id = @reply AND reply.restricted_at IS NULL AND link.seat_id = @link_seat AND link.provider = @link_provider`,
 			pgx.StrictNamedArgs{"user": user.UUID, "reply": reply, "link_seat": seat, "link_provider": linkProvider, "business": telegram.BusinessProvider}).
-			Scan(&link, &live, &reader, &lastInbound)
+			Scan(&link, &thread, &live, &reader, &lastInbound); err != nil {
+			return err
+		}
+		var err error
+		colleague, err = storekit.IsColleaguesChatTx(ctx, tx, network, thread)
+		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", ids.Nil, fmt.Errorf("capture: the reply names no link of the business account: %w", ErrNoConnection)
@@ -347,6 +353,11 @@ func (r *Registry) businessReplyLink(ctx context.Context, user ids.UserID, netwo
 	// A reply that waited in the queue past the window parks; Zalo would take it at a charge.
 	if !connector.BusinessReplyWindowOpen(network, lastInbound, r.now()) {
 		return "", ids.Nil, ErrBusinessReplyWindowClosed
+	}
+	if err := connector.AllowChannelSend(connector.PurposeReply, network, thread, connector.SendStanding{
+		CustomerIsMember: colleague, SenderIsHuman: true, SenderReadsAccount: reader, AccountLive: live, AccountMayReply: live, WindowOpen: true,
+	}); err != nil {
+		return "", ids.Nil, fmt.Errorf("capture: the reply would reach a colleague: %w", err)
 	}
 	return linkProvider, link, nil
 }

@@ -6,6 +6,30 @@ import (
 	time "time"
 )
 
+// Defines values for ComposedExtensionAiTaskOverrideMode.
+const (
+	ComposedExtensionAiTaskOverrideModeAppend  ComposedExtensionAiTaskOverrideMode = "append"
+	ComposedExtensionAiTaskOverrideModePrepend ComposedExtensionAiTaskOverrideMode = "prepend"
+	ComposedExtensionAiTaskOverrideModeReplace ComposedExtensionAiTaskOverrideMode = "replace"
+)
+
+// Valid indicates whether the value is a known member of the ComposedExtensionAiTaskOverrideMode enum.
+func (e ComposedExtensionAiTaskOverrideMode) Valid() bool {
+	switch e {
+	case ComposedExtensionAiTaskOverrideModeAppend:
+		return true
+	case ComposedExtensionAiTaskOverrideModePrepend:
+		return true
+	case ComposedExtensionAiTaskOverrideModeReplace:
+		return true
+	default:
+		return false
+	}
+}
+
+// ComposedExtensionAiTaskOverrideMode How the unit's text meets the core text. `replace` puts it in place of the core text.
+type ComposedExtensionAiTaskOverrideMode string
+
 // Defines values for ComposedExtensionChatHooksReads.
 const (
 	ComposedExtensionChatHooksReadsChannel     ComposedExtensionChatHooksReads = "channel"
@@ -242,6 +266,9 @@ type ListExtensionHistoryParamsEntityType string
 
 // ComposedExtension One enabled extension unit and what it contributes to this binary.
 type ComposedExtension struct {
+	// AiTaskOverrides The core AI sites whose wording the unit changes, each with the reason its author gave. Sorted by task, then site. Absent for a unit that overrides none.
+	AiTaskOverrides *[]ComposedExtensionAiTaskOverride `json:"ai_task_overrides,omitempty"`
+
 	// ChatHooks The unit's chat-capture hooks and what of each captured chat message they read. Absent for a unit with no hook. A unit may send what a hook read to its own provider.
 	ChatHooks *ComposedExtensionChatHooks `json:"chat_hooks,omitempty"`
 
@@ -271,6 +298,27 @@ type ComposedExtension struct {
 
 	// Version The unit's own declared version. It carries NO authority (ADR-0120 §7): operator decisions bind to manifest digests, never to this string. Display only.
 	Version string `json:"version"`
+}
+
+// ComposedExtensionAiTaskOverride One override a unit makes to the system text of a core AI site.
+type ComposedExtensionAiTaskOverride struct {
+	// ChangesText True when the unit gives system text. False when it only adds optional fields to the site's answer and leaves the core text as it is.
+	ChangesText bool `json:"changes_text"`
+
+	// Hash The hash of the text in force. The same hash is on each call log row the override touched.
+	Hash string `json:"hash"`
+
+	// Mode How the unit's text meets the core text. `replace` puts it in place of the core text.
+	Mode ComposedExtensionAiTaskOverrideMode `json:"mode"`
+
+	// Reason Why the unit changes the site, in its author's words.
+	Reason string `json:"reason"`
+
+	// Site The site of that task whose system text the unit changes.
+	Site string `json:"site"`
+
+	// Task The core AI task the site belongs to.
+	Task string `json:"task"`
 }
 
 // ComposedExtensionChatHooks The unit's chat-capture hooks and what of each captured chat message they read. Absent for a unit with no hook. A unit may send what a hook read to its own provider.

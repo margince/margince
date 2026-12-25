@@ -6,7 +6,7 @@
 // there, and what changed. The members are the record list's own rows, narrowed by
 // list_id, so the page is never one request per member (listmembers.tsx).
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useArrivalFocus } from "../../design-system/arrivalfocus";
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
@@ -95,15 +95,15 @@ function ListBody({ listID }: Readonly<{ listID: string }>) {
 }
 
 /**
- * Whether `value` differs from the one this page last committed: a verb's
- * doing, where the first value the page shows is its arrival.
+ * Whether `value` replaced one this page already showed: a verb's doing, where
+ * the first value the page shows is its arrival.
  */
 function useChangedSinceShown(value: string | undefined): boolean {
-  const shown = useRef(value);
-  useEffect(() => {
-    shown.current = value;
-  }, [value]);
-  return shown.current !== undefined && value !== shown.current;
+  const [shown, setShown] = useState({ value, changed: false });
+  if (value !== shown.value) {
+    setShown({ value, changed: shown.value !== undefined });
+  }
+  return shown.changed;
 }
 
 /**

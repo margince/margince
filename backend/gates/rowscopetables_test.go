@@ -414,6 +414,7 @@ var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 
 	"internal/modules/capture:ParkedEnrichments":         "the operator recovery's list of companies an enrichment outage exhausted, with no seat to narrow to; the ids reopen each company's own backoff cursor and none is returned to a reader",
 	"internal/modules/capture:channelReplyContact":       "the capture sink resolves a messaging counterparty to the contact on file, by the provider's own identity key; the id files the inbound reply and is never served",
+	"internal/modules/capture:filedOn":                   "the one contact a member's own forwards were filed on; the id goes only to NameFor, which reads the name under that member's rights, and is never served",
 	"internal/modules/capture:insertFurtherParticipants": "the capture write matches each party's address to a contact inside the INSERT that stores the participant rows; only a row count leaves it",
 	"internal/modules/capture:mailContacts":              "the deal rule reads every contact on a mail; a seat that sees only some would file on a guess, so the ids stay in the rule and its link passes EnsureLinkTarget",
 	"internal/modules/capture:mailReplyContact":          "the capture sink resolves a mail counterparty to the contact on file by address; the id files the inbound reply and is never served",

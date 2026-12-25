@@ -140,7 +140,7 @@ func (s *Store) mergeCompanyTx(
 	if err != nil {
 		return companiesapi.Company{}, err
 	}
-	if err := fileMergedEmployerTwins(ctx, tx, employersBefore, by); err != nil {
+	if err := fileMergedEmployerTwins(ctx, tx, employersBefore, by, s.consumerMailMatcher); err != nil {
 		return companiesapi.Company{}, err
 	}
 	// A survivor that just inherited the retired record's legal name can now

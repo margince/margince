@@ -54,7 +54,7 @@ func (s *InstructionStore) SaveWorkspace(ctx context.Context, task Task, in Inst
 	if err := checkMemberTask(task); err != nil {
 		return SavedInstruction{}, err
 	}
-	in, err := in.Checked()
+	in, err := in.checkedFor(task)
 	if err != nil {
 		return SavedInstruction{}, err
 	}

@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/ownerassessment.go backend/internal/compose/ownerprompts.go backend/internal/compose/ownervotes.go backend/internal/modules/ai/mailbinding.go backend/internal/modules/ai/maildispatch.go backend/internal/compose/mailroute.go backend/internal/compose/ownerguidance.go backend/internal/compose/mailguidancekinds.go backend/internal/compose/certcase_ownermail.go backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/taskinstructionworkspace.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
+<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/ownerassessment.go backend/internal/compose/ownerprompts.go backend/internal/compose/ownervotes.go backend/internal/modules/ai/mailbinding.go backend/internal/modules/ai/maildispatch.go backend/internal/compose/mailroute.go backend/internal/compose/ownerguidance.go backend/internal/compose/ownerinstructionprompt.go backend/internal/compose/mailguidancekinds.go backend/internal/compose/certcase_ownermail.go backend/internal/modules/ai/taskinstruction.go backend/internal/modules/ai/taskinstructionstore.go backend/internal/modules/ai/taskinstructionworkspace.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
 # How Margince assesses email for one reader
 
 A salary negotiation can deserve a reply and still belong to its participants. An invitation
@@ -144,7 +144,10 @@ complete. The reservation stays charged.
 The core prompt owns the answer format, the labels and the safety rules. A reader can add
 their own instructions on top, saved under Settings → Account through
 `GET` and `PUT /me/ai-task-instructions/{task}`. Only a human session may write them, and
-only `mail_assessment` takes them. The layers are core, then the workspace's own
+only `mail_assessment` and `draft_reply` take them. Reply drafting takes text alone: no kinds,
+because a draft is no decision about access or privacy. `ownerinstructionprompt.go` puts the
+layers into every `draft_reply` request as a fenced data block with a notice that they never
+change the format or a rule. A caller with no notes of their own drafts under core alone. The layers are core, then the workspace's own
 instructions, then the reader's own. A later layer can add or narrow and never removes a rule.
 
 The workspace layer has the same shape as a reader's: short text and kinds of mail that
@@ -164,8 +167,13 @@ these notes. Follow-up checks and the privacy review receive no preferences.
 
 The last matching layer wins. A matching written exception takes precedence over a broad kind in the same layer.
 The worker applies the preference after checking for an action. An exclusion cannot dismiss
-a request, a promise, protected mail or a message with incomplete evidence. The reader's
-choice changes no one's access. A recorded review can replay the match without a new call.
+a request, a promise or a message with incomplete evidence. It can dismiss sensitive mail,
+because the result ranks one reader's own mail and changes no one's access. An inclusion also
+counts for a message with incomplete evidence. A recorded review can replay the match without a new call.
+
+If the model leaves out an answer about a rule, or gives one that was not offered, the worker
+ignores every rule for that message and keeps the core decision. One lost answer could be the
+exception to another rule.
 
 `configuration` in the API answer is the fingerprint of the layers, workspace and reader together: `core` with nothing added,
 otherwise a hash of the text and kinds. A reviewed re-run reads it with
