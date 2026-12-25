@@ -39,8 +39,7 @@ The snapshot sets its plan mode once; task windows share mail identities, and fo
 
 ## The personal review
 
-The app requests a read-only Home grant for eligible signed-in members by default.
-If a member says no or turns it off, the app leaves it off. This does not enable other agents.
+The app requests a read-only Home grant for eligible signed-in members by default. If a member says no or turns it off, the app leaves it off. This does not enable other agents.
 
 The worker has one slot at the start of the reader's local day. A start in working hours takes the first of up to 8 slots at least an hour apart. A failed job consumes its slot. If the facts change while the model works, the worker checks the answer against the new facts once. The worker checks the last 24 hours of attempts before it reads mail and deals. It checks again under lock in case a refresh took the slot.
 
@@ -48,10 +47,9 @@ If the answer no longer fits and Home has no safe advice, the worker can retry a
 
 The audit keeps the order of actions and why an action left the last review. It uses row numbers and leaves out names and message text. The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal stays separate. If advice names a colleague the task does not name, Home uses the task title. A task without a safe title stays in the Worklist.
 
-The Worklist mail reader checks who owes a reply, includes messages filed on a contact alone and leaves snoozed work out.
-Account owners can reuse routine briefs that day if the same cited evidence is over a week old. A new task on a different deal leaves that brief in place. A task on the same thread brings the deal back into the review. New deal activity replaces old advice even without a summary. Home keeps the last review time.
+The Worklist mail reader checks who owes a reply, includes messages filed on a contact alone and leaves snoozed work out. Account owners can reuse routine briefs that day if the same cited evidence is over a week old. A new task on a different deal leaves that brief in place. A task on the same thread brings the deal back into the review. New deal activity replaces old advice even without a summary. Home keeps the last review time.
 
-When the reviewer opens a lead, it reads the record without its own advice. Otherwise its last answer would look like new evidence. Before Home reuses the assessment, it checks the lead facts and repeats the saved record reads with the reader’s current permissions. A missing record or a changed answer stops reuse. Home and Leads still show the same assessment.
+When the reviewer opens a lead, it reads the record without its own advice. Otherwise its last answer would look like new evidence. Before Home uses that advice again, it checks the lead facts and repeats the saved record reads with current permissions.
 
 When the app archives or hides mail, Home checks the saved sources of each review at commit. The same check covers notes, changes to links and the loss of a participant. It follows records made from the message, such as a task. If the review used none of those records, the advice stays visible without a model call. The page still checks for new work.
 
