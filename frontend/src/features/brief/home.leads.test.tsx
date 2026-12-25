@@ -220,6 +220,10 @@ it("offers an unassigned lead to be opened first and handed on second, on its ca
         .map((button) => button.getAttribute("aria-label"))
         .filter((label) => label?.endsWith(`: ${name}`)),
     ).toEqual([`Open lead: ${name}`, `Assign to a colleague: ${name}`]);
+    expect(
+      within(card).getByRole("button", { name: `Open lead: ${name}` })
+        .classList,
+    ).toContain("btn-ghost");
   }
   await user.click(
     screen.getByRole("button", { name: "Open lead: Phone Lead" }),

@@ -149,7 +149,7 @@ function LeadCard({
           <div className="daily-lead-card" data-choices data-tone={tone}>
             <LeadCardWords front={front} row={row} mark={score.mark} />
             <span className="daily-lead-choices">
-              <LeadAction row={row} />
+              <LeadAction row={row} quiet />
             </span>
           </div>
         ) : (

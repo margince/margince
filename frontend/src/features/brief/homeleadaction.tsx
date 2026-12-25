@@ -33,12 +33,14 @@ const callLead = (id: string) =>
 /**
  * The lead's one main action, as its Home row draws it. An owned lead opens the
  * composer or the call. A lead nobody owns opens on its own page, where it is
- * kept, and the list of colleagues to hand it to stands beside that.
+ * kept, and the list of colleagues to hand it to stands beside that. A card in
+ * a list takes it `quiet`, so several cards do not stack loud buttons.
  */
 export function LeadAction({
   row,
   className,
-}: Readonly<{ row: HomeLeadRow; className?: string }>) {
+  quiet = false,
+}: Readonly<{ row: HomeLeadRow; className?: string; quiet?: boolean }>) {
   const t = useT();
   const reply = useReply(row.id);
   const kind = row.unassigned ? "open_lead" : leadActionKind(row);
@@ -54,7 +56,7 @@ export function LeadAction({
   return (
     <>
       <Button
-        variant="primary"
+        variant={quiet ? "ghost" : "primary"}
         className={className}
         aria-label={t("home.row.verbFor", { verb: label, title: row.name })}
         onClick={go}
