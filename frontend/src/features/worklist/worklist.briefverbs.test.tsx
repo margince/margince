@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { answerSession, READER, signIn } from "../../testing/seat.testkit";
 import {
   day,
   jsonResponse,
@@ -174,6 +175,7 @@ describe("a brief item is answerable from the queue", () => {
   // targets an activity and would silently do nothing to a brief item.
   it("offers a take-back from the snooze toast, and it posts unsnooze", async () => {
     const fetched = stubWrites();
+    answerSession(() => READER);
     renderUnderAToastRegion();
 
     await pressInRowMenu("Snooze");
@@ -211,6 +213,7 @@ describe("a brief item is answerable from the queue", () => {
   // The row says "set this aside" and the click does nothing.
   it("leaves the row answerable after the snooze is taken back", async () => {
     stubWrites();
+    answerSession(() => READER);
     renderUnderAToastRegion();
 
     await pressInRowMenu("Snooze");
@@ -397,9 +400,9 @@ function stubRefusedAnswer() {
 // deliberately, since the conformance gate allows exactly one and names
 // main.tsx as its home. A test file the gate does not scan is where it goes.
 function renderUnderAToastRegion() {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const client = signIn(
+    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  );
   return render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">

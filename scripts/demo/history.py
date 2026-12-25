@@ -37,6 +37,20 @@ EXCHANGES = [
 
 
 def history(data, *, replay=False):
+    # Expansion accounts also have a past win. Link current work to the open deal.
+    by_company = {d["account"]: n for n, d in reversed(list(enumerate(data["deals"])))}
+    for event in _events(data, replay):
+        account = event["account"]
+        if event.get("lead") is not None:
+            links = {"lead": event["lead"]}
+        else:
+            links = {"contact": account}
+            if account in by_company:
+                links["deal"] = by_company[account]
+        yield dict(event, links=links)
+
+
+def _events(data, replay):
     day = date.fromisoformat(data["day"])
 
     def at(days):
@@ -67,7 +81,10 @@ def history(data, *, replay=False):
         return
     for i, story in enumerate(data["stories"]):
         quiet = i % 5 == 1
-        yield activity("email", 8 + i, i, -83 if quiet else -2, story["message"], quiet, story["title"])
+        row = activity("email", 8 + i, i, -83 if quiet else -2, story["message"], quiet, story["title"])
+        if i % 5 == 0:
+            row["lead"] = i // 5
+        yield row
         if quiet:
             yield activity("meeting", i // 5, i, -98, story["document"], subject=tr(SUBJECTS["meeting"]))
     promises = {

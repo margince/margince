@@ -228,6 +228,48 @@ export const ARefusalOutranksAVerb: Story = {
 };
 
 /**
+ * An undo that fails after a newer one arrived. The newer one stays, and the
+ * failure follows it without its Retry, which could take back the later choice.
+ */
+export const AFailedUndoWaitsForANewerOne: Story = {
+  render: () => (
+    <Bench
+      label="Hide a file"
+      message="Hidden from this deal"
+      options={{ action: { kind: "undo", label: "Undo", onAct: () => {} } }}
+      extra={
+        <Bench
+          label="Fail an earlier undo"
+          message="That file could not be put back."
+          options={{
+            tone: "danger",
+            action: {
+              kind: "undo",
+              label: en["common.retry"],
+              onAct: () => {},
+            },
+          }}
+        />
+      }
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the failure is on screen only after both presses and a close
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Hide a file" }),
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Fail an earlier undo" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: en["common.close"] }),
+    );
+    await screen.findByText("That file could not be put back.");
+  },
+};
+
+/**
  * Closing hands focus back to the control that had it. A mouse press leaves the
  * page where the reader scrolled it; a key brings that control back into view.
  */

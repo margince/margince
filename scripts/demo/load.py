@@ -237,24 +237,20 @@ class Seed:
     def activities(self, data):
         from history import history
 
-        by_company = {d["account"]: n for n, d in reversed(list(enumerate(data["deals"])))}
         for event in history(data):
-            kind, n, i = event["kind"], event["index"], event["account"]
+            kind, n = event["kind"], event["index"]
             key = kind + str(n)
             if key + "ready" in self.keys:
                 continue
-            links = {"contact": f"contact{i}"}
-            if i in by_company:
-                links["deal"] = "deal" + str(by_company[i])
-            lead = i // 5 if kind == "email" and 8 <= n < 48 and i % 5 == 0 else event.get("lead")
-            if lead is not None:
-                links = {"lead": f"lead{lead}"}
             body = dict(
                 kind=kind,
                 source="api",
                 source_system="edition",
                 source_id=key,
-                links=[dict(entity_type=t, entity_id=self.keys[v]) for t, v in links.items()],
+                links=[
+                    dict(entity_type=entity, entity_id=self.keys[entity + str(index)])
+                    for entity, index in event["links"].items()
+                ],
                 subject=event["subject"],
                 body=event["body"],
             )

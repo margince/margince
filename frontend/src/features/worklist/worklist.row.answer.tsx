@@ -12,6 +12,7 @@ import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { panelFor, salesActions } from "../../lib/salesactions";
+import { useSeatUndo } from "../../lib/seatundo";
 import { hasMoveControl, MoveButton } from "../records/movebutton";
 import {
   ApprovalFailureSeen,
@@ -283,6 +284,7 @@ function NudgeDismiss({
 }: Readonly<{ contactId: string; permanent: boolean }>) {
   const t = useT();
   const toast = useToast();
+  const seatUndo = useSeatUndo();
   const { dismiss, restore } = useNudgeDismissal();
   return (
     <Button
@@ -300,9 +302,7 @@ function NudgeDismiss({
                     : "worklist.verb.dismissed",
                 ),
                 {
-                  action: {
-                    kind: "undo",
-                    label: t("worklist.verb.dismissUndo"),
+                  action: seatUndo(t("worklist.verb.dismissUndo"), () => {
                     // The toast dismisses itself when the action is pressed.
                     // A failed undo leaves the contact set aside, with the only
                     // way back already off the screen.
@@ -312,14 +312,12 @@ function NudgeDismiss({
                     // unmounted, and React Query has dropped the observer that
                     // per-call callbacks hang off. A refused undo would fail
                     // with the screen silent.
-                    onAct: () => {
-                      restore.mutateAsync({ contactId }).catch(() =>
-                        toast.show(t("worklist.verb.dismissUndoFailed"), {
-                          tone: "danger",
-                        }),
-                      );
-                    },
-                  },
+                    restore.mutateAsync({ contactId }).catch(() =>
+                      toast.show(t("worklist.verb.dismissUndoFailed"), {
+                        tone: "danger",
+                      }),
+                    );
+                  }),
                 },
               ),
             onError: () =>
