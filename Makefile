@@ -228,12 +228,16 @@ CHECK_LANES := check-lane-craft check-lane-gates check-lane-backend check-lane-f
 # reaches, generators-twice is left to main-health, as on a pull request, and
 # the frontend lane runs only when the `frontend` filter in ci.yml would run it.
 # The test-input census is left to the unit leg of a pull request into main;
-# one into develop runs no census, so run CHECK_FULL=1 there. CHECK_FULL=1 runs
-# all of them, and CI runs the lanes in full and the census in its own step.
+# one into develop runs no census, so run CHECK_FULL=1 there. fe-census is left
+# to the pull request's frontend job: its one type-checked program of the whole
+# frontend holds about 10 GB. CHECK_FULL=1 runs all of them, and CI runs the
+# lanes in full and the census in its own step.
+FE_CHECK_CENSUS = fe-census
 ifneq ($(CI)$(CHECK_FULL),)
 CHECK_LANES += check-lane-generators
 else
 FE_UNIT_SCOPE = --changed $(CHECK_BASE_REF) --passWithNoTests
+FE_CHECK_CENSUS =
 endif
 
 # How many lanes run at once. CI runs all of them. A local run takes the width
@@ -293,6 +297,7 @@ check-lane-fe:
 		echo "check: the frontend lane is left out, since no path the frontend filter in ci.yml lists has changed since $(CHECK_BASE_REF) (CHECK_FULL=1 runs it)"; \
 		exit 0; \
 	fi; \
+	$(if $(FE_CHECK_CENSUS),,echo "check: fe-census is left out of the frontend lane (CHECK_FULL=1 or make fe-census runs it)";) \
 	mkdir -p "$(CHECK_LANE_LOGS)" && PHASE_LANE=fe $(MAKE) check-fe >"$(CHECK_LANE_LOGS)/fe.log" 2>&1; bash scripts/check-lane-end.sh fe $$? "$(CHECK_LANE_LOGS)/fe.log"
 
 check-lane-generators:
@@ -686,7 +691,7 @@ verify-boot:
 ## names every finding. -j1 keeps the legs one at a time under a parallel
 ## caller, because several of them install into one frontend/node_modules.
 frontend-check:
-	$(MAKE) -k -j1 fe-ds-gates fe-drift fe-file-length fe-lint fe-compiler-lint fe-unit fe-census fe-build
+	$(MAKE) -k -j1 fe-ds-gates fe-drift fe-file-length fe-lint fe-compiler-lint fe-unit $(FE_CHECK_CENSUS) fe-build
 
 ## fe-ds-gates — the frontend's cheap grep gates on their own, so the CI job that
 ## wants only them does not also pull a vitest run behind them. Most are
