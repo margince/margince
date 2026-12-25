@@ -5333,6 +5333,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "approval.kind.closeDealWon": "Đóng deal là thắng",
   "approval.kind.closeDealLost": "Đóng deal là thất bại",
   "approval.kind.close_date_correction": "Sửa ngày chốt",
+  "approval.kind.deal_change_proposal": "Đổi số tiền hoặc giai đoạn",
   "approval.kind.deal_follow_up": "Thêm việc tiếp theo cho deal",
   "approval.kind.promote_lead": "Xác nhận lead đủ điều kiện",
   "approval.kind.archive_record": "Chuyển hồ sơ vào kho lưu trữ",
@@ -13779,6 +13780,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "hideRules.domainHint": "Ẩn thư đến sau này từ mọi địa chỉ của tên miền này.",
   "hideRules.notAdded": "Không thể thêm quy tắc",
   "hideRules.inPlace": "Đang áp dụng quy tắc cho “{name}”",
+  "hideRules.senderAction": "Ẩn thư đến sau này từ người gửi này",
+  "hideRules.senderInPlace":
+    "Đang áp dụng quy tắc cho “{name}”. Chuỗi thư này vẫn hiển thị.",
   "hideRules.remove": "Gỡ quy tắc cho {value}",
   "hideRules.removed":
     "Đã gỡ quy tắc. Các chuỗi thư mà quy tắc đã ẩn vẫn bị ẩn.",
@@ -23074,6 +23078,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "K\u1ebft n\u1ed1i h\u1ed9p th\u01b0 n\u00e0y kh\u00f4ng g\u1eedi \u0111\u01b0\u1ee3c email. H\u00e3y k\u1ebft n\u1ed1i m\u1ed9t h\u1ed9p th\u01b0 g\u1eedi \u0111\u01b0\u1ee3c trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
   "deliveryReason.replyWindowClosed":
     "Thời hạn trả lời khách hàng đã hết trước khi tin trả lời này đến được với họ. Hãy trả lời lại khi khách hàng nhắn tiếp.",
+  "deliveryReason.chatWithColleague":
+    "Cuộc trò chuyện này là với đồng nghiệp nên câu trả lời không được gửi. Hãy nhắn cho khách hàng trong cuộc trò chuyện riêng của họ.",
   "deliveryReason.recipientRefused":
     "Nhà cung cấp đã từ chối chuyển tin này, và gửi lại cũng không thay đổi được. Hãy kiểm tra địa chỉ hoặc số của liên hệ, hoặc liên lạc với họ bằng cách khác.",
   "deliveryReason.recipientNotAllowed":
