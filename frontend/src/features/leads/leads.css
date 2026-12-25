@@ -157,7 +157,7 @@
 }
 
 /* The lead's own words in "What they asked for", held to a few lines. */
-.lead-enquiry {
+.lead-inquiry {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;

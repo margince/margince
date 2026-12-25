@@ -1,7 +1,7 @@
 import type { RecordTimeline } from "../../design-system/recordtimeline";
 import { useT } from "../../i18n";
 import {
-  LeadEnquiryCard,
+  LeadInquiryCard,
   LeadKnowCard,
   LeadQualifyPreviewCard,
 } from "./leadcards";
@@ -60,7 +60,7 @@ export function LeadOverviewPane({
           />
         </div>
         <div className="lead-cards-stack">
-          <LeadEnquiryCard
+          <LeadInquiryCard
             lead={lead}
             thread={thread}
             reviewShown={focusShowsReview(lead, t)}

@@ -10,7 +10,7 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { LeadEnquiryCard } from "./leadcards";
+import { LeadInquiryCard } from "./leadcards";
 import type { Lead } from "./leads";
 import { LeadOverviewPane } from "./leads.overview";
 import { useLeadPatch } from "./leads.patch";
@@ -68,17 +68,17 @@ it("says the review's reason once, in the Focus card", async () => {
   expect(said[0].closest(".focus-card")).not.toBeNull();
 });
 
-it("keeps the reason on the enquiry where the Focus card says how the lead ended", async () => {
+it("keeps the reason on the inquiry where the Focus card says how the lead ended", async () => {
   show({ ...reviewed, status: "disqualified" });
   const said = await screen.findAllByText(reason);
   expect(said).toHaveLength(1);
   expect(said[0].closest(".focus-card")).toBeNull();
 });
 
-it("keeps the reason on an enquiry card that stands alone", async () => {
+it("keeps the reason on an inquiry card that stands alone", async () => {
   render(
     <StoryProviders>
-      <LeadEnquiryCard
+      <LeadInquiryCard
         lead={reviewed}
         thread={timeline([])}
         onOpenEmail={() => undefined}

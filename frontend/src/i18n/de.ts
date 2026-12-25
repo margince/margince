@@ -28368,7 +28368,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.win.trail": "Verlauf ansehen",
   "daily.win.trailTitle": "Was Margince erfasst hat",
   "daily.priority.followUp": "Nachfassen prüfen",
-  "daily.priority.enquiry": "Anfrage prüfen",
+  "daily.priority.inquiry": "Anfrage prüfen",
   "daily.check.task":
     "{name}, gibt es Neuigkeiten zu „{task}“ bei {deal}? Was ist der nächste Schritt?",
   "daily.check.question":

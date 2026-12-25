@@ -53,7 +53,7 @@ function show(writes: boolean) {
 
 const card = () =>
   screen.getByRole("button", {
-    name: new RegExp(`Jonas Petersen.*${en["daily.priority.enquiry"]}`),
+    name: new RegExp(`Jonas Petersen.*${en["daily.priority.inquiry"]}`),
   });
 
 it("names the lead on Spam, beside the card's button and never inside it", async () => {

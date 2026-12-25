@@ -325,7 +325,7 @@ const SOURCES = [
   {
     value: "server" as const,
     label: "Website server",
-    description: "Your server forwards each enquiry, signed.",
+    description: "Your server forwards each inquiry, signed.",
     mark: <Server aria-hidden="true" />,
     group: "For developers",
   },

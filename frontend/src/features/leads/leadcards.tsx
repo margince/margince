@@ -47,7 +47,7 @@ export function firstMessage(timeline: RecordTimeline): Activity | undefined {
     .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))[0];
 }
 
-export function LeadEnquiryCard({
+export function LeadInquiryCard({
   lead,
   thread,
   reviewShown = false,
@@ -107,7 +107,7 @@ export function LeadEnquiryCard({
       }
     >
       <OverviewText>
-        <span className="lead-enquiry">{words}</span>
+        <span className="lead-inquiry">{words}</span>
       </OverviewText>
     </OverviewCard>
   );

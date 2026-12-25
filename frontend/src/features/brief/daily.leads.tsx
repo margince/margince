@@ -161,7 +161,7 @@ function LeadCard({
             onClick={() => openQueue(`lead:${row.id}`, "leads")}
           >
             <LeadCardWords front={front} row={row} mark={score.mark} />
-            <span className="sr-only">{t("daily.priority.enquiry")}</span>
+            <span className="sr-only">{t("daily.priority.inquiry")}</span>
           </button>
         )}
         <div className="daily-lead-foot">
@@ -176,7 +176,7 @@ function LeadCard({
             <LeadSpam id={row.id} name={row.name} variant="link" />
             {!row.unassigned && (
               <span className="daily-arrow-link" aria-hidden="true">
-                {t("daily.priority.enquiry")}
+                {t("daily.priority.inquiry")}
                 <ArrowRight />
               </span>
             )}

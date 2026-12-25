@@ -247,7 +247,7 @@ it.each([
   ["spam", "Possible spam"],
   ["recruitment", "Recruitment"],
 ] as const)(
-  "does not suggest converting a %s enquiry",
+  "does not suggest converting a %s inquiry",
   (lead_intent, label) => {
     const record = newLead({
       lead_intent,

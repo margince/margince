@@ -52,7 +52,7 @@ import { leadHref } from "./homeleadrow";
 
 /** The words on the button that opens a recommendation's Worklist entry. */
 function openWords(entry: QueueEntry, t: Translator): string {
-  if (entry.kind === "lead") return t("daily.priority.enquiry");
+  if (entry.kind === "lead") return t("daily.priority.inquiry");
   if (entry.kind === "deal") {
     if (entry.reviewAction === "check") return checkLabel(entry.deal, t);
     const kind = entry.deal.action?.kind;

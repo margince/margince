@@ -35,7 +35,7 @@ function quietCards(
 }
 
 function frontLeads(rows: readonly HomeLeadRow[]) {
-  // Keep assigned work even when the enquiry itself is outside sales.
+  // Keep assigned work even when the inquiry itself is outside sales.
   return rows
     .filter((row) => row.unassigned || row.next_attempt || !nonBuyer(row))
     .slice(0, LEADS_ON_FRONT);

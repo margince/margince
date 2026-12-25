@@ -6779,7 +6779,7 @@ export const en = {
   "lead.terminalPromoted": "Qualified. This lead is read-only.",
   "lead.terminalMerged": "Merged. This lead is read-only.",
   "lead.terminalArchived": "Archived. This lead is read-only.",
-  "lead.intent.buyer": "Buyer enquiry",
+  "lead.intent.buyer": "Buyer inquiry",
   "lead.intent.nonSales": "Non-sales contact",
   "lead.intent.vendor": "Vendor pitch",
   "lead.intent.recruitment": "Recruitment",
@@ -17126,9 +17126,9 @@ export const en = {
   "settings.page.integrations.search":
     "Systems this installation exchanges records with.",
   "settings.page.knowledge.sub": "Documents that drafts and answers may use.",
-  "settings.page.web-forms.sub": "Website enquiries",
+  "settings.page.web-forms.sub": "Website inquiries",
   "settings.page.web-forms.search":
-    "Forms on your website that send each enquiry in as a lead, or as a note on the lead or contact it comes from.",
+    "Forms on your website that send each inquiry in as a lead, or as a note on the lead or contact it comes from.",
   "settings.page.import.sub": "Import records from a file, one run at a time.",
   "settings.page.models.sub":
     "Which provider handles each kind of work, and whether it is available.",
@@ -20764,7 +20764,7 @@ export const en = {
   "webForms.notSaved": "Form not saved",
   "webForms.drawer.editTitle": "Edit website form",
   "webForms.drawer.sub":
-    "Each enquiry creates a lead with a note. If the email already matches a lead or contact, only the note is added.",
+    "Each inquiry creates a lead with a note. If the email already matches a lead or contact, only the note is added.",
   "webForms.drawer.cancel": "Cancel",
   "webForms.drawer.save": "Save form",
   "webForms.drawer.create": "Create form",
@@ -20779,7 +20779,7 @@ export const en = {
   "webForms.senderHint.browser":
     "A form on your own pages, or in WordPress, Webflow or another site builder that lets you set where a form sends to.",
   "webForms.senderHint.server":
-    "Your website’s server forwards each enquiry, signed with a secret.",
+    "Your website’s server forwards each inquiry, signed with a secret.",
   "webForms.senderHint.webflow":
     "A webhook made with Webflow’s API. For a Webflow form, choose Your website.",
   "webForms.senderHint.typeform":
@@ -21056,7 +21056,7 @@ export const en = {
   "webForms.steps.server.secret":
     "Store the form secret on your website’s server as {name}.",
   "webForms.steps.server.address":
-    "Your server posts each enquiry to the form address.",
+    "Your server posts each inquiry to the form address.",
   "webForms.steps.server.code":
     "This code signs each post. Your developer can use it as it is.",
   "webForms.steps.webflow.create":
@@ -21064,7 +21064,7 @@ export const en = {
   "webForms.steps.webflow.secret":
     "The Webflow API answers the webhook’s secret once. A webhook an OAuth app made is signed with that app’s client secret instead. Paste the one that applies in Signing secret under Edit on this form.",
   "webForms.steps.test":
-    "Send a test enquiry. It shows up as a new lead under Leads, or as a note on the lead or contact that already has its email.",
+    "Send a test inquiry. It shows up as a new lead under Leads, or as a note on the lead or contact that already has its email.",
   "webForms.steps.secretShownOnce":
     "The secret was shown once, when the form was made. Lost it? Choose Make a new secret in the form’s ⋯ menu.",
 
@@ -27811,7 +27811,7 @@ export const en = {
   "daily.win.trail": "View activity",
   "daily.win.trailTitle": "What Margince recorded",
   "daily.priority.followUp": "Review follow-up",
-  "daily.priority.enquiry": "Review enquiry",
+  "daily.priority.inquiry": "Review inquiry",
   "daily.check.task":
     "{name}, any update on “{task}” for {deal}? What’s the next step?",
   "daily.check.question":
@@ -27863,7 +27863,7 @@ export const en = {
   "daily.review.checks_other": "{count} checks",
   "daily.review.act": "Act",
   "daily.review.check": "Check",
-  "daily.review.outsideSales": "Non-sales enquiries are listed under Leads.",
+  "daily.review.outsideSales": "Non-sales inquiries are listed under Leads.",
   "daily.upNext": "Up next",
   "daily.lead.stage": "Stage",
   "daily.lead.value": "Value",

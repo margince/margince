@@ -592,7 +592,7 @@ it("links the first action to its record without turning a progress event into a
   ).toContain(id);
   expect(story.getByRole("heading", { level: 3 }).textContent).toContain(why);
   expect(
-    story.getByRole("button", { name: en["daily.priority.enquiry"] }),
+    story.getByRole("button", { name: en["daily.priority.inquiry"] }),
   ).toBeTruthy();
   expect(screen.getByText(new RegExp(en["homeReview.partial"]))).toBeTruthy();
   expect(screen.queryByText(en["daily.priority.quiet"])).toBeNull();

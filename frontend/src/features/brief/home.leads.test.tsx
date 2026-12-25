@@ -39,7 +39,7 @@ function homeWith(...rows: ReturnType<typeof leadRow>[]) {
   return withLeads(homeDeals([dealRow("d1", "act_now")]), rows);
 }
 
-it("reserves the front page for sales enquiries and keeps the vendor on Leads", async () => {
+it("reserves the front page for sales inquiries and keeps the vendor on Leads", async () => {
   const rows = [
     leadRow("pitch", {
       rank: 1,
@@ -65,7 +65,7 @@ it("reserves the front page for sales enquiries and keeps the vendor on Leads", 
   expect(await screen.findByText("Lead pitch")).toBeVisible();
 });
 
-it("shows the original enquiry before the first assessment", async () => {
+it("shows the original inquiry before the first assessment", async () => {
   const id = "01a00000-aaaa-7000-8000-000000000039";
   const request = "Can you quote for six sites?".padEnd(318, "a");
   stubApi({

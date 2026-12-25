@@ -286,7 +286,7 @@ it("asks the model for nothing when a lead opens, on a tab switch, or when the r
     </ChannelReplyHost>,
   );
   await user.click(
-    await screen.findByRole("button", { name: en["daily.priority.enquiry"] }),
+    await screen.findByRole("button", { name: en["daily.priority.inquiry"] }),
   );
   const drawer = await screen.findByRole("dialog");
   for (const tab of [en["daily.drawer.leads"], en["daily.drawer.focus"]]) {

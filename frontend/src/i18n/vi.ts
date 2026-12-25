@@ -27602,7 +27602,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.win.trail": "Xem hoạt động",
   "daily.win.trailTitle": "Những gì Margince ghi nhận",
   "daily.priority.followUp": "Xem việc theo dõi",
-  "daily.priority.enquiry": "Xem yêu cầu",
+  "daily.priority.inquiry": "Xem yêu cầu",
   "daily.check.task":
     "{name} ơi, có tin gì về “{task}” cho {deal} chưa? Bước tiếp theo là gì?",
   "daily.check.question":

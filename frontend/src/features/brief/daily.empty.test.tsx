@@ -177,7 +177,7 @@ it("explains each open lead in the order supplied by the server", async () => {
             {
               id: "c",
               preview: true,
-              name: "Recent enquiry",
+              name: "Recent inquiry",
               preview_basis: "inquiry",
               score: 15,
               assessment_status: "review",
@@ -198,7 +198,7 @@ it("explains each open lead in the order supplied by the server", async () => {
   expect(document.querySelectorAll("#home-leads .daily-lead-say")).toHaveLength(
     3,
   );
-  expect(screen.getByRole("link", { name: /Recent enquiry/ })).toBeTruthy();
+  expect(screen.getByRole("link", { name: /Recent inquiry/ })).toBeTruthy();
   expect(screen.getByText(en["daily.leads.inquiry"])).toBeTruthy();
 });
 

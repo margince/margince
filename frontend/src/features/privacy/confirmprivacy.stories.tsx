@@ -28,7 +28,7 @@ const ALL_RIGHTS: PrivacyInformationPage["rights"] = [
 // The purposes are the installation's own published names, served as written,
 // so a fixture states them the way the wire does.
 const PURPOSES = [
-  "Answering enquiries about our products",
+  "Answering inquiries about our products",
   "Sending contract and invoice correspondence",
 ];
 

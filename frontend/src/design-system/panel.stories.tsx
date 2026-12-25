@@ -82,7 +82,7 @@ export const WithIntro: StoryObj = {
             The stages a lead moves through before it becomes a deal.
           </PanelIntro>
         </PanelBody>
-        <PanelRow>Enquiry</PanelRow>
+        <PanelRow>Inquiry</PanelRow>
         <PanelRow>Qualified</PanelRow>
       </Panel>
 

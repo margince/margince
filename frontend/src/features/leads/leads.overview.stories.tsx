@@ -16,7 +16,7 @@ import { LeadOverviewPane } from "./leads.overview";
 import { useLeadPatch } from "./leads.patch";
 
 // The lead's Overview: the Focus card on top, then the score, what we know,
-// the enquiry and the qualify preview.
+// the inquiry and the qualify preview.
 
 const meta: Meta = {
   title: "Records/Leads/Overview",
