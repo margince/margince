@@ -1,6 +1,7 @@
 """Check the contract a presenter can depend on before loading a database."""
 
 import json
+import re
 import tempfile
 import unittest
 from collections import Counter
@@ -15,6 +16,7 @@ from export import export
 from guide import guide
 from review import answers
 from history import history
+from mail import addresses
 
 
 class Editions(unittest.TestCase):
@@ -34,6 +36,40 @@ class Editions(unittest.TestCase):
                 self.assertTrue(all("2028-03-08" in c["transcript"] for c in data["cards"]))
                 with self.assertRaisesRegex(ValueError, "H01 lacks email0"):
                     guide(data, folder, 8081, {})
+
+    def test_guide_destinations(self):
+        for locale in LOCALES:
+            with self.subTest(locale=locale), tempfile.TemporaryDirectory() as temp:
+                folder = Path(temp)
+                day = date(2028, 2, 29)
+                export(locale, day, folder)
+                offline = (folder / "index.html").read_text()
+                self.assertNotIn("http://", offline)
+                ids = re.findall(r' id="([^"]+)"', offline)
+                self.assertEqual(len(ids), len(set(ids)))
+                self.assertTrue(set(re.findall(r'href="#([^"]+)"', offline)) <= set(ids))
+                checks = json.loads((folder / "checks.json").read_text())
+                records = {item["record"]: item["record"] for item in checks}
+                for kind, count in (("deal", 250), ("contact", 1200), ("lead", 800), ("account", 350)):
+                    records.update({f"{kind}{i}": f"{kind}{i}" for i in range(count)})
+                export(locale, day, folder, 8081, records)
+                html = (folder / "index.html").read_text()
+                root = f"http://{locale}.localhost:8081/#/"
+                self.assertIn(f'href="{root}home"', html)
+                self.assertTrue(all(url.startswith(root) for url in re.findall(r'href="(http:[^"]+)"', html)))
+                for check, target in (("H01", "deals/deal32"), ("H02", "deals/deal0"), ("O08", "deals/deal75")):
+                    self.assertIn(f'href="{root}{target}"', html.split(f'id="{check}"')[1].split("</p>")[0])
+                self.assertIn(f'href="{root}leads/lead0"', html.split('id="forge.inquiry"')[1].split("</h2>")[0])
+
+    def test_activity_targets(self):
+        data = build("en", date(2028, 2, 29))
+        emails = {a["index"]: a for a in history(data) if a["kind"] == "email"}
+        self.assertEqual({"lead": 0}, emails[8]["links"])
+        self.assertEqual(data["leads"][0]["email"], addresses(data, emails[8])[0])
+        self.assertEqual({"contact": 1, "deal": 0}, emails[9]["links"])
+        self.assertEqual(data["seats"][0]["email"], addresses(data, emails[9])[0])
+        self.assertEqual(2, emails[11]["links"]["deal"])
+        self.assertNotIn(data["deals"][2]["stage"], ("Won", "Lost"))
 
     def test_mail(self):
         for locale in LOCALES:
