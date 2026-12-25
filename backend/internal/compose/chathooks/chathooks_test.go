@@ -6,6 +6,7 @@ package chathooks
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -129,6 +130,34 @@ func TestAHoldAnswerWithoutADeclaredReasonIsIgnored(t *testing.T) {
 	}
 	out, changes := New(serve(unit(hold))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{})
 	if out.Hold || out.LinkOnly || len(changes) != 1 || changes[0].Result != capture.HookIgnored {
+		t.Fatalf("out = %+v, changes = %+v", out, changes)
+	}
+}
+
+func TestLabelsAreAddedWithoutRepeatsUpToTheLimit(t *testing.T) {
+	label := func(ids ...string) chatHook {
+		return func(_ context.Context, _ extension.ChatView, w extension.ChatCounterparty) (extension.ChatCounterparty, error) {
+			w.LabelIDs, w.Reason = labelSlots(ids), "declared"
+			return w, nil
+		}
+	}
+	first := unit(label("a", "b"))
+	first.Name = "one"
+	later := unit(label("b", "c", "d", "e", "f", "g"))
+	later.Name = "two"
+	out, changes := New(serve(first, later)).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{})
+	if want := []string{"a", "b", "c", "d", "e"}; !slices.Equal(out.LabelIDs, want) || len(changes) != 2 || changes[0].Effect != capture.EffectLabeled {
+		t.Fatalf("out = %+v, changes = %+v", out, changes)
+	}
+}
+
+func TestLabelsWithoutADeclaredReasonAreIgnored(t *testing.T) {
+	hook := func(_ context.Context, _ extension.ChatView, w extension.ChatCounterparty) (extension.ChatCounterparty, error) {
+		w.LabelIDs = labelSlots([]string{"a"})
+		return w, nil
+	}
+	out, changes := New(serve(unit(hook))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{})
+	if len(out.LabelIDs) != 0 || len(changes) != 1 || changes[0].Result != capture.HookIgnored {
 		t.Fatalf("out = %+v, changes = %+v", out, changes)
 	}
 }
