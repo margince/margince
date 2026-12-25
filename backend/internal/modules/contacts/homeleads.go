@@ -19,6 +19,7 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -168,10 +169,16 @@ func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Tim
                     AND (factor.value->>'points')::numeric >= 1), false) AS engaged
             ` + leadScoreFactorsSQL + `
         ) evidence`
+	contactIDs := `ARRAY(SELECT ce.contact_id FROM contact_email ce WHERE ce.email = lead.email AND ce.archived_at IS NULL)`
 	counts := "0, 0"
 	prefix := ""
 	from := source + evidence + " WHERE " + where + " AND " + pool.where(ctx, arg)
 	if page != nil {
+		// Only the full review needs every matching contact as evidence.
+		contactIDs = "NULL::uuid[]"
+		if len(page.ShownContacts) > 0 {
+			from += storekit.SQLf(` AND NOT EXISTS (SELECT 1 FROM contact_email ce WHERE ce.contact_id = ANY($%d::uuid[]) AND ce.archived_at IS NULL AND ce.email = lead.email)`, arg(page.ShownContacts))
+		}
 		masked, err := auth.MasksAnyFieldOf(ctx, leadEntity, []string{maskScore, "score_reason", leadScoreOverrideReasonField})
 		if err != nil {
 			return nil, err
@@ -189,8 +196,7 @@ func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Tim
 			` + leadOwesAReplySQL + `, ` + policy.clockSQL() + `, first_response_at,
 			` + leadAssessmentSQL(ctx, true, arg) + `,
 			` + leadTaskSummarySQL(work) + `,
-			ARRAY(SELECT ce.contact_id FROM contact_email ce
-			       WHERE ce.email = lead.email AND ce.archived_at IS NULL), ` + counts
+			` + contactIDs + ", " + counts
 	query := prefix + cards + " FROM " + from + " ORDER BY id"
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
@@ -368,7 +374,6 @@ func (page *LeadCardWindow) ReadTx(ctx context.Context, tx pgx.Tx, reader ids.UU
 // window per group so merging with richer leads stays exact.
 func (page *LeadCardWindow) rankedSQL(ctx context.Context, from string, arg func(any) int) string {
 	reviewed := fmt.Sprintf("$%d::text[]", arg(page.Reviewed))
-	shown := fmt.Sprintf("$%d::uuid[]", arg(page.ShownContacts))
 	limit := fmt.Sprintf("$%d::int", arg(QuietCardLimit))
 	return `WITH candidates AS MATERIALIZED (
  SELECT lead.id, score, created_at, evidence.reason, evidence.engaged,
@@ -379,7 +384,6 @@ func (page *LeadCardWindow) rankedSQL(ctx context.Context, from string, arg func
       THEN CASE WHEN score_override_reason IS NULL THEN 'buyer' ELSE 'engaged' END
       ELSE 'quiet' END AS lane
  FROM ` + from + `
- AND NOT EXISTS (SELECT 1 FROM contact_email ce WHERE ce.contact_id = ANY(` + shown + `) AND ce.archived_at IS NULL AND ce.email = lead.email)
 ), ranked AS (
  SELECT id,reason,engaged,lane,
  row_number() OVER (PARTITION BY lane ORDER BY score DESC,created_at DESC,id) AS position,

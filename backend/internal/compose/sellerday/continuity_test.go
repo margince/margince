@@ -4,7 +4,13 @@
 package sellerday
 
 import (
+	"encoding/json"
 	"testing"
+	"time"
+
+	"github.com/margince/margince/backend/internal/compose/attention"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -98,4 +104,35 @@ func TestDatedPriorityCannotCarryWordsOrAuthorityAcrossRecords(t *testing.T) {
 func TestDatedPriorityInEachLanguage(t *testing.T) {
 	t.Parallel()
 	langcopytest.Census(t, datedWords)
+}
+
+func TestPendingReviewCannotDeferAnUnansweredLead(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 1, 10, 9, 0, 0, 0, time.UTC)
+	reader, lead, task := ids.NewV7(), ids.NewV7(), ids.NewV7()
+	rows := []contacts.HomeLead{{ID: task, NextTaskDueAt: &now}, {ID: lead, OwesReply: true, HasEmail: true}}
+	stamp := reviewStamp{reader: reader, passport: ids.NewV7(), revision: ids.NewV7(), valid: true}
+	stamp.access[0] = 1
+	stamp.proof = savedReview{Access: stamp.access, Advice: true}
+	saved := publication{Access: stamp.access, Result: homereview.Result{
+		Reader: reader.String(), Revision: stamp.revision.String(), At: now.Add(-time.Hour), LeadSources: true,
+		Decisions: []homereview.Decision{{ID: "lead:" + lead.String(), Action: "skip", LeadIntent: "vendor", Why: "Offers training."}},
+	}}
+	body, err := json.Marshal(saved)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(coverage briefapi.HomeReviewCoverage, first ids.UUID) {
+		t.Helper()
+		p, err := (Read{stamp: stamp, body: body}).Priorities(t.Context(), nil)
+		if err != nil || p.Review.Coverage != coverage || len(p.Review.Decisions) != 1 || p.Review.Decisions[0].Why != "Offers training." {
+			t.Fatalf("unexpected review %+v: %v", p.Review, err)
+		}
+		if order := attention.LeadOrder(rows, now, &p.Review); len(order) != 2 || order[0] != first {
+			t.Fatalf("order %v for %s, want %s first", order, coverage, first)
+		}
+	}
+	check(briefapi.HomeReviewCoverageComplete, task)
+	stamp.valid = false
+	check(briefapi.HomeReviewCoveragePending, lead)
 }

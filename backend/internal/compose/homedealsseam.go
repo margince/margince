@@ -436,7 +436,7 @@ func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, parts homeRea
 	if parts.progress {
 		f.progress = &events
 	}
-	priorities, err := homePrioritiesFor(ctx, tx, review)
+	priorities, err := review.Priorities(ctx, tx)
 	if err != nil {
 		return err
 	}
@@ -458,15 +458,6 @@ func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, parts homeRea
 	f.noPublication = parts.details && !brief.HasOrder && priorities.Review.AsOf == nil
 	f.priorities = priorities
 	return nil
-}
-
-func homePrioritiesFor(ctx context.Context, tx pgx.Tx, review sellerday.Read) (attention.HomePriorities, error) {
-	result, found, err := review.Display(ctx, tx)
-	priorities := attention.PersonalPriorities(result, found)
-	if err == nil && review.Granted() && (!found || !review.Current()) {
-		priorities.Review.Coverage = briefapi.HomeReviewCoveragePending
-	}
-	return priorities, err
 }
 
 func (h homeDealSource) HomeVersion(ctx context.Context) (string, error) {

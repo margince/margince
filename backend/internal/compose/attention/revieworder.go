@@ -217,8 +217,8 @@ func leadDecisions(review *briefapi.HomeReview) map[string]briefapi.HomeDecision
 
 func missingOffers(day *briefapi.Worklist, review *briefapi.HomeReview) (map[string]bool, map[string]bool) {
 	wanted := map[string]bool{}
-	for key := range ReviewedRanks(review) {
-		if id, sent := strings.CutPrefix(key, "sent:"); sent {
+	for _, d := range review.Decisions {
+		if id, sent := strings.CutPrefix(d.Obligation, "sent:"); sent && actionable(d) {
 			wanted[id] = true
 		}
 	}

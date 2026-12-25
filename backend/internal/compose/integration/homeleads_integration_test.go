@@ -275,6 +275,35 @@ func TestHomeLeadRowShowsTheLeadsNumberUnlessTheRolesMaskWithholdsIt(t *testing.
 	}
 }
 
+func TestHomeLeadsExcludeOnlyShownContactsBeforeCounting(t *testing.T) {
+	t.Parallel()
+	w := newLeadWorld(t)
+	reader := w.e.Rep1
+	shown := w.lead("On the deal", &reader, 10, 50)
+	other := w.lead("Other contact", &reader, 10, 40)
+	plain := w.lead("No contact", &reader, 10, 30)
+	// An imported lead can share an address with a contact created before the uniqueness check.
+	contact := w.e.SeedThreadContact(t, "Shown", "shown@example.test")
+	w.e.SeedThreadContact(t, "Not shown", "other@example.test")
+	w.e.WsExec(t, `UPDATE lead SET email=@email WHERE id=@id`, pgx.NamedArgs{"id": shown, "email": "shown@example.test"})
+	w.e.WsExec(t, `UPDATE lead SET email=@email WHERE id=@id`, pgx.NamedArgs{"id": other, "email": "other@example.test"})
+	for _, ctx := range []context.Context{w.seller(reader), w.maskedSeller(reader, "score")} {
+		page := contacts.LeadCardWindow{ShownContacts: []ids.UUID{contact.UUID}}
+		if err := w.e.DB().Tx(ctx, func(tx pgx.Tx) error {
+			rows, err := page.ReadTx(ctx, tx, reader, w.now, "FALSE")
+			if err != nil {
+				return err
+			}
+			if len(rows) != 2 || rows[0].ID != other || rows[1].ID != plain || page.Folded != 0 || page.Dormant != 0 {
+				t.Errorf("got %d leads, folded %d dormant %d, want the unrelated pair", len(rows), page.Folded, page.Dormant)
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func TestHomeLeadsKeepALeadWhoIsOnlyAStakeholderOfADeal(t *testing.T) {
 	t.Parallel()
 	w := newLeadWorld(t)

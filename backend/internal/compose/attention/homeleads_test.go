@@ -117,20 +117,6 @@ func TestAnUnownedLeadIsMarkedUnassignedAndAskedAboutItsAction(t *testing.T) {
 	}
 }
 
-func TestOnlyTheContactADealRowShowsTakesALeadOffTheLeadList(t *testing.T) {
-	t.Parallel()
-	shown, other := ids.NewV7(), ids.NewV7()
-	leads := []contacts.HomeLead{
-		{Name: "On the row", ContactIDs: []ids.UUID{shown}},
-		{Name: "Seated elsewhere", ContactIDs: []ids.UUID{other}},
-		{Name: "Plain"},
-	}
-	got := withoutShownContacts(leads, []ids.UUID{shown})
-	if len(got) != 2 || got[0].Name != "Seated elsewhere" || got[1].Name != "Plain" {
-		t.Errorf("leads = %+v, want the two the rows do not show", got)
-	}
-}
-
 func TestAReplySentTodayLeavesTheRowsAndShowsAsWaitingUntilTheLeadAnswersOrAnAttemptIsDue(t *testing.T) {
 	t.Parallel()
 	wrote, replied := leadNow.Add(-3*time.Hour), leadNow.Add(-2*time.Hour)

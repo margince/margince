@@ -16,6 +16,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/attention"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -112,12 +114,17 @@ var datedWords = struct{ Priority langcopy.Phrase }{Priority: langcopy.Phrase{
 	Vi: "Đây là mục ưu tiên trong lần đánh giá trước. Hãy kiểm tra hoạt động mới nhất trước khi xử lý.",
 }}
 
-// Display is never an input to the reviewer, a forecast or an action.
-func (r Read) Display(ctx context.Context, tx pgx.Tx) (homereview.Result, bool, error) {
-	if r.stamp.readable() {
-		return r.Result()
+// Priorities keeps a pending review from deferring work on either Home or Leads.
+func (r Read) Priorities(ctx context.Context, tx pgx.Tx) (attention.HomePriorities, error) {
+	result, found, err := r.Result()
+	if !r.stamp.readable() {
+		result, found, err = r.dated(ctx, tx)
 	}
-	return r.dated(ctx, tx)
+	priorities := attention.PersonalPriorities(result, found)
+	if err == nil && r.Granted() && (!found || !r.Current()) {
+		priorities.Review.Coverage = briefapi.HomeReviewCoveragePending
+	}
+	return priorities, err
 }
 
 func (r Read) dated(ctx context.Context, tx pgx.Tx) (homereview.Result, bool, error) {
@@ -273,22 +280,15 @@ func (p *continuity) admitted(visible map[string]bool) map[string]bool {
 // Dated actions are personal. Shared pool work waits for the worker
 // to recheck routing before Home asks someone to take it.
 func visibleRecords(ctx context.Context, tx pgx.Tx, kind string, keys []ids.UUID, reader ids.UUID) (map[ids.UUID]bool, error) {
+	if err := auth.Require(ctx, kind, principal.ActionRead); err != nil {
+		return nil, err
+	}
 	var query string
 	switch kind {
 	case leadKind:
-		if err := auth.Require(ctx, "lead", principal.ActionRead); err != nil {
-			return nil, err
-		}
 		query = "SELECT id FROM lead WHERE id=ANY(@keys) AND owner_id=@seller AND " + contacts.OpenHomeLeadSQL
 	case dealKind:
-		if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
-			return nil, err
-		}
 		query = "SELECT id FROM deal WHERE id=ANY(@keys) AND owner_id=@seller AND status='open' AND merged_into_id IS NULL"
-	default:
-		if err := auth.Require(ctx, kind, principal.ActionRead); err != nil {
-			return nil, err
-		}
 	}
 	live, err := auth.PassingSubset(ctx, tx, kind, keys, auth.RuleVisibleLive)
 	if err != nil || query == "" {

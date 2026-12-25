@@ -40,7 +40,7 @@ func (h homeDealSource) PersonalReview(ctx context.Context) (briefapi.HomeReview
 		if err != nil {
 			return err
 		}
-		priorities, err := homePrioritiesFor(ctx, tx, review)
+		priorities, err := review.Priorities(ctx, tx)
 		if err != nil {
 			return err
 		}

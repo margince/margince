@@ -44,22 +44,7 @@ func (s *Service) readHomeLeads(ctx context.Context, page *contacts.LeadCardWind
 		leads, err = s.homeLeads.HomeLeads(ctx, page)
 		return err
 	})
-	return withoutShownContacts(leads, page.ShownContacts), err
-}
-
-// withoutShownContacts leaves out the leads whose address belongs to a contact
-// one of the deal rows shows. Such a lead appears under that deal only.
-func withoutShownContacts(leads []contacts.HomeLead, shown []ids.UUID) []contacts.HomeLead {
-	if len(shown) == 0 {
-		return leads
-	}
-	kept := leads[:0]
-	for _, lead := range leads {
-		if !slices.ContainsFunc(lead.ContactIDs, func(id ids.UUID) bool { return slices.Contains(shown, id) }) {
-			kept = append(kept, lead)
-		}
-	}
-	return kept
+	return leads, err
 }
 
 // WithHomeLeads binds the reader of Home's lead rows. Unbound, that section answers failed.

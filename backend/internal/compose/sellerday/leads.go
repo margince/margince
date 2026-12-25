@@ -156,11 +156,10 @@ func LeadOrderTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time)
 	if err != nil {
 		return nil, err
 	}
-	result, found, err := review.Display(ctx, tx)
+	priorities, err := review.Priorities(ctx, tx)
 	if err != nil {
 		return nil, err
 	}
-	priorities := attention.PersonalPriorities(result, found)
 	return attention.LeadOrder(leads, day.local, &priorities.Review), nil
 }
 

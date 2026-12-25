@@ -97,33 +97,14 @@ func (live targets) addMail(key string, mail *commonapi.EmailSummary) {
 	live[key] = target
 }
 
-func planItems(review *briefapi.HomeReview, live targets) []briefapi.HomeDecision {
-	items := []briefapi.HomeDecision{}
-	if review == nil || review.AsOf == nil || review.Coverage == briefapi.HomeReviewCoverageUnavailable {
-		return items
-	}
-	seen := map[string]bool{}
-	for _, d := range review.Decisions {
-		if !actionable(d) || strings.TrimSpace(d.Why) == "" || !live[d.Obligation].live || seen[d.Obligation] {
-			continue
-		}
-		seen[d.Obligation] = true
-		items = append(items, d)
-	}
-	if review.First != nil {
-		i := slices.IndexFunc(items, func(d briefapi.HomeDecision) bool { return d.Obligation == *review.First })
-		if i > 0 {
-			first := items[i]
-			copy(items[1:i+1], items[:i])
-			items[0] = first
-		}
-	}
-	return items
-}
-
 func (s *Service) homePlan(ctx context.Context, home *briefapi.HomeDeals, leads []contacts.HomeLead, noPublication bool) *briefapi.HomePlan {
 	if noPublication {
 		return &briefapi.HomePlan{Mode: briefapi.HomePlanModeWorking, Items: []briefapi.HomeDecision{}}
+	}
+	review := home.Review
+	if review != nil && review.Coverage == briefapi.HomeReviewCoverageComplete && review.AsOf != nil &&
+		review.First == nil && healthyPlanSources(home) && !slices.ContainsFunc(review.Decisions, actionable) {
+		return &briefapi.HomePlan{Mode: briefapi.HomePlanModeQuiet, AsOf: review.AsOf, Items: []briefapi.HomeDecision{}}
 	}
 	live := planTargets(home, leads)
 	plan := s.selectPlan(ctx, home, live)
@@ -165,29 +146,50 @@ func (s *Service) fillMissingLeadNames(ctx context.Context, items []briefapi.Hom
 	}
 }
 
-func projectedPlan(review *briefapi.HomeReview, live targets) *briefapi.HomePlan {
-	p := &briefapi.HomePlan{Mode: briefapi.HomePlanModeWorking, Items: planItems(review, live)}
-	if review != nil {
-		p.AsOf = review.AsOf
-		if len(p.Items) > 0 {
-			p.Mode = briefapi.HomePlanModePersonal
-			if review.Coverage == briefapi.HomeReviewCoveragePending {
-				p.Mode = briefapi.HomePlanModeDated
-			}
-		}
+// Only a plan with every actionable choice can skip the separate order read.
+func projectedPlan(review *briefapi.HomeReview, live targets) (*briefapi.HomePlan, bool) {
+	p := &briefapi.HomePlan{Mode: briefapi.HomePlanModeWorking, Items: []briefapi.HomeDecision{}}
+	if review == nil {
+		return p, false
 	}
-	return p
+	p.AsOf = review.AsOf
+	if p.AsOf == nil || review.Coverage == briefapi.HomeReviewCoverageUnavailable {
+		return p, false
+	}
+	seen := map[string]bool{}
+	first := 0
+	for _, d := range review.Decisions {
+		if !actionable(d) || seen[d.Obligation] {
+			continue
+		}
+		seen[d.Obligation] = live[d.Obligation].live && strings.TrimSpace(d.Why) != ""
+		if !seen[d.Obligation] {
+			continue
+		}
+		if review.First != nil && d.Obligation == *review.First {
+			first = len(p.Items)
+		}
+		p.Items = append(p.Items, d)
+	}
+	if len(p.Items) == 0 {
+		return p, false
+	}
+	if first > 0 {
+		choice := p.Items[first]
+		copy(p.Items[1:first+1], p.Items[:first])
+		p.Items[0] = choice
+	}
+	p.Mode = briefapi.HomePlanModePersonal
+	if review.Coverage == briefapi.HomeReviewCoveragePending {
+		p.Mode = briefapi.HomePlanModeDated
+	}
+	return p, len(p.Items) == len(seen)
 }
 
 func (s *Service) selectPlan(ctx context.Context, home *briefapi.HomeDeals, live targets) *briefapi.HomePlan {
 	review := home.Review
-	ranks := ReviewedRanks(review)
-	if len(ranks) == 0 && review != nil && review.Coverage == briefapi.HomeReviewCoverageComplete && review.AsOf != nil && review.First == nil && healthyPlanSources(home) {
-		return &briefapi.HomePlan{Mode: briefapi.HomePlanModeQuiet, AsOf: review.AsOf, Items: []briefapi.HomeDecision{}}
-	}
-
-	p := projectedPlan(review, live)
-	if len(p.Items) > 0 && len(p.Items) == len(ranks) {
+	p, complete := projectedPlan(review, live)
+	if complete {
 		return p
 	}
 	src, ok := s.homeDeals.(orderSource)
@@ -231,13 +233,13 @@ func completePlan(p *briefapi.HomePlan, review *briefapi.HomeReview, order brief
 	includeDetachedChoices(order, live)
 	// Only the current review can retire a choice in this revision.
 	if same {
-		p = projectedPlan(review, live)
+		p, _ = projectedPlan(review, live)
 		if p.Mode == briefapi.HomePlanModeDated {
 			restoreChoiceNames(p.Items, order.Decisions)
 		}
 	} else {
 		order.Coverage = briefapi.HomeReviewCoveragePending
-		dated := projectedPlan(&order, live)
+		dated, _ := projectedPlan(&order, live)
 		if len(dated.Items) > 0 {
 			return dated
 		}
