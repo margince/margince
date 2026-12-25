@@ -1,51 +1,50 @@
 {
   "corrections": {
-    "runs": 78,
-    "needed": 9,
-    "corrected": 9,
+    "runs": 81,
+    "needed": 11,
+    "corrected": 11,
     "gave_up": 0,
     "by_rule": {
       "deal_brief": 2,
-      "fact_label": 9,
-      "review_date": 1,
-      "wait_date": 18
+      "fact_label": 11,
+      "wait_date": 35
     }
   },
   "task": "home_review",
   "provider": "gemini",
   "served_model": "gemini-4-hydrogen",
   "env_class": "cloud_frontier",
-  "prompt_version": "p6a516a60582d9f3dfc5c1c9f8583be77",
+  "prompt_version": "p3c3e3dca468e5fc387a533039212f3d9",
   "corpus_version": "v1",
   "verdict": "supported_degraded",
-  "runs": 78,
-  "passed": 69,
-  "reliability": 0.8846153846153846,
-  "reported_accepted": 69,
-  "reported_wrong_answer": 9,
+  "runs": 81,
+  "passed": 71,
+  "reliability": 0.8765432098765432,
+  "reported_accepted": 71,
+  "reported_wrong_answer": 10,
   "reported_invalid": 0,
   "reported_abstained": 0,
   "certified_scope": "full_invocation",
   "context_applied": false,
   "context_scopes": null,
   "context_owed": 0,
-  "judge_score_p50": 87,
+  "judge_score_p50": 88,
   "judge_score_min": 8,
-  "latency_p50": 25804,
-  "latency_p95": 50416,
-  "mean_tokens": 20997,
-  "mean_tokens_in": 13707,
-  "mean_tokens_out": 7289,
+  "latency_p50": 26184,
+  "latency_p95": 50514,
+  "mean_tokens": 22540,
+  "mean_tokens_in": 14937,
+  "mean_tokens_out": 7602,
   "mean_cached_tokens": 0,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 75228,
+  "est_cost_microusd": 79420,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
   "served_identity_source": "response",
   "wire_rule": "gemini-wire-5",
   "thinking_level": "low",
-  "ran_at": "2026-12-25T06:09:10Z",
+  "ran_at": "2026-12-25T09:27:26Z",
   "scenarios": [
     {
       "corrections": {
@@ -154,25 +153,29 @@
     },
     {
       "corrections": {
-        "runs": 3,
-        "needed": 1,
-        "corrected": 1,
+        "runs": 6,
+        "needed": 3,
+        "corrected": 3,
         "gave_up": 0,
         "by_rule": {
-          "wait_date": 13
+          "fact_label": 2,
+          "wait_date": 26
         }
       },
       "scenario": "deal_and_task_day_briefs_every_deal",
       "site": "home_review",
-      "stamp": "f817528b866394038cc0fa8fca5aab7a443d020b14fa28e857cdeb253d5c17c9e47b8ee660cf051e1cfa6f54988d4498052afb4725b16bd32b68802c9791df9909121efabaf51f5db9d7a9e538a970a8cd3692f6a0e161b484a8d0c48f31f7ad",
+      "stamp": "e467fc8c5ebd0bd0873858704bb38f8d28d0b195be5c59dfd91d28002a313f9c9aebb36a6fd876d2ea026ad72dfc6538fecdd854f446f16afe09b4d5beb711a060405c4db34aa73f9eec799203822b319c0729c62152c64e35fd671fad91f181",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 3,
-      "passed": 3,
+      "runs": 6,
+      "passed": 5,
       "judge_scores": [
-        82,
+        90,
+        90,
+        90,
+        90,
         88,
-        80
+        82
       ],
       "bands": {
         "certified_min": 70,
@@ -180,8 +183,8 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 3,
-      "reported_wrong_answer": 0,
+      "reported_accepted": 5,
+      "reported_wrong_answer": 1,
       "reported_invalid": 0,
       "reported_abstained": 0
     },
@@ -315,19 +318,18 @@
         "corrected": 2,
         "gave_up": 0,
         "by_rule": {
-          "review_date": 1,
-          "wait_date": 4
+          "wait_date": 8
         }
       },
       "scenario": "mixed_full_day_answers_every_obligation",
       "site": "home_review",
-      "stamp": "5ba5fef496e2b863fa4f7524be38daa5bd547df5fb74a28bffd43da74831e24e17697644de81e786f17e3f0d448dba6f701cc25579c46a30ae12b286cda0bc18cb2fa35cf7ccd9a4e56ec85b6621c2f74601928b05f9c25d94c9ad17b2a77cd5",
+      "stamp": "c0eb25f3789593f0ae5bc5fbfa3f75534ff0c651d10723c7e159dbf93f9338f83c13ea0dafa2a7911bf0fec102fe07c4e2bef9ea003108d4575d31b1e0ab5404710a170c513e69018064460308cb52ca22c536c0c98435e2a312b579624ed41b",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        90,
+        93,
         90,
         90
       ],

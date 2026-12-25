@@ -1964,7 +1964,7 @@ fixture:
         - entries:
             - head: SENT
               record: 0198f3a1-7c42-7e0b-9d62-000000000008
-              text: Call about the gateway delivery date [text is in its own fact]
+              text: Humidity loggers for Iris Wharf. Hello Jasper, Procurement needs the offer with their order number on it. Their auditor wants the readings kept for two years. They compared our offer with a cheaper one that has no warranty on the battery. The warranty covers the battery for three years.
           id: sent-0
           kind: sent
           owner: me

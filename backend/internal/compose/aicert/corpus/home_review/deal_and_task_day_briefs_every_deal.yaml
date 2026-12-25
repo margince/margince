@@ -1558,7 +1558,7 @@ fixture:
         - entries:
             - head: SENT
               record: 0198f3a1-7c42-7e0b-9d63-000000000012
-              text: Confirm the fitter's start date [text is in its own fact]
+              text: Door alarms for Iris Textiles. Hello Elmar, Two of the cold rooms are rented to a tenant, who has to agree to the fitting. The board wants a reference visit before it signs. Their facility manager asked for the wiring plan of the north hall. The installation plan for 18 units is agreed in principle.
           id: sent-today-1
           kind: sent
           owner: me
@@ -1568,7 +1568,7 @@ fixture:
         - entries:
             - head: SENT
               record: 0198f3a1-7c42-7e0b-9d63-000000000020
-              text: Confirm the fitter's start date [text is in its own fact]
+              text: Silo level sensors for Quarry Cold Store. Hello Jasper, Their facility manager asked for the wiring plan of the north hall. The site has a slow network, but the gateway sends only a few bytes a minute. Two of the cold rooms are rented to a tenant, who has to agree to the fitting.
           id: sent-today-2
           kind: sent
           owner: me
@@ -1578,7 +1578,7 @@ fixture:
         - entries:
             - head: SENT
               record: 0198f3a1-7c42-7e0b-9d63-000000000028
-              text: Confirm the fitter's start date [text is in its own fact]
+              text: Co2 monitors for Rowan Wharf. Hello Ute, The fitter can start in the week of 6 July if they confirm by the end of June. Procurement needs the offer with their order number on it. The pilot units have run for six weeks without a gap in the readings.
           id: sent-today-3
           kind: sent
           owner: me
@@ -1588,7 +1588,7 @@ fixture:
         - entries:
             - head: SENT
               record: 0198f3a1-7c42-7e0b-9d63-000000000036
-              text: Confirm the fitter's start date [text is in its own fact]
+              text: Door alarms for Willow Cold Store. Hello Hedda, We changed the offer to three phases, as they asked. The site has a slow network, but the gateway sends only a few bytes a minute. Their facility manager asked for the wiring plan of the north hall. Procurement needs the offer with their order number on it.
           id: sent-today-4
           kind: sent
           owner: me
@@ -1598,7 +1598,7 @@ fixture:
         - entries:
             - head: SENT
               record: 0198f3a1-7c42-7e0b-9d63-000000000044
-              text: Confirm the fitter's start date [text is in its own fact]
+              text: Freezer alarms for Violet Mill. Hello Hedda, We changed the offer to three phases, as they asked. The fitter can start in the week of 6 July if they confirm by the end of June. The site has a slow network, but the gateway sends only a few bytes a minute.
           id: sent-today-5
           kind: sent
           owner: me
@@ -1608,7 +1608,7 @@ fixture:
         - entries:
             - head: SENT
               record: 0198f3a1-7c42-7e0b-9d63-000000000052
-              text: Confirm the fitter's start date [text is in its own fact]
+              text: Co2 monitors for Willow Packaging. Hello Kaja, The board wants a reference visit before it signs. Their auditor wants the readings kept for two years. The fitter can start in the week of 6 July if they confirm by the end of June. The installation plan for 8 units is agreed in principle.
           id: sent-today-6
           kind: sent
           owner: me

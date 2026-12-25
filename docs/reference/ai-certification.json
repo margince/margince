@@ -15868,14 +15868,14 @@
       "sites_current": 1,
       "sites_partial": 0,
       "sites_stale": 6,
-      "runs": 180,
-      "passed": 171,
-      "reliability": 0.95,
+      "runs": 183,
+      "passed": 173,
+      "reliability": 0.9453551912568307,
       "reliability_interval": {
-        "lower": 0.92481,
-        "upper": 0.967051
+        "lower": 0.919594,
+        "upper": 0.963193
       },
-      "slowest_p95_ms": 50416,
+      "slowest_p95_ms": 50514,
       "bands": {
         "certified": 6,
         "supported_degraded": 1,
@@ -30309,12 +30309,12 @@
           "thinking_level": "low"
         },
         "band": "supported_degraded",
-        "runs": 78,
-        "passed": 69,
-        "reliability": 0.8846153846153846,
+        "runs": 81,
+        "passed": 71,
+        "reliability": 0.8765432098765432,
         "reliability_interval": {
-          "lower": 0.830122,
-          "upper": 0.923245
+          "lower": 0.822083,
+          "upper": 0.916036
         },
         "state": "current"
       },
@@ -30502,18 +30502,18 @@
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 16,
           "scenarios_total": 16,
-          "runs": 78,
-          "passed": 69,
-          "reliability": 0.8846153846153846,
+          "runs": 81,
+          "passed": 71,
+          "reliability": 0.8765432098765432,
           "reliability_interval": {
-            "lower": 0.830122,
-            "upper": 0.923245
+            "lower": 0.822083,
+            "upper": 0.916036
           },
-          "latency_p50_ms": 25804,
-          "latency_p95_ms": 50416,
+          "latency_p50_ms": 26184,
+          "latency_p95_ms": 50514,
           "reported": {
-            "accepted": 69,
-            "wrong_answer": 9,
+            "accepted": 71,
+            "wrong_answer": 10,
             "invalid": 0,
             "abstained": 0
           },

@@ -116,8 +116,13 @@ func TestNoFixtureTextReachesASystemPrompt(t *testing.T) {
 				}
 				ours[field] = true
 			}
+			// Each scenario prepares its own case, and a full Home day probes
+			// hundreds of fields, so the scenarios run side by side.
 			for _, sc := range owned {
-				assertNoCanaryInAnySystemPrompt(t, census, sc, ours)
+				t.Run(sc.Name, func(t *testing.T) {
+					t.Parallel()
+					assertNoCanaryInAnySystemPrompt(t, census, sc, ours)
+				})
 			}
 		})
 	}

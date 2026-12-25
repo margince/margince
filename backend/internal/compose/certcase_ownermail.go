@@ -145,6 +145,9 @@ func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.Prep
 		if f.site != ownerClassify {
 			return nil, errors.New("only a classification case grades the privacy answer")
 		}
+		if row.ReviewWork != "" {
+			return nil, errors.New("the independent review answers work, so leave it out of a case that grades privacy")
+		}
 		graded = ownerPrivacy
 	default:
 		return nil, errors.New("grades is privacy or left out")
