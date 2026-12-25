@@ -51,8 +51,8 @@ function story(identities: Record<string, unknown>[], routes: RouteMap = {}) {
       "GET /capture/owner-identities": () => jsonResponse({ data: identities }),
       ...routes,
     });
-    // The app holds the session before any card, and an Undo restores only for
-    // the member it was shown to; this card never reads the session itself.
+    // An Undo restores only for the member it was shown to. The app holds the
+    // session before any card, and this card never reads it itself.
     const client = storyQueryClient();
     client.setQueryData(sessionOptions.queryKey, SESSION);
     return (
