@@ -13743,6 +13743,35 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "hiddenMail.empty": "Không có thư đã ẩn.",
   "hiddenMail.messages_one": "{count} thư",
   "hiddenMail.messages_other": "{count} thư",
+  "hideRules.title": "Quy tắc ẩn thư",
+  "hideRules.sub":
+    "Thư đến sau này từ người gửi và tên miền trong quy tắc sẽ bị ẩn",
+  "hideRules.reach":
+    "Quy tắc ẩn thư đến sau này trong hộp thư của chính bạn, không ẩn thư đã lưu. Hộp thư chung không có quy tắc.",
+  "hideRules.spared":
+    "Thư đã gắn vào bản ghi, hoặc từ người gửi được đánh dấu là công việc, vẫn hiển thị.",
+  "hideRules.kept":
+    "Khi gỡ quy tắc, các chuỗi thư mà quy tắc đã ẩn vẫn bị ẩn. Khôi phục chúng trong “Thư đã ẩn”.",
+  "hideRules.addLabel": "Quy tắc mới",
+  "hideRules.addDescription": "Ẩn thư từ một người gửi hoặc cả một tên miền",
+  "hideRules.add": "Thêm quy tắc",
+  "hideRules.full":
+    "Đã có {max} quy tắc, mức tối đa cho phép. Gỡ một quy tắc để thêm quy tắc khác.",
+  "hideRules.readOnly":
+    "Chỉ thành viên có quyền thay đổi thư mới có thể thêm hoặc gỡ quy tắc.",
+  "hideRules.empty": "Chưa có quy tắc nào.",
+  "hideRules.scopeLabel": "Ẩn thư từ",
+  "hideRules.scope.sender": "Người gửi",
+  "hideRules.scope.domain": "Tên miền",
+  "hideRules.address": "Địa chỉ email",
+  "hideRules.senderHint": "Ẩn thư đến sau này từ địa chỉ này.",
+  "hideRules.domainHint": "Ẩn thư đến sau này từ mọi địa chỉ của tên miền này.",
+  "hideRules.notAdded": "Không thể thêm quy tắc",
+  "hideRules.inPlace": "Đang áp dụng quy tắc cho “{name}”",
+  "hideRules.remove": "Gỡ quy tắc cho {value}",
+  "hideRules.removed":
+    "Đã gỡ quy tắc. Các chuỗi thư mà quy tắc đã ẩn vẫn bị ẩn.",
+  "hideRules.restored": "Đã thêm lại quy tắc",
   "heldThreads.colThread": "Chuỗi thư",
   "heldThreads.colWhy": "Lý do",
   "heldThreads.colWhen": "Thời gian nhận",

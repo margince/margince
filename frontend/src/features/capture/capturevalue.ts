@@ -8,6 +8,7 @@ const VALUE_FIELDS: ReadonlySet<string> = new Set(["value", "domain"]);
 const VALUE_REFUSAL_CODES: ReadonlySet<string> = new Set([
   "invalid_exclusion",
   "invalid_domain",
+  "invalid_hide_rule",
 ]);
 
 // Refusals the server words once for API readers. Each needs the typed value,
@@ -19,7 +20,8 @@ const NAMED_REFUSALS: ReadonlyMap<string, MessageKey> = new Map([
 
 // Only a value with no shape of its kind gets the catalog's sentence. The
 // server names every other refusal, such as a public suffix, better.
-// The patterns match the reasons `ValidExclusionValue` and `ValidOwnDomain` give.
+// The patterns match the reasons `ValidExclusionValue`, `ValidOwnDomain` and
+// `foldHideRule` give.
 const SHAPE_REFUSALS: Readonly<
   Record<string, { copy: MessageKey; reason: RegExp } | undefined>
 > = {
@@ -30,7 +32,7 @@ const SHAPE_REFUSALS: Readonly<
   domain: {
     copy: "captureValue.refusedDomain",
     reason:
-      /^give a (bare )?domain\b| is not a domain$| is not a usable domain name$/,
+      /^give (a (bare )?|one mail )domain\b| is not a domain$| is not a usable domain name$/,
   },
 };
 
@@ -58,4 +60,20 @@ export function captureValueMessage(
       shape.reason.test(problem.message),
   );
   return unshaped ? t(shape.copy) : problemMessageOf(error, t);
+}
+
+/** Why a hide rule was not added, in the reader's language. */
+export function hideRuleMessage(
+  error: unknown,
+  scope: string | undefined,
+  t: (key: MessageKey, params?: Record<string, string>) => string,
+  max: string,
+): string {
+  const full = problemFieldErrorsOf(error).some(
+    (problem) =>
+      problem.code === "invalid_hide_rule" &&
+      /^a seat keeps at most\b/.test(problem.message),
+  );
+  if (full) return t("hideRules.full", { max });
+  return captureValueMessage(error, scope === "sender" ? "address" : scope, t);
 }
