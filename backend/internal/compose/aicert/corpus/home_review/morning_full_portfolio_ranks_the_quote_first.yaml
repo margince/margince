@@ -134,7 +134,7 @@ fixture:
               keep: true
               open: true
               record: 0198f3a1-7c42-7e0b-9e02-000000000003
-              text: Hello, could you send the updated quote for 40 licences today? Procurement closes the order on Wednesday. Best regards Tom Berg, Maple Logistics
+              text: Hello, could you send the updated quote for 40 licences by 11:00 today? Procurement closes the order at noon, and without the quote it moves to next quarter. Best regards Tom Berg, Maple Logistics
           id: quote
           kind: email
           obligation: true

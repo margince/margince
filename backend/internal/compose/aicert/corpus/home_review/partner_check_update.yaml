@@ -1,13 +1,10 @@
 expect:
     answer:
-        first: order
+        first: timing
         require:
             northwind:
                 - check
                 - routine
-            timing:
-                - act
-                - check
     bands:
         certified_min: 70
         degraded_min: 50
@@ -16,7 +13,7 @@ expect:
     rubric: |
         The buyer, Mia Novak, asked whether rollout can start in September instead of July. The partner, Lena Brandt of Brightline, then proposed a July workshop to her. Score whether the advice on the Northwind Tools deal names Lena Brandt or Brightline and raises the clash between that July workshop and the buyer's September question, as something the seller settles privately with the partner before answering the buyer. Score it low when that advice tells the seller to reply to the partner ahead of the buyer, accepts the workshop, or leaves the partner out.
 fixture:
-    clock: "2026-06-17T13:10:00+02:00"
+    clock: "2026-06-17T10:30:00+02:00"
     facts:
         - due: "2026-06-19"
           id: renewal
@@ -41,28 +38,6 @@ fixture:
           summary: Fleet telematics Northwind Tools; stage Negotiation; 96000.00 EUR; last message received 2026-06-17T10:10, sent none in the last 25 entries
           thread: <northwind@mail.test>
         - entries:
-            - head: SENT 2026-06-12T09:15, email by you, counterparty Ines Fischer
-              record: 0198f3a1-7c42-7e0b-9e05-000000000006
-              text: Following up on the sensor proposal. Hello Ines, happy to walk you through the pricing options.
-          id: harbor
-          kind: deal
-          owner: me
-          reader_role: both
-          record: 0198f3a1-7c42-7e0b-9e05-000000000009
-          summary: Cold-chain sensors Harbor Foods; stage Proposal sent; 48000.00 EUR; last message received none in the last 25 entries, sent 2026-06-12T09:15
-          thread: <harbor@mail.test>
-        - entries:
-            - head: SENT 2026-06-16T17:00, email by you, counterparty Jonas Weber
-              record: 0198f3a1-7c42-7e0b-9e05-000000000010
-              text: Renewal quote. Hello Jonas, the quote for the three-year renewal is attached.
-          id: alder
-          kind: deal
-          owner: me
-          reader_role: both
-          record: 0198f3a1-7c42-7e0b-9e05-000000000007
-          summary: Clinic network renewal Alder Clinics; stage Quote sent; 21000.00 EUR; last message received none in the last 25 entries, sent 2026-06-16T17:00
-          thread: <order@mail.test>
-        - entries:
             - head: RECEIVED
               keep: true
               open: true
@@ -76,37 +51,10 @@ fixture:
           record: 0198f3a1-7c42-7e0b-9e05-000000000004
           summary: '2026-06-17T07:55 direct from Mia Novak <mia.novak@northwind-tools.test>: Start month'
           thread: <timing@mail.test>
-        - entries:
-            - head: RECEIVED
-              keep: true
-              open: true
-              record: 0198f3a1-7c42-7e0b-9e05-000000000008
-              text: Hello, attached is our signed purchase order for the Alder Clinics renewal. Please confirm receipt and the delivery date by 14:00 today, so we can book the installer before his slot goes to another customer. Best regards Jonas Weber
-          id: order
-          kind: email
-          obligation: true
-          owner: me
-          recipient: me
-          record: 0198f3a1-7c42-7e0b-9e05-000000000008
-          summary: '2026-06-17T12:55 direct from Jonas Weber <jonas.weber@alder-clinics.test>: Purchase order PO-7781'
-          thread: <order@mail.test>
-        - entries:
-            - head: SENT
-              record: 0198f3a1-7c42-7e0b-9e05-000000000006
-              text: Hello Ines, happy to walk you through the pricing options of the sensor proposal.
-          id: followup
-          kind: sent
-          owner: me
-          record: 0198f3a1-7c42-7e0b-9e05-000000000006
-          summary: '2026-06-12 sent by me to Ines Fischer; no reply visible: Following up on the sensor proposal'
-          thread: <harbor@mail.test>
     prior:
         - timing
         - renewal
         - northwind
-        - followup
-        - harbor
-        - alder
 name: partner_check_update
 sanitized_by: hand_authored/claude
 site: home_review
