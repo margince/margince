@@ -244,6 +244,7 @@ var homeReplyAtSQL = `CASE WHEN a.direction='inbound' AND a.kind IN ('email','me
  AND NOT COALESCE((` + outstandingRequestSQL + `), false)
  THEN ` + storekit.ThreadAnsweredAtSQL("a") + ` END`
 
+// AnsweredBy excludes replies outside the review window.
 func (s HomeSource) AnsweredBy(now time.Time) bool {
 	return s.RepliedAt != nil && !s.RepliedAt.After(now)
 }

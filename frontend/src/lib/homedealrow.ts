@@ -334,12 +334,8 @@ function ownWords(row: HomeDealRow): string | undefined {
   )
     return undefined;
   const task = row.source.task_title;
-  if (
-    !task ||
-    task === text ||
-    (row.private_check && sentence.made_by === "model")
-  )
-    return text;
+  if (!task || task === text) return text;
+  if (row.private_check && sentence.made_by === "model") return text;
   return row.pause_ends_at || row.sentence.made_by === "model"
     ? `${task} · ${text}`
     : task;

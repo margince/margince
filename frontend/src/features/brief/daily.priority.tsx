@@ -44,10 +44,9 @@ import {
   priorityWords,
   type Recommendation,
   recordWords,
-  reviewEmail,
 } from "./daily.model";
 import { quietWords } from "./daily.quiet";
-import { reviewSummary } from "./daily.review";
+import { reviewEmail, reviewSummary } from "./daily.review";
 import type { Scene } from "./daily.scenes";
 import { UpNext } from "./daily.upnext";
 import { HOME_DAY_TIMING } from "./elementtiming";

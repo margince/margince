@@ -997,3 +997,22 @@ it("keeps the known names for failed, large, later and undone groups", async () 
     expect(screen.getByText(`Deal ${i}`)).toBeTruthy();
   expect(screen.getByText(/Undone/i)).toBeTruthy();
 });
+
+it("leaves an older bundle in history and publishes the recent change", async () => {
+  routes(
+    [change(1, 0), change(2, 0)],
+    [
+      { ...bundle(1, [auditId(1)]), latest_at: "2026-09-01T01:00:00Z" },
+      bundle(2, [auditId(2)]),
+    ],
+  );
+  render(<DoneForYou compact />);
+  const list = await screen.findByRole("list", {
+    name: en["brief.done.dealsLabel"],
+  });
+  expect(list.textContent).toContain("Deal 2");
+  expect(list.textContent).not.toContain("Deal 1");
+  expect(
+    screen.getByRole("link", { name: en["brief.done.history"] }),
+  ).toBeTruthy();
+});

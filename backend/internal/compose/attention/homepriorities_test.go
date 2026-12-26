@@ -500,8 +500,23 @@ func TestHomeKeepsOnlyUnresolvedRecommendations(t *testing.T) {
 	if got := p.CheckSources(); len(got) != 3 || got[0] != mail {
 		t.Fatalf("sources: %v", got)
 	}
-	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{mail: {RepliedAt: &signalsNow}, task: {PastDealSuggestion: true}, live: {}}, signalsNow)
+	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{mail: {RepliedAt: new(signalsNow.Add(time.Minute))}, task: {PastDealSuggestion: true}, live: {}}, signalsNow.Add(time.Hour))
 	if ranks := ReviewedRanks(&p.Review); len(ranks) != 1 || ranks[keep] == 0 {
+		t.Fatalf("priorities: %v", ranks)
+	}
+}
+
+func TestAnsweringTheBuyerKeepsTheSeparatePromise(t *testing.T) {
+	t.Parallel()
+	mail, task := ids.NewV7(), ids.NewV7()
+	deal := "deal:" + ids.NewV7().String()
+	promise := "activity:" + task.String()
+	p := PersonalPriorities(homereview.Result{At: signalsNow, First: deal, Decisions: []homereview.Decision{
+		{ID: deal, Action: "check", Why: "Check who answered.", Evidence: mail.String()},
+		{ID: promise, Action: "act", Why: "Send the scope by Friday."},
+	}}, true)
+	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{mail: {RepliedAt: new(signalsNow.Add(-time.Hour))}, task: {}}, signalsNow)
+	if ranks := ReviewedRanks(&p.Review); len(ranks) != 1 || ranks[promise] == 0 {
 		t.Fatalf("priorities: %v", ranks)
 	}
 }

@@ -14,7 +14,8 @@ import { openQueue } from "./brief.queue";
 import { ActivityExcerpt, VisibleExcerpt } from "./daily.activityexcerpt";
 import { DueMark, useOwnWords } from "./daily.due";
 import { dealAbout, entryAbout, useEntryWhen } from "./daily.entry";
-import { type NextRow, reviewEmail } from "./daily.model";
+import type { NextRow } from "./daily.model";
+import { reviewEmail } from "./daily.review";
 import { SectionHead, ShowMore } from "./daily.section";
 import { leadExcerpt, leadHref } from "./homeleadrow";
 

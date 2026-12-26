@@ -28,7 +28,7 @@ function quietCards(
 }
 
 function salesCandidate(
-  row: HomeLeadRow | Prospects[number] | Fold["entries"][number],
+  row: HomeLeadRow | Prospects[number] | NonNullable<Fold["entries"]>[number],
 ) {
   return (
     !nonBuyer(row) &&
