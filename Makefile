@@ -586,7 +586,7 @@ ds-purity:
 font-lock:
 	frontend/scripts/check-font-lock.sh
 	bash frontend/scripts/check-font-lock.test.sh
-## icon-lint — icon-glyph lock lint (UI chrome is Lucide only).
+## icon-lint — icon-glyph lock lint (UI chrome draws icon components only).
 icon-lint:
 	frontend/scripts/check-icon-glyph.sh
 ## ds-spacing — spacing gate: no NEW raw-px margin/padding/gap, in inline styles
@@ -2088,7 +2088,7 @@ hooks:
 # comments — bump tag and digest together. Override SYFT/GRANT/COSIGN to use
 # host binaries (e.g. `make sbom SYFT=syft GRANT=grant`).
 SBOM_DIR     := sboms
-SYFT_IMAGE   ?= anchore/syft@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a # v1.57.2
+SYFT_IMAGE   ?= anchore/syft@sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03 # v1.58.0
 GRANT_IMAGE  ?= anchore/grant@sha256:8d6f61ec8223d65864e5933f73ed46abbe88845463beed01c86f042ad4a9f174 # v0.8.1
 COSIGN_IMAGE ?= gcr.io/projectsigstore/cosign@sha256:c77247c92f4dfea851c70555738226498393e34e2f9ca83cb959e51c230e4ad7 # v2.4.3
 # Per-format validators (sbom-validate). No single tool covers all three, so:

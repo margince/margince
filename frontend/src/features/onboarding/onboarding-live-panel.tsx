@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Check, ChevronDown, Circle } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
+import { Check, ChevronDown, Circle } from "../../design-system/icons";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";

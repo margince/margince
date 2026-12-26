@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CalendarDays } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../api/schema";
 import {
@@ -10,6 +9,7 @@ import {
   type ButtonVariant,
   EmptyState,
 } from "../design-system/atoms";
+import { CalendarDays } from "../design-system/icons";
 import { MenuGroup, OverflowMenu } from "../design-system/overflowmenu";
 import { Panel, PanelBody, PanelRow } from "../design-system/panel";
 import { LoadMoreButton } from "../design-system/querystates";

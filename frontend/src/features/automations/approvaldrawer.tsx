@@ -1,10 +1,10 @@
-import { Stamp } from "lucide-react";
 import { useId } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Button, Modal } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
+import { Stamp } from "../../design-system/icons";
 import { WriteRefused } from "../../design-system/querystates";
 import { useT } from "../../i18n";
 import { isGone } from "../../lib/problem";

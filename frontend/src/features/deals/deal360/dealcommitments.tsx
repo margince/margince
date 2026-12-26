@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardCheck } from "lucide-react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
 import { DismissClaimButton } from "../../../components/claimdismiss";
 import { useClaimSettle } from "../../../components/taskactions";
 import { Badge, Button } from "../../../design-system/atoms";
 import { ErrorLine } from "../../../design-system/errorline";
+import { ClipboardCheck } from "../../../design-system/icons";
 import {
   OverviewCard,
   OverviewList,

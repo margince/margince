@@ -17,7 +17,6 @@
  * a cancelled pointer, it commits nothing.
  */
 
-import { GripVertical } from "lucide-react";
 import {
   type KeyboardEvent,
   type PointerEvent,
@@ -26,6 +25,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { GripVertical } from "./icons";
 import "./sortablelist.css";
 
 export type SortableEntry = Readonly<{ key: string }>;

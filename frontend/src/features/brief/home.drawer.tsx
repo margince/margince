@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight } from "lucide-react";
 import {
   type ReactNode,
   type RefObject,
@@ -12,6 +11,7 @@ import {
 } from "react";
 import { Button } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
+import { ArrowRight } from "../../design-system/icons";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { useTooltip } from "../../design-system/tooltip";
 import { useT } from "../../i18n";

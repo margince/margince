@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { UserMinus } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -18,6 +17,7 @@ import { Callout } from "../../design-system/callout";
 import { ComboBox } from "../../design-system/combobox";
 import { Heading } from "../../design-system/heading";
 import { IconAction } from "../../design-system/iconaction";
+import { UserMinus } from "../../design-system/icons";
 import { NameDialog, nameRefusal } from "../../design-system/namedialog";
 import { useToast } from "../../design-system/toast";
 import { forReader } from "../../format/collate";

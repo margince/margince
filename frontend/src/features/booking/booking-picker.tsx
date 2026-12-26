@@ -1,10 +1,10 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
 import { Button, SegmentedControl } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { IconAction } from "../../design-system/iconaction";
+import { ChevronLeft, ChevronRight } from "../../design-system/icons";
 import { type MeetingDay, MeetingWeek } from "../../design-system/meetingslots";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";

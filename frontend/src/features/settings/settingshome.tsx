@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowLeft, Lock } from "lucide-react";
 import type { MouseEvent } from "react";
 import type { components } from "../../api/schema";
 import { PermissionsLink, SetupSteps } from "../../components/setup-steps";
 import { AppLink } from "../../design-system/applink";
 import { Badge, EmptyState } from "../../design-system/atoms";
+import { ArrowLeft, Lock } from "../../design-system/icons";
 import { Panel, PanelBody, PanelGroupHead } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { RoleBadge } from "../../design-system/rbac";
@@ -293,6 +293,7 @@ function PageRow({
   return (
     <AppLink
       className="settings-home-row"
+      data-icons-still
       href={`#/settings/${page.id}`}
       {...(locked ? onRowFocus : {})}
       onClick={(event) => {

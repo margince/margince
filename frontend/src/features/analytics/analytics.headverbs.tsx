@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ChevronDown, FileText } from "lucide-react";
 import { Button, OverflowMenu } from "../../design-system/atoms";
+import { ChevronDown, FileText } from "../../design-system/icons";
 import { createPortalSlot } from "../../design-system/portalslot";
 import { useT } from "../../i18n";
 import {

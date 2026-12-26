@@ -129,6 +129,7 @@ function LeadCard({
       <button
         type="button"
         className="deal-name deal-open lead-card-open"
+        data-icons-still
         onClick={() => onOpen(lead)}
       >
         {leadIdentityName(lead) || t("lead.unnamed")}

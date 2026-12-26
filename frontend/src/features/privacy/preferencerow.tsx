@@ -1,6 +1,5 @@
-import { Lock } from "lucide-react";
-
 import { Badge, Checkbox } from "../../design-system/atoms";
+import { Lock } from "../../design-system/icons";
 import type { useT } from "../../i18n";
 import { labelOf, type PurposeView, stateLineKey } from "./preferences.logic";
 

@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { AlertTriangle, CalendarClock, Mail, Paperclip } from "lucide-react";
-
 import { type ReactNode, useState } from "react";
-
 import type { components } from "../api/schema";
 import { formatActivityWhen } from "../format/activitywhen";
 import { formatNumber } from "../format/format";
@@ -17,6 +14,7 @@ import {
 import { useViewerZone } from "../lib/viewerzone";
 import { Badge, Button } from "./atoms";
 import { HiddenMailBadge } from "./hiddenmailbadge";
+import { AlertTriangle, CalendarClock, Mail, Paperclip } from "./icons";
 import { useLineClamped } from "./lineclamp";
 import { MeetingChange } from "./meetingchange";
 import { VisibilityBadge } from "./visibility";
@@ -466,6 +464,7 @@ export function EmailEntry({
       <button
         type="button"
         className="emailentry emailentry--open"
+        data-icons-still
         onClick={opener.onSelect}
         aria-pressed={opener.selected}
         disabled={opener.disabled}
@@ -482,6 +481,7 @@ export function EmailEntry({
     <button
       type="button"
       className="emailentry emailentry--open"
+      data-icons-still
       onClick={onOpen}
       aria-haspopup="dialog"
     >

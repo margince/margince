@@ -2,12 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Handshake, MessageSquare } from "lucide-react";
 import { expect, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { WriteToProvider } from "../lib/writeto";
 import { Badge } from "./atoms";
 import { AvatarStack } from "./avatarstack";
+import { Handshake, MessageSquare } from "./icons";
 import { RecordCard, RecordCardList } from "./recordcard";
 
 // A record listed somewhere else. The stories are the states a caller

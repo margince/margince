@@ -1,6 +1,6 @@
-import { Info } from "lucide-react";
 import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
+import { Info } from "../../design-system/icons";
 import { Popover } from "../../design-system/popover";
 import { formatAnalyticsNumber, formatDateTime } from "../../format/format";
 import {

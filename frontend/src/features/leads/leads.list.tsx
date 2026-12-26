@@ -2,7 +2,6 @@
 // page a row opens lives in leads.tsx; the presentation both share sits in
 // leadpresentation.tsx.
 
-import { Columns3, Table2 } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../../api/schema";
 import { usePageName } from "../../app/pagemeta";
@@ -23,6 +22,7 @@ import {
 import { RefusedFiltersNote } from "../../components/refusedfiltersnote";
 import { SegmentedControl } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
+import { Columns3, Table2 } from "../../design-system/icons";
 import { useRowSelection } from "../../design-system/listselection";
 import { QueryGate } from "../../design-system/querystates";
 import { useOwnToast } from "../../design-system/toast";

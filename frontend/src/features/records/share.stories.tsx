@@ -3,6 +3,12 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import {
+  RosterPicker,
+  type RosterSubject,
+  subjectKey,
+} from "../../components/share.parts";
+import { useT } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import type { GrantSpec } from "../../testing/mefixture";
 import {
@@ -110,7 +116,7 @@ const deal = () =>
 
 const grant = {
   id: "g-1",
-  record_type: "deal",
+  record_type: "deal" as const,
   record_id: "d-1",
   subject_type: "user" as const,
   subject_id: "u-2",
@@ -381,4 +387,61 @@ export const BulkReplacement: Story = {
 export const BulkReplacementDark: Story = {
   ...BulkReplacement,
   globals: { theme: "dark" },
+};
+
+const PRIYA: RosterSubject = {
+  id: "u-1",
+  name: "Priya Nair",
+  note: "priya@example.com",
+  kind: "user",
+};
+const ROSTER: RosterSubject[] = [
+  PRIYA,
+  { id: "u-2", name: "Mor Adler", note: "mor@example.com", kind: "user" },
+  { id: "t-1", name: "Deal Desk", note: "4 members", kind: "team" },
+];
+const LOADED = { isPending: false, isError: false, refetch: () => {} };
+
+function Roster({ teamsFailed }: Readonly<{ teamsFailed: boolean }>) {
+  const t = useT();
+  return (
+    <RosterPicker
+      usersQuery={LOADED}
+      teamsQuery={{ ...LOADED, isError: teamsFailed }}
+      partial={false}
+      filteredRoster={
+        teamsFailed ? ROSTER.filter(({ kind }) => kind === "user") : ROSTER
+      }
+      searching={false}
+      held={new Map([[subjectKey("user", "u-2"), writeGrant]])}
+      subject={PRIYA}
+      t={t}
+      onPick={() => {}}
+    />
+  );
+}
+
+/** Colleagues and a team in one list, each with its kind's icon. One is
+ *  picked, and one already holds write access. */
+export const RosterOfColleaguesAndTeams: Story = {
+  render: () => {
+    stubShare({});
+    return (
+      <StoryProviders>
+        <Roster teamsFailed={false} />
+      </StoryProviders>
+    );
+  },
+};
+
+/** The teams did not load, and the colleagues that did can still be picked. */
+export const RosterWithoutItsTeams: Story = {
+  render: () => {
+    stubShare({});
+    return (
+      <StoryProviders>
+        <Roster teamsFailed />
+      </StoryProviders>
+    );
+  },
 };

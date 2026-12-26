@@ -4,6 +4,401 @@ frontend/src/design-system/material-symbols/error-fill.svg | @material-symbols/s
 frontend/src/design-system/material-symbols/info-fill.svg | @material-symbols/svg-500 0.48.1 | Apache-2.0 | frontend/src/design-system/material-symbols/LICENSE
 frontend/src/design-system/material-symbols/lightbulb_2-fill.svg | @material-symbols/svg-500 0.48.1 | Apache-2.0 | frontend/src/design-system/material-symbols/LICENSE
 frontend/src/design-system/material-symbols/warning-fill.svg | @material-symbols/svg-500 0.48.1 | Apache-2.0 | frontend/src/design-system/material-symbols/LICENSE
+frontend/src/design-system/icons/pixilui/add-image.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/add.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/alarm-clock.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/approved.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/archive-restore.svg | @pixilui/icons 1.0.0, archive redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/archive.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/arrow-down.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/arrow-left.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/arrow-merge.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/arrow-right.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/arrow-split.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/arrow-up-right.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/arrow-up.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/attach.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/back.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/bank.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/bell-ringing.svg | @pixilui/icons 1.0.0, notify redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/bold.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/bolt.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/book-open.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/bookmark-add.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/bookmark-remove.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/bookmark.svg | @pixilui/icons 1.0.0, save redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/braces.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/briefcase.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/browse.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/building.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/bullet-list.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/calendar-add.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/calendar-check.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/calendar-clock.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/calendar-remove.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/calendar.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/camera.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/chat.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/check-all.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/check.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/checkbox.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/checklist.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/chevron-up.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/clipboard-check.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/clipboard-list.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/close.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/cloud-off.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/code.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/collapse.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/columns.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/comments.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/connector.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/contact.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/contract.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/copy-add.svg | @pixilui/icons 1.0.0, copy-check redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/copy-check.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/dark-mode.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/database.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/delete.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/dictate.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/disclosure.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/disconnect.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/done.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/door.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/download.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/edit.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/elapsed.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/enter.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/equalizer.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/euro.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/expand.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/external-link.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/eye-scan.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/failed.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/file-blank.svg | @pixilui/icons 1.0.0, file redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/file-question.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/file-upload.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/file.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/filter-add.svg | @pixilui/icons 1.0.0, filter redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/filter.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/flagged.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/flowchart.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/folder-board.svg | @pixilui/icons 1.0.0, folder-download redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/folder-move.svg | @pixilui/icons 1.0.0, folder-download redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/forward.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/gauge.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/guardrail.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/handshake.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/hash.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/heading-2.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/heart-pulse.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/help.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/hide.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/history.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/home.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/id-card.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/inbox.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/info.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/integration.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/italic.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/kanban.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/key.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/lightbulb.svg | @pixilui/icons 1.0.0, suggest redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/link.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/loading.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/location.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/mail-add.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/mail-alert.svg | @pixilui/icons 1.0.0, mail-remove redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/mail-block.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/mail-check.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/mail-remove.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/mail.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/menu.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/minus.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/moon.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/more-vertical.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/more.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/muted.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/newspaper.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/note.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/notify.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/number-list.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/package-install.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/package.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/pause-circle.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/pause.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/permission.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/phone.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/pin-off.svg | @pixilui/icons 1.0.0, pin redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/pin.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/play.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/plug-connect.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/power-off.svg | @pixilui/icons 1.0.0, power redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/power.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/print.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/puzzle.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/radio-button.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/raise-hand.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/receipt.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/regenerate.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/reorder.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/reply-forward.svg | @pixilui/icons 1.0.0, reply redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/reply.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/report-chart.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/report.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/retry.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/reveal.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/robot.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/rotate-left.svg | @pixilui/icons 1.0.0, regenerate redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/scale.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/scroll-paper.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/search.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/send-to.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/server.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/settings.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/share.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/shield-off.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/shield-question.svg | @pixilui/icons 1.0.0, guardrail redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/sidebar-close.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/sidebar-open.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/sign-in.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/sign-out.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/signpost.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/sitemap.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/stack.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/stamp.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/sticky-note.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/stopwatch.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/store.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/sun.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/swap-horizontal.svg | @pixilui/icons 1.0.0, swap redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/table.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/tag-add.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/tag-remove.svg | @pixilui/icons 1.0.0, tag-add redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/tag.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/target.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/telescope.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/terminal.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/text-field.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/text.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/toggle.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/tool.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/translate.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/trend-up.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/trophy.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/undo.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/upload.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/user-add.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/user-check.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/user-circle.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/user-group.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/user-remove.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/user-settings.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/user-x.svg | @pixilui/icons 1.0.0, user-remove redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/user.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/users.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/video.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/warning.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/webhook.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/wifi-off.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/add-image.gen.ts | generated from @pixilui/icons 1.0.0 add-image.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/add.gen.ts | generated from @pixilui/icons 1.0.0 add.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/alarm-clock.gen.ts | generated from @pixilui/icons 1.0.0 alarm-clock.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/approved.gen.ts | generated from @pixilui/icons 1.0.0 approved.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/archive-restore.gen.ts | generated from @pixilui/icons 1.0.0 archive-restore.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/archive.gen.ts | generated from @pixilui/icons 1.0.0 archive.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/arrow-down.gen.ts | generated from @pixilui/icons 1.0.0 arrow-down.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/arrow-left.gen.ts | generated from @pixilui/icons 1.0.0 arrow-left.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/arrow-merge.gen.ts | generated from @pixilui/icons 1.0.0 arrow-merge.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/arrow-right.gen.ts | generated from @pixilui/icons 1.0.0 arrow-right.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/arrow-split.gen.ts | generated from @pixilui/icons 1.0.0 arrow-split.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/arrow-up-right.gen.ts | generated from @pixilui/icons 1.0.0 arrow-up-right.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/arrow-up.gen.ts | generated from @pixilui/icons 1.0.0 arrow-up.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/attach.gen.ts | generated from @pixilui/icons 1.0.0 attach.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/back.gen.ts | generated from @pixilui/icons 1.0.0 back.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/bank.gen.ts | generated from @pixilui/icons 1.0.0 bank.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/bell-ringing.gen.ts | generated from @pixilui/icons 1.0.0 bell-ringing.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/bold.gen.ts | generated from @pixilui/icons 1.0.0 bold.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/bolt.gen.ts | generated from @pixilui/icons 1.0.0 bolt.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/book-open.gen.ts | generated from @pixilui/icons 1.0.0 book-open.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/bookmark-add.gen.ts | generated from @pixilui/icons 1.0.0 bookmark-add.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/bookmark-remove.gen.ts | generated from @pixilui/icons 1.0.0 bookmark-remove.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/bookmark.gen.ts | generated from @pixilui/icons 1.0.0 bookmark.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/braces.gen.ts | generated from @pixilui/icons 1.0.0 braces.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/briefcase.gen.ts | generated from @pixilui/icons 1.0.0 briefcase.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/browse.gen.ts | generated from @pixilui/icons 1.0.0 browse.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/building.gen.ts | generated from @pixilui/icons 1.0.0 building.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/bullet-list.gen.ts | generated from @pixilui/icons 1.0.0 bullet-list.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/calendar-add.gen.ts | generated from @pixilui/icons 1.0.0 calendar-add.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/calendar-check.gen.ts | generated from @pixilui/icons 1.0.0 calendar-check.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/calendar-clock.gen.ts | generated from @pixilui/icons 1.0.0 calendar-clock.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/calendar-remove.gen.ts | generated from @pixilui/icons 1.0.0 calendar-remove.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/calendar.gen.ts | generated from @pixilui/icons 1.0.0 calendar.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/camera.gen.ts | generated from @pixilui/icons 1.0.0 camera.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/chat.gen.ts | generated from @pixilui/icons 1.0.0 chat.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/check-all.gen.ts | generated from @pixilui/icons 1.0.0 check-all.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/check.gen.ts | generated from @pixilui/icons 1.0.0 check.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/checkbox.gen.ts | generated from @pixilui/icons 1.0.0 checkbox.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/checklist.gen.ts | generated from @pixilui/icons 1.0.0 checklist.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/chevron-up.gen.ts | generated from @pixilui/icons 1.0.0 chevron-up.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/clipboard-check.gen.ts | generated from @pixilui/icons 1.0.0 clipboard-check.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/clipboard-list.gen.ts | generated from @pixilui/icons 1.0.0 clipboard-list.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/close.gen.ts | generated from @pixilui/icons 1.0.0 close.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/cloud-off.gen.ts | generated from @pixilui/icons 1.0.0 cloud-off.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/code.gen.ts | generated from @pixilui/icons 1.0.0 code.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/collapse.gen.ts | generated from @pixilui/icons 1.0.0 collapse.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/columns.gen.ts | generated from @pixilui/icons 1.0.0 columns.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/comments.gen.ts | generated from @pixilui/icons 1.0.0 comments.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/connector.gen.ts | generated from @pixilui/icons 1.0.0 connector.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/contact.gen.ts | generated from @pixilui/icons 1.0.0 contact.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/contract.gen.ts | generated from @pixilui/icons 1.0.0 contract.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/copy-add.gen.ts | generated from @pixilui/icons 1.0.0 copy-add.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/copy-check.gen.ts | generated from @pixilui/icons 1.0.0 copy-check.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/dark-mode.gen.ts | generated from @pixilui/icons 1.0.0 dark-mode.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/database.gen.ts | generated from @pixilui/icons 1.0.0 database.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/delete.gen.ts | generated from @pixilui/icons 1.0.0 delete.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/dictate.gen.ts | generated from @pixilui/icons 1.0.0 dictate.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/disclosure.gen.ts | generated from @pixilui/icons 1.0.0 disclosure.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/disconnect.gen.ts | generated from @pixilui/icons 1.0.0 disconnect.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/done.gen.ts | generated from @pixilui/icons 1.0.0 done.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/door.gen.ts | generated from @pixilui/icons 1.0.0 door.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/download.gen.ts | generated from @pixilui/icons 1.0.0 download.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/edit.gen.ts | generated from @pixilui/icons 1.0.0 edit.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/elapsed.gen.ts | generated from @pixilui/icons 1.0.0 elapsed.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/enter.gen.ts | generated from @pixilui/icons 1.0.0 enter.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/equalizer.gen.ts | generated from @pixilui/icons 1.0.0 equalizer.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/euro.gen.ts | generated from @pixilui/icons 1.0.0 euro.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/expand.gen.ts | generated from @pixilui/icons 1.0.0 expand.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/external-link.gen.ts | generated from @pixilui/icons 1.0.0 external-link.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/eye-scan.gen.ts | generated from @pixilui/icons 1.0.0 eye-scan.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/failed.gen.ts | generated from @pixilui/icons 1.0.0 failed.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/file-blank.gen.ts | generated from @pixilui/icons 1.0.0 file-blank.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/file-question.gen.ts | generated from @pixilui/icons 1.0.0 file-question.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/file-upload.gen.ts | generated from @pixilui/icons 1.0.0 file-upload.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/file.gen.ts | generated from @pixilui/icons 1.0.0 file.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/filter-add.gen.ts | generated from @pixilui/icons 1.0.0 filter-add.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/filter.gen.ts | generated from @pixilui/icons 1.0.0 filter.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/flagged.gen.ts | generated from @pixilui/icons 1.0.0 flagged.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/flowchart.gen.ts | generated from @pixilui/icons 1.0.0 flowchart.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/folder-board.gen.ts | generated from @pixilui/icons 1.0.0 folder-board.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/folder-move.gen.ts | generated from @pixilui/icons 1.0.0 folder-move.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/forward.gen.ts | generated from @pixilui/icons 1.0.0 forward.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/gauge.gen.ts | generated from @pixilui/icons 1.0.0 gauge.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/guardrail.gen.ts | generated from @pixilui/icons 1.0.0 guardrail.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/handshake.gen.ts | generated from @pixilui/icons 1.0.0 handshake.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/hash.gen.ts | generated from @pixilui/icons 1.0.0 hash.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/heading-2.gen.ts | generated from @pixilui/icons 1.0.0 heading-2.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/heart-pulse.gen.ts | generated from @pixilui/icons 1.0.0 heart-pulse.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/help.gen.ts | generated from @pixilui/icons 1.0.0 help.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/hide.gen.ts | generated from @pixilui/icons 1.0.0 hide.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/history.gen.ts | generated from @pixilui/icons 1.0.0 history.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/home.gen.ts | generated from @pixilui/icons 1.0.0 home.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/id-card.gen.ts | generated from @pixilui/icons 1.0.0 id-card.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/inbox.gen.ts | generated from @pixilui/icons 1.0.0 inbox.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/info.gen.ts | generated from @pixilui/icons 1.0.0 info.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/integration.gen.ts | generated from @pixilui/icons 1.0.0 integration.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/italic.gen.ts | generated from @pixilui/icons 1.0.0 italic.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/kanban.gen.ts | generated from @pixilui/icons 1.0.0 kanban.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/key.gen.ts | generated from @pixilui/icons 1.0.0 key.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/lightbulb.gen.ts | generated from @pixilui/icons 1.0.0 lightbulb.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/link.gen.ts | generated from @pixilui/icons 1.0.0 link.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/loading.gen.ts | generated from @pixilui/icons 1.0.0 loading.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/location.gen.ts | generated from @pixilui/icons 1.0.0 location.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/mail-add.gen.ts | generated from @pixilui/icons 1.0.0 mail-add.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/mail-alert.gen.ts | generated from @pixilui/icons 1.0.0 mail-alert.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/mail-block.gen.ts | generated from @pixilui/icons 1.0.0 mail-block.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/mail-check.gen.ts | generated from @pixilui/icons 1.0.0 mail-check.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/mail-remove.gen.ts | generated from @pixilui/icons 1.0.0 mail-remove.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/mail.gen.ts | generated from @pixilui/icons 1.0.0 mail.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/menu.gen.ts | generated from @pixilui/icons 1.0.0 menu.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/minus.gen.ts | generated from @pixilui/icons 1.0.0 minus.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/moon.gen.ts | generated from @pixilui/icons 1.0.0 moon.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/more-vertical.gen.ts | generated from @pixilui/icons 1.0.0 more-vertical.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/more.gen.ts | generated from @pixilui/icons 1.0.0 more.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/muted.gen.ts | generated from @pixilui/icons 1.0.0 muted.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/newspaper.gen.ts | generated from @pixilui/icons 1.0.0 newspaper.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/note.gen.ts | generated from @pixilui/icons 1.0.0 note.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/notify.gen.ts | generated from @pixilui/icons 1.0.0 notify.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/number-list.gen.ts | generated from @pixilui/icons 1.0.0 number-list.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/package-install.gen.ts | generated from @pixilui/icons 1.0.0 package-install.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/package.gen.ts | generated from @pixilui/icons 1.0.0 package.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/pause-circle.gen.ts | generated from @pixilui/icons 1.0.0 pause-circle.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/pause.gen.ts | generated from @pixilui/icons 1.0.0 pause.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/permission.gen.ts | generated from @pixilui/icons 1.0.0 permission.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/phone.gen.ts | generated from @pixilui/icons 1.0.0 phone.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/pin-off.gen.ts | generated from @pixilui/icons 1.0.0 pin-off.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/pin.gen.ts | generated from @pixilui/icons 1.0.0 pin.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/play.gen.ts | generated from @pixilui/icons 1.0.0 play.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/plug-connect.gen.ts | generated from @pixilui/icons 1.0.0 plug-connect.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/power-off.gen.ts | generated from @pixilui/icons 1.0.0 power-off.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/power.gen.ts | generated from @pixilui/icons 1.0.0 power.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/print.gen.ts | generated from @pixilui/icons 1.0.0 print.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/puzzle.gen.ts | generated from @pixilui/icons 1.0.0 puzzle.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/radio-button.gen.ts | generated from @pixilui/icons 1.0.0 radio-button.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/raise-hand.gen.ts | generated from @pixilui/icons 1.0.0 raise-hand.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/receipt.gen.ts | generated from @pixilui/icons 1.0.0 receipt.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/regenerate.gen.ts | generated from @pixilui/icons 1.0.0 regenerate.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/reorder.gen.ts | generated from @pixilui/icons 1.0.0 reorder.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/reply-forward.gen.ts | generated from @pixilui/icons 1.0.0 reply-forward.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/reply.gen.ts | generated from @pixilui/icons 1.0.0 reply.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/report-chart.gen.ts | generated from @pixilui/icons 1.0.0 report-chart.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/report.gen.ts | generated from @pixilui/icons 1.0.0 report.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/retry.gen.ts | generated from @pixilui/icons 1.0.0 retry.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/reveal.gen.ts | generated from @pixilui/icons 1.0.0 reveal.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/robot.gen.ts | generated from @pixilui/icons 1.0.0 robot.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/rotate-left.gen.ts | generated from @pixilui/icons 1.0.0 rotate-left.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/scale.gen.ts | generated from @pixilui/icons 1.0.0 scale.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/scroll-paper.gen.ts | generated from @pixilui/icons 1.0.0 scroll-paper.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/search.gen.ts | generated from @pixilui/icons 1.0.0 search.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/send-to.gen.ts | generated from @pixilui/icons 1.0.0 send-to.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/server.gen.ts | generated from @pixilui/icons 1.0.0 server.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/settings.gen.ts | generated from @pixilui/icons 1.0.0 settings.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/share.gen.ts | generated from @pixilui/icons 1.0.0 share.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/shield-off.gen.ts | generated from @pixilui/icons 1.0.0 shield-off.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/shield-question.gen.ts | generated from @pixilui/icons 1.0.0 shield-question.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/sidebar-close.gen.ts | generated from @pixilui/icons 1.0.0 sidebar-close.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/sidebar-open.gen.ts | generated from @pixilui/icons 1.0.0 sidebar-open.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/sign-in.gen.ts | generated from @pixilui/icons 1.0.0 sign-in.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/sign-out.gen.ts | generated from @pixilui/icons 1.0.0 sign-out.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/signpost.gen.ts | generated from @pixilui/icons 1.0.0 signpost.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/sitemap.gen.ts | generated from @pixilui/icons 1.0.0 sitemap.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/stack.gen.ts | generated from @pixilui/icons 1.0.0 stack.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/stamp.gen.ts | generated from @pixilui/icons 1.0.0 stamp.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/sticky-note.gen.ts | generated from @pixilui/icons 1.0.0 sticky-note.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/stopwatch.gen.ts | generated from @pixilui/icons 1.0.0 stopwatch.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/store.gen.ts | generated from @pixilui/icons 1.0.0 store.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/sun.gen.ts | generated from @pixilui/icons 1.0.0 sun.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/swap-horizontal.gen.ts | generated from @pixilui/icons 1.0.0 swap-horizontal.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/table.gen.ts | generated from @pixilui/icons 1.0.0 table.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/tag-add.gen.ts | generated from @pixilui/icons 1.0.0 tag-add.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/tag-remove.gen.ts | generated from @pixilui/icons 1.0.0 tag-remove.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/tag.gen.ts | generated from @pixilui/icons 1.0.0 tag.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/target.gen.ts | generated from @pixilui/icons 1.0.0 target.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/telescope.gen.ts | generated from @pixilui/icons 1.0.0 telescope.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/terminal.gen.ts | generated from @pixilui/icons 1.0.0 terminal.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/text-field.gen.ts | generated from @pixilui/icons 1.0.0 text-field.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/text.gen.ts | generated from @pixilui/icons 1.0.0 text.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/toggle.gen.ts | generated from @pixilui/icons 1.0.0 toggle.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/tool.gen.ts | generated from @pixilui/icons 1.0.0 tool.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/translate.gen.ts | generated from @pixilui/icons 1.0.0 translate.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/trend-up.gen.ts | generated from @pixilui/icons 1.0.0 trend-up.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/trophy.gen.ts | generated from @pixilui/icons 1.0.0 trophy.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/undo.gen.ts | generated from @pixilui/icons 1.0.0 undo.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/upload.gen.ts | generated from @pixilui/icons 1.0.0 upload.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/user-add.gen.ts | generated from @pixilui/icons 1.0.0 user-add.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/user-check.gen.ts | generated from @pixilui/icons 1.0.0 user-check.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/user-circle.gen.ts | generated from @pixilui/icons 1.0.0 user-circle.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/user-group.gen.ts | generated from @pixilui/icons 1.0.0 user-group.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/user-remove.gen.ts | generated from @pixilui/icons 1.0.0 user-remove.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/user-settings.gen.ts | generated from @pixilui/icons 1.0.0 user-settings.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/user-x.gen.ts | generated from @pixilui/icons 1.0.0 user-x.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/user.gen.ts | generated from @pixilui/icons 1.0.0 user.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/users.gen.ts | generated from @pixilui/icons 1.0.0 users.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/video.gen.ts | generated from @pixilui/icons 1.0.0 video.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/warning.gen.ts | generated from @pixilui/icons 1.0.0 warning.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/webhook.gen.ts | generated from @pixilui/icons 1.0.0 webhook.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/glyphs/wifi-off.gen.ts | generated from @pixilui/icons 1.0.0 wifi-off.svg | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/motion.gen.css | generated from the @pixilui/icons 1.0.0 files beside it | MIT | frontend/src/design-system/icons/pixilui/LICENSE
 backend/internal/platform/freemail/data/providers.txt | goware/emailproviders 2025-02-08 (remove xwaretech domains) | MIT | backend/internal/platform/freemail/data/LICENSE-emailproviders.txt
 sbom-schemas/spdx-3.0.1/spdx-3.0.1.schema.json | SPDX 3.0.1 JSON schema, https://spdx.org/schema/3.0.1/spdx-json-schema.json (shacl2code output of spdx/spdx-3-model 3.0.1) | Community-Spec-1.0 | sbom-schemas/spdx-3.0.1/LICENSE
 backend/internal/modules/capture/graphcal/data/windowsZones.xml | Unicode CLDR release-48, common/supplemental/windowsZones.xml | Unicode-3.0 | backend/internal/modules/capture/graphcal/data/LICENSE-cldr.txt

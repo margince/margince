@@ -11,6 +11,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/margince/margince/backend/tools/internal/testreach"
 )
 
 // plantedTree writes files into a fresh repository root.
@@ -90,13 +92,13 @@ func TestCallsAModel(t *testing.T) {
 }
 `
 
-func plannedTests(t *testing.T, root, diff string) []goTest {
+func plannedTests(t *testing.T, root, diff string) []testreach.GoTest {
 	t.Helper()
-	changes, _, err := parseDiff(strings.NewReader(diff))
+	parsed, err := testreach.ParseDiff(strings.NewReader(diff))
 	if err != nil {
 		t.Fatal(err)
 	}
-	tests, err := changedGoTests(root, changes)
+	tests, err := testreach.ChangedGoTests(root, parsed.Files)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,10 +114,10 @@ func thingTree(t *testing.T) string {
 	})
 }
 
-func names(tests []goTest) []string {
+func names(tests []testreach.GoTest) []string {
 	var out []string
 	for _, test := range tests {
-		out = append(out, fmt.Sprintf("%s:%s:%t", test.lane, test.name, test.direct))
+		out = append(out, fmt.Sprintf("%s:%s:%t", test.Lane, test.Name, test.Direct))
 	}
 	return out
 }
@@ -196,12 +198,12 @@ func TestVitestTakesChangedTestFilesOfTheDefaultLaneOnly(t *testing.T) {
 		hunk("frontend/census/c.test.ts", 1, 1) + hunk("frontend/e2e/d.test.ts", 1, 1) +
 		hunk("frontend/src/component.tsx", 1, 1) + hunk("frontend/src/gone.test.tsx", 1, 1) +
 		hunk("extensions/unit/frontend/e.test.tsx", 1, 1)
-	changes, _, err := parseDiff(strings.NewReader(diff))
+	parsed, err := testreach.ParseDiff(strings.NewReader(diff))
 	if err != nil {
 		t.Fatal(err)
 	}
 	var got []string
-	for _, item := range changedVitestFiles(root, changes) {
+	for _, item := range changedVitestFiles(root, parsed.Files) {
 		got = append(got, item.name)
 	}
 	if want := []string{"scripts/b.spec.ts", "src/a.test.tsx"}; !slices.Equal(got, want) {
@@ -281,7 +283,7 @@ func TestThePlanHasOneLinePerPackageAndLaneWithAnAnchoredPattern(t *testing.T) {
 }
 
 func TestAHunkHeaderWithoutANewSideIsAnError(t *testing.T) {
-	if _, _, err := parseDiff(strings.NewReader(hunk("backend/x_test.go", 1, 1) + "@@ -1 @@\n")); err == nil {
+	if _, err := testreach.ParseDiff(strings.NewReader(hunk("backend/x_test.go", 1, 1) + "@@ -1 @@\n")); err == nil {
 		t.Error("a hunk header with no new side was read without an error")
 	}
 }

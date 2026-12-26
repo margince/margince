@@ -1,6 +1,6 @@
-import { Link2 } from "lucide-react";
 import type { components } from "../../api/schema";
 import { EntityRef } from "../../components/entityref";
+import { Link2 } from "../../design-system/icons";
 import { Chip } from "../../design-system/readings";
 import { useT } from "../../i18n";
 

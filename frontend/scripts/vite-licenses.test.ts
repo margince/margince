@@ -354,6 +354,30 @@ describe("third-party notices", () => {
       );
   });
 
+  it("ships the licence of a copied stylesheet, which no chunk lists as a module", async () => {
+    const root = fixture(true);
+    try {
+      writeFileSync(join(root, "copied.css"), "body{color:red}");
+      writeFileSync(join(root, "COPIED"), "COPIED-SHEET-LICENCE-TEXT");
+      writeFileSync(
+        join(root, "third-party-files.txt"),
+        "copied.css | sheet 1.0.0 | MIT | COPIED\n",
+      );
+      writeFileSync(
+        join(root, "entry.js"),
+        "import {value} from 'fake-pkg';import './copied.css';document.body.textContent=value;",
+      );
+      const notice = (await fixtureBuild(root)).find(
+        (item) => item.fileName === THIRD_PARTY_NOTICES,
+      );
+      expect(notice && "source" in notice && String(notice.source)).toContain(
+        "COPIED-SHEET-LICENCE-TEXT",
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("refuses a build that ships no module of a package it names", async () => {
     const root = fixture(true);
     try {

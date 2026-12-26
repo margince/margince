@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><style>
+.y{transform-box:view-box;transform-origin:12px 6.1px}
+:hover .n{animation:nudge .4s}
+:hover .y{animation:flap .4s}
+@keyframes nudge{0%{animation-timing-function:cubic-bezier(.23,1,.32,1)}40%{transform:translate(var(--x),var(--y));animation-timing-function:cubic-bezier(.45,0,.2,1)}}
+@keyframes flap{0%{animation-timing-function:cubic-bezier(.23,1,.32,1)}40%{transform:scaleY(.25);animation-timing-function:cubic-bezier(.45,0,.2,1)}}
+</style>
+<g class="n" style="--x:0px;--y:1px"><path d="M2.25 8.75A4.5 4.5 0 0 1 6.75 4.25L17.25 4.25A4.5 4.5 0 0 1 21.75 8.75L21.75 15.25A4.5 4.5 0 0 1 17.25 19.75L6.75 19.75A4.5 4.5 0 0 1 2.25 15.25Z"/><path class="y" d="M3.35 6.1L10.49 11.88A2.4 2.4 0 0 0 13.51 11.88L20.65 6.1"/></g>
+</svg>

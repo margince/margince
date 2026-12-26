@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { MessagesSquare } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -18,6 +17,7 @@ import { Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { Field } from "../../design-system/field";
+import { MessagesSquare } from "../../design-system/icons";
 import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import {
   Panel,

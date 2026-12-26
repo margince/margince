@@ -25,6 +25,8 @@ import "../src/design-system/composed.css";
 // not. Loading it here closes that for the catalog rather than one story at a
 // time.
 import "../src/design-system/atoms.css";
+// The app loads the icons' motion once a page is idle; here it is always on.
+import "../src/design-system/icons/motion";
 // settings.css for the third time in this list and the same reason: the
 // settings row language reaches `.settings-panel-commit` BY CLASS from the card
 // files, none of which imports the sheet — `settings.tsx` does, and a story that

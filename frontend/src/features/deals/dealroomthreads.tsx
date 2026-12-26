@@ -1,8 +1,8 @@
-import { BookOpen, MessageSquare } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge, Button } from "../../design-system/atoms";
 import { DocumentTile } from "../../design-system/documenttile";
 import { Eyebrow } from "../../design-system/eyebrow";
+import { BookOpen, MessageSquare } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { formatBytes, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";

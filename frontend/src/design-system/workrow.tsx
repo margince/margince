@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CheckSquare } from "lucide-react";
 import { Children, type ReactNode, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { formatNumber } from "../format/format";
@@ -11,6 +10,7 @@ import { Avatar } from "./avatar";
 import type { AvatarKind } from "./avatarfallback";
 import { Button } from "./button";
 import { Heading } from "./heading";
+import { CheckSquare } from "./icons";
 import { useTruncationTooltip, useTruncationTooltipAround } from "./tooltip";
 import "./workrow.css";
 
@@ -87,6 +87,7 @@ export function WorkRow(props: WorkRowProps) {
       <button
         type="button"
         className="work-row work-row-press"
+        data-icons-still
         onClick={props.onPress}
         {...shared}
       >

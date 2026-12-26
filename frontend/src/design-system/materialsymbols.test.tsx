@@ -7,9 +7,9 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { cleanup, render } from "@testing-library/react";
-import { Info } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
 import { stable } from "../format/collate";
+import { Info } from "./icons";
 import { type Glyph, InfoFilled, WarningFilled } from "./materialsymbols";
 
 afterEach(cleanup);
@@ -44,7 +44,7 @@ describe("a Material symbol", () => {
     expect(svg).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("takes lucide's default size when it is given none, not the file's 48", () => {
+  it("takes a line icon's default size when it is given none, not the file's 48", () => {
     const { container } = render(<WarningFilled />);
     expect(container.querySelector("svg")).toHaveAttribute("width", "24");
   });
@@ -56,9 +56,9 @@ describe("a Material symbol", () => {
     expect(svg).toHaveAttribute("class", "co-mark");
   });
 
-  it("fills the same slot a lucide glyph fills", () => {
+  it("fills the same slot a line icon fills", () => {
     const slot: ReadonlyArray<readonly [string, Glyph]> = [
-      ["lucide", Info],
+      ["line", Info],
       ["material", InfoFilled],
     ];
     const { container } = render(

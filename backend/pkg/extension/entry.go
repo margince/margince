@@ -49,11 +49,11 @@ func (s EntrySlot) Valid() bool {
 	return slices.Contains(EntrySlots(), s)
 }
 
-// EntryIcon names a design-system glyph an entry may lead with. The names are
-// lucide's own, so a reader of either side can find the drawing.
+// EntryIcon names a design-system glyph an entry may lead with. The name is the
+// contract, spelled as Lucide spells it; the drawing is the app's own.
 type EntryIcon string
 
-// The glyphs an entry may lead with, each spelled as lucide names it.
+// The glyphs an entry may lead with.
 const (
 	IconClipboardList EntryIcon = "clipboard-list"
 	IconFileText      EntryIcon = "file-text"

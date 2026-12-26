@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Lock, Mail } from "lucide-react";
 import { useState } from "react";
 import { Field, Textarea, TextInput } from "./atoms";
+import { Lock, Mail } from "./icons";
 import { usePasswordReveal } from "./passwordreveal";
 import { Select } from "./select";
 

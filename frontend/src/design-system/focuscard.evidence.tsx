@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight } from "lucide-react";
 import { type ReactNode, useCallback, useId, useRef, useState } from "react";
 import { useT } from "../i18n";
 import { Badge } from "./atoms";
 import type { FocusEvidence } from "./focuscard.steps";
 import { type FoldEnds, useFold } from "./fold";
+import { ArrowRight } from "./icons";
 import { useLineClamped } from "./lineclamp";
 import { useTooltip } from "./tooltip";
 import "./focuscard.css";

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Bell } from "lucide-react";
 import { useCallback, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNoticeRead } from "../components/taskactions.rowwrites";
 import { Badge, Button, Modal } from "../design-system/atoms";
+import { Bell } from "../design-system/icons";
 import { usePortalPanelFocus } from "../design-system/portalfocus";
 import {
   NOTICE_READS,

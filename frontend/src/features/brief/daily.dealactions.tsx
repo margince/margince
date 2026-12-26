@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight } from "lucide-react";
 import { dealConversation } from "../../components/homedealaction";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/button";
+import { ArrowRight } from "../../design-system/icons";
 import { useT } from "../../i18n";
 import { actionText, dealHref, readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";

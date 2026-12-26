@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Lock, Mail } from "lucide-react";
 import { useRef, useState } from "react";
 import { api } from "../../api/client";
 import { AppLink } from "../../design-system/applink";
 import { Button, Card, PendingBody } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { Heading } from "../../design-system/heading";
+import { Check, Lock, Mail } from "../../design-system/icons";
 import { useT } from "../../i18n";
 import { throwProblem } from "../../lib/problem";
 import {

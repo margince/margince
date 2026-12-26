@@ -9,7 +9,6 @@
 // dialog; the room's page keeps them for a mailed link.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
@@ -27,6 +26,7 @@ import {
   TextInput,
 } from "../../../design-system/atoms";
 import { ErrorLine } from "../../../design-system/errorline";
+import { ExternalLink, Settings2 } from "../../../design-system/icons";
 import { Panel, PanelBody } from "../../../design-system/panel";
 import { QueryStates } from "../../../design-system/querystates";
 import { useFieldFaults } from "../../../design-system/savepage";

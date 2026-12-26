@@ -9,8 +9,8 @@ import { INTRO_STATUS_LABELS } from "../../../format/introstatus";
 // using a screen reader hears "step 2 of 4, current" rather than a row of
 // coloured circles. The state is textual, never colour alone.
 
-import { Check } from "lucide-react";
 import { SeatAvatar } from "../../../components/seatavatar";
+import { Check } from "../../../design-system/icons";
 import { formatDate, formatNumber } from "../../../format/format";
 import { useLocale, useT } from "../../../i18n";
 import { labelFor } from "../../../lib/labelfor";

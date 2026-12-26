@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, ShieldCheck } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "../../api/client";
 import {
@@ -18,6 +17,7 @@ import {
 } from "../../design-system/drawerbands";
 import { Eyebrow } from "../../design-system/eyebrow";
 import { Heading } from "../../design-system/heading";
+import { ArrowRight, ShieldCheck } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { WriteRefused } from "../../design-system/querystates";
 import { type FieldFaults, useFieldFaults } from "../../design-system/savepage";

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowLeft } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useT } from "../i18n";
 import { problemMessageOf } from "../lib/problem";
@@ -16,6 +15,7 @@ import { useFocusHandoff } from "./focushandoff";
 import { useFocusHandBack } from "./fold";
 import { Heading } from "./heading";
 import { IconAction } from "./iconaction";
+import { ArrowLeft } from "./icons";
 import { NameDialog } from "./namedialog";
 import { FlatPanelHeads } from "./panel";
 import { RecordStory } from "./recordstory";

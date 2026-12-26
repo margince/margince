@@ -24,12 +24,12 @@
  * generous target, and every other affordance is its own.
  */
 
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { AppLink } from "./applink";
 import { Avatar, Button } from "./atoms";
 import { avatarKindOf } from "./avatarfallback";
 import { ContactLink } from "./contactlink";
+import type { LineIcon } from "./icons";
 import "./recordcard.css";
 
 /**
@@ -48,7 +48,7 @@ type RecordCardMark = Readonly<{
   name: string;
   // A record with no face (a deal, an activity) wears its kind's icon where
   // the avatar goes.
-  icon?: LucideIcon;
+  icon?: LineIcon;
 }>;
 
 type RecordCardFacts = Readonly<{
@@ -116,7 +116,7 @@ export function RecordCard({
   return (
     <div className="record-card">
       {href !== undefined ? (
-        <AppLink className="record-card-open" href={href}>
+        <AppLink className="record-card-open" data-icons-still href={href}>
           {mark}
         </AppLink>
       ) : (
@@ -124,6 +124,7 @@ export function RecordCard({
           variant="link"
           align="start"
           className="record-card-open"
+          data-icons-still
           aria-haspopup="dialog"
           onClick={onOpen}
         >
