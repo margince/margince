@@ -329,7 +329,7 @@ func openTasksFilter(ctx context.Context, in ListOpenTasksInput, identities stri
 		where = append(where, sprintf("a.assignee_id = $%d", arg(*in.AssigneeID)))
 	}
 	if in.ForHomeReview {
-		where = append(where, "NOT "+pastDealSuggestionSQL)
+		where = append(where, "NOT "+pastDealSuggestionSQL(ctx))
 	}
 	if in.ExcludeSystemMinted {
 		keep := "NOT " + SystemMintedExpr("a")
