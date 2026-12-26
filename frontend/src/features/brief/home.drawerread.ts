@@ -10,10 +10,9 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { WORKLIST_VIEW_PARAM } from "../../lib/worklistrouting";
 import { dailyFront } from "./daily.model";
 import { leadKey } from "./daily.quiet";
-import { focusRound, type Round, useRoundStart } from "./daily.round";
+import { focusRound, useRoundStart } from "./daily.round";
 import { everySourceAnswered } from "./home.model";
 import { isDecision, type QueueEntry } from "./home.queue";
-import { type QueueGroup, queueGroups } from "./home.queuegroups";
 
 export const DRAWER_LISTS = [
   "focus",
@@ -59,7 +58,31 @@ export function drawerDeals(
   return [...active, ...previews];
 }
 
-function useDailyRead() {
+export function drawerLists(
+  data: HomeDeals | undefined,
+  queue: readonly QueueEntry[],
+) {
+  const deals = drawerDeals(data, queue);
+  return {
+    today: queue,
+    deals,
+    leads: queue
+      .filter((entry) => entry.kind === "lead")
+      .sort((a, b) => a.lead.rank - b.lead.rank),
+    decisions: queue.filter(isDecision),
+    waiting: [
+      ...queue.filter(awaitsReply),
+      ...deals.filter(
+        (entry) =>
+          entry.kind === "deal" &&
+          entry.deal.state === "waiting" &&
+          entry.reviewAction !== "check",
+      ),
+    ],
+  };
+}
+
+export function useDrawerRead() {
   const query = useHomeDeals();
   const zone = useViewerZone();
   const now = useNow(60_000);
@@ -75,7 +98,9 @@ function useDailyRead() {
   const stale = staleSince !== undefined;
   const front = useMemo(() => dailyFront(data, stale), [data, stale]);
   const { queue } = front;
+  const lists = useMemo(() => drawerLists(data, queue), [data, queue]);
   const complete = !!data && !stale && everySourceAnswered(data.sections);
+  const round = focusRound(start, front.round, queue, complete);
   return {
     data,
     withdrawn:
@@ -87,71 +112,12 @@ function useDailyRead() {
     queue,
     now,
     staleSince,
-    round: focusRound(start, front.round, queue, complete),
+    round,
+    lists: { ...lists, focus: round.rows },
     proposal: complete ? front.round : [],
     startKey: leadKey(data, front, stale),
     day,
   };
 }
 
-/** The queue as the drawer holds it, from Home's own read: opening it asks for nothing. */
-export function useDrawerRead() {
-  const read = useDailyRead();
-  const { data, queue } = read;
-  const deals = useMemo(() => drawerDeals(data, queue), [data, queue]);
-  const waiting = useMemo(
-    () => [
-      ...queue.filter(awaitsReply),
-      ...deals.filter(
-        (entry) =>
-          entry.kind === "deal" &&
-          entry.deal.state === "waiting" &&
-          entry.reviewAction !== "check",
-      ),
-    ],
-    [queue, deals],
-  );
-  return { ...read, deals, waiting };
-}
-
 export type DrawerRead = ReturnType<typeof useDrawerRead>;
-
-type ListRead = Readonly<{
-  queue: readonly QueueEntry[];
-  round: Round;
-  waiting: readonly QueueEntry[];
-  deals: readonly QueueEntry[];
-  startKey?: string;
-}>;
-
-/** The rows a tab lists, in their groups. */
-export const groupsOf = (
-  view: ListView,
-  read: ListRead,
-): readonly QueueGroup[] =>
-  queueGroups(view, listed(view, read), read.startKey);
-
-/** The same rows in the order they are drawn, a folded group's rows included. */
-export const rowsOf = (view: ListView, read: ListRead) =>
-  groupsOf(view, read).flatMap(({ rows }) => rows);
-
-// Focus lists its round. Waiting lists work outside the day's queue too.
-function listed(view: ListView, read: ListRead): readonly QueueEntry[] {
-  const { queue } = read;
-  switch (view) {
-    case "focus":
-      return read.round.rows;
-    case "deals":
-      return read.deals;
-    case "leads":
-      return queue
-        .filter((entry) => entry.kind === "lead")
-        .sort((a, b) => a.lead.rank - b.lead.rank);
-    case "decisions":
-      return queue.filter(isDecision);
-    case "waiting":
-      return read.waiting;
-    default:
-      return queue;
-  }
-}

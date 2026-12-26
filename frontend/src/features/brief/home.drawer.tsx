@@ -42,9 +42,7 @@ import {
   type DrawerRead,
   type DrawerView,
   drawerViewOf,
-  groupsOf,
   type ListView,
-  rowsOf,
   useDrawerRead,
 } from "./home.drawerread";
 import { useAnnounceOutcome } from "./home.outcome.announce";
@@ -52,6 +50,7 @@ import { HomeOutcomeLog } from "./home.outcome.receipt";
 import { useLeaveCall } from "./home.pinned";
 import type { PinnedPanel } from "./home.pinnedpanel";
 import type { QueueEntry } from "./home.queue";
+import { queueGroups } from "./home.queuegroups";
 import { HomeQueueList } from "./home.queuelist";
 import { HomeSystem, useSystemRows } from "./home.system";
 import { FocusPane } from "./home.workpane";
@@ -69,7 +68,7 @@ function HomeDrawerTabs({
   // taken for a clear one.
   const system = issues > 0 || (data && data.system.state.state !== "loaded");
   const options = system ? DRAWER_VIEWS : DRAWER_LISTS;
-  const count = (list: ListView) => rowsOf(list, read).length;
+  const { lists } = read;
   return (
     <RecordTabs
       options={options}
@@ -89,12 +88,12 @@ function HomeDrawerTabs({
         system: t("worklist.view.system"),
       }}
       counts={{
-        focus: count("focus"),
-        today: count("today"),
-        deals: count("deals"),
-        leads: count("leads"),
-        decisions: count("decisions"),
-        waiting: count("waiting"),
+        focus: lists.focus.length,
+        today: lists.today.length,
+        deals: lists.deals.length,
+        leads: lists.leads.length,
+        decisions: lists.decisions.length,
+        waiting: lists.waiting.length,
         system: issues,
       }}
     />
@@ -421,8 +420,10 @@ function AuthorisedQueue({
   read,
   view,
 }: Readonly<{ read: DrawerRead; view: ListView }>) {
-  const { queue, waiting, round, proposal, day } = read;
-  const shown = rowsOf(view, read);
+  const { queue, lists, round, proposal, day, startKey } = read;
+  const { waiting } = lists;
+  const groups = queueGroups(view, lists[view], startKey);
+  const shown = groups.flatMap(({ rows }) => rows);
   const known = useMemo(() => [...queue, ...waiting], [queue, waiting]);
   const place = useDrawerPlace(view, shown, known, read.data);
   const { panel, held, selected, viewing, setPicked, setViewKey } = place;
@@ -458,7 +459,7 @@ function AuthorisedQueue({
             <DailyRoundHead round={round} />
           ) : undefined
         }
-        groups={groupsOf(view, read)}
+        groups={groups}
         selectedKey={viewing ? undefined : (held?.key ?? selected?.key)}
         onPick={open}
         lane={`home-drawer:${view}`}

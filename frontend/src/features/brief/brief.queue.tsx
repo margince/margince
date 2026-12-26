@@ -71,7 +71,9 @@ const DeferredDay = lazy<DayProps>(async () => ({
 // Preserve the same component through an opening, even if the import finishes mid-render.
 function DayQueue(props: DayProps) {
   const [ready] = useState(() => warmedDrawer);
-  const loading = <DrawerHead>{props.children}</DrawerHead>;
+  const loading = (
+    <DrawerHead className="home-drawer-head">{props.children}</DrawerHead>
+  );
   return (
     <Suspense fallback={loading}>
       {ready ? (

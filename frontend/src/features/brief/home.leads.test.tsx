@@ -17,8 +17,9 @@ import {
 } from "../../testing/home.fixtures";
 import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
-import { rowsOf } from "./home.drawerread";
+import { drawerLists } from "./home.drawerread";
 import { buildQueue } from "./home.queue";
+import { queueGroups } from "./home.queuegroups";
 
 afterEach(() => {
   cleanup();
@@ -441,11 +442,7 @@ it("keeps the real deadline in Today and the newest inquiry first on the Leads t
   ]);
   const queue = buildQueue(day);
   expect(queue[0]).toMatchObject({ key: "lead:urgent", at: deadline });
-  const tab = rowsOf("leads", {
-    queue,
-    round: { rows: [], total: 0, cleared: null, begun: false },
-    waiting: [],
-    deals: [],
-  });
+  const { leads } = drawerLists(day, queue);
+  const tab = queueGroups("leads", leads).flatMap(({ rows }) => rows);
   expect(tab.map((row) => row.key)).toEqual(["lead:fresh", "lead:urgent"]);
 });
