@@ -91,3 +91,53 @@ it("never replaces a warning about missing evidence with a task", () => {
   };
   expect(dealTasks(homeDeals([missing], [own]), "me").size).toBe(0);
 });
+
+it.each(["working", "personal"] as const)(
+  "counts the seller task opened by the %s queue headline even without a pipeline",
+  (mode) => {
+    const row = dealRow(deal, "act_now", {
+      counts_for_today: true,
+      source: { kind: "task", task_instructions: own.why.text },
+      action: { kind: "open_task", task_id: task, label: { verb: "Open" } },
+    });
+    const obligation = `deal:${deal}`;
+    const day = homeDeals([row], [own], {
+      plan:
+        mode === "working"
+          ? { mode, items: [] }
+          : { mode, items: [{ obligation, action: "act", why: own.why.text }] },
+    });
+    const front = dailyFront(day, false, dealTasks(day, "me"));
+    expect(front.advice).toMatchObject(
+      mode === "working"
+        ? { state: "pending", next: { kind: "deal" } }
+        : { state: "reviewed", first: { deal: row } },
+    );
+    expect(featuredTasks(front, leadKey(day, front, false))).toEqual(
+      new Set([task]),
+    );
+    if (mode === "working")
+      expect(featuredTasks(front, leadKey(day, front, true))).toEqual(
+        new Set(),
+      );
+  },
+);
+
+it("keeps a task visible when the headline only opens the buyer request", () => {
+  const obligation = `deal:${deal}`;
+  const day = homeDeals([request], [own], {
+    plan: {
+      mode: "personal",
+      items: [{ obligation, action: "act", why: "Review the request." }],
+    },
+    priority_order: [{ obligation, origin: "reviewed" }],
+  });
+  const front = dailyFront(day, false, dealTasks(day, "me"));
+  expect(front.advice).toMatchObject({
+    state: "reviewed",
+    first: { deal: request },
+  });
+  expect(featuredTasks(front, leadKey(day, front, false)).has(task)).toBe(
+    false,
+  );
+});
