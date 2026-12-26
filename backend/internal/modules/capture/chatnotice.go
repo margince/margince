@@ -101,24 +101,27 @@ func isNoticeTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, m
 }
 
 // answerOwnTextTx decides what a member's own words get. A waiting question asks
-// again. Words before a question still to come are told when it comes.
+// again, and words before a question still to come are told when it comes. A
+// question whose send failed waits out its retry, so no time is promised then.
 func answerOwnTextTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID) error {
-	var asked, askable bool
+	var asked, unsent, askable bool
 	closed := pastReplyWindowSQL(binding.Provider, "a.occurred_at") // occurred_at raw: a reply window runs from the message's own instant
 	if err := tx.QueryRow(ctx, `SELECT coalesce(bool_or(r.ask_sent_at IS NOT NULL OR r.ask_claimed_at IS NOT NULL), false),
+		       coalesce(bool_or(r.ask_attempts = 0 AND NOT `+closed+`), false),
 		       coalesce(bool_or(r.ask_attempts < $3 AND NOT `+closed+`), false)
 		  FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
 		 WHERE r.held_by = $1 AND r.held_connection IS NOT DISTINCT FROM $2 AND `+pendingforward.Predicate("a"),
-		member, nullable(binding.Connection), clarifyMaxAttempts).Scan(&asked, &askable); err != nil {
+		member, nullable(binding.Connection), clarifyMaxAttempts).Scan(&asked, &unsent, &askable); err != nil {
 		return fmt.Errorf("capture: asking which forwards of a member wait: %w", err)
 	}
-	if asked {
-		_, err := noteHintOwedTx(ctx, tx, member, binding.Connection)
-		return err
-	}
 	kind := noticeGuide
-	if askable {
+	switch {
+	case asked:
+		return noteHintOwedTx(ctx, tx, member, binding.Connection)
+	case unsent:
 		kind = noticeEarly
+	case askable:
+		return nil
 	}
 	_, err := noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: kind})
 	return err
@@ -135,8 +138,7 @@ func noteAnswerTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding,
 			return fmt.Errorf("capture: reading whether an answer filed its messages: %w", err)
 		}
 		if filed == nil {
-			_, err := noteHintOwedTx(ctx, tx, member, binding.Connection)
-			return err
+			return noteHintOwedTx(ctx, tx, member, binding.Connection)
 		}
 		owed.kind, owed.forward = noticeFiled, *filed
 	}

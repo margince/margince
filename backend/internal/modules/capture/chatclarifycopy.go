@@ -54,8 +54,8 @@ var clarifyCatalog = map[string]clarifyWords{
 		replyThatCard: "Reply to that question with their contact card.",
 		pickHead:      "Several sets of forwarded messages are waiting for an author. Reply to the question about the set you mean, with the contact card of who wrote it:",
 		pickLine:      "%d. %s, %d message(s): \"%s\"",
-		hint:          "Nothing was filed: that reply has no customer contact card. Reply to my question with the customer's contact card or phone number, not a colleague's.",
-		hintCard:      "Nothing was filed: that reply has no customer contact card. Reply to my question with the customer's contact card, not a colleague's.",
+		hint:          "Nothing was filed from that reply. Reply to my question with the customer's contact card or phone number, not a colleague's.",
+		hintCard:      "Nothing was filed from that reply. Reply to my question with the customer's contact card, not a colleague's.",
 
 		received:       "Got it. Forward any other messages from this customer now. About %d minutes after your last one, I'll ask who wrote them.",
 		early:          "I'll ask who wrote your forwarded messages about %d minutes after the last one.",
@@ -79,8 +79,8 @@ var clarifyCatalog = map[string]clarifyWords{
 		replyThatCard: "Antworte auf diese Frage mit der Kontaktkarte.",
 		pickHead:      "Es warten mehrere Gruppen weitergeleiteter Nachrichten darauf, dass du sagst, von wem sie sind. Antworte auf die Frage zur gemeinten Gruppe mit der Kontaktkarte des Kunden, von dem sie stammen:",
 		pickLine:      "%d. %s, %d Nachricht(en): \"%s\"",
-		hint:          "Nichts wurde abgelegt: Diese Antwort enthält keine Kontaktkarte eines Kunden. Antworte auf meine Frage mit der Kontaktkarte oder der Telefonnummer des Kunden, nicht mit der eines Mitglieds.",
-		hintCard:      "Nichts wurde abgelegt: Diese Antwort enthält keine Kontaktkarte eines Kunden. Antworte auf meine Frage mit der Kontaktkarte des Kunden, nicht mit der eines Mitglieds.",
+		hint:          "Aus dieser Antwort wurde nichts abgelegt. Antworte auf meine Frage mit der Kontaktkarte oder der Telefonnummer des Kunden, nicht mit der eines Mitglieds.",
+		hintCard:      "Aus dieser Antwort wurde nichts abgelegt. Antworte auf meine Frage mit der Kontaktkarte des Kunden, nicht mit der eines Mitglieds.",
 
 		received:       "Angekommen. Leite jetzt alle weiteren Nachrichten dieses Kunden weiter. Etwa %d Minuten nach der letzten frage ich dich, von wem sie sind.",
 		early:          "Ich frage dich etwa %d Minuten nach der letzten weitergeleiteten Nachricht, von wem sie sind.",
@@ -104,8 +104,8 @@ var clarifyCatalog = map[string]clarifyWords{
 		replyThatCard: "Hãy trả lời câu hỏi đó bằng danh thiếp của họ.",
 		pickHead:      "Có nhiều nhóm tin nhắn chuyển tiếp đang chờ người viết. Hãy trả lời câu hỏi về nhóm bạn muốn nói, kèm danh thiếp của người viết:",
 		pickLine:      "%d. %s, %d tin nhắn: \"%s\"",
-		hint:          "Chưa lưu gì: câu trả lời này không có danh thiếp của khách hàng. Hãy trả lời câu hỏi của tôi bằng danh thiếp hoặc số điện thoại của khách hàng, không phải của đồng nghiệp.",
-		hintCard:      "Chưa lưu gì: câu trả lời này không có danh thiếp của khách hàng. Hãy trả lời câu hỏi của tôi bằng danh thiếp của khách hàng, không phải của đồng nghiệp.",
+		hint:          "Chưa lưu gì từ câu trả lời này. Hãy trả lời câu hỏi của tôi bằng danh thiếp hoặc số điện thoại của khách hàng, không phải của đồng nghiệp.",
+		hintCard:      "Chưa lưu gì từ câu trả lời này. Hãy trả lời câu hỏi của tôi bằng danh thiếp của khách hàng, không phải của đồng nghiệp.",
 
 		received:       "Đã nhận. Hãy chuyển tiếp ngay các tin nhắn khác của khách hàng này. Khoảng %d phút sau tin nhắn cuối cùng, tôi sẽ hỏi ai đã viết chúng.",
 		early:          "Tôi sẽ hỏi ai đã viết các tin nhắn bạn chuyển tiếp khoảng %d phút sau tin nhắn cuối cùng.",

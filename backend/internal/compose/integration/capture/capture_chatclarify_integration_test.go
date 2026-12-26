@@ -261,7 +261,7 @@ func (n clarifyNetwork) thatQuestion() string {
 
 // hint answers a reply that names no customer while a question waits.
 func (n clarifyNetwork) hint() string {
-	return "Nothing was filed: that reply has no customer contact card. Reply to my question with the customer's " + n.answer + ", not a colleague's."
+	return "Nothing was filed from that reply. Reply to my question with the customer's " + n.answer + ", not a colleague's."
 }
 
 // senderWrap, when set, wraps every network's sender in the sweep. A test acts
@@ -480,6 +480,8 @@ func TestAColleaguesForwardsWithoutAnAuthorAreAskedAboutOnceAndFiledOnTheCustome
 		if n := wsCount(t, c.e, `SELECT count(*) FROM raw_capture WHERE source_id LIKE $1`, c.n.name+"-r%"); n != 0 {
 			t.Fatalf("the answer's raw row survived")
 		}
+		c.sweep()
+		c.requireSent(c.n.received(), question, "Filed 3 messages on Anna Weber.")
 	})
 }
 

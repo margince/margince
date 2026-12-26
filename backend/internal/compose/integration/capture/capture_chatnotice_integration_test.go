@@ -425,6 +425,40 @@ func TestAMessageBesideAForwardThatIsNeverAskedAboutGetsTheGuide(t *testing.T) {
 	})
 }
 
+func TestAnAnswerBeforeTheQuestionIsToldWhenItComesThreeTimesInAnHour(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.forward("f1", "price?")
+		for n := range 4 {
+			c.used(fmt.Sprintf("card%d", n), "", "[contacts]", c.n.card)
+			c.sweep()
+		}
+		c.requireSent(c.n.received(), c.n.early(), c.n.early(), c.n.early())
+	})
+}
+
+// A question the provider asked to wait for comes when that wait ends, so a card
+// sent meanwhile is promised no time and told nothing.
+func TestAnAnswerWhileTheQuestionWaitsOutARateLimitIsPromisedNoTime(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		c.n.provider2.fail = func(int) (int, string) {
+			return http.StatusTooManyRequests, `{"ok":false,"error_code":429,"description":"Too Many Requests","parameters":{"retry_after":300}}`
+		}
+		a := c.forward("f1", "price?")
+		c.settle(a)
+		c.sweep()
+		c.used("card", "", "[contacts]", c.n.card)
+		c.sweep()
+		if calls := c.n.provider2.callCount(); calls != 1 {
+			t.Fatalf("provider calls = %d, want only the refused question", calls)
+		}
+		if !c.held(a) {
+			t.Fatal("a card sent while the question waited filed the forward")
+		}
+	}, "telegram")
+}
+
 func TestASetWhoseFilingWasTakenBackBeforeTheAnswerWentOutClaimsNoSuccess(t *testing.T) {
 	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
