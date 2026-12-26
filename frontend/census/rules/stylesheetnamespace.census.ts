@@ -24,7 +24,7 @@ export const namespaces = [
     home: "features/automations/automations.datefield.css",
   },
   { prefix: "errorboundary-", home: "app/errorboundary.css" },
-  { prefix: "historyfields-", home: "features/records/historyfields.css" },
+  { prefix: "historyfields-", home: "components/historyfields.css" },
   { prefix: "leadsignals-", home: "features/leads/leadsignals.css" },
   { prefix: "library-", home: "features/lists/library.css" },
   { prefix: "listquery-", home: "components/listquery.css" },

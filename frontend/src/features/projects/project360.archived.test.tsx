@@ -49,7 +49,7 @@ describe("ProjectScreen on a project the 360 refuses", () => {
       projects: [project({ archived_at: "2026-11-01T09:00:00Z" })],
       respond: refused360,
     });
-    // The shell passes the records feature's panel in; it gets the row's version.
+    // The shell passes the shared history panel in; it gets the row's version.
     const History: ArchivedHistory = ({ kind, id, version }) => (
       <p>{`${kind} ${id} history at version ${version}`}</p>
     );

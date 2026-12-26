@@ -12,7 +12,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { components } from "../../api/schema";
 import { ChatCapture } from "../../components/chatcapture";
+import { RecordHistoryTab, useFieldHistory } from "../../components/history";
 import { type JustIn, JustInScope } from "../../components/latestinbound";
+import {
+  ChronologyFooter,
+  chronologyNotice,
+  hasChronologyFooter,
+  useChronologyFilter,
+  useRecordChronology,
+} from "../../components/recordchronology";
 import { Button } from "../../design-system/atoms";
 import { Panel, PanelBody } from "../../design-system/panel";
 import {
@@ -27,14 +35,6 @@ import { leadKey } from "../../lib/leadkeys";
 import type { OpenEmail } from "../../lib/openemail";
 import { invalidateRecord } from "../../lib/recordwritekeys";
 import { useViewerZone } from "../../lib/viewerzone";
-import { RecordHistoryTab, useFieldHistory } from "../records/history";
-import {
-  ChronologyFooter,
-  chronologyNotice,
-  hasChronologyFooter,
-  useChronologyFilter,
-  useRecordChronology,
-} from "../records/recordchronology";
 import { RowAnswerActions, TimelineActions } from "../records/timelineactions";
 import { useLeadHistoryDials } from "./leadhistorydials";
 
