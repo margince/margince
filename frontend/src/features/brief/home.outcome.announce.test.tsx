@@ -4,6 +4,7 @@
 
 import { useRef } from "react";
 import { expect, it, vi } from "vitest";
+import { Heading } from "../../design-system/heading";
 import { render } from "../../testing/brief.testkit";
 import { dealRow } from "../../testing/home.fixtures";
 import { useAnnounceOutcome } from "./home.outcome.announce";
@@ -64,7 +65,9 @@ function Panel({ selected }: Readonly<{ selected: QueueEntry }>) {
   return (
     <div ref={panel}>
       <div className="work-detail-head" key={selected.key}>
-        <h2 tabIndex={-1}>{selected.key}</h2>
+        <Heading size="medium" as="h2" tabIndex={-1}>
+          {selected.key}
+        </Heading>
       </div>
     </div>
   );
