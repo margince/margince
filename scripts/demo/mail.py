@@ -27,21 +27,37 @@ def timestamp(data, event):
     day = date.fromisoformat(event["day"])
     if event["kind"] == "email" and event["index"] == 0:
         return datetime.combine(day, time(tzinfo=ZoneInfo(zone(data["locale"]))))
-    return datetime.combine(day, time(10 if event["outbound"] else 8, tzinfo=timezone.utc))
+    if event["kind"] == "meeting" and 8 <= event["index"] < 12:
+        slot = [(9, 30), (14, 0), (10, 30), (11, 0)][event["index"] - 8]
+        return datetime.combine(day, time(*slot, tzinfo=ZoneInfo(zone(data["locale"]))))
+    instant = datetime.combine(day, time(10 if event["outbound"] else 8, tzinfo=timezone.utc))
+    if event["kind"] == "email" and "lead" in event["links"]:
+        # A batch of imported inquiries should preserve distinct arrival times.
+        instant += timedelta(minutes=event["index"] * 43 % 114)
+    return instant
+
+
+def seller_seat(data, event):
+    # The first eight messages form one inbox, including a colleague’s paused deal.
+    if event["kind"] == "email" and event["index"] < 8:
+        return 10
+    if event.get("assignee") is not None:
+        return event["assignee"]
+    links = event["links"]
+    if "lead" in links:
+        return data["leads"][links["lead"]]["owner"]
+    if "deal" in links:
+        return data["deals"][links["deal"]]["owner"]
+    return event["account"] % 8
 
 
 def addresses(data, event):
-    i, n = event["account"], event["index"]
-    if event.get("lead") is not None:
-        lead = data["leads"][event["lead"]]
-        buyer, owner = lead["email"], lead["owner"]
+    links = event["links"]
+    if "lead" in links:
+        buyer = data["leads"][links["lead"]]["email"]
     else:
-        buyer = data["contacts"][i]["email"]
-        deal = event["links"].get("deal")
-        owner = data["deals"][deal]["owner"] if deal is not None else i % 8
-    # The first eight messages form one inbox, including a colleague’s paused deal.
-    if n < 8:
-        owner = 10
+        buyer = data["contacts"][links["contact"]]["email"]
+    owner = seller_seat(data, event)
     seller = "admin@demo.test" if owner == "admin" else data["seats"][owner]["email"]
     return (seller, buyer) if event["outbound"] else (buyer, seller)
 
@@ -55,7 +71,7 @@ def inbox(data, folder, tr):
         msg["From"], msg["To"] = addresses(data, event)
         if n == 4:
             msg.replace_header("From", "postmaster@" + data["accounts"][event["account"]]["domain"])
-        local = f"exercise-{n}" if n in (3, 4, 5) else f"m{n}"
+        local = f"exercise-{n}" if 1 <= n <= 5 else f"m{n}"
         msg["Message-ID"] = f"<{local}@lattice.example>"
         msg["Date"] = format_datetime(timestamp(data, event))
         msg["Subject"] = event["body"].split(".")[0] if n in (3, 4, 5) else event["subject"]

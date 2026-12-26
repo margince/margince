@@ -240,7 +240,6 @@ if [[ "${1:-}" == --edition ]]; then
   web="$(dev_recorded_stack FE_PORT)"
   mkdir -p "$dir"
   printf '%s\n' "$SESSION" "$ADMIN_PASSWORD" | (cd "$dir" && python3 -B "$root/scripts/demo/load.py" "$port" "$language" "$web")
-  bash "$root/scripts/dev-psql.sh" 15432 "$(dev_recorded_stack DB)" -v anchor="$(cat "$dir/anchor")" < "$root/scripts/demo/history.sql"
   # Linking a customer can start a partial sync before all seven are linked.
   for ((attempt=1; attempt<=25; attempt++)); do
     count="$(bash "$root/scripts/dev-psql.sh" 15432 "$(dev_recorded_stack DB)" -Atc 'SELECT count(*) FROM finance_invoice')"
@@ -251,12 +250,9 @@ if [[ "${1:-}" == --edition ]]; then
     fi
     sleep 5
   done
-  reviews="$(bash "$root/scripts/dev-psql.sh" 15432 "$(dev_recorded_stack DB)" -Atc 'SELECT count(*) FROM home_review')"
-  case "$reviews" in
-    0) printf '%s\n' "$SESSION" | bash "$root/scripts/dev.sh" demo-review ;;
-    3) echo "Existing reviews found. Checking all three presenters." ;;
-    *) fail "Incomplete Home reviews. Use a new edition slug." ;;
-  esac
+  bash "$root/scripts/dev.sh" demo-finish
+  anchor="$(cat "$dir/anchor")"
+  bash "$root/scripts/dev-psql.sh" 15432 "$(dev_recorded_stack DB)" -v anchor="$anchor" < "$root/scripts/demo/history.sql"
   bash "$root/scripts/demo/verify.sh"
   echo "Open $dir/index.html"
   exit 0
