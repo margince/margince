@@ -1588,6 +1588,7 @@ jobs:
     if: >-
       !cancelled()
       && github.event_name == 'pull_request'
+      && github.event.pull_request.draft == false
       && (contains(fromJSON('["success","failure"]'), needs.integration.result)
         || contains(fromJSON('["success","failure"]'), needs.integration-early.result))
     timeout-minutes: 15

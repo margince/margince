@@ -156,9 +156,9 @@ func readGroup(res string) (group, error) {
 	}, nil
 }
 
-// coveredFuncs names the functions that hold an executed block. A block outside
-// every function, in a package-level function literal, names nothing: a change
-// there is a change to the variable, which pick follows by name.
+// coveredFuncs names the functions that hold an executed block. A block in a
+// package-level function literal names nothing. A change there changes the
+// variable, which pick follows by name.
 func coveredFuncs(gz []byte, byFile map[string][]funcLines, intern func(string) int) ([]int, error) {
 	zr, err := gzip.NewReader(bytes.NewReader(gz))
 	if err != nil {

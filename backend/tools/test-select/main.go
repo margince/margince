@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// Command test-select picks the integration tests a diff needs, from a map of
-// what each test file of the lane ran on a commit of `main`. The lane does not
-// act on the pick yet: CI runs every test and checks that no failed test is
-// one the pick would have skipped.
+// Command test-select picks the integration tests a diff needs. It reads a map
+// of what each test file of the lane ran on a commit of `main`. No lane acts
+// on the pick yet: CI runs every test and holds each failed one against it.
 //
 //	test-select map   -root <repo> -cover <dir> -commit <sha> -out <map.json.gz>
 //	test-select pick  -root <repo> -map <map.json.gz> < diff       (JSON on stdout)

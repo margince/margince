@@ -162,8 +162,7 @@ manifest, and decides which pnpm reads both.
 
 The `deps` scope holds `pnpm-workspace.yaml` for the same reason. It also holds `.github/workflows/**`,
 because syft lists a `uses:` as a package. So a workflow that adds a reference changes what the gate
-judges. A pinned action from outside brings its license, and a local workflow that others call brings
-none.
+judges. A pinned action from outside brings its license, and a local workflow that others call brings none.
 
 What follows from this:
 
@@ -214,32 +213,6 @@ What follows from this:
   - A Renovate Go update fails `go-work-sum` until someone commits the checksums that `make install`
     writes: [finish-a-renovate-go-update.md](../how-to/finish-a-renovate-go-update.md).
 
-### Integration tests by what they ran
-
-`backend/tools/test-select` picks the integration tests a diff needs. No job acts on the pick yet:
-`test-select (advisory)` holds the lane's failed tests against it, so a pick can be judged first.
-
-Each night `test-select-map.yml` runs each test file of the backend module as its own process. It uses the
-lane's covered binaries (`scripts/test-select-coverage.sh`). `make test-select-map` joins the pods into a map.
-For each test file, the map records the functions it ran. It records each function by package and name, not
-by line. The map also holds which functions name each type, constant and variable, and what each binary links.
-
-The pick reads `git diff -U0` from the map's commit to the pull request, and the pull request's own code:
-
-- a changed function takes the test files that ran it;
-- a changed type, constant or variable takes the test files that ran a function naming it;
-- an embedded file counts as a change to the variable it fills;
-- an `init` function, a blank variable or import, or a build line takes every test file whose binary links
-  the package;
-- a changed test helper takes the tests that reach it, through `backend/tools/internal/testreach`;
-- another file of a package takes that package's test files, and a file outside every package takes all;
-- a migration, the lane's own scripts and workflows, a module file, or Go outside `backend/` takes all;
-- a test file whose coverage run failed is always taken.
-
-A miss is a failed test the pick would have skipped. The job names each one in its summary, and keeps the
-pick for 30 days as the `test-select` artifact. The pick cannot see a code path no test ran on the map's
-commit, nor what a test reads by reflection. A miss shows which of these happens in practice.
-
 ## Job graph
 
 ```
@@ -261,14 +234,12 @@ changes ──┬─> deterministic-gates *
  deterministic-gates + integration + frontend ──> sonarcloud
   craft-residue  (every non-draft change, independent)
   secret-scan    (every non-draft change, independent — + the image-pin gate)
-  repeat-changed-tests  (every non-draft pull request, independent, advisory)
-  test-select  (a pull request whose integration lane ran, after it, advisory)
+  repeat-changed-tests, test-select  (non-draft pull request, advisory; test-select after the integration lane)
   story-plays *  (`frontend` scope, non-draft pull request or merge queue, independent)
 
   ci  ── the ONE required context. needs: changes, ci-image, deterministic-gates, backend-lint, craftsmanship,
          craft-residue, secret-scan, integration-build, integration, integration-early, frontend, uat, story-plays,
-         license-gate, images, release-scripts (sixteen; vuln, live-boot, home-budget, repeat-changed-tests,
-         test-select advisory)
+         license-gate, images, release-scripts (sixteen; vuln, live-boot, home-budget, repeat-changed-tests, test-select advisory)
 ```
 
 ### Two lanes are called, not inlined
@@ -378,9 +349,7 @@ These jobs are not in `needs`:
     baseline, each as its own change, so a regression has one cause.
 - `repeat-changed-tests`: advisory until a week of runs shows which of its reds are real, so a red
   that is wrong stops no merge. It skips on the merge queue, where `scripts/ci-verdict.sh` fails a skip.
-- `test-select`: advisory, because it decides nothing yet. The lane still runs every test, and the job
-  only records which failed test a pick would have skipped. See
-  [Integration tests by what they ran](#integration-tests-by-what-they-ran).
+- `test-select`: advisory, as it decides nothing yet ([Integration tests by what they ran](test-select.md)).
 `story-plays` is in the aggregate. A diff of over 1,200 stories skips its captures with a note, to stay inside
 20 minutes. It runs on the merge queue, where a skip fails, and compares with the default branch there.
 

@@ -377,6 +377,7 @@ A generated page, and each `perfbench/` record, says so in its first line. Do no
 - [ci-pipeline.md](explanation/ci-pipeline.md): how the merge check runs on GitHub.
 - [test-placement.md](reference/test-placement.md): where to put a backend test.
 - [ci-image.md](explanation/ci-image.md): the pinned image for GitHub merge checks and when jobs can pull it.
+- [test-select.md](explanation/test-select.md): how a pull request's integration tests are picked by what they ran, in shadow mode.
 
 ### Run it in production
 

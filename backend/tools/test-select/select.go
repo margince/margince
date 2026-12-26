@@ -8,11 +8,9 @@ import (
 	"slices"
 )
 
-// selection turns what the diff reached into tests. A test file is taken
-// whole when its run executed a reached function, when its binary links a
-// package whose start-up changed, when it reads a changed file of its own
-// package, or when its coverage run failed. A test the diff reaches through
-// test code is taken by itself.
+// selection turns what the diff reached into tests. takesWhole says when a
+// test file is taken whole. A test the diff reaches through test code is taken
+// by itself.
 func (p *picker) selection() selection {
 	s := selection{Commit: p.m.Commit, All: p.all, Reasons: slices.Sorted(maps.Keys(p.reasons)), Tests: map[string][]string{}}
 	chosen := map[string]map[string]bool{}
@@ -53,6 +51,9 @@ func (p *picker) selection() selection {
 	return s
 }
 
+// takesWhole holds when the file's run executed a reached function, or its
+// binary links a package whose start-up changed. It also holds when the file
+// reads a changed file of its own package, or when its coverage run failed.
 func (p *picker) takesWhole(g group) bool {
 	if !g.Complete || p.owners[g.Dir] {
 		return true

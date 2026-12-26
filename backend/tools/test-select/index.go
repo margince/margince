@@ -93,8 +93,8 @@ func addImports(imports map[string]map[string]bool, dir string, p *packages.Pack
 	}
 }
 
-// linkedFrom is every module package a test binary of dir links: the closure
-// of its imports.
+// linkedFrom follows the imports of dir to the module packages its test
+// binary links.
 func linkedFrom(dir string, imports map[string]map[string]bool) []string {
 	seen := map[string]bool{dir: true}
 	queue := []string{dir}

@@ -160,9 +160,9 @@ func (p *picker) changedName(key string) {
 	}
 }
 
-// changedData follows a non-Go file of backend/: an embedded file through the
-// variable it fills, a testdata file to the tests of its package, and any
-// other file to the tests of the package directory that holds it.
+// changedData follows a non-Go file of backend/. An embedded file counts as
+// the variable it fills, and a testdata file takes the tests of its package.
+// Any other file takes the tests of the package directory that holds it.
 func (p *picker) changedData(rel string) {
 	if e, ok := p.m.Embeds[rel]; ok {
 		for _, v := range e.Vars {
