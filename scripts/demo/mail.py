@@ -36,7 +36,7 @@ def addresses(data, event):
         lead = data["leads"][event["lead"]]
         buyer, owner = lead["email"], lead["owner"]
     else:
-        buyer = data["contacts"][i]["email"]
+        buyer = data["contacts"][event["links"]["contact"]]["email"]
         deal = event["links"].get("deal")
         owner = data["deals"][deal]["owner"] if deal is not None else i % 8
     # The first eight messages form one inbox, including a colleague’s paused deal.

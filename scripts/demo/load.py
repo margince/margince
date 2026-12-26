@@ -10,6 +10,7 @@ from urllib.parse import parse_qs
 
 from edition import build, zone
 from mail import addresses, timestamp
+from portfolio import customer_words, populate
 
 
 class Seed:
@@ -27,13 +28,14 @@ class Seed:
             raise SystemExit("Requires a disposable dev stack")
         if self.request("connectors")["data"]:
             raise SystemExit("Disconnect external sources first")
+        stamp = [locale, self.day.isoformat(), me["user"]["id"], "correspondence-v1"]
         self.path = folder / "records.jsonl"
         self.keys = {}
         if self.path.exists():
             for line in self.path.read_text().splitlines():
                 k, v = json.loads(line)
                 self.keys[k] = v
-            if self.keys.get("edition") != [locale, self.day.isoformat(), me["user"]["id"]]:
+            if self.keys.get("edition") != stamp:
                 raise SystemExit("Start a fresh stack for a different date or edition")
             if "account0" in self.keys:
                 if (
@@ -46,7 +48,7 @@ class Seed:
                 if self.request(endpoint + "?limit=1")["data"]:
                     raise SystemExit("Refusing nonempty stack: " + endpoint)
             folder.mkdir(parents=True, exist_ok=True)
-            self.save("edition", [locale, self.day.isoformat(), me["user"]["id"]])
+            self.save("edition", stamp)
 
     def owner(self, seat):
         return self.keys["edition"][2] if seat == "admin" else self.keys[f"seat{seat}"]
@@ -116,12 +118,23 @@ class Seed:
                 "companies",
                 dict(
                     display_name=a["display_name"],
-                    industry=a["industry"],
+                    industry=a["code"],
+                    legal_name=a["legal_name"],
+                    size_band=a["size_band"],
+                    description=a["description"],
+                    email="info@" + a["domain"],
+                    address=a["address"],
                     owner_id=k[f"seat{n % 8}"],
                     domains=[dict(domain=a["domain"], is_primary=True)],
                     source="api",
                 ),
             )
+            for category, field, value in a["facts"]:
+                self.create(
+                    f"account{n}-{field}",
+                    "companies/" + k[f"account{n}"] + "/facts",
+                    dict(category=category, field=field, value=value),
+                )
         print("Companies ready", flush=True)
         # Connecting accounting requires a recent sign-in. Importing history can take longer.
         self.finance()
@@ -132,6 +145,9 @@ class Seed:
                 dict(
                     full_name=c["full_name"],
                     title=c["title"],
+                    first_name=c["full_name"].split()[0],
+                    last_name=c["full_name"].split()[1],
+                    owner_id=k[f"seat{c['account'] % 8}"],
                     company_id=k["account" + str(c["account"])],
                     emails=[dict(email=c["email"], is_primary=True)],
                     source="api",
@@ -143,10 +159,13 @@ class Seed:
         self.prepare_seats(data, password)
         self.deals(data)
         self.import_leads(data)
+        self.promoted_names(data)
+        populate(self, data)
         self.deals(data, True)
         self.configure(data)
         self.commercial(data)
-        self.activities(data)
+        self.activities(data, leads=False)
+        customer_words(self, data)
 
     def deals(self, data, close=False):
         k = self.keys
@@ -189,7 +208,7 @@ class Seed:
         # cannot turn historical imports into today's follow-ups.
         if "lead_rule" not in self.keys:
             rules = self.request("automations")["data"]
-            rule, = [r for r in rules if r["key"] == "route_lead"]
+            (rule,) = [r for r in rules if r["key"] == "route_lead"]
             self.save("lead_rule", rule["id"] if rule["status"] == "enabled" else None)
         uid = self.keys["lead_rule"]
         if uid:
@@ -200,6 +219,7 @@ class Seed:
         try:
             self.leads(data)
         finally:
+            self.conn.close()
             if uid:
                 self.request(path, dict(status="enabled"), "PATCH", rule["version"])
         self.save("leads_ready", True)
@@ -212,18 +232,26 @@ class Seed:
             body = dict(
                 full_name=l["full_name"],
                 email=l["email"],
+                title=l["title"],
+                industry=data["accounts"][l["account"]]["code"],
+                source_system="edition",
+                source_id=f"lead{n}",
                 company_name=data["accounts"][l["account"]]["display_name"],
                 owner_id=self.owner(l["owner"]),
                 source="import" if group == "dormant" else "api",
                 status=status,
                 origin=l["origin"],
             )
-            uid = self.create(f"lead{n}", "leads", body)
+            self.create(f"lead{n}", "leads", body)
+        self.activities(data, leads=True)
+        for n, l in enumerate(data["leads"]):
+            group = l["group"]
+            uid = self.keys[f"lead{n}"]
             if group == "disqualified" and f"rejected{n}" not in self.keys:
                 self.request("leads/" + uid, dict(reason_id=reason), "DELETE")
                 self.save(f"rejected{n}", True)
             if group == "converted" and f"qualified{n}" not in self.keys:
-                self.request(
+                promoted = self.request(
                     "leads/" + uid + "/promote",
                     dict(
                         trigger="human_qualify",
@@ -231,13 +259,32 @@ class Seed:
                         existing_deal_id=self.keys["deal" + str(n - 218)],
                     ),
                 )
-                self.save(f"qualified{n}", True)
+                self.save(f"qualified{n}", promoted["contact"]["id"])
         print("Leads ready", flush=True)
 
-    def activities(self, data):
+    def promoted_names(self, data):
+        # Lead promotion carries the full name, but the greeting and directory
+        # also need the individual name fields.
+        converted = ((n, lead) for n, lead in enumerate(data["leads"]) if lead["group"] == "converted")
+        for slot, (n, lead) in enumerate(converted, len(data["contacts"])):
+            key = f"contact{slot}"
+            if key in self.keys:
+                continue
+            uid = self.keys[f"qualified{n}"]
+            path = "contacts/" + uid
+            contact = self.request(path)
+            first, last = lead["full_name"].split()
+            if contact["full_name"] != lead["full_name"]:
+                raise ValueError("Promotion linked a different person")
+            self.request(path, dict(first_name=first, last_name=last), "PATCH", contact["version"])
+            self.save(key, uid)
+
+    def activities(self, data, *, leads):
         from history import history
 
         for event in history(data):
+            if ("lead" in event["links"]) != leads:
+                continue
             kind, n = event["kind"], event["index"]
             key = kind + str(n)
             if key + "ready" in self.keys:
@@ -266,7 +313,7 @@ class Seed:
                 recipients = [to]
                 if n == 9:
                     recipients.append(data["contacts"][351]["email"])
-                thread = n if n < 48 else n // 2 * 2
+                thread = event.get("thread", n)
                 body.update(
                     participants={"from": sender, "to": recipients},
                     rfc_message_id=f"<m{n}@lattice.example>",
@@ -364,9 +411,7 @@ class Seed:
             if key in self.keys:
                 continue
             boundary = uuid4().hex
-            entity, uid = (
-                ("deal", self.keys["deal32"]) if i == 40 else ("company", self.keys[f"account{i}"])
-            )
+            entity, uid = ("deal", self.keys["deal32"]) if i == 40 else ("company", self.keys[f"account{i}"])
             prefix = "".join(
                 f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'
                 for name, value in [("entity_type", entity), ("entity_id", uid)]

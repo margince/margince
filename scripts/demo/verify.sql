@@ -3,6 +3,26 @@ BEGIN READ ONLY;
 WITH counts(name,actual,wanted) AS (
   VALUES
     ('companies',(SELECT count(*) FROM company WHERE source='api'),350),
+    ('complete profiles',(SELECT count(*) FROM company c WHERE c.source='api' AND c.legal_name IS NOT NULL
+      AND c.industry IS NOT NULL AND c.description IS NOT NULL AND c.address_city IS NOT NULL
+      AND c.size_band IS NOT NULL AND (SELECT count(DISTINCT f.category) FROM company_fact f
+        WHERE f.company_id=c.id AND f.category IN ('company','market','offering'))=3),350),
+    ('logos',(SELECT count(DISTINCT logo_object_key) FROM company WHERE source='api'),350),
+    ('distinct contact surnames',(SELECT count(DISTINCT lower(last_name)) FROM contact),1200),
+    ('distinct mailboxes',(SELECT count(DISTINCT lower(email)) FROM (
+       SELECT email FROM contact_email WHERE is_primary UNION ALL SELECT email FROM lead WHERE status<>'promoted'
+    ) people),1850),
+    ('employers',(SELECT count(DISTINCT contact_id) FROM relationship WHERE company_id IS NOT NULL),1200),
+    ('contacts with mail',(SELECT count(DISTINCT x.contact_id) FROM activity_link x JOIN activity a
+      ON a.id=x.activity_id WHERE a.kind='email' AND a.source_system='edition'),1200),
+    ('deals with mail',(SELECT count(DISTINCT x.deal_id) FROM activity_link x JOIN activity a
+      ON a.id=x.activity_id WHERE a.kind='email' AND a.source_system='edition'),250),
+    ('active and disqualified leads with mail',(SELECT count(DISTINCT x.lead_id) FROM activity_link x
+      JOIN activity a ON a.id=x.activity_id JOIN lead l ON x.lead_id=l.id
+      WHERE a.kind='email' AND a.source_system='edition' AND l.source<>'import'),370),
+    ('website inquiries',(SELECT count(DISTINCT l.id) FROM lead l JOIN activity_link x ON x.lead_id=l.id
+      JOIN activity a ON a.id=x.activity_id WHERE l.origin='website' AND a.kind='email'
+      AND a.direction='inbound' AND length(trim(a.body))>0),25),
     ('contacts',(SELECT count(*) FROM contact),1200),
     ('leads',(SELECT count(*) FROM lead),800),
     ('website',(SELECT count(*) FROM lead WHERE origin='website'),25),
@@ -12,6 +32,12 @@ WITH counts(name,actual,wanted) AS (
     ('tasks on old imports',(SELECT count(*) FROM lead
       JOIN activity_link l ON l.lead_id=lead.id JOIN activity a ON a.id=l.activity_id
       WHERE lead.source='import' AND a.kind='task' AND a.archived_at IS NULL),0),
+    ('linked prospects',(SELECT count(*) FROM lead WHERE company_id IS NOT NULL AND source='api'
+      AND status NOT IN ('promoted','disqualified')),250),
+    ('commercial briefs',(SELECT count(*) FROM deal WHERE length(description)>0),250),
+    ('buyer teams',(SELECT count(DISTINCT deal_id) FROM relationship WHERE role='champion'),250),
+    ('allocated deal totals',(SELECT count(*) FROM deal d WHERE d.amount_minor=(
+      SELECT sum(amount_minor) FROM deal_product p WHERE p.deal_id=d.id)),250),
     ('open',(SELECT count(*) FROM deal WHERE status='open'),75),
     ('won',(SELECT count(*) FROM deal WHERE status='won'),105),
     ('lost',(SELECT count(*) FROM deal WHERE status='lost'),70),

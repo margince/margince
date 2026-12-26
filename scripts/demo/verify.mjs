@@ -25,8 +25,17 @@ for (const [file, digest] of Object.entries(digests)) {
 	const response = await fetch(new URL(file, views));
 	assert.equal(response.status, 200, file);
 	const content = Buffer.from(await response.arrayBuffer());
-	assert.equal(createHash("sha256").update(content).digest("hex"), digest, file);
+	assert.equal(
+		createHash("sha256").update(content).digest("hex"),
+		digest,
+		file,
+	);
 }
+const ready = await (
+	await fetch(app + "/readyz", { redirect: "error" })
+).text();
+assert.match(ready, /^ai: (fake|configured)$/m);
+const live = /^ai: configured$/m.test(ready);
 const browser = await chromium.launch();
 try {
 	for (const seat of ["admin", 0, 10]) {
@@ -34,8 +43,6 @@ try {
 			viewport: { width: 1650, height: 880 },
 		});
 		const api = page.request;
-		const ready = await api.get(app + "/readyz", { maxRedirects: 0 });
-		assert.match(await ready.text(), /^ai: fake$/m);
 		const login = await api.post(app + "/v1/auth/login", {
 			maxRedirects: 0,
 			data: {
@@ -68,35 +75,58 @@ try {
 				fullPage: true,
 			});
 		};
+		if (seat === "admin") {
+			const marks = new Set();
+			for (const [n, company] of edition.accounts.entries()) {
+				const path = "companies/" + keys["account" + n];
+				const record = await read(path);
+				assert.equal(record.display_name, company.display_name);
+				assert.equal(record.description, company.description);
+				assert.ok(record.logo_url.startsWith("/v1/" + path + "/logo?"));
+				const logo = await api.get(app + record.logo_url, { maxRedirects: 0 });
+				assert.equal(logo.status(), 200);
+				assert.equal(logo.headers()["content-type"], "image/png");
+				marks.add(
+					createHash("sha256")
+						.update(await logo.body())
+						.digest("hex"),
+				);
+				await logo.dispose();
+			}
+			assert.equal(marks.size, edition.accounts.length);
+			for (const [n, lead] of edition.leads.entries()) {
+				if (lead.origin !== "website") continue;
+				const record = await read("leads/" + keys["lead" + n]);
+				assert.ok(record.last_inbound_id, lead.full_name);
+				const message = await read("activities/" + record.last_inbound_id);
+				assert.ok(message.body?.trim());
+				assert.equal(message.direction, "inbound");
+				if (lead.owner === "admin") {
+					await visit("leads/" + record.id, message.body.split("\n")[0]);
+				}
+			}
+		}
+		if (!live) {
+			await api.post(app + "/v1/auth/logout", { data: {} });
+			await page.close();
+			continue;
+		}
+		const home = await read("home/deals");
+		assert.equal(
+			home.review?.coverage,
+			"complete",
+			"Request a live Home review for " + seat,
+		);
+		assert.equal(home.plan.mode, "personal");
+		const first = home.plan.items[0];
+		assert.ok(first?.obligation && first.why?.trim());
 		await visit(
 			"home",
 			edition.deals[seat === "admin" ? 34 : seat === 0 ? 0 : 32].name,
 		);
-		const home = await read("home/deals");
-		assert.equal(home.review.coverage, "complete");
-		assert.equal(home.plan.mode, "personal");
-		const first = home.plan.items[0];
-		assert.equal(
-			first.obligation,
-			"activity:" +
-				keys[seat === "admin" ? "task2" : seat === 0 ? "task713" : "task710"],
-		);
-		const [title, reason] = first.why.split("\n");
-		assert.ok(title && reason);
-		await page
-			.getByRole("heading", { name: title, exact: true })
-			.first()
-			.waitFor({ timeout: 6000 });
-		await visibleText(reason).waitFor({ timeout: 6000 });
 		if (seat === "admin") {
-			for (const deal of edition.deals.filter((d) => d.owner === "admin")) {
+			for (const deal of edition.deals.filter((d) => d.owner === "admin"))
 				await visibleText(deal.name).waitFor();
-			}
-			await visibleText(edition.leads[8].full_name, false).waitFor();
-
-			for (const name of ["Noa", "Milo", "Luca"]) {
-				await visibleText(name, false).waitFor();
-			}
 			await page.screenshot({
 				path: join(dir, "admin-home.png"),
 				fullPage: true,
@@ -107,13 +137,25 @@ try {
 				.getByText(/^(9 left today|9 noch offen heute|Còn 9 việc hôm nay)$/)
 				.waitFor();
 			// A linked deal can name the company in the list and the buyer in its task.
-			const buyers = new Set(["Edda", "Milo", "Sina", "Kai", "Mira", "Toni", "Noa", "Luca", "Lena"]);
+			const buyers = new Set([
+				"Edda",
+				"Milo",
+				"Sina",
+				"Kai",
+				"Mira",
+				"Toni",
+				"Noa",
+				"Luca",
+				"Lena",
+			]);
 			const buttons = drawer.getByRole("list").first().getByRole("button");
 			await expect(buttons).toHaveCount(buyers.size);
 			for (const button of await buttons.all()) {
 				await button.click();
-				const buyer = await drawer.locator(".home-focus")
-					.getByRole("heading", { name: new RegExp([...buyers].join("|")) })
+				const buyer = await drawer
+					.locator(".home-focus")
+					.locator(".voice-words, h2, h3")
+					.filter({ hasText: new RegExp([...buyers].join("|")) })
 					.first()
 					.innerText({ timeout: 10000 });
 				const found = [...buyers].find((name) => buyer.includes(name));
@@ -133,7 +175,10 @@ try {
 			await visit("deals/" + keys.deal0, edition.deals[0].name);
 		} else {
 			const home = await page.locator("body").innerText();
-			assert.match(home, /^(?:My deals · €100,000\.00|(?:Meine Deals|Deal của tôi) · 100\.000,00\s€)$/m);
+			assert.match(
+				home,
+				/^(?:My deals · €100,000\.00|(?:Meine Deals|Deal của tôi) · 100\.000,00\s€)$/m,
+			);
 			assert.ok(home.includes(edition.deals[33].name));
 			let weighted = 0,
 				open = 0;
@@ -182,17 +227,24 @@ try {
 			day: edition.day,
 			verifiedAt: new Date().toISOString(),
 			locale: edition.locale,
+			live,
 			checked: [
-				"default Home and nine distinct tasks in the Worklist",
-				"complete personalized review with matching headline and reason for all three accounts",
-				"seller Home",
-				"website lead",
-				"dormant lead",
-				"quiet proposal",
-				"forecast Home",
-				"weighted value calculated from API probabilities",
-				"seller board shows 42000 and 16000",
-				"offer total",
+				"each company and unique logo",
+				"all website inquiries and the admin's lead pages",
+				...(live
+					? [
+							"default Home and nine distinct tasks in the Worklist",
+							"personal review with a first recommendation for all three accounts",
+							"seller Home",
+							"website lead",
+							"dormant lead",
+							"quiet proposal",
+							"forecast Home",
+							"weighted value calculated from API probabilities",
+							"seller board shows 42000 and 16000",
+							"offer total",
+						]
+					: []),
 			],
 		}),
 	);

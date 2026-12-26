@@ -75,10 +75,6 @@ repo_root="$PWD"
 COMPOSE_OWNER_DSN="postgres://margince_owner:dev@localhost:15432/margince"
 COMPOSE_APP_DSN="postgres://margince_app:margince_app_dev@localhost:15432/margince"
 
-if [[ "$cmd" == demo-review ]]; then
-  DEMO_LOCAL_BASE="${COMPOSE_APP_DSN%/*}/" exec bash scripts/demo/review.sh
-fi
-
 # .env.local FIRST, before anything below resolves a default out of the
 # environment. Seeded here too, on every invocation: the seed and the read are
 # one step.
@@ -160,6 +156,10 @@ resolve_stack_environment() { # minio_port
     export MARGINCE_ENV=dev
 }
 resolve_stack_environment "$MINIO_PORT"
+
+if [[ "$cmd" == demo-logos ]]; then
+  DEMO_LOCAL_BASE="${COMPOSE_APP_DSN%/*}/" exec bash scripts/demo/logos.sh
+fi
 
 # Slug, state root and bucket come from the shared helper — three scripts need
 # the same answers and dev.sh knowing them alone is how `make dev-logs` came to
