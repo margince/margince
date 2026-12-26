@@ -57,3 +57,32 @@ it("says each of two outcomes that arrive in one update, oldest first, and says 
   view.rerender(<Probe />);
   expect(show).toHaveBeenCalledTimes(2);
 });
+
+function Panel({ selected }: Readonly<{ selected: QueueEntry }>) {
+  const panel = useRef<HTMLDivElement>(null);
+  useAnnounceOutcome(queue, selected, panel);
+  return (
+    <div ref={panel}>
+      <div className="work-detail-head" key={selected.key}>
+        <h2 tabIndex={-1}>{selected.key}</h2>
+      </div>
+    </div>
+  );
+}
+
+it("moves focus to the next item when the finished one leaves a render after its outcome", () => {
+  logged = [];
+  const [finished, next] = queue;
+  if (finished?.kind !== "deal" || !next) throw new Error("two deals expected");
+  const view = render(<Panel selected={finished} />);
+  view.getByRole("heading", { name: finished.key }).focus();
+  logged = [entry(finished.deal.id, "2026-12-11T09:00:00Z")];
+  view.rerender(<Panel selected={finished} />);
+  expect(document.activeElement).toBe(
+    view.getByRole("heading", { name: finished.key }),
+  );
+  view.rerender(<Panel selected={next} />);
+  expect(document.activeElement).toBe(
+    view.getByRole("heading", { name: next.key }),
+  );
+});

@@ -44,6 +44,8 @@ export function useAnnounceOutcome(
   const entries = useLoggedOutcomes();
   const out = useIsMutating({ mutationKey: CALL_OUTCOME_KEY }) > 0;
   const told = useRef<Set<string> | null>(null);
+  // The row can leave a render after its outcome is said, and takes focus then.
+  const leaving = useRef<string | null>(null);
   useEffect(() => {
     if (told.current === null) {
       told.current = new Set(entries.map((entry) => entry.call_id));
@@ -56,6 +58,7 @@ export function useAnnounceOutcome(
     // queues them, so none replaces another.
     for (const entry of [...fresh].reverse()) {
       told.current.add(entry.call_id);
+      leaving.current = `${entry.item_kind}:${entry.item_id}`;
       const outcome = t(labelFor(OUTCOME_WORD, entry.outcome));
       const name = entry.item_name;
       const next = nextAfter(
@@ -73,6 +76,11 @@ export function useAnnounceOutcome(
           : t("home.outcome.announceLast", { outcome, name }),
       );
     }
+  }, [entries, out, shown, selected, t, locale, toast]);
+  useEffect(() => {
+    if (out || leaving.current === null || selected?.key === leaving.current)
+      return;
+    leaving.current = null;
     const here = panel.current;
     if (here && !here.contains(document.activeElement)) {
       here
@@ -81,5 +89,5 @@ export function useAnnounceOutcome(
         )
         ?.focus();
     }
-  }, [entries, out, shown, selected, panel, t, locale, toast]);
+  }, [entries, out, selected, panel]);
 }
