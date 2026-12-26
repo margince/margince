@@ -20,6 +20,29 @@ export function onReauthentication(next: ReauthenticationPrompt): () => void {
   };
 }
 
+/** Keeps an act that a provider sign-in would lose. */
+type KeepAct = () => void;
+
+const keepers = new Set<KeepAct>();
+
+/** Registers an act that can finish after the page comes back; returns its removal. */
+export function onLeavingToProve(keep: KeepAct): () => void {
+  keepers.add(keep);
+  return () => {
+    keepers.delete(keep);
+  };
+}
+
+/** Whether the act being proved finishes by itself after a provider sign-in. */
+export function finishesAfterProvider(): boolean {
+  return keepers.size > 0;
+}
+
+/** Keeps every waiting act, as the page leaves for the provider. */
+export function keepActsForProvider(): void {
+  for (const keep of keepers) keep();
+}
+
 /** Asks for a new proof, or resolves false when no prompt is drawn. */
 export function reauthenticate(): Promise<boolean> {
   if (prompt === null) return Promise.resolve(false);

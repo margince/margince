@@ -402,6 +402,8 @@ type Copy struct {
 	// heading over an empty list reads as a message that failed to render.
 	MorningQuiet   string
 	MorningOpenDay string
+	// OvernightStoppedStart follows what stopped being prepared, and why.
+	OvernightStoppedStart, OvernightStoppedOpen string
 	// MorningChanges heads the deals Margince changed overnight ("%d" deals);
 	// the four kinds label each deal's line.
 	MorningChanges, MorningChangesUndo                                 string

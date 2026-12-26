@@ -235,6 +235,7 @@ func (s *Service) LoginViaFederatedIdentity(ctx context.Context, provider string
 		if insErr := insertSession(ctx, tx, s.sessionLifetimes(), userID, tokenHash, true); insErr != nil {
 			return fmt.Errorf("identity: insert session: %w", insErr)
 		}
+		s.proved(ctx, tx, userID)
 		detail := fmt.Sprintf("oidc login: %s", provider)
 		switch {
 		case wasRelink:

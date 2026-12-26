@@ -20,7 +20,7 @@ import { OvernightGrantCard } from "./overnight-grant";
 //
 // Onboarding: a Switch row, on (nothing to warn about) or off (the notice naming
 // what goes empty). Settings: on, off (an Off badge and a quiet sentence, no
-// warning), and the renewal cases where a yes no longer does the job.
+// warning), and the two ways a yes no longer does the job.
 
 const meta: Meta<typeof OvernightGrantCard> = {
   title: "Shell/Overnight grant",
@@ -154,9 +154,9 @@ export const SettingsGrantedPhone: Story = {
   },
 };
 
-/** The rep agreed and their credential has since died. Reported as its own
- * state — showing it as a decline would put a settled question back to them. */
-export const SettingsNeedsRenewal: Story = {
+/** The rep agreed and their credential has since ended: the switch is off, with
+ * the day it stopped. Showing it as a decline would put a settled question back. */
+export const SettingsStopped: Story = {
   render: () => {
     installFetchStub({
       "GET /me/agent-grants": () => grantsResponse("granted", false),
@@ -169,9 +169,20 @@ export const SettingsNeedsRenewal: Story = {
   },
 };
 
+export const SettingsStoppedDark: Story = {
+  ...SettingsStopped,
+  globals: { theme: "dark" },
+};
+
+export const SettingsStoppedPhone: Story = {
+  ...SettingsStopped,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
 /** The rep agreed, their credential still works, and the agent has since
- * learned to do more than it covers. Its own notice: nothing expired, and
- * telling them it did sends them looking for a lapse that never happened. */
+ * learned to do more than it covers. No day is named: nothing ended, and naming
+ * one sends them looking for a lapse that never happened. */
 export const SettingsNeedsWiderAuthority: Story = {
   render: () => {
     installFetchStub({

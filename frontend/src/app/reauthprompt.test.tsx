@@ -7,7 +7,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
-import { onReauthentication, reauthenticate } from "../lib/reauthentication";
+import {
+  onLeavingToProve,
+  onReauthentication,
+  reauthenticate,
+} from "../lib/reauthentication";
 import { ReauthenticationPrompt } from "./reauthprompt";
 
 afterEach(() => {
@@ -144,5 +148,46 @@ describe("the prompt", () => {
     fireEvent.click(screen.getByRole("button", { name: en["create.cancel"] }));
 
     expect(await asked).toBe(false);
+  });
+
+  it("sends a member who came through a provider back to it, without a password", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { hash: "#/home", pathname: "/", assign });
+    const keep = vi.fn();
+    render(
+      <LocaleProvider initial="en">
+        <ReauthenticationPrompt
+          providers={[{ key: "google", label: "Continue with Google" }]}
+        />
+      </LocaleProvider>,
+    );
+    const release = onLeavingToProve(keep);
+    void reauthenticate();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Continue with Google" }),
+    );
+    release();
+    expect(screen.queryByLabelText(en["password.current"])).toBeNull();
+    expect(keep).toHaveBeenCalledOnce();
+    expect(assign).toHaveBeenCalledWith("/v1/auth/oidc/google/start");
+  });
+
+  it("says when the change has to be made again after the provider", async () => {
+    render(
+      <LocaleProvider initial="en">
+        <ReauthenticationPrompt
+          providers={[{ key: "google", label: "Continue with Google" }]}
+        />
+      </LocaleProvider>,
+    );
+    void reauthenticate();
+    expect(await screen.findByText(en["reauth.providerRepeats"])).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: en["reauth.usePassword"] }),
+    );
+    expect(
+      await screen.findByLabelText(en["password.current"], { exact: false }),
+    ).toBeTruthy();
   });
 });

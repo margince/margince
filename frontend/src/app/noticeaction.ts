@@ -146,7 +146,8 @@ export function noticeAssignHref(
   );
 }
 
-// Booking changes open the meeting. Team link requests open meeting settings.
+// Booking changes open the meeting. Team link requests open meeting settings, and
+// a stopped overnight preparation opens its switch.
 export function noticeKindAction(
   kind: string,
   target?: NoticeTarget,
@@ -163,6 +164,11 @@ export function noticeKindAction(
       label: "heldThreads.title",
     };
   }
+  if (kind === "overnight_stopped")
+    return {
+      href: routeHash(settingsHref("account")),
+      label: "notifications.action.overnight",
+    };
   if (kind !== "meeting_team_request") return undefined;
   return {
     href: routeHash(settingsHref("meetings")),

@@ -41,6 +41,7 @@ function everyClass(): Preference[] {
     { class: "meeting_booking", delivery: "email", chosen: false },
     { class: "automation", delivery: "in_app", chosen: false },
     { class: "lead_sla", delivery: "email", chosen: false },
+    { class: "overnight", delivery: "email", chosen: false },
     { class: "project_health", delivery: "in_app", chosen: false },
     { class: "capture", delivery: "in_app", chosen: false },
     { class: "system", delivery: "in_app", chosen: false },
@@ -123,7 +124,7 @@ describe("NotificationSettingsCard", () => {
     vi.stubGlobal("fetch", backendFor(everyClass()).fetchMock);
     render(<NotificationSettingsCard />);
 
-    expect(await screen.findAllByRole("combobox")).toHaveLength(10);
+    expect(await screen.findAllByRole("combobox")).toHaveLength(11);
   });
 
   // The server's order is its own; the reader meets who waits on them first,
@@ -163,6 +164,7 @@ describe("NotificationSettingsCard", () => {
       [
         en["notifications.group.updates"],
         [
+          "notification-delivery-overnight",
           "notification-delivery-project_health",
           "notification-delivery-system",
           "notification-delivery-automation",
@@ -184,7 +186,7 @@ describe("NotificationSettingsCard", () => {
     );
     render(<NotificationSettingsCard />);
 
-    expect(await screen.findAllByRole("combobox")).toHaveLength(10);
+    expect(await screen.findAllByRole("combobox")).toHaveLength(11);
     expect(
       screen.queryByTestId("notification-delivery-future_class"),
     ).toBeNull();
@@ -389,7 +391,7 @@ describe("NotificationSettingsCard", () => {
     );
     render(<NotificationSettingsCard />);
 
-    expect(await screen.findAllByRole("combobox")).toHaveLength(9);
+    expect(await screen.findAllByRole("combobox")).toHaveLength(10);
     const coach = screen.getByTestId("notification-delivery-coach");
     expect(within(coach).queryByRole("combobox")).toBeNull();
     expect(coach).toHaveTextContent(en["notifications.delivery.in_app"]);
@@ -668,6 +670,7 @@ const CLASS_HELP = {
   meeting_booking: "notifications.class.meeting_booking.help",
   automation: "notifications.class.automation.help",
   lead_sla: "notifications.class.lead_sla.help",
+  overnight: "notifications.class.overnight.help",
   project_health: "notifications.class.project_health.help",
   capture: "notifications.class.capture.help",
   system: "notifications.class.system.help",

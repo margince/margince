@@ -122,6 +122,7 @@ describe("a stored value", () => {
       "margince.first-run.ai-declined:*",
       "ob.connect.oauthAttempt",
       "ob.connect.overnightChoice",
+      "margince.grant.resume",
       "margince.signin.returnRoute",
       "margince.staleBuildReloadedAt",
       "margince.setup.reminderHidden",

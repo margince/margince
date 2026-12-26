@@ -87,6 +87,7 @@ func (h Handlers) meResponse(ctx context.Context, id Identity) identityapi.MeRes
 		AdminPasswordLink:          adminPasswordLink,
 		ConfirmRequestsSendable:    &confirmRequests,
 		ReaderRenderingAvailable:   &readerRendering,
+		SignedInWithProvider:       &id.SignedInWithProvider,
 		HomeReviewDefaultAvailable: new(lock.trialEnded == nil && lock.licenseLapsed == nil && h.homeDefaultAvailable(readerContext, id)),
 		TrialEnded:                 lock.trialEnded,
 		LicenseLapsed:              lock.licenseLapsed,

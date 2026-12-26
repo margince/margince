@@ -12,6 +12,7 @@ import {
   ListTodo,
   type LucideIcon,
   MessageCircle,
+  Moon,
   Newspaper,
   ShieldAlert,
   Stamp,
@@ -66,6 +67,7 @@ const FAMILY_GLYPH: Readonly<Record<NoticeFamily, LucideIcon>> = {
   access: KeyRound,
   task: ListTodo,
   meeting: CalendarClock,
+  overnight: Moon,
   system: Info,
 };
 

@@ -469,3 +469,4 @@
 1798124358_home_domain_reach.up.sql | * | Installs statement triggers on company domains for future changes. No stored rows change.
 1798124358_home_domain_reach.down.sql | * | Restores the prior triggers and drops the function without changing any rows.
 1798151967_a_member_is_told_what_became_of_a_chat_message.up.sql | * | creates a new table with its two text_bound triggers and adds a nullable column; it changes no existing row
+1798252437_a_brief_stays_on_while_its_member_signs_in.up.sql | *, agent_standing_grant, audit_log, passport | only standing answers and the passports they name are touched, at most three rows per member; audit_log gets one row for each answer of a member who left or ended its passport

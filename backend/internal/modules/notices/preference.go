@@ -95,7 +95,7 @@ const (
 // screen reads them: the lanes that carry the most first, the housekeeping
 // last.
 var noticeClasses = []string{
-	classAutomation, ClassLeadSLA, ClassApprovalPending, ClassWebsiteLead, ClassCustomerChat, ClassMeetingBooking, classProjectHealth, classCapture, classCoach, classSystem,
+	classAutomation, ClassLeadSLA, ClassApprovalPending, ClassWebsiteLead, ClassCustomerChat, ClassMeetingBooking, ClassOvernight, classProjectHealth, classCapture, classCoach, classSystem,
 }
 
 // KindMeetingInvitationAttention tells a host an invitation of theirs waits for them.
@@ -133,6 +133,7 @@ var classByKind = map[string]string{
 	KindDealValueNetBasis:          classSystem,
 	KindTaskTaken:                  classSystem,
 	KindChatReplyAssigned:          ClassCustomerChat,
+	KindOvernightStopped:           ClassOvernight,
 	KindTaskWork:                   classSystem,
 	KindProjectHealthAI:            classProjectHealth,
 	// The answer to a colleague's own request to be handed a record, or for edit access.
@@ -177,10 +178,10 @@ func classOf(kind string) (string, bool) {
 
 // DefaultDelivery is what the installation decides for a seat that never chose.
 //
-// An approval holds a colleague up until the reader answers. A guest's booking
-// puts a meeting in the reader's diary. A website lead, and any lead that is
-// overdue, is a customer waiting for a first reply. So these leave the product,
-// and everything else waits on the screen the reader is already looking at.
+// An approval holds a colleague up, and a booking is a meeting in the reader's
+// diary. A website or overdue lead is a customer waiting for a first reply. A stop
+// of overnight work goes unseen by a reader who does not sign in. So these leave
+// the product, and the rest waits on the screen.
 func DefaultDelivery(class string) string {
 	if slices.Contains(mailedAsTheyLand, class) {
 		return DeliveryEmail

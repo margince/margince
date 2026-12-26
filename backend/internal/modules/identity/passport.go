@@ -251,7 +251,18 @@ func mintPassport(ctx context.Context, tx pgx.Tx, id Identity, in IssuePassportI
 func (s *Service) RevokePassport(ctx context.Context, id Identity, passportID ids.PassportID) error {
 	ctx = actorCtx(ctx, id)
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		return s.revokePassportTx(ctx, tx, id, passportID)
+		if s.standingGrants == nil {
+			return s.revokePassportTx(ctx, tx, id, passportID)
+		}
+		if err := HoldMember(ctx, tx, id.UserID); err != nil {
+			return err
+		}
+		if err := s.revokePassportTx(ctx, tx, id, passportID); err != nil {
+			return err
+		}
+		// Ending their own passport is a no to what it allowed, so no sign-in
+		// starts it again. An admin's revoke is not the member's answer.
+		return s.standingGrants.DeclineNamingTx(ctx, tx, passportID)
 	})
 }
 

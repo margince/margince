@@ -30,6 +30,24 @@ const bothAgents = (grants: Record<string, unknown>[]) =>
     { ...grant, spec: "overnight_at_risk_sweep" },
   ]);
 
+const granted = (spec: string) => ({
+  spec,
+  state: "granted",
+  credential_usable: true,
+  credential_funds_agent: true,
+});
+
+const STOPPED_AT = "2026-08-20T03:00:00Z";
+const stopped = (spec: string) => ({
+  ...granted(spec),
+  credential_usable: false,
+  stopped_at: STOPPED_AT,
+});
+const stoppedLine = en["overnightGrant.stoppedSince"].replace(
+  "{date}",
+  "20 Aug 2026",
+);
+
 function render(ui: ReactNode) {
   return rtlRender(
     <QueryClientProvider
@@ -105,9 +123,7 @@ it("the settings card shows the stored answer and writes when flipped", async ()
   installFetchStub({
     "GET /me/agent-grants": () =>
       jsonResponse({
-        data: bothAgents([
-          { spec: "morning_brief", state: "granted", credential_usable: true },
-        ]),
+        data: bothAgents([granted("morning_brief")]),
       }),
     "PUT /me/agent-grants/morning_brief": (body: unknown) => {
       written.push(["morning_brief", body]);
@@ -146,9 +162,7 @@ it("names what goes empty on the settings card once the answer is stored as off"
   installFetchStub({
     "GET /me/agent-grants": () =>
       jsonResponse({
-        data: bothAgents([
-          { spec: "morning_brief", state, credential_usable: true },
-        ]),
+        data: bothAgents([{ ...granted("morning_brief"), state }]),
       }),
     "PUT /me/agent-grants/morning_brief": () => {
       state = "declined";
@@ -171,9 +185,7 @@ it("says a refused flip once for the card, and the switch returns to the stored 
   installFetchStub({
     "GET /me/agent-grants": () =>
       jsonResponse({
-        data: bothAgents([
-          { spec: "morning_brief", state: "granted", credential_usable: true },
-        ]),
+        data: bothAgents([granted("morning_brief")]),
       }),
     "PUT /me/agent-grants/morning_brief": () =>
       jsonResponse(
@@ -210,11 +222,16 @@ it("tells the rep the agent outgrew their authority, not that it lapsed", async 
   });
   render(<OvernightGrantCard />);
 
-  expect(await screen.findByText(en["overnightGrant.renewScope"])).toBeTruthy();
-  // NOT the expiry notice: nothing expired, and telling the rep it did sends
-  // them looking for a lapse that never happened.
-  expect(screen.queryByText(en["overnightGrant.renew"])).toBeNull();
+  expect(
+    await screen.findByText(en["overnightGrant.needsMore"], { exact: false }),
+  ).toBeTruthy();
+  // No date: nothing ended, and naming a day sends them looking for a lapse
+  // that never happened.
+  expect(screen.queryByText(/Not prepared since/)).toBeNull();
   expect(screen.queryByText(en["overnightGrant.offNote"])).toBeNull();
+  expect(
+    screen.getByTestId("overnight-grant-toggle").getAttribute("aria-checked"),
+  ).toBe("false");
 });
 
 it("says nothing when the authority still covers the agent", async () => {
@@ -234,29 +251,41 @@ it("says nothing when the authority still covers the agent", async () => {
   render(<OvernightGrantCard />);
 
   await screen.findByTestId("overnight-grant-toggle");
-  expect(screen.queryByText(en["overnightGrant.renewScope"])).toBeNull();
-  expect(screen.queryByText(en["overnightGrant.renew"])).toBeNull();
+  expect(screen.queryByText(en["overnightGrant.stopped"])).toBeNull();
+  expect(
+    screen.getByText(en["overnightGrant.staysOn"], { exact: false }),
+  ).toBeTruthy();
 });
 
-it("tells the rep their authority died rather than that they declined", async () => {
+it("shows a stopped brief as off since a day, and starts it with one flip", async () => {
+  let grants = bothAgents([stopped("morning_brief")]);
+  const written: unknown[] = [];
   installFetchStub({
-    "GET /me/agent-grants": () =>
-      jsonResponse({
-        data: bothAgents([
-          // They said yes; the passport behind it has expired or been revoked.
-          { spec: "morning_brief", state: "granted", credential_usable: false },
-        ]),
-      }),
+    "GET /me/agent-grants": () => jsonResponse({ data: grants }),
+    "PUT /me/agent-grants/morning_brief": (body: unknown) => {
+      written.push(body);
+      return jsonResponse(granted("morning_brief"));
+    },
+    "PUT /me/agent-grants/overnight_at_risk_sweep": (body: unknown) => {
+      written.push(body);
+      grants = bothAgents([granted("morning_brief")]);
+      return jsonResponse(granted("overnight_at_risk_sweep"));
+    },
   });
   render(<OvernightGrantCard />);
 
-  expect(await screen.findByText(en["overnightGrant.renew"])).toBeTruthy();
-  // Not the off sentence. They already answered, and it would put a settled
-  // question back in front of them. Not the scope notice either. A lapsed
-  // passport funds nothing, so both would be true. A rep reading two notices
-  // cannot tell which to act on.
+  expect(await screen.findByText(stoppedLine, { exact: false })).toBeTruthy();
+  expect(screen.getByText(en["overnightGrant.stopped"])).toBeTruthy();
+  // Not the off sentence: they already answered, and it would put a settled
+  // question back in front of them.
   expect(screen.queryByText(en["overnightGrant.offNote"])).toBeNull();
-  expect(screen.queryByText(en["overnightGrant.renewScope"])).toBeNull();
+  const toggle = screen.getByTestId("overnight-grant-toggle");
+  expect(toggle.getAttribute("aria-checked")).toBe("false");
+
+  await userEvent.click(toggle);
+  await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
+  expect(written).toEqual([{ granted: true }, { granted: true }]);
+  expect(screen.queryByText(en["overnightGrant.stopped"])).toBeNull();
 });
 
 it("reads a decline back quietly on Settings: an Off badge, no warning", async () => {
@@ -308,9 +337,7 @@ it("says the same thing about the same authority in both places", async () => {
   installFetchStub({
     "GET /me/agent-grants": () =>
       jsonResponse({
-        data: bothAgents([
-          { spec: "morning_brief", state, credential_usable: true },
-        ]),
+        data: bothAgents([{ ...granted("morning_brief"), state }]),
       }),
     "PUT /me/agent-grants/morning_brief": () => {
       state = "declined";
@@ -365,9 +392,7 @@ it("reads the grants again when the second agent's write fails", async () => {
     "GET /me/agent-grants": () => {
       reads += 1;
       return jsonResponse({
-        data: bothAgents([
-          { spec: "morning_brief", state: "granted", credential_usable: true },
-        ]),
+        data: bothAgents([granted("morning_brief")]),
       });
     },
     "PUT /me/agent-grants/morning_brief": () =>
@@ -425,7 +450,9 @@ it("asks for Home separately and never grants the overnight jobs with it", async
   expect(toggle.getAttribute("aria-checked")).toBe("false");
   await user.click(toggle);
   await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
-  expect(screen.getByText(en["homeReview.help"])).toBeTruthy();
+  expect(
+    screen.getByText(en["homeReview.help"], { exact: false }),
+  ).toBeTruthy();
   await user.click(toggle);
   await waitFor(() =>
     expect(toggle.getAttribute("aria-checked")).toBe("false"),
@@ -468,12 +495,12 @@ it("initializes Home once on boot and honors a later opt-out across boots", asyn
     },
   });
   const view = render(<BootWithReview />);
-  await screen.findByText(en["homeReview.defaulted"]);
+  await screen.findByText(en["homeReview.defaulted"], { exact: false });
   expect(writes).toEqual([{ granted: true, if_unanswered: true }]);
   await user.click(
     screen.getByRole("switch", { name: en["homeReview.label"] }),
   );
-  await screen.findByText(en["homeReview.help"]);
+  await screen.findByText(en["homeReview.help"], { exact: false });
   view.unmount();
   render(<BootWithReview />);
   const off = await screen.findByRole("switch", {
@@ -486,51 +513,14 @@ it("initializes Home once on boot and honors a later opt-out across boots", asyn
   ]);
 });
 
-it("never renews a revoked default during startup", async () => {
+it("leaves a stopped default to the sign-in, and says it stopped", async () => {
   const write = vi.fn(() => jsonResponse({}));
   installFetchStub({
     "GET /me/agent-grants": () =>
-      jsonResponse({
-        data: [
-          {
-            spec: "home_review",
-            state: "granted",
-            defaulted: true,
-            default_renewable: false,
-            credential_usable: false,
-            credential_funds_agent: true,
-          },
-        ],
-      }),
+      jsonResponse({ data: [{ ...stopped("home_review"), defaulted: true }] }),
     "PUT /me/agent-grants/home_review": write,
   });
   render(<BootWithReview />);
-  await screen.findByText(en["homeReview.renew"]);
+  await screen.findByText(stoppedLine, { exact: false });
   expect(write).not.toHaveBeenCalled();
-});
-
-it("requests a conditional renewal only when the server offers it", async () => {
-  const writes: unknown[] = [];
-  installFetchStub({
-    "GET /me/agent-grants": () =>
-      jsonResponse({
-        data: [
-          {
-            spec: "home_review",
-            state: "granted",
-            defaulted: true,
-            default_renewable: true,
-            credential_usable: true,
-            credential_funds_agent: true,
-          },
-        ],
-      }),
-    "PUT /me/agent-grants/home_review": (body: unknown) => {
-      writes.push(body);
-      return jsonResponse({});
-    },
-  });
-  render(<BootWithReview />);
-  await screen.findByText(en["homeReview.defaulted"]);
-  expect(writes).toEqual([{ granted: true, if_unanswered: true }]);
 });

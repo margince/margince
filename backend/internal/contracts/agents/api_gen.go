@@ -138,14 +138,12 @@ type MyAgentGrant struct {
 	// CredentialUsable Whether the passport behind a granted answer is live RIGHT NOW: not revoked,
 	// not expired. Read from the passport at request time, never stored, because it
 	// changes at a moment nothing writes to the grant. False against `granted` is
-	// the renewal case: the rep agreed and has nothing to act with.
+	// the stopped case: the rep agreed and has nothing to act with. Each sign-in moves
+	// the passport's end date, so a rep who keeps signing in does not meet it.
 	CredentialUsable bool `json:"credential_usable"`
 
 	// DecidedAt When the rep last answered. Absent when they never were asked.
 	DecidedAt *time.Time `json:"decided_at,omitempty"`
-
-	// DefaultRenewable Only for an unrevoked read-only Home default expiring within seven days or already expired.
-	DefaultRenewable *bool `json:"default_renewable,omitempty"`
 
 	// Defaulted True for a read-only Home default. It carries no personal decision date.
 	Defaulted *bool `json:"defaulted,omitempty"`
@@ -160,6 +158,12 @@ type MyAgentGrant struct {
 	// to tell "said no" apart from "has not been asked", or it asks the declining rep
 	// again every night.
 	State MyAgentGrantState `json:"state"`
+
+	// StoppedAt When a granted answer stopped working: its passport ran out or was ended. Absent while
+	// the passport works. A sign-in renews a passport that ran out, or that ended with the
+	// member's old password, so this is present for a member who has not signed in since, and
+	// for one whose passport was ended by itself.
+	StoppedAt *time.Time `json:"stopped_at,omitempty"`
 }
 
 // MyAgentGrants defines model for MyAgentGrants.
@@ -176,8 +180,8 @@ type SetMyAgentGrantRequest struct {
 	// answer for somebody else or point a grant at a credential they do not own.
 	Granted bool `json:"granted"`
 
-	// IfUnanswered Only for home_review with granted true. Initialize or renew the read-only default on recent sign-in.
-	// Preserve explicit answers, withdrawals and revocations.
+	// IfUnanswered Only for home_review with granted true. Initialize the read-only default on recent sign-in.
+	// Any answer already on file is left as it is.
 	IfUnanswered *bool `json:"if_unanswered,omitempty"`
 }
 

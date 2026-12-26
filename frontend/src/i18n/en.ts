@@ -12882,6 +12882,7 @@ export const en = {
   "notifications.action.openExtensionRecord": "Open record",
   "notifications.action.review": "Review request",
   "notifications.action.systemHealth": "Open System health",
+  "notifications.action.overnight": "Open settings",
   "notifications.markAllFailed": "Nothing was marked read",
   "notifications.markedRead_one": "{count} marked read",
   "notifications.markedRead_other": "{count} marked read",
@@ -12921,6 +12922,7 @@ export const en = {
   "notifications.kind.access": "Access",
   "notifications.kind.task": "Task",
   "notifications.kind.meeting": "Meeting",
+  "notifications.kind.overnight": "Overnight preparation",
   "notifications.kind.system": "System",
   "notifications.title": "What reaches you",
   "notifications.group.waiting": "Waiting on you",
@@ -13895,8 +13897,6 @@ export const en = {
     "On by default. AI reads my deals, leads, tasks and excerpts from emails and other activities each night. During my working hours it checks for changes at most once an hour, up to 8 times a day. It cannot send messages or edit records. Turn this off to stop the review.",
   "homeReview.help":
     "Let AI read my deals, leads, tasks and excerpts from emails and other activities each night. During my working hours it checks for changes at most once an hour, up to 8 times a day. It cannot send messages or edit records. Turning this off stops outreach suggestions. Your tasks and manual actions stay available.",
-  "homeReview.renew":
-    "Access has expired or changed. Turn this off and back on to renew read access to my deals, leads, tasks and excerpts from emails and other activities.",
   "homeReview.unavailable": "No current priority review.",
   "homeReview.steps":
     "Check what’s due today, then reply to customers still waiting. If both are clear, review your highest-ranked open lead.",
@@ -13916,13 +13916,24 @@ export const en = {
   "overnightGrant.saveFailedTitle": "Answer was not saved",
   "overnightGrant.saveFailed":
     "Everything else is connected. After signing in, set this in Settings under Account.",
-  "overnightGrant.renewTitle": "Overnight authority expired",
-  "overnightGrant.renew":
-    "Turn this off and on again to renew it. Until then, your Morning brief is not prepared.",
-  "overnightGrant.renewScopeTitle": "Authority no longer covers the work",
   "overnightGrant.writeFailedTitle": "Change was not saved",
-  "overnightGrant.renewScope":
-    "Margince has gained capabilities since you agreed. Turn this off and on again to extend it. Until then, your Morning brief is not prepared.",
+  "overnightGrant.staysOn":
+    "Stays on while you sign in at least every 30 days.",
+  "overnightGrant.stopped": "Stopped",
+  "overnightGrant.stoppedSince":
+    "Not prepared since {date}. Turn this on to start it again.",
+  "overnightGrant.needsMore":
+    "This needs more access than you agreed to. Turn it on to agree.",
+  "overnightGrant.stoppedBriefTitle": "Morning brief stopped",
+  "overnightGrant.stoppedBrief": "No brief has been prepared since {date}.",
+  "overnightGrant.stoppedHomeTitle": "Priorities on Home stopped",
+  "overnightGrant.stoppedHome":
+    "Your priorities have not been prepared since {date}.",
+  "overnightGrant.stoppedBothTitle": "Overnight preparation stopped",
+  "overnightGrant.stoppedBoth":
+    "Your Morning brief and priorities have not been prepared since {date}.",
+  "overnightGrant.keepOff": "Keep off",
+  "overnightGrant.turnOn": "Turn on",
   "aiHealth.noCalls": "No model calls in the last {hours}h.",
   "aiHealth.answering": "Responding",
   "aiHealth.notAnswering": "Not responding",
@@ -16037,8 +16048,10 @@ export const en = {
   "reauth.confirm": "Confirm",
   "reauth.useCode": "Use a code from the app",
   "reauth.usePassword": "Use your password",
-  "reauth.providerHint":
-    "Signed in with Google or Microsoft and have no Margince password? Sign out, sign in again, then repeat the change.",
+  "reauth.providerFinishes":
+    "Confirm with the account you signed in with. Then this page opens again with the change made.",
+  "reauth.providerRepeats":
+    "Confirm with the account you signed in with. Then this page opens again and you repeat the change.",
   "mfa.confirmFailedTitle": "Two-step sign-in not turned on",
   "mfa.onTitle": "Two-step sign-in on",
   "mfa.onBody": "All other devices were signed out.",
@@ -20812,6 +20825,9 @@ export const en = {
     "Bookings on booking pages and team links",
   "notifications.class.meeting_booking.help":
     "A guest booked, moved or canceled a meeting with you.",
+  "notifications.class.overnight.label": "Overnight preparation",
+  "notifications.class.overnight.help":
+    "Your Morning brief or priorities on Home are no longer prepared.",
   "webForms.field.consentRequired":
     "Require consent before a submission is taken",
   "webForms.field.consentWording": "Consent wording",

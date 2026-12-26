@@ -75,6 +75,7 @@ func (s *Service) Login(ctx context.Context, email, plaintext, device string) (I
 		if err := auditLogin(ctx, tx, account.UserID, "password login"); err != nil {
 			return err
 		}
+		s.proved(ctx, tx, account.UserID)
 		// Reissued only once the gates have passed: a login the SSO or MFA gate
 		// refuses is not a sign-in, and must not hand the browser a standing
 		// exemption from the §27 lock.

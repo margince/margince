@@ -81,6 +81,18 @@ what kind of act an agent may do, and `work_areas` say where. `Gate.Admit` reads
 RBAC at every call, and refuses a call outside them with `scope_exceeds_grantor`. Which group each
 operation is in: [mcp-parity.md](../reference/mcp-parity.md#each-agent-operations-passport-area).
 
+**The passport behind an overnight agent renews itself.** A member's standing yes
+(`agent_standing_grant`) names a passport that lives 7 days longer than their longest browser session, up to
+90 days in all. Each time they prove who they are, its end date moves in the same
+transaction, at most once a day (`identity.renewStandingGrants`). A password, a two-step code, a provider
+and confirming again all count.
+
+A new passport
+replaces it only when a credential change revoked the old one (`passport.revoked_with_credentials`).
+A renewal never adds scopes, and it never answers for somebody who said no, deleted the passport
+or lost their account. With `auth.session.absolute_lifetime` above 83 days, the 90-day limit can end
+the passport before the session, so the member is told and turns the agent on again.
+
 Making and using one: [how-to/mint-a-passport.md](../how-to/mint-a-passport.md) →
 [how-to/connect-an-mcp-client.md](../how-to/connect-an-mcp-client.md).
 

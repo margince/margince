@@ -195,6 +195,7 @@ func (s *RunnerService) Tick(ctx context.Context, now time.Time) error {
 			}
 		}
 	}
+	seeding = append(seeding, s.tellStopped(ctx, now))
 	jobs, err := s.store.ClaimDueJobs(ctx, claimBatch)
 	if err != nil {
 		return errors.Join(append(seeding, err)...)

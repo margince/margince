@@ -538,7 +538,7 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 
 ## passport
 
-14 columns · primary key `(id)` · referenced by 8 foreign keys
+15 columns · primary key `(id)` · referenced by 8 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -552,6 +552,7 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 | `oauth_grant_id` | `uuid` |  | Points at `oauth_grant.id`. |
 | `on_behalf_of` | `uuid` | yes | Points at `app_user.id`. |
 | `revoked_at` | `timestamp with time zone` |  |  |
+| `revoked_with_credentials` | `boolean`, default `false` | yes |  |
 | `scopes` | `text[]` | yes |  |
 | `token_hash` | `text` | yes |  |
 | `work_areas` | `text[]` |  |  |

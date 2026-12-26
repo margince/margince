@@ -131,7 +131,7 @@ Before an admin change, Margince asks you to confirm it is you if you last signe
 
 Enter your current password, or choose **Use a code from the app** and enter the code your phone app shows. Choose **Confirm**, and Margince sends your change again. **Cancel** leaves it not saved.
 
-If you sign in with Google or Microsoft and have no Margince password, sign out and sign in again. Then repeat the change. Also called: confirm it is you, recent sign-in.
+If you signed in with Google or Microsoft, choose that provider in the same message and confirm there. The page then opens again. It either made your change already or asks you to repeat it; the message says which before you leave. Also called: confirm it is you, recent sign-in.
 
 ### How do I turn off two-step sign-in?
 <!-- opens: settings/account -->
@@ -355,7 +355,7 @@ The tabs, in order:
 - **Activity**: what your connected mail turned into. See below.
 
 **Overnight preparation**, on **Account**, says whether Margince prepares your Morning brief overnight.
-When it is off, the card says **Off** and explains that the brief is not made before you start; nothing else stops working.
+When it is off, the card says **Off** and explains that the brief is not made before you start; nothing else stops working. When it says **Stopped**, the brief ended after you had turned it on, and you can turn it on again. See [Letting an agent work overnight for you](agents-and-passports.md#letting-an-agent-work-overnight-for-you).
 
 **What your connections found** counts what they brought in. Its rows are **Sender decisions**, **Waiting on a decision** (only while a sender waits), **Mail not shared with the team** and **Network reach**. Choose **View** on a row to see its list.
 
