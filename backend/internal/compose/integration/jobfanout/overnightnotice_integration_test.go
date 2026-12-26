@@ -16,6 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
 type stopNotice struct {
@@ -54,7 +55,8 @@ func (re *runnerEnv) stopMails(t *testing.T) (queued int) {
 }
 
 // nextMonday is a Monday at least two days away, at hour o'clock UTC.
-func nextMonday(hour int) time.Time {
+func nextMonday(t *testing.T, hour int) time.Time {
+	t.Helper()
 	day := clocktest.Now(t).UTC().AddDate(0, 0, 2)
 	for day.Weekday() != time.Monday {
 		day = day.AddDate(0, 0, 1)
@@ -85,7 +87,7 @@ func TestAMemberHearsOnceThatTheirBriefStopped(t *testing.T) {
 		t.Fatal(err)
 	}
 	re.turnOnEverything(t)
-	monday := nextMonday(9)
+	monday := nextMonday(t, 9)
 	re.passAt(t, monday)
 	if told := re.stopNotices(t); len(told) != 0 {
 		t.Fatalf("a member whose brief runs was told %+v", told)
@@ -155,7 +157,7 @@ func TestNobodyHearsOfTheirOwnNoOrAfterTheyLeft(t *testing.T) {
 	if _, err := re.Owner.Exec(t.Context(), `UPDATE app_user SET status='deactivated' WHERE id=$1`, other); err != nil {
 		t.Fatal(err)
 	}
-	re.passAt(t, nextMonday(10))
+	re.passAt(t, nextMonday(t, 10))
 	if told := re.stopNotices(t); len(told) != 0 {
 		t.Fatalf("somebody was told %+v", told)
 	}
