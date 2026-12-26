@@ -45,6 +45,7 @@ func (s *Service) Reauthenticate(ctx context.Context, rawToken, currentPassword,
 		if tag.RowsAffected() != 1 {
 			return apperrors.ErrNotFound
 		}
+		s.proved(ctx, tx, human)
 		return logAuthEvent(ctx, tx, human, "reauthenticated", "proved again with the "+method+" for an admin act")
 	})
 	if errors.Is(err, ErrCurrentPasswordWrong) {

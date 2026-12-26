@@ -31,7 +31,7 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 380 |
-| Columns | 4651 |
+| Columns | 4653 |
 | Foreign keys | 671 |
 | Owning areas | 40 |
 
@@ -52,7 +52,7 @@ Ranked by how many foreign keys point at them.
 | [`legal_entity`](contacts.md#legal_entity) | [contacts](contacts.md) | 30 | 10 |
 | [`team`](identity.md#team) | [identity](identity.md) | 6 | 10 |
 | [`consent_purpose`](consent.md#consent_purpose) | [consent](consent.md) | 8 | 8 |
-| [`passport`](identity.md#passport) | [identity](identity.md) | 14 | 8 |
+| [`passport`](identity.md#passport) | [identity](identity.md) | 15 | 8 |
 
 ```mermaid
 erDiagram
@@ -168,7 +168,7 @@ erDiagram
 | [`activity_review_template`](activities.md#activity_review_template) | activities | 13 | 0 |
 | [`activity_sales_state`](activities.md#activity_sales_state) | activities | 3 | 0 |
 | [`agent_run`](agents.md#agent_run) | agents | 15 | 0 |
-| [`agent_standing_grant`](agents.md#agent_standing_grant) | agents | 7 | 1 |
+| [`agent_standing_grant`](agents.md#agent_standing_grant) | agents | 8 | 1 |
 | [`agent_task`](compose.md#agent_task) | compose | 14 | 0 |
 | [`ai_call`](ai.md#ai_call) | ai | 36 | 2 |
 | [`ai_call_config`](ai.md#ai_call_config) | ai | 6 | 1 |
@@ -405,7 +405,7 @@ erDiagram
 | [`onboarding_wizard_state`](identity.md#onboarding_wizard_state) | identity | 15 | 0 |
 | [`partner`](contacts.md#partner) | contacts | 21 | 0 |
 | [`partner_stage`](contacts.md#partner_stage) | contacts | 13 | 1 |
-| [`passport`](identity.md#passport) | identity | 14 | 8 |
+| [`passport`](identity.md#passport) | identity | 15 | 8 |
 | [`pipeline`](deals.md#pipeline) | deals | 10 | 5 |
 | [`preference_token`](consent.md#preference_token) | consent | 9 | 0 |
 | [`privacy_notice_case`](consent.md#privacy_notice_case) | consent | 23 | 0 |

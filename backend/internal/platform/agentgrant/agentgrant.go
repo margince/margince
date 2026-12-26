@@ -51,18 +51,21 @@ type Answer struct {
 	// can say what a passport HOLDS; only the module that mints them knows what
 	// an agent NEEDS, so the comparison belongs on the reader's side of this
 	// port rather than behind it.
-	PassportScopes   []string
-	Defaulted        bool
-	DefaultRenewable bool
-	DecidedAt        time.Time
+	PassportScopes []string
+	Defaulted      bool
+	DecidedAt      time.Time
+	// StoppedAt is when a standing yes lost its credential. Nil while it works,
+	// and for a rep who said no.
+	StoppedAt *time.Time
 }
 
 // Store is what the credential-holding module needs from the grant table.
 //
-// Every method reads the rep from the ACTING PRINCIPAL and takes no user id.
-// That is the security property, not a convenience: an argument would let one
-// human answer for another, and "the admin turned it on for you" is precisely
-// what a standing grant exists not to be.
+// Every method that can give or keep a yes reads the rep from the ACTING
+// PRINCIPAL and takes no user id. That is the security property, not a
+// convenience. An argument would let one human answer for another. A standing
+// grant exists so that no admin can turn it on for somebody. The one method that
+// names a member only takes a yes away.
 type Store interface {
 	// MyAnswerTx reads the acting rep's own answer inside the caller's
 	// transaction. found=false means they were never asked.
@@ -71,4 +74,15 @@ type Store interface {
 	// transaction, replacing any previous one — a rep who declined and later
 	// changes their mind is giving a NEW answer to the same question.
 	RecordAnswerTx(ctx context.Context, tx pgx.Tx, answer Answer) error
+	// RenewAnswerTx points the acting rep's standing yes at the credential that
+	// replaces the one it lost. The answer keeps its date and its origin.
+	RenewAnswerTx(ctx context.Context, tx pgx.Tx, spec string, passport ids.PassportID) error
+	// ResumedTx is called once the acting rep's standing yes works again, to
+	// settle what they were told about the stop.
+	ResumedTx(ctx context.Context, tx pgx.Tx) error
+	// DeclineNamingTx turns off what the acting rep allowed with this credential,
+	// because they ended it themselves.
+	DeclineNamingTx(ctx context.Context, tx pgx.Tx, passport ids.PassportID) error
+	// WithdrawMemberTx turns off every standing yes of a member who leaves.
+	WithdrawMemberTx(ctx context.Context, tx pgx.Tx, member ids.UserID) error
 }

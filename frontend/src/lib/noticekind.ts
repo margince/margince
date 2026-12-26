@@ -24,6 +24,7 @@ export type NoticeFamily =
   | "access"
   | "task"
   | "meeting"
+  | "overnight"
   | "system";
 
 const FAMILY_BY_KIND: Readonly<Record<string, NoticeFamily>> = {
@@ -44,6 +45,7 @@ const FAMILY_BY_KIND: Readonly<Record<string, NoticeFamily>> = {
   task_work: "access",
   task_taken: "task",
   meeting_invitation_attention: "meeting",
+  overnight_stopped: "overnight",
 };
 
 // Not a switch on every kind: the contract says such a client breaks when a
@@ -82,6 +84,7 @@ const FAMILY_LABEL: Readonly<Record<NoticeFamily, MessageKey>> = {
   access: "notifications.kind.access",
   task: "notifications.kind.task",
   meeting: "notifications.kind.meeting",
+  overnight: "notifications.kind.overnight",
   system: "notifications.kind.system",
 };
 
@@ -100,6 +103,7 @@ const FAILURE_KINDS: ReadonlySet<string> = new Set([
   "data_task_failed",
   "meeting_invitation_attention",
   "optout_receipt_missed",
+  "overnight_stopped",
   "vcard_staging_failed",
 ]);
 

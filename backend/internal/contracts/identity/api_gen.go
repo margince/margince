@@ -2200,6 +2200,7 @@ const (
 	NotificationClassCustomerChat    NotificationClass = "customer_chat"
 	NotificationClassLeadSla         NotificationClass = "lead_sla"
 	NotificationClassMeetingBooking  NotificationClass = "meeting_booking"
+	NotificationClassOvernight       NotificationClass = "overnight"
 	NotificationClassProjectHealth   NotificationClass = "project_health"
 	NotificationClassSystem          NotificationClass = "system"
 	NotificationClassWebsiteLead     NotificationClass = "website_lead"
@@ -2221,6 +2222,8 @@ func (e NotificationClass) Valid() bool {
 	case NotificationClassLeadSla:
 		return true
 	case NotificationClassMeetingBooking:
+		return true
+	case NotificationClassOvernight:
 		return true
 	case NotificationClassProjectHealth:
 		return true
@@ -2266,8 +2269,8 @@ func (e NotificationDelivery) Valid() bool {
 // NotificationDelivery Where a class of notification reaches its reader.
 //
 // `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-// sends a message as each one lands for `approval_pending`, `website_lead` and
-// `meeting_booking`.
+// sends a message as each one lands for `approval_pending`, `website_lead`, `lead_sla`,
+// `meeting_booking` and `overnight`.
 // A `meeting_booking` notice is mailed only while its reader may open the guest it names,
 // checked when it is written and again when it is sent; one written for a reader who may
 // not is kept in the app without the guest and is never mailed on its own.
@@ -5176,7 +5179,7 @@ type MeResponse struct {
 	// DataResetAvailable True when this installation armed `operations.allow_data_reset` in its deployment file. It is the SAME value `POST /admin/reset-data` gates on, so a client never renders an action for a route that would answer 404. Absent or false means the capability does not exist here (the compiled default in every posture, dev included).
 	DataResetAvailable *bool `json:"data_reset_available,omitempty"`
 
-	// HomeReviewDefaultAvailable A recent human sign-in may initialize or renew the read-only Home default.
+	// HomeReviewDefaultAvailable A recent human sign-in may initialize the read-only Home default.
 	HomeReviewDefaultAvailable *bool `json:"home_review_default_available,omitempty"`
 
 	// InstallationBrand The installation's own company as every seat already sees it on screen: its name and its marks, for the app's brand block. Absent until the installation has described itself. Deliberately nothing else: the rest of the company profile (`getAnchorCompany`) is an administrator's read, and this projection is not a way around it.
@@ -5214,6 +5217,11 @@ type MeResponse struct {
 	// Carried on `/me` so navigation, the command palette, settings home and settings search can resolve from ONE cached snapshot. Each of those surfaces has to agree about which pages exist, and a screen-specific probe alongside them is how they came to disagree: the rail asked, the palette did not, and a page appeared in one and not the other.
 	// The whole object is optional, and a client that cannot read it should treat every surface here as unavailable: the fail-closed direction hides a page that exists rather than offering one that does not.
 	SettingsAvailability *SettingsAvailability `json:"settings_availability,omitempty"`
+
+	// SignedInWithProvider True when this session was opened through an identity provider such as Google or
+	// Microsoft. To prove who they are again, its member may have no password here and signs
+	// in with the provider once more.
+	SignedInWithProvider *bool `json:"signed_in_with_provider,omitempty"`
 
 	// TeamWeek Which teams' frozen weeks `GET /weekly-reviews/team` will open for this reader,
 	// answered by the rule that endpoint is served on. `every_team` for a seat holding
@@ -5411,8 +5419,8 @@ type NotificationPreference struct {
 	// Delivery Where a class of notification reaches its reader.
 	//
 	// `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-	// sends a message as each one lands for `approval_pending`, `website_lead` and
-	// `meeting_booking`.
+	// sends a message as each one lands for `approval_pending`, `website_lead`, `lead_sla`,
+	// `meeting_booking` and `overnight`.
 	// A `meeting_booking` notice is mailed only while its reader may open the guest it names,
 	// checked when it is written and again when it is sent; one written for a reader who may
 	// not is kept in the app without the guest and is never mailed on its own.
@@ -6604,8 +6612,8 @@ type SaveNotificationPreferenceJSONBody struct {
 	// Delivery Where a class of notification reaches its reader.
 	//
 	// `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-	// sends a message as each one lands for `approval_pending`, `website_lead` and
-	// `meeting_booking`.
+	// sends a message as each one lands for `approval_pending`, `website_lead`, `lead_sla`,
+	// `meeting_booking` and `overnight`.
 	// A `meeting_booking` notice is mailed only while its reader may open the guest it names,
 	// checked when it is written and again when it is sent; one written for a reader who may
 	// not is kept in the app without the guest and is never mailed on its own.

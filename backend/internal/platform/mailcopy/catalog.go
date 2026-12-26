@@ -159,6 +159,14 @@ func morningLines(line writeLine) {
 		"View today’s work",
 		"Tagesübersicht öffnen",
 		"Xem công việc hôm nay")
+	line(func(c *Copy) *string { return &c.OvernightStoppedStart },
+		"Sign in to Margince to start it again.",
+		"Melde dich bei Margince an, um das wieder zu starten.",
+		"Đăng nhập vào Margince để bắt đầu lại.")
+	line(func(c *Copy) *string { return &c.OvernightStoppedOpen },
+		"Open Margince",
+		"Margince öffnen",
+		"Mở Margince")
 	morningChangeLines(line)
 	line(func(c *Copy) *string { return &c.MorningDeals },
 		"Deals that need you today",

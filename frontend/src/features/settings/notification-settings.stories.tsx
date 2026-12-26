@@ -43,6 +43,7 @@ function standingDefaults(): Preference[] {
     preference("meeting_booking", "email", false),
     preference("automation", "in_app", false),
     preference("lead_sla", "email", false),
+    preference("overnight", "email", false),
     preference("project_health", "in_app", false),
     preference("capture", "in_app", false),
     preference("system", "in_app", false),

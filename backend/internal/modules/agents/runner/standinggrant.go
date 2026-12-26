@@ -71,10 +71,11 @@ type StandingGrant struct {
 	// than judged: this package knows what a passport HOLDS, and the module
 	// that mints them knows what an agent NEEDS. A passport minted before an
 	// agent gained a tool is short, and neither fact alone can say so.
-	PassportScopes   []string
-	Defaulted        bool
-	DefaultRenewable bool
-	DecidedAt        time.Time
+	PassportScopes []string
+	Defaulted      bool
+	DecidedAt      time.Time
+	// StoppedAt is when a granted answer lost its credential, nil while it works.
+	StoppedAt *time.Time
 }
 
 // Live reports whether this grant can authorize a run right now: the rep said
@@ -129,6 +130,9 @@ func (s *Store) grantFor(ctx context.Context, userID ids.UserID, spec string) (S
 	return out, found, err
 }
 
+// stoppedAtSQL is when a passport p stopped working, NULL while it works.
+const stoppedAtSQL = `CASE WHEN least(p.revoked_at, p.expires_at) <= now() THEN least(p.revoked_at, p.expires_at) END`
+
 // grantForTx is the statement itself, inside a transaction the caller owns.
 //
 // It exists because answering a grant and minting the credential it names must
@@ -143,15 +147,12 @@ func grantForTx(ctx context.Context, tx pgx.Tx, userID ids.UserID, spec string) 
 	row := tx.QueryRow(ctx, `
 		SELECT g.user_id, g.agent_spec, g.state, g.passport_id, g.decided_at,
 		       coalesce(p.revoked_at IS NULL AND p.expires_at > now(), false),
-		       coalesce(p.scopes, '{}'), g.defaulted,
-		       coalesce(g.defaulted AND g.agent_spec='home_review' AND p.revoked_at IS NULL
-		                AND p.granted_by = g.user_id AND p.oauth_grant_id IS NULL
-		                AND p.scopes=ARRAY['read'] AND p.expires_at <= now() + interval '7 days', false)
+		       coalesce(p.scopes, '{}'), g.defaulted, `+stoppedAtSQL+`
 		  FROM agent_standing_grant g
 		  LEFT JOIN passport p ON p.id = g.passport_id
 		 WHERE g.user_id = $1 AND g.agent_spec = $2`, userID, spec)
 	switch err := row.Scan(&out.UserID, &out.Spec, &out.State,
-		&out.PassportID, &out.DecidedAt, &out.CredentialUsable, &out.PassportScopes, &out.Defaulted, &out.DefaultRenewable); {
+		&out.PassportID, &out.DecidedAt, &out.CredentialUsable, &out.PassportScopes, &out.Defaulted, &out.StoppedAt); {
 	case errors.Is(err, pgx.ErrNoRows):
 		return StandingGrant{}, false, nil
 	case err != nil:

@@ -48,7 +48,7 @@ import { screenEnabled, useHiddenCoreFeatures } from "./lib/corefeatures";
 import { useInstallationDescribed } from "./lib/installationcompany";
 import { notifyNavigate } from "./lib/instruments";
 import { markJourney } from "./lib/journeymarks";
-import { useHomeReviewDefault } from "./lib/overnight-grant";
+import { useHomeReviewDefault, useResumedGrant } from "./lib/overnight-grant";
 import { SPA_RELEASE } from "./lib/release";
 import { routePattern } from "./lib/routepattern";
 import { type Screen, takeHashCredential, watchAddress } from "./lib/router";
@@ -271,6 +271,15 @@ function useOnboardingHold(
   return { held, turnedAway: held && !passesOnboardingGate(route) };
 }
 
+// What a member admitted to the app has answered about overnight preparation,
+// or is asked by default.
+function useOvernightAnswers(me: ReturnType<typeof useMe>["data"]) {
+  useResumedGrant(me?.user.id);
+  useHomeReviewDefault(
+    me?.home_review_default_available ? me.user.id : undefined,
+  );
+}
+
 // AuthGate: everything behind the session probes GET /v1/me, and the
 // boundary branches on the TYPED failure (§4 of the login spec):
 // 401 → login, network/5xx → connection problem, 503 → installation
@@ -320,11 +329,7 @@ function AuthedApp({
   const hold = useOnboardingHold(authed, described, progress.unfinished, route);
 
   const { refusal, confinement } = useProbeAnswer(me);
-  useHomeReviewDefault(
-    authed && !confinement && me.data?.home_review_default_available
-      ? me.data.user.id
-      : undefined,
-  );
+  useOvernightAnswers(authed && !confinement ? me.data : undefined);
   const sessionSeen = useSyncExternalStore(
     watchSessionSeen,
     sessionSeenNow,

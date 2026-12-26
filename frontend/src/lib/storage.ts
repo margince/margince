@@ -114,6 +114,12 @@ export const STORAGE_KEYS = {
     area: "session",
     lifetime: "seat",
   },
+  // What a member was turning on when a provider sign-in left the page.
+  grantToResume: {
+    name: "margince.grant.resume",
+    area: "session",
+    lifetime: "seat",
+  },
   // The hash route a reader asked for before a provider sign-in left the page.
   signInReturnRoute: {
     name: "margince.signin.returnRoute",

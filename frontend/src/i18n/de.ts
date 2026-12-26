@@ -13007,6 +13007,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.action.openExtensionRecord": "Datensatz öffnen",
   "notifications.action.review": "Anfrage prüfen",
   "notifications.action.systemHealth": "Systemzustand öffnen",
+  "notifications.action.overnight": "Einstellungen öffnen",
   "notifications.markAllFailed": "Es wurde nichts als gelesen markiert",
   "notifications.markedRead_one": "{count} als gelesen markiert",
   "notifications.markedRead_other": "{count} als gelesen markiert",
@@ -13048,6 +13049,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.kind.access": "Zugriff",
   "notifications.kind.task": "Aufgabe",
   "notifications.kind.meeting": "Termin",
+  "notifications.kind.overnight": "Vorbereitung über Nacht",
   "notifications.kind.system": "System",
   "notifications.title": "Was dich erreicht",
   "notifications.group.waiting": "Wartet auf dich",
@@ -14045,8 +14047,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Standardmäßig aktiv. Die KI liest jede Nacht meine Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten. Während meiner Arbeitszeit prüft sie höchstens einmal pro Stunde auf Änderungen, bis zu 8-mal pro Tag. Die KI kann weder Nachrichten senden noch Einträge ändern. Schalte die Funktion aus, um die Prüfung zu beenden.",
   "homeReview.help":
     "Die KI darf meine Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten jede Nacht lesen. Während meiner Arbeitszeit prüft sie höchstens einmal pro Stunde auf Änderungen, bis zu 8-mal pro Tag. Dabei kann die KI weder Nachrichten senden noch Einträge ändern. Wenn du die Funktion ausschaltest, entfallen Kontaktvorschläge. Deine Aufgaben und manuellen Aktionen bleiben verfügbar.",
-  "homeReview.renew":
-    "Der Zugriff ist abgelaufen oder hat sich geändert. Schalte die Funktion aus und wieder ein, um den Lesezugriff auf Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten zu erneuern.",
   "homeReview.unavailable": "Keine aktuelle Einschätzung der Prioritäten.",
   "homeReview.steps":
     "Prüfe zuerst die Zusagen für heute und dann offene Kundenanfragen. Wenn beides erledigt ist, sieh dir den offenen Lead mit der höchsten Bewertung an.",
@@ -14066,13 +14066,25 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "overnightGrant.saveFailedTitle": "Antwort nicht gespeichert",
   "overnightGrant.saveFailed":
     "Alles andere ist verbunden. Lege das nach der Anmeldung in den Einstellungen unter Nutzerkonto fest.",
-  "overnightGrant.renewTitle": "Vollmacht für die Nacht abgelaufen",
-  "overnightGrant.renew":
-    "Deaktiviere die Option und aktiviere sie erneut, um die Vollmacht zu erneuern. Bis dahin wird dein Morgenbericht nicht vorbereitet.",
-  "overnightGrant.renewScopeTitle": "Vollmacht deckt die Arbeit nicht mehr ab",
   "overnightGrant.writeFailedTitle": "Änderung nicht gespeichert",
-  "overnightGrant.renewScope":
-    "Margince kann inzwischen mehr als zum Zeitpunkt deines Einverständnisses. Deaktiviere die Option und aktiviere sie erneut, um die Vollmacht zu erweitern. Bis dahin wird dein Morgenbericht nicht vorbereitet.",
+  "overnightGrant.staysOn":
+    "Bleibt aktiv, solange du dich mindestens alle 30 Tage anmeldest.",
+  "overnightGrant.stopped": "Gestoppt",
+  "overnightGrant.stoppedSince":
+    "Seit dem {date} nicht mehr vorbereitet. Schalte das ein, um es wieder zu starten.",
+  "overnightGrant.needsMore":
+    "Dafür ist mehr Zugriff nötig, als du erlaubt hast. Schalte das ein, um zuzustimmen.",
+  "overnightGrant.stoppedBriefTitle": "Morgenbericht gestoppt",
+  "overnightGrant.stoppedBrief":
+    "Seit dem {date} wurde kein Morgenbericht mehr vorbereitet.",
+  "overnightGrant.stoppedHomeTitle": "Prioritäten auf der Startseite gestoppt",
+  "overnightGrant.stoppedHome":
+    "Seit dem {date} wurden deine Prioritäten nicht mehr vorbereitet.",
+  "overnightGrant.stoppedBothTitle": "Vorbereitung über Nacht gestoppt",
+  "overnightGrant.stoppedBoth":
+    "Seit dem {date} wurden dein Morgenbericht und deine Prioritäten nicht mehr vorbereitet.",
+  "overnightGrant.keepOff": "Aus lassen",
+  "overnightGrant.turnOn": "Einschalten",
   "aiHealth.noCalls": "Keine Modellaufrufe in den letzten {hours} h.",
   "aiHealth.answering": "Antwortet",
   "aiHealth.notAnswering": "Antwortet nicht",
@@ -16180,8 +16192,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reauth.confirm": "Identität bestätigen",
   "reauth.useCode": "Code aus der App verwenden",
   "reauth.usePassword": "Passwort verwenden",
-  "reauth.providerHint":
-    "Mit Google oder Microsoft angemeldet und kein Margince-Passwort? Melde dich ab, melde dich erneut an und wiederhole dann die Änderung.",
+  "reauth.providerFinishes":
+    "Bestätige das mit dem Konto, mit dem du dich angemeldet hast. Danach öffnet sich diese Seite wieder, und die Änderung ist erledigt.",
+  "reauth.providerRepeats":
+    "Bestätige das mit dem Konto, mit dem du dich angemeldet hast. Danach öffnet sich diese Seite wieder, und du wiederholst die Änderung.",
   "mfa.confirmFailedTitle": "Zweistufige Anmeldung nicht eingeschaltet",
   "mfa.onTitle": "Zweistufige Anmeldung an",
   "mfa.onBody": "Alle anderen Geräte wurden abgemeldet.",
@@ -21123,6 +21137,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Buchungen über Buchungsseiten und Team-Links",
   "notifications.class.meeting_booking.help":
     "Ein Gast hat einen Termin mit dir gebucht, verschoben oder abgesagt.",
+  "notifications.class.overnight.label": "Vorbereitung über Nacht",
+  "notifications.class.overnight.help":
+    "Dein Morgenbericht oder deine Prioritäten auf der Startseite werden nicht mehr vorbereitet.",
   "webForms.field.consentRequired":
     "Einwilligung verlangen, bevor eine Sendung angenommen wird",
   "webForms.field.consentWording": "Einwilligungstext",

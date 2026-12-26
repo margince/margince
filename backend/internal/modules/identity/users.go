@@ -341,6 +341,13 @@ func (s *Service) revokeBorrowedAuthority(ctx context.Context, tx pgx.Tx, userID
 	if err := endCredentialAuthority(ctx, tx, userID, deactivatedUserRevokeReason); err != nil {
 		return err
 	}
+	// A member who left keeps no standing yes, so nothing starts again if the
+	// seat is given back, and nobody is told that it stopped.
+	if s.standingGrants != nil {
+		if err := s.standingGrants.WithdrawMemberTx(ctx, tx, userID); err != nil {
+			return err
+		}
+	}
 	if err := withdrawCaptureConnections(ctx, tx, userID); err != nil {
 		return err
 	}
@@ -405,7 +412,7 @@ func endCredentialAuthority(ctx context.Context, tx pgx.Tx, userID ids.UserID, r
 		return err
 	}
 	if _, err := tx.Exec(ctx,
-		`UPDATE passport SET revoked_at = now() WHERE on_behalf_of = $1 AND revoked_at IS NULL`,
+		`UPDATE passport SET revoked_at = now(), revoked_with_credentials = true WHERE on_behalf_of = $1 AND revoked_at IS NULL`,
 		userID); err != nil {
 		return err
 	}

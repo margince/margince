@@ -28336,8 +28336,8 @@ export interface paths {
          *     housekeeping: dropping them silently would leave the lead who wrote them believing they
          *     had been read.
          *
-         *     `email` is accepted for `approval_pending`, `website_lead` and `meeting_booking`. Other
-         *     classes answer `422` and can reach a mailbox through `digest`.
+         *     `email` is accepted for `approval_pending`, `website_lead`, `lead_sla`,
+         *     `meeting_booking` and `overnight`. Other classes answer `422` and can reach a mailbox through `digest`.
          */
         put: operations["saveNotificationPreference"];
         post?: never;
@@ -38896,13 +38896,13 @@ export interface components {
          *     raises is placed in one of them.
          * @enum {string}
          */
-        NotificationClass: "automation" | "lead_sla" | "approval_pending" | "website_lead" | "customer_chat" | "meeting_booking" | "capture" | "coach" | "system" | "project_health";
+        NotificationClass: "automation" | "lead_sla" | "approval_pending" | "website_lead" | "customer_chat" | "meeting_booking" | "overnight" | "capture" | "coach" | "system" | "project_health";
         /**
          * @description Where a class of notification reaches its reader.
          *
          *     `in_app` is the notification center, the Worklist's lane and the unread badge. `email`
-         *     sends a message as each one lands for `approval_pending`, `website_lead` and
-         *     `meeting_booking`.
+         *     sends a message as each one lands for `approval_pending`, `website_lead`, `lead_sla`,
+         *     `meeting_booking` and `overnight`.
          *     A `meeting_booking` notice is mailed only while its reader may open the guest it names,
          *     checked when it is written and again when it is sent; one written for a reader who may
          *     not is kept in the app without the guest and is never mailed on its own.
@@ -56843,8 +56843,14 @@ export interface components {
             pipelines?: components["schemas"]["Pipeline"][];
         };
         MeResponse: {
-            /** @description A recent human sign-in may initialize or renew the read-only Home default. */
+            /** @description A recent human sign-in may initialize the read-only Home default. */
             home_review_default_available?: boolean;
+            /**
+             * @description True when this session was opened through an identity provider such as Google or
+             *     Microsoft. To prove who they are again, its member may have no password here and signs
+             *     in with the provider once more.
+             */
+            signed_in_with_provider?: boolean;
             /** @description True when this installation runs with no license and its 14-day trial is over. Every seat gets it, not only those who may read the license, because every seat is locked until a license is configured. `LicenseTrial` lists what the lock refuses. Absent while the installation is licensed or still on its trial. */
             trial_ended?: boolean;
             /** @description True when this installation's license was refused or is past its expiry. Every change the lock refuses answers `license_lapsed` until a valid license is configured. Every seat gets it. Absent while the license is valid or the installation runs on its trial. While `license_read_only_until` is present the installation is read-only; without it, it is locked as `trial_ended` describes. */
@@ -60109,7 +60115,8 @@ export interface components {
              * @description Whether the passport behind a granted answer is live RIGHT NOW: not revoked,
              *     not expired. Read from the passport at request time, never stored, because it
              *     changes at a moment nothing writes to the grant. False against `granted` is
-             *     the renewal case: the rep agreed and has nothing to act with.
+             *     the stopped case: the rep agreed and has nothing to act with. Each sign-in moves
+             *     the passport's end date, so a rep who keeps signing in does not meet it.
              */
             credential_usable: boolean;
             /**
@@ -60123,8 +60130,14 @@ export interface components {
              *     cannot fix anything.
              */
             credential_funds_agent: boolean;
-            /** @description Only for an unrevoked read-only Home default expiring within seven days or already expired. */
-            default_renewable?: boolean;
+            /**
+             * Format: date-time
+             * @description When a granted answer stopped working: its passport ran out or was ended. Absent while
+             *     the passport works. A sign-in renews a passport that ran out, or that ended with the
+             *     member's old password, so this is present for a member who has not signed in since, and
+             *     for one whose passport was ended by itself.
+             */
+            stopped_at?: string;
             /** @description True for a read-only Home default. It carries no personal decision date. */
             defaulted?: boolean;
             /**
@@ -60140,8 +60153,8 @@ export interface components {
         /** @description The rep's answer for one scheduled agent. */
         SetMyAgentGrantRequest: {
             /**
-             * @description Only for home_review with granted true. Initialize or renew the read-only default on recent sign-in.
-             *     Preserve explicit answers, withdrawals and revocations.
+             * @description Only for home_review with granted true. Initialize the read-only default on recent sign-in.
+             *     Any answer already on file is left as it is.
              */
             if_unanswered?: boolean;
             /**

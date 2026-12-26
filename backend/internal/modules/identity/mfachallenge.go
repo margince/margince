@@ -246,6 +246,7 @@ func (s *Service) CompleteMFAChallenge(ctx context.Context, userID ids.UserID, c
 		if err := auditLogin(ctx, tx, userID, "password + second factor login"); err != nil {
 			return err
 		}
+		s.proved(ctx, tx, userID)
 		var proofErr error
 		deviceProof, proofErr = s.issueDeviceProof(ctx, tx, userID)
 		if proofErr != nil {

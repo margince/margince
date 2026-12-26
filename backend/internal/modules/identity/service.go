@@ -17,6 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/identity/internal/password"
 	"github.com/margince/margince/backend/internal/modules/identity/internal/policy"
+	"github.com/margince/margince/backend/internal/platform/agentgrant"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -32,6 +33,10 @@ import (
 type Service struct {
 	memberGrantWithdrawal MemberGrantWithdrawal
 	memberWork            MemberWork
+	// standingGrants holds each member's standing yes to a scheduled agent, which
+	// another module owns. Nil keeps none. See standingrenewal.go.
+	standingGrants agentgrant.Store
+	onProof        func(ctx context.Context, tx pgx.Tx, member ids.UserID)
 	// workingHoursChanged runs in the transaction that saves a member's working
 	// hours, injected because the stored deal standings that read them belong to
 	// compose. Nil queues nothing.
@@ -173,6 +178,8 @@ type Identity struct {
 	// one is set up, the same confinement MustChangePassword uses. Derived per
 	// request from the policy and the enrolment, not a stored column.
 	MustEnrolMFA bool
+	// SignedInWithProvider is true on a session an identity provider opened.
+	SignedInWithProvider bool
 	// IndividualPerformance is the installation's switch, read once with the
 	// session so every check in the request answers alike.
 	IndividualPerformance bool
@@ -405,6 +412,7 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (Identity, 
 			return err
 		}
 		id.IndividualPerformance, id.BaseLanguage = applied.IndividualPerformance, applied.BaseLanguage
+		id.SignedInWithProvider = providerAuthenticated
 		// Provider sessions rely on the provider’s MFA policy, even when the
 		// same member also has a password session requiring enrolment.
 		if !providerAuthenticated && applied.RequireMFA {

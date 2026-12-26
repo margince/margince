@@ -55,7 +55,7 @@ The 3 tables owned by `agents`, as the migrations build them. [Back to the entit
 
 ## agent_standing_grant
 
-7 columns · primary key `(id)` · referenced by 1 foreign key
+8 columns · primary key `(id)` · referenced by 1 foreign key
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -65,6 +65,7 @@ The 3 tables owned by `agents`, as the migrations build them. [Back to the entit
 | `defaulted` | `boolean`, default `false` | yes |  |
 | `passport_id` | `uuid` |  |  |
 | `state` | `text`, default `'granted'::text` | yes | One of `granted`, `declined`. |
+| `stop_told_at` | `timestamp with time zone` |  |  |
 | `user_id` | `uuid` | yes | Points at `app_user.id`. |
 
 **Points at**

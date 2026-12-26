@@ -31,6 +31,7 @@ The page lists these kinds under **What reaches you**, in three groups. Each row
 | **Leads and bookings** | **Lead first reply overdue** | A lead has waited for a first reply longer than your team agreed. It is a lead you have or hand out, or one nobody has while you are the backup. A lead found more than a day late comes without an email. | **Email** |
 | **Leads and bookings** | **Bookings on booking pages and team links** | A guest booked, moved or canceled a meeting with you. Colleagues on a team link get it too. The notice shows both times for a move. If you can open the guest’s record, you see their name. Readers with meeting access can open the meeting. | **Email** |
 | **Updates on your work** | **Project health set by the AI** | The AI marked a project of yours at risk, off track or back on track. | **In the app** |
+| **Updates on your work** | **Overnight preparation** | Your Morning brief or your priorities on Home stopped after you had turned them on. It comes once for each stop, on your next working day. | **Email** |
 | **Updates on your work** | **System notices** | Buyer replies on your deals, answers to your requests for a record or for edit access, and tasks a colleague took on your records. Also failed data tasks, privacy reviews and other notices from the installation. | **In the app** |
 | **Updates on your work** | **Automation runs and errors** | A message from an automation rule your company set, or word that a rule paused itself. | **In the app** |
 | **Updates on your work** | **Mail capture** | Captured mail your team cannot see because sender review is stuck for over 6 hours. | **In the app** |
@@ -45,7 +46,7 @@ The menu offers up to four choices:
 - **Email, once a working day**: the notices of this kind come in one email on each working day. It is sent within three hours of your **Routine email time** (under **Email summaries**). The row says so.
 
 Not every row offers every choice. Margince leaves out a choice it cannot keep:
-- **Email** is on the menu for **Approvals waiting on you**, **New website leads** and **Bookings on booking pages and team links**. Other kinds can reach you by **Email, once a working day**.
+- **Email** is on the menu for **Approvals waiting on you**, **New website leads**, **Bookings on booking pages and team links** and **Overnight preparation**. Other kinds can reach you by **Email, once a working day**.
 - **Email, once a working day** is on the menu for every kind.
 - **Nudges from colleagues** has no **Off**. A colleague's words always reach you.
 

@@ -233,7 +233,7 @@ var instantTimeNames = gatekit.Waive(map[string]string{
 	"link_requested_at": actStamp, "double_opt_in_confirmed_at": actStamp, "confirmed_at": actStamp, "state_at": actStamp,
 	"refuted_at": actStamp, "left_at": actStamp, "received_at": actStamp, "acquired_at": actStamp, "done_at": actStamp,
 
-	"started_at": spanStamp, "ended_at": spanStamp, "buyer_window_ends_at": spanStamp, "start_at": spanStamp, "end_at": spanStamp,
+	"started_at": spanStamp, "ended_at": spanStamp, "stopped_at": spanStamp, "buyer_window_ends_at": spanStamp, "start_at": spanStamp, "end_at": spanStamp,
 })
 
 // wireTime is one `*_at` in a contract, and whether its precision sits beside it.

@@ -172,7 +172,10 @@ export function ConnectAct({
   // tab starts from the default rather than from a settled answer.
   const recordOvernightAnswer = async () => {
     try {
-      await grantOvernight.mutateAsync(wantsOvernight);
+      await grantOvernight.mutateAsync({
+        granted: wantsOvernight,
+        brief: true,
+      });
       forgetOvernightChoice();
     } catch {
       setOvernightFailed(true);

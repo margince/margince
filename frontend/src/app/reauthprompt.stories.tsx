@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect } from "react";
+import { type ComponentProps, useEffect } from "react";
 import { userEvent, within } from "storybook/test";
 import { en } from "../i18n/en";
 import { reauthenticate } from "../lib/reauthentication";
@@ -8,19 +8,21 @@ import { ReauthenticationPrompt } from "./reauthprompt";
 
 // The dialog opens only when a refused act asks for it. The prompt's own effect
 // registers first, so this one can ask at once.
-function Asked() {
+function Asked({
+  providers,
+}: Readonly<ComponentProps<typeof ReauthenticationPrompt>>) {
   useEffect(() => {
     void reauthenticate();
   }, []);
-  return <ReauthenticationPrompt />;
+  return <ReauthenticationPrompt providers={providers} />;
 }
 
 const meta = {
   title: "Shell/Confirm it is you",
   component: ReauthenticationPrompt,
-  render: () => (
+  render: (args) => (
     <StoryProviders>
-      <Asked />
+      <Asked {...args} />
     </StoryProviders>
   ),
 } satisfies Meta<typeof ReauthenticationPrompt>;
@@ -38,6 +40,16 @@ export const Code: Story = {
     );
     await page.findByRole("textbox", { name: en["mfa.code"] });
   },
+};
+
+/** A session that Google opened: the provider takes the password's place. */
+export const Provider: Story = {
+  args: { providers: [{ key: "google", label: "Continue with Google" }] },
+};
+
+export const ProviderDark: Story = {
+  ...Provider,
+  globals: { theme: "dark" },
 };
 
 export const Dark: Story = { globals: { theme: "dark" } };

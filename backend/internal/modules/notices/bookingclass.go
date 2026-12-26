@@ -30,7 +30,7 @@ const (
 
 // mailedAsTheyLand is the classes a seat may have mailed one notice at a time.
 // They are mailed until the seat chooses otherwise.
-var mailedAsTheyLand = []string{ClassApprovalPending, ClassWebsiteLead, ClassLeadSLA, ClassMeetingBooking}
+var mailedAsTheyLand = []string{ClassApprovalPending, ClassWebsiteLead, ClassLeadSLA, ClassMeetingBooking, ClassOvernight}
 
 // IsBooking distinguishes guest changes from team invitations that need a decision.
 func IsBooking(kind string) bool {

@@ -117,8 +117,8 @@ Also called: kill switch, remove an agent, disconnect, delete an API key.
 
 ### How do I let Margince work overnight for me?
 To let Margince prepare your Morning brief overnight, open **Settings → Account**. On the **Overnight preparation** card, turn on **Prepare my Morning brief overnight**.
-It acts as you and sees only what you can see; it reads and writes but can never send. If it says **Overnight authority expired**, turn it off and on again to renew it.
-Also called: overnight agent, scheduled agent, background agent.
+It acts as you and sees only what you can see; it reads and writes but can never send. It stays on while you keep signing in to Margince. If the switch says **Stopped**, turn it on again.
+Also called: overnight agent, scheduled agent, background agent, Morning brief stopped, no brief this morning.
 
 ## The two tiers
 
@@ -341,11 +341,26 @@ says it "cannot send: the permission given here covers reading and writing
 only, never sending." Turning it off revokes that passport, so the authority
 ends.
 
-A passport expires after 30 days, so a grant you agreed to can stop working.
-The card then shows **Overnight authority expired**: "Turn this off and on again
-to renew it. Until then, your Morning brief is not prepared." Margince may now do
-more than when you agreed. Then it shows **Authority no longer covers
-the work**, and you do the same thing.
+This passport lasts 7 days longer than the longest time you can stay signed in,
+which is 37 days in most installations. Every sign-in renews it, with a password,
+a verification code, Google or Microsoft. So the brief keeps coming while
+you use Margince. A new password or sign-in email ends the passport, and the
+same step or your next sign-in gives you a new one.
+
+The brief stops if you stay away for longer, or if an administrator ends the
+passport. The switch then turns off and says **Stopped**, with the date of the
+last night it was prepared. Turn it on to start it again. On your next working
+day Margince also tells you once, by email and on Home. There, **Turn on** starts
+it again and **Keep off** ends the message.
+
+After a long time away, your next
+sign-in starts the brief again by itself. After an administrator ended it, only
+you can turn it on.
+
+A renewal never adds rights. If the work needs more access than you agreed to,
+the switch says so, and you turn it on to agree. The brief also ends for good
+when you turn it off, when you delete its passport yourself, or when your
+account is turned off.
 
 Nobody can do this for you, and no agent can do it for itself. An agent
 that could grant itself lasting authority would be deciding its own rights.

@@ -12626,6 +12626,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notifications.action.openExtensionRecord": "Mở bản ghi",
   "notifications.action.review": "Xem lại yêu cầu",
   "notifications.action.systemHealth": "Mở Tình trạng hệ thống",
+  "notifications.action.overnight": "Mở cài đặt",
   "notifications.markAllFailed": "Không thể đánh dấu các thông báo là đã đọc",
   "notifications.markedRead_one": "Đã đánh dấu {count} thông báo là đã đọc",
   "notifications.markedRead_other": "Đã đánh dấu {count} thông báo là đã đọc",
@@ -12665,6 +12666,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notifications.kind.access": "Quyền truy cập",
   "notifications.kind.task": "Công việc",
   "notifications.kind.meeting": "Cuộc họp",
+  "notifications.kind.overnight": "Chuẩn bị qua đêm",
   "notifications.kind.system": "Hệ thống",
   "notifications.title": "Thông báo bạn nhận",
   "notifications.group.waiting": "Đang chờ bạn",
@@ -13644,8 +13646,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Mặc định bật. AI đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác của tôi mỗi đêm. Trong giờ làm việc của tôi, AI kiểm tra thay đổi tối đa một lần mỗi giờ và tối đa 8 lần mỗi ngày. AI không thể gửi tin nhắn hay sửa hồ sơ. Tắt để dừng việc xem xét.",
   "homeReview.help":
     "Cho phép AI đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác của tôi mỗi đêm. Trong giờ làm việc của tôi, AI kiểm tra thay đổi tối đa một lần mỗi giờ và tối đa 8 lần mỗi ngày. AI không thể gửi tin nhắn hay sửa hồ sơ. Khi tắt tính năng này, bạn sẽ không nhận được đề xuất liên hệ nữa. Bạn vẫn có thể xem nhiệm vụ và tự thực hiện các thao tác.",
-  "homeReview.renew":
-    "Quyền truy cập đã hết hạn hoặc thay đổi. Tắt rồi bật lại để cấp lại quyền đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác.",
   "homeReview.unavailable": "Chưa có bản đánh giá mới.",
   "homeReview.steps":
     "Kiểm tra các cam kết đến hạn hôm nay rồi xem các yêu cầu đang chờ trả lời. Nếu đã xong, hãy xem lead đang mở có điểm cao nhất.",
@@ -13665,13 +13665,25 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "overnightGrant.saveFailedTitle": "Không thể lưu câu trả lời",
   "overnightGrant.saveFailed":
     "Mọi thứ khác đã kết nối. Sau khi đăng nhập, thiết lập tùy chọn này trong Cài đặt, mục Tài khoản.",
-  "overnightGrant.renewTitle": "Quyền qua đêm đã hết hạn",
-  "overnightGrant.renew":
-    "Tắt rồi bật lại tùy chọn này để gia hạn. Cho đến lúc đó, Margince sẽ không chuẩn bị Bản tin sáng.",
-  "overnightGrant.renewScopeTitle": "Quyền không còn bao quát công việc",
   "overnightGrant.writeFailedTitle": "Không thể lưu thay đổi",
-  "overnightGrant.renewScope":
-    "Margince đã có thêm khả năng kể từ khi bạn đồng ý. Tắt rồi bật lại tùy chọn này để mở rộng quyền. Cho đến lúc đó, Margince sẽ không chuẩn bị Bản tin sáng.",
+  "overnightGrant.staysOn":
+    "Vẫn bật khi bạn đăng nhập ít nhất 30 ngày một lần.",
+  "overnightGrant.stopped": "Đã dừng",
+  "overnightGrant.stoppedSince":
+    "Không được chuẩn bị từ ngày {date}. Bật tùy chọn này để bắt đầu lại.",
+  "overnightGrant.needsMore":
+    "Việc này cần nhiều quyền hơn mức bạn đã đồng ý. Bật tùy chọn này để đồng ý.",
+  "overnightGrant.stoppedBriefTitle": "Bản tin sáng đã dừng",
+  "overnightGrant.stoppedBrief":
+    "Từ ngày {date}, chưa có Bản tin sáng nào được chuẩn bị.",
+  "overnightGrant.stoppedHomeTitle": "Các ưu tiên trên Trang chủ đã dừng",
+  "overnightGrant.stoppedHome":
+    "Từ ngày {date}, các ưu tiên của bạn chưa được chuẩn bị.",
+  "overnightGrant.stoppedBothTitle": "Chuẩn bị qua đêm đã dừng",
+  "overnightGrant.stoppedBoth":
+    "Từ ngày {date}, Bản tin sáng và các ưu tiên của bạn chưa được chuẩn bị.",
+  "overnightGrant.keepOff": "Vẫn tắt",
+  "overnightGrant.turnOn": "Bật",
   "aiHealth.noCalls": "Không có lượt gọi mô hình nào trong {hours} giờ qua.",
   "aiHealth.answering": "Đang phản hồi",
   "aiHealth.notAnswering": "Không phản hồi",
@@ -15735,8 +15747,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reauth.confirm": "Xác nhận danh tính",
   "reauth.useCode": "Dùng mã từ ứng dụng",
   "reauth.usePassword": "Dùng mật khẩu",
-  "reauth.providerHint":
-    "Đăng nhập bằng Google hay Microsoft và không có mật khẩu Margince? Đăng xuất, đăng nhập lại, rồi thực hiện lại thay đổi.",
+  "reauth.providerFinishes":
+    "Xác nhận bằng tài khoản bạn đã dùng để đăng nhập. Sau đó trang này mở lại và thay đổi đã được thực hiện.",
+  "reauth.providerRepeats":
+    "Xác nhận bằng tài khoản bạn đã dùng để đăng nhập. Sau đó trang này mở lại và bạn thực hiện lại thay đổi.",
   "mfa.confirmFailedTitle": "Chưa bật đăng nhập hai bước",
   "mfa.onTitle": "Đã bật đăng nhập hai bước",
   "mfa.onBody": "Mọi thiết bị khác đã bị đăng xuất.",
@@ -20538,6 +20552,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Lượt đặt lịch qua trang đặt lịch và liên kết nhóm",
   "notifications.class.meeting_booking.help":
     "Khách đã đặt, dời hoặc hủy một cuộc họp với bạn.",
+  "notifications.class.overnight.label": "Chuẩn bị qua đêm",
+  "notifications.class.overnight.help":
+    "Bản tin sáng hoặc các ưu tiên trên Trang chủ của bạn không còn được chuẩn bị.",
   "webForms.field.consentRequired": "Yêu cầu đồng ý trước khi nhận bài gửi",
   "webForms.field.consentWording": "Nội dung đồng ý",
   "webForms.field.consentWordingHint":

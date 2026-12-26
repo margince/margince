@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	agentsapi "github.com/margince/margince/backend/internal/contracts/agents"
 	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/agentgrant"
@@ -67,8 +68,8 @@ func TestHomeDefaultPreservesEveryStandingAnswer(t *testing.T) {
 	if status := re.Call(t, http.MethodDelete, "/v1/passports/"+passport, nil, nil, nil); status != http.StatusNoContent {
 		t.Fatalf("revoke returned %d", status)
 	}
-	if again := put(t, initial); again.CredentialUsable || again.Defaulted != nil {
-		t.Fatalf("boot renewed a revoked passport: %+v", again)
+	if again := put(t, initial); again.State != "declined" || again.CredentialUsable || again.Defaulted != nil {
+		t.Fatalf("boot turned Home on again after its passport was ended: %+v", again)
 	}
 }
 
@@ -91,57 +92,43 @@ func TestHomeDefaultRefusesWiderAuthorityAndStaleSessions(t *testing.T) {
 	}
 }
 
-func TestHomeDefaultRenewsOnlyItsOwnExpiringCredential(t *testing.T) {
+// Opening the product answers for a member once. What keeps the answer working
+// afterwards is a sign-in, for the default and for the member's own yes alike.
+func TestOnlyASignInRenewsHome(t *testing.T) {
 	t.Parallel()
-	re := setupRunner(t)
-	issue := func(automatic bool) agentsapi.MyAgentGrant {
-		t.Helper()
-		var grant agentsapi.MyAgentGrant
-		if status := re.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": true, "if_unanswered": automatic}, nil, &grant); status != http.StatusOK {
-			t.Fatalf("answer returned %d", status)
-		}
-		return grant
-	}
-	current := func() string {
-		t.Helper()
-		var id string
-		if err := re.Owner.QueryRow(t.Context(), `SELECT passport_id::text FROM agent_standing_grant WHERE agent_spec='home_review'`).Scan(&id); err != nil {
-			t.Fatal(err)
-		}
-		return id
-	}
-	age := func(days int) {
-		t.Helper()
-		if _, err := re.Owner.Exec(t.Context(), `UPDATE passport SET created_at=now()-interval '29 days',expires_at=now()+$1::int*interval '1 day' WHERE id=$2`, days, current()); err != nil {
-			t.Fatal(err)
-		}
-	}
-	issue(true)
-	for _, days := range []int{1, -1} {
-		before := current()
-		age(days)
-		if next := issue(true); !next.CredentialUsable || next.Defaulted == nil || !*next.Defaulted || current() == before {
-			t.Fatalf("did not renew with %d days remaining: %+v", days, next)
-		}
-		var revoked bool
-		if err := re.Owner.QueryRow(t.Context(), `SELECT revoked_at IS NOT NULL FROM passport WHERE id=$1`, before).Scan(&revoked); err != nil || !revoked {
-			t.Fatalf("old passport still active: %v", err)
-		}
-	}
-	age(1)
-	last := current()
-	if status := re.Call(t, http.MethodDelete, "/v1/passports/"+last, nil, nil, nil); status != http.StatusNoContent {
-		t.Fatalf("revoke returned %d", status)
-	}
-	if grant := issue(true); grant.CredentialUsable || current() != last {
-		t.Fatal("renewed revoked default")
-	}
-	issue(false)
-	age(-1)
-	if _, err := re.Owner.Exec(t.Context(), `UPDATE passport SET label=$1 WHERE id=$2`, agentgrant.HomeDefaultLabel, current()); err != nil {
-		t.Fatal(err)
-	}
-	if grant := issue(true); grant.CredentialUsable || grant.Defaulted != nil {
-		t.Fatal("renewed an explicit credential by label")
+	for name, automatic := range map[string]bool{"the default": true, "the member's own yes": false} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			re := setupRunner(t)
+			put := func(automatic bool) agentsapi.MyAgentGrant {
+				t.Helper()
+				var grant agentsapi.MyAgentGrant
+				if status := re.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": true, "if_unanswered": automatic}, nil, &grant); status != http.StatusOK {
+					t.Fatalf("answer returned %d", status)
+				}
+				return grant
+			}
+			passport := func() string {
+				t.Helper()
+				var id string
+				if err := re.Owner.QueryRow(t.Context(), `SELECT passport_id::text FROM agent_standing_grant WHERE agent_spec='home_review'`).Scan(&id); err != nil {
+					t.Fatal(err)
+				}
+				return id
+			}
+			put(automatic)
+			first := passport()
+			if _, err := re.Owner.Exec(t.Context(), `UPDATE passport SET created_at=now()-interval '38 days', expires_at=now()-interval '1 day' WHERE id=$1`, first); err != nil {
+				t.Fatal(err)
+			}
+			if grant := put(true); grant.CredentialUsable || grant.StoppedAt == nil || passport() != first {
+				t.Fatalf("opening the product renewed Home: %+v", grant)
+			}
+			re.logIn(t, apptest.AdminPassword)
+			// The same passport, because what Home prepared is kept under it.
+			if grant := put(true); !grant.CredentialUsable || (grant.Defaulted != nil) != automatic || passport() != first {
+				t.Fatalf("the sign-in left Home as %+v", grant)
+			}
+		})
 	}
 }

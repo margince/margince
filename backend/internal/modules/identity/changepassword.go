@@ -128,6 +128,7 @@ func (s *Service) ChangePassword(ctx context.Context, current, next string) (str
 		if err := insertSession(ctx, tx, s.sessionLifetimes(), userID, tokenHash, false); err != nil {
 			return err
 		}
+		s.proved(ctx, tx, userID)
 		return logAuthEvent(ctx, tx, userID, "password_changed",
 			"password changed by its owner; every prior credential revoked, a fresh session issued")
 	})

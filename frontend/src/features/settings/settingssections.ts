@@ -106,6 +106,7 @@ export const SETTINGS_SECTIONS = {
     "notifications.class.website_lead.label",
     "notifications.class.customer_chat.label",
     "notifications.class.meeting_booking.label",
+    "notifications.class.overnight.label",
     "notifications.class.project_health.label",
     "notifications.class.coach.label",
     "notifications.class.lead_sla.label",

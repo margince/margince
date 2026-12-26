@@ -139,19 +139,26 @@ func (h Handlers) ListMyAgentGrants(w http.ResponseWriter, r *http.Request) {
 	// from different moments — a revoke landing mid-list would render a page in
 	// which one agent's credential is live and another's is not, describing a
 	// state that never existed.
+
+	// Each read holds that answer, so they are taken in the order a sign-in that
+	// renews them takes them, and shown in the catalog's.
+	read := map[string]agentsapi.MyAgentGrant{}
 	err := h.svc.db.Tx(ctx, func(tx pgx.Tx) error {
-		for _, spec := range h.grantableAgents {
+		for _, spec := range slices.Sorted(slices.Values(h.grantableAgents)) {
 			answer, found, err := h.agentGrants.MyAnswerTx(ctx, tx, spec)
 			if err != nil {
 				return err
 			}
-			out = append(out, renderAgentGrant(spec, answer, found))
+			read[spec] = renderAgentGrant(spec, answer, found)
 		}
 		return nil
 	})
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
+	}
+	for _, spec := range h.grantableAgents {
+		out = append(out, read[spec])
 	}
 	httperr.WriteJSON(w, http.StatusOK, agentsapi.MyAgentGrants{Data: out})
 }
@@ -212,6 +219,9 @@ func (h Handlers) answerAgentGrant(
 	var found bool
 	ctx := actorCtx(r.Context(), id)
 	err := h.svc.db.Tx(ctx, func(tx pgx.Tx) error {
+		if err := HoldMember(ctx, tx, id.UserID); err != nil {
+			return err
+		}
 		previous, hadAnswer, err := h.agentGrants.MyAnswerTx(ctx, tx, spec)
 		if err != nil {
 			return err
@@ -219,19 +229,9 @@ func (h Handlers) answerAgentGrant(
 		// The grant store locks the user and spec even before the first row exists.
 		// A boot racing an opt-out must leave that answer and its date untouched.
 		automatic := req.IfUnanswered != nil && *req.IfUnanswered
-		if automatic && (!h.homeDefaultAvailable(ctx, id) || (hadAnswer && !previous.DefaultRenewable)) {
+		if automatic && (hadAnswer || !h.homeDefaultAvailable(ctx, id)) {
 			answer, found = previous, hadAnswer
 			return nil
-		}
-		if automatic && hadAnswer {
-			// A direct passport revocation bypasses the standing-grant lock.
-			if _, err := tx.Exec(ctx, `SELECT id FROM passport WHERE id=$1 FOR UPDATE`, previous.PassportID); err != nil {
-				return err
-			}
-			answer, found, err = h.agentGrants.MyAnswerTx(ctx, tx, spec)
-			if err != nil || !found || !answer.DefaultRenewable {
-				return err
-			}
 		}
 		if hadAnswer && previous.PassportID != nil {
 			if err := h.svc.RevokePassportTx(ctx, tx, id, *previous.PassportID); err != nil {
@@ -240,7 +240,7 @@ func (h Handlers) answerAgentGrant(
 		}
 		decision := agentgrant.Answer{Spec: spec, State: agentgrant.StateDeclined, Defaulted: automatic}
 		if req.Granted {
-			passport, err := issueStandingPassport(ctx, tx, id, decision)
+			passport, err := h.svc.issueStandingPassport(ctx, tx, id, decision)
 			if err != nil {
 				return err
 			}
@@ -255,7 +255,7 @@ func (h Handlers) answerAgentGrant(
 	return answer, found, err
 }
 
-func issueStandingPassport(ctx context.Context, tx pgx.Tx, id Identity, decision agentgrant.Answer) (ids.PassportID, error) {
+func (s *Service) issueStandingPassport(ctx context.Context, tx pgx.Tx, id Identity, decision agentgrant.Answer) (ids.PassportID, error) {
 	scopes, known := scopesForAgent(decision.Spec)
 	if !known {
 		return ids.PassportID{}, fmt.Errorf("no scopes are declared for agent %q", decision.Spec)
@@ -267,7 +267,8 @@ func issueStandingPassport(ctx context.Context, tx pgx.Tx, id Identity, decision
 	if decision.Defaulted {
 		label = agentgrant.HomeDefaultLabel
 	}
-	issued, err := IssuePassportTx(ctx, tx, id, IssuePassportInput{Label: &label, Scopes: scopes})
+	ttl := s.standingLifetime()
+	issued, err := IssuePassportTx(ctx, tx, id, IssuePassportInput{Label: &label, Scopes: scopes, TTL: &ttl})
 	if err != nil {
 		return ids.PassportID{}, err
 	}
@@ -294,10 +295,10 @@ func renderAgentGrant(spec string, answer agentgrant.Answer, found bool) agentsa
 	out.CredentialFundsAgent = credentialFundsAgent(spec, answer.PassportScopes)
 	if answer.Defaulted {
 		out.Defaulted = new(true)
-		out.DefaultRenewable = &answer.DefaultRenewable
 	} else {
 		out.DecidedAt = &answer.DecidedAt
 	}
+	out.StoppedAt = answer.StoppedAt
 	switch answer.State {
 	case agentgrant.StateGranted:
 		out.State = agentsapi.MyAgentGrantStateGranted

@@ -20,6 +20,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/compose/bookingnotice"
+	"github.com/margince/margince/backend/internal/compose/overnightnotice"
 	"github.com/margince/margince/backend/internal/compose/webformlead"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/notices"
@@ -273,13 +274,23 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 
 // mailedWithItsRecord says a kind's email shows the record it is about.
 func mailedWithItsRecord(kind string) bool {
-	return kind == notices.KindWebsiteLead || kind == notices.KindLeadSLA || notices.IsBooking(kind)
+	return kind == notices.KindWebsiteLead || kind == notices.KindLeadSLA || kind == notices.KindOvernightStopped || notices.IsBooking(kind)
 }
 
 // singleNoticeBody writes a notice mailed on its own, if the record it names is
 // still one its reader may open. A failed read is recorded on the notice.
 func (w *notificationMailWorker) singleNoticeBody(ctx, seatCtx context.Context, attempt *notices.EmailAttempt, words mailcopy.Copy) (body emailview.Content, stands bool) {
 	base := w.mail.PublicBaseURL
+	if attempt.Notice.Kind == notices.KindOvernightStopped {
+		stands, err := w.overnightStopStands(ctx, *attempt)
+		if err != nil {
+			w.recordMailFailure(ctx, attempt.Notice.ID, "what stopped could not be read")
+		}
+		if stands {
+			overnightnotice.WriteMail(&body, attempt.Notice, base, words)
+		}
+		return body, stands
+	}
 	if attempt.Notice.Kind == notices.KindLeadSLA {
 		body, stands, failure := webformlead.OverdueMail(seatCtx, w.db, *attempt, base, words, func(at time.Time) time.Time {
 			return recipientDeadline(seatCtx, w.pool, at)
@@ -316,6 +327,15 @@ func (w *notificationMailWorker) singleNoticeBody(ctx, seatCtx context.Context, 
 		body.Action(words.MeetingOpen, mailcopy.Destination(base, mailcopy.MeetingFragment(meeting.ID.String())))
 	}
 	return body, true
+}
+
+// overnightStopStands says the stop a notice tells of has not ended since.
+func (w *notificationMailWorker) overnightStopStands(ctx context.Context, attempt notices.EmailAttempt) (stands bool, err error) {
+	err = w.db.Tx(ctx, func(tx pgx.Tx) error {
+		stands, err = overnightnotice.StandsTx(ctx, tx, attempt.Recipient, grantableAgentNames())
+		return err
+	})
+	return stands, err
 }
 
 // recipient answers where this notice goes, and whether it should go at all.
@@ -412,6 +432,9 @@ func noticeMailFragment(notice notices.Notice) string {
 	}
 	if notice.Kind == notices.KindMeetingTeamRequest {
 		return mailcopy.MeetingSettingsFragment
+	}
+	if notice.Kind == notices.KindOvernightStopped {
+		return mailcopy.BriefMorningFragment
 	}
 	return mailcopy.WorklistFragment
 }
