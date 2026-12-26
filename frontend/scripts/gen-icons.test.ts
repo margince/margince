@@ -143,6 +143,16 @@ describe("reading one SVG", () => {
     ["a part hidden in other words", svg(`${move}.a{opacity:0.0}`, line)],
     ["a part dashed at rest", svg(`${move}.a{stroke-dasharray:1 3}`, line)],
     ["every path filled", svg(`${move}path{fill:red}`, line)],
+    [
+      "a path measured in other units",
+      svg("", '<path pathLength="100" d="M1 1"/>'),
+    ],
+    ["a path that draws nothing", svg(move, `${line}<path/>`)],
+    ["a group with a drawing of its own", svg("", '<g d="M1 1"></g>')],
+    [
+      "a dash on a path nobody measured",
+      svg(`${move}.a{stroke-dasharray:1}`, line),
+    ],
     ["another grid", '<svg viewBox="0 0 48 48"><path d="M1 1"/></svg>'],
   ])("refuses %s", (_what, text) => {
     expect(() => readIcon("probe", "drawn", text)).toThrow(/^probe: /);

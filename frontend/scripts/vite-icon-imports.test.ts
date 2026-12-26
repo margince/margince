@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "vite";
@@ -55,24 +61,41 @@ describe("an import from the icon index", () => {
 });
 
 describe("a dev server", () => {
-  it("starts over once names.json changes, and for no other file", async () => {
-    const root = mkdtempSync(join(tmpdir(), "icon-imports-"));
+  it("points at the new files once names.json changes, and starts over for no other", async () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "icon-imports-")));
     const icons = join(root, "src/design-system/icons");
-    mkdirSync(icons, { recursive: true });
+    mkdirSync(join(icons, "glyphs"), { recursive: true });
+    for (const id of ["mail", "post"])
+      writeFileSync(
+        join(icons, `glyphs/${id}.gen.ts`),
+        "export const icon = 1;",
+      );
+    writeFileSync(
+      join(root, "src/design-system/button.tsx"),
+      'import { Mail } from "./icons";\nexport const a = Mail;\n',
+    );
     writeFileSync(join(icons, "names.json"), JSON.stringify(NAMES));
     const server = await createServer({
       root,
       configFile: false,
       logLevel: "silent",
       server: { middlewareMode: true, ws: false },
+      optimizeDeps: { noDiscovery: true },
       plugins: [iconImports(root)],
     });
     try {
-      const restart = vi.spyOn(server, "restart").mockResolvedValue();
+      const restart = vi.spyOn(server, "restart");
+      const served = async () =>
+        (await server.transformRequest("/src/design-system/button.tsx"))?.code;
+      expect(await served()).toContain("glyphs/mail.gen");
       server.watcher.emit("change", join(icons, "motion.css"));
       expect(restart).not.toHaveBeenCalled();
-      server.watcher.emit("change", join(icons, "names.json"));
+      const names = join(icons, "names.json");
+      writeFileSync(names, JSON.stringify({ ...NAMES, Mail: "post" }));
+      server.watcher.emit("change", names);
       expect(restart).toHaveBeenCalledOnce();
+      await restart.mock.results[0].value;
+      expect(await served()).toContain("glyphs/post.gen");
     } finally {
       await server.close();
       rmSync(root, { recursive: true, force: true });

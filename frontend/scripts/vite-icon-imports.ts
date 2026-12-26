@@ -67,12 +67,14 @@ export function directIconImports(
 export function iconImports(root: string): Plugin {
   const icons = join(root, "src/design-system/icons");
   const namesFile = join(icons, "names.json");
-  const names: Record<string, string> = JSON.parse(
-    readFileSync(namesFile, "utf8"),
-  );
+  let names: Record<string, string> = {};
   return {
     name: "icon-imports",
     enforce: "pre",
+    // Read here and not above: a restart may keep this very plugin object.
+    configResolved: () => {
+      names = JSON.parse(readFileSync(namesFile, "utf8"));
+    },
     // A served module already points at the files the old names gave.
     configureServer: (server) => {
       server.watcher.on("change", (file) => {

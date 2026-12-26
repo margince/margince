@@ -175,6 +175,19 @@ export function refuseUnknownRest(
     }
 }
 
+/** A dash is a share of the path only under pathLength="1"; else it is a unit. */
+export function refuseUnmeasuredDash(
+  id: string,
+  sheet: Sheet,
+  part: Readonly<{ classes: readonly string[]; measured: boolean }>,
+): void {
+  const dashed = sheet.rest
+    .filter((rule) => names(rule.selector, part.classes))
+    .some((rule) => rule.declarations.some(([p]) => p === "stroke-dasharray"));
+  if (dashed && !part.measured)
+    throw new Error(`${id}: a dashed part has no pathLength="1"`);
+}
+
 export function sheetOf(id: string, css: string): Sheet {
   const frames: Keyframes = new Map();
   const hover: Rule[] = [];

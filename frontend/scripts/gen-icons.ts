@@ -20,6 +20,7 @@ import {
   hoverAnimations,
   type Keyframes,
   refuseUnknownRest,
+  refuseUnmeasuredDash,
   type Sheet,
   sheetOf,
 } from "./lib/icon-motion.ts";
@@ -66,7 +67,8 @@ type Element = {
   classes: string[];
   style: Record<string, string>;
   d?: string;
-  measured: boolean;
+  /** Only "1" is drawn. A part of a state we never set may have another. */
+  pathLength?: string;
   children: Element[];
 };
 type Part = { d?: string; move?: string; measured?: true; parts?: Part[] };
@@ -90,13 +92,13 @@ function element(id: string, tag: string, source: string): Element {
     tag: tag === "g" ? "g" : "path",
     classes: [],
     style: {},
-    measured: false,
     children: [],
   };
   for (const [name, value] of attributes(id, source)) {
     if (name === "class") made.classes = value.split(" ");
-    else if (name === "d" && /^[\dA-Za-z\s.,-]+$/.test(value)) made.d = value;
-    else if (name === "pathLength") made.measured = value === "1";
+    else if (name === "d" && tag === "path" && /^[\dA-Za-z\s.,-]+$/.test(value))
+      made.d = value;
+    else if (name === "pathLength" && tag === "path") made.pathLength = value;
     else if (name === "style" && /^(?:--[a-z]+:[\w\s.-]+(?:;|$))*$/.test(value))
       made.style = Object.fromEntries(
         value
@@ -104,10 +106,15 @@ function element(id: string, tag: string, source: string): Element {
           .filter(Boolean)
           .map((declaration) => declaration.split(":")),
       );
-    else throw new Error(`${id}: ${name}="${value}" is not one we draw`);
+    else
+      throw new Error(
+        `${id}: ${name}="${value}" on <${tag}> is not one we draw`,
+      );
   }
   return made;
 }
+
+const measured = (one: Element) => ({ ...one, measured: !!one.pathLength });
 
 /** The drawing as a tree of groups and paths; any other element is refused. */
 function drawing(id: string, body: string): Element[] {
@@ -122,6 +129,7 @@ function drawing(id: string, body: string): Element[] {
         return "";
       }
       const made = element(id, tag, source);
+      if (tag === "path" && !made.d) throw new Error(`${id}: a path has no d`);
       open[open.length - 1].children.push(made);
       if (!empty) open.push(made);
       return "";
@@ -158,6 +166,9 @@ export function readIcon(id: string, folder: string, text: string): Icon {
     for (const one of all) {
       if (sheet.hidden(one.classes)) continue;
       for (const name of one.classes) drawn.add(name);
+      if ((one.pathLength ?? "1") !== "1")
+        throw new Error(`${id}: pathLength="${one.pathLength}" is not drawn`);
+      refuseUnmeasuredDash(id, sheet, measured(one));
       const animations = hoverAnimations(id, sheet, one.classes, one.style);
       if (animations.length > 0) moving.set(one, animations);
       collect(one.children);
@@ -173,7 +184,7 @@ export function readIcon(id: string, folder: string, text: string): Icon {
 
   const names = new Map<string, string>();
   const className = (one: Element, animations: Animation[]) => {
-    const rule = cssOf(sheet, one, animations, total);
+    const rule = cssOf(sheet, measured(one), animations, total);
     const name = names.get(rule) ?? `icon-${id}-${names.size + 1}`;
     names.set(rule, name);
     return name;
@@ -188,7 +199,7 @@ export function readIcon(id: string, folder: string, text: string): Icon {
           {
             d: one.d,
             ...(move && { move }),
-            ...(one.measured && { measured: true }),
+            ...(one.pathLength && { measured: true }),
           },
         ];
       const parts = partsOf(one.children);
