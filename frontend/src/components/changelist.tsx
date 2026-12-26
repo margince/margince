@@ -5,41 +5,47 @@ import type { components } from "../api/schema";
 import { formatMoney } from "../format/format";
 import { formatDate, formatDateTime } from "../format/format.dates";
 import { INDUSTRY_FIELD, industryWords } from "../format/industry";
+import { formatPercent } from "../format/percent";
 import { type Locale, useLocale, useT } from "../i18n";
 import { historyFieldLabel } from "../lib/historyfieldlabels";
 import { useViewerZone } from "../lib/viewerzone";
 
 type MagicFieldChange = components["schemas"]["MagicFieldChange"];
 
+/** The words for one moved field: its name, and its old value to its new one. */
+export function useChangeWords() {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const format = { t, locale, zone };
+  return (change: MagicFieldChange) => ({
+    field: historyFieldLabel(change.field, t),
+    moved: t("magic.records.fromTo", {
+      from: valueText(change, change.before, change.before_label, format),
+      to: valueText(change, change.after, change.after_label, format),
+    }),
+  });
+}
+
 /** Every field the change moved, old value to new. */
 export function ChangeList({
   changes,
 }: Readonly<{ changes: readonly MagicFieldChange[] }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
+  const words = useChangeWords();
   if (changes.length === 0) {
     return null;
   }
-  const format = { t, locale, zone };
   return (
     <dl className="magic-changes">
-      {changes.map((change) => (
-        <div key={change.field}>
-          <dt className="t-caption">{historyFieldLabel(change.field, t)}</dt>
-          <dd>
-            {t("magic.records.fromTo", {
-              from: valueText(
-                change,
-                change.before,
-                change.before_label,
-                format,
-              ),
-              to: valueText(change, change.after, change.after_label, format),
-            })}
-          </dd>
-        </div>
-      ))}
+      {changes.map((change) => {
+        const { field, moved } = words(change);
+        return (
+          <div key={change.field}>
+            <dt className="t-caption">{field}</dt>
+            <dd>{moved}</dd>
+          </div>
+        );
+      })}
     </dl>
   );
 }
@@ -79,6 +85,11 @@ function valueText(
         ? industryWords(t, value)
         : t("magic.records.hidden_value");
     case "number":
+      // A chance is stored as whole points of a hundred.
+      return change.field.startsWith("win_probability") &&
+        typeof value === "number"
+        ? formatPercent(value / 100, format.locale)
+        : String(value);
     case "text":
       return String(value);
   }

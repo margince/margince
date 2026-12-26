@@ -22,6 +22,7 @@ import { submitDialogForm } from "./dialogsubmit";
 import { IconAction } from "./iconaction";
 import { Maximize2, Minimize2, X } from "./icons";
 import { usePresence } from "./presence";
+import { OnPaper } from "./voiceend";
 import "./atoms.css";
 
 type CloseThrough = (leave: () => void) => void;
@@ -238,7 +239,10 @@ export function Modal({
       >
         <UnsavedContext.Provider value={drafts}>
           <DialogCloseContext.Provider value={closeThrough}>
-            <OutsideMenu>{children}</OutsideMenu>
+            {/* A dialog is no part of the paper it was opened from. */}
+            <OnPaper value={false}>
+              <OutsideMenu>{children}</OutsideMenu>
+            </OnPaper>
           </DialogCloseContext.Provider>
         </UnsavedContext.Provider>
         {/* A draft the page's guard holds is the guard's question to ask. */}

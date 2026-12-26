@@ -3,7 +3,6 @@
 
 import { Badge, Button } from "../../design-system/atoms";
 import { useClipboardCopy } from "../../design-system/clipboardcopy";
-import { ListOrdered } from "../../design-system/icons";
 import { PanelBody, PanelRow } from "../../design-system/panel";
 import { formatNumber, formatPercent } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -121,7 +120,6 @@ export function TeamAgenda({ review }: Readonly<{ review: TeamWeeklyReview }>) {
   );
   return (
     <ReportCard
-      icon={ListOrdered}
       title={t("teamweekly.agenda.title")}
       aside={rows.length > 0 ? <CopyAgenda rows={rows} /> : undefined}
     >

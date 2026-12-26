@@ -765,6 +765,10 @@ a:not([class]):focus-visible {
   font-family: var(--fontFamilySerif);
   font-weight: var(--fontWeightRegular);
 }
+/* A pane on the paper is a section of it, so its head takes the same face. */
+.daily .panel[data-paper] {
+  --fontFamilyHeading: var(--fontFamilySerif);
+}
 
 /* Mono is for code, and only for code: an element that IS code — `<code>`,
    `<pre>`, `<samp>` — or the `.code-block` below. Everything else, an id, a key

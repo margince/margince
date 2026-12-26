@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { PartialMark } from "../../components/partialmark";
-import { Badge } from "../../design-system/atoms";
 import { DataTable } from "../../design-system/datatable";
 import { isoWeekBefore, isoWeekOf } from "../../format/calendarday";
 import {
@@ -218,8 +217,8 @@ export function HeadlineFigures({
 }
 
 /**
- * One headline figure: its name, and the count with what it is out of or, for
- * deals won, their worth. Under it come the share as a bar and the change.
+ * One headline figure: the count with what it is out of, then its name. Under
+ * them come the worth of the deals won and the change on last week.
  */
 function HeadlineTile({
   figure,
@@ -252,9 +251,8 @@ function HeadlineTile({
   const second = counted ? undefined : reading.detail;
   return (
     <div className="brief-report-tile">
-      <span className="brief-report-tile-label">{figure.label}</span>
       <span className="brief-report-tile-figure">
-        <span className="brief-report-tile-value t-num">
+        <span className="t-num" data-testid="tile-value">
           {counted ? formatNumber(share?.filled ?? count, locale) : "—"}
         </span>
         {counted && share && (
@@ -262,23 +260,12 @@ function HeadlineTile({
             {`/ ${formatNumber(share.total, locale)}`}
           </span>
         )}
-        {counted && pipeline && (
-          <span className="brief-report-tile-money t-num">
-            {formatMoney(pipeline.won_minor, pipeline.currency, locale)}
-            <PartialMark coverage={coverageOfWire(review.pipeline_coverage)} />
-          </span>
-        )}
       </span>
-      {/* The share as a bar under the words that state it, so a screen
-          reader is not read it twice. */}
-      {counted && share && (
-        <span className="brief-report-tile-bar" aria-hidden="true">
-          <span
-            data-down={delta !== undefined && delta < 0}
-            style={{
-              inlineSize: `${Math.round((Math.min(share.filled, share.total) / share.total) * 100)}%`,
-            }}
-          />
+      <span className="brief-report-tile-label">{figure.label}</span>
+      {counted && pipeline && (
+        <span className="brief-report-tile-money t-caption t-num">
+          {formatMoney(pipeline.won_minor, pipeline.currency, locale)}
+          <PartialMark coverage={coverageOfWire(review.pipeline_coverage)} />
         </span>
       )}
       {first && (
@@ -288,22 +275,14 @@ function HeadlineTile({
         <span className="brief-report-figure-line t-caption">{second}</span>
       )}
       {delta !== undefined && (
-        <span className="brief-report-figure-delta">
-          <Badge tone={deltaTone(delta)} wrap>
-            {t("brief.report.vsPrior", {
-              delta: formatSignedNumber(delta, locale),
-            })}
-          </Badge>
+        <span className="brief-report-figure-line t-caption t-num">
+          {t("brief.report.vsPrior", {
+            delta: formatSignedNumber(delta, locale),
+          })}
         </span>
       )}
     </div>
   );
-}
-
-/** A week up reads as good news and a week down as a warning; level is level. */
-function deltaTone(delta: number): "success" | "danger" | "default" {
-  if (delta > 0) return "success";
-  return delta < 0 ? "danger" : "default";
 }
 
 type TableRow = Readonly<{

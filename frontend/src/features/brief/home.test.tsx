@@ -52,12 +52,25 @@ async function dealWithDetails(name: string) {
     ".daily-deal",
   );
   if (!row) throw new Error(`no row for ${name}`);
-  const details = within(row).queryByRole("button", {
-    name: en["daily.deals.details"],
-  });
-  expect(details).toBeTruthy();
-  if (details) fireEvent.click(details);
+  fireEvent.click(
+    within(row).getByRole("button", {
+      name: en["daily.deals.detailsOf"].replace("{name}", name),
+    }),
+  );
   return within(row);
+}
+
+/** A deal's win chance on its row: the figure that holds its reason. */
+async function chanceOf(figure: string) {
+  const chance = await waitFor(() => {
+    const found = [...document.querySelectorAll(".daily-deal .score-words")]
+      .find((el) => el.textContent?.endsWith(` ${figure}`))
+      ?.closest<HTMLElement>(".readonly-value");
+    if (!found) throw new Error(`no chance of ${figure}`);
+    return found;
+  });
+  expect(chance.tabIndex).toBe(0);
+  return chance;
 }
 
 /** The front page's lead: the day's first recommendation, or the band in its place. */
@@ -381,7 +394,8 @@ it("names today's next meeting on the strip and opens the day with every start t
   ).closest("button");
   if (!chip) throw new Error("the day's chip is not drawn");
   expect(chip.textContent).toMatch(/\d{1,2}:\d{2}/);
-  expect(screen.queryByText("Offsite day")).toBeNull();
+  // The day's own line names both; the start times wait in the opened day.
+  expect(chip.textContent).toContain("Offsite day");
   fireEvent.click(chip);
   const day = await screen.findByRole("dialog");
   const rows = within(day).getAllByRole("listitem");
@@ -487,9 +501,9 @@ it("names each row as a group and each verb by its item, and names the jump targ
   expect(
     screen.getByRole("button", { name: `${en["home.other.open"]}: One` }),
   ).toBeTruthy();
-  const deals = screen.getByRole("region", { name: en["daily.page.deals"] });
+  const deals = screen.getByRole("region", { name: en["daily.deals.mine"] });
   expect(
-    within(deals).getByRole("heading", { level: 4, name: "Deal a" }),
+    within(deals).getByRole("heading", { level: 3, name: "Deal a" }),
   ).toBeTruthy();
   expect(
     screen.getByRole("region", { name: en["daily.other.title"] }),
@@ -587,7 +601,7 @@ it("links the first action to its record without turning a progress event into a
   expect(
     story.getByRole("link", { name: "Ines Brandt" }).getAttribute("href"),
   ).toContain(id);
-  expect(story.getByRole("heading", { level: 3 }).textContent).toContain(
+  expect(story.getByRole("heading", { level: 2 }).textContent).toContain(
     wholeEnd(why),
   );
   expect(
@@ -813,11 +827,8 @@ it("keeps a colleague's waiting assessment and explains the reviewed probability
     ]),
   );
   renderHome();
-  const sentence = await screen.findByText(text);
-  expect(sentence.closest(".home-row-say-inline")).toBeNull();
-  const why = await screen.findByRole("button", {
-    name: en["deal.winProbability.why"],
-  });
+  expect(await screen.findByText(text)).toBeTruthy();
+  const why = await chanceOf("25%");
   act(() => why.focus());
   const tip = await screen.findByRole("tooltip");
   expect(tip.textContent).toContain("The default for this stage is 60%.");
@@ -834,10 +845,8 @@ it("keeps a reviewed zero distinct from missing data and makes no claim about it
     ]),
   );
   renderHome();
-  const why = await screen.findByRole("button", {
-    name: en["deal.winProbability.why"],
-  });
-  expect(why.parentElement?.textContent).toContain("0%");
+  const why = await chanceOf("0%");
+  expect(document.querySelectorAll(".daily-deal .score-words")).toHaveLength(1);
   act(() => why.focus());
   expect((await screen.findByRole("tooltip")).textContent).toContain(
     en["deal.winChance.unavailable"],
@@ -854,9 +863,7 @@ it("reports a manual forecast without guessing that a colleague set it", async (
     ]),
   );
   renderHome();
-  const why = await screen.findByRole("button", {
-    name: en["deal.winProbability.why"],
-  });
+  const why = await chanceOf("70%");
   act(() => why.focus());
   const tip = await screen.findByRole("tooltip");
   expect(tip.textContent).toContain(en["deal.winProbability.reason.human"]);
@@ -878,13 +885,11 @@ it("shows a live urgent task under Up next even without an AI pick", async () =>
   expect(next.getByText(en["nav.worklist"])).toBeTruthy();
   expect(
     next.getByText("Confirm delivery date").closest("[data-voice]"),
-  ).not.toBeNull();
+  ).toBeNull();
   expect(screen.queryByText(en["daily.priority.quiet"])).toBeNull();
-  await userEvent.setup().click(
-    next.getByRole("button", {
-      name: new RegExp(wholeEnd("Confirm delivery date")),
-    }),
-  );
+  await userEvent
+    .setup()
+    .click(next.getByRole("button", { name: /Confirm delivery date/ }));
   const drawer = await screen.findByRole("dialog");
   await waitFor(() => expect(drawer.textContent).toContain(task.title));
   expect(window.location.hash).toContain("queue=1");

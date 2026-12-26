@@ -4,10 +4,13 @@
 package attention
 
 import (
+	"context"
 	"log/slog"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
@@ -27,6 +30,7 @@ type HomePriorities struct {
 	evidence      map[string]ids.UUID
 	chances       map[string]winprobability.Chance
 	probabilities map[string]int
+	live          map[ids.UUID]winprobability.Chance
 }
 
 // PersonalPriorities leaves unassessed work visible when a review is missing or partial.
@@ -266,16 +270,45 @@ func (p *HomePriorities) Describe(row *commonapi.HomeDealRow, received time.Time
 	return p.describeDecision(row, received)
 }
 
-func (p HomePriorities) describeChance(row *commonapi.HomeDealRow) {
-	if chance, ok := p.chances[row.Id.String()]; ok {
-		row.WinProbability = &chance.Percent
-		source := commonapi.HomeDealRowWinProbabilitySource(chance.Source)
-		if source.Valid() {
-			row.WinProbabilitySource = &source
-			row.WinChance = deals.WireWinChance(chance)
+// ReadLiveChances reads, in one call, the win chance the Deals screens show now
+// for each deal the review holds none for. The caller has admitted the deals.
+func (p *HomePriorities) ReadLiveChances(ctx context.Context, tx pgx.Tx, now time.Time, open []deals.HomeDeal, read deals.WinChanceReader) error {
+	var unreviewed []ids.UUID
+	for _, deal := range open {
+		key := deal.ID.String()
+		_, explained := p.chances[key]
+		_, bare := p.probabilities[key]
+		if !explained && !bare {
+			unreviewed = append(unreviewed, deal.ID)
 		}
-	} else if percent, ok := p.probabilities[row.Id.String()]; ok {
-		row.WinProbability = &percent
+	}
+	if len(unreviewed) == 0 {
+		return nil
+	}
+	live, err := read(ctx, tx, now, unreviewed)
+	if err != nil {
+		return err
+	}
+	p.live = live
+	return nil
+}
+
+func (p HomePriorities) describeChance(row *commonapi.HomeDealRow) {
+	chance, ok := p.chances[row.Id.String()]
+	if !ok {
+		if percent, reviewed := p.probabilities[row.Id.String()]; reviewed {
+			row.WinProbability = &percent
+			return
+		}
+		if chance, ok = p.live[ids.UUID(row.Id)]; !ok {
+			return
+		}
+	}
+	row.WinProbability = &chance.Percent
+	source := commonapi.HomeDealRowWinProbabilitySource(chance.Source)
+	if source.Valid() {
+		row.WinProbabilitySource = &source
+		row.WinChance = deals.WireWinChance(chance)
 	}
 }
 

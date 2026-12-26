@@ -68842,12 +68842,12 @@ export interface components {
             expected_close_past?: boolean;
             stage_label?: string | null;
             /**
-             * @description Source of the forecast at review time.
+             * @description Where `win_probability` comes from: `stage` while the deal follows its stage, `human` when a colleague set it, `margince` when Margince set it. Absent when a saved review holds the figure without its source.
              * @enum {string}
              */
             win_probability_source?: "stage" | "human" | "margince";
             win_chance?: components["schemas"]["DealWinChance"];
-            /** @description The Deals forecast at review.as_of. Absent without a reviewed forecast. A later change can make the live Deals figure differ. */
+            /** @description The chance this deal is won, in percent. A saved review gives the Deals figure at `review.as_of`, and a later change can make the live figure differ. A deal the review holds no figure for gets the live Deals figure at this read. Absent when that read failed. */
             win_probability?: number;
             /** @description The deal amount. Null with `amount_masked` true when the reader may not see it. */
             amount?: components["schemas"]["Money"];

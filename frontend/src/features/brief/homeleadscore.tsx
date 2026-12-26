@@ -11,7 +11,8 @@ export function useHomeLeadScore(
     "score" | "score_hidden" | "score_reason" | "score_override_reason"
   >,
   hidden: boolean,
-  placement: "panel" | "card" = "card",
+  placement: "panel" | "card" | "print" = "card",
+  also?: readonly (string | undefined)[],
 ) {
   const [focused, setFocused] = useState(false);
   return {
@@ -24,7 +25,9 @@ export function useHomeLeadScore(
       <LeadScoreMark
         lead={lead}
         showReason={focused && placement === "card"}
-        tabStop={placement === "panel"}
+        tabStop={placement !== "card"}
+        words={placement === "print"}
+        also={also}
       />
     ),
   };

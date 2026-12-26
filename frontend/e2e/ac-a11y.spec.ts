@@ -673,6 +673,9 @@ test.describe("WCAG 2.2 AA (axe), Home and the drawer", () => {
         await expect(
           drawer.locator(".home-queue .work-row").first(),
         ).toBeVisible();
+        // The drawer opens under the pointer, which may rest on a tip.
+        await page.mouse.move(0, 0);
+        await expect(page.getByRole("tooltip")).toHaveCount(0);
         await expectNoAaViolations(
           page,
           `home drawer — queue (${size.name}, ${scheme})`,
@@ -681,6 +684,8 @@ test.describe("WCAG 2.2 AA (axe), Home and the drawer", () => {
         await expect(
           drawer.getByRole("heading", { level: 2 }).first(),
         ).toBeVisible();
+        await page.mouse.move(0, 0);
+        await expect(page.getByRole("tooltip")).toHaveCount(0);
         await expectNoAaViolations(
           page,
           `home drawer — item (${size.name}, ${scheme})`,
