@@ -80,8 +80,9 @@ const dayEnd = (day: ISODate, zone: string) =>
 
 /** The meetings the range read holds for a day, or null for a day it did not
  *  reach: a cut page counts only the days that end before where it stopped.
- *  With no calendar feeding the list, a day without meetings is unknown, not free. */
-function rangeLookup(range: RangeRead, zone: string) {
+ *  With no calendar feeding the list, a day without meetings is unknown, not free.
+ *  `partly` keeps what was read of a cut day, for a page that says it was cut. */
+function rangeLookup(range: RangeRead, zone: string, partly = false) {
   const byDay = new Map<string, CalendarMeeting[]>();
   for (const meeting of range.meetings) {
     const day = activityDate(meeting.at, meeting.precision, zone);
@@ -91,7 +92,7 @@ function rangeLookup(range: RangeRead, zone: string) {
   const { cutAt } = range;
   return (day: ISODate): CalendarMeeting[] | null =>
     cutAt !== undefined && dayEnd(day, zone) > cutAt
-      ? null
+      ? (partly && byDay.get(day)) || null
       : (byDay.get(day) ?? none);
 }
 
@@ -115,9 +116,10 @@ export function calendarDays(
   zone: string,
   home: readonly CalendarMeeting[] | undefined,
   range: RangeRead | undefined,
+  partly = false,
 ): readonly CalendarDay[] {
   const { first, last } = calendarSpan(today);
-  const lookup = range ? rangeLookup(range, zone) : () => null;
+  const lookup = range ? rangeLookup(range, zone, partly) : () => null;
   const minutes = new Map(range?.meetings.map((m) => [m.id, m.minutes]));
   const homeToday = home?.map((m) => ({
     ...m,

@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { ErrorLine } from "../../design-system/errorline";
 import { IconAction } from "../../design-system/iconaction";
 import { RefreshCcw } from "../../design-system/icons";
+import { SparksMark } from "../../design-system/sparksmark";
 import { calendarDay } from "../../format/calendarday";
 import { formatNumber } from "../../format/format";
 import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";
@@ -14,15 +15,13 @@ import { type HomeDeals, useRefreshHomeReview } from "../../lib/homedeals";
 import { problemDetailsOf, problemStatus } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 
-export function DailyPreparation({
-  data,
-  folded,
-}: Readonly<{ data: HomeDeals; folded: boolean }>) {
+/** When the edition was prepared, and the button that asks for a new one. */
+export function DailyPreparation({ data }: Readonly<{ data: HomeDeals }>) {
   const available = data.refresh_state
     ? data.refresh_state !== "unavailable"
     : data.review && data.review.coverage !== "unavailable";
   const prepared = <DailyPrepared data={data} />;
-  if (folded || !available) return prepared;
+  if (!available) return prepared;
   return (
     <DailyRefresh
       key={data.review?.as_of}
@@ -64,7 +63,18 @@ export function DailyRefresh({
     (legacy && now - refresh.submittedAt < 10 * 60_000);
   return (
     <>
-      {prepared}
+      <span className="daily-prepared-row">
+        {prepared}
+        <IconAction
+          inline
+          icon={<RefreshCcw aria-hidden />}
+          label={t("home.refresh.request")}
+          tipSide="below-end"
+          pending={refresh.isPending}
+          disabled={queued}
+          onClick={() => refresh.mutate()}
+        />
+      </span>
       {queued && (
         <span role="status">
           {state === "running"
@@ -75,15 +85,6 @@ export function DailyRefresh({
       {state === "failed" && !refresh.isError && (
         <span role="status">{t("agent.activity.homeReview.failed")}</span>
       )}
-      <IconAction
-        inline
-        icon={<RefreshCcw aria-hidden />}
-        label={t("home.refresh.request")}
-        tipSide="below-end"
-        pending={refresh.isPending}
-        disabled={queued}
-        onClick={() => refresh.mutate()}
-      />
       {refresh.isError && (
         <span className="daily-refresh-error">
           <ErrorLine inline>
@@ -146,5 +147,10 @@ export function DailyPrepared({ data }: Readonly<{ data: HomeDeals }>) {
     ? clock
     : [formatDayMonth(at, locale, zone), clock].join(" · ");
   const label = waiting ? "home.meta.retry" : "home.meta.prepared";
-  return <span>{t(label, { time })}</span>;
+  return (
+    <span className="daily-prepared-at">
+      <SparksMark />
+      {t(label, { time })}
+    </span>
+  );
 }

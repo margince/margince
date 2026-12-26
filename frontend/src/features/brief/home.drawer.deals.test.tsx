@@ -45,15 +45,17 @@ function answer(body: ReturnType<typeof homeDeals>) {
   return stubApi({ "GET /home/deals": () => jsonResponse(body) });
 }
 
-/** A group of the front page's Deals section, found by its heading. */
-async function dealGroup(title: string) {
-  const heading = await screen.findByRole("heading", {
-    level: 3,
-    name: new RegExp(`^${title}`),
-  });
-  const group = heading.closest<HTMLElement>(".daily-deal-group");
-  if (!group) throw new Error(`no group under ${title}`);
-  return within(group);
+/** One list of the front page's deals: the reader's own, or the others at their companies. */
+async function dealGroup(group: "mine" | "other") {
+  return within(
+    await waitFor(() => {
+      const list = document.querySelector<HTMLElement>(
+        `.daily-deal-list[data-group="${group}"]`,
+      );
+      if (!list) throw new Error(`no list of ${group}`);
+      return list;
+    }),
+  );
 }
 
 /** A deal's row in the Deals section, with the facts behind it opened. */
@@ -62,10 +64,11 @@ async function dealWithDetails(name: string) {
     ".daily-deal",
   );
   if (!row) throw new Error(`no row for ${name}`);
-  const details = within(row).queryByRole("button", {
-    name: en["daily.deals.details"],
-  });
-  expect(details).toBeNull();
+  fireEvent.click(
+    within(row).getByRole("button", {
+      name: en["daily.deals.detailsOf"].replace("{name}", name),
+    }),
+  );
   return within(row);
 }
 
@@ -284,8 +287,15 @@ it("separates my deals from other owners at my companies and respects withheld n
   ];
   answer(homeDeals(deals));
   render(<BriefScreen />);
-  const mine = await dealGroup(en["daily.deals.mine"]);
-  const accounts = await dealGroup(en["daily.deals.others"]);
+  const mine = await dealGroup("mine");
+  // The others wait behind one press, which counts them.
+  expect(document.querySelector('[data-group="other"]')).toBeNull();
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: en["daily.deals.othersCount_other"].replace("{count}", "3"),
+    }),
+  );
+  const accounts = await dealGroup("other");
   expect(await mine.findByText("Deal owned")).toBeTruthy();
   expect(accounts.queryByText("Deal owned")).toBeNull();
   expect(await accounts.findByText("Mira Weber’s deal")).toBeTruthy();
@@ -319,13 +329,8 @@ it("shows a shared account's deadline and task without assigning the reader work
     ]),
   );
   render(<BriefScreen />);
-  const shared = await dealGroup(en["daily.deals.others"]);
-  expect(
-    screen.queryByRole("heading", {
-      level: 3,
-      name: new RegExp(`^${en["daily.deals.mine"]}`),
-    }),
-  ).toBeNull();
+  const shared = await dealGroup("other");
+  expect(document.querySelector('[data-group="mine"]')).toBeNull();
   const row = await dealWithDetails("Deal team");
   expect(row.getAllByText(/Check delivery dates/).length).toBeGreaterThan(0);
   expect(
@@ -337,7 +342,7 @@ it("shows a shared account's deadline and task without assigning the reader work
     shared.queryByText(/Act now|Your follow-up|is answering|Mail is captured/),
   ).toBeNull();
   // No entry of the reader's Worklist stands for it.
-  expect(shared.queryByRole("button", { name: /Deal team/ })).toBeNull();
+  expect(shared.queryByRole("button", { name: "Deal team" })).toBeNull();
 });
 
 it("dates the review from its email even if it predates the brief", async () => {
@@ -530,9 +535,7 @@ it("shows the scheduled time once even if a saved rule names yesterday's relativ
   const title = await screen.findByText("Deal next");
   const row = title.closest(".daily-deal");
   expect(row?.textContent).not.toContain("Next date: tomorrow.");
-  expect(row?.querySelector(".daily-deal-meta span")?.textContent).toMatch(
-    /\d/,
-  );
+  expect(row?.querySelector(".daily-due")?.textContent).toMatch(/\d/);
 });
 
 it("opens a routine deal in the drawer even when planning a task is optional", async () => {
@@ -573,10 +576,16 @@ it("keeps a waiting deal visible with the last review and a way to open it", asy
     ),
   );
   render(<BriefScreen />);
-  const mine = await dealGroup(en["daily.deals.mine"]);
-  expect(mine.getByText(why)).toBeTruthy();
+  const mine = await dealGroup("mine");
   expect(mine.getByText(`Company ${id}`)).toBeTruthy();
-  expect(screen.getAllByText(why)).toHaveLength(2);
+  // The story above says it, so the row says it only once it is opened.
+  expect(screen.getAllByText(why)).toHaveLength(1);
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: en["daily.deals.detailsOf"].replace("{name}", "Pilot"),
+    }),
+  );
+  expect(mine.getByText(why)).toBeTruthy();
   expect(
     screen.getByText(
       en["homeReview.prepared"].replace(

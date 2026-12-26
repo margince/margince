@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { TrendingUp } from "../../design-system/icons";
 import { PanelRow } from "../../design-system/panel";
 import { ReportCard } from "./brief.reportcard";
 
@@ -11,7 +10,6 @@ const meta: Meta<typeof ReportCard> = {
   component: ReportCard,
   parameters: { layout: "padded" },
   args: {
-    icon: TrendingUp,
     title: "Pipeline movement",
     children: <PanelRow>Pilot rollout moved to Negotiation</PanelRow>,
   },

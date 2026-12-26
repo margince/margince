@@ -32,6 +32,20 @@ export function useHomeSectionVisible(section: ExtensionHomeSection) {
   );
 }
 
+/** Whether this section stands right after that one, with nothing a unit put between. */
+export function useHomeSectionFollows(
+  section: ExtensionHomeSection,
+  before: ExtensionHomeSection,
+) {
+  const slots = useContext(Layout);
+  if (slots === null) return true;
+  const at = slots.findIndex(
+    (slot) => slot.kind === "core" && slot.section === section,
+  );
+  const previous = slots[at - 1];
+  return previous?.kind === "core" && previous.section === before;
+}
+
 /**
  * A section a unit adds to Home, drawn as the core draws its own. A render
  * failure stays in this section behind a retry. A unit that loads late shows

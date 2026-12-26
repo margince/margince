@@ -13,7 +13,7 @@ import { germanReviewDates } from "../../lib/reviewcopy";
 import { removeStored, STORAGE_KEYS } from "../../lib/storage";
 import { render } from "../../testing/brief.testkit";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
-import { DailyDeals } from "./daily.deals";
+import { DailyDeals, DealsPage } from "./daily.deals";
 import { DailyOther } from "./daily.other";
 import { dealCopy } from "./daily.pipeline";
 import { dealTasks } from "./daily.tasks";
@@ -43,6 +43,7 @@ const bare = (id: string) =>
   dealRow(id, "review", {
     name: `Deal ${id}`,
     reader_role: "account_owner",
+    stage_label: undefined,
     source: { kind: "none" },
   });
 
@@ -61,10 +62,9 @@ const milestone = {
 it("closes every row with the section's command, a row opened by hand too", async () => {
   const user = userEvent.setup();
   render(
-    <DailyDeals
+    <DealsPage
       data={homeDeals([withFacts("a"), withFacts("b", { rank: 2 })])}
       read={read}
-      full
     />,
   );
   const [first] = detailsButtons();
@@ -103,14 +103,15 @@ it.each([false, true])(
     const text =
       "Ask the buyer to confirm the new launch date.\nThe team needs a date before it can book the installation. Ask whether the second week of May still works.";
     row.sentence = { ...row.sentence, text, made_by: "model" };
-    render(<DailyDeals data={homeDeals([row])} read={read} full={full} />);
+    const Deals = full ? DealsPage : DailyDeals;
+    render(<Deals data={homeDeals([row])} read={read} />);
     const advice = screen.getByText(/Ask the buyer to confirm/);
     expect(advice.textContent).toBe(wholeEnd(text));
     expect(advice.closest("[data-voice]")?.hasAttribute("data-inline")).toBe(
       true,
     );
     expect(advice.hasAttribute("data-clamp")).toBe(false);
-    expect(detailsButtons()).toHaveLength(0);
+    expect(document.querySelectorAll(".daily-deal-more")).toHaveLength(0);
   },
 );
 
@@ -120,22 +121,21 @@ it("sets a rule's sentence in the voice, and its suggested state as no claim of 
   const text = screen.getByText(row.sentence.text);
   expect(text.closest("[data-voice]")).not.toBeNull();
   const state = screen.getByText(en["home.state.suggested"]);
-  expect(state.closest(".badge")?.classList).not.toContain("badge-ai");
+  expect(state.closest("[data-voice], .badge-ai")).toBeNull();
 });
 
 it("draws no Details control on a row without facts", () => {
   render(
-    <DailyDeals
+    <DealsPage
       data={homeDeals([bare("a"), withFacts("b", { rank: 2 })])}
       read={read}
-      full
     />,
   );
   expect(detailsButtons()).toHaveLength(1);
 });
 
 it("draws no section command when no row has facts", () => {
-  render(<DailyDeals data={homeDeals([bare("a")])} read={read} full />);
+  render(<DealsPage data={homeDeals([bare("a")])} read={read} />);
   expect(detailsButtons()).toHaveLength(0);
   expect(
     screen.queryByRole("button", { name: en["daily.deals.allDetails"] }),
@@ -144,7 +144,7 @@ it("draws no section command when no row has facts", () => {
 
 it("shows a reviewed forecast of 0% and nothing for a deal without one", () => {
   render(
-    <DailyDeals
+    <DealsPage
       data={homeDeals(
         [
           bare("a"),
@@ -161,17 +161,15 @@ it("shows a reviewed forecast of 0% and nothing for a deal without one", () => {
         },
       )}
       read={read}
-      full
     />,
   );
   const rows = screen.getAllByRole("listitem");
-  const ring = (row: HTMLElement) =>
-    row.querySelector(".daily-deal-forecast .probability-ring")?.textContent ??
-    null;
-  expect(rows.map(ring)).toEqual([
+  const chance = (row: HTMLElement) =>
+    row.querySelector(".score-words")?.textContent ?? null;
+  expect(rows.map(chance)).toEqual([
     null,
-    `${en["deal.winProbability"]}: 0%`,
-    `${en["deal.winProbability"]}: 40%`,
+    `${en["daily.deals.chance"]} 0%`,
+    `${en["daily.deals.chance"]} 40%`,
   ]);
 });
 
@@ -182,7 +180,7 @@ it("lists five deals on the front page and counts every one in See all", async (
   );
   render(<DailyDeals data={homeDeals(deals)} read={read} />);
   expect(
-    screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent),
+    screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
   ).toEqual(["Deal d0", "Deal d1", "Deal d2", "Deal d3", "Deal d4"]);
   await user.click(screen.getByRole("button", { name: "See all 7 deals" }));
   expect(window.location.hash).toContain("daily=deals");
@@ -190,11 +188,10 @@ it("lists five deals on the front page and counts every one in See all", async (
 
 it("keeps the supplied change column on the full Deals page", () => {
   render(
-    <DailyDeals
+    <DealsPage
       data={homeDeals([bare("a")], [], { progress: [milestone] })}
       read={read}
       aside={<p>Summary</p>}
-      full
     />,
   );
   expect(
@@ -229,10 +226,11 @@ it("titles the recap by what the reader moved forward", () => {
     name: en["daily.moved.title"],
   });
   expect(within(recap).getByText("Fleet renewal")).not.toBeNull();
-  expect(within(recap).getByText("Scoping to Proposal")).toBeTruthy();
+  expect(within(recap).getByText(/Scoping to Proposal/)).toBeTruthy();
 });
 
-it("separates the seller’s expired forecast from a date the owner must confirm", () => {
+it("separates the seller’s expired forecast from a date the owner must confirm", async () => {
+  const user = userEvent.setup();
   const stale = {
     expected_close_date: "2099-01-01",
     expected_close_past: true,
@@ -243,7 +241,11 @@ it("separates the seller’s expired forecast from a date the owner must confirm
     dealRow("mine", "review", stale),
     withFacts("theirs", stale),
   ]);
-  render(<DailyDeals data={data} read={read} full />);
+  render(<DealsPage data={data} read={read} />);
+  expect(screen.getAllByText(/^Close was due/)).toHaveLength(2);
+  await user.click(
+    screen.getByRole("button", { name: en["daily.deals.allDetails"] }),
+  );
   expect(screen.getByText(/Confirm status and update the date/)).toBeTruthy();
   expect(screen.getByText(/Owner confirmation needed/)).toBeTruthy();
   expect(screen.getAllByText("90%")).toHaveLength(2);
@@ -297,17 +299,17 @@ it("keeps associated deals out of the personal total in the section header", () 
     bare("f"),
   ]);
   const { rerender } = render(<DailyDeals data={data} read={read} />);
-  expect(document.querySelector(".daily-foot.t-num")?.textContent).toBe(
-    "€12,000",
-  );
+  const total = () =>
+    document.querySelector("#home-deals .daily-section-note")?.textContent;
+  expect(total()).toBe("€12,000");
   expect(screen.queryByText(/My deals · .*\$/)).toBeNull();
   expect(screen.getByRole("button", { name: "DE · Renewal" })).toBeTruthy();
   expect(mine.name).toBe("Deal - DE- Renewal");
   rerender(<DailyDeals data={data} read={{ ...read, refreshFailed: true }} />);
-  expect(document.querySelector(".daily-foot.t-num")).toBeNull();
+  expect(total()).toBeUndefined();
 });
 
-it("places a colleague check first and keeps background advice in the full section", () => {
+it("places a colleague check first and keeps background advice behind a press", async () => {
   const active = "01a00000-aaaa-7000-8000-000000000001";
   const quiet = "01a00000-aaaa-7000-8000-000000000002";
   const background = "No task for you.";
@@ -343,14 +345,47 @@ it("places a colleague check first and keeps background advice in the full secti
   const { rerender } = render(<DailyDeals data={data} read={read} />);
   expect(screen.queryByText("Old renewal")).toBeNull();
   expect(screen.getByText("Supplier quote")).toBeTruthy();
-  rerender(<DailyDeals data={data} read={read} full />);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Show 1 more" }));
+  expect(screen.getByText("Old renewal")).toBeTruthy();
+  rerender(<DealsPage data={data} read={read} />);
   expect(
     screen.getAllByRole("heading", { level: 4 }).map((el) => el.textContent),
   ).toEqual(["Supplier quote", "Old renewal"]);
   expect(screen.getByText(background)).toBeTruthy();
 });
 
-it("celebrates once, then lets the reader reopen or dismiss the story without losing history", async () => {
+it("opens colleagues' deals that all sit in the background, beside one's own", async () => {
+  const data = homeDeals(
+    [dealRow("mine", "review"), { ...bare("quiet"), name: "Old renewal" }],
+    [],
+    {
+      review: {
+        coverage: "complete",
+        decisions: [
+          { obligation: "deal:quiet", action: "routine", why: "No task." },
+        ],
+      },
+    },
+  );
+  render(<DailyDeals data={data} read={read} />);
+  expect(screen.queryByText("Old renewal")).toBeNull();
+  await userEvent
+    .setup()
+    .click(
+      screen.getByRole("button", { name: "Other deal at my companies (1)" }),
+    );
+  expect(screen.getByText("Old renewal")).toBeTruthy();
+});
+
+it("counts the deals a reader who owns none sees, on the page's title", () => {
+  render(<DealsPage data={homeDeals([bare("a"), bare("b")])} read={read} />);
+  expect(
+    screen.getByRole("heading", { level: 2, name: "2 open deals" }),
+  ).toBeTruthy();
+});
+
+it("shows a milestone until the reader closes it, and keeps it in the look back", async () => {
   const user = userEvent.setup();
   const day = homeDeals([], [], { progress: [milestone] });
   const story = <DailyWin data={day} />;
@@ -358,11 +393,14 @@ it("celebrates once, then lets the reader reopen or dismiss the story without lo
   removeStored(STORAGE_KEYS.dailyMilestones);
   try {
     const first = render(story);
-    expect(button(en["daily.win.fold"])).toBeTruthy();
+    expect(document.querySelector(".daily-win[data-enter]")).toBeTruthy();
     first.unmount();
     const second = render(story);
-    await user.click(button(en["daily.win.unfold"]));
-    expect(button(en["daily.win.fold"])).toBeTruthy();
+    // The second showing stands still.
+    expect(document.querySelector(".daily-win[data-enter]")).toBeNull();
+    await user.click(button(en["daily.win.trail"]));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    await user.keyboard("{Escape}");
     await user.click(button(en["daily.win.close"]));
     second.unmount();
     render(
@@ -394,22 +432,15 @@ it("leads with a win once and keeps a later step available after dismissal", asy
     <DailyWin data={homeDeals([], [], { progress: [step, milestone] })} />,
   );
   expect(screen.getByText(/Fleet renewal/)).toBeTruthy();
-  await user.click(screen.getByRole("button", { name: en["daily.win.fold"] }));
-  expect(screen.getByText(/Fleet renewal/)).toBeTruthy();
-  await user.click(
-    screen.getByRole("button", { name: en["daily.win.unfold"] }),
-  );
-  expect(screen.getByText(/Fleet renewal/)).toBeTruthy();
   await user.click(screen.getByRole("button", { name: en["daily.win.close"] }));
   expect(screen.getByText(/Newer step/)).toBeTruthy();
 });
 
 it("keeps the side column on the Deals page even when only closed deals changed", () => {
   render(
-    <DailyDeals
+    <DealsPage
       data={homeDeals([])}
       read={read}
-      full
       aside={<p>Renewal marked lost</p>}
     />,
   );
@@ -427,9 +458,9 @@ it("does not infer a past close from the reader's clock", () => {
       expected_close_past: false,
     }),
   ]);
-  render(<DailyDeals data={data} read={read} full />);
+  render(<DealsPage data={data} read={read} />);
   const label = screen.getByText((text) =>
-    text.startsWith(en["daily.deals.close"].split("{date}")[0] ?? ""),
+    text.startsWith(en["daily.deals.closes"].split("{date}")[0] ?? ""),
   );
   expect(label.hasAttribute("data-urgent")).toBe(false);
 });
@@ -441,7 +472,8 @@ it("spells out dated German review text and leaves ambiguous names alone", () =>
   expect(germanReviewDates("Sam May am 31 Feb.")).toBe("Sam May am 31 Feb.");
 });
 
-it("shows the reason for a matching headline and keeps contact dates inline", () => {
+it("shows the reason for a matching headline and keeps contact dates in the details", async () => {
+  const user = userEvent.setup();
   const row = bare("a");
   const headline = "Confirm the installation date";
   const why = "The buyer needs the team on site before the audit.";
@@ -466,17 +498,20 @@ it("shows the reason for a matching headline and keeps contact dates inline", ()
       ],
     },
   });
-  const { rerender } = render(<DailyDeals data={data} read={read} full />);
+  const { rerender } = render(<DealsPage data={data} read={read} />);
   expect(
     screen.getByText(/before the audit/).textContent?.replace(/\s+/gu, " "),
   ).toBe(`${headline}. ${why}`);
+  expect(screen.queryByText(/Called by Sam May/)).toBeNull();
+  const [details] = detailsButtons();
+  if (!details) throw new Error("no Details control");
+  await user.click(details);
   expect(screen.getByText(/Called by Sam May/)).toBeTruthy();
-  expect(detailsButtons()).toHaveLength(0);
   const other = {
     ...row,
     sentence: { ...row.sentence, text: "Check the contract." },
   };
-  rerender(<DailyDeals data={{ ...data, deals: [other] }} read={read} full />);
+  rerender(<DealsPage data={{ ...data, deals: [other] }} read={read} />);
   expect(screen.queryByText(/before the audit/)).toBeNull();
 });
 

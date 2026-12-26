@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { greetingNameOf } from "../../format/greetingname";
 import { loadLocale, useLocale } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
@@ -12,14 +12,14 @@ import { TASK_PARAM } from "../../lib/taskreminders";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import type { WorklistItem } from "../worklist/worklist.queries";
 import { Quiet, WeeklyPage, WeekStepper } from "./brief.deferred";
-import { BriefDials } from "./brief.dials";
 import { DoneForYou } from "./brief.doneforyou";
 import { BriefGlance } from "./brief.glance";
 import { useWeeklyReview } from "./brief.queries";
 import { BriefQueue, loadHomeDrawer, openQueue } from "./brief.queue";
-import { shownAddress } from "./brief.teamselect";
+import { shownAddress, WeekTeamSelect } from "./brief.teamselect";
 import { addressFrom, paramsFor } from "./brief.view";
-import { DailyEdition, DailyHead } from "./daily";
+import { DailyEdition, DailyPaper } from "./daily";
+import { DailyPlate } from "./daily.art";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { focusKey, useLinkedFocus } from "./home.focuslink";
 import { rowKey } from "./home.otherdue";
@@ -37,39 +37,41 @@ export function BriefScreen() {
   const review = useWeeklyReview(address.week, address.view === "weekly");
   const firstName = greetingNameOf(me.data?.user);
   const morning = address.view === "morning";
-  const dials = (
-    <BriefDials
-      address={address}
-      onChange={(next) => setParams(paramsFor(next, params))}
-    />
-  );
   return (
     <div className="wrap">
       {/* A link to one decision, from a notice or a receipt, opens it here. */}
       <LinkedApprovalDrawer />
       <div className="brief-frame arrive-stack">
         {morning ? (
-          <HomeMorning dials={dials} firstName={firstName} />
+          <HomeMorning firstName={firstName} />
         ) : (
-          <>
-            {/* The period dial keeps its place on the masthead. */}
-            <div className="daily" data-surface="daily">
-              <DailyHead
-                page="front"
-                firstName={firstName}
-                dials={dials}
-                weekly
-              />
+          <DailyPaper tab="week" firstName={firstName}>
+            <div className="daily-page daily-weekly">
+              <div className="daily-weekly-head">
+                <BriefGlance
+                  view={address.view}
+                  day={undefined}
+                  week={address.team ? undefined : review.data}
+                  firstName={firstName}
+                  titleAside={
+                    <div className="daily-weekly-tools">
+                      <WeekTeamSelect
+                        team={address.team}
+                        onChange={(team) =>
+                          setParams(paramsFor({ ...address, team }, params))
+                        }
+                      />
+                      {!address.team && <WeekStepper />}
+                    </div>
+                  }
+                />
+                {!address.team && Boolean(review.data?.counts.deals_won) && (
+                  <DailyPlate scene="cup" />
+                )}
+              </div>
+              <WeeklyPage team={address.team} />
             </div>
-            <BriefGlance
-              view={address.view}
-              day={undefined}
-              week={address.team ? undefined : review.data}
-              firstName={firstName}
-              titleAside={address.team ? undefined : <WeekStepper />}
-            />
-            <WeeklyPage team={address.team} />
-          </>
+          </DailyPaper>
         )}
       </div>
       <BriefQueue />
@@ -84,13 +86,7 @@ export { deckItems } from "../../lib/brief.decisions.items";
 
 // Home's morning from the one Home read. A row opens its details on demand:
 // a task, a meeting, a decision or the rest of the row's context.
-function HomeMorning({
-  dials,
-  firstName,
-}: Readonly<{
-  dials: ReactNode;
-  firstName: string | null;
-}>) {
+function HomeMorning({ firstName }: Readonly<{ firstName: string | null }>) {
   const canReadDeals = useCan("deal", "read");
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [params] = useUrlParams();
@@ -114,7 +110,6 @@ function HomeMorning({
   return (
     <>
       <DailyEdition
-        dials={dials}
         firstName={firstName}
         doneForYou={
           canReadDeals ? (

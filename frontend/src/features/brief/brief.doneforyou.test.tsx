@@ -837,7 +837,7 @@ it("reads /home/done again on Home's cadence", async () => {
   }
 });
 
-it("links one line per deal to its change card without putting Undo on the front page", async () => {
+it("lists a line per deal with its Undo, and opens the reason and the change card under it", async () => {
   const calls = routes(
     [
       change(1, 0, {
@@ -861,24 +861,19 @@ it("links one line per deal to its change card without putting Undo on the front
   const list = await screen.findByRole("list", {
     name: en["brief.done.dealsLabel"],
   });
-  const lines = within(list).getAllByRole("link");
+  const lines = within(list).getAllByRole("listitem");
   expect(lines).toHaveLength(2);
-  expect(lines[0]?.textContent).toContain(
-    "Deal 1 · Moved from Discovery to Proposal",
-  );
-  expect(lines[0]?.textContent).toContain("+1 more");
-  expect(lines[1]?.textContent).toContain("Deal 2 marked lost");
-  for (const [i, line] of lines.entries()) {
-    expect(line.querySelector("[data-voice]")).not.toBeNull();
-    expect(line.getAttribute("href")).toContain(
-      `#/home?daily=deals&done_deal=${dealId(i + 1)}`,
-    );
-  }
-  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
-  expect(screen.queryByText("reason 1.0")).toBeNull();
-  await userEvent
-    .setup()
-    .click(within(list).getByRole("link", { name: /Deal 2/ }));
+  expect(lines[0]?.textContent).toContain("Moved from Discovery to Proposal");
+  expect(lines[0]?.textContent).toContain("1 more");
+  expect(lines[1]?.textContent).toContain(en["brief.done.markedLost"]);
+  expect(within(list).getAllByRole("button", { name: "Undo" })).toHaveLength(2);
+  expect(screen.queryByText("reason 2.0")).toBeNull();
+  const user = userEvent.setup();
+  const name = within(list).getByRole("button", { name: "Deal 2" });
+  await user.click(name);
+  expect(name.getAttribute("aria-expanded")).toBe("true");
+  expect(within(list).getByText("reason 2.0")).toBeTruthy();
+  await user.click(within(list).getByRole("link", { name: "View 1 change" }));
   expect(window.location.hash).toBe(
     `#/home?daily=deals&done_deal=${dealId(2)}`,
   );
@@ -897,16 +892,20 @@ it.each([true, false])(
     );
     window.location.hash = "#/home";
     renderHome();
-    await userEvent
-      .setup()
-      .click(await screen.findByRole("link", { name: /Deal 7/ }));
+    const user = userEvent.setup();
+    const front = within(
+      await screen.findByRole("list", { name: en["brief.done.dealsLabel"] }),
+    );
+    await user.click(screen.getByRole("button", { name: "Show 4 more" }));
+    await user.click(front.getByRole("button", { name: "Deal 7" }));
+    await user.click(front.getByRole("link", { name: "View 1 change" }));
     const aside = await screen.findByRole("complementary", {
       name: en["brief.done.title"],
     });
     const reason = await within(aside).findByText("reason 7.0");
     const card = reason.closest("article");
     if (!card) throw new Error("Missing change card");
-    expect(card.closest(".daily-done")).toBeTruthy();
+    expect(card.closest("section")).toBeTruthy();
     expect(card.querySelector('[aria-current="true"]')?.textContent).toContain(
       "Deal 7",
     );
@@ -947,7 +946,10 @@ it("counts assignment receipts per visible deal and ignores unrelated records", 
       }),
   });
   render(<DoneForYou compact />);
-  expect(await screen.findByText("3 assignments made")).toBeTruthy();
+  await userEvent
+    .setup()
+    .click(await screen.findByRole("button", { name: "Deal 1" }));
+  expect(screen.getByText(/3 assignments made/)).toBeTruthy();
   const times = await screen.findByText("×2");
   expect(times.closest("li")?.textContent).toBe("Deal 1 ×2");
   expect(screen.getByText("Deal 2").closest("li")?.textContent).toBe(
@@ -975,16 +977,21 @@ it("keeps the known names for failed, large, later and undone groups", async () 
     if (i === 3 && row.undo) row.undo.reversed = true;
     return row;
   });
+  const refused = () => new Response(null, { status: 403 });
   const calls = stubApi({
     "GET /me": () => jsonResponse(meFixture({ allow: { deal: ["read"] } })),
     "GET /home/done": () =>
       jsonResponse(homeDone([], [], { other_deal_changes: rows })),
-    [`GET /magic/lines/${auditId(1)}/records`]: () =>
-      new Response(null, { status: 403 }),
+    [`GET /magic/lines/${auditId(1)}/records`]: refused,
+    [`GET /magic/lines/${auditId(3)}/records`]: refused,
   });
   render(<DoneForYou compact />);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Show 1 more" }));
+  for (const i of [1, 2, 3, 4])
+    await user.click(screen.getByRole("button", { name: `Deal ${i}` }));
   await waitFor(() =>
-    expect(calls.filter((c) => c.path.endsWith("/records"))).toHaveLength(1),
+    expect(calls.filter((c) => c.path.endsWith("/records"))).toHaveLength(2),
   );
   for (const i of [1, 2, 3, 4])
     expect(screen.getByText(`Deal ${i}`)).toBeTruthy();

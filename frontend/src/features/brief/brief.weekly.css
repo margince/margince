@@ -2,7 +2,11 @@
    section, panels for what is listed, and a closing line. */
 .brief-weekly-deal-name {
   color: var(--textPrimary);
-  font-weight: var(--fontWeightMedium);
+  font: var(--fontDailyRow);
+  overflow-wrap: anywhere;
+}
+.brief-weekly-learning-text {
+  font: var(--fontDailyText);
 }
 
 /* ── The week's workings ───────────────────────────────────────────────────
@@ -36,131 +40,100 @@
 }
 
 /* ── The report ──────────────────────────────────────────────────────────── */
-.brief-report {
+.brief-report,
+.brief-report-outcomes {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  padding-block-end: var(--space-10);
+  gap: var(--space-6);
 }
-/* A section's name, led by the small mark of what it counts. */
+.brief-report {
+  padding-block-end: var(--space-6);
+}
 .brief-report-stepper {
   display: flex;
   gap: var(--gapActions);
 }
-/* The headline figures, as one plate of tiles with a rule between them. The
-   rules are each tile's own top and start edge. The grid steps out by one
-   rule so the panel clips the outer ones, and a wrapped row keeps its rules. */
+/* The headline figures as one line of columns, a hairline between them. */
 .brief-report-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  margin-block-start: -1px; /* ds:ignore one rule's width, clipped by the panel */
-  margin-inline-start: -1px; /* ds:ignore one rule's width, clipped by the panel */
+  gap: var(--space-4) 0;
+  padding-block: var(--space-3) var(--space-2);
 }
 .brief-report-tile {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--padPanel);
-  border-block-start: 1px solid var(--borderSubtle);
+  padding-inline: var(--space-6) var(--space-4);
   border-inline-start: 1px solid var(--borderSubtle);
 }
+.brief-report-tile:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
 .brief-report-tile-label {
-  color: var(--textSecondary);
+  font-weight: var(--fontWeightMedium);
 }
 .brief-report-tile-figure {
   display: flex;
   align-items: baseline;
-  flex-wrap: wrap;
   gap: var(--space-2);
-}
-.brief-report-tile-value {
-  font: var(--fontHeadingXXLarge);
+  font: var(--fontDailyHeadline);
+  font-weight: var(--fontWeightRegular);
 }
 .brief-report-tile-of {
-  font: var(--fontHeadingMedium);
   color: var(--textSecondary);
 }
-.brief-report-tile-money {
-  font: var(--fontHeadingSmall);
-  color: var(--accentText);
+.brief-report-tile :is(.brief-report-tile-money, .brief-report-figure-line) {
+  color: var(--textSecondary);
 }
-/* The share, as one bar: dark ink, and the danger tone in a week that fell. */
-.brief-report-tile-bar {
-  display: block;
-  inline-size: 100%;
-  block-size: var(--space-1);
-  border-radius: var(--r-full);
-  background: var(--bgHover);
-  overflow: hidden;
-}
-.brief-report-tile-bar > span {
-  display: block;
-  block-size: 100%;
-  border-radius: inherit;
-  background: var(--textPrimary);
-}
-.brief-report-tile-bar > span[data-down="true"] {
-  background: var(--danger);
-}
-.brief-report-figure-line {
-  display: block;
-}
-/* A badge beside text keeps its whole word; the text beside it wraps. */
-.brief-report-keep {
-  display: flex;
-  flex: none;
-}
-/* The change on last week, as a pill the width of its words. */
-.brief-report-figure-delta {
-  display: flex;
-}
-/* What the week won against what it lost, as one bar of two shares. */
-.brief-report-split {
-  display: flex;
-  gap: var(--space-1);
-  block-size: var(--space-2);
-}
-.brief-report-split > span {
-  border-radius: var(--r-xs);
-}
-.brief-report-split-won {
-  background: var(--accent);
-}
-/* A lost share is a result, not a call to act: the neutral segment fill. */
-.brief-report-split-lost {
-  background: var(--borderStrong);
-}
-/* One deal: what it is and when, its outcome, and what it closed at. */
+/* One deal: its name, what became of it, and its worth over the day. */
 .brief-report-deal {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-6);
   inline-size: 100%;
 }
-.brief-report-deal-what {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  min-width: 0;
+.brief-report-deal-said {
+  font: var(--fontDailyText);
+}
+.brief-report-deal-aside {
+  display: grid;
+  justify-items: end;
 }
 .brief-report-deal-amount {
-  min-inline-size: 6rem;
-  text-align: end;
-  font-weight: var(--fontWeightBold);
+  font: var(--fontDailyFigure);
 }
-/* A lost deal's worth is what the week did not get. */
-.brief-report-deal-amount[data-outcome="lost"] {
-  color: var(--textSecondary);
-  text-decoration: line-through;
+@media (max-width: 640px) {
+  .brief-report-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .brief-report-tile:nth-child(odd) {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  .brief-report-tile:nth-child(even) {
+    padding-inline-start: var(--space-4);
+  }
+  .brief-report-deal {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .brief-report-deal-said {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .brief-report-deal-aside {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
 }
-.brief-report-stage {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--textSecondary);
+/* Two short sections on one row. */
+.brief-report-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  gap: 0 var(--space-10);
+  align-items: start;
 }
 .brief-report-footnote {
   margin: 0;

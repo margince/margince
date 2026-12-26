@@ -44,7 +44,7 @@ const productAdapter: HomeWalkAdapter = {
     page.locator(".daily-deal").filter({
       has: page.locator(".daily-deal-name", { hasText: exactly(title) }),
     }),
-  rowActions: (row) => row.locator(".daily-deal-side .daily-arrow-link"),
+  rowActions: (row) => row.locator(".daily-deal-verbs .daily-arrow-link"),
   sentence: (row) => row.locator(".daily-deal-say"),
   openQuietRow: (row) =>
     row.locator(".daily-deal-name a, .daily-deal-name button").click(),
@@ -58,6 +58,8 @@ const productAdapter: HomeWalkAdapter = {
   outcomeGroup: (detail, label) => detail.getByRole("group", { name: label }),
   field: (detail, name) => detail.getByRole("textbox", { name, exact: true }),
   content: (page) => page.locator(".daily").first(),
+  // The story leads with Nordwind and says its reason, so its row stays silent.
+  look: { deal: "Kessler lenses", serifNames: true },
 };
 
 // W2 and W3 walk the classic Deals filters, which the Daily front page has not.

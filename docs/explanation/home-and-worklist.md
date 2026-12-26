@@ -541,11 +541,12 @@ The read is in `frontend/src/lib/homedeals.ts`. Its key sits under the Worklist'
 
 Home separates the reader's actions from deadlines on a colleague’s deal. Review shows the overdue task and its due date. The source shows who has the task only when the reader can see that name. Opening the summary shows how it was written. An exchange date alone does not say who owes a reply. A pause keeps the deal out of call suggestions.
 
-The Daily has one page and three tabs for more detail.
+The Daily has a front page and four tabs for more detail.
 
-- The head shows the day, the time of the review, **Today**, **Weekly** and **Add task**. The tabs **Front page**, **Deals**, **Leads** and **Meetings** stay at the top. The address dial is `daily`. The first page needs no dial.
-- The page opens with today's meetings on one line. Margince gives the first step and its reason, with the next steps beside it. When there is no first step, Home says why and offers **Open Worklist** if the queue holds work.
-- The **Deals** section lists up to five deals, the reader's own first. **See all {count} deals** opens the full list. A row opens the drawer for work the reader can do or the deal record for the rest. The next column shows what moved, [**Customer payments**](../handbook/customer-payments.md) and **Done for you**.
+- The head shows the day, the time of the review and **Add task**. The tabs **Front page**, **Deals**, **Leads**, **Meetings** and **Last week** stay at the top. The address dial is `daily`. The first page needs no dial, and **Last week** keeps the address `view=weekly`. The page stands on `VoicePaper`, which prints the sentences Margince wrote as plain text and says so once at the foot. A row whose sentence is the reader's own task says **Your task** (`daily.due.tsx`).
+- The page opens with seven working days of meetings, a line of marks for each day. Margince gives the first step and its reason, with the next steps and **Done for you** beside it. When there is no first step, Home says why and offers **Open Worklist** if the queue holds work.
+- **My deals** lists up to five of the reader's own deals under the first story, and leaves out what that story already says. One press opens the other deals at their companies. **See all {count} deals** opens the full list. A row opens the drawer for work the reader can do or the deal record for the rest. [**Customer payments**](../handbook/customer-payments.md) is one line under them. The last row shows what moved and what the reader sent.
+- A deal row shows the win chance from the saved review. A deal the review holds no chance for shows the live one from `chances.WinChances`, as the deal page does. All such deals share one read. When that read fails, the rows stay and show no chance.
 - The Leads section (`daily.leads.tsx`) shows up to three lead cards: the reader's own, late ones without owner, and new ones they hand out. Messages from the past 24 hours with no reply come first, newest first, even when the same lead writes again. This includes vendor offers and leaves out messages marked `spam`. Dormant imports have their own count. The review reads old notes once and keeps its reason and next step until the facts change. Home counts all quiet leads but shows only the first 50 links after it ranks them.
 - **Other work** holds tasks and meetings with no open deal and all decisions that wait on the reader. It groups them under **Other tasks**, **Decisions** and **Waiting**. Each row writes through the existing Worklist writes. `Review` opens the decision, `Done` completes the task and `Snooze` holds it until the next day. `Dismiss` marks it as not for the reader and `Open` opens the detail. Each write shows its own receipt with Undo.
 
@@ -593,7 +594,7 @@ Whose counter moves:
 - A change of language, zone or working hours moves that seller. A change of display name moves every seller.
 - Each of these moves every seller: a team, a team member, a role, a field mask, a record grant and a consent. So does a stage, an exchange rate or an installation setting.
 
-A grant that runs out writes nothing, so the tag holds the time the reader's next grant ends. When that time passes, a held tag no longer matches. The clock step covers what no trigger raises: system issues, approvals, and a due time that only passes. Each reaches an open Home within ten minutes (`homeVersionBackstop`).
+A grant that runs out writes nothing, so the tag holds the time the reader's next grant ends. When that time passes, a held tag no longer matches. The clock step covers what no trigger raises: system issues, approvals, the evidence behind a live win chance, and a due time that only passes. Each reaches an open Home within ten minutes (`homeVersionBackstop`).
 
 The gate `TestEveryTableHomeReadsRaisesTheDayVersion` reads the SQL of the files that build Home's rows. It fails when a table named there has no `home_day_version` trigger.
 

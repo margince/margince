@@ -714,6 +714,9 @@
   /* The voice: every sentence Margince wrote, in the serif at weight 400. */
   --fontVoice:
     var(--fontWeightRegular) 0.8125rem / 1.125rem var(--fontFamilySerif);
+  /* The voice as print, on a paper: no bubble, so the size of its rows. */
+  --fontPaper:
+    var(--fontWeightRegular) 0.875rem / 1.3125rem var(--fontFamilySerif);
   /* The AI chip: a Voice's name for its words, and every ai Badge. */
   --fontAiChip: var(--fontWeightBold) 0.625rem / 0.75rem var(--fontFamilyBody);
 
@@ -729,6 +732,25 @@
     var(--fontWeightRegular) 0.875rem / 1.125rem var(--fontFamilySerif);
   --fontDailyDateline:
     var(--fontWeightRegular) 0.875rem / 1.25rem var(--fontFamilySerif);
+  /* The first story: its headline, the same when it runs long, and the line
+     that tells it. Each has a phone's size too. */
+  --fontDailyHeadline:
+    var(--fontWeightBold) 2rem / 2.375rem var(--fontFamilySerif);
+  --fontDailyHeadlineLong:
+    var(--fontWeightBold) 1.5rem / 1.875rem var(--fontFamilySerif);
+  --fontDailyHeadlineLongNarrow:
+    var(--fontWeightBold) 1.25rem / 1.625rem var(--fontFamilySerif);
+  --fontDailyDek:
+    var(--fontWeightRegular) 1.25rem / 1.75rem var(--fontFamilySerif);
+  --fontDailyDekNarrow:
+    var(--fontWeightRegular) 1rem / 1.5rem var(--fontFamilySerif);
+  /* Plain words on the paper that nobody voiced: a quote, a task as it was written. */
+  --fontDailyText:
+    var(--fontWeightRegular) 0.875rem / 1.3125rem var(--fontFamilySerif);
+  /* A row's name and its figure, and the heads of the last row's columns. */
+  --fontDailyRow: var(--fontWeightBold) 1rem / 1.375rem var(--fontFamilySerif);
+  --fontDailyFigure:
+    var(--fontWeightRegular) 1rem / 1.375rem var(--fontFamilySerif);
   /* A sans label at the voice's size: a list's own title, a deal's name. */
   --fontDailyLabel: var(--fontWeightBold) 1rem / 1.375rem var(--fontFamilyBody);
   /* The paper's small print: a row's context and time, a count, a byline. */
@@ -1091,9 +1113,9 @@
   --tagLime: #a3e635;
   --tagOrange: #fb923c;
   /* The plate prints on a darker paper, so it does not glare on the page. */
-  --artInk: #0d2620;
-  --artDeep: #173f35;
-  --artMid: #2f5a4f;
+  --artInk: #7fae9f;
+  --artDeep: #2b6656;
+  --artMid: #4a7f70;
   --artMint: #5d8576;
   --artMintPale: #2a3a34;
   --artPaper: #e9e3cf;
@@ -1241,9 +1263,9 @@
     --tagViolet: #a78bfa;
     --tagLime: #a3e635;
     --tagOrange: #fb923c;
-    --artInk: #0d2620;
-    --artDeep: #173f35;
-    --artMid: #2f5a4f;
+    --artInk: #7fae9f;
+    --artDeep: #2b6656;
+    --artMid: #4a7f70;
     --artMint: #5d8576;
     --artMintPale: #2a3a34;
     --artPaper: #e9e3cf;

@@ -14,7 +14,6 @@ export const STILL = [
   "chip-link",
   "co-deal-card",
   "co-project-card",
-  "daily-lead-card",
   "deal-open",
   "emailentry--open",
   "emailref--open",

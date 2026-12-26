@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect, useId } from "react";
+import { type ReactNode, useEffect, useId } from "react";
 import { DealSay } from "../../components/dealsay";
 import { dealConversation } from "../../components/homedealaction";
 import { LeadDealReview } from "../../components/leaddealreview";
+import { LeadScoreMark } from "../../components/leadscoremark";
 import { AppLink } from "../../design-system/applink";
-import { Button, Card } from "../../design-system/atoms";
+import { Button } from "../../design-system/atoms";
 import { FactLine } from "../../design-system/factline";
 import { Heading } from "../../design-system/heading";
-import { ArrowRight } from "../../design-system/icons";
 import { Voice } from "../../design-system/voice";
 import { formatNumber } from "../../format/format";
 import { formatDateTime } from "../../format/format.dates";
@@ -22,6 +22,7 @@ import {
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
+import { isLeadNotice } from "../../lib/leadassessment";
 import { useOpenSource } from "../../lib/opensource";
 import { routeHash } from "../../lib/router";
 import { useRowWords } from "../../lib/rowwords";
@@ -31,7 +32,10 @@ import { subjectHref } from "../../lib/worklistcopy";
 import { waitingMessageHref } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
 import { ActivityExcerpt } from "./daily.activityexcerpt";
+import { DailyPlate } from "./daily.art";
+import { DueMark, useOwnWords } from "./daily.due";
 import { DailyStrip } from "./daily.empty";
+import { openWords, useEntryWhen } from "./daily.entry";
 import { Kicker } from "./daily.kicker";
 import {
   type DailyAdvice,
@@ -43,29 +47,15 @@ import {
 } from "./daily.model";
 import { quietWords } from "./daily.quiet";
 import { reviewSummary } from "./daily.review";
+import type { Scene } from "./daily.scenes";
 import { UpNext } from "./daily.upnext";
 import { HOME_DAY_TIMING } from "./elementtiming";
-import { checkLabel } from "./home.check";
 import { HomeForecast } from "./home.forecast";
 import type { QueueEntry } from "./home.queue";
-import { leadExcerpt, leadHref, leadOpenLabel } from "./homeleadrow";
+import { type HomeLeadRow, leadExcerpt, leadHref } from "./homeleadrow";
 
-/** The words on the button that opens a recommendation's Worklist entry. */
-function openWords(entry: QueueEntry, t: Translator): string {
-  if (entry.kind === "lead") return leadOpenLabel(entry.lead, t);
-  if (entry.kind === "deal") {
-    if (entry.reviewAction === "check") return checkLabel(entry.deal, t);
-    const kind = entry.deal.action?.kind;
-    return kind === "call" || kind === "email"
-      ? t("daily.priority.followUp")
-      : t("daily.priority.open");
-  }
-  if (entry.item.source === "awaiting_reply")
-    return t("daily.priority.followUp");
-  return t("daily.priority.open");
-}
-
-/** The source a deal recommendation stands on, linked when it can be opened. */
+/** The mail or call a deal recommendation stands on, a link where it can be
+ *  opened. A task is the story itself, so it is not named again. */
 function DealSource({ deal }: Readonly<{ deal: HomeDealRow }>) {
   const facts = sourceFacts(deal, useRowWords());
   if (facts.length === 0) return null;
@@ -75,7 +65,7 @@ function DealSource({ deal }: Readonly<{ deal: HomeDealRow }>) {
     <AppLink className="daily-source" href={href}>
       <FactLine facts={facts} />
     </AppLink>
-  ) : (
+  ) : deal.source.kind === "task" ? null : (
     <span className="daily-source">
       <FactLine facts={facts} />
     </span>
@@ -134,16 +124,23 @@ function RecommendationGo({ rec }: Readonly<{ rec: Recommendation }>) {
   }
 }
 
-/** The lead deal's stage, value and forecast, beside the story on a wide paper. */
-function LeadFacts({ deal }: Readonly<{ deal: HomeDealRow }>) {
+/** What the story's record stands at: a deal's stage, value and chance, or a lead's score. */
+function StoryFacts({
+  deal,
+  lead,
+}: Readonly<{ deal?: HomeDealRow; lead?: HomeLeadRow }>) {
   const t = useT();
   const { locale } = useLocale();
+  if (lead)
+    return isLeadNotice(lead) ? null : (
+      <p className="daily-lead-facts">
+        <LeadScoreMark lead={lead} words tabStop />
+      </p>
+    );
+  if (!deal) return null;
   const amount = amountOf(deal, locale);
   return (
-    <aside className="daily-lead-facts" aria-label={deal.name}>
-      <AppLink className="daily-lead-facts-deal" href={dealHref(deal)}>
-        {deal.name}
-      </AppLink>
+    <div className="daily-lead-facts">
       <dl>
         {deal.stage_label && (
           <div>
@@ -157,18 +154,18 @@ function LeadFacts({ deal }: Readonly<{ deal: HomeDealRow }>) {
             <dd className="t-num">{amount.text}</dd>
           </div>
         )}
-        {deal.win_probability != null && (
-          <div>
-            <dt>{t("daily.lead.probability")}</dt>
-            <dd>
-              <HomeForecast row={deal} compact />
-            </dd>
-          </div>
-        )}
       </dl>
-    </aside>
+      <HomeForecast row={deal} words="meter" />
+    </div>
   );
 }
+
+/** A headline past this length is set a step smaller. */
+const LONG_HEADLINE = 64;
+
+/** The engraving beside the story, by what it is about. */
+const sceneFor = (deal: unknown, lead: unknown): Scene =>
+  deal ? "flight" : lead ? "beacon" : "post";
 
 function LeadText({
   rec,
@@ -186,11 +183,10 @@ function LeadText({
     <>
       <Heading
         size="large"
-        as="h3"
+        as="h2"
         id={titleId}
-        className={
-          rec.named ? "daily-lead-title" : "daily-lead-title daily-lead-step"
-        }
+        className="daily-lead-title"
+        data-long={rec.title.length > LONG_HEADLINE || undefined}
         elementtiming={HOME_DAY_TIMING}
       >
         {rec.named ? (
@@ -222,52 +218,53 @@ function LeadText({
 }
 
 /**
- * The front page's lead: Margince's first recommendation, its reason, and the
- * way into it.
+ * The front page's lead: Margince's first recommendation, its reason, what the
+ * record stands at, and the way into it.
  */
 function LeadStory({
   rec,
   nextAvailable,
 }: Readonly<{ rec: Recommendation; nextAvailable: boolean }>) {
-  const { locale } = useLocale();
   const t = useT();
+  const when = useEntryWhen();
+  const own = useOwnWords()(rec);
   const deal =
     rec.deal ?? (rec.entry?.kind === "deal" ? rec.entry.deal : undefined);
   const lead =
     rec.lead ?? (rec.entry?.kind === "lead" ? rec.entry.lead : undefined);
-  const amount = deal ? amountOf(deal, locale) : undefined;
+  const due = rec.entry ? when(rec.entry) : undefined;
   const titleId = useId();
   return (
-    <Card as="article" className="daily-lead" ariaLabelledBy={titleId}>
-      <div>
-        <div className="daily-lead-top">
-          <div className="daily-lead-context">
-            {nextAvailable && (
-              <span className="daily-lead-next">
-                {t("daily.priority.nextAvailable")}
-              </span>
-            )}
-            <Kicker rec={rec} />
-            {/* The title's bubble shows this; a heading reads out its words alone. */}
-            {!rec.priorityOnly && !rec.named && (
-              <span className="sr-only">
-                {t("daily.priority.suggestedByAi")}
-              </span>
-            )}
-          </div>
-          {amount?.kind === "amount" && (
-            <span className="daily-lead-amount t-num">{amount.text}</span>
+    <article className="daily-lead" aria-labelledby={titleId}>
+      <DailyPlate scene={sceneFor(deal, lead)} />
+      <p className="daily-lead-context">
+        <b className="daily-lead-next">
+          {t(
+            nextAvailable
+              ? "daily.priority.nextAvailable"
+              : "daily.priority.first",
           )}
-        </div>
-        <LeadText rec={rec} titleId={titleId} />
-        <div className="daily-lead-go">
-          <RecommendationGo rec={rec} />
-          {rec.suggestDeal && lead && <LeadDealReview lead={lead} />}
-          {deal && <DealSource deal={deal} />}
-        </div>
+        </b>
+        <DueMark
+          text={due?.text}
+          overdue={due?.overdue}
+          urgent={due?.urgent}
+          own={own}
+        />
+        <Kicker rec={rec} />
+        {/* The page's foot says who writes; a heading reads out its words alone. */}
+        {!rec.priorityOnly && !rec.named && (
+          <span className="sr-only">{t("daily.priority.suggestedByAi")}</span>
+        )}
+      </p>
+      <LeadText rec={rec} titleId={titleId} />
+      <StoryFacts deal={deal} lead={deal ? undefined : lead} />
+      <div className="daily-lead-go">
+        <RecommendationGo rec={rec} />
+        {rec.suggestDeal && lead && <LeadDealReview lead={lead} />}
+        {deal && <DealSource deal={deal} />}
       </div>
-      {deal && <LeadFacts deal={deal} />}
-    </Card>
+    </article>
   );
 }
 
@@ -322,21 +319,29 @@ function QuietLead({
   return (
     <DailyStrip
       titleId="brief-today"
+      kicker={next && !stale ? t("daily.priority.noReview") : undefined}
+      scene="beacon"
+      facts={
+        !stale && (
+          <StoryFacts
+            deal={next?.kind === "deal" ? next.deal : undefined}
+            lead={next?.kind === "lead" ? next.lead : undefined}
+          />
+        )
+      }
       title={quietWords(t, plural, locale, data, front, stale)}
       words={stale ? undefined : pendingWords(next, t)}
       action={
         work > 0 ? (
           <>
-            <button
-              type="button"
-              className="link-button daily-arrow-link"
+            <Button
+              variant="primary"
               aria-describedby={countId}
               onClick={() => openQueue(undefined, "focus")}
             >
               {t("home.workThrough")}
-              <ArrowRight aria-hidden="true" />
-            </button>
-            <span className="sr-only" id={countId}>
+            </Button>
+            <span className="daily-front-note" id={countId}>
               {plural("home.workThrough.count", work, {
                 count: formatNumber(work, locale),
               })}
@@ -392,21 +397,26 @@ function AdviceNote({
 }
 
 /**
- * Margince's recommendations for today: the first one while it holds, and up
- * to four more. Without a recommendation the lead says why and opens the
- * Worklist; queue rows never stand in for advice.
+ * Margince's recommendations for today: the first one while it holds, and the
+ * others beside it. Without a recommendation the lead says why and opens the
+ * Worklist; queue rows never stand in for advice. `side` joins the others'
+ * column, and `below` stands under the story.
  */
 export function DailyPriority({
   data,
   front,
   pending,
   stale,
+  side,
+  below,
 }: Readonly<{
   data: HomeDeals | undefined;
   front: DailyFront;
   pending: boolean;
   /** The last refresh failed, so what shows may be out of date. */
   stale: boolean;
+  side?: ReactNode;
+  below?: ReactNode;
 }>) {
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -429,13 +439,8 @@ export function DailyPriority({
   const upNext = nextRows(front, t, locale);
   const staleAsOf = data ? formatDateTime(data.as_of, locale, zone) : undefined;
   return (
-    <div className="daily-front" data-single={upNext.length === 0 || undefined}>
+    <div className="daily-front">
       <div className="daily-front-lead">
-        {summary && (
-          <Heading size="small" as="h2" className="daily-review-summary">
-            {summary}
-          </Heading>
-        )}
         {first ? (
           <LeadStory
             rec={first}
@@ -450,8 +455,10 @@ export function DailyPriority({
             work={front.round.length}
           />
         )}
+        {/* The nameplate says when the edition was prepared, so only another time is news. */}
         {data?.plan?.as_of &&
           data.plan.mode !== "dated" &&
+          data.plan.as_of !== data.review?.as_of &&
           !first?.priorityOnly && (
             <p className="daily-front-note">
               {t("homeReview.prepared", {
@@ -460,8 +467,15 @@ export function DailyPriority({
             </p>
           )}
         <AdviceNote advice={advice} staleAsOf={staleAsOf} />
+        {summary && upNext.length === 0 && (
+          <p className="daily-front-note">{summary}</p>
+        )}
       </div>
-      {upNext.length > 0 && <UpNext recs={upNext} />}
+      <div className="daily-front-side">
+        {upNext.length > 0 && <UpNext recs={upNext} summary={summary} />}
+        {side}
+      </div>
+      {below && <div className="daily-front-below">{below}</div>}
     </div>
   );
 }

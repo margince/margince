@@ -22,7 +22,6 @@ import { systemTask } from "../../testing/systemtext.fixture";
 import { NewTask } from "./brief.newtask";
 import { DailyEdition } from "./daily";
 import { ActivityExcerpt } from "./daily.activityexcerpt";
-import { DailyPlate } from "./daily.art";
 import { DailyCalendar } from "./daily.calendar";
 import { DailyCity } from "./daily.city";
 import { DailyDeals } from "./daily.deals";
@@ -66,12 +65,7 @@ const meta: Meta<{ day: HomeDeals }> = {
     ),
   ],
   render: () => (
-    <DailyEdition
-      dials={null}
-      firstName="Sam"
-      doneForYou={null}
-      onOpenMeeting={() => {}}
-    />
+    <DailyEdition firstName="Sam" doneForYou={null} onOpenMeeting={() => {}} />
   ),
 };
 export default meta;
@@ -420,13 +414,13 @@ export const DayPeek: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    // state: the peek opens from the day's chip, which no arg presses
+    // state: the peek opens from the day itself, which no arg presses
     const trigger = await waitFor(() => {
-      const chip = canvasElement.querySelector<HTMLElement>(
-        "button.daily-cal-chip[aria-haspopup='dialog']",
+      const day = canvasElement.querySelector<HTMLElement>(
+        "button.daily-cal-cell[aria-haspopup='dialog']",
       );
-      if (!chip) throw new Error("no day shows more than one meeting");
-      return chip;
+      if (!day) throw new Error("no day shows more than one meeting");
+      return day;
     });
     await expect(trigger).not.toHaveAttribute("title");
     await userEvent.click(trigger);
@@ -446,7 +440,24 @@ export const DayPeek: Story = {
     await waitFor(() => expect(trigger).toHaveFocus());
   },
 };
-export const DayPeekPhone: Story = { ...DayPeek, tags: ["uat-phone"] };
+/** On a phone a press lists the day under the strip. */
+export const DayPeekPhone: Story = {
+  ...DayPeek,
+  tags: ["uat-phone"],
+  play: async ({ canvasElement }) => {
+    // state: the day is picked by a press, which no arg gives
+    const strip = within(canvasElement);
+    await userEvent.click(
+      await strip.findByRole("button", { name: /3 meetings/ }),
+    );
+    await expect(
+      await strip.findByRole("button", { name: /Pilot review/ }),
+    ).toBeVisible();
+    await expect(
+      strip.getAllByRole("button", { name: /Overlap/ }).length,
+    ).toBeGreaterThan(0);
+  },
+};
 
 function InterruptedRound() {
   const { advice, queue } = dailyFront(dailyDay);
@@ -486,10 +497,7 @@ export const Later: Story = {
 export const ClearWithArtwork: Story = {
   render: () => (
     <div className="daily">
-      <DailyClearDay
-        checkedAt={dailyQuiet.as_of}
-        aside={<DailyPlate scene="bridge" />}
-      />
+      <DailyClearDay checkedAt={dailyQuiet.as_of} />
     </div>
   ),
 };
@@ -624,10 +632,9 @@ export const UpNextFolded: Story = {
     const closed = shown();
     await expect(closed).toBeGreaterThan(0);
     await expect(closed).toBeLessThan(total);
-    const more = [
-      ...canvasElement.querySelectorAll<HTMLElement>(".daily-next-more"),
-    ].find((button) => button.checkVisibility());
-    if (!more) throw new Error("Up next folds rows but offers no Show more");
+    const more = await within(canvasElement).findByRole("button", {
+      name: /^Show \d+ more/,
+    });
     await userEvent.click(more);
     await waitFor(() => expect(shown()).toBe(total));
     await userEvent.click(more);
@@ -675,7 +682,7 @@ export const MeetingsCalendar: Story = {
       name: /Pilot review|Renewal check-in|Pricing call/,
     });
     await expect(rows).toHaveLength(3);
-    const all = canvasElement.querySelectorAll<HTMLElement>(".daily-next-row");
+    const all = canvasElement.querySelectorAll<HTMLElement>(".daily-cal-row");
     await expect(all).toHaveLength(comingMeetings.length);
     for (const row of all) {
       await expect(row).toBeVisible();

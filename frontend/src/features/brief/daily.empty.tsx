@@ -4,11 +4,9 @@
 import { type ReactNode, useEffect } from "react";
 import { DealSay } from "../../components/dealsay";
 import { AppLink } from "../../design-system/applink";
-import { Card } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
-import { CircleCheck, Plus } from "../../design-system/icons";
+import { Plus } from "../../design-system/icons";
 import { Voice } from "../../design-system/voice";
-import { VoiceBlock } from "../../design-system/voiceblock";
 import { calendarDay } from "../../format/calendarday";
 import { formatDateTime, formatTimeOfDay } from "../../format/format.dates";
 import { useNow } from "../../format/now";
@@ -20,13 +18,15 @@ import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useActionRefusal } from "../../lib/writerefusal";
 import { NewTask } from "./brief.newtask";
+import { DailyPlate } from "./daily.art";
 import { DailyCity } from "./daily.city";
+import type { Scene } from "./daily.scenes";
 import { calendarClearToday, useCalendarRange } from "./daily.week.range";
 import { HOME_DAY_TIMING } from "./elementtiming";
 
 /**
- * A tinted band where a section would list rows: what is true, one sentence
- * on what comes next, and the way on.
+ * What stands where a section would lead with a row: what is true, one
+ * sentence on what comes next, and the way on.
  */
 export function DailyStrip({
   title,
@@ -34,6 +34,9 @@ export function DailyStrip({
   action,
   titleId,
   loading = false,
+  kicker,
+  scene,
+  facts,
 }: Readonly<{
   title: string;
   words?: DealWords;
@@ -42,26 +45,38 @@ export function DailyStrip({
   titleId?: string;
   /** The day is still on its way, so this title marks no lead and no paint. */
   loading?: boolean;
+  /** A few words over the title that say why no story leads. */
+  kicker?: string;
+  /** The engraving beside it, where it stands in the story's place. */
+  scene?: Scene;
+  /** What the record in the words stands at. */
+  facts?: ReactNode;
 }>) {
   return (
-    <Card className="daily-strip" ariaLabelledBy={titleId}>
-      <DealSay
-        words={words}
-        label={
-          <Heading
-            size="large"
-            as="h2"
-            id={titleId}
-            className="t-editorial"
-            data-testid={loading ? undefined : "daily-strip-title"}
-            elementtiming={titleId && !loading ? HOME_DAY_TIMING : undefined}
-          >
-            {title}
-          </Heading>
-        }
-      />
-      {action}
-    </Card>
+    <section
+      className="daily-strip"
+      aria-labelledby={titleId}
+      data-plate={scene ? "" : undefined}
+    >
+      {scene && <DailyPlate scene={scene} />}
+      {kicker && <p className="daily-lead-context">{kicker}</p>}
+      <Heading
+        size="large"
+        as="h2"
+        id={titleId}
+        className={loading ? "daily-strip-title" : "daily-lead-title"}
+        data-long
+        data-testid={loading ? undefined : "daily-strip-title"}
+        elementtiming={titleId && !loading ? HOME_DAY_TIMING : undefined}
+      >
+        {title}
+      </Heading>
+      <div className="daily-lead-dek">
+        <DealSay words={words} />
+      </div>
+      {facts}
+      {action && <div className="daily-lead-go">{action}</div>}
+    </section>
   );
 }
 
@@ -102,8 +117,7 @@ export function DailyAdd({ kind }: Readonly<{ kind: "deal" | "lead" }>) {
 export function DailyClearDay({
   checkedAt,
   reviewedAt,
-  aside,
-}: Readonly<{ checkedAt: string; reviewedAt?: string; aside: ReactNode }>) {
+}: Readonly<{ checkedAt: string; reviewedAt?: string }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -115,47 +129,38 @@ export function DailyClearDay({
     if (reviewedAt) markJourney("home:quiet-plan");
   }, [reviewedAt]);
   return (
-    <>
-      <Card className="daily-clear" ariaLabelledBy="brief-today">
-        <div>
-          <p className="daily-clear-checked">
-            <CircleCheck aria-hidden="true" />
-            {t("daily.clear.checked", {
+    <section className="daily-clear" aria-labelledby="brief-today">
+      <Heading
+        size="xxlarge"
+        as="h2"
+        id="brief-today"
+        className="daily-clear-title"
+        elementtiming={HOME_DAY_TIMING}
+      >
+        {t("daily.clear.title")}
+      </Heading>
+      <div className="daily-lead-dek">
+        <Voice kind="update">
+          {[
+            t("daily.clear.note"),
+            clear && t("daily.clear.calendar"),
+            t("daily.clear.checked", {
               time: formatTimeOfDay(checkedAt, locale, zone),
-            })}
-          </p>
-          <div className="daily-clear-note">
-            <VoiceBlock
-              label={
-                <Heading
-                  size="xxlarge"
-                  as="h2"
-                  id="brief-today"
-                  className="daily-clear-title t-editorial"
-                  elementtiming={HOME_DAY_TIMING}
-                >
-                  {t("daily.clear.title")}
-                </Heading>
-              }
-              meta={
-                reviewedAt &&
-                t("homeReview.prepared", {
-                  when: formatDateTime(reviewedAt, locale, zone),
-                })
-              }
-            >
-              <Voice kind="update">
-                {[t("daily.clear.note"), clear && t("daily.clear.calendar")]
-                  .filter(Boolean)
-                  .join(" ")}
-              </Voice>
-            </VoiceBlock>
-            <NewTask primary />
-          </div>
-        </div>
-        <DailyCity />
-      </Card>
-      <div className="daily-clear-side">{aside}</div>
-    </>
+            }),
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        </Voice>
+      </div>
+      {reviewedAt && (
+        <p className="daily-front-note">
+          {t("homeReview.prepared", {
+            when: formatDateTime(reviewedAt, locale, zone),
+          })}
+        </p>
+      )}
+      <DailyCity />
+      <NewTask primary />
+    </section>
   );
 }

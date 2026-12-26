@@ -16,6 +16,15 @@ import { homeDeals, taskRow } from "../../testing/home.fixtures";
 import { answer, renderHome } from "../../testing/home.testkit";
 import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 
+/** The card a lead's name stands on. */
+function leadCard(name: string) {
+  const card = screen
+    .getByRole("link", { name })
+    .closest<HTMLElement>(".daily-lead-card");
+  if (!card) throw new Error(`no card for ${name}`);
+  return card;
+}
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -30,9 +39,9 @@ it("says the day is clear, with the time it was checked, only when nothing is in
     await screen.findByRole("heading", { name: en["daily.clear.title"] }),
   ).toBeTruthy();
   const time = formatTimeOfDay(day.as_of, "en", browserZone());
-  expect(
-    screen.getByText(en["daily.clear.checked"].replace("{time}", time)),
-  ).toBeTruthy();
+  expect(document.querySelector(".daily-clear")?.textContent).toContain(
+    wholeEnd(en["daily.clear.checked"].replace("{time}", time)),
+  );
   expect(document.getElementById("home-deals")).toBeNull();
   expect(document.getElementById("home-leads")).toBeNull();
 });
@@ -45,14 +54,14 @@ it("keeps the sections, each with one line and the way to add, when only work is
       jsonResponse(meFixture({ rowScope: "all", allow: WRITES_RECORDS })),
   });
   renderHome();
-  const deals = await screen.findByText(en["daily.deals.empty"]);
+  const deals = await screen.findByText(new RegExp(en["daily.deals.empty"]));
   const dealLine = deals.closest<HTMLElement>(".daily-empty-line");
   if (!dealLine) throw new Error("the deals line is not drawn");
   const add = await within(dealLine).findByRole("link", {
     name: en["daily.add.deal"],
   });
   expect(add.getAttribute("href")).toBe("/#/deals/new");
-  const leads = screen.getByText(en["daily.leads.empty"]);
+  const leads = screen.getByText(new RegExp(en["daily.leads.empty"]));
   expect(leads.closest(".daily-empty-line")).toBeTruthy();
   expect(
     screen.queryByRole("heading", { name: en["daily.clear.title"] }),
@@ -71,7 +80,7 @@ it("answers an empty Meetings page with a band back to the front page", async ()
   const title = await screen.findByRole("heading", {
     name: en["daily.empty.meetings"],
   });
-  const band = title.closest<HTMLElement>(".daily-strip");
+  const band = title.closest<HTMLElement>("section");
   if (!band) throw new Error("the band is not drawn");
   expect(
     within(band).getByRole("button", { name: en["daily.page.back"] }),
@@ -108,12 +117,10 @@ it("shows why a contact is non-sales and distinguishes a lead with no saved asse
     }),
   );
   renderHome();
-  const host = await screen.findByRole("link", { name: /Host/ });
+  const host = await screen.findByRole("link", { name: "Host" });
   expect(host.getAttribute("href")).toContain("leads/a");
-  expect(host.textContent).toContain(wholeEnd("An invitation to speak."));
-  expect(screen.getByRole("link", { name: /Other/ }).textContent).toContain(
-    "2024",
-  );
+  expect(leadCard("Host")).toHaveTextContent("An invitation to speak.");
+  expect(leadCard("Other")).toHaveTextContent("2024");
 });
 
 it("keeps the only open lead visible as outside sales", async () => {
@@ -139,9 +146,7 @@ it("keeps the only open lead visible as outside sales", async () => {
   );
   renderHome();
   expect(await screen.findByText(/Outside sales: 1/)).toBeTruthy();
-  expect(screen.getByRole("link", { name: /Guest host/ })).toHaveTextContent(
-    "An invitation to speak.",
-  );
+  expect(leadCard("Guest host")).toHaveTextContent("An invitation to speak.");
   expect(screen.queryByText("Old import")).toBeNull();
   expect(
     screen.getByRole("button", { name: en["daily.leads.seeAll"] }),
@@ -188,7 +193,7 @@ it("explains each open lead in the order supplied by the server", async () => {
     await screen.findByText(/Without assessment: 2 · Outside sales: 1/),
   ).toBeTruthy();
   expect(screen.getByText("Guest host")).toBeTruthy();
-  expect(screen.getByRole("link", { name: /Old import/ })).toHaveTextContent(
+  expect(leadCard("Old import")).toHaveTextContent(
     en["lead.assessment.reviewWhy"],
   );
   expect(document.querySelectorAll("#home-leads .daily-lead-who")).toHaveLength(
@@ -212,12 +217,10 @@ it.each([
     });
     renderHome();
     await screen.findByRole("heading", { name: en["daily.clear.title"] });
-    const note = document.querySelector(".daily-clear-note");
     if (notice) expect(await screen.findByText(notice)).toBeTruthy();
     else await screen.findByText(new RegExp(en["daily.clear.calendar"]));
-    expect(
-      note?.textContent?.includes(wholeEnd(en["daily.clear.calendar"])),
-    ).toBe(clear);
+    const note = document.querySelector(".daily-clear .daily-lead-dek");
+    expect(note?.textContent?.includes(en["daily.clear.calendar"])).toBe(clear);
   },
 );
 
@@ -250,13 +253,14 @@ it("opens a shared thread without implying a reply or commercial interest", asyn
     }),
   );
   renderHome();
-  const card = await screen.findByRole("link", { name: /Sam Example/ });
-  expect(card.getAttribute("href")).toContain("#/leads/a");
+  const link = await screen.findByRole("link", { name });
+  expect(link.getAttribute("href")).toContain("#/leads/a");
+  const card = leadCard(name);
   expect(card.textContent).toContain(
     formatDayMonth("2026-12-10T12:00:00Z", "en", UTC_ZONE),
   );
   expect(within(card).getByText(en["daily.leads.recipient"])).toBeTruthy();
-  expect(within(card).getByRole("img", { name: /Potential 15/ })).toBeTruthy();
+  expect(card).toHaveTextContent("Potential 15 of 100");
   expect(screen.queryByRole("link", { name: /Older example/ })).toBeNull();
 });
 
@@ -288,8 +292,9 @@ it("only recommends reviewed commercial history and explains the suggested actio
     }),
   );
   renderHome();
-  const card = await screen.findByRole("link", { name: /Ari Example/ });
-  expect(card.getAttribute("href")).toContain("#/leads/older");
+  const link = await screen.findByRole("link", { name: "Ari Example" });
+  expect(link.getAttribute("href")).toContain("#/leads/older");
+  const card = leadCard("Ari Example");
   expect(card.textContent).toContain(en["daily.leads.revisit"]);
   expect(card.textContent).toContain("VP Sales");
   expect(card.textContent).toContain(wholeEnd("Ask if it is still planned."));
@@ -333,9 +338,10 @@ it("shows networking context and open leads without suggesting a purchase", asyn
     }),
   );
   renderHome();
-  const link = await screen.findByRole("link", { name: /Network contact/ });
-  expect(link).toHaveTextContent(en["lead.engagement.networking"]);
-  expect(link).toHaveTextContent("Met at a conference.");
+  await screen.findByRole("link", { name: "Network contact" });
+  const contact = leadCard("Network contact");
+  expect(contact).toHaveTextContent(en["lead.engagement.networking"]);
+  expect(contact).toHaveTextContent("Met at a conference.");
   expect(screen.queryByText(en["daily.leads.revisit"])).toBeNull();
   expect(
     Array.from(
@@ -343,7 +349,7 @@ it("shows networking context and open leads without suggesting a purchase", asyn
       (node) => node.textContent,
     ),
   ).toEqual(["Director", "Network contact", "One"]);
-  expect(screen.getByRole("link", { name: /Director/ })).toHaveTextContent(
+  expect(leadCard("Director")).toHaveTextContent(
     en["lead.assessment.reviewWhy"],
   );
   for (const card of document.querySelectorAll("#home-leads .daily-lead-card"))
@@ -384,12 +390,9 @@ it("keeps the vendor and waiting labels when a review mentions networking", asyn
     }),
   );
   renderHome();
-  expect(await screen.findByRole("link", { name: /Morgan/ })).toHaveTextContent(
-    en["lead.intent.vendor"],
-  );
-  expect(screen.getByRole("link", { name: /Taylor/ })).toHaveTextContent(
-    en["lead.assessment.waiting"],
-  );
+  await screen.findByRole("link", { name: "Morgan" });
+  expect(leadCard("Morgan")).toHaveTextContent(en["lead.intent.vendor"]);
+  expect(leadCard("Taylor")).toHaveTextContent(en["lead.assessment.waiting"]);
   expect(screen.queryByText(en["lead.engagement.networking"])).toBeNull();
 });
 
@@ -419,18 +422,14 @@ it.each([false, true])(
     );
     renderHome();
     const label = "Potential 15/100 · Fit · Decision-maker title";
-    const ring = await screen.findByRole("img", { name: label });
-    expect(
-      within(screen.getByRole("link", { name: /Robin/ })).queryByRole("img"),
-    ).toBeNull();
-    if (focus) {
-      const link = screen.getByRole("link", { name: /Morgan/ });
-      act(() => link.focus());
-      expect(within(link).getByRole("status")).toHaveTextContent(label);
-    } else {
-      await user.hover(ring);
-      expect(await screen.findByRole("tooltip")).toHaveTextContent(label);
-    }
+    await screen.findByRole("link", { name: "Morgan" });
+    expect(leadCard("Robin").querySelector(".score-words")).toBeNull();
+    const score =
+      leadCard("Morgan").querySelector<HTMLElement>(".readonly-value");
+    if (!score) throw new Error("the score is not drawn");
+    if (focus) act(() => score.focus());
+    else await user.hover(score);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(label);
   },
 );
 
@@ -470,7 +469,8 @@ it("dates the next task on a future lead card", async () => {
     }),
   );
   renderHome();
-  const card = await screen.findByRole("link", { name: /Sam/ });
+  await screen.findByRole("link", { name: "Sam" });
+  const card = leadCard("Sam");
   expect(card).toHaveTextContent("Confirm volume");
   expect(card).toHaveTextContent(/Aug.*13|13.*Aug/);
 });

@@ -134,15 +134,16 @@ export function dealCopy(
   const details = lines.filter(
     (facts) => facts.length > 0 && facts.join(" · ") !== spoken,
   );
-  // The dated source stays current when a meeting's relative date has expired.
-  const speaks = sentence.said || sentence.plain || sentence.quote;
+  const speaks =
+    sentence.said || sentence.plain || sentence.quote || instructions;
   return {
     related,
     said:
       instructions && !repeated
         ? { ...sentence, plain: instructions }
         : sentence,
-    bare: speaks && notes.length ? undefined : details.shift(),
+    // A row with nothing to say shows where it comes from; every other keeps that for its details.
+    bare: speaks ? undefined : details.shift(),
     details,
   };
 }
