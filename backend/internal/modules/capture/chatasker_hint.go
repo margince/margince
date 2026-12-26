@@ -4,9 +4,9 @@
 package capture
 
 // The hint a colleague gets when they answer a question about forwarded messages
-// with something that is no answer, such as a thank-you. A batch is hinted at
-// most once. The claim is written before the send, and a refused hint is not
-// repeated.
+// with something that is no answer, such as a thank-you. It says nothing was
+// filed and asks again, up to hintLimit times for a batch. The claim is written
+// before the send, and a refused hint is not repeated.
 
 import (
 	"context"
@@ -26,6 +26,8 @@ type hintTarget struct {
 	member, connection ids.UUID
 	provider, thread   string
 	raws               []ids.UUID
+	// sent is the most hints any of its batches had, which keys this one apart.
+	sent int16
 }
 
 func (a *ChatAsker) sendHints(ctx context.Context) error {
@@ -53,14 +55,14 @@ func (a *ChatAsker) sendHint(ctx context.Context, t *hintTarget) error {
 	}
 	var claimed int64
 	if err := a.DB.Tx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE raw_capture SET ask_hinted_at = now(), ask_hint_due_at = NULL
-			 WHERE id = ANY($1) AND ask_hint_due_at IS NOT NULL AND ask_hinted_at IS NULL`, t.raws)
+		tag, err := tx.Exec(ctx, `UPDATE raw_capture SET ask_hint_due_at = NULL, ask_hint_count = ask_hint_count + 1
+			 WHERE id = ANY($1) AND ask_hint_due_at IS NOT NULL`, t.raws)
 		claimed = tag.RowsAffected()
 		return err
 	}); err != nil || claimed == 0 {
 		return err
 	}
-	receipt, err := a.send(ctx, t.provider, t.connection, account, hintQuestion(account.Locale, t.provider), "hint:"+t.raws[0].String(), 0)
+	receipt, err := a.send(ctx, t.provider, t.connection, account, hintQuestion(account.Locale, t.provider), fmt.Sprintf("hint:%s:%d", t.raws[0], t.sent), 0)
 	if err != nil {
 		a.Log.WarnContext(ctx, "capture: the hint about answering was not delivered", "err", err)
 		return nil
@@ -72,9 +74,9 @@ func (a *ChatAsker) sendHint(ctx context.Context, t *hintTarget) error {
 // and account.
 func hintsOwedTx(ctx context.Context, tx pgx.Tx) ([]*hintTarget, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT r.id, r.held_by, r.held_connection, a.channel_provider, a.thread_key
+		SELECT r.id, r.held_by, r.held_connection, a.channel_provider, a.thread_key, r.ask_hint_count
 		  FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
-		 WHERE r.ask_hint_due_at IS NOT NULL AND r.ask_hinted_at IS NULL AND `+pendingforward.Predicate("a")+`
+		 WHERE r.ask_hint_due_at IS NOT NULL AND `+pendingforward.Predicate("a")+`
 		 ORDER BY r.held_by, r.held_connection NULLS FIRST, r.id`)
 	if err != nil {
 		return nil, fmt.Errorf("capture: reading the hints owed: %w", err)
@@ -87,7 +89,7 @@ func hintsOwedTx(ctx context.Context, tx pgx.Tx) ([]*hintTarget, error) {
 		var raw ids.UUID
 		var t hintTarget
 		var conn *ids.UUID
-		if err := rows.Scan(&raw, &t.member, &conn, &t.provider, &t.thread); err != nil {
+		if err := rows.Scan(&raw, &t.member, &conn, &t.provider, &t.thread, &t.sent); err != nil {
 			return nil, fmt.Errorf("capture: reading the hints owed: %w", err)
 		}
 		if conn != nil {
@@ -100,7 +102,7 @@ func hintsOwedTx(ctx context.Context, tx pgx.Tx) ([]*hintTarget, error) {
 			groups[k] = g
 			order = append(order, g)
 		}
-		g.raws = append(g.raws, raw)
+		g.raws, g.sent = append(g.raws, raw), max(g.sent, t.sent)
 	}
 	return order, rows.Err()
 }

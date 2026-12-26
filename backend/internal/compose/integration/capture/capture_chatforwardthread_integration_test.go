@@ -95,7 +95,7 @@ func TestASecondAnswerIsRecognisedWhateverConversationTheFiledForwardIsOn(t *tes
 			if err := c.reply("late"+string(rune('0'+i)), c.n.askID(1), "[contacts]", other); !errors.Is(err, capturemod.ErrChatMessageConsumed) {
 				t.Fatalf("a second answer with the forward on %q = %v, want it consumed", thread, err)
 			}
-			echo := c.n.message(c.n.askID(1), c.n.questionText, clocktest.Now(t))
+			echo := c.n.message(c.n.askID(1), c.n.question(1, "price?"), clocktest.Now(t))
 			echo.Direction, echo.StoredOriginal = connector.DirectionOutbound, storeOriginal(t, c.e, c.n.name+"-echo-"+string(rune('0'+i)))
 			if _, err := capturemod.FileChatMessage(c.ctx, c.sink, c.n.bindingOf(), echo); !errors.Is(err, capturemod.ErrChatMessageConsumed) {
 				t.Fatalf("the question's echo with the forward on %q = %v, want it consumed", thread, err)
@@ -154,7 +154,7 @@ func TestAForwardFiledByHandIsItsOwnConversationAndItsLateAnswerIsRecognised(t *
 		}
 		c.used("late", c.n.askID(1), "[contacts]", c.n.card)
 		c.sweep()
-		c.requireSent(c.n.questionText, settledText("Bert Vogel"))
+		c.requireSent(c.askedAbout("f1"), settledText("Bert Vogel"))
 	})
 }
 

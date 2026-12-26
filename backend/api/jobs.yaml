@@ -555,12 +555,12 @@ kinds:
     queue: default
     timeout: 5m
     opts_owner: caller
-    cadence: 1m
+    cadence: 15s
     retention: false
     reason: >-
-      Every minute, so a colleague who forwarded messages to a company chat
-      account is asked who wrote them soon after the forwards stop, which is
-      two minutes after the last one. Each pass forms the batches that settled
+      Every 15 seconds, so a colleague who forwarded messages to a company chat
+      account is asked who wrote them when the account said it would: about two
+      minutes after the last forward. Each pass forms the batches that settled
       and sends the questions owed. It also sends the short answers that members'
       own messages to the account are owed. A send is claimed before the provider
       is called, so a pass repeats no question and no answer. A refused question

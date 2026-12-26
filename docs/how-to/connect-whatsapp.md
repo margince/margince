@@ -332,9 +332,10 @@ These need a live number and a Meta app before you trust them:
 
 ## The question to a member
 
-The number sends one kind of message: the question to a member who forwarded messages that name no author. It
-asks "Who wrote this?" in the member's chat with the number, and the member answers there. The question is a free-form
-text, so Meta allows it only within 24 hours after the member last wrote. After that the batch stays held until it
+The number writes only to members. A member who forwards messages that name no author gets a note that they
+arrived, then the question who wrote them, in the member's chat with the number. The member answers there, and
+the number says what the answer filed. Each is free-form text, so Meta allows it only within 24 hours after the
+member last wrote. After that the batch stays held until it
 expires. The number sends nothing to a customer, and a reply into a customer's conversation is still refused.
 
 `whatsapp_business_messaging` must be on the token. A refusal leaves the batch held. Have the app owner grant
