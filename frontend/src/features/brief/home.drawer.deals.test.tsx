@@ -28,11 +28,6 @@ import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
 import { HomeDealDetail } from "./home.detail";
 
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -67,9 +62,10 @@ async function dealWithDetails(name: string) {
     ".daily-deal",
   );
   if (!row) throw new Error(`no row for ${name}`);
-  fireEvent.click(
-    within(row).getByRole("button", { name: en["daily.deals.details"] }),
-  );
+  const details = within(row).queryByRole("button", {
+    name: en["daily.deals.details"],
+  });
+  expect(details).toBeNull();
   return within(row);
 }
 
@@ -515,11 +511,7 @@ it.each([0, 2])(
     const caption = await screen.findByText(/Prepared at/);
     expect(caption.textContent).toContain(time);
     expect(caption.textContent).not.toContain("updates since then");
-    expect(
-      screen
-        .getByRole("link", { name: en["homeReview.access"] })
-        .getAttribute("href"),
-    ).toContain("account");
+    expect(document.querySelector(".daily-front-note a")).toBeNull();
   },
 );
 
@@ -587,7 +579,7 @@ it("keeps a waiting deal visible with the last review and a way to open it", asy
   expect(screen.getAllByText(why)).toHaveLength(2);
   expect(
     screen.getByText(
-      en["homeReview.previous"].replace(
+      en["homeReview.prepared"].replace(
         "{when}",
         formatDateTime(asOf, "en", browserZone()),
       ),
@@ -631,4 +623,40 @@ it("keeps another holder’s task read-only even when the reader may update acti
     drawer.queryByRole("button", { name: en["tasks.complete"] }),
   ).toBeNull();
   expect(drawer.queryByRole("button", { name: /draft email/i })).toBeNull();
+});
+
+it("opens a seller task from Deals even when its deal has a separate check", async () => {
+  const task = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d00";
+  const row = dealRow("0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d01", "act_now", {
+    counts_for_today: true,
+    action: { kind: "open_task", task_id: task, label: { verb: "Open" } },
+    source: {
+      kind: "task",
+      task_title: "Freight",
+      task_instructions: "Compare both shipping options.",
+    },
+  });
+  window.location.hash = `#/home?queue=1&queue_view=deals&queue_item=activity:${task}`;
+  answer(
+    homeDeals([row], [], {
+      plan: {
+        mode: "personal",
+        items: [
+          {
+            obligation: `deal:${row.id}`,
+            action: "check",
+            why: "Ask the engineer about dimensions.",
+          },
+        ],
+      },
+    }),
+  );
+  render(<BriefScreen />);
+  const drawer = within(await screen.findByRole("dialog"));
+  await waitFor(() =>
+    expect(window.location.hash).not.toContain("queue_view=deals"),
+  );
+  expect(
+    (await drawer.findAllByText(/Compare both shipping options/)).length,
+  ).toBeGreaterThan(0);
 });

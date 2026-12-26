@@ -4,7 +4,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { INQUIRY_FIRST_SOURCE } from "../../components/websiteinquiry.fixtures";
-import { browserZone } from "../../format/timezone";
 import type { HomeDeals } from "../../lib/homedeals";
 import {
   dailyDay,
@@ -43,7 +42,6 @@ import { DailyWordmark } from "./daily.wordmark";
 import { FoldedLine } from "./home.leads";
 import { rowKey } from "./home.otherdue";
 import { OtherRow } from "./home.otherwork";
-import { buildQueue } from "./home.queue";
 
 // Home's morning as the Daily edition: the nameplate, today's meetings, the
 // newest milestone, the lead and Up next, then deals, leads and other work.
@@ -320,19 +318,13 @@ export const NoActionDue: Story = {
 };
 
 const read = { pending: false, refreshFailed: false, onRetry: () => {} };
-const queue = buildQueue(
-  dailyDay,
-  Date.parse(dailyDay.as_of),
-  "en",
-  browserZone(),
-);
 
 export const PartialRefresh: Story = {
   render: ({ day }) => (
     <div className="daily">
       <DailyPriority
         data={day}
-        front={dailyFront(day, queue, true)}
+        front={dailyFront(day, true)}
         pending={false}
         stale
       />
@@ -457,7 +449,7 @@ export const DayPeek: Story = {
 export const DayPeekPhone: Story = { ...DayPeek, tags: ["uat-phone"] };
 
 function InterruptedRound() {
-  const { advice } = dailyFront(dailyDay, queue);
+  const { advice, queue } = dailyFront(dailyDay);
   return (
     <div className="daily">
       <DailyRoundHead
@@ -524,6 +516,53 @@ const reviewedDay: HomeDeals = {
   },
 };
 
+const pricing = dailyDay.deals.find((deal) => deal.action?.task_id);
+if (!pricing?.action?.task_id) throw new Error("Expected a deal with a task");
+const pricingTask = `activity:${pricing.action.task_id}`;
+const pricingDeal = `deal:${pricing.id}`;
+
+export const LiveTaskBeforeReview: Story = {
+  args: {
+    day: {
+      ...dailyDay,
+      priority_order: [
+        ...dailyDay.other_work.slice(0, 1).map((item) => ({
+          obligation: `activity:${item.id}`,
+          origin: "live" as const,
+        })),
+        { obligation: pricingTask, origin: "reviewed" },
+      ],
+    },
+  },
+};
+
+export const PromotedCheck: Story = {
+  args: {
+    day: {
+      ...dailyDay,
+      plan: {
+        mode: "personal",
+        items: [
+          {
+            obligation: pricingDeal,
+            action: "act",
+            why: "Send revised pricing.",
+          },
+          {
+            obligation: pricingTask,
+            action: "check",
+            why: "Confirm pricing with finance first.",
+          },
+        ],
+      },
+      priority_order: [
+        { obligation: pricingTask, origin: "reviewed" },
+        { obligation: pricingDeal, origin: "reviewed" },
+      ],
+    },
+  },
+};
+
 export const PreviousPriorities: Story = {
   args: {
     day: {
@@ -555,7 +594,7 @@ export const ReviewedFrontPageDark: Story = {
 /** The review's other recommendations, after the one the lead names. */
 export const UpNextList: Story = {
   render: () => {
-    const { advice } = dailyFront(reviewedDay, queue);
+    const { advice } = dailyFront(reviewedDay);
     return (
       <div className="daily">
         {advice.state === "reviewed" && <UpNext recs={advice.upNext} />}
@@ -565,7 +604,7 @@ export const UpNextList: Story = {
 };
 
 function foldedPicks() {
-  const { advice } = dailyFront(reviewedDay, queue);
+  const { advice } = dailyFront(reviewedDay);
   const recs = advice.state === "reviewed" ? advice.upNext : [];
   return [
     ...recs,

@@ -9,7 +9,6 @@ package integration_test
 // one mixed thread. Every test asserts the whole order of the 30 deals.
 
 import (
-	"bytes"
 	"slices"
 	"testing"
 	"time"
@@ -28,34 +27,6 @@ func forEachLanguage(t *testing.T, mode smallMode, body func(t *testing.T, h *ho
 			t.Parallel()
 			body(t, buildHomeFixture(t, lang, mode))
 		})
-	}
-}
-
-// waitingShapes are the deals with nothing due, in the order their ids give,
-// which is how Home breaks a tie between two standings.
-var waitingShapes = []string{
-	shapeLarge, shapeReviewTask, shapeHeld, shapeProposal, shapeOldClose, shapeOwnMail,
-	shapeAway, shapeBounce, shapeDownload, shapeMasked,
-}
-
-// order is the list Home shows, as the rules give it, for the small deal in
-// the state its run puts it in. Waiting deals follow in id order.
-func (h *homeFixture) wantOrder(smallFirst []string, smallAfterActNow []string) []string {
-	want := slices.Clone(smallFirst)
-	want = append(want, shapeDeadline, shapeTwo, shapeToday)
-	want = append(want, smallAfterActNow...)
-	want = append(want, shapeReviewB, shapeReviewA, shapeTomorrow, shapeMeeting)
-	waiting := append(slices.Clone(waitingShapes), quietShapes...)
-	slices.SortFunc(waiting, func(a, b string) int { return bytes.Compare(idBytes(h.deal[a]), idBytes(h.deal[b])) })
-	return append(want, waiting...)
-}
-
-func idBytes(id ids.UUID) []byte { return id[:] }
-
-func (h *homeFixture) assertOrder(t *testing.T, got, want []string) {
-	t.Helper()
-	if !slices.Equal(got, want) {
-		t.Fatalf("order of the 30 deals:\n got %v\nwant %v", got, want)
 	}
 }
 
@@ -96,8 +67,8 @@ func (h *homeFixture) dueEleven() time.Time { return monday.Add(11 * time.Hour) 
 func TestRunOneTheSmallDealIsFirstAndTheLargeOneWaits(t *testing.T) {
 	t.Parallel()
 	forEachLanguage(t, smallMail, func(t *testing.T, h *homeFixture) {
-		got, order := h.read()
-		h.assertOrder(t, order, h.wantOrder([]string{shapeSmall}, nil))
+		got := h.read()
+		h.assertHomeOrder(t, h.homeDeals(), []string{shapeSmall}, nil)
 		h.assertStates(t, got, dealstatus.StateActNow)
 		small := h.assertStanding(t, got, shapeSmall, dealstatus.StateActNow, dealstatus.OwnerBuyer, dealstatus.SourceRequest)
 		if small.Source.ActivityID != h.small.mail || small.DueAt == nil || !small.DueAt.Equal(h.dueEleven()) || !small.DueHasTime {
@@ -123,7 +94,8 @@ func (h *homeFixture) activityKindAndDirection(id ids.UUID) (kind, direction str
 func TestRunOneCallMeNextWeekMovesTheSmallDealOutOfActNow(t *testing.T) {
 	t.Parallel()
 	forEachLanguage(t, smallNextWeek, func(t *testing.T, h *homeFixture) {
-		got, order := h.read()
+		got := h.read()
+		order := h.rowOrder(t, h.homeDeals())
 		small := h.assertStanding(t, got, shapeSmall, dealstatus.StateScheduled, dealstatus.OwnerBuyer, dealstatus.SourceRequest)
 		x := &standingExpectations{t: t, e: h.e, now: homeNow}
 		x.load()
@@ -140,8 +112,8 @@ func TestRunOneCallMeNextWeekMovesTheSmallDealOutOfActNow(t *testing.T) {
 func TestRunOneARequestInACallGivesTheSameStandingAsTheMail(t *testing.T) {
 	t.Parallel()
 	forEachLanguage(t, smallCall, func(t *testing.T, h *homeFixture) {
-		got, order := h.read()
-		h.assertOrder(t, order, h.wantOrder([]string{shapeSmall}, nil))
+		got := h.read()
+		h.assertHomeOrder(t, h.homeDeals(), []string{shapeSmall}, nil)
 		h.assertStates(t, got, dealstatus.StateActNow)
 		small := h.assertStanding(t, got, shapeSmall, dealstatus.StateActNow, dealstatus.OwnerBuyer, dealstatus.SourceRequest)
 		if small.Source.ActivityID != h.small.call || small.DueAt == nil || !small.DueAt.Equal(h.dueEleven()) || !small.DueHasTime {
@@ -159,8 +131,8 @@ func TestRunOneARequestInACallGivesTheSameStandingAsTheMail(t *testing.T) {
 func TestRunOneAMailAndACallPointingAtOneRequestAreOneRow(t *testing.T) {
 	t.Parallel()
 	forEachLanguage(t, smallMailAndCall, func(t *testing.T, h *homeFixture) {
-		got, order := h.read()
-		h.assertOrder(t, order, h.wantOrder([]string{shapeSmall}, nil))
+		got := h.read()
+		h.assertHomeOrder(t, h.homeDeals(), []string{shapeSmall}, nil)
 		small := h.assertStanding(t, got, shapeSmall, dealstatus.StateActNow, dealstatus.OwnerBuyer, dealstatus.SourceRequest)
 		if small.MoreRequests != 0 {
 			t.Errorf("%d more requests, want one request for one thing asked twice", small.MoreRequests)
@@ -180,8 +152,8 @@ func TestRunOneAMailAndACallPointingAtOneRequestAreOneRow(t *testing.T) {
 func TestRunTwoTheSuggestedSmallDealRanksBetweenActNowAndReview(t *testing.T) {
 	t.Parallel()
 	forEachLanguage(t, smallReadiness, func(t *testing.T, h *homeFixture) {
-		got, order := h.read()
-		h.assertOrder(t, order, h.wantOrder(nil, []string{shapeSmall}))
+		got := h.read()
+		h.assertHomeOrder(t, h.homeDeals(), nil, []string{shapeSmall})
 		h.assertStates(t, got, dealstatus.StateSuggested)
 		small := h.assertStanding(t, got, shapeSmall, dealstatus.StateSuggested, dealstatus.OwnerMargince, dealstatus.SourceReadiness)
 		if len(small.Readiness) != 2 || small.DueAt == nil || !small.DueHasTime || small.DueAt.Before(homeNow) {

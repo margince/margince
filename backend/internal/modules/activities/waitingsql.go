@@ -21,7 +21,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/capturekind"
@@ -288,15 +287,7 @@ var waitingEligibleFromSQL = `FROM activity a
 	   -- is answered only by a reply to its sender or a call or meeting with
 	   -- them; the machine and colleague rules sit above the scan cap and still
 	   -- apply.
-	   AND NOT EXISTS (SELECT 1 FROM activity request_task
-	     WHERE request_task.source_system = '` + EmailRequestTaskSource + `'
-	       AND request_task.source_activity_id = a.id
-       AND (request_task.is_done OR (request_task.archived_at IS NULL
-         AND (request_task.assignee_id = $%[9]d OR $%[9]d = '00000000-0000-0000-0000-000000000000'::uuid
-          -- A reminder with the mail's whole reach that this reader can find
-          -- stands in for the mail: they see who holds it instead.
-          OR (` + auth.WorkspaceAudienceSQL("request_task") + ` AND request_task.restricted_at IS NULL AND (%[22]s))
-          OR ` + storekit.HumanWroteActivityClause("request_task") + `))))
+	   AND ` + withoutRequestTaskSQL("$%[9]d", otherHolderSQL) + `
 	   AND ` + withinWaitingHorizonSQL("$%[1]d", "%[5]d") + `
 	   -- A SALES link, or it is not this queue's business.
 	   --

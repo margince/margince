@@ -3,21 +3,9 @@
 
 package attention
 
-// The ordering, as ONE sequence of steps.
-//
-// The queue makes two promises about every pair of rows: which one leads, and
-// why. Those were two functions walking the same steps by hand, and the hand
-// slipped — `crowded` was the first thing the ordering compared and the one
-// thing the explanation never mentioned, so past the eighth waiting customer a
-// row reported "nothing decided this" while crowding had decided it.
-//
-// Now each step is one value that knows both halves: `decides` answers whether
-// this step separates the pair and which way, `explain` says so in the
-// contract's own words. less() and compare() both walk this slice, so a step
-// added to one is a step added to both, and a step that can decide without
-// being able to describe itself cannot be written.
-
 import (
+	"slices"
+
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 )
 
@@ -28,26 +16,20 @@ type rankStep struct {
 	name string
 	// decides reports whether this step separates the pair, and if so whether a
 	// sorts first. A step that does not decide leaves the pair to the next one.
-	decides func(a, b ranked) (decided, aFirst bool)
+	decides func(a, b *ranked) (decided, aFirst bool)
 	// explain describes the decision this step just made. Called ONLY when
 	// decides answered true for the same pair, so it never has to say "nothing".
 	explain func(a, b ranked) briefapi.WorklistComparison
 }
 
-// rankSteps is the ordering, most decisive first.
-//
-// CROWDING LEADS, and it is the one thing that sorts above the level. A hundred
-// unanswered customers are all genuinely level 1, so comparing levels first
-// puts every one of them above the reader's overdue task and the page becomes a
-// single kind of work again. The few that lead keep their level's precedence;
-// the rest wait behind the other kinds — still level 1, still saying a buyer
-// wrote last, just not all at once.
-var rankSteps = []rankStep{
+// Earlier steps take precedence. The band includes crowding so a single
+// busy source cannot displace every other kind of work.
+var beforeReview = []rankStep{
 	{
 		name: "pin",
 		// A pin is a level difference and orders as one, but it is named
 		// separately because "level" would hide the only override a reader has.
-		decides: func(a, b ranked) (bool, bool) {
+		decides: func(a, b *ranked) (bool, bool) {
 			if (a.item.Level == levelPinned) == (b.item.Level == levelPinned) {
 				return false, false
 			}
@@ -63,7 +45,7 @@ var rankSteps = []rankStep{
 	{
 		name: "band",
 		// Urgent work leads, then existing customer work, then routine prospecting.
-		decides: func(a, b ranked) (bool, bool) {
+		decides: func(a, b *ranked) (bool, bool) {
 			ai, bi := bandRank(bandOfRow(a)), bandRank(bandOfRow(b))
 			return ai != bi, ai < bi
 		},
@@ -97,15 +79,34 @@ var rankSteps = []rankStep{
 		},
 	},
 	{
+		name: "commitment",
+		decides: func(a, b *ranked) (bool, bool) {
+			left, right := a.priorityClass(), b.priorityClass()
+			return left != right, left < right
+		},
+		explain: func(a, b ranked) briefapi.WorklistComparison {
+			if a.imminentPromise {
+				return briefapi.WorklistComparison{Comparator: briefapi.WorklistComparisonComparatorDeadline}
+			}
+			if a.item.Level == b.item.Level {
+				return briefapi.WorklistComparison{Comparator: briefapi.WorklistComparisonComparatorLevel}
+			}
+			return briefapi.WorklistComparison{Comparator: briefapi.WorklistComparisonComparatorLevel, Mine: levelValue(a.item.Level), Theirs: levelValue(b.item.Level)}
+		},
+	},
+}
+
+var rankSteps = slices.Concat(beforeReview, []rankStep{
+	{
 		name:    "order",
-		decides: func(a, b ranked) (bool, bool) { return a.reviewRank != b.reviewRank, a.reviewRank > b.reviewRank },
+		decides: func(a, b *ranked) (bool, bool) { return a.reviewRank != b.reviewRank, a.reviewRank > b.reviewRank },
 		explain: func(ranked, ranked) briefapi.WorklistComparison {
 			return briefapi.WorklistComparison{Comparator: briefapi.WorklistComparisonComparatorOrder}
 		},
 	},
 	{
 		name:    "crowded",
-		decides: func(a, b ranked) (bool, bool) { return a.crowded != b.crowded, b.crowded },
+		decides: func(a, b *ranked) (bool, bool) { return a.crowded != b.crowded, b.crowded },
 		// No values. "Mine 8th, theirs 9th" would be a number about the lane
 		// rather than about either row, and the fact the reader needs is the
 		// whole of it: the row below is one of many of its kind.
@@ -115,7 +116,7 @@ var rankSteps = []rankStep{
 	},
 	{
 		name: "level",
-		decides: func(a, b ranked) (bool, bool) {
+		decides: func(a, b *ranked) (bool, bool) {
 			return a.item.Level != b.item.Level, a.item.Level < b.item.Level
 		},
 		explain: func(a, b ranked) briefapi.WorklistComparison {
@@ -172,7 +173,7 @@ var rankSteps = []rankStep{
 		// any row it did, which is correct: a deal the brief considered and scored
 		// is one it has something to say about, and a deal it never saw is not.
 		name: "opportunity",
-		decides: func(a, b ranked) (bool, bool) {
+		decides: func(a, b *ranked) (bool, bool) {
 			return a.opportunity != b.opportunity, a.opportunity > b.opportunity
 		},
 		explain: func(a, b ranked) briefapi.WorklistComparison {
@@ -190,7 +191,7 @@ var rankSteps = []rankStep{
 		// and a reader can check. Where the ceiling clipped both sides they tie
 		// here and the next step decides, so no row claims an age decided it
 		// once the ages had stopped mattering.
-		decides: func(a, b ranked) (bool, bool) {
+		decides: func(a, b *ranked) (bool, bool) {
 			return a.waitingRank != b.waitingRank, a.waitingRank > b.waitingRank
 		},
 		explain: func(a, b ranked) briefapi.WorklistComparison {
@@ -203,7 +204,7 @@ var rankSteps = []rankStep{
 	},
 	{
 		name:    "relationship",
-		decides: func(a, b ranked) (bool, bool) { return a.strength != b.strength, a.strength > b.strength },
+		decides: func(a, b *ranked) (bool, bool) { return a.strength != b.strength, a.strength > b.strength },
 		explain: func(ranked, ranked) briefapi.WorklistComparison {
 			return briefapi.WorklistComparison{
 				Comparator: briefapi.WorklistComparisonComparatorRelationship,
@@ -212,7 +213,7 @@ var rankSteps = []rankStep{
 	},
 	{
 		name: "occurrence",
-		decides: func(a, b ranked) (bool, bool) {
+		decides: func(a, b *ranked) (bool, bool) {
 			return !a.occurredAt.Equal(b.occurredAt), a.occurredAt.Before(b.occurredAt)
 		},
 		// Named as waiting_days, because that is the word the contract has for
@@ -240,4 +241,4 @@ var rankSteps = []rankStep{
 			}
 		},
 	},
-}
+})

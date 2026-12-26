@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import {
   readStored,
   removeStored,
@@ -89,4 +89,17 @@ export function focusRound(
     cleared: complete ? keys.length - rows.length : null,
     begun: start !== null,
   };
+}
+
+/** Opening Focus begins its round from the day's proposal, once. */
+export function useBeginRound(
+  on: boolean,
+  round: Round,
+  proposal: readonly string[],
+  day: string,
+) {
+  const begin = on && !round.begun && proposal.length > 0;
+  useEffect(() => {
+    if (begin) beginRound(day, proposal);
+  }, [begin, day, proposal]);
 }

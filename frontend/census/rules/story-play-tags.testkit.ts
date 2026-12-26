@@ -6,7 +6,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { srcDir, treeOf } from "../tree";
 import { playCensus, playFindings, rule } from "./story-play-tags.census";
-import { readWaivers } from "./story-play-waivers";
 
 // Planted story files for the story-play-tags tests, run the way the census
 // runs the rule.
@@ -26,12 +25,10 @@ export const plantedTree = (
     })),
   );
 
-/** The rule's findings over planted story files, the waiver text applied
- * and the pin set to its length. */
-export function planted(text: string, waivers = ""): string[] {
+/** The rule's findings over a planted story file. */
+export function planted(text: string): string[] {
   const tree = plantedTree({ "card.stories.tsx": text });
-  const pinned = readWaivers(waivers).lines.size;
-  return playFindings(playCensus(rule.corpus(tree), tree), waivers, pinned);
+  return playFindings(playCensus(rule.corpus(tree), tree));
 }
 
 /** The findings over story files written to a fresh directory, so the
@@ -43,7 +40,7 @@ export function onDisk(files: Record<string, string>): string[] {
       writeFileSync(join(dir, name), text);
     }
     const tree = plantedTree(files, dir);
-    return playFindings(playCensus(rule.corpus(tree), tree), "", 0);
+    return playFindings(playCensus(rule.corpus(tree), tree));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

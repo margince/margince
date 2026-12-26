@@ -72,8 +72,10 @@ const meetingHorizon = 2 * time.Hour
 // item rather than on it: the client renders an order, and the arithmetic that
 // produced it is the server's business.
 type ranked struct {
-	reviewRank   int
-	leadPosition int
+	imminentPromise bool
+	confirmedBuyer  bool
+	reviewRank      int
+	leadPosition    int
 	// offeredToReader is an unowned row the reader was asked to keep or hand on.
 	offeredToReader bool
 	item            briefapi.WorklistItem
@@ -244,7 +246,7 @@ func renderInOrder(rows []ranked, reader ids.UUID) []briefapi.WorklistItem {
 		// A row past the ranking was never compared with its neighbours. So
 		// neither it nor the ranked row above it claims an order over the other.
 		if i+1 < len(rows) && !row.pastRanking && !rows[i+1].pastRanking {
-			comparison := compare(row, rows[i+1])
+			comparison := compare(&rows[i], &rows[i+1])
 			item.AboveNext = &comparison
 		}
 		// What this row offers a reader who is NOT going to answer it now, and
@@ -259,7 +261,7 @@ func renderInOrder(rows []ranked, reader ids.UUID) []briefapi.WorklistItem {
 		item.OccurredPrecision = precisionOf(&item.OccurredPrecision)
 		// The heading this row sits under. Stamped after the sort, so it
 		// describes a row's place on the page it is actually on.
-		band := briefapi.WorklistItemBand(bandOfRow(row))
+		band := briefapi.WorklistItemBand(bandOfRow(&rows[i]))
 		item.Band = &band
 		// Which part of the morning it belongs to — a LABEL, not an order.
 		// Stamped after the band because it reads the band, and after the sort
@@ -299,22 +301,21 @@ func renderInOrder(rows []ranked, reader ids.UUID) []briefapi.WorklistItem {
 	return out
 }
 
-// less orders one pair by walking rankSteps until one of them decides.
-//
-// The steps live in ranksteps.go beside their own explanations, so the order a
-// reader is shown and the reason they are given come from one list rather than
-// from two functions kept in step by hand. They had already come apart there:
-// crowding was the first thing this compared and the one thing the explanation
-// never mentioned.
-func less(a, b ranked) bool {
-	for _, step := range rankSteps {
-		if decided, aFirst := step.decides(a, b); decided {
-			return aFirst
+func less(a, b *ranked) bool {
+	first, _ := rankDecision(a, b, rankSteps)
+	return first
+}
+
+// Sort and explanation must agree on the first decisive step. Passing each
+// row by reference avoids copying the entire card at every step of every tie.
+func rankDecision(a, b *ranked, steps []rankStep) (bool, *rankStep) {
+	for i := range steps {
+		step := &steps[i]
+		if decided, first := step.decides(a, b); decided {
+			return first, step
 		}
 	}
-	// The ids break a complete tie, so one read's order is the next read's
-	// order. An unstable queue teaches a reader that the ranking means nothing.
-	return a.item.Id < b.item.Id
+	return a.item.Id < b.item.Id, nil
 }
 
 // byDeadline answers whether a date decided this pair.
@@ -322,11 +323,11 @@ func less(a, b ranked) bool {
 // Overdue beats merely due, and sooner beats later. An item with no date loses
 // to one that has a near date and beats nothing — a task with no due date is
 // not urgent, but it is not ahead of a deal closing tomorrow either.
-func byDeadline(a, b ranked) (decided, order bool) {
+func byDeadline(a, b *ranked) (decided, order bool) {
 	if a.overdue != b.overdue {
 		return true, a.overdue
 	}
-	aNear, bNear := nearDeadline(a), nearDeadline(b)
+	aNear, bNear := !a.deadlineAt.IsZero(), !b.deadlineAt.IsZero()
 	if aNear != bNear {
 		return true, aNear
 	}
@@ -339,7 +340,7 @@ func byDeadline(a, b ranked) (decided, order bool) {
 // byExpected answers whether money decided this pair. A deal whose value is
 // unknown sorts BELOW one whose value is known, never above: absence of a figure
 // is not a large figure.
-func byExpected(a, b ranked) (decided, order bool) {
+func byExpected(a, b *ranked) (decided, order bool) {
 	if a.hasExpected != b.hasExpected {
 		return true, a.hasExpected
 	}
@@ -349,29 +350,13 @@ func byExpected(a, b ranked) (decided, order bool) {
 	return false, false
 }
 
-func nearDeadline(r ranked) bool {
-	return !r.deadlineAt.IsZero()
-}
-
-// compare names the FIRST step that decided a pair, with both sides' values.
-//
-// Walks the SAME slice less() walks, in the same order, and asks the step that
-// decided to describe its own decision — so a row cannot claim a reason that
-// did not decide it, and a step cannot join the ordering without being given
-// words to explain itself.
-func compare(a, b ranked) briefapi.WorklistComparison {
-	if (a.leadPosition > 0 || b.leadPosition > 0) && less(b, a) {
+func compare(a, b *ranked) briefapi.WorklistComparison {
+	first, step := rankDecision(a, b, rankSteps)
+	// Lead slots can restore source order after the sort.
+	if step == nil || !first && (a.leadPosition > 0 || b.leadPosition > 0) {
 		return briefapi.WorklistComparison{Comparator: briefapi.WorklistComparisonComparatorOrder}
 	}
-	for _, step := range rankSteps {
-		if decided, _ := step.decides(a, b); decided {
-			return step.explain(a, b)
-		}
-	}
-	// Everything tied and the ids broke it. Saying so honestly is better than
-	// naming a comparator that decided nothing; the client draws no reason line
-	// for this case.
-	return briefapi.WorklistComparison{Comparator: briefapi.WorklistComparisonComparatorOrder}
+	return step.explain(*a, *b)
 }
 
 // sameMinute reports whether two instants read alike on screen. The card shows

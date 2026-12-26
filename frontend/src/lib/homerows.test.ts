@@ -6,13 +6,20 @@ import { describe, expect, it } from "vitest";
 import { taskRow } from "../testing/brief.fixtures";
 import { dealRow, homeDeals } from "../testing/home.fixtures";
 import { type HomeDealRow, type HomeDeals, homeDealsKeyFor } from "./homedeals";
-import { dueToday, hideHomeRows, homeWithDeal } from "./homerows";
+import {
+  dueToday,
+  hideHomeRows,
+  homeWithAnswered,
+  homeWithDeal,
+  homeWithoutDeal,
+  homeWithoutRows,
+} from "./homerows";
 import { resetToSignedOut } from "./session";
 import { worklistKey } from "./workkeys";
 
 type Item = HomeDeals["other_work"][number];
 
-const key = homeDealsKeyFor("seat-a");
+const key = homeDealsKeyFor(JSON.stringify(["seat-a", null, null]));
 
 // A client whose signed-in seat is seat-a: Home is edited for that seat only.
 const seated = () => {
@@ -211,4 +218,91 @@ it("removes a paused priority even if the deal has no visible tile", () => {
   const updated = homeWithDeal(home, dealRow("d1", "scheduled"));
   expect(updated.plan).toMatchObject({ mode: "working", items: [] });
   expect(home.plan.items).toHaveLength(1);
+});
+
+it("retires a separate check only when the whole deal leaves today", () => {
+  const row = dealRow("a", "act_now", {
+    counts_for_today: true,
+    separate_task: true,
+    source: { kind: "task", task_title: "Send quote" },
+    due: { owner: "seller", at: "2027-08-08T00:00:00Z", has_time: false },
+    more_requests: 0,
+    action: { kind: "open_task", task_id: "one", label: { verb: "Open" } },
+  });
+  const home = homeDeals([row], [], {
+    counts: { ...homeDeals().counts, work_through: 2, deals_need_you: 1 },
+  });
+  const retained = homeWithDeal(
+    {
+      ...home,
+      plan: {
+        mode: "personal",
+        items: [
+          { action: "check", obligation: "deal:a", why: "Check with Sam." },
+        ],
+      },
+    },
+    { ...row, separate_task: undefined },
+  );
+  expect(retained.counts.work_through).toBe(2);
+  expect(retained.deals[0]?.separate_task).toBe(true);
+  const paused = homeWithDeal(home, {
+    ...row,
+    pause_ends_at: "2027-08-03T00:00:00Z",
+  });
+  for (const updated of [
+    paused,
+    homeWithoutDeal(home, "a"),
+    homeWithAnswered(home, "a"),
+  ]) {
+    expect(updated.counts).toMatchObject({
+      work_through: 0,
+      deals_need_you: 0,
+    });
+  }
+  const done = homeWithoutRows([{ source: "task", id: "one" }], home);
+  expect(done.counts.work_through).toBe(1);
+  expect(done.deals[0]?.separate_task).toBeUndefined();
+  expect(done.deals[0]?.due).toBeUndefined();
+  expect(done.deals[0]?.source).toEqual({ kind: "none" });
+  const single = {
+    ...retained,
+    deals: [{ ...row, separate_task: false }],
+    counts: { ...retained.counts, work_through: 1 },
+  };
+  expect(
+    homeWithoutRows([{ source: "task", id: "one" }], single).counts
+      .work_through,
+  ).toBe(1);
+  const checkOnly = { ...done, plan: retained.plan };
+  expect(homeWithoutDeal(checkOnly, "a").counts.work_through).toBe(0);
+  const withPause = { ...paused, counts: home.counts };
+  expect(
+    homeWithoutRows([{ source: "task", id: "one" }], withPause).counts
+      .work_through,
+  ).toBe(2);
+});
+
+it.each([
+  ["waiting", 1],
+  ["scheduled", 0],
+] as const)("keeps the check count stable for a %s deal", (state, count) => {
+  const row = dealRow("a", state, {
+    counts_for_today: true,
+    separate_task: false,
+    action: { kind: "open_task", task_id: "one", label: { verb: "Open" } },
+  });
+  const home = homeDeals([row], [], {
+    counts: { ...homeDeals().counts, work_through: count },
+    plan: {
+      mode: "personal",
+      items: [
+        { action: "check", obligation: "deal:a", why: "Check with Sam." },
+      ],
+    },
+  });
+  expect(
+    homeWithoutRows([{ source: "task", id: "one" }], home).counts.work_through,
+  ).toBe(count);
+  expect(homeWithoutDeal(home, "a").counts.work_through).toBe(0);
 });

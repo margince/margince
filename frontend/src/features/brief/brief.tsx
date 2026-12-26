@@ -3,6 +3,7 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 import { greetingNameOf } from "../../format/greetingname";
+import { loadLocale, useLocale } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { APPROVAL_PARAM } from "../../lib/approvalhref";
 import { useCan } from "../../lib/capability";
@@ -10,34 +11,28 @@ import { useMe } from "../../lib/session";
 import { TASK_PARAM } from "../../lib/taskreminders";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import type { WorklistItem } from "../worklist/worklist.queries";
-import { Quiet, WeeklyPage, WeekStepper, warmWhenIdle } from "./brief.deferred";
+import { Quiet, WeeklyPage, WeekStepper } from "./brief.deferred";
 import { BriefDials } from "./brief.dials";
 import { DoneForYou } from "./brief.doneforyou";
 import { BriefGlance } from "./brief.glance";
 import { useWeeklyReview } from "./brief.queries";
-import {
-  BriefQueue,
-  loadHomeDrawer,
-  loadWorklistScreen,
-  openQueue,
-} from "./brief.queue";
+import { BriefQueue, loadHomeDrawer, openQueue } from "./brief.queue";
 import { shownAddress } from "./brief.teamselect";
 import { addressFrom, paramsFor } from "./brief.view";
 import { DailyEdition, DailyHead } from "./daily";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
-import { useLinkedFocus } from "./home.focuslink";
+import { focusKey, useLinkedFocus } from "./home.focuslink";
 import { rowKey } from "./home.otherdue";
 import "./brief.css";
 
 export function BriefScreen() {
   const me = useMe();
-  // A row opened directly from a morning link.
-  const [item, setItem] = useState<WorklistItem | null>(null);
   const [params, setParams] = useUrlParams();
-  // A row the morning mail linked opens as a click on it would.
-  useLinkedFocus((row) =>
-    row.source === "task" ? openQueue(rowKey(row)) : setItem(row),
+  const [picked, setPicked] = useState<string>();
+  const item = useLinkedFocus(picked, (row) =>
+    row.source === "task" ? openQueue(rowKey(row)) : setPicked(focusKey(row)),
   );
+  if (picked && !item) setPicked(undefined);
   const address = shownAddress(addressFrom(params), me.data?.team_week);
   const review = useWeeklyReview(address.week, address.view === "weekly");
   const firstName = greetingNameOf(me.data?.user);
@@ -78,7 +73,9 @@ export function BriefScreen() {
         )}
       </div>
       <BriefQueue />
-      {item && <FocusDetails item={item} onClose={() => setItem(null)} />}
+      {item && (
+        <FocusDetails item={item} onClose={() => setPicked(undefined)} />
+      )}
     </div>
   );
 }
@@ -106,12 +103,14 @@ function HomeMorning({
     replaceDial(TASK_PARAM, undefined);
     openQueue(`task:${linkedTask}`);
   }, [linkedTask, replaceDial]);
+  // The first press needs both resources. Other screens can load on demand.
+  const { locale } = useLocale();
   useEffect(() => {
-    void loadHomeDrawer().catch((error: unknown) =>
-      console.warn("Home could not fetch the Worklist", error),
+    void Promise.all([loadHomeDrawer(), loadLocale(locale)]).catch(
+      (error: unknown) =>
+        console.warn("Home could not fetch the Worklist", error),
     );
-    warmWhenIdle([loadDetails, loadApproval, loadWorklistScreen]);
-  }, []);
+  }, [locale]);
   return (
     <>
       <DailyEdition

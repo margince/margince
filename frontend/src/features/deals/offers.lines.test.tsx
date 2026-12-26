@@ -338,7 +338,7 @@ describe("a refused line edit", () => {
     },
   };
 
-  it("keeps the refused text and the reason in that row until the line saves", async () => {
+  it("keeps the refused text, and the reason under that row, until the line saves", async () => {
     let refuseLine1 = true;
     const saved = { ...line1, quantity: 2, version: 2 };
     const renamed = { ...line2, description: "Workshop day", version: 2 };
@@ -359,7 +359,11 @@ describe("a refused line edit", () => {
     await user.clear(quantity());
     await user.type(quantity(), "0");
     await user.tab();
-    expect(await within(row1()).findByText(reason)).toBeTruthy();
+    expect(await screen.findByRole("row", { description: reason })).toBe(
+      row1(),
+    );
+    expect(within(row1()).queryByText(reason)).toBeNull();
+    expect(screen.getByRole("alert").textContent).toBe(reason);
     expect(quantity()).toHaveProperty("value", "0");
     expect(quantity().getAttribute("aria-invalid")).toBe("true");
 
@@ -373,7 +377,7 @@ describe("a refused line edit", () => {
       ),
     );
     expect(screen.getAllByText(reason)).toHaveLength(1);
-    expect(within(row1()).getByText(reason)).toBeTruthy();
+    expect(screen.getByRole("row", { description: reason })).toBe(row1());
 
     expect(quantity()).toHaveProperty("value", "0");
 
@@ -385,19 +389,16 @@ describe("a refused line edit", () => {
     expect(quantity()).toHaveProperty("value", "2");
   });
 
-  it("shows a refused removal in its row and leaves the line in place", async () => {
+  it("shows a refused removal under its row and leaves the line in place", async () => {
     serve(draft([line1, line2]), () => refusal);
     const user = userEvent.setup();
     renderOffer();
     await screen.findByText("ANG-2026-0007");
 
     await user.click(screen.getByRole("button", { name: "Remove line 2" }));
-    expect(
-      await within(screen.getByTestId("line-row-li-2")).findByText(reason),
-    ).toBeTruthy();
-    expect(
-      within(screen.getByTestId("line-row-li-1")).queryByText(reason),
-    ).toBeNull();
+    expect(await screen.findByRole("row", { description: reason })).toBe(
+      screen.getByTestId("line-row-li-2"),
+    );
   });
 });
 

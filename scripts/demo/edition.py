@@ -2,31 +2,10 @@
 
 from datetime import timedelta
 
+from cast import mailbox, profile, synthetic_name
 from stories import INBOX, INDUSTRIES, STORIES
 
 LOCALES = ("en", "de", "vi")
-FIRST = [
-    "Ada",
-    "Elin",
-    "Noa",
-    "Luca",
-    "Lena",
-    "Milo",
-    "Edda",
-    "Ivo",
-    "Sina",
-    "Kai",
-    "Mira",
-    "Toni",
-    "Nina",
-    "Cleo",
-    "Arun",
-    "Theo",
-    "Lian",
-    "Anya",
-    "Finn",
-    "Linh",
-]
 ROOT = [
     "Aven",
     "Bel",
@@ -77,10 +56,6 @@ def zone(locale):
     return "Europe/Berlin" if locale == "de" else "Asia/Ho_Chi_Minh"
 
 
-def synthetic_name(n):
-    return FIRST[n % 20] + " " + ROOT[n // 20 % 20] + ENDING[n // 400]
-
-
 def next_workday(day):
     return (day + timedelta(days=(1, 1, 1, 1, 3, 2, 1)[day.weekday()])).isoformat()
 
@@ -95,8 +70,11 @@ def build(locale, day):
     def at(offset):
         return (day + timedelta(days=offset)).isoformat()
 
+    def sector(i):
+        return i // 5 if i < 40 else {98: 2, 99: 3, 100: 4, 116: 2, 221: 5}.get(i, i % 8)
+
     def industry(i):
-        return INDUSTRIES[i // 5 if i < 40 else i % 8]
+        return INDUSTRIES[sector(i)]
 
     def product(i):
         return tr(industry(i)[2])
@@ -110,6 +88,9 @@ def build(locale, day):
                 display_name=brand + " " + tr(industry(i)[1]),
                 domain=brand.lower() + ".example",
                 industry=tr(industry(i)[1]),
+                product=product(i),
+                sector=sector(i),
+                **profile(i, sector(i), brand, locale, tr),
             )
         )
     contacts = []
@@ -125,7 +106,12 @@ def build(locale, day):
             "Director|Geschäftsführung|Giám đốc",
         ][sum(c["account"] == i for c in contacts)]
         contacts.append(
-            dict(full_name=synthetic_name(n), title=tr(role), account=i, email=f"p{n}@{accounts[i]['domain']}")
+            dict(
+                full_name=synthetic_name(n),
+                title=tr(role),
+                account=i,
+                email=mailbox(synthetic_name(n), accounts[i]),
+            )
         )
     deals, stories = [], []
     stages = ["Qualified"] * 20 + ["Discovery"] * 18 + ["Proposal"] * 22 + ["Negotiation"] * 15
@@ -154,6 +140,14 @@ def build(locale, day):
     deals += [(42 + j, stage) for j, stage in enumerate(stages)]
     deals += [(i, "Won") for i in list(range(3, 40, 5)) + list(range(90, 187))]
     deals += [(i, "Lost") for i in range(187, 257)]
+    opportunities = {
+        40: "Two inspection lines with installation|Zwei Prüflinien mit Montage|Lắp đặt hai dây chuyền kiểm tra",
+        41: "Cloud migration at the first site|Cloud-Migration am ersten Standort|Chuyển đổi đám mây tại cơ sở đầu tiên",
+        42: "Annual plan for 25 editors|Jahresabo für 25 Nutzer mit Schreibrechten|Gói năm cho 25 người có quyền chỉnh sửa",
+        43: "Two engineers with German B2|Zwei Ingenieure mit Deutschkenntnissen auf B2-Niveau|Hai kỹ sư có tiếng Đức B2",
+        44: "Pilot with 100 credit checks|Pilot mit 100 Bonitätsprüfungen|Thử nghiệm 100 lượt thẩm định tín dụng",
+        45: "Delivery options for 80 spare parts kits|Lieferoptionen für 80 Ersatzteilsets|Phương án giao 80 bộ phụ tùng",
+    }
     portfolio = []
     for n, (i, stage) in enumerate(deals):
         closed = n >= 75
@@ -165,8 +159,16 @@ def build(locale, day):
                 stage=stage,
                 amount_minor=amount * 100,
                 currency="EUR",
-                owner="admin" if 34 <= n <= 37 else 10 if n in (32, 33) else 0 if n in (0, 3, 75) else 1 + n % 7,
-                name=accounts[i]["display_name"]
+                owner="admin"
+                if 34 <= n <= 37
+                else 10
+                if n in (32, 33)
+                else 0
+                if n in (0, 3, 75)
+                else 1 + n % 7,
+                name=tr(opportunities[i])
+                if i in opportunities
+                else accounts[i]["display_name"]
                 + " · "
                 + product(i)
                 + (
@@ -205,7 +207,8 @@ def build(locale, day):
                 else "event"
                 if n == 25
                 else None,
-                email=f"lead{n}@{accounts[i]['domain']}",
+                email=mailbox(synthetic_name(1200 + n), accounts[i]),
+                title=tr(industry(i)[3]),
                 created=at(-120 - n % 490 if n >= 520 else 0),
                 owner="admin" if n in (8, 9, 10, 26, 71, 131) else 0 if n < 5 else 1 + n % 7,
             )

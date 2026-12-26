@@ -42,9 +42,8 @@ limit in `craft static` does not count a line that is only a comment, because an
 what a reader holds smaller. The whole-tree **file** limit in `scripts/check-go-file-length.sh` is
 only a `wc -l` and counts every line.
 
-A list file names each file that is over the limit and is older than the limit, and the list can
-only get shorter. A long test of one case that sets up, does one thing and checks once is not a "god
-function". A test file still splits when a reader cannot find their way in it.
+No list lets a file go over the limit. A long test of one case that sets up, does one thing and
+checks once is not a "god function". A test file still splits when a reader cannot find their way in it.
 
 ## What this does not ask for
 

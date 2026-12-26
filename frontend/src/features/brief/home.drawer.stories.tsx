@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useState } from "react";
-import { browserZone } from "../../format/timezone";
 import type { HomeDealRow } from "../../lib/homedeals";
 import {
   dealRow,
@@ -46,7 +45,6 @@ export default meta;
 
 type Story = StoryObj;
 
-const NOW = Date.parse("2026-12-11T09:12:00Z");
 const day = homeDeals(
   [
     dealRow("a", "act_now", { name: "Pilot rollout" }),
@@ -60,7 +58,7 @@ function Drawer() {
   installFetchStub({
     "GET /me": meRoute({ deal: ["read"], activity: ["read"] }),
   });
-  const entries = buildQueue(day, NOW, "en", browserZone());
+  const entries = buildQueue(day);
   const [key, setKey] = useState(entries[0]?.key);
   const entry = entries.find((e) => e.key === key);
   return (
@@ -153,7 +151,7 @@ const inquiries: QueueEntry[] = NAMES.map((name, at) => ({
   }),
 }));
 
-const work = buildQueue(day, NOW, "en", browserZone());
+const work = buildQueue(day);
 
 /** Today by kind of work: the review's first pick alone, and a long group folded. */
 export const TodayByKind: Story = {

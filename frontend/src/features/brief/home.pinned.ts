@@ -9,10 +9,10 @@
 import { useState } from "react";
 import { useNow } from "../../format/now";
 import type { HomeDeals } from "../../lib/homedeals";
+import { isFullRow } from "../../lib/homerows";
 import { seatStore } from "../../lib/seatstore";
 import { useViewerId } from "../../lib/session";
 import { STORAGE_KEYS } from "../../lib/storage";
-import { isFullRow } from "./home.model";
 import {
   dealTarget,
   leadTarget,
@@ -71,7 +71,11 @@ export function pinnedAt(entry: RecordEntry, said: string): Pinned {
 
 /** The row of a key in Home's read, in whatever state it is now. */
 export function liveEntry(data: HomeDeals | undefined, key: string): LiveEntry {
-  const deal = data?.deals.find((row) => `deal:${row.id}` === key);
+  const deal = data?.deals.find(
+    (row) =>
+      `deal:${row.id}` === key ||
+      (row.action?.task_id && `activity:${row.action.task_id}` === key),
+  );
   if (deal) return { key, kind: "deal", deal, at: deal.due?.at };
   const lead = data?.leads.rows.find((row) => `lead:${row.id}` === key);
   return lead && { key, kind: "lead", lead };

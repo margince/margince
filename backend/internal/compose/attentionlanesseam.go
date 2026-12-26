@@ -97,17 +97,15 @@ func taskFromActivity(row commonapi.Activity, reader ids.UUID, asOf time.Time) a
 	if row.SourceActivityId != nil && (!task.OvernightReview || row.AssigneeId != nil && ids.UUID(*row.AssigneeId) == reader) {
 		task.SourceActivityID = new(ids.UUID(*row.SourceActivityId))
 	}
-	// Who holds it, already on the row the store returned and dropped here.
-	// Two of this lane's three scopes put somebody else's task in front of the
-	// reader, and one of them exists precisely to surface the tasks nobody has
-	// taken.
+	// A shared queue can include tasks assigned to someone else.
 	if row.AssigneeId != nil {
 		assignee := ids.UUID(*row.AssigneeId)
 		task.AssigneeID = &assignee
+		request := linkType == entityDeal && row.SourceSystem != nil && *row.SourceSystem == provenance.EmailRequestSource
+		if (task.Commitment || request) && task.SourceActivityID != nil && !reader.IsZero() && reader == assignee && contentReadable(row) {
+			task.PersonalSource = row.SourceSystem
+		}
 	}
-	// And the version, for the same reason and from the same row: the lane's
-	// verbs write to this task, and a press that names no version is one
-	// somebody else's press can overwrite unannounced.
 	if row.Version != nil {
 		version := int64(*row.Version)
 		task.Version = &version

@@ -36,7 +36,7 @@ type Input struct {
 	MembersPartial    bool `json:"-"`
 	Partial           bool
 	Prior             *Result
-	verifiedLeadReads bool
+	verifiedLeadReads []ReadProof
 }
 
 // Fact keeps each obligation separate even when several share a deal.
@@ -77,12 +77,6 @@ type Entry struct {
 	Open bool `json:"open,omitempty"`
 }
 
-// Names reports whether the fact or its history is about a record.
-func (f Fact) Names(record string) bool {
-	return record != "" && (f.Record == record || strings.Contains(f.Summary, record) ||
-		slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Record == record }))
-}
-
 // Decision links advice to a source without granting authority to act.
 type Decision struct {
 	PriorityOnly bool   `json:"priority_only,omitempty"`
@@ -113,6 +107,11 @@ func (r Result) replayable() bool {
 			return false
 		}
 	}
+	for id, saved := range r.LeadEvidence {
+		if _, digest := r.leadBatch(id); saved != "" && digest == "" {
+			return false
+		}
+	}
 	return true
 }
 
@@ -123,6 +122,8 @@ type ReadProof struct {
 
 // Result records gaps explicitly so incomplete coverage cannot look like a quiet day.
 type Result struct {
+	LeadOffset            int                              `json:"lead_offset,omitempty"`
+	ReplacementAttempted  bool                             `json:"replacement_attempted,omitempty"`
 	Inherited             bool                             `json:"inherited,omitempty"`
 	DealEvidence          map[string]string                `json:"deal_evidence,omitempty"`
 	WorkVersions          map[string]string                `json:"work_versions,omitempty"`
@@ -164,18 +165,19 @@ func (r *Review) bindSources(out *Result) {
 	out.Inherited = len(r.reused) > 0
 	out.ActivitySources = r.activitySources()
 	out.LeadSources = r.leadEvidence != nil
-	out.Reads, out.UsedTools = r.Reads, len(r.Reads) > 0
-	p := r.input.Prior
-	if len(r.reused) == 0 || p == nil || (!p.UsedTools && len(p.Reads) == 0) {
-		return
-	}
-	out.UsedTools = true
-	out.Reads = slices.Clone(p.Reads)
-	for _, read := range r.Reads {
-		if !slices.Contains(out.Reads, read) {
-			out.Reads = append(out.Reads, read)
+	out.Reads = slices.Compact(slices.Concat(r.inheritedReads, r.Reads))
+	out.UsedTools = len(out.Reads) > 0
+	// Every fresh decision can depend on any record opened in its batch.
+	if len(r.Reads) > 0 {
+		out.LeadEvidence = maps.Clone(out.LeadEvidence)
+		for _, d := range out.Decisions {
+			if digest, ok := out.LeadEvidence[d.ID]; ok {
+				out.LeadEvidence[d.ID] = batchEvidence(strings.TrimPrefix(digest, timelineOnly), r.Reads)
+			}
 		}
 	}
+	// A new day or an unrelated edit does not reopen the same question.
+	out.ReplacementAttempted = len(r.inheritedReads) > 0 && r.input.Prior.ReplacementAttempted && slices.ContainsFunc(r.reused, func(d Decision) bool { return d.LeadIntent == unclearIntent })
 }
 
 // A reused sentence can still depend on a message outside today's timeline.
@@ -328,6 +330,13 @@ func (f Fact) dueDuringPause(loc *time.Location) bool {
 	return f.Obligation && due != "" && due < f.WaitingUntil
 }
 
+// All reuse requires traceable evidence belonging to this reader. Only
+// individual lead proofs can survive the start of a new local day.
+func (in Input) priorEligible(now time.Time) bool {
+	p := in.Prior
+	return p != nil && p.Reader == in.Reader && !p.At.After(now) && p.SourcesKnown() && p.replayable()
+}
+
 // Unchanged also checks records that were opened outside the initial portfolio.
 func (in Input) Unchanged(now time.Time, verify func([]ReadProof) bool) bool {
 	return in.Prior != nil && !in.Prior.Partial && !in.Partial && in.Prior.Next.After(now) && in.CanDisplay(now, verify)
@@ -337,10 +346,10 @@ func (in Input) Unchanged(now time.Time, verify func([]ReadProof) bool) bool {
 // determines when to replace it, not whether the reader may see it.
 func (in Input) CanDisplay(now time.Time, verify func([]ReadProof) bool) bool {
 	p := in.Prior
-	if p == nil || !p.SourcesKnown() || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) {
+	if !in.priorEligible(now) || p.Day != in.Day || p.Revision != in.Revision {
 		return false
 	}
-	return p.replayable() && (!p.UsedTools || (verify != nil && verify(p.Reads)))
+	return !p.UsedTools || verify != nil && verify(p.Reads)
 }
 
 func (in Input) losesPriority(result Result) bool {

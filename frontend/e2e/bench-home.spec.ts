@@ -97,14 +97,10 @@ const HOME_MARKS: JourneyMark[] = [
 // CSS for what runs inside the page (the frame sampler, the click probe),
 // where a role query does not exist. "The day is on screen" is the first deal
 // of a day with work, or the empty Deals section of a reader who has none.
-// The Worklist opens from the lead's primary button; a quiet day without one
-// opens it from the paper's foot.
 const DAY_ON_SCREEN = EXPECTED.work
   ? "#home-deals .daily-deal"
   : "#home-deals .surfacestate-empty";
-const QUEUE_BUTTON =
-  ".daily-lead-go button.btn-primary, .daily-colophon-links button:last-child";
-const QUEUE_OPEN = '[role="dialog"]';
+const QUEUE_OPEN = ".home-drawer";
 const HOME_LINK = 'nav a[href="/#/home"]';
 
 // Roles and labels for what the bench presses, in the German the browser runs
@@ -116,8 +112,12 @@ const railLink = (page: Page, name: string) =>
     .getByLabel(name, { exact: true });
 const awayLink = (page: Page) => railLink(page, de["nav.contacts"]);
 const homeLink = (page: Page) => railLink(page, de["nav.brief"]);
-const queueButton = (page: Page, open: boolean): Locator =>
-  page.locator(open ? QUEUE_OPEN : QUEUE_BUTTON).first();
+// The last button opens print, which also creates a dialog.
+const queueButton = (page: Page): Locator =>
+  page.locator(".daily-colophon-links").getByRole("button", {
+    name: de["daily.end.worklist"],
+    exact: true,
+  });
 
 type Reader = { id: string; greeting: string | null };
 const phaseLogs = new WeakMap<Page, HomePhaseLog>();
@@ -407,7 +407,11 @@ async function refreshHome(
   log.begin(journey);
   const opened = await startJourney(page, journey);
   const screen = await watchScreen(page, DAY_ON_SCREEN, reader.greeting);
-  const probe = await probeClick(page, QUEUE_BUTTON, QUEUE_OPEN);
+  const probe = await probeClick(
+    page,
+    ".daily-colophon-links button",
+    QUEUE_OPEN,
+  );
   const held = await holdHomeRead(page, phases?.intercept);
   let cacheAgeAdvancedMs = 0;
   let drawer: { ms?: number; reasons: string[] } = { reasons: [] };
@@ -424,8 +428,8 @@ async function refreshHome(
       opening.push(`${request.method()} ${new URL(request.url()).pathname}`);
     };
     page.on("request", onRequest);
-    await queueButton(page, false).click();
-    await expect(queueButton(page, true)).toBeVisible();
+    await queueButton(page).click();
+    await expect(page.locator(QUEUE_OPEN)).toBeVisible();
     await expect(
       page.locator(".home-queue, .home-focus").first(),
     ).toBeVisible();
@@ -442,7 +446,7 @@ async function refreshHome(
   await page.keyboard.press("Escape");
   // Reopening during the exit animation reuses the previous mount and mark.
   await expect(page.locator(".home-queue, .home-focus")).toHaveCount(0);
-  await expect(queueButton(page, false)).toBeVisible();
+  await expect(queueButton(page)).toBeVisible();
   const reasons = degradedReasons(answers, EXPECTED, reader.id);
   const gap = longestLoss(frames);
   if (frames.some((frame) => !frame.day || !frame.reader))
@@ -572,7 +576,7 @@ test("cold drawer: the first press opens the day within 100 ms", async ({
   test.skip(!EXPECTED.work, "an empty day shows no button to open the queue");
   await signIn(page);
   await page.goto("/", { waitUntil: "commit" });
-  await queueButton(page, false).click();
+  await queueButton(page).click();
   await expect(page.locator(".home-queue, .home-focus").first()).toBeVisible();
   const first = await drawerOpening(page, "", []);
   console.log("First Worklist open (ms)", first.ms);

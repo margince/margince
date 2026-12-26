@@ -43,89 +43,57 @@ func ReviewedRanks(review *briefapi.HomeReview) reviewRanks {
 	return ranks
 }
 
-func orderReviewedLeads(rows []briefapi.HomeLeadRow, review *briefapi.HomeReview) {
-	ranks := ReviewedRanks(review)
-	if len(ranks) == 0 {
-		return
+func (s *Service) rankReviewedWork(ctx context.Context, scope string, cursor worklistCursor, rows []ranked) *bool {
+	s.applyReviewRanks(ctx, scope, rows)
+	// Later pages follow the order their first page froze.
+	if sortByRank(rows) && cursor == (worklistCursor{}) {
+		return new(true)
 	}
-	slices.SortStableFunc(rows, func(a, b briefapi.HomeLeadRow) int {
-		return cmp.Compare(ranks["lead:"+b.Id.String()], ranks["lead:"+a.Id.String()])
-	})
-	for i := range rows {
-		rows[i].Rank = i
-	}
+	return nil
 }
 
-// rankReviewedWork gives each row its rank in the reader's personal review, and
-// answers the page's `ordered_by_review`. A later page answers nothing, because
-// it follows the order its first page froze.
-func (s *Service) rankReviewedWork(ctx context.Context, scope string, cursor worklistCursor, rows []ranked) *bool {
+func (s *Service) applyReviewRanks(ctx context.Context, scope string, rows []ranked) {
 	src, ok := s.homeDeals.(personalReviewSource)
 	if !ok || scope != scopeMine || s.taskOwner != ids.Nil || s.homeAllRows || len(rows) == 0 {
-		return nil
+		return
 	}
 	review, err := src.PersonalReview(ctx)
 	if err != nil {
 		slog.WarnContext(ctx, "Worklist could not read personal priorities", "error", err)
-		return nil
+		return
 	}
 	ranks := ReviewedRanks(&review)
-	for i, row := range rows {
-		rows[i].reviewRank = ranks.work(row.item)
+	if len(ranks) == 0 {
+		return
 	}
-	if cursor != (worklistCursor{}) || !reviewDecides(rows) {
-		return nil
+	for i := range rows {
+		rows[i].reviewRank = ranks.work(rows[i].item)
 	}
-	return new(true)
-}
-
-// reviewDecides says whether a review rank separates two rows that the pin and
-// the band leave level. Leads go back to their own order, so two of them never
-// count as such a pair.
-func reviewDecides(rows []ranked) bool {
-	type place struct {
-		pinned bool
-		band   string
-	}
-	placeOf := func(row ranked) place {
-		return place{pinned: row.item.Level == levelPinned, band: bandOfRow(row)}
-	}
-	leads := reorderedLeads(rows)
-	otherWork := map[place]int{}
-	for _, row := range rows {
-		if len(leads) > 0 && row.leadPosition > 0 {
-			continue
-		}
-		at := placeOf(row)
-		if rank, seen := otherWork[at]; seen && rank != row.reviewRank {
-			return true
-		}
-		otherWork[at] = row.reviewRank
-	}
-	return slices.ContainsFunc(leads, func(i int) bool {
-		rank, seen := otherWork[placeOf(rows[i])]
-		return seen && rank != rows[i].reviewRank
-	})
 }
 
 type reviewRanks map[string]int
 
-func (ranks reviewRanks) work(item briefapi.WorklistItem) int {
-	switch {
-	case item.Source == sourceAwaitingReply:
-		return ranks["sent:"+item.Id]
-	case item.Source == sourceWaiting:
-		return ranks["mail:"+item.Id]
-	case item.Source == sourceTask:
-		rank := ranks["activity:"+item.Id]
-		if id := foldedOffer(item); id != "" {
-			return max(rank, ranks["sent:"+id])
-		}
-		return rank
-	case item.Subject != nil:
-		return ranks[string(item.Subject.Type)+":"+item.Subject.Id.String()]
+func workObligation(item briefapi.WorklistItem) string {
+	switch item.Source {
+	case sourceAwaitingReply:
+		return "sent:" + item.Id
+	case sourceWaiting:
+		return "mail:" + item.Id
+	case sourceTask, briefapi.WorklistItemSourceConversationClaim:
+		return "activity:" + item.Id
 	}
-	return 0
+	return ""
+}
+
+func (ranks reviewRanks) work(item briefapi.WorklistItem) int {
+	key := workObligation(item)
+	if item.Subject != nil && (key == "" || (item.Source == briefapi.WorklistItemSourceConversationClaim && ranks[key] == 0)) {
+		key = string(item.Subject.Type) + ":" + item.Subject.Id.String()
+	}
+	if id := foldedOffer(item); id != "" {
+		return max(ranks[key], ranks["sent:"+id])
+	}
+	return ranks[key]
 }
 
 // A task can carry an unrelated source message. Only the merged reminder
@@ -264,8 +232,8 @@ func leadDecisions(review *briefapi.HomeReview) map[string]briefapi.HomeDecision
 
 func missingOffers(day *briefapi.Worklist, review *briefapi.HomeReview) (map[string]bool, map[string]bool) {
 	wanted := map[string]bool{}
-	for key := range ReviewedRanks(review) {
-		if id, sent := strings.CutPrefix(key, "sent:"); sent {
+	for _, d := range review.Decisions {
+		if id, sent := strings.CutPrefix(d.Obligation, "sent:"); sent && actionable(d) {
 			wanted[id] = true
 		}
 	}
