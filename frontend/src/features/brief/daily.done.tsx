@@ -146,6 +146,7 @@ function ChangeLabel({
 }: Readonly<{ receipt: Receipt; group: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
+  const plural = usePlural();
   if (receipt.review?.reversed || receipt.undo?.reversed)
     return <>· {t("brief.changes.undone")}</>;
   const line = receipt.completed_change;
@@ -155,7 +156,7 @@ function ChangeLabel({
     line.count &&
     !line.count_is_floor
   )
-    return t("brief.done.assignments", {
+    return plural("brief.done.assignments", line.count, {
       count: formatNumber(line.count, locale),
     });
   return <ChangeWhat receipt={receipt} inline={!group} />;
