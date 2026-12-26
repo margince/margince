@@ -10,10 +10,10 @@ export function reviewWords(why: string, headline: string | undefined) {
   const title = headline?.trim();
   if (!title) return { title: why, more: "" };
   // A lead explanation can end with the same next step as its headline.
+  const rest = why.slice(title.length);
   const more =
-    why.startsWith(title) &&
-    (!why[title.length] || /\s/.test(why.charAt(title.length)))
-      ? why.slice(title.length).trim()
+    why.startsWith(title) && /^(?:[.!?]?(?:\s|$))/u.test(rest)
+      ? rest.replace(/^[.!?]?\s*/u, "")
       : why.endsWith(` ${title}`)
         ? why.slice(0, -title.length).trim()
         : why;

@@ -98,10 +98,11 @@ function reviewedSentence(
     !sentence.said.endsWith(headline)
   )
     return { ...sentence, said };
+  const lead = sentence.said.slice(0, -headline.length) + local(headline);
   const why = reviewCopy(reviewWords(decision.why, headline).more, row.name);
-  if (!why || sentence.said.includes(why)) return { ...sentence, said };
-  const separator = /[.!?]$/u.test(said) ? " " : ". ";
-  return { ...sentence, said: `${said}${separator}${local(why)}` };
+  if (!why || sentence.said.includes(why)) return { ...sentence, said: lead };
+  const separator = /[.!?]$/u.test(lead) ? " " : ". ";
+  return { ...sentence, said: `${lead}${separator}${local(why)}` };
 }
 
 export function dealCopy(
@@ -115,10 +116,11 @@ export function dealCopy(
   const instructions = related?.why?.text.trim();
   const repeated =
     instructions &&
+    sentence.said &&
     (row.sentence.text === instructions ||
-      sentence.said?.includes(instructions) ||
+      sentence.said.includes(instructions) ||
       (words.locale === "de" &&
-        sentence.said?.includes(germanReviewDates(instructions))));
+        sentence.said.includes(germanReviewDates(instructions))));
   const source = [
     ...sourceFacts(row, words),
     ...exchangeNotes(row, words).map((note) => note.text),

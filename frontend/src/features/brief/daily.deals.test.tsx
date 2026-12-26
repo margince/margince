@@ -454,7 +454,14 @@ it("shows the reason for a matching headline and keeps contact dates inline", ()
   const data = homeDeals([row], [], {
     review: {
       coverage: "complete",
-      decisions: [{ obligation: "deal:a", action: "check", headline, why }],
+      decisions: [
+        {
+          obligation: "deal:a",
+          action: "check",
+          headline,
+          why: `${headline}. ${why}`,
+        },
+      ],
     },
   });
   const { rerender } = render(<DailyDeals data={data} read={read} full />);
@@ -514,4 +521,16 @@ it("formats paused request dates and includes a shared reason only once", () => 
     "Lieferung am 12. Dezember bestätigen. Der Kunde hat am 11. Dezember zugesagt.",
   );
   expect(copy.said.plain).toBeUndefined();
+  const quoted = dealCopy(
+    {
+      ...row,
+      sentence: { ...row.sentence, text: why, made_by: "rule" },
+      source: { kind: "request", email_excerpt: "Können Sie liefern?" },
+    },
+    words,
+    priorities,
+    tasks,
+  );
+  expect(quoted.said.quote).toContain("Können Sie liefern?");
+  expect(quoted.said.plain).toBe(why);
 });
