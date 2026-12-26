@@ -346,6 +346,26 @@ describe("the front page's recommendations", () => {
       quote: "“Can we start in February?”",
     });
     expect(priorityWords(rec, t, "en")).toBe(rec);
+    const request = {
+      ...row,
+      source: { ...row.source, party: { id: id(7), name: "Sam" } },
+    };
+    expect(
+      priorityWords(
+        { ...rec, deal: request, action: "act", priorityOnly: true },
+        t,
+        "en",
+      ),
+    ).toMatchObject({ title: "Review the message from Sam.", named: false });
+    const legacy = {
+      ...rec,
+      title: `${row.name} — No messages yet. Lead in status engaged.`,
+    };
+    expect(priorityWords(legacy, t, "en").title).toBe(row.name);
+    expect(
+      priorityWords({ ...legacy, title: legacy.title + " Call Sam." }, t, "en")
+        .title,
+    ).toBe(`${row.name} — Call Sam.`);
   });
 
   it("names a saved mail by its subject and keeps a saved task's step", () => {

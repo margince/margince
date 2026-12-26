@@ -16,16 +16,15 @@ import { formatDateTime } from "../../format/format.dates";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import {
   amountOf,
-  type DealWords,
   dealHref,
   sourceFacts,
+  sourceName,
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
 import { useOpenSource } from "../../lib/opensource";
 import { routeHash } from "../../lib/router";
 import { useRowWords } from "../../lib/rowwords";
-import { settingsHref } from "../../lib/settingsrouting";
 import { taskHref } from "../../lib/taskreminders";
 import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
@@ -49,7 +48,7 @@ import { HOME_DAY_TIMING } from "./elementtiming";
 import { checkLabel } from "./home.check";
 import { HomeForecast } from "./home.forecast";
 import type { QueueEntry } from "./home.queue";
-import { leadHref, leadOpenLabel } from "./homeleadrow";
+import { leadExcerpt, leadHref, leadOpenLabel } from "./homeleadrow";
 
 /** The words on the button that opens a recommendation's Worklist entry. */
 function openWords(entry: QueueEntry, t: Translator): string {
@@ -175,6 +174,14 @@ function LeadText({
   rec,
   titleId,
 }: Readonly<{ rec: Recommendation; titleId: string }>) {
+  const message =
+    rec.priorityOnly && (rec.kind === "mail" ? rec.id : leadExcerpt(rec.lead));
+  const details =
+    rec.more || rec.plain || rec.quote ? (
+      <div className="daily-lead-dek">
+        <DealSay words={{ ...rec, said: rec.more }} follows={!rec.named} />
+      </div>
+    ) : null;
   return (
     <>
       <Heading
@@ -194,17 +201,22 @@ function LeadText({
           </Voice>
         )}
       </Heading>
-      {rec.more || rec.plain || rec.quote ? (
-        <div className="daily-lead-dek">
-          <DealSay words={{ ...rec, said: rec.more }} follows={!rec.named} />
-        </div>
-      ) : rec.item?.source === "task" && !rec.item.why?.text ? (
+      {message ? (
         <ActivityExcerpt
-          id={rec.item.id}
-          title={rec.title}
+          id={message}
+          fallback={details}
           className="daily-lead-dek"
         />
-      ) : null}
+      ) : (
+        (details ??
+        (rec.item?.source === "task" && !rec.item.why?.text ? (
+          <ActivityExcerpt
+            id={rec.item.id}
+            title={rec.title}
+            className="daily-lead-dek"
+          />
+        ) : null))
+      )}
     </>
   );
 }
@@ -259,6 +271,20 @@ function LeadStory({
   );
 }
 
+function pendingWords(next: QueueEntry | undefined, t: Translator) {
+  if (!next || next.kind === "other") return;
+  if (next.kind === "lead") return recordWords({ lead: next.lead }, t);
+  const { deal } = next;
+  const { source } = deal;
+  const name = sourceName(deal);
+  if (source.kind === "review" && source.activity_kind === "email" && name)
+    return {
+      said: t("homeReview.messageFrom", { name }),
+      step: true,
+    };
+  return recordWords({ deal }, t);
+}
+
 /** What stands in the lead's place when no recommendation leads, with the way to the list. */
 function QuietLead({
   data,
@@ -279,14 +305,12 @@ function QuietLead({
   const plural = usePlural();
   const { locale } = useLocale();
   const countId = useId();
-  const steps: DealWords = { said: t("homeReview.steps"), step: true };
   if (pending && !data)
     return (
       <DailyStrip
         titleId="brief-loading"
         loading
         title={t("common.loading")}
-        words={steps}
         action={
           <AppLink href={routeHash({ screen: "worklist" })}>
             {t("home.workThrough")}
@@ -295,24 +319,11 @@ function QuietLead({
       />
     );
   const next = front.advice.state === "pending" ? front.advice.next : undefined;
-  const words =
-    next && next.kind !== "other" && !stale && data?.plan?.mode !== "working"
-      ? recordWords(
-          next.kind === "deal" ? { deal: next.deal } : { lead: next.lead },
-          t,
-        )
-      : steps;
   return (
     <DailyStrip
       titleId="brief-today"
       title={quietWords(t, plural, locale, data, front, stale)}
-      words={
-        data?.plan?.mode === "quiet"
-          ? undefined
-          : words.said || words.plain || words.quote
-            ? words
-            : steps
-      }
+      words={stale ? undefined : pendingWords(next, t)}
       action={
         work > 0 ? (
           <>
@@ -349,12 +360,9 @@ function QuietLead({
 function AdviceNote({
   advice,
   staleAsOf,
-  led,
 }: Readonly<{
   advice: DailyAdvice;
   staleAsOf?: string;
-  /** A recommendation leads, so a healthy review needs no line under it. */
-  led: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -368,7 +376,7 @@ function AdviceNote({
             t(
               advice.first?.priorityOnly
                 ? "daily.review.savedAt"
-                : "homeReview.previous",
+                : "homeReview.prepared",
               {
                 when: formatDateTime(advice.previous, locale, zone),
               },
@@ -378,16 +386,9 @@ function AdviceNote({
             staleAsOf &&
             t("state.staleAsOf", { when: staleAsOf }),
         ].filter(Boolean);
-  if (led && notes.length === 0) return null;
-  return (
-    <p className="daily-front-note">
-      {notes.join(" ")}
-      {notes.length > 0 && " "}
-      <AppLink href={routeHash(settingsHref("account"))}>
-        {t("homeReview.access")}
-      </AppLink>
-    </p>
-  );
+  return notes.length ? (
+    <p className="daily-front-note">{notes.join(" ")}</p>
+  ) : null;
 }
 
 /**
@@ -458,7 +459,7 @@ export function DailyPriority({
               })}
             </p>
           )}
-        <AdviceNote advice={advice} staleAsOf={staleAsOf} led={!!first} />
+        <AdviceNote advice={advice} staleAsOf={staleAsOf} />
       </div>
       {upNext.length > 0 && <UpNext recs={upNext} />}
     </div>

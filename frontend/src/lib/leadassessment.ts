@@ -5,6 +5,7 @@ import type { components } from "../api/schema";
 import type { Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { valueFor } from "./labelfor";
+import { reviewCopy } from "./reviewcopy";
 
 type Status = components["schemas"]["LeadAssessmentStatus"];
 type Assessed = Pick<
@@ -77,7 +78,7 @@ export function missingAssessment(lead: Assessed) {
   return (
     !lead.lead_intent &&
     !lead.lead_engagement &&
-    !lead.assessment_reason?.trim() &&
+    !reviewCopy(lead.assessment_reason) &&
     (!lead.assessment_status || lead.assessment_status === "review")
   );
 }
@@ -111,7 +112,7 @@ export function leadAssessment(lead: Assessed, t: Translator) {
   if (lead.reply_due && allowsReplyClock(lead)) {
     return {
       word: t("lead.replyDue"),
-      driver: lead.assessment_reason?.trim() || t("lead.replyDueWhy"),
+      driver: reviewCopy(lead.assessment_reason) || t("lead.replyDueWhy"),
       tone: "neutral" as const,
     };
   }
@@ -123,7 +124,7 @@ export function leadAssessment(lead: Assessed, t: Translator) {
   const tone: "danger" | "neutral" =
     status === "delivery_failed" ? "danger" : "neutral";
   const word = purpose && status === "review" ? purpose : label;
-  const driver = lead.assessment_reason?.trim() || t(reason);
+  const driver = reviewCopy(lead.assessment_reason) || t(reason);
   return {
     wordKey: word,
     word: t(word),

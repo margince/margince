@@ -16,9 +16,9 @@ import type { MessageKey } from "../i18n/en";
 import { looksLikeEmail } from "./emailshape";
 import { recordRoute } from "./entity";
 import type { HomeDealRow, HomeDealState } from "./homedeals";
+import { reviewCopy } from "./reviewcopy";
 import { routeHash } from "./router";
 
-/** What colours the row's mark: a deal's state, or Other work. */
 export type HomeMark =
   | "act_now"
   | "suggested"
@@ -34,7 +34,6 @@ export type HomeRowAmount =
 /** A line under the sentence: a colleague's part, or why the action is held. */
 export type HomeRowNote = Readonly<{ tone: "info" | "warning"; text: string }>;
 
-/** The reader's words, clock and zone: what a row's text is made from. */
 export type RowWords = Readonly<{
   t: Translator;
   locale: Locale;
@@ -44,7 +43,6 @@ export type RowWords = Readonly<{
   now: number;
 }>;
 
-/** The five states, in the order Home lists and filters them. */
 export const DEAL_STATES = [
   "act_now",
   "suggested",
@@ -73,7 +71,7 @@ function labelName(label?: string | null) {
 const shortName = (name: string | undefined) =>
   labelName(shortNameOf(labelName(name) ?? "")) ?? "";
 
-function sourceName(row: HomeDealRow) {
+export function sourceName(row: HomeDealRow) {
   const party = row.source.party;
   return (
     labelName(party?.name) ||
@@ -83,7 +81,6 @@ function sourceName(row: HomeDealRow) {
   );
 }
 
-/** The day or the clock a due time reads as: "11:00", "today", "15 Dec". */
 export function whenText(
   at: string,
   hasTime: boolean,
@@ -152,7 +149,6 @@ const SOURCE_KIND: Record<string, MessageKey> = {
   readiness: "home.source.readiness",
 };
 
-/** Today and yesterday are said as the day word and the time, the rest as a date. */
 function sourceWhen(at: string, { locale, zone, now }: RowWords): string {
   const days = calendarDaysUntil(at, zone, new Date(now));
   if (days === 0 || days === -1) {
@@ -186,7 +182,6 @@ function taskSource(source: HomeDealRow["source"], words: RowWords): string[] {
 const present = (facts: readonly (string | undefined)[]): string[] =>
   facts.filter((fact): fact is string => !!fact);
 
-/** The facts of the one source line: what it is, who, and when. */
 export function sourceFacts(row: HomeDealRow, words: RowWords): string[] {
   const { source } = row;
   const { t } = words;
@@ -267,7 +262,6 @@ export type DealWords = Readonly<{
   quote?: string;
 }>;
 
-/** `dealWords` as one line of text. */
 export function dealSentence(
   row: HomeDealRow,
   t: Translator,
@@ -316,7 +310,10 @@ function asksForAStep(row: HomeDealRow, words: string | undefined): boolean {
 }
 
 function ownWords(row: HomeDealRow): string | undefined {
-  if (!row.sentence.text) return row.source.task_title;
+  const { sentence } = row;
+  const text =
+    sentence.made_by === "model" ? reviewCopy(sentence.text) : sentence.text;
+  if (!text) return row.source.task_title;
   // The live due time outlasts the relative date written in the brief.
   if (
     row.state === "scheduled" &&
@@ -337,9 +334,9 @@ function ownWords(row: HomeDealRow): string | undefined {
   )
     return undefined;
   const task = row.source.task_title;
-  if (!task || task === row.sentence.text) return row.sentence.text;
+  if (!task || task === text) return text;
   return row.pause_ends_at || row.sentence.made_by === "model"
-    ? `${task} · ${row.sentence.text}`
+    ? `${task} · ${text}`
     : task;
 }
 

@@ -442,5 +442,35 @@ it("dates a reviewed quiet day without asking for work", async () => {
     await screen.findByRole("heading", { name: en["daily.clear.title"] }),
   ).toBeTruthy();
   expect(screen.getByText(/AI review from/)).toBeTruthy();
-  expect(screen.queryByText(en["homeReview.steps"])).toBeNull();
+});
+
+it("dates the next task on a future lead card", async () => {
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 1,
+          entries: [
+            {
+              id: "a",
+              name: "Sam",
+              score: 12,
+              preview: true,
+              preview_basis: "task",
+              next_attempt: {
+                subject: "Confirm volume",
+                at: "2030-08-13T12:00:00Z",
+                has_time: false,
+              },
+            },
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  const card = await screen.findByRole("link", { name: /Sam/ });
+  expect(card).toHaveTextContent("Confirm volume");
+  expect(card).toHaveTextContent(/Aug.*13|13.*Aug/);
 });

@@ -186,6 +186,7 @@ func (s *Service) homeDealsIn(ctx context.Context) (briefapi.HomeDeals, error) {
 	out.Plan = s.homePlan(ctx, &out, leadRows, dealsRead.NoPublication && dealsErr == nil && !slices.Contains(dealsRead.Failed, "review"))
 	order := homeOrder(out)
 	out.PriorityOrder = &order
+	countSeparateTasks(&out)
 	slog.DebugContext(ctx, "Home plan assembled", "mode", out.Plan.Mode, "items", len(out.Plan.Items))
 	return out, nil
 }

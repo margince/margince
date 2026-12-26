@@ -4,9 +4,9 @@
 import type { components } from "../../api/schema";
 import { readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
-import { dueToday, leadReplies, workKey } from "../../lib/homerows";
+import { dueToday, isFullRow, leadReplies, workKey } from "../../lib/homerows";
+import { reviewCopy } from "../../lib/reviewcopy";
 import { viewOfCategory } from "../../lib/worklistviews";
-import { isFullRow } from "./home.model";
 import { rowKey } from "./home.otherdue";
 import { type HomeLeadRow, leadQueueAt, leadsInHomeOrder } from "./homeleadrow";
 
@@ -116,6 +116,15 @@ export function homePriorities(data: HomeDeals | undefined): Priorities {
   return priorities;
 }
 
+function hasSellerTask(deal: HomeDealRow) {
+  return (
+    !deal.private_check &&
+    deal.action?.task_id &&
+    (deal.source.kind === "task" || deal.due?.owner === "seller") &&
+    !deal.source.task_assignee_id
+  );
+}
+
 export function dealPriority(deal: HomeDealRow, priorities: Priorities) {
   if (dealDeferred(deal)) return;
   const own = priorities.get(`deal:${deal.id}`);
@@ -123,12 +132,9 @@ export function dealPriority(deal: HomeDealRow, priorities: Priorities) {
     ? priorities.get(`activity:${deal.action.task_id}`)
     : undefined;
   if (
-    !deal.private_check &&
     own?.decision?.action === "check" &&
-    deal.action?.task_id &&
-    (deal.source.kind === "task" || deal.due?.owner === "seller") &&
-    !deal.source.task_assignee_id &&
-    task?.decision?.action !== "check"
+    hasSellerTask(deal) &&
+    (task?.decision?.action !== "check" || task.decision.priority_only)
   )
     return {
       rank: own.rank,
@@ -141,6 +147,17 @@ export function dealPriority(deal: HomeDealRow, priorities: Priorities) {
     task?.rank === rank
       ? (task.decision ?? own?.decision)
       : (own?.decision ?? task?.decision);
+  if (
+    decision?.priority_only &&
+    decision === task?.decision &&
+    deal.action?.kind === "open_task" &&
+    !deal.private_check
+  )
+    return {
+      rank,
+      action:
+        own?.decision?.action === "check" ? own.decision.action : undefined,
+    };
   return {
     rank,
     action: deal.private_check ? ("check" as const) : decision?.action,
@@ -160,8 +177,22 @@ function independentCheck(
     source: { kind: "review" },
     sentence: check.priority_only
       ? { ...deal.sentence, text: "", made_by: "rule" }
-      : { ...deal.sentence, text: check.why, made_by: "model" },
+      : {
+          ...deal.sentence,
+          text:
+            reviewCopy(check.why, deal.name) ??
+            reviewCopy(check.headline, deal.name) ??
+            "",
+          made_by: "model",
+        },
   };
+}
+
+function sellerTaskRow(deal: HomeDealRow, check: ActiveDecision) {
+  return deal.sentence.text === check.why ||
+    `${deal.name} — ${deal.sentence.text}` === check.why
+    ? { ...deal, sentence: { ...deal.sentence, text: "" } }
+    : deal;
 }
 
 function dealEntries(
@@ -175,29 +206,24 @@ function dealEntries(
     if (!pick) continue;
     const key = `deal:${deal.id}`;
     const { action } = pick;
+    const sellerAction =
+      isFullRow(deal.state) && deal.counts_for_today && readersOwn(deal);
     // An internal check needs no permission to contact the buyer.
-    if (
-      action !== "check" &&
-      !(isFullRow(deal.state) && deal.counts_for_today && readersOwn(deal))
-    )
-      continue;
+    if (action !== "check" && !sellerAction) continue;
     const check = pick.independent;
     // A task covered by a deal can be absent from Other work.
     const task = deal.action?.task_id;
     if (
       check &&
       task &&
+      deal.separate_task !== false &&
       !tasks.has(`task:${task}`) &&
-      deal.counts_for_today &&
-      readersOwn(deal)
+      sellerAction
     )
       deals.push({
         kind: "deal",
         key: `activity:${task}`,
-        deal:
-          deal.sentence.text === check.why
-            ? { ...deal, sentence: { ...deal.sentence, text: "" } }
-            : deal,
+        deal: sellerTaskRow(deal, check),
         at: deal.due?.at,
         reviewAction: "act",
       });
@@ -416,7 +442,13 @@ export function nextCommitment(
 export function taskContactMode(data: HomeDeals | undefined, id: string) {
   if (
     activeDecisions(data).some(
-      (d) => d.obligation === `activity:${id}` && d.action === "check",
+      (d) =>
+        d.obligation === `activity:${id}` &&
+        d.action === "check" &&
+        (!d.priority_only ||
+          !data?.deals.some(
+            (row) => row.action?.task_id === id && row.separate_task,
+          )),
     )
   )
     return "none";

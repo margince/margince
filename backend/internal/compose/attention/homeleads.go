@@ -163,8 +163,9 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) briefapi.HomeLe
 		out.DormantCount = new(ranked.dormant)
 	}
 	for rank, entry := range ranked.shown {
-		out.Rows = append(out.Rows, homeLeadRow(entry, rank, day))
-		if day.represented != nil && entry.state == briefapi.HomeLeadRowStateAttemptDue && entry.lead.NextTaskID != nil {
+		row := homeLeadRow(entry, rank, day)
+		out.Rows = append(out.Rows, row)
+		if row.NextAttempt != nil && day.represented != nil && entry.state == briefapi.HomeLeadRowStateAttemptDue && entry.lead.NextTaskID != nil {
 			day.represented[entry.lead.NextTaskID.String()] = true
 		}
 	}
@@ -341,6 +342,9 @@ func homeLeadFold(folded []homeLeadEntry, loc *time.Location) *briefapi.HomeLead
 				row.ActivityYear = new(lead.LastActivityAt.In(loc).Year())
 			}
 			row.PreviewBasis = previewBasis(entry)
+			if row.PreviewBasis != nil && *row.PreviewBasis == briefapi.HomeQuietLeadPreviewBasisTask {
+				row.NextAttempt = homeLeadAttempt(lead, nil)
+			}
 			if entry.preview == sharedThreadPriority {
 				row.SharedEmailAt, row.SharedEmailPrecision = lead.SharedEmailAt, lead.SharedEmailPrecision
 			}

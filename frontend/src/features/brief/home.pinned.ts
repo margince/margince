@@ -9,10 +9,10 @@
 import { useState } from "react";
 import { useNow } from "../../format/now";
 import type { HomeDeals } from "../../lib/homedeals";
+import { isFullRow } from "../../lib/homerows";
 import { seatStore } from "../../lib/seatstore";
 import { useViewerId } from "../../lib/session";
 import { STORAGE_KEYS } from "../../lib/storage";
-import { isFullRow } from "./home.model";
 import {
   dealTarget,
   leadTarget,

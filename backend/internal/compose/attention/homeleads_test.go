@@ -648,3 +648,18 @@ func TestReviewOrderKeepsRepliesInContextAndQuietLeadsSeparate(t *testing.T) {
 		t.Fatalf("unexpected review states: %+v", rows)
 	}
 }
+
+func TestHomeDeliveryFailureDoesNotBringAFutureTaskForward(t *testing.T) {
+	t.Parallel()
+	day := leadDay()
+	task := ids.NewV7()
+	day.instructions = map[string]*string{task.String(): new("Compare freight quotes")}
+	day.represented = map[string]bool{}
+	lead := dueAttempt("Sam", 7*24*60, 40)
+	lead.AssessmentStatus = "delivery_failed"
+	lead.NextTaskID, lead.NextTaskSubject = &task, new("Send quote")
+	rows := homeLeadSection([]contacts.HomeLead{lead}, day).Rows
+	if len(rows) != 1 || rows[0].NextAttempt != nil || day.represented[task.String()] {
+		t.Fatalf("future task took the failed message's place: %+v", rows)
+	}
+}

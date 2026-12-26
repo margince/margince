@@ -9,6 +9,7 @@ import type { MessageKey } from "../../i18n/en";
 import { recordRoute } from "../../lib/entity";
 import type { DealWords, HomeMark, RowWords } from "../../lib/homedealrow";
 import { whenText } from "../../lib/homedealrow";
+import { valueFor } from "../../lib/labelfor";
 import {
   allowsReplyClock,
   isLeadNotice,
@@ -16,6 +17,7 @@ import {
   missingAssessment,
   nonBuyer,
 } from "../../lib/leadassessment";
+import { reviewCopy } from "../../lib/reviewcopy";
 import { routeHash } from "../../lib/router";
 import { shippedLabel } from "../../lib/shippedlabels";
 
@@ -88,13 +90,15 @@ export function leadSentence(row: HomeLeadRow, t: Translator): string {
 
 /** The same sentence, by whether Margince says it or nothing is known yet. */
 export function leadWords(row: HomeLeadRow, t: Translator): DealWords {
-  const why = row.assessment_reason?.trim();
+  const why = reviewCopy(row.assessment_reason);
   const reason = why ? (leadAssessment(row, t)?.driver ?? why) : undefined;
-  const task =
-    (row.state === "attempt_due" && row.next_attempt?.subject) || undefined;
-  if (task)
-    return { said: row.next_attempt?.instructions?.trim() || task, step: true };
+  const task = row.state === "attempt_due" && attemptWords(row.next_attempt);
+  if (task) return task;
   if (reason) return { said: reason };
+  if (row.assessment_reason?.trim() && allowsReplyClock(row)) {
+    const step = leadContactStep(row, row.name, t);
+    if (step) return { said: step, step: true };
+  }
   return leadStateWords(row, t);
 }
 
@@ -103,7 +107,7 @@ export function unassessed(
   row: Pick<HomeLeadRow, "assessment_reason" | "assessment_status">,
 ): boolean {
   return (
-    !row.assessment_reason?.trim() &&
+    !reviewCopy(row.assessment_reason) &&
     (row.assessment_status ?? "review") === "review"
   );
 }
@@ -197,4 +201,61 @@ export function foldedLeadText(
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+export function attemptWords(
+  attempt: HomeLeadRow["next_attempt"],
+): DealWords | undefined {
+  const subject = attempt?.subject?.trim();
+  if (subject)
+    return { said: attempt?.instructions?.trim() || subject, step: true };
+}
+
+export function leadContactStep(row: HomeLeadRow, name: string, t: Translator) {
+  const kind = leadActionKind(row);
+  if (kind === "call") return t("home.action.call", { name });
+  if (kind === "email")
+    return t(
+      row.state === "reply_due" ? "home.action.replyLead" : "home.action.email",
+      { name },
+    );
+}
+
+export function leadExcerpt(row?: HomeLeadRow) {
+  if (
+    row &&
+    missingAssessment(row) &&
+    allowsReplyClock(row) &&
+    row.state !== "attempt_due"
+  )
+    return row.last_inbound_id;
+}
+
+const previewLabels = {
+  meeting: "daily.leads.meeting",
+  task: "daily.leads.task",
+  inquiry: "daily.leads.inquiry",
+} as const;
+
+export function quietLeadWords(
+  row: components["schemas"]["HomeQuietLead"],
+  assessment: ReturnType<typeof leadAssessment>,
+  t: Translator,
+): DealWords {
+  const shared = row.shared_email_at;
+  const basis =
+    row.preview_basis && row.preview_basis !== "shared"
+      ? valueFor(previewLabels, row.preview_basis, undefined)
+      : undefined;
+  const reason = reviewCopy(row.assessment_reason);
+  const explanation = reason
+    ? (assessment?.driver ?? reason)
+    : shared
+      ? t("daily.leads.recipient")
+      : basis
+        ? t(basis)
+        : (assessment?.driver ?? t("lead.assessment.reviewWhy"));
+  return unassessed(row) && !shared && !basis
+    ? { plain: explanation }
+    : { said: explanation };
 }

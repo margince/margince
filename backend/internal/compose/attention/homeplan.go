@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
@@ -112,6 +113,9 @@ func (s *Service) homePlan(ctx context.Context, home *briefapi.HomeDeals, leads 
 	for i, item := range plan.Items {
 		if name := live[item.Obligation].name; item.Headline == nil && name != "" && !strings.HasPrefix(item.Why, name) {
 			plan.Items[i].Why = name + " — " + item.Why
+			if item.PriorityOnly != nil && *item.PriorityOnly && utf8.RuneCountInString(name) <= 72 {
+				plan.Items[i].Headline = &name
+			}
 		}
 	}
 	return plan

@@ -18,21 +18,21 @@ import {
   identifierNumber,
 } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
-import type { DealWords } from "../../lib/homedealrow";
+import { whenText } from "../../lib/homedealrow";
 import type { HomeDeals } from "../../lib/homedeals";
-import { valueFor } from "../../lib/labelfor";
 import {
   isLeadNotice,
   leadAssessment,
   missingAssessment,
   nonBuyer,
 } from "../../lib/leadassessment";
+import { reviewCopy } from "../../lib/reviewcopy";
 import { routeHash } from "../../lib/router";
 import { useRowWords } from "../../lib/rowwords";
 import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
-import { ActivityExcerpt } from "./daily.activityexcerpt";
+import { ActivityExcerpt, VisibleExcerpt } from "./daily.activityexcerpt";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
 import { type Fold, leadCards, type Prospects } from "./daily.leads.shown";
 import { SectionHead, SeeSection } from "./daily.section";
@@ -40,15 +40,17 @@ import { useSectionView } from "./home.currency";
 import { FoldedLine, WaitingLines } from "./home.leads";
 import { LeadAction } from "./homeleadaction";
 import {
+  attemptWords,
   type HomeLeadRow,
   leadDueText,
+  leadExcerpt,
   leadHref,
   leadOpenLabel,
   leadSourceText,
   leadsInHomeOrder,
   leadWords,
+  quietLeadWords,
   replyOverdue,
-  unassessed,
 } from "./homeleadrow";
 import { useHomeLeadScore } from "./homeleadscore";
 
@@ -83,10 +85,8 @@ function LeadCardWords({
   const due = leadDueText(row, words);
   const assessment = leadAssessment(row, t);
   const said = <DealSay words={leadWords(row, t)} inline />;
-  const unread =
-    front && missingAssessment(row) && row.state === "reply_due"
-      ? row.last_inbound_id
-      : undefined;
+  const unread = leadExcerpt(row);
+  const Excerpt = front ? ActivityExcerpt : VisibleExcerpt;
   return (
     <>
       <span className="daily-lead-card-top">
@@ -112,7 +112,7 @@ function LeadCardWords({
           />
         }
       >
-        {unread ? <ActivityExcerpt id={unread} fallback={said} /> : said}
+        {unread ? <Excerpt key={unread} id={unread} fallback={said} /> : said}
       </VoiceBlock>
     </>
   );
@@ -226,12 +226,6 @@ function DormantLine({ leads }: Readonly<{ leads?: HomeDeals["leads"] }>) {
   );
 }
 
-const previewLabels = {
-  meeting: "daily.leads.meeting",
-  task: "daily.leads.task",
-  inquiry: "daily.leads.inquiry",
-} as const;
-
 function QuietLeadLabel({
   row,
   assessment,
@@ -270,23 +264,10 @@ function QuietLeadCard({
   const t = useT();
   const assessment = leadAssessment(row, t);
   const score = useHomeLeadScore(row, isLeadNotice(row));
-  const shared = row.shared_email_at;
-  const basis =
-    row.preview_basis && row.preview_basis !== "shared"
-      ? valueFor(previewLabels, row.preview_basis, undefined)
-      : undefined;
-  const reason = row.assessment_reason?.trim();
-  const explanation = reason
-    ? (assessment?.driver ?? reason)
-    : shared
-      ? t("daily.leads.recipient")
-      : basis
-        ? t(basis)
-        : (assessment?.driver ?? t("lead.assessment.reviewWhy"));
-  const words: DealWords =
-    unassessed(row) && !shared && !basis
-      ? { plain: explanation }
-      : { said: explanation };
+  const clock = useRowWords();
+  const attempt = row.preview_basis === "task" ? row.next_attempt : undefined;
+  const deadline = attempt?.at && whenText(attempt.at, attempt.has_time, clock);
+  const words = attemptWords(attempt) ?? quietLeadWords(row, assessment, t);
 
   return (
     <li>
@@ -310,7 +291,9 @@ function QuietLeadCard({
           <DealSay
             words={words}
             inline
-            label={<LeadWho row={row} facts={[row.title, row.company]} />}
+            label={
+              <LeadWho row={row} facts={[row.title, row.company, deadline]} />
+            }
           />
         </AppLink>
       </Card>
@@ -352,7 +335,7 @@ function QuietLeads({
             key={row.id}
             row={row}
             prospect={prospects.some(
-              (p) => p.id === row.id && p.assessment_reason?.trim(),
+              (p) => p.id === row.id && reviewCopy(p.assessment_reason),
             )}
           />
         ))}

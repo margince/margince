@@ -38,18 +38,18 @@ func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) briefapi.HomeLe
 	if lead.Deadline != nil && lead.SLAState != nil {
 		row.Reply = &briefapi.HomeLeadReply{SlaDeadlineAt: *lead.Deadline, State: briefapi.HomeLeadReplyState(*lead.SLAState)}
 	}
-	if lead.NextTaskDueAt != nil || lead.NextTaskSubject != nil {
-		row.NextAttempt = &briefapi.HomeLeadAttempt{At: lead.NextTaskDueAt, HasTime: lead.NextTaskHasTime, Subject: lead.NextTaskSubject}
-		if lead.NextTaskSubject != nil {
-			row.NextAttempt.SubjectBySystem = new(lead.NextTaskBySystem)
-			if lead.NextTaskID != nil && !lead.NextTaskBySystem && entry.state == briefapi.HomeLeadRowStateAttemptDue {
-				row.NextAttempt.Instructions = day.instructions[lead.NextTaskID.String()]
-			}
-		}
-	}
 	if lead.WroteAgain() {
 		row.WroteAgain = new(true)
 	}
+	var instructions map[string]*string
+	if entry.state == briefapi.HomeLeadRowStateAttemptDue {
+		// A delivery failure can need attention before the next scheduled task.
+		if _, due := taskState(*lead, day); lead.NextTaskDueAt != nil && !due {
+			return row
+		}
+		instructions = day.instructions
+	}
+	row.NextAttempt = homeLeadAttempt(lead, instructions)
 	return row
 }
 
@@ -65,4 +65,18 @@ func homeLeadAction(lead contacts.HomeLead) briefapi.HomeLeadActionKind {
 		return briefapi.HomeLeadActionKindCall
 	}
 	return briefapi.HomeLeadActionKindOpenLead
+}
+
+func homeLeadAttempt(lead *contacts.HomeLead, instructions map[string]*string) *briefapi.HomeLeadAttempt {
+	if lead.NextTaskDueAt == nil && lead.NextTaskSubject == nil {
+		return nil
+	}
+	attempt := &briefapi.HomeLeadAttempt{At: lead.NextTaskDueAt, HasTime: lead.NextTaskHasTime, Subject: lead.NextTaskSubject}
+	if lead.NextTaskSubject != nil {
+		attempt.SubjectBySystem = new(lead.NextTaskBySystem)
+		if lead.NextTaskID != nil && !lead.NextTaskBySystem {
+			attempt.Instructions = instructions[lead.NextTaskID.String()]
+		}
+	}
+	return attempt
 }

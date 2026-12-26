@@ -6,7 +6,7 @@ import { type Translator, translate, translatePlural } from "../../i18n";
 import type { HomeDeals } from "../../lib/homedeals";
 import { taskRow } from "../../testing/brief.fixtures";
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
-import { dailyFront, nextRows } from "./daily.model";
+import { dailyFront, nextRows, priorityWords } from "./daily.model";
 import { reviewSummary } from "./daily.review";
 
 const t: Translator = (key, params) => translate("en", key, params);
@@ -170,4 +170,56 @@ it("keeps a priority without its previous explanation", () => {
   const entry = front.queue.find((row) => row.key === checkOrder.obligation);
   expect(entry?.kind === "deal" && entry.deal.sentence.text).toBe("");
   expect(front.queue.map((row) => row.key)).toContain(send.obligation);
+});
+
+it("opens the current task with its own instructions when only its position survived", () => {
+  const task = {
+    ...sellerTask,
+    why: { text: "Compare both quotes including freight." },
+  };
+  const row = {
+    ...order,
+    source: { ...order.source, task_instructions: task.why.text },
+  };
+  const front = dailyFront(
+    homeDeals([row], [task], {
+      plan: {
+        mode: "dated",
+        as_of: "2026-09-01T00:00:00Z",
+        items: [
+          {
+            obligation: send.obligation,
+            action: "check",
+            priority_only: true,
+            why: "Earlier priority",
+          },
+        ],
+      },
+    }),
+  );
+  expect(front.queue).toMatchObject([{ kind: "deal", task: { id: task.id } }]);
+  expect(front.advice.state).toBe("reviewed");
+  if (front.advice.state !== "reviewed" || !front.advice.first)
+    throw new Error("Missing saved task");
+  expect(priorityWords(front.advice.first, t, "en")).toMatchObject({
+    named: true,
+    title: task.why.text,
+    more: "",
+  });
+});
+
+it("keeps evidence when the headline only describes missing mail", () => {
+  const rec = {
+    kind: "mail" as const,
+    id: "a",
+    obligation: "mail:a",
+    action: "check" as const,
+    title: "No messages yet.",
+    more: "Sam booked a pilot on Friday.",
+    suggestDeal: false,
+  };
+  expect(priorityWords(rec, t, "en")).toMatchObject({
+    title: rec.more,
+    more: "",
+  });
 });

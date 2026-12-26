@@ -6722,8 +6722,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.assessment.review": "Cần xem lại",
   "lead.assessment.reviewWhy": "Chưa có đánh giá.",
   "lead.assessment.waiting": "Đang chờ trả lời",
-  "lead.assessment.waitingWhy":
-    "Nhóm của bạn đã gửi tin nhắn gần nhất. Hãy xem lại thỏa thuận trước khi liên hệ tiếp.",
+  "lead.assessment.waitingWhy": "Nhóm của bạn đã gửi tin nhắn gần nhất.",
   "lead.assessment.failed": "Gửi không thành công",
   "lead.assessment.failedWhy": "Kiểm tra địa chỉ email trước khi gửi lại.",
   "lead.assessment.automatic": "Trả lời tự động",
@@ -13647,12 +13646,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "homeReview.renew":
     "Quyền truy cập đã hết hạn hoặc thay đổi. Tắt rồi bật lại để cấp lại quyền đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác.",
   "homeReview.unavailable": "Chưa có bản đánh giá mới.",
-  "homeReview.steps":
-    "Kiểm tra các cam kết đến hạn hôm nay rồi xem các yêu cầu đang chờ trả lời. Nếu đã xong, hãy xem lead đang mở có điểm cao nhất.",
+  "homeReview.messageFrom": "Xem tin nhắn của {name}.",
   "homeReview.prepared": "AI đã đánh giá lúc {when}",
-  "homeReview.previous": "AI đánh giá lúc {when}",
   "homeReview.pending": "Chưa chọn việc ưu tiên.",
-  "homeReview.access": "Xem quyền truy cập",
   "homeReview.partial": "Một số ưu tiên chưa được xem xét.",
   "overnightGrant.title": "Chuẩn bị qua đêm",
   "overnightGrant.label": "Chuẩn bị sẵn Bản tin sáng trong đêm",
@@ -27227,7 +27223,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.lead.overdue": "quá hạn {span}",
   "home.lead.unassigned": "Chưa phân công",
   "home.lead.sentence.reply_due": "Chưa ai trả lời lead này.",
-  "home.lead.sentence.answered": "Đã nhận yêu cầu mới.",
+  "home.lead.sentence.answered": "Xem còn câu hỏi nào cần trả lời không.",
   "home.lead.sentence.attempt_due": "Đã đến hạn một lần liên hệ.",
   "home.lead.source.api": "API",
   "home.lead.source.automation": "Tự động hóa",
@@ -27663,7 +27659,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.refresh.limit": "Chưa thể cập nhật. Hãy thử lại sau.",
   "home.refresh.tomorrow": "Đã hết lượt hôm nay. Hãy thử lại ngày mai.",
   "home.refresh.wait": "Cập nhật sau {minutes} phút",
-  "home.refresh.grant": "Mở Xem quyền truy cập trong phần Tài khoản ở Cài đặt.",
+  "home.refresh.grant":
+    "Bật “Chuẩn bị các ưu tiên trên Trang chủ” trong phần cài đặt tài khoản.",
   "home.refresh.failed":
     "Chưa thể xác nhận yêu cầu. Hãy kiểm tra Trang chủ sau vài phút.",
   "home.meta.retry": "Đang chờ AI đánh giá · Lượt tiếp theo từ {time}",
@@ -27683,7 +27680,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.clear.note": "Hiện không có việc gì cần bạn chú ý.",
   "daily.clear.calendar": "Hôm nay không có cuộc họp bên ngoài nào.",
   "daily.review.saved": "Ưu tiên trước đây",
-  "daily.review.savedAt": "Ưu tiên từ {when}. Chi tiết lấy từ hồ sơ hiện tại.",
+  "daily.review.savedAt": "Ưu tiên từ {when}",
   "daily.review.title": "Đánh giá của AI",
   "daily.review.actions_one": "{count} việc cần làm",
   "daily.review.actions_other": "{count} việc cần làm",

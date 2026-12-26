@@ -142,6 +142,31 @@ it("keeps contact optional for a promise and out of a private check", () => {
     },
   );
   expect(taskContactMode(home, "a")).toBe("menu");
+  const position = {
+    obligation: "activity:a",
+    action: "check" as const,
+    why: "Share scope",
+    priority_only: true,
+  };
+  expect(
+    taskContactMode(
+      {
+        ...home,
+        deals: [
+          dealRow("contract", "act_now", {
+            separate_task: true,
+            action: {
+              kind: "open_task",
+              task_id: "a",
+              label: { verb: "Open" },
+            },
+          }),
+        ],
+        plan: { mode: "dated", as_of: home.as_of, items: [position] },
+      },
+      "a",
+    ),
+  ).toBe("menu");
   expect(taskContactMode(home, "b")).toBe("none");
   expect(taskContactMode(home, "c")).toBeUndefined();
 });
@@ -168,6 +193,62 @@ it("keeps the first valid deadline, every address and the latest task version", 
   ]);
   for (const key of ["task:job", "activity:job", "deal:deal"])
     expect(namesEntry(queue[0], key)).toBe(true);
+});
+
+it("keeps a separate check when only the task position survives", () => {
+  const row = dealRow("a", "act_now", {
+    counts_for_today: true,
+    source: { kind: "task", task_title: "Send quote" },
+    action: { kind: "open_task", task_id: "b", label: { verb: "Open" } },
+  });
+  const day = homeDeals([row], [], {
+    plan: {
+      mode: "dated",
+      as_of: "2026-08-31T06:42:00Z",
+      items: [
+        {
+          obligation: "activity:b",
+          action: "check",
+          priority_only: true,
+          why: "Send quote",
+        },
+        { obligation: "deal:a", action: "check", why: "Check with Sam." },
+      ],
+    },
+  });
+  expect(buildQueue(day).map((entry) => entry.key)).toEqual([
+    "activity:b",
+    "deal:a",
+  ]);
+  for (const separate_task of [true, undefined]) {
+    const waiting = buildQueue({
+      ...day,
+      deals: [{ ...row, state: "waiting", separate_task }],
+    });
+    expect(waiting).toMatchObject([{ key: "deal:a", reviewAction: "check" }]);
+  }
+  const shared = buildQueue({
+    ...day,
+    deals: [{ ...row, source: { kind: "none" }, counts_for_today: false }],
+  });
+  expect(shared).toMatchObject([{ key: "deal:a", reviewAction: "check" }]);
+  const prefixed = buildQueue({
+    ...day,
+    deals: [{ ...row, sentence: { ...row.sentence, text: "Check with Sam." } }],
+    plan: {
+      mode: "personal",
+      items: [
+        {
+          action: "check",
+          obligation: "deal:a",
+          why: `${row.name} — Check with Sam.`,
+        },
+      ],
+    },
+  });
+  expect(prefixed.find((entry) => entry.key === "activity:b")).toMatchObject({
+    deal: { sentence: { text: "" } },
+  });
 });
 
 it("never takes mutation rights from a task assigned to someone else", () => {
@@ -301,3 +382,42 @@ it("keeps one place for a lead and its waiting email while preserving another re
   expect(without.counts.work_through).toBe(home.counts.work_through);
   expect(buildQueue(without).map((entry) => entry.key)).toContain("lead:buyer");
 });
+
+it.each(["account_owner", "deal_owner"] as const)(
+  "keeps the seller's deadline off an internal check for %s",
+  (reader_role) => {
+    const row = dealRow("a", "review", {
+      reader_role,
+      counts_for_today: false,
+      separate_task: false,
+      source: { kind: "task", task_title: "Send quote" },
+      action: { kind: "open_task", task_id: "b", label: { verb: "Open" } },
+      due: { owner: "seller", at: "2027-08-09T00:00:00Z", has_time: false },
+    });
+    const queue = buildQueue(
+      homeDeals([row], [], {
+        plan: {
+          mode: "personal",
+          items: [
+            {
+              obligation: "deal:a",
+              action: "check",
+              why: "Confirm delivery with Sam.",
+              headline: "No messages yet.",
+            },
+          ],
+        },
+      }),
+    );
+    expect(queue).toMatchObject([
+      {
+        kind: "deal",
+        deal: {
+          due: undefined,
+          action: undefined,
+          sentence: { text: "Confirm delivery with Sam." },
+        },
+      },
+    ]);
+  },
+);

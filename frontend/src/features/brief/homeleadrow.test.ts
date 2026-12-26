@@ -152,3 +152,41 @@ it("uses the catalog for built-in origins and keeps a seller's own wording", () 
   ).toBe("API · Own list");
   expect(leadOpenLabel(row, german)).toBe("Lead öffnen");
 });
+
+it.each([
+  "Keine Nachrichten vorhanden. Lead befindet sich im Status engaged.",
+  "No incoming messages yet. Lead in status engaged.",
+  "Chưa có tin nhắn. Lead đang ở trạng thái engaged.",
+])("keeps saved classification notes off the page: %s", (reason) => {
+  const row = leadRow("a", {
+    assessment_reason: reason,
+    state: "reply_due",
+    action: { kind: "email" },
+    name: "Sam",
+  });
+  expect(leadSentence(row, (key, params) => translate("en", key, params))).toBe(
+    "Reply to Sam",
+  );
+});
+
+it.each([
+  [
+    "No messages yet, but Sam booked a pilot for Friday.",
+    "No messages yet, but Sam booked a pilot for Friday.",
+  ],
+  ["Call Sam on 26. No messages yet.", "Call Sam on 26."],
+  ["A lead in the state of Texas.", "A lead in the state of Texas."],
+  [
+    "No messages yet. Sam booked a pilot on Friday.",
+    "Sam booked a pilot on Friday.",
+  ],
+  [
+    "Interne Vorbereitung für das Angebot abschließen.",
+    "Interne Vorbereitung für das Angebot abschließen.",
+  ],
+  ["Chưa có tin nhắn. Hẹn Sam vào thứ Sáu.", "Hẹn Sam vào thứ Sáu."],
+])("preserves the actual request in %s", (assessment_reason, expected) => {
+  expect(
+    leadSentence(leadRow("a", { assessment_reason }), (key) => en[key]),
+  ).toBe(expected);
+});

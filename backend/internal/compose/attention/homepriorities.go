@@ -60,7 +60,7 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 		case d.PriorityOnly:
 			d = homereview.Decision{ID: d.ID, Action: d.Action, Why: d.Why, PriorityOnly: true}
 		case strings.HasPrefix(d.ID, "lead:"):
-			d.Why = d.LeadReason()
+			d.Why = leadAdviceText(d)
 		case action == briefapi.HomeDecisionActionSkip:
 			d.Why = ""
 		}
@@ -307,6 +307,11 @@ func (p *HomePriorities) describeDecision(row *commonapi.HomeDealRow, received t
 		return
 	}
 	if !canDescribe(row, d.Action) {
+		return
+	}
+	// A saved position for this exact task carries no new instruction to check the deal.
+	if !contextOnly && d.PriorityOnly != nil && *d.PriorityOnly && row.Action != nil &&
+		row.Action.Kind == commonapi.HomeDealActionKindOpenTask && row.Action.TaskId != nil {
 		return
 	}
 	safeRoutine := d.Action == briefapi.HomeDecisionActionRoutine && colleagueContext(row)

@@ -6,6 +6,7 @@ package attention
 import (
 	"math"
 	"slices"
+	"strings"
 	"time"
 
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
@@ -189,4 +190,47 @@ const buyerWaits = "buyer_waits"
 func waitingBuyer(item briefapi.WorklistItem) bool {
 	request := item.Source == sourceTask && item.Kind != nil && *item.Kind == provenance.EmailRequestSource
 	return (item.Source == sourceWaiting || request) && item.Consequence == buyerWaits && (item.Level == levelWaiting || pinnedWork(item))
+}
+
+// The seller still owes the task when the review asks for a separate check on the deal.
+func countSeparateTasks(home *briefapi.HomeDeals) {
+	if home.Plan == nil || (home.Plan.Mode != briefapi.HomePlanModePersonal && home.Plan.Mode != briefapi.HomePlanModeDated) {
+		return
+	}
+	checks := planChecks(home.Plan.Items)
+	for i := range home.Deals {
+		row := &home.Deals[i]
+		if !checks["deal:"+row.Id.String()] || row.PauseEndsAt != nil {
+			continue
+		}
+		if !needsReaderNow(*row) && row.State != commonapi.HomeDealRowStateScheduled {
+			home.Counts.WorkThrough++
+		}
+		if row.Action == nil || row.Action.TaskId == nil {
+			continue
+		}
+		separate := separateSellerTask(row) && !checks["activity:"+row.Action.TaskId.String()]
+		row.SeparateTask = &separate
+		if separate {
+			home.Counts.WorkThrough++
+		}
+	}
+}
+
+func planChecks(items []briefapi.HomeDecision) map[string]bool {
+	checks := make(map[string]bool)
+	for _, item := range items {
+		if _, seen := checks[item.Obligation]; !seen {
+			position := item.PriorityOnly != nil && *item.PriorityOnly && strings.HasPrefix(item.Obligation, "activity:")
+			checks[item.Obligation] = item.Action == briefapi.HomeDecisionActionCheck && !position
+		}
+	}
+	return checks
+}
+
+func separateSellerTask(row *commonapi.HomeDealRow) bool {
+	own := row.ReaderRole == commonapi.HomeDealRowReaderRoleDealOwner || row.ReaderRole == commonapi.HomeDealRowReaderRoleBoth
+	seller := row.Source.Kind == commonapi.HomeDealSourceKindTask || row.Due != nil && row.Due.Owner == commonapi.HomeDealDueOwnerSeller
+	return own && seller && needsReaderNow(*row) && (row.PrivateCheck == nil || !*row.PrivateCheck) &&
+		row.Source.TaskAssigneeId == nil
 }

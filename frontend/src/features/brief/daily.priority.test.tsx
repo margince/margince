@@ -133,7 +133,7 @@ it("keeps a working plan during the first read without inventing a review", () =
       pending
     />,
   );
-  expect(screen.getByText(en["homeReview.steps"])).toBeTruthy();
+  expect(screen.getByText(en["common.loading"])).toBeTruthy();
   expect(
     screen
       .getByRole("link", { name: en["home.workThrough"] })
@@ -158,7 +158,7 @@ it("dates the last review separately from the working steps", () => {
       pending={false}
     />,
   );
-  expect(screen.getByText(en["homeReview.steps"])).toBeTruthy();
+  expect(screen.getByText(en["homeReview.pending"])).toBeTruthy();
   expect(screen.getByText(/AI review from/)).toBeTruthy();
   expect(screen.queryByText(en["daily.priority.suggestedByAi"])).toBeNull();
 });

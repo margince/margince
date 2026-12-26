@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+// Drop only complete stock lines from older reviews. A qualification or a date can change an instruction.
+const internal = [
+  /^(?:no (?:inbound |incoming )?messages (?:yet|available|found)|lead (?:is )?in (?:the )?(?:state|status) [a-z_]+|establish contact and assess needs)\.?$/iu,
+  /^(?:(?:bislang )?keine (?:eingehenden )?nachrichten vorhanden(?:; )?)?(?:lead (?:befindet sich |ist )?im status [a-z_]+)?\.?$/iu,
+  /^verbindung herstellen und bedarf prüfen\.?$/iu,
+  /^(?:chưa có tin nhắn|không có tin nhắn nào|lead (?:đang )?ở trạng thái [a-z_]+|liên hệ và xác định nhu cầu)\.?$/iu,
+];
+
+function keep(line: string) {
+  return !internal.some((pattern) => pattern.test(line));
+}
+
+export function reviewCopy(text?: string | null, name?: string) {
+  const copy = text?.trim();
+  if (!copy) return;
+  const prefix = name && copy.startsWith(`${name} — `) ? `${name} — ` : "";
+  const lines = copy.slice(prefix.length).split(/\n+|(?<=[.!?])\s+(?=\p{Lu})/u);
+  if (lines.every(keep)) return copy;
+  const kept = lines.filter(keep).join(" ");
+  return kept ? prefix + kept : undefined;
+}

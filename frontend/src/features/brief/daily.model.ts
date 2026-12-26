@@ -9,9 +9,11 @@ import {
   type DealWords,
   dealTaskInstructions,
   dealWords,
+  sourceName,
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { workKey } from "../../lib/homerows";
+import { reviewCopy } from "../../lib/reviewcopy";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
 import { detailWords, titleByMargince } from "../../lib/worklistvoice";
@@ -29,7 +31,7 @@ import {
   type QueueEntry,
   queueKeys,
 } from "./home.queue";
-import { type HomeLeadRow, leadActionKind, leadWords } from "./homeleadrow";
+import { type HomeLeadRow, leadContactStep, leadWords } from "./homeleadrow";
 
 /** How many keys a Focus round begins with. */
 export const ROUND_ROWS = 5;
@@ -184,7 +186,12 @@ export function recommendations(
     // The first alias sets the position. Keep the first supported explanation there.
     const key = row.entry?.key ?? obligation;
     const prior = rows.get(key);
-    if (!prior || (prior.live && decision)) rows.set(key, row);
+    if (
+      !prior ||
+      (prior.live && decision) ||
+      (prior.priorityOnly && decision && !decision.priority_only)
+    )
+      rows.set(key, row);
   }
   return [...rows.values()];
 }
@@ -270,10 +277,10 @@ export type NextRow = Pick<
 
 function taskWords(rec: Recommendation) {
   // A check may concern a colleague on the same deal.
-  if (rec.action !== "act") return;
+  if (rec.action !== "act" && !rec.priorityOnly) return;
   if (rec.item?.source === "task" && rec.item.why?.text.trim())
     return rec.item.why.text.trim();
-  if (rec.lead?.state === "attempt_due")
+  if (rec.lead?.state === "attempt_due" && rec.lead.next_attempt?.subject)
     return rec.lead.next_attempt?.instructions?.trim();
   if (rec.deal && rec.kind === "activity")
     return dealTaskInstructions(rec.deal);
@@ -288,17 +295,48 @@ export function priorityWords(
   const instructions = taskWords(rec);
   if (instructions)
     return { ...rec, title: instructions, more: "", named: true, step: true };
-  if (!rec.priorityOnly) return rec;
+  const name = rec.lead?.name ?? rec.deal?.name;
+  const title = reviewCopy(rec.title, name);
+  if (!rec.priorityOnly) {
+    if (!title) {
+      const reason = reviewCopy(rec.more, name);
+      return reason
+        ? { ...rec, title: reason, more: "" }
+        : currentWords(rec, t, locale);
+    }
+    const more = reviewCopy(rec.more, name) ?? "";
+    return title === rec.title && more === rec.more
+      ? rec
+      : { ...rec, title, more };
+  }
+  return currentWords(rec, t, locale);
+}
+
+function currentWords(
+  rec: Recommendation,
+  t: Translator,
+  locale: Locale,
+): Recommendation {
   const { item } = rec;
   const name = item ? undefined : (rec.lead?.name ?? rec.deal?.name);
-  const title = item ? itemTitle(item, t, locale, true) : (name ?? rec.title);
+  const sender =
+    rec.deal?.source.kind === "request" &&
+    rec.action !== "check" &&
+    sourceName(rec.deal);
+  const title = item
+    ? itemTitle(item, t, locale, true)
+    : sender
+      ? t("homeReview.messageFrom", { name: sender })
+      : (name ?? reviewCopy(rec.title) ?? t("daily.review.title"));
   const { said, step, plain, quote }: DealWords = item?.detail
     ? detailWords(item, item.detail, t)
     : recordWords(rec, t);
   return {
     ...rec,
     title,
-    named: item ? !titleByMargince(item, title) : name !== undefined,
+    named: item
+      ? !titleByMargince(item, title)
+      : !sender && (name !== undefined || !!rec.priorityOnly),
     more: said && said !== title ? said : "",
     step,
     plain,
@@ -397,18 +435,8 @@ export function entryHeadline(
   }
   if (entry.kind === "lead") {
     const { lead } = entry;
-    const name = writtenAs(lead.name);
-    const kind = leadActionKind(lead);
-    if (kind === "email")
-      return {
-        text: t(
-          lead.state === "reply_due"
-            ? "home.action.replyLead"
-            : "home.action.email",
-          { name },
-        ),
-      };
-    if (kind === "call") return { text: t("home.action.call", { name }) };
+    const step = leadContactStep(lead, writtenAs(lead.name), t);
+    if (step) return { text: step };
     return { text: lead.name, named: true };
   }
   return itemHeadline(entry.item, t, locale);
@@ -436,12 +464,7 @@ function adviceIsQuiet(advice: DailyAdvice): boolean {
   );
 }
 
-/**
- * A day with nothing in it. Every source answered on a fresh read and the
- * advice is quiet. The Worklist, later work, calendar, deals and leads are
- * empty, and so are recent milestones and system issues. Only then may the
- * front page say the day is clear. Finance is read apart and never holds it.
- */
+// Finance is read separately and never holds back a clear day.
 export function isClearDay(
   data: HomeDeals | undefined,
   front: DailyFront,

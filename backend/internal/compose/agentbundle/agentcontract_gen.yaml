@@ -60223,6 +60223,7 @@ components:
           enum: [hot, warm, cool]
           description: Null until the overnight score is stored for deals.
         new_since_brief: {type: boolean}
+        separate_task: {type: boolean, readOnly: true, description: The seller’s task and the reviewed deal check are separate steps in today’s queue.}
         counts_for_today: {type: boolean, description: 'True for a private check assigned to the reader or a next action on their own deal with no contact or a permitted channel.'}
         recommendation_id:
           type: [string, 'null']

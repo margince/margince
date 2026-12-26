@@ -8,8 +8,9 @@ import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useHoldsOperatorSeat } from "../../lib/capability";
+import { readersOwn } from "../../lib/homedealrow";
 import type { HomeDeals } from "../../lib/homedeals";
-import { dueToday } from "../../lib/homerows";
+import { dueToday, isFullRow } from "../../lib/homerows";
 import { navigate } from "../../lib/router";
 import { useRowWords } from "../../lib/rowwords";
 import { worklistLaneTarget } from "../../lib/worklistrouting";
@@ -20,7 +21,7 @@ import { SectionHead } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import { earliest, rowKey } from "./home.otherdue";
 import { OtherRow, withHeld } from "./home.otherwork";
-import { housekeeping } from "./home.queue";
+import { currentRows, housekeeping } from "./home.queue";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -108,8 +109,25 @@ export function DailyOther({
   // Undo can bring back the last row after its fold has left the page.
   const [expanded, setExpanded] = useState<Partial<Record<Group, boolean>>>({});
   const [held, setHeld] = useState<Held>(new Map());
-  const items = data?.other_work ?? [];
-  const today = items.filter(dueToday);
+  const covered = new Set(
+    data?.deals
+      .filter(
+        (row) =>
+          row.counts_for_today &&
+          !row.pause_ends_at &&
+          readersOwn(row) &&
+          isFullRow(row.state) &&
+          !row.source.task_assignee_id &&
+          !row.private_check,
+      )
+      .map((row) => row.action?.task_id),
+  );
+  const items = currentRows(data?.other_work ?? []);
+  const today = items.filter(
+    (item) =>
+      dueToday(item) &&
+      !(item.source === "task" && !item.batch && covered.has(item.id)),
+  );
   const rows = withHeld(today, held);
   const later = items.filter((item) => !dueToday(item));
   const next = earliest(later);

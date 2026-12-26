@@ -93185,7 +93185,7 @@ components:
         work_through:
           type: integer
           minimum: 0
-          description: Deals that need the reader, suggested deals and other things. A deal with no permitted channel is not in it. Waiting leads are added by the lead read.
+          description: Steps in today’s queue. An independent check on a deal counts separately from the seller’s task.
         new_since_brief: { type: integer, minimum: 0 }
         by_state: { $ref: '#/components/schemas/HomeDealsStateCounts' }
     HomeDealsStateCounts:
@@ -93393,6 +93393,7 @@ components:
           x-extensible-enum: true
           description: Null until the overnight score is stored for deals.
         new_since_brief: { type: boolean }
+        separate_task: { type: boolean, readOnly: true, description: The seller’s task and the reviewed deal check are separate steps in today’s queue. }
         counts_for_today: { type: boolean, description: 'True for a private check assigned to the reader or a next action on their own deal with no contact or a permitted channel.' }
         recommendation_id:
           type: [string, 'null']
@@ -93480,6 +93481,9 @@ components:
       type: object
       required: [id, name, score]
       properties:
+        next_attempt:
+          description: The next visible task for a lead that is not due yet.
+          allOf: [{ $ref: '#/components/schemas/HomeLeadAttempt' }]
         last_inbound_precision: { $ref: '#/components/schemas/OccurredPrecision', readOnly: true }
         last_inbound_at: { type: string, format: date-time, readOnly: true, description: Latest visible inquiry from this lead including repeat website submissions. }
         arrived_at: { type: string, format: date-time, readOnly: true, description: When this lead was created. }

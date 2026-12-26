@@ -162,3 +162,42 @@ func TestUrgentTaskKeepsItsDrawerControlsAndCountsOnce(t *testing.T) {
 		t.Fatalf("lost or double-counted task: %+v, %+v", other, counts)
 	}
 }
+
+func TestDealCheckCountsOnlyAnIndependentSellerTaskTwice(t *testing.T) {
+	task := openapi_types.UUID(ids.NewV7())
+	deal := openapi_types.UUID(ids.NewV7())
+	for _, mode := range []briefapi.HomePlanMode{briefapi.HomePlanModePersonal, briefapi.HomePlanModeDated} {
+		row := commonapi.HomeDealRow{
+			Id: deal, State: commonapi.HomeDealRowStateActNow, CountsForToday: true,
+			ReaderRole: commonapi.HomeDealRowReaderRoleDealOwner, Action: &commonapi.HomeDealAction{TaskId: &task},
+			Source: commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindTask},
+		}
+		check := briefapi.HomeDecision{Action: briefapi.HomeDecisionActionCheck, Obligation: "deal:" + deal.String(), Why: "Confirm the dimensions with Sam"}
+		checkTask := briefapi.HomeDecision{Action: briefapi.HomeDecisionActionCheck, Obligation: "activity:" + task.String(), Why: "Review the dimensions"}
+		verify := func(want int, items ...briefapi.HomeDecision) {
+			t.Helper()
+			home := briefapi.HomeDeals{Deals: []commonapi.HomeDealRow{row}, Plan: &briefapi.HomePlan{Mode: mode, Items: items}}
+			home.Counts = homeCounts(home.Deals, nil, 0, nil, time.Time{}, time.UTC)
+			countSeparateTasks(&home)
+			split := home.Deals[0].SeparateTask
+			if home.Counts.WorkThrough != want || (split != nil && *split) != (want == 2) {
+				t.Fatalf("%s: want %d steps, got %+v", mode, want, home.Counts)
+			}
+		}
+		verify(2, check)
+		verify(1, check, checkTask)
+		verify(1, checkTask)
+		checkTask.PriorityOnly = new(true)
+		verify(2, checkTask, check)
+		row.CountsForToday = false
+		verify(1, check)
+		row.State = commonapi.HomeDealRowStateScheduled
+		verify(0, check)
+		row.State, row.CountsForToday = commonapi.HomeDealRowStateActNow, true
+		row.Source.TaskAssigneeId = &deal
+		verify(1, check)
+		row.Source.TaskAssigneeId = nil
+		row.PauseEndsAt = new(time.Time)
+		verify(0, check)
+	}
+}

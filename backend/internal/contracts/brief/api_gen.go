@@ -4891,7 +4891,7 @@ type HomeDealsCounts struct {
 	// SystemIssues The length of `system.issues`. Zero for a reader who may not see System health.
 	SystemIssues int `json:"system_issues" minimum:"0"`
 
-	// WorkThrough Deals that need the reader, suggested deals and other things. A deal with no permitted channel is not in it. Waiting leads are added by the lead read.
+	// WorkThrough Steps in today’s queue. An independent check on a deal counts separately from the seller’s task.
 	WorkThrough int `json:"work_through" minimum:"0"`
 }
 
@@ -5244,6 +5244,9 @@ type HomeQuietLead struct {
 	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
 	LeadIntent *commonapi.LeadIntent `json:"lead_intent,omitempty"`
 	Name       string                `json:"name"`
+
+	// NextAttempt The next visible task for a lead that is not due yet.
+	NextAttempt *HomeLeadAttempt `json:"next_attempt,omitempty"`
 
 	// Preview Eligible for the quiet lead preview based on recent sales evidence.
 	Preview *bool `json:"preview,omitempty"`

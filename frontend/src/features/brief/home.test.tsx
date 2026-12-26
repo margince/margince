@@ -602,11 +602,8 @@ it("keeps work available when Home has no current assessment", async () => {
     }),
   );
   renderHome();
-  const access = await screen.findByRole("link", {
-    name: en["homeReview.access"],
-  });
-  expect(access.getAttribute("href")).toContain("account");
   const quiet = await lead();
+  expect(document.querySelector(".daily-front-note a")).toBeNull();
   expect(quiet.getByText(en["homeReview.unavailable"])).toBeTruthy();
   expect(
     quiet.getByRole("button", { name: en["home.workThrough"] }),
@@ -671,11 +668,7 @@ it("distinguishes a pending assessment from missing authority", async () => {
   answer(homeDeals([], [], { review: { coverage: "pending", decisions: [] } }));
   renderHome();
   expect(await screen.findByText(en["homeReview.pending"])).toBeTruthy();
-  expect(
-    screen
-      .getByRole("link", { name: en["homeReview.access"] })
-      .getAttribute("href"),
-  ).toContain("account");
+  expect(document.querySelector(".daily-front-note a")).toBeNull();
   expect(screen.queryByText(en["daily.priority.quiet"])).toBeNull();
 });
 
@@ -893,4 +886,25 @@ it("shows a live urgent task under Up next even without an AI pick", async () =>
   const drawer = await screen.findByRole("dialog");
   await waitFor(() => expect(drawer.textContent).toContain(task.title));
   expect(window.location.hash).toContain("queue=1");
+});
+
+it("keeps an independent task in More work without repeating the deal task", async () => {
+  const deal = dealRow("a", "act_now", {
+    counts_for_today: true,
+    reader_role: "deal_owner",
+    action: { kind: "open_task", task_id: "one", label: { verb: "Open" } },
+  });
+  answer(
+    homeDeals(
+      [deal],
+      [taskRow("one", "Send the price"), taskRow("two", "Check the stock")],
+    ),
+  );
+  renderHome();
+  await openFolds();
+  const other = document
+    .getElementById("home-other")
+    ?.textContent?.replace(/\s+/g, " ");
+  expect(other).toContain("Check the stock");
+  expect(other).not.toContain("Send the price");
 });

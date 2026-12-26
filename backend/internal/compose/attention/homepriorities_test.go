@@ -447,7 +447,7 @@ func TestLeadHeadlineNamesTheNextStep(t *testing.T) {
 		t.Fatal("lead missing")
 	}
 	row := priorities.Review.Decisions[0]
-	if row.Headline == nil || *row.Headline != d.NextStep || row.Why != d.LeadReason() {
+	if row.Headline == nil || *row.Headline != d.NextStep || row.Why != "They asked for a quote. Ask Alex for the scope." {
 		t.Fatalf("lost the next step or its context: %+v", row)
 	}
 }
@@ -473,4 +473,16 @@ func orderedDeals(p HomePriorities, rows []commonapi.HomeDealRow) []commonapi.Ho
 		entries[i] = dealstatus.HomeEntry{Row: &rows[i], Shown: dealstatus.Shown{State: dealstatus.State(rows[i].State)}}
 	}
 	return p.Order(entries, signalsNow, time.UTC)
+}
+
+func TestDatedTaskRankKeepsTheSellersOwnTask(t *testing.T) {
+	t.Parallel()
+	task := openapi_types.UUID{2}
+	row := commonapi.HomeDealRow{Id: openapi_types.UUID{1}, CountsForToday: true, Action: &commonapi.HomeDealAction{Kind: commonapi.HomeDealActionKindOpenTask, TaskId: &task}}
+	first := reviewKey(row)
+	priorities := PersonalPriorities(homereview.Result{At: signalsNow, First: first, Revision: "revision", Partial: true, Decisions: []homereview.Decision{{ID: first, Action: "check", Why: "Earlier priority", PriorityOnly: true}}}, true)
+	priorities.Describe(&row, time.Time{})
+	if row.PrivateCheck != nil || row.Action == nil || row.Action.TaskId == nil || *row.Action.TaskId != task || !row.CountsForToday || row.Sentence.Text != "" {
+		t.Fatalf("a saved position replaced the seller's task: %+v", row)
+	}
 }

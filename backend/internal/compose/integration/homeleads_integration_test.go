@@ -69,8 +69,7 @@ func (w *leadWorld) maskedSeller(user ids.UUID, fields ...string) context.Contex
 	return w.e.As(user, []ids.UUID{w.e.Team1}, perms)
 }
 
-// lead writes one open lead that arrived by mail minutesAgo minutes before now.
-func (w *leadWorld) lead(name string, owner *ids.UUID, minutesAgo, score int) ids.UUID {
+func (w *leadWorld) leadRecord(name string, owner *ids.UUID, minutesAgo, score int) ids.UUID {
 	w.t.Helper()
 	id := ids.NewV7()
 	created := w.now.Add(-time.Duration(minutesAgo) * time.Minute)
@@ -80,8 +79,15 @@ func (w *leadWorld) lead(name string, owner *ids.UUID, minutesAgo, score int) id
 		 VALUES ($1, $2, $3, 'new', 'inbound', 'human:x', $4, $5, $6)`, id, name, email, owner, created, score); err != nil {
 		w.t.Fatal(err)
 	}
-	// The first mail starts the reply clock. The second is as new for every lead,
-	// so the newest message decides no order between them. It comes before answer.
+	return id
+}
+
+// The second inbound message makes the reply clock independent of recency.
+func (w *leadWorld) lead(name string, owner *ids.UUID, minutesAgo, score int) ids.UUID {
+	w.t.Helper()
+	id := w.leadRecord(name, owner, minutesAgo, score)
+	email := w.emailOf(id)
+	created := w.now.Add(-time.Duration(minutesAgo) * time.Minute)
 	w.mailWith(id, "inbound", email, &created, nil)
 	if latest := w.now.Add(-2 * time.Minute); created.Before(latest) {
 		w.mailWith(id, "inbound", email, &latest, nil)
@@ -472,5 +478,37 @@ func TestHomeLeadsKeepEnquiriesAndRankQuietCardsBeforeTheCut(t *testing.T) {
 	w.e.WsExec(t, `UPDATE lead SET industry='Software' WHERE id=$1`, pool)
 	if len(moved(before, versions.read(t))) != 1 {
 		t.Fatal("cached claim would send a stale If-Match")
+	}
+}
+
+func TestHomeLeadsFutureTaskRespectsSubjectMask(t *testing.T) {
+	t.Parallel()
+	w := newLeadWorld(t)
+	id := w.leadRecord("Later", &w.e.Rep1, 600, 50)
+	due := w.now.Add(48 * time.Hour).Truncate(time.Microsecond)
+	if _, _, err := w.e.Activities.LogActivity(w.e.Admin(), activities.LogActivityInput{
+		Kind: "task", Subject: new("Confirm pilot volume"), Body: new("Ask for the number of sites"), DueAt: &due, AssigneeID: new(ids.From[ids.UserKind](w.e.Rep1)),
+		Links: []activities.ActivityLinkInput{{EntityType: "lead", EntityID: id}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	attempt := func(home briefapi.HomeDeals) *briefapi.HomeLeadAttempt {
+		t.Helper()
+		fold := home.Leads.Folded
+		if fold == nil || fold.Entries == nil || len(*fold.Entries) != 1 {
+			t.Fatal("expected one future lead")
+		}
+		return (*fold.Entries)[0].NextAttempt
+	}
+	row := attempt(w.home(w.seller(w.e.Rep1)))
+	if row == nil || row.Subject == nil || *row.Subject != "Confirm pilot volume" || row.At == nil || !row.At.Equal(due) {
+		t.Fatalf("missing future task: %+v", row)
+	}
+	if row.Instructions != nil {
+		t.Fatal("a future task outside today’s Worklist exposed its body")
+	}
+	masked := attempt(w.home(w.maskedSeller(w.e.Rep1, "next_task_subject")))
+	if masked != nil && (masked.Subject != nil || masked.Instructions != nil) {
+		t.Fatal("masked task text reached a future lead")
 	}
 }

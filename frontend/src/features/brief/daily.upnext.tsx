@@ -15,16 +15,15 @@ import { useOpenSource } from "../../lib/opensource";
 import { taskHref } from "../../lib/taskreminders";
 import { waitingMessageHref } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
-import { ActivityExcerpt } from "./daily.activityexcerpt";
-import { entryAbout, useEntryWhen } from "./daily.entry";
+import { ActivityExcerpt, VisibleExcerpt } from "./daily.activityexcerpt";
+import { dealAbout, entryAbout, useEntryWhen } from "./daily.entry";
 import type { NextRow } from "./daily.model";
-import { leadHref } from "./homeleadrow";
+import { leadExcerpt, leadHref } from "./homeleadrow";
 
 /** Where an Up next row's work sits, worded as the Worklist words its entry. */
 function contextOf(rec: NextRow): string | undefined {
   if (rec.entry) return entryAbout(rec.entry, rec.title);
-  if (rec.deal)
-    return [rec.deal.company?.name, rec.deal.name].filter(Boolean).join(" · ");
+  if (rec.deal) return dealAbout(rec.deal, rec.title);
   return rec.lead?.company ?? rec.item?.subject?.label ?? undefined;
 }
 
@@ -32,6 +31,8 @@ function contextOf(rec: NextRow): string | undefined {
 const LONG_TITLE = 60;
 
 function NextText({ rec, meta }: Readonly<{ rec: NextRow; meta: ReactNode }>) {
+  const message = rec.named && leadExcerpt(rec.lead);
+  const reason = rec.more && <Voice inline>{rec.more}</Voice>;
   const beside = rec.quote ?? rec.plain;
   return (
     <VoiceBlock
@@ -52,8 +53,10 @@ function NextText({ rec, meta }: Readonly<{ rec: NextRow; meta: ReactNode }>) {
             )}
           </Voice>
         </span>
+      ) : message ? (
+        <VisibleExcerpt key={message} id={message} fallback={reason} />
       ) : (
-        rec.more && <Voice inline>{rec.more}</Voice>
+        reason
       )}
       {beside ? (
         <span className="daily-next-reason">{beside}</span>

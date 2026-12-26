@@ -6800,8 +6800,7 @@ export const en = {
   "lead.assessment.review": "Review",
   "lead.assessment.reviewWhy": "No assessment yet.",
   "lead.assessment.waiting": "Awaiting reply",
-  "lead.assessment.waitingWhy":
-    "Your team sent the last message. Check what you agreed before following up.",
+  "lead.assessment.waitingWhy": "Your team sent the last message.",
   "lead.assessment.failed": "Delivery failed",
   "lead.assessment.failedWhy": "Check the email address before trying again.",
   "lead.assessment.automatic": "Automatic reply",
@@ -8192,7 +8191,7 @@ export const en = {
   "brief.weekly.outcome.moved": "stage changed",
   "brief.weekly.outcome.won": "won",
   "brief.weekly.outcome.lost": "lost",
-  "brief.report.frozenAt": "Frozen on {at}",
+  "brief.report.frozenAt": "As of {at}",
   "brief.report.vsPrior": "{delta} since last week",
   "brief.report.priorWeek": "Last week = week {week} ({range})",
   "brief.report.chapter.forecast": "Forecast",
@@ -13898,12 +13897,9 @@ export const en = {
   "homeReview.renew":
     "Access has expired or changed. Turn this off and back on to renew read access to my deals, leads, tasks and excerpts from emails and other activities.",
   "homeReview.unavailable": "No current priority review.",
-  "homeReview.steps":
-    "Check what’s due today, then reply to customers still waiting. If both are clear, review your highest-ranked open lead.",
+  "homeReview.messageFrom": "Review the message from {name}.",
   "homeReview.prepared": "AI review from {when}",
-  "homeReview.previous": "AI review from {when}",
   "homeReview.pending": "No priority selected yet.",
-  "homeReview.access": "Review access",
   "homeReview.partial": "Some priorities could not be reviewed.",
   "overnightGrant.title": "Overnight preparation",
   "overnightGrant.label": "Prepare my Morning brief overnight",
@@ -27440,7 +27436,8 @@ export const en = {
   "home.lead.overdue": "overdue by {span}",
   "home.lead.unassigned": "Unassigned",
   "home.lead.sentence.reply_due": "Waiting for a first reply.",
-  "home.lead.sentence.answered": "New inquiry received.",
+  "home.lead.sentence.answered":
+    "Check whether anything still needs an answer.",
   "home.lead.sentence.attempt_due": "An attempt is due.",
   "home.lead.source.api": "API",
   "home.lead.source.automation": "Automation",
@@ -27872,7 +27869,8 @@ export const en = {
   "home.refresh.limit": "Refresh unavailable. Try again later.",
   "home.refresh.tomorrow": "Daily limit reached. Try tomorrow.",
   "home.refresh.wait": "Refresh in {minutes} min",
-  "home.refresh.grant": "Check Review access under Account in Settings.",
+  "home.refresh.grant":
+    "Turn on “Prepare my priorities on Home” in your account settings.",
   "home.refresh.failed":
     "Request unconfirmed. Check Home again in a few minutes.",
   "home.meta.retry": "AI review on hold · Next slot from {time}",
@@ -27891,8 +27889,7 @@ export const en = {
   "daily.clear.note": "Nothing needs your attention right now.",
   "daily.clear.calendar": "No external meetings today.",
   "daily.review.saved": "Previous priorities",
-  "daily.review.savedAt":
-    "Priorities from {when}. Details come from the current records.",
+  "daily.review.savedAt": "Priorities from {when}",
   "daily.review.title": "AI review",
   "daily.review.actions_one": "{count} action",
   "daily.review.actions_other": "{count} actions",

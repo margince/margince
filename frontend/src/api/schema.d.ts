@@ -68697,7 +68697,7 @@ export interface components {
             other_things: number;
             /** @description The length of `system.issues`. Zero for a reader who may not see System health. */
             system_issues: number;
-            /** @description Deals that need the reader, suggested deals and other things. A deal with no permitted channel is not in it. Waiting leads are added by the lead read. */
+            /** @description Steps in today’s queue. An independent check on a deal counts separately from the seller’s task. */
             work_through: number;
             new_since_brief: number;
             by_state: components["schemas"]["HomeDealsStateCounts"];
@@ -68888,6 +68888,8 @@ export interface components {
              */
             score_band?: "hot" | "warm" | "cool" | null;
             new_since_brief: boolean;
+            /** @description The seller’s task and the reviewed deal check are separate steps in today’s queue. */
+            readonly separate_task?: boolean;
             /** @description True for a private check assigned to the reader or a next action on their own deal with no contact or a permitted channel. */
             counts_for_today: boolean;
             /** @description Names the advice this row gives: its state and the passages it rests on. Send it to `POST /deals/{id}/move/dismiss` with a `reason` to say the advice was not right. It changes when new evidence changes the advice, which ends the set-aside. Null when the reader has no advice to refuse. */
@@ -68955,6 +68957,8 @@ export interface components {
             next_due_has_time?: boolean;
         };
         HomeQuietLead: {
+            /** @description The next visible task for a lead that is not due yet. */
+            next_attempt?: components["schemas"]["HomeLeadAttempt"];
             readonly last_inbound_precision?: components["schemas"]["OccurredPrecision"];
             /**
              * Format: date-time

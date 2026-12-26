@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { isUrgent, whenText } from "../../lib/homedealrow";
+import type { HomeDealRow } from "../../lib/homedeals";
 import { useRowWords } from "../../lib/rowwords";
 import { useWhen } from "./home.otherdue";
 import type { QueueEntry } from "./home.queue";
@@ -36,18 +37,20 @@ export function useEntryWhen() {
   };
 }
 
+export function dealAbout({ name, company }: HomeDealRow, headline: string) {
+  if (name === headline) return company?.name;
+  if (headline.startsWith(`${name} — `)) return undefined;
+  return !company || name.startsWith(`${company.name} · `)
+    ? name
+    : [company.name, name].join(" · ");
+}
+
 /** The record an entry is about, in a few words under its headline. */
 export function entryAbout(
   entry: QueueEntry,
   headline: string,
 ): string | undefined {
-  if (entry.kind === "deal") {
-    const { name, company } = entry.deal;
-    if (name === headline) return company?.name;
-    return !company || name.startsWith(`${company.name} · `)
-      ? name
-      : `${company.name} · ${name}`;
-  }
+  if (entry.kind === "deal") return dealAbout(entry.deal, headline);
   if (entry.kind === "lead") return entry.lead.company ?? undefined;
   const { subject, contact } = entry.item;
   const name =

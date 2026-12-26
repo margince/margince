@@ -510,11 +510,7 @@ it.each([0, 2])(
     const caption = await screen.findByText(/Prepared at/);
     expect(caption.textContent).toContain(time);
     expect(caption.textContent).not.toContain("updates since then");
-    expect(
-      screen
-        .getByRole("link", { name: en["homeReview.access"] })
-        .getAttribute("href"),
-    ).toContain("account");
+    expect(document.querySelector(".daily-front-note a")).toBeNull();
   },
 );
 
@@ -582,7 +578,7 @@ it("keeps a waiting deal visible with the last review and a way to open it", asy
   expect(screen.getAllByText(why)).toHaveLength(2);
   expect(
     screen.getByText(
-      en["homeReview.previous"].replace(
+      en["homeReview.prepared"].replace(
         "{when}",
         formatDateTime(asOf, "en", browserZone()),
       ),
