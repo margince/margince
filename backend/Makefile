@@ -180,7 +180,7 @@ TEST_SHUFFLE_NOTE = $(if $(TEST_SHUFFLE_SEED),@echo "$@: test order -shuffle=$(T
 
 .DEFAULT_GOAL := help
 
-.PHONY: preflight-gates mcp-inaccessible perfdoc config-gen extdoc-gen extdoc-check messaging-rules-drift policy-refresh help check check-static build fetch-test-deps compile-integration test test-cached test-uncached test-v test-cover test-integration e2e-siteread e2e-ai e2e-ai-mail e2e-ai-report e2e-agent-loop e2e-ai-restamp ai-probe ai-eval test-db-up test-it test-roles test-integration-serial lint lint-base lint-strict lint-untagged lint-modules lint-tool arch-lint vet gen gen-workflow mcp-apps-vocab drift generators-twice composition check-composition test-extensions db-up db-init db-wait seed-reset seed-dev-db migrate migrate-up migrate-down run psql redis-cli tidy dev infra-down infra-logs infra-reset clean vuln tools tools-go hooks
+.PHONY: preflight-gates mcp-inaccessible perfdoc config-gen extdoc-gen extdoc-check messaging-rules-drift policy-refresh help check check-static build fetch-test-deps compile-integration test test-cached test-uncached test-v test-cover test-integration e2e-siteread e2e-ai e2e-ai-mail e2e-ai-report e2e-agent-loop e2e-ai-restamp ai-probe ai-eval test-db-up test-it test-select-map test-roles test-integration-serial lint lint-base lint-strict lint-untagged lint-modules lint-tool arch-lint vet gen gen-workflow mcp-apps-vocab drift generators-twice composition check-composition test-extensions db-up db-init db-wait seed-reset seed-dev-db migrate migrate-up migrate-down run psql redis-cli tidy dev infra-down infra-logs infra-reset clean vuln tools tools-go hooks
 
 help: ## List targets with their descriptions (the default goal)
 	@grep -hE '^[a-zA-Z][a-zA-Z0-9_-]*:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -455,6 +455,14 @@ preflight-gates: composition ## The size gates a small diff trips, in seconds; `
 test-integration: composition ## Integration lane: real Postgres, fails loudly without it (never skips). Parallel — each package on its own throwaway clone db.
 	@bash ../scripts/gate-slot.sh acquire $@
 	@$(GOWORK_COMPOSED) LANE_COVER_FLAGS="$(COVER_FLAGS)" bash ../scripts/test-integration-parallel.sh
+
+# The tool builds in the root workspace, which holds backend/tools, and reads
+# the module's types in the composed one the lane's binaries come from.
+TEST_SELECT_BIN := $(abspath ../build/test-select)
+test-select-map: composition ## Join the per-test-file coverage in COVER=<dir> into the test-select map OUT=<file>
+	@test -n "$(COVER)" -a -n "$(OUT)" || { echo "test-select-map: name the coverage COVER=<dir> and the map OUT=<file>"; exit 1; }
+	$(GOWORK_ROOT) $(GO) build -o $(TEST_SELECT_BIN) ./tools/test-select
+	$(GOWORK_COMPOSED) $(TEST_SELECT_BIN) map -root .. -cover "$(COVER)" -commit "$$(git rev-parse HEAD)" -out "$(OUT)"
 
 # The paid BYOK e2e targets below (e2e-siteread, e2e-ai) call a real cloud model,
 # so they need the provider key (GEMINI_API_KEY, ANTHROPIC_API_KEY, …). `make dev`

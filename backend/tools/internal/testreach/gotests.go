@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-package main
+package testreach
 
 import (
 	"go/ast"
@@ -16,24 +16,25 @@ import (
 	"unicode/utf8"
 )
 
-// lane is the test lane that runs a test file. The unit lane takes a file the
+// Lane is the test lane that runs a test file. The unit lane takes a file the
 // plain build compiles. The integration lane takes one that only
 // `-tags=integration` compiles. A file of an opt-in lane (e2e_llm, bench) is in
 // neither.
-type lane string
+type Lane string
 
+// The lanes, named as `make` and CI name them.
 const (
-	unitLane        lane = "go-unit"
-	integrationLane lane = "go-integration"
+	UnitLane        Lane = "go-unit"
+	IntegrationLane Lane = "go-integration"
 )
 
-// goTest is one top-level test function the diff reaches. direct says the diff
+// GoTest is one top-level test function the diff reaches. Direct says the diff
 // changed the function itself, and not only a helper it calls.
-type goTest struct {
-	dir    string
-	name   string
-	lane   lane
-	direct bool
+type GoTest struct {
+	Dir    string
+	Name   string
+	Lane   Lane
+	Direct bool
 }
 
 // declaration is one top-level name of a package's test files: the lines it
@@ -51,20 +52,20 @@ type declaration struct {
 // declare selects the callers of both.
 type testPackage struct {
 	decls []declaration
-	tests map[string]lane
+	tests map[string]Lane
 }
 
-// changedGoTests returns every test of the backend module whose function, or a
+// ChangedGoTests returns every test of the backend module whose function, or a
 // test-file declaration it reaches, the diff changed. A change to TestMain
 // reaches every test of its package.
-func changedGoTests(root string, changes map[string]*fileChange) ([]goTest, error) {
+func ChangedGoTests(root string, changes map[string]*FileChange) ([]GoTest, error) {
 	dirs := map[string]bool{}
 	for file := range changes {
 		if strings.HasPrefix(file, "backend/") && strings.HasSuffix(file, "_test.go") {
 			dirs[path.Dir(file)] = true
 		}
 	}
-	var found []goTest
+	var found []GoTest
 	for _, dir := range sortedKeys(dirs) {
 		pkg, err := readTestPackage(root, dir)
 		if err != nil {
@@ -76,7 +77,7 @@ func changedGoTests(root string, changes map[string]*fileChange) ([]goTest, erro
 }
 
 func readTestPackage(root, dir string) (testPackage, error) {
-	pkg := testPackage{tests: map[string]lane{}}
+	pkg := testPackage{tests: map[string]Lane{}}
 	files, err := filepath.Glob(filepath.Join(root, filepath.FromSlash(dir), "*_test.go"))
 	if err != nil {
 		return pkg, err
@@ -101,14 +102,14 @@ func readTestPackage(root, dir string) (testPackage, error) {
 
 // reached walks from the declarations the diff changed to every test that
 // refers to one of them, directly or through other declarations.
-func (pkg testPackage) reached(dir string, changes map[string]*fileChange) []goTest {
+func (pkg testPackage) reached(dir string, changes map[string]*FileChange) []GoTest {
 	referrers := map[string][]string{}
 	changed := map[string]bool{}
 	for _, decl := range pkg.decls {
 		for name := range decl.refers {
 			referrers[name] = append(referrers[name], decl.name)
 		}
-		if change := changes[decl.file]; change != nil && change.touches(decl.first, decl.last) {
+		if change := changes[decl.file]; change != nil && change.Touches(decl.first, decl.last) {
 			changed[decl.name] = true
 		}
 	}
@@ -126,10 +127,10 @@ func (pkg testPackage) reached(dir string, changes map[string]*fileChange) []goT
 		reach[name] = true
 		queue = append(queue, referrers[name]...)
 	}
-	var found []goTest
+	var found []GoTest
 	for _, name := range sortedKeys(pkg.tests) {
 		if reach[name] {
-			found = append(found, goTest{dir: dir, name: name, lane: pkg.tests[name], direct: changed[name]})
+			found = append(found, GoTest{Dir: dir, Name: name, Lane: pkg.tests[name], Direct: changed[name]})
 		}
 	}
 	return found
@@ -137,7 +138,7 @@ func (pkg testPackage) reached(dir string, changes map[string]*fileChange) []goT
 
 // laneOf reads a file's //go:build line. runs is false for a file neither the
 // unit nor the integration lane compiles.
-func laneOf(file *ast.File) (lane, bool) {
+func laneOf(file *ast.File) (Lane, bool) {
 	var expr constraint.Expr
 	for _, group := range file.Comments {
 		if group.Pos() > file.Package {
@@ -150,10 +151,10 @@ func laneOf(file *ast.File) (lane, bool) {
 		}
 	}
 	if expr == nil || expr.Eval(func(string) bool { return false }) {
-		return unitLane, true
+		return UnitLane, true
 	}
 	if expr.Eval(func(tag string) bool { return tag == "integration" }) {
-		return integrationLane, true
+		return IntegrationLane, true
 	}
 	return "", false
 }
