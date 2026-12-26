@@ -24,7 +24,7 @@ WITH first_mail AS (
  SELECT id, :'anchor'::date - (120 + substring(source_id FROM '^lead([0-9]+)')::int % 490) * interval '1 day', NULL, NULL
  FROM lead WHERE source='import' AND status='new'
 )
-UPDATE lead l SET created_at = a.arrived, entered_at = a.arrived,
+UPDATE lead l SET created_at = a.arrived,
  promoted_at = CASE WHEN l.status='promoted' THEN a.latest + interval '1 hour' ELSE l.promoted_at END,
  archived_at = CASE WHEN l.status IN ('promoted','disqualified') THEN a.latest + interval '1 hour' ELSE l.archived_at END,
  updated_at = CASE WHEN l.status IN ('promoted','disqualified') THEN a.latest + interval '1 hour' ELSE l.updated_at END,
@@ -36,6 +36,6 @@ UPDATE contact c SET created_at=l.promoted_at
 -- retries when the developer connects a model after loading the edition.
 UPDATE river_job j SET state='cancelled', finalized_at=now()
  FROM activity a WHERE j.kind='standing_line_check'
- AND j.state IN ('available','retryable','scheduled') AND j.args->>'activity_id'=a.id::text
+ AND j.state IN ('available','retryable','scheduled','pending') AND j.args->>'activity_id'=a.id::text
  AND a.source_system IN ('edition','transcript');
 COMMIT;

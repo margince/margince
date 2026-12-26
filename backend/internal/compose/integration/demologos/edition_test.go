@@ -7,6 +7,7 @@ package demologos
 
 import (
 	"bytes"
+	"errors"
 	"image/png"
 	"net/url"
 	"os"
@@ -53,16 +54,29 @@ func TestEditionLogos(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := contacts.NewStore(compose.InstallationDB(pool))
-	rows, err := pool.Query(ctx, `SELECT id,split_part(email,'@',2) FROM company WHERE source='api' AND email ~ '^info@[a-z]+[.]example$' AND logo_object_key IS NULL`)
+	rows, err := pool.Query(ctx, `SELECT id,split_part(email,'@',2),coalesce(logo_object_key,'')
+ FROM company WHERE source='api' AND email ~ '^info@[a-z]+[.]example$'`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var id ids.CompanyID
-		var domain string
-		if err := rows.Scan(&id, &domain); err != nil {
+		var domain, stored string
+		if err := rows.Scan(&id, &domain, &stored); err != nil {
 			t.Fatal(err)
+		}
+		if stored != "" {
+			object, _, err := blobs.Get(ctx, stored)
+			if err == nil {
+				if err := object.Close(); err != nil {
+					t.Fatal(err)
+				}
+				continue
+			}
+			if !errors.Is(err, blobstore.ErrNotFound) {
+				t.Fatal(err)
+			}
 		}
 		raw, err := os.ReadFile(filepath.Join(os.Getenv("DEMO_LOGOS"), domain+".png"))
 		if err != nil {
@@ -71,9 +85,15 @@ func TestEditionLogos(t *testing.T) {
 		if _, err := png.Decode(bytes.NewReader(raw)); err != nil {
 			t.Fatal(err)
 		}
-		key := "logos/" + ids.NewV7().String() + ".png"
+		key := stored
+		if key == "" {
+			key = "logos/" + ids.NewV7().String() + ".png"
+		}
 		if err := blobs.Put(ctx, key, bytes.NewReader(raw), int64(len(raw)), "image/png"); err != nil {
 			t.Fatal(err)
+		}
+		if stored != "" {
+			continue
 		}
 		written, _, err := store.SetCompanyLogo(ctx, id, key, "urn:demo:artwork:"+domain)
 		if err != nil || !written {

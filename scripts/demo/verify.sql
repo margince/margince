@@ -15,6 +15,9 @@ WITH counts(name,actual,wanted) AS (
       WHERE a.source_system IN ('edition','transcript') AND a.kind IN ('message','call','meeting')
         AND EXISTS (SELECT FROM activity_participant p WHERE p.activity_id=a.id AND p.user_id=a.source_author_id)
         AND NOT EXISTS (SELECT FROM activity_participant p WHERE p.activity_id=a.id AND p.user_id<>a.source_author_id)),1500),
+    ('historical checks still active',(SELECT count(*) FROM river_job j JOIN activity a
+      ON j.args->>'activity_id'=a.id::text WHERE j.kind='standing_line_check'
+      AND j.state NOT IN ('cancelled','completed','discarded') AND a.source_system IN ('edition','transcript')),0),
     ('companies',(SELECT count(*) FROM company WHERE source='api'),350),
     ('complete profiles',(SELECT count(*) FROM company c WHERE c.source='api' AND c.legal_name IS NOT NULL
       AND c.industry IS NOT NULL AND c.description IS NOT NULL AND c.address_city IS NOT NULL

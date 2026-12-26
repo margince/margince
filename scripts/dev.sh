@@ -157,8 +157,10 @@ resolve_stack_environment() { # minio_port
 }
 resolve_stack_environment "$MINIO_PORT"
 
-if [[ "$cmd" == demo-logos ]]; then
-  DEMO_LOCAL_BASE="${COMPOSE_APP_DSN%/*}/" exec bash scripts/demo/logos.sh
+if [[ "$cmd" == demo-finish ]]; then
+  export REDIS_PORT MARGINCE_BLOBSTORE_ENDPOINT MARGINCE_BLOBSTORE_REGION
+  export MARGINCE_BLOBSTORE_ACCESS_KEY MARGINCE_BLOBSTORE_SECRET_KEY
+  DEMO_LOCAL_BASE="${COMPOSE_APP_DSN%/*}/" exec bash scripts/demo/finish.sh
 fi
 
 # Slug, state root and bucket come from the shared helper — three scripts need
@@ -1123,12 +1125,7 @@ flush_slug_redis() { # redis_db
     echo "FAIL: --fresh will not flush Redis database ${redis_db}: it is outside the dev block ${DEV_REDIS_DB_MIN}..${DEV_REDIS_DB_MAX}" >&2
     return 1
   fi
-  container="$(docker ps --filter "publish=${REDIS_PORT}" \
-    --filter "label=com.docker.compose.service=redis" --format '{{.ID}}')"
-  if [[ -z "$container" || "$container" == *$'\n'* ]]; then
-    echo "FAIL: --fresh needs exactly one dev Redis container publishing :${REDIS_PORT}; found: ${container:-none}" >&2
-    return 1
-  fi
+  container="$(dev_redis_container "$REDIS_PORT")" || return 1
   docker exec "$container" redis-cli -n "$redis_db" FLUSHDB >/dev/null
 }
 
