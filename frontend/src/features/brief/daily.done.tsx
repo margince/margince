@@ -202,7 +202,11 @@ export function DoneLines({ data }: Readonly<{ data: HomeDone }>) {
                   {(latest !== preview || !names || count > 1) && (
                     <>
                       <span>{name}</span>
-                      {group && <span> · {t("brief.done.group")} </span>}
+                      {group &&
+                        !latest?.review?.reversed &&
+                        !latest?.undo?.reversed && (
+                          <span> · {t("brief.done.group")} · </span>
+                        )}
                     </>
                   )}{" "}
                   <span>

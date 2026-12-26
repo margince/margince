@@ -27227,7 +27227,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.done.changeCount_one": "{count} Änderung",
   "brief.done.changeCount_other": "{count} Änderungen",
   "brief.done.steps": "Änderungen an diesem Deal, neueste zuerst",
-  "brief.done.group": "Änderungen insgesamt",
+  "brief.done.group": "Gesamte Gruppe",
   "brief.done.assignments": "{count} Zuständigkeiten vergeben",
   "brief.done.title": "Für dich erledigt",
   "brief.done.seeAll_one": "{count} Deal ansehen",

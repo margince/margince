@@ -83,3 +83,11 @@ it("leaves a pending task in Other work if a failed refresh replaces the headlin
     false,
   );
 });
+
+it("never replaces a warning about missing evidence with a task", () => {
+  const missing = {
+    ...request,
+    sentence: { ...request.sentence, states_absence: true },
+  };
+  expect(dealTasks(homeDeals([missing], [own]), "me").size).toBe(0);
+});

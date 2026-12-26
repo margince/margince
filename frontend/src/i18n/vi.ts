@@ -26495,7 +26495,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.done.changeCount_one": "{count} thay đổi",
   "brief.done.changeCount_other": "{count} thay đổi",
   "brief.done.steps": "Các thay đổi trên deal này, mới nhất trước",
-  "brief.done.group": "Tổng số thay đổi",
+  "brief.done.group": "Trong cả nhóm",
   "brief.done.assignments": "Đã phân công {count} lần",
   "brief.done.title": "Margince đã làm giúp bạn",
   "brief.done.seeAll_one": "Xem tất cả {count} deal",
