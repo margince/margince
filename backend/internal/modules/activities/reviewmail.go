@@ -162,10 +162,23 @@ func (s *Store) lockFollowUpTx(ctx context.Context, tx pgx.Tx, anchor ids.UUID, 
 // authorize a reply, even when the standing still names yesterday's task.
 func HomeReviewMovesTx(ctx context.Context, tx pgx.Tx, sources map[ids.UUID]HomeSource, asOf time.Time) error {
 	var tasks []OpenTask
+	var incoming []ids.UUID
 	for _, s := range sources {
+		if s.Inbound && (s.Kind == kindEmail || s.Kind == "message") {
+			incoming = append(incoming, s.ID)
+		}
 		if s.Kind == string(commonapi.ActivityKindTask) && !s.TaskDone {
 			tasks = append(tasks, OpenTask{ID: s.ID, Version: s.version, SourceSystem: s.taskSource, sourceKey: s.taskKey, AssigneeID: s.TaskAssignee})
 		}
+	}
+	answered, err := HomeRepliesTx(ctx, tx, incoming, asOf)
+	if err != nil {
+		return err
+	}
+	for _, id := range answered {
+		source := sources[id]
+		source.ReplySettled = true
+		sources[id] = source
 	}
 	if err := attachOpenTaskEvidence(ctx, tx, asOf, tasks); err != nil {
 		return err

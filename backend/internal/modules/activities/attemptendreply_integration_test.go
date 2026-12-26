@@ -190,3 +190,45 @@ func TestBuyerReplyLeavesTwoUnrelatedAttemptsOpen(t *testing.T) {
 		t.Fatal("one reply chose between two indistinguishable call attempts")
 	}
 }
+
+func TestHomeRecognizesASentReplyBeforeTheBackgroundPass(t *testing.T) {
+	t.Parallel()
+	f := newInvitationFixture(t)
+	w := replyWorld{f: f}
+	const buyer = "buyer@shop.example"
+	contact := w.newContact(t, buyer)
+	const thread = "scope@shop.example"
+	ask := w.inbound(t, buyer, thread, contact)
+	other := w.inbound(t, buyer, "delivery@shop.example", contact)
+	sent := f.now.Add(-time.Minute * 30)
+	_, _, err := f.store.LogActivity(f.ctx, LogActivityInput{
+		Kind: "email", Direction: new("outbound"), Subject: new("Re: Hello"), Body: new("Here is the scope."), Source: "manual",
+		OccurredAt: &sent, ThreadKey: thread, CounterpartyEmail: buyer, Links: []ActivityLinkInput{{EntityType: "contact", EntityID: contact}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.store.tx(f.ctx, func(tx pgx.Tx) error {
+		messages := []ids.UUID{ask, other}
+		before, err := HomeRepliesTx(f.ctx, tx, messages, sent.Add(-time.Second))
+		if err != nil {
+			return err
+		}
+		if len(before) > 0 {
+			t.Errorf("future answer retired %v", before)
+		}
+		sources, err := HomeSourcesTx(f.ctx, tx, messages)
+		if err != nil {
+			return err
+		}
+		if err := HomeReviewMovesTx(f.ctx, tx, sources, f.now); err != nil {
+			return err
+		}
+		if !sources[ask].ReplySettled || sources[other].ReplySettled {
+			t.Errorf("answered=%v, other=%v", sources[ask].ReplySettled, sources[other].ReplySettled)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}

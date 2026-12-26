@@ -24,21 +24,22 @@ function quietCards(
     folded?.entries ?? prospects.filter((p) => reviewCopy(p.assessment_reason));
   if (full) return ordered;
   if (!quiet) return [];
-  const sales = ordered.filter((row) => !nonBuyer(row));
+  return ordered.filter(salesCandidate).slice(0, LEADS_ON_FRONT);
+}
+
+function salesCandidate(row: Parameters<typeof nonBuyer>[0]) {
   return (
-    sales.some(
-      (row) =>
-        row.lead_intent === "buyer" || row.lead_engagement === "commercial",
-    )
-      ? sales
-      : ordered
-  ).slice(0, LEADS_ON_FRONT);
+    !nonBuyer(row) &&
+    (!row.lead_engagement ||
+      row.lead_engagement === "commercial" ||
+      row.lead_engagement === "uncertain")
+  );
 }
 
 function frontLeads(rows: readonly HomeLeadRow[]) {
   // Keep assigned work even when the inquiry itself is outside sales.
   return rows
-    .filter((row) => row.unassigned || row.next_attempt || !nonBuyer(row))
+    .filter((row) => row.unassigned || row.next_attempt || salesCandidate(row))
     .slice(0, LEADS_ON_FRONT);
 }
 

@@ -25,9 +25,18 @@ func colleagueWorkSQL(scope string) string {
 
 func closedDealWorkSQL(scope string) string {
 	return pristineRepairTaskSQL("t") + ` AND t.source_system='` + EmailRequestTaskSource + `' AND t.captured_by='` + OwedVerdictCapturedBy + `'
- AND EXISTS (SELECT 1 FROM activity_link l JOIN deal d ON d.id=l.deal_id
- WHERE l.activity_id=t.id AND d.status IN ('won','lost') ` + scope + `)
- AND NOT EXISTS (SELECT 1 FROM activity_link l JOIN deal d ON d.id=l.deal_id WHERE l.activity_id=t.id AND d.status='open' AND d.archived_at IS NULL)`
+ AND ` + onlyClosedDealsSQL("t", scope)
+}
+
+// An undated suggestion can outlive a sale. Keep the accepted task in the Worklist,
+// but stop promoting it once the deal closes. A later edit or deadline wins.
+var pastDealSuggestionSQL = `(a.kind='task' AND coalesce(a.source_system,'')='` + provenance.AcceptedRecommendationSource + `'
+ AND a.version=1 AND a.due_at IS NULL AND a.remind_at IS NULL AND ` + onlyClosedDealsSQL("a", " AND d.closed_at >= a.occurred_at") + `)`
+
+func onlyClosedDealsSQL(alias, scope string) string {
+	return `EXISTS (SELECT 1 FROM activity_link l JOIN deal d ON d.id=l.deal_id
+ WHERE l.activity_id=` + alias + `.id AND d.status IN ('won','lost') ` + scope + `)
+ AND NOT EXISTS (SELECT 1 FROM activity_link l JOIN deal d ON d.id=l.deal_id WHERE l.activity_id=` + alias + `.id AND d.status='open' AND d.archived_at IS NULL)`
 }
 
 func (r LeadTaskRepair) retireLinkedWork(ctx context.Context, tx pgx.Tx, condition string, id ids.UUID, now time.Time) error {

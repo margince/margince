@@ -2,15 +2,16 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { activityDay } from "../../format/activitywhen";
 import { formatDateAbbrev } from "../../format/format.dates";
 import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
+import { OpenSourceProvider } from "../../lib/opensource";
 import { render } from "../../testing/brief.testkit";
 import { dailyQuiet } from "../../testing/daily.fixtures";
-import { leadRow } from "../../testing/home.fixtures";
+import { dealRow, leadRow } from "../../testing/home.fixtures";
 import type { DailyFront, Recommendation } from "./daily.model";
 import { dailyFront } from "./daily.model";
 import { DailyPriority } from "./daily.priority";
@@ -161,4 +162,42 @@ it("dates the last review separately from the working steps", () => {
   expect(screen.getByText(en["homeReview.pending"])).toBeTruthy();
   expect(screen.getByText(/AI review from/)).toBeTruthy();
   expect(screen.queryByText(en["daily.priority.suggestedByAi"])).toBeNull();
+});
+
+it("opens the reviewed deal email in its reply drawer and keeps the coverage warning", () => {
+  const row = dealRow("deal", "act_now", {
+    action: undefined,
+    source: {
+      kind: "exchange",
+      activity_kind: "email",
+      ref: { type: "activity", id: "letter" },
+    },
+  });
+  const front = frontWith({
+    obligation: "deal:deal",
+    kind: "deal",
+    id: row.id,
+    action: "act",
+    title: "Reply about delivery",
+    more: "The buyer needs dates by noon.",
+    deal: row,
+    suggestDeal: false,
+  });
+  if (front.advice.state === "reviewed") front.advice.partial = true;
+  const opened: string[] = [];
+  render(
+    <OpenSourceProvider openSource={(id) => opened.push(id)}>
+      <DailyPriority
+        data={undefined}
+        front={front}
+        pending={false}
+        stale={false}
+      />
+    </OpenSourceProvider>,
+  );
+  expect(screen.getByText(en["homeReview.partial"])).toBeTruthy();
+  fireEvent.click(
+    screen.getByRole("button", { name: en["deal.standing.next.openMessage"] }),
+  );
+  expect(opened).toEqual(["letter"]);
 });

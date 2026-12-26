@@ -67,8 +67,12 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		return err
 	}
 	in.Partial = in.Partial || moreMeetings
+	var incoming []ids.UUID
 	for _, history := range touches {
 		for _, a := range history.Activities {
+			if (a.Kind == commonapi.ActivityKindEmail || a.Kind == commonapi.ActivityKindMessage) && entryLabel(a) == entryReceived {
+				incoming = append(incoming, ids.UUID(a.Id))
+			}
 			if a.Kind == commonapi.ActivityKindTask && a.AssigneeId != nil && ids.UUID(*a.AssigneeId) != reader && (a.IsDone == nil || !*a.IsDone) {
 				owners = append(owners, ids.From[ids.UserKind](ids.UUID(*a.AssigneeId)))
 			}
@@ -79,6 +83,15 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		return err
 	}
 	filings := dealFilings(in, keys, touches, names)
+	replies, err := activities.HomeRepliesTx(ctx, tx, incoming, now)
+	if err != nil {
+		return err
+	}
+	for _, id := range replies {
+		entry := filings[id]
+		entry.answered = true
+		filings[id] = entry
+	}
 	for _, d := range portfolio {
 		in.Subjects.Deals = append(in.Subjects.Deals, d.ID)
 		if d.CompanyID != nil {
@@ -129,6 +142,7 @@ func DismissedNote(reason string) string {
 }
 
 type filing struct {
+	answered bool
 	count    int
 	assignee string
 }
@@ -181,6 +195,9 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []comm
 		e.Open = justHeld(a, now)
 		if a.Kind == commonapi.ActivityKindTask {
 			e.Head += taskStatus(a, reader, now, record, filings[ids.UUID(a.Id)].assignee)
+		}
+		if filings[ids.UUID(a.Id)].answered {
+			e.Head += " [already replied]"
 		}
 		if writtenByOtherOwner(a, d.OwnerID, reader) {
 			e.Head += " [author is deal owner]"
