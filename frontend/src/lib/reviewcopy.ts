@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { dateTimeFormat } from "../format/formatters";
+import { UTC_ZONE } from "../format/timezone";
 
 // Drop only complete stock lines from older reviews. A qualification or a date can change an instruction.
 const internal = [
@@ -39,7 +40,7 @@ export function germanReviewDates(text: string) {
         prefix +
         " " +
         dateTimeFormat("de", {
-          timeZone: "UTC",
+          timeZone: UTC_ZONE,
           day: "numeric",
           month: "long",
         }).format(date)

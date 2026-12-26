@@ -9,7 +9,7 @@ import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useHoldsOperatorSeat } from "../../lib/capability";
 import type { HomeDeals } from "../../lib/homedeals";
-import { dueToday, isFullRow } from "../../lib/homerows";
+import { dueToday } from "../../lib/homerows";
 import { navigate } from "../../lib/router";
 import { useRowWords } from "../../lib/rowwords";
 import { useUrlParams } from "../../lib/urlstate";
@@ -18,12 +18,14 @@ import { viewOfCategory } from "../../lib/worklistviews";
 import { itemDueWhen } from "../../lib/worktime";
 import { frontDeals, ownDeals } from "./daily.deals.shown";
 import { SectionHead } from "./daily.section";
-import type { DealTasks } from "./daily.tasks";
+import { type DealTasks, displayedTask } from "./daily.tasks";
 import { useSectionView } from "./home.currency";
 import { DEAL_PARAM } from "./home.focuslink";
 import { earliest, rowKey } from "./home.otherdue";
 import { OtherRow, withHeld } from "./home.otherwork";
 import { currentRows, housekeeping } from "./home.queue";
+
+import { useHomeSectionVisible } from "./home.sections";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -119,22 +121,13 @@ export function DailyOther({
   const [expanded, setExpanded] = useState<Partial<Record<Group, boolean>>>({});
   const [held, setHeld] = useState<Held>(new Map());
   const [params] = useUrlParams();
+  const queueVisible = useHomeSectionVisible("work_queue");
+  const pipelineVisible = useHomeSectionVisible("pipeline");
   const shown = frontDeals(
-    ownDeals(data?.deals ?? []),
+    pipelineVisible ? ownDeals(data?.deals ?? []) : [],
     params.get(DEAL_PARAM) ?? undefined,
   );
-  const covered = new Set(
-    shown
-      .filter(
-        (row) =>
-          row.counts_for_today &&
-          !row.pause_ends_at &&
-          isFullRow(row.state) &&
-          !row.source.task_assignee_id &&
-          !row.private_check,
-      )
-      .map((row) => tasks?.get(row.id)?.id ?? row.action?.task_id),
-  );
+  const covered = new Set(shown.map((row) => displayedTask(row, tasks)));
   const items = currentRows(data?.other_work ?? []);
   const today = items.filter(
     (item) =>
@@ -142,7 +135,7 @@ export function DailyOther({
       !(
         item.source === "task" &&
         !item.batch &&
-        (covered.has(item.id) || featured?.has(item.id))
+        (covered.has(item.id) || (queueVisible && featured?.has(item.id)))
       ),
   );
   const rows = withHeld(today, held);
