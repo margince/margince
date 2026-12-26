@@ -67,30 +67,9 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		return err
 	}
 	in.Partial = in.Partial || moreMeetings
-	var incoming []ids.UUID
-	for _, history := range touches {
-		for _, a := range history.Activities {
-			if (a.Kind == commonapi.ActivityKindEmail || a.Kind == commonapi.ActivityKindMessage) && entryLabel(a) == entryReceived {
-				incoming = append(incoming, ids.UUID(a.Id))
-			}
-			if a.Kind == commonapi.ActivityKindTask && a.AssigneeId != nil && ids.UUID(*a.AssigneeId) != reader && (a.IsDone == nil || !*a.IsDone) {
-				owners = append(owners, ids.From[ids.UserKind](ids.UUID(*a.AssigneeId)))
-			}
-		}
-	}
-	names, err := identity.SeatNamesTx(ctx, tx, owners)
+	filings, names, err := reviewFilings(ctx, tx, in, keys, touches, owners, reader, now)
 	if err != nil {
 		return err
-	}
-	filings := dealFilings(in, keys, touches, names)
-	replies, err := activities.HomeRepliesTx(ctx, tx, incoming, now)
-	if err != nil {
-		return err
-	}
-	for _, id := range replies {
-		entry := filings[id]
-		entry.answered = true
-		filings[id] = entry
 	}
 	for _, d := range portfolio {
 		in.Subjects.Deals = append(in.Subjects.Deals, d.ID)
@@ -283,4 +262,33 @@ func quietSource(a commonapi.Activity) bool {
 		return false
 	}
 	return true
+}
+
+func reviewFilings(ctx context.Context, tx pgx.Tx, in *homereview.Input, keys []ids.UUID, touches map[ids.UUID]activities.DealActivityList, owners []ids.UserID, reader ids.UUID, now time.Time) (map[ids.UUID]filing, map[ids.UUID]string, error) {
+	var incoming []ids.UUID
+	for _, history := range touches {
+		for _, a := range history.Activities {
+			if (a.Kind == commonapi.ActivityKindEmail || a.Kind == commonapi.ActivityKindMessage) && entryLabel(a) == entryReceived {
+				incoming = append(incoming, ids.UUID(a.Id))
+			}
+			if a.Kind == commonapi.ActivityKindTask && a.AssigneeId != nil && ids.UUID(*a.AssigneeId) != reader && (a.IsDone == nil || !*a.IsDone) {
+				owners = append(owners, ids.From[ids.UserKind](ids.UUID(*a.AssigneeId)))
+			}
+		}
+	}
+	names, err := identity.SeatNamesTx(ctx, tx, owners)
+	if err != nil {
+		return nil, nil, err
+	}
+	filings := dealFilings(in, keys, touches, names)
+	replies, err := activities.HomeSourcesTx(ctx, tx, incoming, true)
+	if err != nil {
+		return nil, nil, err
+	}
+	for id, source := range replies {
+		entry := filings[id]
+		entry.answered = source.AnsweredBy(now)
+		filings[id] = entry
+	}
+	return filings, names, nil
 }

@@ -333,7 +333,7 @@ func TestOnlyChecksStillPresentInTheReviewReadTheirSources(t *testing.T) {
 	if got := p.CheckSources(); len(got) != 0 {
 		t.Fatalf("orphaned evidence: %v", got)
 	}
-	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{task: {TaskDone: true}})
+	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{task: {TaskDone: true}}, signalsNow)
 	if len(p.Review.Decisions) != 0 {
 		t.Fatalf("orphaned decision: %+v", p.Review)
 	}
@@ -349,7 +349,7 @@ func TestAReviewExplainsOnlyTheWorkAndMessageItRead(t *testing.T) {
 		t.Helper()
 		p := PersonalPriorities(result, true)
 		p.Review.Coverage = briefapi.HomeReviewCoveragePending
-		p.ReconcileChecks(map[ids.UUID]activities.HomeSource{id: {FollowUpMove: move}})
+		p.ReconcileChecks(map[ids.UUID]activities.HomeSource{id: {FollowUpMove: move}}, signalsNow)
 		active := p.Review.Decisions[0].Action == briefapi.HomeDecisionActionAct
 		if p.Review.First == nil || active != current || (p.Review.Decisions[0].Why != "") != current {
 			t.Fatalf("current=%t, review=%+v", current, p.Review)
@@ -431,7 +431,7 @@ func TestReviewRetiresClosedDealsAndManualTasksBetweenModelRuns(t *testing.T) {
 	if got := p.CheckSources(); len(got) != 1 || got[0] != task {
 		t.Fatalf("manual task not rechecked: %v", got)
 	}
-	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{task: {TaskDone: true}})
+	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{task: {TaskDone: true}}, signalsNow)
 	p.ReconcileDeals([]deals.HomeDeal{{ID: open}}, signalsNow)
 	ranks := ReviewedRanks(&p.Review)
 	if len(ranks) != 1 || ranks["deal:"+open.String()] == 0 {
@@ -500,7 +500,7 @@ func TestHomeKeepsOnlyUnresolvedRecommendations(t *testing.T) {
 	if got := p.CheckSources(); len(got) != 3 || got[0] != mail {
 		t.Fatalf("sources: %v", got)
 	}
-	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{mail: {ReplySettled: true}, task: {PastDealSuggestion: true}, live: {}})
+	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{mail: {RepliedAt: &signalsNow}, task: {PastDealSuggestion: true}, live: {}}, signalsNow)
 	if ranks := ReviewedRanks(&p.Review); len(ranks) != 1 || ranks[keep] == 0 {
 		t.Fatalf("priorities: %v", ranks)
 	}

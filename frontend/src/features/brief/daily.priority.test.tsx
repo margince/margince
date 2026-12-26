@@ -23,14 +23,14 @@ afterEach(() => {
 
 const arrivedAt = "2026-08-24T08:00:00Z";
 
-function frontWith(rec: Recommendation): DailyFront {
+function frontWith(rec: Recommendation, partial = false): DailyFront {
   return {
     advice: {
       state: "reviewed",
       first: rec,
       nextAvailable: false,
       upNext: [],
-      partial: false,
+      partial,
       stale: false,
     },
     priorities: new Map(),
@@ -173,17 +173,19 @@ it("opens the reviewed deal email in its reply drawer and keeps the coverage war
       ref: { type: "activity", id: "letter" },
     },
   });
-  const front = frontWith({
-    obligation: "deal:deal",
-    kind: "deal",
-    id: row.id,
-    action: "act",
-    title: "Reply about delivery",
-    more: "The buyer needs dates by noon.",
-    deal: row,
-    suggestDeal: false,
-  });
-  if (front.advice.state === "reviewed") front.advice.partial = true;
+  const front = frontWith(
+    {
+      obligation: "deal:deal",
+      kind: "deal",
+      id: row.id,
+      action: "act",
+      title: "Reply about delivery",
+      more: "The buyer needs dates by noon.",
+      deal: row,
+      suggestDeal: false,
+    },
+    true,
+  );
   const opened: string[] = [];
   render(
     <OpenSourceProvider openSource={(id) => opened.push(id)}>

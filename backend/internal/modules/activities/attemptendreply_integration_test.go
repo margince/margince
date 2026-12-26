@@ -92,7 +92,7 @@ func (w replyWorld) isReply(t *testing.T, mail ids.UUID) bool {
 	t.Helper()
 	var reply bool
 	if err := w.f.store.tx(w.f.ctx, func(tx pgx.Tx) error {
-		sources, err := HomeSourcesTx(w.f.ctx, tx, []ids.UUID{mail})
+		sources, err := HomeSourcesTx(w.f.ctx, tx, []ids.UUID{mail}, false)
 		reply = sources[mail].IsReply
 		return err
 	}); err != nil {
@@ -210,22 +210,12 @@ func TestHomeRecognizesASentReplyBeforeTheBackgroundPass(t *testing.T) {
 	}
 	if err := f.store.tx(f.ctx, func(tx pgx.Tx) error {
 		messages := []ids.UUID{ask, other}
-		before, err := HomeRepliesTx(f.ctx, tx, messages, sent.Add(-time.Second))
+		sources, err := HomeSourcesTx(f.ctx, tx, messages, true)
 		if err != nil {
 			return err
 		}
-		if len(before) > 0 {
-			t.Errorf("future answer retired %v", before)
-		}
-		sources, err := HomeSourcesTx(f.ctx, tx, messages)
-		if err != nil {
-			return err
-		}
-		if err := HomeReviewMovesTx(f.ctx, tx, sources, f.now); err != nil {
-			return err
-		}
-		if !sources[ask].ReplySettled || sources[other].ReplySettled {
-			t.Errorf("answered=%v, other=%v", sources[ask].ReplySettled, sources[other].ReplySettled)
+		if sources[ask].AnsweredBy(sent.Add(-time.Second)) || !sources[ask].AnsweredBy(f.now) || sources[other].AnsweredBy(f.now) {
+			t.Error("only the reply on the matching thread should count, once sent")
 		}
 		return nil
 	}); err != nil {

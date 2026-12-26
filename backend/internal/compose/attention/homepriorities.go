@@ -159,7 +159,7 @@ func (p HomePriorities) ReviewedDeals() []ids.UUID {
 }
 
 // ReconcileChecks retires tasks finished between reviews, including manual tasks without a version.
-func (p *HomePriorities) ReconcileChecks(sources map[ids.UUID]activities.HomeSource) {
+func (p *HomePriorities) ReconcileChecks(sources map[ids.UUID]activities.HomeSource, now time.Time) {
 	for i := range p.Review.Decisions {
 		d := &p.Review.Decisions[i]
 		if raw, task := strings.CutPrefix(d.Obligation, "activity:"); task {
@@ -169,10 +169,10 @@ func (p *HomePriorities) ReconcileChecks(sources map[ids.UUID]activities.HomeSou
 			switch {
 			case err != nil || actionable(*d) && !present:
 				p.retire(d, "task_unavailable")
-			case source.PastDealSuggestion:
-				p.retire(d, "deal_closed")
 			case source.TaskDone:
 				p.retire(d, "task_completed")
+			case source.PastDealSuggestion:
+				p.retire(d, "deal_closed")
 			case version != "" && activities.ReviewVersion(source.FollowUpMove) != version:
 				p.retire(d, "task_evidence_changed")
 			}
@@ -180,9 +180,11 @@ func (p *HomePriorities) ReconcileChecks(sources map[ids.UUID]activities.HomeSou
 		if id, ok := p.evidence[d.Obligation]; ok && actionable(*d) {
 			source := sources[id]
 			switch {
-			case source.ReplySettled:
+			case source.AnsweredBy(now):
 				p.retire(d, "reply_settled")
-			case source.TaskDone || source.PastDealSuggestion:
+			case source.PastDealSuggestion:
+				p.retire(d, "deal_closed")
+			case source.TaskDone:
 				p.retire(d, "linked_task_completed")
 			}
 		}

@@ -410,7 +410,7 @@ func TestABookingThroughThePageSettlesNoRequest(t *testing.T) {
 		t.Fatalf("a booking that proved only an address settled a request: %q", verdict)
 	}
 	if err := f.store.tx(f.ctx, func(tx pgx.Tx) error {
-		sources, err := HomeSourcesTx(f.ctx, tx, []ids.UUID{ids.UUID(meeting.Id)})
+		sources, err := HomeSourcesTx(f.ctx, tx, []ids.UUID{ids.UUID(meeting.Id)}, false)
 		if got := sources[ids.UUID(meeting.Id)]; err != nil || !got.BookedByBuyer || got.CreatedAt.IsZero() {
 			t.Fatalf("the booked meeting reads as %+v (%v), want a booking by the buyer with its time", got, err)
 		}

@@ -6,7 +6,7 @@ import { AppLink } from "../../design-system/applink";
 import { Button, Textarea } from "../../design-system/atoms";
 import { useClipboardCopy } from "../../design-system/clipboardcopy";
 import { type Translator, useT } from "../../i18n";
-import { dealHref } from "../../lib/homedealrow";
+import { dealHref, readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { conciseDealName } from "./daily.pipeline";
 import { colleague } from "./home.check";
@@ -115,7 +115,12 @@ export function PrivateCheck({
     <>
       {!draft && (
         <div className="home-verbs">
-          <DealTasks key={row.id} row={row} open={onOpenTask} check />
+          <DealTasks
+            key={row.id}
+            row={row}
+            open={onOpenTask}
+            check={!readersOwn(row)}
+          />
         </div>
       )}
       {draft && (

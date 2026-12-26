@@ -111,9 +111,9 @@ function DoneSection({ compact }: Readonly<{ compact: boolean }>) {
   return (
     <DailyDone>
       {content}
-      {data && data.deals_total > 0 && (!compact || data.truncated) && (
-        <AllChanges data={query.data ?? data} />
-      )}
+      {query.data &&
+        query.data.deals_total > 0 &&
+        (!compact || query.data.truncated) && <AllChanges data={query.data} />}
       {state === "empty" && <BundleUndo bundles={[]} remember label="" />}
     </DailyDone>
   );

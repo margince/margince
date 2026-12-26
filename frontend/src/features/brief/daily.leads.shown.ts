@@ -27,7 +27,9 @@ function quietCards(
   return ordered.filter(salesCandidate).slice(0, LEADS_ON_FRONT);
 }
 
-function salesCandidate(row: Parameters<typeof nonBuyer>[0]) {
+function salesCandidate(
+  row: HomeLeadRow | Prospects[number] | Fold["entries"][number],
+) {
   return (
     !nonBuyer(row) &&
     (!row.lead_engagement ||
