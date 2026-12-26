@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Globe } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../design-system/atoms";
 import { Field } from "../../design-system/field";
+import { Globe } from "../../design-system/icons";
 import { Popover } from "../../design-system/popover";
 import { Select } from "../../design-system/select";
 import { countryOptions } from "../../format/assignedcountries";

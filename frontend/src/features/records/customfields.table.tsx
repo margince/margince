@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  Calendar,
-  Euro,
-  Hash,
-  Link2,
-  List,
-  type LucideIcon,
-  ToggleRight,
-  Type,
-} from "lucide-react";
 import type { components } from "../../api/schema";
 import { EntityRef } from "../../components/entityref";
 import { TranslationsLine } from "../../components/labeltranslations";
 import { Badge, Button, OverflowMenu } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
+import {
+  Calendar,
+  Euro,
+  Hash,
+  type LineIcon,
+  Link2,
+  List,
+  ToggleRight,
+  Type,
+} from "../../design-system/icons";
 import { MenuGroup } from "../../design-system/overflowmenu";
 import {
   type SectionState,
@@ -66,7 +66,7 @@ function reportableField(object: CfObject, field: CustomField): boolean {
 
 // Decorative: every use is aria-hidden, and the Type column names the type.
 // Partial because a newer server may send a type this build has no icon for.
-const TYPE_ICON: Partial<Record<CfType, LucideIcon>> = {
+const TYPE_ICON: Partial<Record<CfType, LineIcon>> = {
   text: Type,
   number: Hash,
   date: Calendar,

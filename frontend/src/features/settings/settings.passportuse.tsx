@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation } from "@tanstack/react-query";
-import { Download } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import { Button, SegmentedControl } from "../../design-system/atoms";
@@ -11,6 +10,7 @@ import {
   useClipboardCopy,
 } from "../../design-system/clipboardcopy";
 import { Eyebrow } from "../../design-system/eyebrow";
+import { Download } from "../../design-system/icons";
 import { PanelPlate } from "../../design-system/panel";
 import { WriteRefused } from "../../design-system/querystates";
 import { SettingList, SettingRow } from "../../design-system/settingrow";

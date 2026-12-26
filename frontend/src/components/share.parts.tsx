@@ -1,9 +1,9 @@
-import { User as UserIcon, Users as UsersIcon } from "lucide-react";
 import { useMemo } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { Badge, Button } from "../design-system/atoms";
 import { ErrorLine } from "../design-system/errorline";
+import { User as UserIcon, Users as UsersIcon } from "../design-system/icons";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, type useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
@@ -150,7 +150,7 @@ export async function fetchGrants(
 
 // A person-vs-team cue for every subject this screen names. The picker rows and
 // the who-has-access list otherwise show a bare name with no cue to its kind.
-// A Lucide glyph carries it (one silhouette for a person, a group for a team),
+// A line icon carries it (one silhouette for a person, a group for a team),
 // labelled for assistive tech because the glyphs alone are not.
 export function SubjectKindIcon({
   kind,

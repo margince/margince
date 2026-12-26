@@ -1,4 +1,3 @@
-import { Check } from "lucide-react";
 import type { ChangeEvent, ReactNode, RefObject } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { components } from "../../../api/schema";
@@ -8,6 +7,7 @@ import { Button, Disclosure, Radio } from "../../../design-system/atoms";
 import { useConnectAiGate } from "../../../design-system/connectai";
 import { ErrorLine } from "../../../design-system/errorline";
 import { Eyebrow } from "../../../design-system/eyebrow";
+import { Check } from "../../../design-system/icons";
 import { Meter } from "../../../design-system/readings";
 import { formatBytes, formatNumber } from "../../../format/format";
 import { useLocale, usePlural, useT } from "../../../i18n";

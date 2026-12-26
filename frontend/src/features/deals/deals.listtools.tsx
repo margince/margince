@@ -1,4 +1,3 @@
-import { Columns3, Table2 } from "lucide-react";
 import {
   type Dispatch,
   type ReactNode,
@@ -23,6 +22,7 @@ import {
 } from "../../components/listquery";
 import { standardViews } from "../../components/recordlist";
 import { SegmentedControl } from "../../design-system/atoms";
+import { Columns3, Table2 } from "../../design-system/icons";
 import type { RowSelection } from "../../design-system/listselection";
 import type { ListChip } from "../../design-system/listsurface";
 import type { ListSelection } from "../../design-system/listtable";

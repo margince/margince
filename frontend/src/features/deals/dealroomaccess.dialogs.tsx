@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Copy } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import { Button, Field, TextInput } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
 import { useClipboardCopy } from "../../design-system/clipboardcopy";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { Copy } from "../../design-system/icons";
 import { useFieldFaults } from "../../design-system/savepage";
 import { formatDateAbbrev } from "../../format/format";
 import { type Locale, useLocale, useT } from "../../i18n";

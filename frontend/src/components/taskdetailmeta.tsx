@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CalendarDays } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../api/schema";
 import { AiTag } from "../design-system/aitag";
 import { Badge } from "../design-system/atoms";
 import { ChipFace, chipClass } from "../design-system/chipface";
+import { CalendarDays } from "../design-system/icons";
 import { Popover } from "../design-system/popover";
 import { provenanceOf } from "../design-system/provenanceof";
 import { Chip } from "../design-system/readings";

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Heading } from "../../design-system/heading";
+import { ArrowRight } from "../../design-system/icons";
 import { type SectionPage, useOpenSection } from "./daily.pages";
 /** A section's head: its serif title on the double rule, and the way to all of it. */
 export function SectionHead({

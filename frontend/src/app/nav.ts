@@ -6,12 +6,12 @@ import {
   Handshake,
   Home,
   Layers2,
+  type LineIcon,
   ListChecks,
-  type LucideIcon,
   Target,
   UserPlus,
   Users,
-} from "lucide-react";
+} from "../design-system/icons";
 import type { MessageKey } from "../i18n/en";
 import { screenEnabled, type Withheld } from "../lib/corefeatures";
 import { type EntityKind, SCREEN_ENTITY } from "../lib/entity";
@@ -85,7 +85,7 @@ export {
 export type NavItem = {
   screen: Screen;
   labelKey: MessageKey;
-  icon: LucideIcon;
+  icon: LineIcon;
   // Words this destination is also known by, for the palette: a reader who
   // learned one of them must still find the row by typing it.
   aliases?: readonly string[];

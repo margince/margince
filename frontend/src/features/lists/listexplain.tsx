@@ -6,7 +6,7 @@
 // — or "hidden" where the reader may not see that value. The value is read the
 // same way in a member table's filter columns, so the two never disagree.
 
-import { Check, CircleHelp, X } from "lucide-react";
+import { Check, CircleHelp, X } from "../../design-system/icons";
 import { isRealCalendarDay } from "../../format/calendarday";
 import {
   calendarDaysBetween,

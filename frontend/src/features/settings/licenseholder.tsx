@@ -1,6 +1,6 @@
-import { CalendarClock } from "lucide-react";
 import type { components } from "../../api/schema";
 import { Callout } from "../../design-system/callout";
+import { CalendarClock } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { formatDate } from "../../format/format";

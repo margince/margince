@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CalendarDays } from "lucide-react";
 import { useId, useState } from "react";
 import { Button, Modal, SegmentedControl } from "../../design-system/atoms";
 import { Calendar, dateOf, type ISODay } from "../../design-system/calendar";
 import { DialogCancel } from "../../design-system/dialogcancel";
 import { Eyebrow } from "../../design-system/eyebrow";
 import { Heading } from "../../design-system/heading";
+import { CalendarDays } from "../../design-system/icons";
 import { calendarDay, localDateTimeValue } from "../../format/calendarday";
 import { formatDateAbbrev } from "../../format/format";
 import { useNow } from "../../format/now";

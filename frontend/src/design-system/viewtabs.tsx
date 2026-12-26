@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { useRef } from "react";
 import { useT } from "../i18n";
 import { AppLink } from "./applink";
 import { Button, OverflowMenu } from "./atoms";
+import { ArrowUpRight, ChevronDown } from "./icons";
 import type { ListView } from "./listsurface.dials";
 import { clippedClass, useClippedEdges } from "./scrollregion";
 import "./listtable.css";

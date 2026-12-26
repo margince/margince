@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Handshake, Package } from "lucide-react";
 import type { CSSProperties } from "react";
 import { Button, EmptyState } from "./atoms";
+import { Handshake, Package } from "./icons";
 
 const meta: Meta<typeof EmptyState> = {
   title: "Components/Messaging/Empty state",

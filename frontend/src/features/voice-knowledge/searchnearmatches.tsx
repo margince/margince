@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Search } from "lucide-react";
 import type { components } from "../../api/schema";
 import { PaletteRowParts } from "../../components/paletterow";
 import { AppLink } from "../../design-system/applink";
 import { Eyebrow } from "../../design-system/eyebrow";
+import { Search } from "../../design-system/icons";
 import { Panel } from "../../design-system/panel";
 import { useT } from "../../i18n";
 import type { Command } from "../../lib/palettecommand";

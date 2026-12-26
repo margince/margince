@@ -1,9 +1,9 @@
-import { ArrowRight } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 import { usePlural, useT } from "../i18n";
 import { Badge } from "./atoms";
 import { ExpanderChevron } from "./disclosure";
 import { type FoldEnds, useFold } from "./fold";
+import { ArrowRight } from "./icons";
 import "./panel.css"; // StagingCard's box is drawn by the panel-ai family.
 import "./trust.css";
 

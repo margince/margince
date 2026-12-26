@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Plus } from "lucide-react";
 import { Button } from "../../design-system/atoms";
+import { Plus } from "../../design-system/icons";
 import { Popover } from "../../design-system/popover";
 import { useT } from "../../i18n";
 import {

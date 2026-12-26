@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ChevronRight } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useRosterWalk } from "../../components/roster";
 import {
@@ -14,6 +13,7 @@ import {
 import { Callout } from "../../design-system/callout";
 import { CellStack } from "../../design-system/cellstack";
 import { Heading } from "../../design-system/heading";
+import { ChevronRight } from "../../design-system/icons";
 import { Panel, PanelBody, PanelRow } from "../../design-system/panel";
 import { useLastSubject } from "../../design-system/presence";
 import { QueryGate } from "../../design-system/querystates";
@@ -252,6 +252,7 @@ function RoleRow({
         type="button"
         id={rowId}
         className="roles-row-press"
+        data-icons-still
         data-testid={`role-${role.key}`}
         aria-current={open ? "true" : undefined}
         aria-labelledby={`${id}-name`}

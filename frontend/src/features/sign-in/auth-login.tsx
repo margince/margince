@@ -1,10 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
-import { Lock, Mail } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import { AuthCardTitle, type AuthPhase } from "../../components/auth-core";
 import { Button, Field, TextInput } from "../../design-system/atoms";
 import { firstRefusedControl } from "../../design-system/formvalidity";
+import { Lock, Mail } from "../../design-system/icons";
 import { usePasswordReveal } from "../../design-system/passwordreveal";
 import { useFieldFaults } from "../../design-system/savepage";
 import { useT } from "../../i18n";

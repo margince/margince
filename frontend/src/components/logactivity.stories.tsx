@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CheckSquare, FileText } from "lucide-react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { CheckSquare, FileText } from "../design-system/icons";
 import { pickOption } from "../design-system/select-testing";
 import { en } from "../i18n/en";
 import {

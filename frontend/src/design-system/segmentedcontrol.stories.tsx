@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Columns3, Table2 } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useState } from "react";
 import { expect, waitFor } from "storybook/test";
 import { useT } from "../i18n";
 import { StoryProviders } from "../testing/story-utils";
 import { Card, Kbd, SegmentedControl } from "./atoms";
+import { Columns3, Table2 } from "./icons";
 
 const meta: Meta<typeof SegmentedControl> = {
   title: "Components/Forms and input/Segmented control",

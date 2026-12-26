@@ -7,13 +7,18 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { FileText, ListChecks, Mail, MessageCircle } from "lucide-react";
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
 import { ErrorLine } from "../design-system/errorline";
 import type { FocusEvidence, FocusStep } from "../design-system/focuscard";
+import {
+  FileText,
+  ListChecks,
+  Mail,
+  MessageCircle,
+} from "../design-system/icons";
 import { ReadTimeout } from "../design-system/querystates";
 import { type Translator, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
@@ -400,6 +405,7 @@ export function LatestInboundLine({
     <button
       type="button"
       className="latest-line latest-line-button"
+      data-icons-still
       onClick={onOpen}
       aria-label={pressLabel ?? t("latest.line.open", { kind: label })}
     >

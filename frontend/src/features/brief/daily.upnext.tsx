@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
+import { ArrowRight } from "../../design-system/icons";
 import { Voice } from "../../design-system/voice";
 import { VoiceBlock } from "../../design-system/voiceblock";
 import { wholeEnd } from "../../design-system/voiceend";

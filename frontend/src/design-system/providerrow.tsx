@@ -65,7 +65,7 @@ export function ProviderRow({
   menu,
   children,
 }: Readonly<{
-  /** A ProviderMark, or a lucide glyph for a source with no brand mark. */
+  /** A ProviderMark, or a line icon for a source with no brand mark. */
   mark: ReactNode;
   name: string;
   /** Makes the name a heading; inside a ProviderList it is one already. */

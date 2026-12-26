@@ -24,7 +24,6 @@ export const THIRD_PARTY_NOTICES = "licenses/THIRD-PARTY-NOTICES.txt";
 export const SPA_CORE_PACKAGES: readonly string[] = [
   "react",
   "react-dom",
-  "lucide-react",
   "tailwindcss",
 ];
 // Written by backend/tools/gen-composition (fetchedUnitsIndex), one `name | module@version` line per downloaded unit.
@@ -209,6 +208,7 @@ function bundleNotices(
     }
   }
   for (const file of cssFiles.filter((file) => file.endsWith(".css"))) {
+    loaded.add(relative(root, file));
     shipped.push(file);
     const pkg = bundledPackage(file);
     if (pkg) packages.set(pkg.root, pkg);

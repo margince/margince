@@ -1,9 +1,9 @@
 // The header cells name their roles for the reason listgrid.tsx gives.
 // biome-ignore-all lint/a11y/useSemanticElements: the semantic element is already in use
 
-import { ChevronDown } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { useT } from "../i18n";
+import { ChevronDown } from "./icons";
 import type { ListColumn } from "./listcolumn";
 import { nextSortValue, type SortControl } from "./listsurface";
 import { sortState } from "./listtable.query";

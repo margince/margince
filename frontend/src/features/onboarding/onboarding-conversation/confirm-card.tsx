@@ -1,8 +1,8 @@
-import { Check } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../../../api/schema";
 import { Button } from "../../../design-system/atoms";
 import { Heading } from "../../../design-system/heading";
+import { Check } from "../../../design-system/icons";
 import { SparksGlyph } from "../../../design-system/sparksmark";
 import { formatNumber } from "../../../format/format";
 import { useLocale, usePluralKey, useT } from "../../../i18n";

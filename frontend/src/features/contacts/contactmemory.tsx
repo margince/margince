@@ -1,9 +1,9 @@
-import { MessagesSquare } from "lucide-react";
 import { useMemo } from "react";
 import type { components } from "../../api/schema";
 import { useInteractionLabel } from "../../components/interactionchrome";
 import { Button } from "../../design-system/atoms";
 import { CallAction } from "../../design-system/callaction";
+import { MessagesSquare } from "../../design-system/icons";
 import {
   OverviewCard,
   OverviewList,

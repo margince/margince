@@ -4,11 +4,11 @@
 import { useId, useState } from "react";
 import { MetaAppCheckLines } from "../../components/meta-app-check";
 import {
-  AppUnlocks,
   OAuthAppDrawer,
   RedirectAddressesDialog,
   RemoveOAuthAppDialog,
 } from "../../components/oauth-app-drawer";
+import { AppUnlocks } from "../../components/oauth-app-unlocks";
 import { SetupCheckDialog } from "../../components/setupcheck";
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";

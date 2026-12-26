@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Bell } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import type { components } from "../api/schema";
 import { Button, Field, OverflowMenu } from "../design-system/atoms";
 import { DateInput } from "../design-system/dateinput";
 import { DialogCancel } from "../design-system/dialogcancel";
+import { Bell } from "../design-system/icons";
 import { useCloseOverflowMenu } from "../design-system/overflowmenu";
 import { RecordFormDialog } from "../design-system/recordformdialog";
 import { useToast } from "../design-system/toast";

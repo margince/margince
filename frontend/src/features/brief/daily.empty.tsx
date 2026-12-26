@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CircleCheck, Plus } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
 import { DealSay } from "../../components/dealsay";
 import { AppLink } from "../../design-system/applink";
 import { Card } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
+import { CircleCheck, Plus } from "../../design-system/icons";
 import { Voice } from "../../design-system/voice";
 import { VoiceBlock } from "../../design-system/voiceblock";
 import { calendarDay } from "../../format/calendarday";

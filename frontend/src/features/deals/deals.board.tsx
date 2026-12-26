@@ -1,10 +1,10 @@
-import { Plus } from "lucide-react";
 import { type ComponentProps, useRef } from "react";
 import { useSuggestionGhosts } from "../../components/dealsuggestion";
 import { rosterOwnerNaming } from "../../components/entityref";
 import { EmptyCreateLink } from "../../components/recordlist";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { Plus } from "../../design-system/icons";
 import { TallyLine } from "../../design-system/listhead";
 import type {
   BoardColumn,

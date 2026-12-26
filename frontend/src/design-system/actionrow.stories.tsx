@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Pencil, RotateCcwClock, Trash2 } from "lucide-react";
 import { ActionRow } from "./actionrow";
 import { Button } from "./atoms";
 import { IconAction } from "./iconaction";
+import { Pencil, RotateCcwClock, Trash2 } from "./icons";
 
 // The row that divides its verbs: the quiet ones on the leading edge, the one
 // call to action on the trailing one. The distance between the two groups is

@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ArrowRight, CalendarDays, History, Mail } from "lucide-react";
 import { Button } from "./atoms";
+import { ArrowRight, CalendarDays, History, Mail } from "./icons";
 import { Meter } from "./readings";
 import { ServiceList, ServiceRow } from "./servicerow";
 

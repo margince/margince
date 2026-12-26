@@ -2,9 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, CircleCheck } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
-
 import type { components } from "../api/schema";
 import type { ActivityWhenFormatter } from "../format/activitywhen";
 import { useT } from "../i18n";
@@ -25,6 +23,7 @@ import {
   senderParties,
 } from "./emailmessage";
 import { EmailReading } from "./emailtext";
+import { ChevronDown, ChevronUp, CircleCheck } from "./icons";
 import { SurfaceState } from "./surfacestate";
 import { ProvenanceTag } from "./trust";
 import "./emailthread.css";

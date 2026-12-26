@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CalendarClock } from "lucide-react";
 import { Badge, Button } from "../design-system/atoms";
+import { CalendarClock } from "../design-system/icons";
 import {
   SCHEDULED_SCREEN,
   useScheduledSends,

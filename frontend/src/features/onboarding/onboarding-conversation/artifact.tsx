@@ -1,9 +1,9 @@
-import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import type { components } from "../../../api/schema";
 import { Button } from "../../../design-system/atoms";
 import { Heading } from "../../../design-system/heading";
+import { Check } from "../../../design-system/icons";
 import { WriteRefused } from "../../../design-system/querystates";
 import { useT } from "../../../i18n";
 import type { CompanyDraft, CompanyFieldName } from "../onboarding";

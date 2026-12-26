@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Briefcase } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -12,6 +11,7 @@ import { useProjectCreateForm } from "../../components/projectcreateform";
 import type { Project } from "../../components/projectform";
 import { Button, Field } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
+import { Briefcase } from "../../design-system/icons";
 import { Select } from "../../design-system/select";
 import { useT } from "../../i18n";
 import { dealRecordKeys } from "../../lib/activitykeys";

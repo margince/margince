@@ -428,7 +428,7 @@
      reach for it. */
   --controlGap: 6px;
   /* The line icon a control carries. Sized by the control rather than at the
-     call site, because lucide's own default is 24px. */
+     call site, because an icon's own default is 24px. */
   --controlIcon: 16px;
   /* The vertical inset of ONE option inside a segmented track. Off the 4px
      scale on purpose and therefore a token rather than a raw value: the track
@@ -855,6 +855,9 @@
      its timeline's axis left to right. Longer than a move because it crosses
      the card's whole width, and a line across it in 200ms reads as a flash. */
   --dur-draw: 400ms;
+  /* A line icon's whole motion while its control is hovered, from the first
+     part to the last. Every icon takes the same time, however many parts move. */
+  --dur-icon: 400ms;
   /* One cycle of a skeleton's sheen: a slow pass over the first two thirds,
      then a rest, so a long read is never a strobe. */
   --dur-sheen: 2400ms;
@@ -871,6 +874,18 @@
      control springs back. Applied to anything larger than a control it reads as
      the UI being pleased with itself. */
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  /* The curves PixilUI drew its icons with, for a stroke of a line icon alone.
+     At 16px a part moves a pixel or two, and the curves above flatten that. */
+  --ease-icon-settle: cubic-bezier(0.23, 1, 0.32, 1); /* a part arrives */
+  --ease-icon-glide: cubic-bezier(0.45, 0, 0.2, 1); /* it passes through */
+  --ease-icon-leave: cubic-bezier(0.55, 0, 1, 0.45); /* it falls or sets off */
+  --ease-icon-pop: cubic-bezier(0.34, 1.56, 0.64, 1); /* it grows into place */
+  --ease-icon-swing: cubic-bezier(
+    0.3,
+    1.35,
+    0.5,
+    1
+  ); /* it turns past the end */
 
   /* Stacking above the page, lowest first. A layer inside one component counts
      -1 to 3 on its own; anything that must clear another component's layer

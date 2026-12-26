@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CalendarDays, type LucideIcon, Mail } from "lucide-react";
 import { createElement } from "react";
 import type { components } from "../api/schema";
 import type { Choice } from "../design-system/choicelist";
+import { CalendarDays, type LineIcon, Mail } from "../design-system/icons";
 import type { Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import {
@@ -19,7 +19,7 @@ import {
 
 type Provider = components["schemas"]["CaptureConnection"]["provider"];
 
-export const SERVICE_ICON: Record<Service, LucideIcon> = {
+export const SERVICE_ICON: Record<Service, LineIcon> = {
   mail: Mail,
   calendar: CalendarDays,
 };

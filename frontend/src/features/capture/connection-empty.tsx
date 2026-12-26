@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CalendarDays, Mail, Send } from "lucide-react";
 import { AppLink } from "../../design-system/applink";
 import { Button, Card } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
+import { CalendarDays, Mail, Send } from "../../design-system/icons";
 import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { Chip } from "../../design-system/readings";

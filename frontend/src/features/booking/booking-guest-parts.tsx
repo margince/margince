@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CalendarCheck, Clock, MapPin, Video } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
@@ -15,6 +14,7 @@ import {
 import type { ISODay } from "../../design-system/calendar";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
+import { CalendarCheck, Clock, MapPin, Video } from "../../design-system/icons";
 import {
   MeetingDayParts,
   MeetingSlots,

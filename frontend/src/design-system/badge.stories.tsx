@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Lock, Mail } from "lucide-react";
 import type { CSSProperties } from "react";
 import { expect, within } from "storybook/test";
 import { type BADGE_JOBS, BADGE_TONES, Badge } from "./atoms";
 import { Heading } from "./heading";
+import { Lock, Mail } from "./icons";
 import { Voice } from "./voice";
 
 const meta: Meta<typeof Badge> = {

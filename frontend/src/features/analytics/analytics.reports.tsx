@@ -10,9 +10,9 @@ export {
   useReportRun,
 } from "./analytics.reports.queries";
 
-import { Info } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { IconAction } from "../../design-system/iconaction";
+import { Info } from "../../design-system/icons";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { rowsState, SurfaceState } from "../../design-system/surfacestate";

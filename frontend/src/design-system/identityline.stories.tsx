@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Link as LinkIcon, Mail, MapPin, Phone } from "lucide-react";
 import { LocaleProvider } from "../i18n";
+import { Link as LinkIcon, Mail, MapPin, Phone } from "./icons";
 import { IdentityFact, IdentityLine, IdentityMeta } from "./identityline";
 
 // The facts under a record's name. Every record page draws this row; the two
