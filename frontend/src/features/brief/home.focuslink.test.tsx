@@ -3,9 +3,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import type { HomeDealRow } from "../../lib/homedeals";
+import { type HomeDealRow, homeDealsKey } from "../../lib/homedeals";
 import { readingsDay } from "../../testing/brief.fixtures";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
@@ -126,4 +126,60 @@ it("opens the record of a linked deal that Home no longer lists", async () => {
   window.location.hash = "#/home?deal=gone";
   render(<BriefScreen />);
   await waitFor(() => expect(window.location.hash).toContain("/deals/gone"));
+});
+
+it.each(["removed", "denied"])(
+  "keeps linked details current until the item is %s",
+  async (end) => {
+    let answer = () => jsonResponse(homeDeals([], [customerReply]));
+    stubApi({ "GET /home/deals": () => answer() });
+    window.location.hash = "#/home?focus=customer_waiting-m1";
+    const { client } = render(<BriefScreen />);
+    const refresh = () =>
+      act(() => client.refetchQueries({ queryKey: homeDealsKey }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Reply to Anna");
+    answer = () => jsonResponse({ status: 503 }, 503);
+    await refresh();
+    expect(dialog).toHaveTextContent("Reply to Anna");
+    answer = () =>
+      jsonResponse(
+        homeDeals(
+          [],
+          [{ ...customerReply, title: "Confirm the revised price" }],
+        ),
+      );
+    await refresh();
+    await waitFor(() =>
+      expect(screen.getByRole("dialog")).toHaveTextContent(
+        "Confirm the revised price",
+      ),
+    );
+    answer = () =>
+      end === "denied"
+        ? jsonResponse({ status: 403 }, 403)
+        : jsonResponse(homeDeals([], []));
+    await refresh();
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    answer = () => jsonResponse(homeDeals([], [customerReply]));
+    await refresh();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  },
+);
+
+it("reads the weekly review without loading a personal day for an absent mail link", async () => {
+  window.location.hash = "#/home?view=weekly";
+  const calls = stubApi({});
+  const { client } = render(<BriefScreen />);
+  await waitFor(() =>
+    expect(client.getQueryState(["weekly-review", "latest"])?.status).toBe(
+      "success",
+    ),
+  );
+  await waitFor(() =>
+    expect(client.getQueryState(["me"])?.status).toBe("success"),
+  );
+  expect(calls.filter((c) => c.path === "/home/deals")).toHaveLength(0);
 });

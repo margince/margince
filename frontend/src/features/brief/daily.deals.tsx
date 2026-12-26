@@ -39,6 +39,7 @@ import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
 import { pipelineValue } from "./daily.pipeline";
 import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
+import { useLinkedDeal } from "./home.focuslink";
 import { HomeForecast } from "./home.forecast";
 import { dealPriority, homePriorities, type Priorities } from "./home.queue";
 
@@ -366,11 +367,13 @@ export function DailyDeals({
   const titleId = useId();
   const deals = data?.deals ?? [];
   const { mine, others, background } = pipelineGroups(data, priorities);
-  const { linked, shownMine, shownOthers } = useShownDeals(
+  const linked = useLinkedDeal(data);
+  const { shownMine, shownOthers } = useShownDeals(
     mine,
     others,
     full,
     background,
+    linked,
   );
   const { kit, anyFacts, allOpen, toggleAll } = useRowKit(
     priorities,

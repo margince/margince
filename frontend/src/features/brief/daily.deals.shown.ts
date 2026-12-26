@@ -3,7 +3,6 @@
 
 import { useEffect } from "react";
 import type { HomeDealRow } from "../../lib/homedeals";
-import { useLinkedDeal } from "./home.focuslink";
 
 /** How many deals the front page lists, the reader's own first, before "See all". */
 const DEALS_ON_FRONT = 5;
@@ -27,8 +26,8 @@ export function useShownDeals(
   others: readonly HomeDealRow[],
   full: boolean,
   background: ReadonlySet<string>,
+  linked: string | undefined,
 ) {
-  const linked = useLinkedDeal();
   const shownMine = full
     ? mine
     : withLinked(mine.slice(0, DEALS_ON_FRONT), mine, linked);
@@ -51,7 +50,6 @@ export function useShownDeals(
   // The front page then still lists the first few, not an empty group.
   const fallback = !shownMine.length && !shownOthers.length;
   return {
-    linked,
     shownMine,
     shownOthers: fallback ? others.slice(0, DEALS_ON_FRONT) : shownOthers,
   };

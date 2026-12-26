@@ -240,11 +240,12 @@ export function homeDealsOptions(seat: string) {
   });
 }
 
-export function useHomeDeals() {
+export function useHomeDeals(enabled = true) {
   const seat = useHealthScope();
   return useQuery({
     ...homeDealsOptions(seat ?? ""),
-    enabled: seat !== undefined,
+    enabled: enabled && seat !== undefined,
+    subscribed: enabled,
   });
 }
 

@@ -21,19 +21,18 @@ import { shownAddress } from "./brief.teamselect";
 import { addressFrom, paramsFor } from "./brief.view";
 import { DailyEdition, DailyHead } from "./daily";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
-import { useLinkedFocus } from "./home.focuslink";
+import { focusKey, useLinkedFocus } from "./home.focuslink";
 import { rowKey } from "./home.otherdue";
 import "./brief.css";
 
 export function BriefScreen() {
   const me = useMe();
-  // A row opened directly from a morning link.
-  const [item, setItem] = useState<WorklistItem | null>(null);
   const [params, setParams] = useUrlParams();
-  // A row the morning mail linked opens as a click on it would.
-  useLinkedFocus((row) =>
-    row.source === "task" ? openQueue(rowKey(row)) : setItem(row),
+  const [picked, setPicked] = useState<string>();
+  const item = useLinkedFocus(picked, (row) =>
+    row.source === "task" ? openQueue(rowKey(row)) : setPicked(focusKey(row)),
   );
+  if (picked && !item) setPicked(undefined);
   const address = shownAddress(addressFrom(params), me.data?.team_week);
   const review = useWeeklyReview(address.week, address.view === "weekly");
   const firstName = greetingNameOf(me.data?.user);
@@ -74,7 +73,9 @@ export function BriefScreen() {
         )}
       </div>
       <BriefQueue />
-      {item && <FocusDetails item={item} onClose={() => setItem(null)} />}
+      {item && (
+        <FocusDetails item={item} onClose={() => setPicked(undefined)} />
+      )}
     </div>
   );
 }
