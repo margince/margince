@@ -16,9 +16,9 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/timeorder"
 )
 
 var homeWords = struct {
@@ -184,7 +184,8 @@ func daysUntil(now time.Time, loc *time.Location, due *time.Time) int {
 
 // HomeEntry is one deal in the order Home lists them.
 type HomeEntry struct {
-	DealID ids.UUID
+	Row        *commonapi.HomeDealRow
+	ReviewRank int
 	// Loc is the deal owner's zone, which ends the day an undated Act now
 	// falls on. Nil reads the zone OrderHome is given.
 	Loc   *time.Location
@@ -213,90 +214,34 @@ func stateRank(state State) int {
 	}
 }
 
-// OrderHome sorts entries in the order Home lists deals: the reader's own
-// first, then a colleague's, each group by state in the order states win.
-// Act now goes by due time, and one without a time sorts at the end of today.
-// Suggested goes by suggested time, Review by newest event, Scheduled and
-// Waiting by next date with undated last. Ties fall to the softer readiness
-// signals, then to the deal id so one read is stable.
+// OrderHome gives active advice precedence, then compares the reader's
+// own deals before colleagues' deals. The deal ID breaks factual ties.
 func OrderHome(entries []HomeEntry, now time.Time, loc *time.Location) {
-	endOfToday := func(e HomeEntry) time.Time {
-		if e.Loc != nil {
-			return dayEnd(now, e.Loc)
+	dueTime := func(e HomeEntry) time.Time {
+		if e.Shown.DueAt != nil {
+			return *e.Shown.DueAt
 		}
-		return dayEnd(now, loc)
+		return dayEnd(now, cmp.Or(e.Loc, loc))
 	}
-	slices.SortStableFunc(entries, func(a, b HomeEntry) int {
-		if c := cmp.Compare(boolRank(a.Colleague), boolRank(b.Colleague)); c != 0 {
+	slices.SortFunc(entries, func(a, b HomeEntry) int {
+		if c := cmp.Or(cmp.Compare(b.ReviewRank, a.ReviewRank),
+			cmp.Compare(boolInt(a.Colleague), boolInt(b.Colleague)),
+			cmp.Compare(stateRank(a.Shown.State), stateRank(b.Shown.State))); c != 0 {
 			return c
 		}
-		if c := cmp.Compare(stateRank(a.Shown.State), stateRank(b.Shown.State)); c != 0 {
-			return c
-		}
-		byEvent := func() int { return newestFirst(a.Shown.EventAt, b.Shown.EventAt) }
-		var c int
+		soft := cmp.Compare(b.Soft, a.Soft)
+		event := timeorder.NewestFirst(a.Shown.EventAt, b.Shown.EventAt)
+		due := timeorder.SoonestFirst(a.Shown.DueAt, b.Shown.DueAt)
+		id := slices.Compare(a.Row.Id[:], b.Row.Id[:])
 		switch a.Shown.State {
 		case StateActNow:
-			c = compareTimes(orDefault(a.Shown.DueAt, endOfToday(a)), orDefault(b.Shown.DueAt, endOfToday(b)))
+			return cmp.Or(dueTime(a).Compare(dueTime(b)), soft, id)
 		case StateSuggested:
-			c = compareTimes(a.Shown.DueAt, b.Shown.DueAt)
-			if c == 0 {
-				c = byEvent()
-			}
+			return cmp.Or(due, event, soft, id)
 		case StateReview:
-			c = byEvent()
+			return cmp.Or(event, soft, id)
 		default:
-			// Scheduled and Waiting rest on no request, so a softer signal may lift
-			// a deal above one whose last exchange is newer.
-			c = compareTimes(a.Shown.DueAt, b.Shown.DueAt)
-			if c == 0 {
-				c = cmp.Compare(b.Soft, a.Soft)
-			}
-			if c == 0 {
-				c = byEvent()
-			}
+			return cmp.Or(due, soft, event, id)
 		}
-		if c != 0 {
-			return c
-		}
-		if c := cmp.Compare(b.Soft, a.Soft); c != 0 {
-			return c
-		}
-		return slices.Compare(a.DealID[:], b.DealID[:])
 	})
-}
-
-func boolRank(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
-}
-
-func orDefault(t *time.Time, fallback time.Time) *time.Time {
-	if t == nil {
-		return &fallback
-	}
-	return t
-}
-
-// compareTimes orders two optional times, the earlier first and a nil one last.
-func compareTimes(a, b *time.Time) int {
-	switch {
-	case a == nil && b == nil:
-		return 0
-	case a == nil:
-		return 1
-	case b == nil:
-		return -1
-	}
-	return a.Compare(*b)
-}
-
-// newestFirst orders two optional times, the later first and a nil one last.
-func newestFirst(a, b *time.Time) int {
-	if a == nil || b == nil {
-		return compareTimes(a, b)
-	}
-	return b.Compare(*a)
 }

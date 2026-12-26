@@ -16,6 +16,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/attention"
+	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -112,25 +114,26 @@ var datedWords = struct{ Priority langcopy.Phrase }{Priority: langcopy.Phrase{
 	Vi: "Đây là mục ưu tiên trong lần đánh giá trước. Hãy kiểm tra hoạt động mới nhất trước khi xử lý.",
 }}
 
-// Display is never an input to the reviewer, a forecast or an action.
-func (r Read) Display(ctx context.Context, tx pgx.Tx) (homereview.Result, bool, error) {
-	if !r.Granted() || len(r.body) == 0 || r.stamp.readable() {
-		return r.Result()
+// Priorities keeps a pending review from deferring work on either Home or Leads.
+func (r Read) Priorities(ctx context.Context, tx pgx.Tx) (attention.HomePriorities, error) {
+	result, found, err := r.Result()
+	if !r.stamp.readable() {
+		result, found, err = r.dated(ctx, tx)
 	}
-	return r.dated(ctx, tx)
+	priorities := attention.PersonalPriorities(result, found)
+	if err == nil && r.Granted() && (!found || !r.Current()) {
+		priorities.Review.Coverage = briefapi.HomeReviewCoveragePending
+	}
+	return priorities, err
 }
 
 func (r Read) dated(ctx context.Context, tx pgx.Tx) (homereview.Result, bool, error) {
-	var result homereview.Result
-	var saved publication
-	if err := json.Unmarshal(r.body, &saved); err != nil {
-		return result, false, fmt.Errorf("decode Home review: %w", err)
-	}
+	saved, ok, err := r.publication()
 	proof := saved.Continuity
-	if !r.stamp.matches(saved) || proof == nil || proof.Passport != r.stamp.passport || !saved.SourcesKnown() {
-		slog.DebugContext(ctx, "Home review withheld", "reason", "missing_proof")
-		return result, false, nil
+	if !ok || proof == nil || proof.Passport != r.stamp.passport {
+		return homereview.Result{}, false, err
 	}
+	var result homereview.Result
 	allowed, err := proof.visible(ctx, tx, r.stamp.reader)
 	if err != nil {
 		return result, false, err

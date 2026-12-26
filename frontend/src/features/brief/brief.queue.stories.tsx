@@ -99,6 +99,8 @@ export const AFullDayExpanded: Story = {
   render: () => <QueueFrame day={aFullDay()} />,
 };
 
+export const AFullDayOnPhone: Story = { ...AFullDay, tags: ["uat-phone"] };
+
 function aFullDay(): HomeDeals {
   return homeDeals(
     [

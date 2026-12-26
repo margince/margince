@@ -21,7 +21,8 @@ import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
-import { markJourney } from "../../lib/journeymarks";
+import { markJourney, useFirstScreenSettled } from "../../lib/journeymarks";
+import { useViewerId } from "../../lib/session";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { NewTask } from "./brief.newtask";
@@ -30,21 +31,21 @@ import { openQueue } from "./brief.queue";
 import { DailyCalendar } from "./daily.calendar";
 import { DailyDeals } from "./daily.deals";
 import { DailyClearDay, DailyStrip } from "./daily.empty";
-import { useAfterFirstPaint } from "./daily.firstpaint";
 import { DailyLeads } from "./daily.leads";
 import { dailyFront, isClearDay } from "./daily.model";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
-import { DailyPrepared, DailyRefresh } from "./daily.refresh";
+import { leadKey } from "./daily.quiet";
+import { DailyPreparation } from "./daily.refresh";
 import { SectionHead } from "./daily.section";
+import { type DealTasks, dealTasks, featuredTasks } from "./daily.tasks";
 import { DailyWeek } from "./daily.week";
 import { diaryNote, useCalendarRange } from "./daily.week.range";
 import { DailyMoved, DailyWin } from "./daily.win";
 import { DailyWordmark } from "./daily.wordmark";
 import { useSectionView } from "./home.currency";
 import { HomeMeetings } from "./home.meetings";
-import { buildQueue } from "./home.queue";
 import { HomeSections } from "./home.sections";
 import "./daily.css";
 
@@ -82,7 +83,9 @@ export function DailyEdition({
 }>) {
   const query = useHomeDeals();
   const { data } = query;
-  const idle = useAfterFirstPaint(!query.isPending);
+  const viewer = useViewerId();
+  const tasks = useMemo(() => dealTasks(data, viewer), [data, viewer]);
+  const idle = useFirstScreenSettled() && !query.isPending;
   useEffect(() => {
     if (data) markJourney("home:useful");
     else if (query.isError) markJourney("home:failed");
@@ -104,6 +107,7 @@ export function DailyEdition({
       <div className="daily-page" key={page}>
         {page === "front" && (
           <FrontPage
+            tasks={tasks}
             data={data}
             read={read}
             idle={idle}
@@ -112,7 +116,13 @@ export function DailyEdition({
           />
         )}
         {page === "deals" && (
-          <DailyDeals data={data} read={read} full aside={idle && doneForYou} />
+          <DailyDeals
+            tasks={tasks}
+            data={data}
+            read={read}
+            full
+            aside={idle && doneForYou}
+          />
         )}
         {page === "leads" && <DailyLeads data={data} read={read} full />}
         {page === "meetings" && (
@@ -141,6 +151,7 @@ export function DailyEdition({
 }
 
 function FrontPage({
+  tasks,
   data,
   read,
   idle,
@@ -149,18 +160,15 @@ function FrontPage({
 }: Readonly<{
   data: HomeDeals | undefined;
   read: SectionRead;
+  tasks: DealTasks;
   idle: boolean;
   doneForYou: ReactNode;
   onOpenMeeting: (activityId: string) => void;
 }>) {
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
-  const queue = useMemo(
-    () => buildQueue(data, now, locale, zone),
-    [data, now, locale, zone],
+  const front = useMemo(
+    () => dailyFront(data, read.refreshFailed, tasks),
+    [data, read.refreshFailed, tasks],
   );
-  const front = dailyFront(data, queue, read.refreshFailed);
   const aside = (
     <>
       {idle && doneForYou}
@@ -168,18 +176,10 @@ function FrontPage({
       {idle && <CustomerPaymentsCard />}
     </>
   );
-  if (
+  const quiet =
     data &&
     (!data.plan || data.plan.mode === "quiet") &&
-    isClearDay(data, front, queue.length, read.refreshFailed)
-  )
-    return (
-      <DailyClearDay
-        checkedAt={data.as_of}
-        reviewedAt={data.plan?.as_of}
-        aside={aside}
-      />
-    );
+    isClearDay(data, front, read.refreshFailed);
   return (
     <HomeSections
       parts={{
@@ -192,7 +192,13 @@ function FrontPage({
           />
         ),
         win: <DailyWin data={data} />,
-        work_queue: (
+        work_queue: quiet ? (
+          <DailyClearDay
+            checkedAt={data.as_of}
+            reviewedAt={data.plan?.as_of}
+            aside={null}
+          />
+        ) : (
           <DailyPriority
             data={data}
             front={front}
@@ -200,9 +206,29 @@ function FrontPage({
             stale={read.refreshFailed}
           />
         ),
-        pipeline: <DailyDeals data={data} read={read} aside={aside} />,
-        leads: <DailyLeads data={data} read={read} />,
-        other_work: <DailyOther data={data} read={read} />,
+        pipeline: quiet ? (
+          aside
+        ) : (
+          <DailyDeals
+            data={data}
+            read={read}
+            tasks={tasks}
+            priorities={front.priorities}
+            aside={aside}
+          />
+        ),
+        leads: quiet ? null : <DailyLeads data={data} read={read} />,
+        other_work: quiet ? null : (
+          <DailyOther
+            tasks={tasks}
+            data={data}
+            read={read}
+            featured={featuredTasks(
+              front,
+              leadKey(data, front, read.refreshFailed),
+            )}
+          />
+        ),
       }}
     />
   );
@@ -359,16 +385,7 @@ export function DailyHead({
             </span>
             {data && (
               <span className="daily-prepared">
-                {!folded &&
-                data.review &&
-                data.review.coverage !== "unavailable" ? (
-                  <DailyRefresh
-                    key={data.review.as_of}
-                    prepared={<DailyPrepared data={data} />}
-                  />
-                ) : (
-                  <DailyPrepared data={data} />
-                )}
+                <DailyPreparation data={data} folded={folded} />
               </span>
             )}
           </p>
@@ -417,6 +434,7 @@ function DailyColophon({
   const zone = useViewerZone();
   const now = useNow(60_000);
   const [printing, setPrinting] = useState(false);
+  if (printing && (!data || stale)) setPrinting(false);
   return (
     <footer className="daily-colophon">
       <Heading
@@ -458,6 +476,7 @@ function DailyColophon({
           <button
             type="button"
             className="link-button"
+            disabled={stale}
             onClick={() => setPrinting(true)}
           >
             <Printer aria-hidden="true" />
@@ -465,7 +484,7 @@ function DailyColophon({
           </button>
         )}
       </p>
-      {printing && data && (
+      {printing && data && !stale && (
         <Suspense fallback={null}>
           <DailyPress
             data={data}

@@ -106,9 +106,9 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 
 func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UUID, now time.Time, record *time.Location) {
 	taskLeads := in.Subjects.Leads
-	for _, lead := range attention.ReviewLeadOrder(leads, now) {
-		state, visible := attention.ReviewLead(lead, now)
-		if contacts.LeadNotice(commonapi.LeadAssessmentStatus(lead.AssessmentStatus)) || (!visible && !leadConversation(lead, now)) {
+	for _, row := range attention.ReviewLeadOrder(leads, now) {
+		lead := *row.HomeLead
+		if contacts.LeadNotice(commonapi.LeadAssessmentStatus(lead.AssessmentStatus)) || (!row.Visible && !leadConversation(lead, now)) {
 			if slices.Contains(taskLeads, lead.ID) {
 				in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
 			}
@@ -124,7 +124,7 @@ func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UU
 			in.Subjects.Activities = append(in.Subjects.Activities, *lead.NextTaskID)
 		}
 		in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
-		in.Facts = append(in.Facts, reviewLead(lead, reader, now, record, state))
+		in.Facts = append(in.Facts, reviewLead(lead, reader, now, record, row.State))
 	}
 }
 

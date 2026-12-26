@@ -812,6 +812,36 @@ func (e HiddenBacklogRowsRule) Valid() bool {
 // HiddenBacklogRowsRule Which rule these rows are behind, echoed so a client holding several reads cannot mix them up.
 type HiddenBacklogRowsRule string
 
+// Defines values for HomeDealsRefreshState.
+const (
+	HomeDealsRefreshStateFailed      HomeDealsRefreshState = "failed"
+	HomeDealsRefreshStateIdle        HomeDealsRefreshState = "idle"
+	HomeDealsRefreshStateQueued      HomeDealsRefreshState = "queued"
+	HomeDealsRefreshStateRunning     HomeDealsRefreshState = "running"
+	HomeDealsRefreshStateUnavailable HomeDealsRefreshState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealsRefreshState enum.
+func (e HomeDealsRefreshState) Valid() bool {
+	switch e {
+	case HomeDealsRefreshStateFailed:
+		return true
+	case HomeDealsRefreshStateIdle:
+		return true
+	case HomeDealsRefreshStateQueued:
+		return true
+	case HomeDealsRefreshStateRunning:
+		return true
+	case HomeDealsRefreshStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// HomeDealsRefreshState Latest personal review attempt, independent of the last published briefing.
+type HomeDealsRefreshState string
+
 // Defines values for HomeDecisionAction.
 const (
 	HomeDecisionActionAct     HomeDecisionAction = "act"
@@ -1024,6 +1054,27 @@ func (e HomePlanMode) Valid() bool {
 
 // HomePlanMode defines model for HomePlan.Mode.
 type HomePlanMode string
+
+// Defines values for HomePriorityRefOrigin.
+const (
+	HomePriorityRefOriginLive     HomePriorityRefOrigin = "live"
+	HomePriorityRefOriginReviewed HomePriorityRefOrigin = "reviewed"
+)
+
+// Valid indicates whether the value is a known member of the HomePriorityRefOrigin enum.
+func (e HomePriorityRefOrigin) Valid() bool {
+	switch e {
+	case HomePriorityRefOriginLive:
+		return true
+	case HomePriorityRefOriginReviewed:
+		return true
+	default:
+		return false
+	}
+}
+
+// HomePriorityRefOrigin defines model for HomePriorityRef.Origin.
+type HomePriorityRefOrigin string
 
 // Defines values for HomeQuietLeadPreviewBasis.
 const (
@@ -4794,8 +4845,14 @@ type HomeDeals struct {
 	// Plan Display order for Today. Only the items here may be opened independently of a visible Home row. A working plan uses live work without attributing it to AI.
 	Plan *HomePlan `json:"plan,omitempty"`
 
+	// PriorityOrder Ordered permitted recommendations and urgent live work. An empty list means no recommendations.
+	PriorityOrder *[]HomePriorityRef `json:"priority_order,omitempty"`
+
 	// Progress Recent verified sales milestones, separate from operational receipts. No acknowledgement is implied by reading this list.
 	Progress *[]HomeMilestone `json:"progress,omitempty"`
+
+	// RefreshState Latest personal review attempt, independent of the last published briefing.
+	RefreshState *HomeDealsRefreshState `json:"refresh_state,omitempty"`
 
 	// Review Personal priorities for the signed-in reader. An unavailable assessment carries no advice. Work remains available independently.
 	Review   *HomeReview       `json:"review,omitempty"`
@@ -4834,7 +4891,7 @@ type HomeDealsCounts struct {
 	// SystemIssues The length of `system.issues`. Zero for a reader who may not see System health.
 	SystemIssues int `json:"system_issues" minimum:"0"`
 
-	// WorkThrough Deals that need the reader, suggested deals and other things. A deal with no permitted channel is not in it. Waiting leads are added by the lead read.
+	// WorkThrough Steps in today’s queue. An independent check on a deal counts separately from the seller’s task.
 	WorkThrough int `json:"work_through" minimum:"0"`
 }
 
@@ -4969,7 +5026,10 @@ type HomeLeadAction struct {
 type HomeLeadAttempt struct {
 	At      *time.Time `json:"at"`
 	HasTime bool       `json:"has_time"`
-	Subject *string    `json:"subject,omitempty"`
+
+	// Instructions Visible instructions from the same open task on the reader’s Worklist.
+	Instructions *string `json:"instructions,omitempty"`
+	Subject      *string `json:"subject,omitempty"`
 
 	// SubjectBySystem True when Margince wrote the subject, such as the follow-up it plans for a new lead. False when somebody typed it. Absent without a subject, and from a server older than this field.
 	SubjectBySystem *bool `json:"subject_by_system,omitempty"`
@@ -5052,6 +5112,9 @@ type HomeLeadRow struct {
 
 		// Origin The label of the lead origin, when one is set.
 		Origin *string `json:"origin,omitempty"`
+
+		// OriginLabelKey Translation key for a built-in origin with its original label.
+		OriginLabelKey *string `json:"origin_label_key,omitempty"`
 	} `json:"source"`
 
 	// State `reply_due` waits for a first reply, `answered` is a recent inquiry or a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
@@ -5148,6 +5211,13 @@ type HomePlan struct {
 	Mode  HomePlanMode   `json:"mode"`
 }
 
+// HomePriorityRef defines model for HomePriorityRef.
+type HomePriorityRef struct {
+	// Obligation Work identity resolved against the permitted plan or a current row.
+	Obligation string                `json:"obligation"`
+	Origin     HomePriorityRefOrigin `json:"origin"`
+}
+
 // HomeQuietLead defines model for HomeQuietLead.
 type HomeQuietLead struct {
 	// ActivityYear Year of the last recorded activity in the reader’s time zone.
@@ -5174,6 +5244,9 @@ type HomeQuietLead struct {
 	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
 	LeadIntent *commonapi.LeadIntent `json:"lead_intent,omitempty"`
 	Name       string                `json:"name"`
+
+	// NextAttempt The next visible task for a lead that is not due yet.
+	NextAttempt *HomeLeadAttempt `json:"next_attempt,omitempty"`
 
 	// Preview Eligible for the quiet lead preview based on recent sales evidence.
 	Preview *bool `json:"preview,omitempty"`
@@ -7021,9 +7094,8 @@ type Worklist struct {
 	OptionalRelationshipsMoreAvailable *bool `json:"optional_relationships_more_available,omitempty"`
 
 	// OrderedByReview True when the reader's personal review, which a model writes, took part in the
-	// order of `queue`: its rank separates at least two rows that pins and the urgency
-	// bands leave level. Those two still come before that rank, and fixed rules
-	// decide the rest. New website inquiries keep their own order among themselves, so a
+	// order of `queue`. The review must separate two rows still tied after pins,
+	// urgency bands and commitments. New website inquiries keep their own order among themselves, so a
 	// rank on them counts only against other work in the same band. Absent
 	// when fixed rules alone gave the order: no review ran, it named none of these rows,
 	// each row it named had no other row to compare with, it could not be read, or the

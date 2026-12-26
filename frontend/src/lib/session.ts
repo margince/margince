@@ -55,6 +55,38 @@ export const sessionOptions = queryOptions({
   queryFn: ({ signal }) => readSession(signal),
 });
 
+const channels = new WeakMap<QueryClient, BroadcastChannel>();
+
+// Share the signal only. Each tab checks its own grants before restoring content.
+export function watchAccessChanges(
+  client: QueryClient,
+  receive: (change: "denied" | "role" | "refresh") => void,
+) {
+  if (typeof BroadcastChannel === "undefined") return;
+  const channel = new BroadcastChannel("home-access-withdrawn");
+  channels.set(client, channel);
+  channel.onmessage = ({ data }) =>
+    receive(
+      data?.recheck !== true
+        ? "denied"
+        : data.refreshOnly === true
+          ? "refresh"
+          : "role",
+    );
+  return () => {
+    channel.close();
+    channels.delete(client);
+  };
+}
+
+export function notifyHomeRefresh(client: QueryClient) {
+  channels.get(client)?.postMessage({ recheck: true, refreshOnly: true });
+}
+
+export function notifyAccessChange(client: QueryClient, recheck: boolean) {
+  channels.get(client)?.postMessage({ recheck });
+}
+
 // The last signed-in principal each client cleaned up for. It is kept across a
 // signed-out gap, because an expired session that ends in another seat's
 // sign-in reuses its QueryClient. One mark per client, not per useMe instance, so a
@@ -72,7 +104,9 @@ function forgetPreviousSeat(
 ) {
   const previous = seatSeen.get(client);
   seatSeen.set(client, { scope, user });
-  if (previous === undefined) return;
+  if (!previous || previous.scope === scope) return;
+  // A role change can remove the previous Home before its next read completes.
+  notifyAccessChange(client, previous.user === user);
   if (previous.user !== user)
     // Most record caches are keyed by record, not by reader. Only the
     // snapshot itself (the bare ["me"] key) survives; ["me", ...] reads such
@@ -81,7 +115,7 @@ function forgetPreviousSeat(
       predicate: (entry) =>
         entry.queryKey[0] !== "me" || entry.queryKey.length > 1,
     });
-  else if (previous.scope !== scope)
+  else
     client.removeQueries({
       predicate: (entry) =>
         entry.queryKey.includes(previous.scope) ||
@@ -151,6 +185,7 @@ export function sessionAnswers(): Promise<boolean> {
 // long-lived read finds. A cached answer must not outlive its member, or the
 // next contact to sign in within the cache lifetime would be served it.
 export function resetToSignedOut(queryClient: QueryClient): Promise<void> {
+  notifyAccessChange(queryClient, false);
   // The next member must not inherit what this one stored in the browser.
   forgetSeat();
   // A name batch still reading must not ask its next page as the next member.

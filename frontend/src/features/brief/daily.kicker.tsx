@@ -78,7 +78,9 @@ function DealKicker({ deal }: Readonly<{ deal: HomeDealRow }>) {
           /
         </span>
       )}
-      <AppLink href={dealHref(deal)}>{conciseDealName(deal.name)}</AppLink>
+      <AppLink href={dealHref(deal)}>
+        {conciseDealName(deal.name, deal.company?.name)}
+      </AppLink>
     </p>
   );
 }

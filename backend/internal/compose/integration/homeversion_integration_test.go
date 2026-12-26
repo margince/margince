@@ -407,12 +407,12 @@ func TestAnIdleHomeAnswers304FromOneStatementAndACapturedMailChangesTheTag(t *te
 	if first.Code != http.StatusOK || tag == "" {
 		t.Fatalf("the first read answered %d with the tag %q", first.Code, tag)
 	}
-	counters, ok := strings.CutPrefix(tag, `W/"home-7-`)
+	counters, ok := strings.CutPrefix(tag, `W/"home-9-`)
 	if !ok {
 		t.Fatalf("missing Home version in %q", tag)
 	}
 	// Earlier pages can lack lead arrival dates or the last readable priorities.
-	for _, prefix := range []string{`W/"home-3-`, `W/"home-4-`, `W/"home-5-`, `W/"home-6-`} {
+	for _, prefix := range []string{`W/"home-3-`, `W/"home-4-`, `W/"home-5-`, `W/"home-6-`, `W/"home-7-`, `W/"home-8-`} {
 		if refreshed := get(reader, prefix+counters); refreshed.Code != http.StatusOK || refreshed.Header().Get("ETag") != tag {
 			t.Fatalf("cached Home %q got %d, want a fresh response", prefix, refreshed.Code)
 		}
@@ -501,4 +501,38 @@ func TestHomeLeadBatchInvalidatesEachSellerOnce(t *testing.T) {
 	}
 	e.WsExec(t, `UPDATE lead_manual_signal SET superseded_at=now(),superseded_by='test'`)
 	check(before)
+}
+
+func TestHomePinChangesOnlyTheReadersConditionalResponse(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	now := clocktest.Now(t)
+	deal := e.SeedDeal(t, "Price request", pipeline, open, &e.Rep1)
+	mail := newHomeMail(t, e, e.Rep1).ask(deal, "Please confirm pricing.", now.Add(-time.Hour))
+	handlers := attention.NewHandlers(compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now }))
+	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
+	other := e.As(e.Rep2, []ids.UUID{e.Team1}, integration.AdminPerms)
+	get := func(ctx context.Context, held string, want int) string {
+		t.Helper()
+		response := homeDealsGet(ctx, handlers, held)
+		tag := response.Header().Get("ETag")
+		if response.Code != want || want == http.StatusOK && (tag == "" || tag == held) {
+			t.Fatalf("Home got %d, want %d, changed=%t", response.Code, want, tag != held)
+		}
+		return tag
+	}
+	row := activities.WorklistRowRef{Source: "customer_waiting", RowID: mail.String()}
+	tag, untouched := get(reader, "", http.StatusOK), get(other, "", http.StatusOK)
+	if err := e.Activities.PinWorklistRow(reader, row); err != nil {
+		t.Fatal(err)
+	}
+	pinned := get(reader, tag, http.StatusOK)
+	get(reader, pinned, http.StatusNotModified)
+	get(other, untouched, http.StatusNotModified)
+	if err := e.Activities.UnpinWorklistRow(reader, row); err != nil {
+		t.Fatal(err)
+	}
+	get(reader, pinned, http.StatusOK)
+	get(other, untouched, http.StatusNotModified)
 }

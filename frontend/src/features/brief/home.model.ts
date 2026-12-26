@@ -1,16 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type {
-  HomeDealState,
-  HomeDeals,
-  HomeSectionState,
-} from "../../lib/homedeals";
-
-/** Act now, Suggested and Review are full rows with a button. */
-export function isFullRow(state: HomeDealState): boolean {
-  return state === "act_now" || state === "suggested" || state === "review";
-}
+import type { HomeDeals, HomeSectionState } from "../../lib/homedeals";
 
 /** The five ways a section can be, and the sixth, a read that gave nothing. */
 export type Currency =

@@ -60223,6 +60223,7 @@ components:
           enum: [hot, warm, cool]
           description: Null until the overnight score is stored for deals.
         new_since_brief: {type: boolean}
+        separate_task: {type: boolean, readOnly: true, description: The seller’s task and the reviewed deal check are separate steps in today’s queue.}
         counts_for_today: {type: boolean, description: 'True for a private check assigned to the reader or a next action on their own deal with no contact or a permitted channel.'}
         recommendation_id:
           type: [string, 'null']
@@ -60274,6 +60275,7 @@ components:
           type: string
           enum: [bounced, unsent]
           description: 'Confirmed failure of the cited outbound email after accounting for successful resends.'
+        task_instructions: {type: string, description: "Visible instructions for the exact task on the reader’s Worklist."}
         task_title: {type: string, description: 'Subject of the cited open task when the reader may see it.'}
         task_assignee: {type: string, description: 'Visible name of the team member assigned the cited open task.'}
         task_assignee_id: {type: string, format: uuid, description: Visible team member assigned the cited open task.}
@@ -60435,9 +60437,8 @@ components:
           type: boolean
           description: |-
             True when the reader's personal review, which a model writes, took part in the
-            order of `queue`: its rank separates at least two rows that pins and the urgency
-            bands leave level. Those two still come before that rank, and fixed rules
-            decide the rest. New website inquiries keep their own order among themselves, so a
+            order of `queue`. The review must separate two rows still tied after pins,
+            urgency bands and commitments. New website inquiries keep their own order among themselves, so a
             rank on them counts only against other work in the same band. Absent
             when fixed rules alone gave the order: no review ran, it named none of these rows,
             each row it named had no other row to compare with, it could not be read, or the

@@ -14636,6 +14636,9 @@ type HomeDealRow struct {
 	ScoreBand *HomeDealRowScoreBand `json:"score_band,omitempty"`
 	Sentence  HomeDealSentence      `json:"sentence"`
 
+	// SeparateTask The seller’s task and the reviewed deal check are separate steps in today’s queue.
+	SeparateTask *bool `json:"separate_task,omitempty"`
+
 	// SoftSignal The newest softer readiness signal on this deal, such as a question about the invoice address, the contract terms or the buyer's procurement. It lifts the row among rows of the same state and names the message. It never sets a date and never puts a deal in Act now. Absent when the deal has none, or when the row already says the buyer shows readiness.
 	SoftSignal *HomeDealSoftSignal `json:"soft_signal,omitempty"`
 	Source     HomeDealSource      `json:"source"`
@@ -14701,6 +14704,9 @@ type HomeDealSource struct {
 
 	// TaskAssigneeId Visible team member assigned the cited open task.
 	TaskAssigneeId *openapi_types.UUID `json:"task_assignee_id,omitempty"`
+
+	// TaskInstructions Visible instructions for the exact task on the reader’s Worklist.
+	TaskInstructions *string `json:"task_instructions,omitempty"`
 
 	// TaskTitle Subject of the cited open task when the reader may see it.
 	TaskTitle *string `json:"task_title,omitempty"`

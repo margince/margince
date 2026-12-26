@@ -30,7 +30,7 @@ func TestARequestMadeInACallIsClosedByALaterBuyerMail(t *testing.T) {
 		if open() != 0 {
 			t.Error("the reminder of the call is still open after the buyer's mail settled it")
 		}
-		got, _ := h.read()
+		got := h.read()
 		small := got[h.deal[shapeSmall]]
 		if small.State == dealstatus.StateActNow || small.Source.Kind == dealstatus.SourceRequest {
 			t.Errorf("the small deal is %s citing %s, want it out of Act now once the request is withdrawn", small.State, small.Source.Kind)
@@ -69,7 +69,7 @@ func TestACallRequestIsOnlyOnTheWorklistOfTheSeatThatOwnsTheDeal(t *testing.T) {
 func TestReadinessOnlyASellerSaidIsNotBuyerReadiness(t *testing.T) {
 	t.Parallel()
 	forEachLanguage(t, smallSellerReadiness, func(t *testing.T, h *homeFixture) {
-		got, _ := h.read()
+		got := h.read()
 		if state := got[h.deal[shapeSmall]].State; state == dealstatus.StateSuggested {
 			t.Errorf("two calls in which only the seller said the readiness phrases make the deal %s, want it not Suggested", state)
 		}
@@ -81,13 +81,13 @@ func TestARiskFoundLateInAnOldMailDoesNotStaleNewerReadiness(t *testing.T) {
 	forEachLanguage(t, smallReadiness, func(t *testing.T, h *homeFixture) {
 		old := h.inbound(shapeSmall, h.words.paused, activities.OwedVerdictInformsUs, monday.Add(-20*24*time.Hour))
 		h.contradictFrom("risk", old, monday.Add(-time.Hour))
-		got, _ := h.read()
+		got := h.read()
 		h.assertStanding(t, got, shapeSmall, dealstatus.StateSuggested, dealstatus.OwnerMargince, dealstatus.SourceReadiness)
 
 		fresh := h.inbound(shapeSmall, h.words.paused, activities.OwedVerdictInformsUs, monday.Add(-time.Hour))
 		h.e.WsExec(t, `UPDATE signal SET status = 'dismissed' WHERE entity_id = $1 AND kind = 'risk'`, h.deal[shapeSmall])
 		h.contradictFrom("risk", fresh, monday.Add(-time.Hour))
-		got, _ = h.read()
+		got = h.read()
 		if state := got[h.deal[shapeSmall]].State; state == dealstatus.StateSuggested {
 			t.Errorf("a risk the buyer wrote after the readiness leaves the deal %s, want it not Suggested", state)
 		}
@@ -108,7 +108,7 @@ func TestAMailFromAKnownContactIsRemindedOnTheContactAndTheDeal(t *testing.T) {
 		if got := links("deal_id"); got != h.deal[shapeSmall].String() {
 			t.Errorf("the reminder is filed on the deals %q, want the deal of the mail, %s", got, h.deal[shapeSmall])
 		}
-		got, _ := h.read()
+		got := h.read()
 		small := h.assertStanding(t, got, shapeSmall, dealstatus.StateActNow, dealstatus.OwnerBuyer, dealstatus.SourceRequest)
 		if small.DueAt == nil || !small.DueAt.Equal(h.dueEleven()) {
 			t.Errorf("the small deal is due %v, want the reminder's 11:00: the deal's task read must find it", small.DueAt)

@@ -2,12 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { expect, it } from "vitest";
-import { browserZone } from "../../format/timezone";
 import type { HomeDeals } from "../../lib/homedeals";
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { dailyFront } from "./daily.model";
 import { leadKey } from "./daily.quiet";
-import { buildQueue } from "./home.queue";
 
 const FIRST = "7c1e2d3f-5a6b-4c7d-8e9f-000000000001";
 const SECOND = "7c1e2d3f-5a6b-4c7d-8e9f-000000000002";
@@ -17,8 +15,7 @@ const deals = [
 ];
 
 const keyOf = (data: HomeDeals, stale = false) => {
-  const queue = buildQueue(data, 0, "en", browserZone());
-  return leadKey(data, dailyFront(data, queue, stale), queue, stale);
+  return leadKey(data, dailyFront(data, stale), stale);
 };
 
 it("is the review's first pick, on an old answer too", () => {

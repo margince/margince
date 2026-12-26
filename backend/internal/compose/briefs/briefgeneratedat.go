@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -19,7 +20,8 @@ import (
 // named for each deal.
 type HomeBrief struct {
 	// Check for retained priorities in this trip even when the delegate expired.
-	HasOrder bool
+	HasOrder    bool
+	MailCovered bool
 	// GeneratedAt is when the newest run was generated, nil when there is none.
 	// Home marks a deal as new when its newest event is later than this.
 	GeneratedAt *time.Time
@@ -34,26 +36,38 @@ type HomeBrief struct {
 func HomeBriefTx(ctx context.Context, tx pgx.Tx, userID ids.UUID, now time.Time) (HomeBrief, error) {
 	var batch pgx.Batch
 	var out HomeBrief
-	out.Queue(&batch, userID, now)
+	if err := out.Queue(ctx, &batch, userID, now, false); err != nil {
+		return out, err
+	}
 	err := tx.SendBatch(ctx, &batch).Close()
 	return out, err
 }
 
 // Queue lets Home fetch the brief and the current assessment in one trip.
-func (out *HomeBrief) Queue(batch *pgx.Batch, userID ids.UUID, now time.Time) {
+func (out *HomeBrief) Queue(ctx context.Context, batch *pgx.Batch, userID ids.UUID, now time.Time, checkMail bool) error {
+	args := []any{userID, now.UTC()}
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	covered := "false"
+	if checkMail {
+		var err error
+		covered, err = activities.ConfirmedMailCoveredSQL(ctx, userID, arg)
+		if err != nil {
+			return err
+		}
+	}
 	var sentAt *time.Time
 	var raw []byte
 	batch.Queue(`
 		SELECT (SELECT generated_at FROM brief_run WHERE user_id = $1
 		         ORDER BY generated_at DESC, id DESC LIMIT 1),
-		       m.mail_submitted_at, m.mail_decisions, EXISTS(SELECT FROM home_priority_order WHERE user_id=$1)
+		       m.mail_submitted_at, m.mail_decisions, EXISTS(SELECT FROM home_priority_order WHERE user_id=$1), `+covered+`
 		FROM (SELECT 1) one
 		LEFT JOIN LATERAL (
 		    SELECT mail_submitted_at, coalesce(mail_decisions, '{}'::jsonb) AS mail_decisions
 		      FROM brief_run
 		     WHERE user_id = $1 AND mail_submitted_at IS NOT NULL AND mail_submitted_at < $2
-		     ORDER BY mail_submitted_at DESC LIMIT 1) m ON true`, userID, now.UTC()).QueryRow(func(row pgx.Row) error {
-		err := row.Scan(&out.GeneratedAt, &sentAt, &raw, &out.HasOrder)
+		     ORDER BY mail_submitted_at DESC LIMIT 1) m ON true`, args...).QueryRow(func(row pgx.Row) error {
+		err := row.Scan(&out.GeneratedAt, &sentAt, &raw, &out.HasOrder, &out.MailCovered)
 		if err != nil {
 			return err
 		}
@@ -66,4 +80,5 @@ func (out *HomeBrief) Queue(batch *pgx.Batch, userID ids.UUID, now time.Time) {
 		}
 		return nil
 	})
+	return nil
 }

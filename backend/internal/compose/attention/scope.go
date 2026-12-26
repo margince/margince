@@ -335,7 +335,7 @@ func (s *Service) narrowToScope(
 		return keepOwnedBy(rows, owner), scopeNote{}
 	case mineOnly(scope):
 		kept := keepReadersOwn(ctx, rows)
-		if s.homeSystemRows {
+		if s.homeAllRows {
 			kept = withSystemRows(kept, rows)
 		}
 		return kept, scopeNote{}

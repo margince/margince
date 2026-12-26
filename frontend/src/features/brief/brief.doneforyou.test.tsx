@@ -921,3 +921,72 @@ it.each([true, false])(
     }
   },
 );
+
+it("counts assignment receipts per visible deal and ignores unrelated records", async () => {
+  const row = change(1);
+  const ids = [auditId(1), auditId(1, 1), auditId(2)];
+  row.completed_change = {
+    id: row.id,
+    receipt_ids: ids,
+    count: 3,
+    lane: "done",
+    summary: { key: "magic.action.create_assignment" },
+    actor: { id: "system", type: "system", label: { key: "magic.by.system" } },
+    occurred_at: row.occurred_at,
+  };
+  stubApi({
+    "GET /me": () => jsonResponse(meFixture({ allow: { deal: ["read"] } })),
+    "GET /home/done": () =>
+      jsonResponse(homeDone([], [], { other_deal_changes: [row] })),
+    [`GET /magic/lines/${row.id}/records`]: () =>
+      jsonResponse({
+        data: [...ids, auditId(3)].map((receipt_id, i) => ({
+          receipt_id,
+          entity: change([1, 1, 2, 3][i] ?? 3).subject,
+        })),
+      }),
+  });
+  render(<DoneForYou compact />);
+  expect(await screen.findByText("3 assignments made")).toBeTruthy();
+  const times = await screen.findByText("×2");
+  expect(times.closest("li")?.textContent).toBe("Deal 1 ×2");
+  expect(screen.getByText("Deal 2").closest("li")?.textContent).toBe(
+    "Deal 2 ×1",
+  );
+  expect(screen.queryByText("Deal 3")).toBeNull();
+});
+
+it("keeps the known names for failed, large, later and undone groups", async () => {
+  const rows = [2, 11, 3, 4].map((count, i) => {
+    const row = change(i + 1);
+    row.completed_change = {
+      id: row.id,
+      receipt_ids: Array.from({ length: count }, (_, n) => auditId(i + 1, n)),
+      count,
+      lane: "done",
+      summary: { key: "magic.action.create_assignment" },
+      actor: {
+        id: "system",
+        type: "system",
+        label: { key: "magic.by.system" },
+      },
+      occurred_at: row.occurred_at,
+    };
+    if (i === 3 && row.undo) row.undo.reversed = true;
+    return row;
+  });
+  const calls = stubApi({
+    "GET /me": () => jsonResponse(meFixture({ allow: { deal: ["read"] } })),
+    "GET /home/done": () =>
+      jsonResponse(homeDone([], [], { other_deal_changes: rows })),
+    [`GET /magic/lines/${auditId(1)}/records`]: () =>
+      new Response(null, { status: 403 }),
+  });
+  render(<DoneForYou compact />);
+  await waitFor(() =>
+    expect(calls.filter((c) => c.path.endsWith("/records"))).toHaveLength(1),
+  );
+  for (const i of [1, 2, 3, 4])
+    expect(screen.getByText(`Deal ${i}`)).toBeTruthy();
+  expect(screen.getByText(/Undone/i)).toBeTruthy();
+});

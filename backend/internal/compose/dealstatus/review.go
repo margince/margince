@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/kernel/timeorder"
 )
 
 // reviewLookupLimit bounds the system tasks read for each deal.
@@ -32,15 +33,7 @@ func reviewsOf(tasks []activities.OpenTask) []activities.OpenTask {
 		return task.SourceSystem == provenance.EmailRequestSource
 	})
 	slices.SortStableFunc(out, func(a, b activities.OpenTask) int {
-		switch {
-		case a.DueAt == nil && b.DueAt == nil:
-			return 0
-		case a.DueAt == nil:
-			return 1
-		case b.DueAt == nil:
-			return -1
-		}
-		return a.DueAt.Compare(*b.DueAt)
+		return timeorder.SoonestFirst(a.DueAt, b.DueAt)
 	})
 	return out
 }

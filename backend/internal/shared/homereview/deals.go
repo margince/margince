@@ -49,27 +49,17 @@ func (f Fact) independentHistory(uses, activities map[string]int) bool {
 		!slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Open || uses[e.Record] != 1 || activities[e.Record] != 1 })
 }
 
-func (d Decision) reusableBrief() bool {
-	return d.Action == routineAction && d.Review == "" && d.Why != "" && !relativeTime.MatchString(d.Why)
+func (f Fact) cites(record string) bool {
+	return f.Kind == dealKind && slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Record == record })
 }
 
-func (r *Review) canReuseBriefs() bool {
+func (r *Review) reusableBrief(f Fact, d Decision) bool {
 	p := r.input.Prior
-	return len(r.dealEvidence) > 0 && p != nil && p.SourcesKnown() && p.Reader == r.input.Reader && p.Day == r.input.Day &&
-		!p.Partial && !p.UsedTools && len(p.Reads) == 0 && len(p.Unassessed) == 0 && !p.At.After(r.now) && p.Next.After(r.now)
-}
-
-func (r *Review) priorBriefs() map[string]Decision {
-	if !r.canReuseBriefs() {
-		return nil
+	if p.Day != r.input.Day || p.Partial || p.UsedTools || len(p.Unassessed) > 0 || !p.Next.After(r.now) {
+		return false
 	}
-	p := r.input.Prior
-	prior := make(map[string]Decision)
-	for _, d := range p.Decisions {
-		if proof := r.dealEvidence[d.ID]; proof != "" && proof == p.DealEvidence[d.ID] && p.ActivitySources[d.Evidence] &&
-			d.reusableBrief() {
-			prior[d.ID] = d
-		}
+	if proof := r.dealEvidence[f.ID]; proof == "" || proof != p.DealEvidence[f.ID] || !p.ActivitySources[d.Evidence] {
+		return false
 	}
-	return prior
+	return d.Action == routineAction && d.Review == "" && d.Why != "" && !relativeTime.MatchString(d.Why) && f.cites(d.Evidence)
 }

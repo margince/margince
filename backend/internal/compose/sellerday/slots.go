@@ -90,23 +90,6 @@ func (d reviewDay) midnight() time.Time {
 	return time.Date(d.local.Year(), d.local.Month(), d.local.Day()+1, 0, 0, 0, 0, d.local.Location())
 }
 
-func (d reviewDay) extra() (string, error) {
-	midnight := d.midnight()
-	if d.requested >= len(d.extras) {
-		return "", &RefreshLimit{Daily: true, RetryAfter: midnight.Sub(d.local)}
-	}
-	if d.lastRequest != nil {
-		next := d.lastRequest.Add(refreshCooldown)
-		if midnight.Before(next) {
-			next = midnight
-		}
-		if next.After(d.local) {
-			return "", &RefreshLimit{RetryAfter: next.Sub(d.local)}
-		}
-	}
-	return d.extras[d.requested], nil
-}
-
 // Once the last hourly slot is spent, a hidden review cannot wait for another shift.
 func (d reviewDay) canRecover(stamp reviewStamp) bool {
 	return stamp.revision.IsZero() || ((!d.onShift || d.used >= len(d.triggers)) && !stamp.authorized())
@@ -114,48 +97,40 @@ func (d reviewDay) canRecover(stamp reviewStamp) bool {
 
 // Only an available slot can bypass the evidence memo. The locked reservation
 // checks the ledger again because a click may spend that slot during verification.
-func (d *reviewDay) availableTrigger(ctx context.Context, tx pgx.Tx, stamp reviewStamp, ref func(time.Time) string) (string, error) {
-	trigger := d.automatic(stamp)
-	if d.busy || (trigger == "" && stamp.readable()) {
-		return "", nil
-	}
-	window, err := d.window(ctx, tx, ref, stamp)
-	if err != nil {
+func (d *reviewDay) availableTrigger(ctx context.Context, tx pgx.Tx, stamp reviewStamp, ref func(time.Time) string, manual bool) (string, error) {
+	if err := d.loadSlots(ctx, tx, ref(d.local)); err != nil || d.busy {
 		return "", err
 	}
-	if window.busy {
-		d.busy = true
-		return "", nil
-	}
-	trigger = d.eligible(trigger, stamp, window)
-	if trigger == "" {
-		return "", nil
-	}
-	if !stamp.authorized() && (d.last != nil || trigger == d.retry) {
-		if clearing, err := reviewCleanupActive(ctx, tx, d.local); err != nil || clearing {
+	var trigger string
+	var err error
+	if manual {
+		trigger, err = d.manual(stamp)
+		if err != nil {
 			return "", err
 		}
+	} else {
+		trigger = d.automatic(stamp)
+		if trigger == "" && stamp.readable() {
+			return "", nil
+		}
+	}
+	window, err := d.window(ctx, tx, ref, stamp)
+	if err != nil || window.busy {
+		d.busy = window.busy
+		return "", err
+	}
+	trigger, err = window.allowedTrigger(d.local, trigger, d.retry, manual)
+	if err != nil || manual || trigger == "" {
+		return trigger, err
+	}
+	if clearing, err := d.reviewCleanupActive(ctx, tx, stamp, trigger); err != nil || clearing {
+		return "", err
 	}
 	return trigger, nil
 }
 
-func (d reviewDay) eligible(trigger string, stamp reviewStamp, window reviewWindow) string {
-	if window.wait > 0 {
-		trigger = ""
-	}
-	if !stamp.readable() && window.retryAt != nil {
-		if d.local.Before(*window.retryAt) {
-			return ""
-		}
-		if trigger == "" {
-			trigger = d.retry
-		}
-	}
-	return trigger
-}
-
 func (d reviewDay) automatic(stamp reviewStamp) string {
-	if d.busy || (d.lastRequest != nil && d.local.Sub(*d.lastRequest) < refreshCooldown) {
+	if d.lastRequest != nil && d.local.Sub(*d.lastRequest) < refreshCooldown {
 		return ""
 	}
 	if regular := d.nextTrigger(); regular != "" {
@@ -195,14 +170,19 @@ func (d reviewDay) nextHour(extraWait time.Duration) time.Time {
 // When there is nothing safe to show, a reader can spend the next unused
 // hour instead of waiting for tomorrow. Both keys spend the same hour.
 func (d reviewDay) manual(stamp reviewStamp) (string, error) {
-	if d.requested < len(d.extras) || stamp.readable() || d.used >= len(d.triggers) {
-		return d.extra()
-	}
-	if next := d.nextHour(refreshCooldown); next.After(d.local) {
-		midnight := d.midnight()
-		if !next.Before(midnight) {
-			return d.extra()
+	midnight := d.midnight()
+	if d.requested < len(d.extras) {
+		if d.lastRequest == nil || d.local.Sub(*d.lastRequest) >= refreshCooldown {
+			return d.extras[d.requested], nil
 		}
+		wait := min(refreshCooldown-d.local.Sub(*d.lastRequest), midnight.Sub(d.local))
+		return "", &RefreshLimit{RetryAfter: wait}
+	}
+	next := d.nextHour(refreshCooldown)
+	if stamp.readable() || d.used >= len(d.triggers) || !next.Before(midnight) {
+		return "", &RefreshLimit{Daily: true, RetryAfter: midnight.Sub(d.local)}
+	}
+	if next.After(d.local) {
 		return "", &RefreshLimit{RetryAfter: next.Sub(d.local)}
 	}
 	return d.manualHours[d.nextIndex()], nil
@@ -246,33 +226,13 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string,
 		if err != nil {
 			return err
 		}
-		if err = day.loadSlots(ctx, tx, ref(day.local)); err != nil || day.busy {
-			return err
+		manual := automatic == ""
+		if !manual && (stamp.valid || stamp.passport != actor.PassportID) {
+			return nil
 		}
-		trigger := automatic
-		if automatic == "" {
-			trigger, err = day.manual(stamp)
-			if err != nil {
-				return err
-			}
-			window, err := day.window(ctx, tx, ref, stamp)
-			if err != nil {
-				return err
-			}
-			if window.busy {
-				return nil
-			}
-			if window.wait > 0 {
-				return &RefreshLimit{RetryAfter: window.wait}
-			}
-		} else {
-			if stamp.valid || stamp.passport != actor.PassportID {
-				return nil
-			}
-			available, err := day.availableTrigger(ctx, tx, stamp, ref)
-			if err != nil || trigger != available {
-				return err
-			}
+		trigger, err := day.availableTrigger(ctx, tx, stamp, ref, manual)
+		if err != nil || trigger == "" || !manual && trigger != automatic {
+			return err
 		}
 		passport := ids.From[ids.PassportKind](stamp.passport)
 		return runner.EnqueueJobTx(ctx, tx, spec.Name, trigger, &passport, now)
@@ -280,10 +240,9 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string,
 }
 
 type reviewWindow struct {
-	latestRetry string
-	wait        time.Duration
-	retryAt     *time.Time
-	busy        bool
+	latestRetry    string
+	limit, retryAt time.Time
+	busy           bool
 }
 
 // A zone change must not refill either allowance. The retry belongs to the
@@ -319,11 +278,10 @@ SELECT coalesce((SELECT trigger_ref FROM latest WHERE retry AND passport_id=@pas
 		return reviewWindow{}, err
 	}
 	if oldest != nil {
-		window.wait = oldest.Add(24 * time.Hour).Sub(d.local)
+		window.limit = oldest.Add(24 * time.Hour)
 	}
-	if conflict != nil {
-		at := conflict.Add(refreshCooldown)
-		window.retryAt = &at
+	if conflict != nil && !stamp.readable() {
+		window.retryAt = conflict.Add(refreshCooldown)
 	}
 	return window, nil
 }
@@ -346,16 +304,36 @@ func (r Read) NextCheck(ctx context.Context, tx pgx.Tx, now time.Time) (time.Tim
 	if err != nil || window.busy {
 		return time.Time{}, err
 	}
-	if window.retryAt != nil {
-		if window.retryAt.After(now) {
-			return *window.retryAt, nil
-		}
-		return time.Time{}, nil
+	return window.nextCheck(now), nil
+}
+
+// A manual request cannot spend the separate retry reserved for a superseded review.
+func (window reviewWindow) allowedTrigger(now time.Time, trigger, retry string, manual bool) (string, error) {
+	limited := window.limit.After(now)
+	switch {
+	case manual && limited:
+		return "", &RefreshLimit{RetryAfter: window.limit.Sub(now)}
+	case manual:
+		return trigger, nil
+	case !window.nextCheck(now).IsZero():
+		return "", nil
+	case !window.retryAt.IsZero() && (trigger == "" || limited):
+		return retry, nil
+	default:
+		return trigger, nil
 	}
-	if window.wait > 0 {
-		return now.Add(window.wait), nil
+}
+
+// A superseded review has its own cooldown, even when ordinary slots are exhausted.
+func (window reviewWindow) nextCheck(now time.Time) time.Time {
+	at := window.limit
+	if !window.retryAt.IsZero() {
+		at = window.retryAt
 	}
-	return time.Time{}, nil
+	if at.After(now) {
+		return at
+	}
+	return time.Time{}
 }
 
 // TriggerRef normalizes to UTC. Keep the seller's calendar date.

@@ -28,14 +28,15 @@ import (
 // It names one seat's own, the mail a set of seats answers for, or what no
 // seat answers for. Unset, it keeps every mail somebody answers for.
 type WaitingNarrow struct {
-	Owner   *ids.UUID
-	Team    bool
-	Seats   []ids.UUID
-	Unowned bool
+	ConfirmedOnly bool
+	Owner         *ids.UUID
+	Team          bool
+	Seats         []ids.UUID
+	Unowned       bool
 }
 
 func (n WaitingNarrow) mailSeats() mailSeats {
-	return mailSeats{owner: n.Owner, answeredBy: n.Seats, bySeats: n.Team, unowned: n.Unowned}
+	return mailSeats{confirmedOnly: n.ConfirmedOnly, owner: n.Owner, answeredBy: n.Seats, bySeats: n.Team, unowned: n.Unowned}
 }
 
 // WaitingRepliesNarrowedBefore is one page of the queue under a narrowing.
