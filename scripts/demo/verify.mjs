@@ -7,9 +7,11 @@ const { chromium, expect } = createRequire(
 	new URL("../../frontend/package.json", import.meta.url),
 )("@playwright/test");
 const dir = process.cwd();
-const port = process.argv[2];
-assert.match(port, /^\d+$/);
-const app = "http://localhost:" + port;
+const port = Number(process.env.DEMO_FE_PORT);
+assert.ok(Number.isInteger(port) && port > 0 && port <= 65535);
+const local = new URL("http://localhost");
+local.port = String(port);
+const app = local.origin;
 const edition = JSON.parse(await readFile(join(dir, "edition.json"), "utf8"));
 const keys = Object.fromEntries(
 	(await readFile(join(dir, "records.jsonl"), "utf8"))
@@ -19,11 +21,18 @@ const keys = Object.fromEntries(
 );
 assert.deepEqual(keys.edition.slice(0, 2), [edition.locale, edition.day]);
 const views = new URL("/mcp-apps/", app);
-const digests = await (await fetch(new URL("digests.json", views))).json();
+async function localAsset(file) {
+	const target = new URL(file, views);
+	assert.equal(target.origin, app);
+	assert.ok(target.pathname.startsWith(views.pathname));
+	const response = await fetch(target, { redirect: "error" });
+	assert.equal(response.status, 200, file);
+	return response;
+}
+const digests = await (await localAsset("digests.json")).json();
 assert.ok(Object.keys(digests).length);
 for (const [file, digest] of Object.entries(digests)) {
-	const response = await fetch(new URL(file, views));
-	assert.equal(response.status, 200, file);
+	const response = await localAsset(file);
 	const content = Buffer.from(await response.arrayBuffer());
 	assert.equal(
 		createHash("sha256").update(content).digest("hex"),
@@ -32,7 +41,7 @@ for (const [file, digest] of Object.entries(digests)) {
 	);
 }
 const ready = await (
-	await fetch(app + "/readyz", { redirect: "error" })
+	await fetch(new URL("/readyz", local), { redirect: "error" })
 ).text();
 assert.match(ready, /^ai: (fake|configured)$/m);
 const live = /^ai: configured$/m.test(ready);
@@ -231,7 +240,7 @@ try {
 			}
 			await page.screenshot({ path: join(dir, "10-board.png") });
 		}
-		await api.post(app + "/v1/auth/logout", { data: {} });
+		await api.post(app + "/v1/auth/logout", { data: {}, maxRedirects: 0 });
 		await page.close();
 	}
 	await writeFile(
