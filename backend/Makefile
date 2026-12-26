@@ -930,6 +930,11 @@ GOLANGCI_LINT ?= $(shell test -x $(GOLANGCI_LINT_BIN) && echo $(GOLANGCI_LINT_BI
 # as the module lane is, so it is guarded in the same place rather than twice.
 CHECK_BASE_REF ?= $(shell ../scripts/check-base-ref.sh)
 
+# Off CI and without CHECK_FULL both passes skip _test.go files. A change in
+# compose then lints in about 1 minute, not 7, and peaks 1.5 GB lower.
+# unused and unparam need the tests as callers, so they stay CI's.
+LOCAL_LINT_FLAGS := $(if $(CI)$(CHECK_FULL),,--tests=false --disable=unused,unparam)
+
 lint: lint-base lint-strict lint-untagged ## golangci-lint: repo-wide baseline, new-code strict set, and the files only the untagged build reads
 
 # Two targets so CI can run the passes on two runners.
@@ -951,14 +956,14 @@ else ifneq ($(CI)$(CHECK_FULL),)
 else
 	@if ! git rev-parse --verify -q "$(CHECK_BASE_REF)" >/dev/null; then \
 		echo "lint-base: CHECK_BASE_REF=$(CHECK_BASE_REF) does not resolve, so the whole tree is linted"; \
-		$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run ./...; \
+		$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run $(LOCAL_LINT_FLAGS) ./...; \
 	else \
 		pkgs="$$(../scripts/strict-lint-packages.sh "$(CHECK_BASE_REF)")" || exit 1; \
 		if [ -z "$$pkgs" ]; then \
 			echo "SKIP lint-base: no Go package under backend/ changed since the merge base with $(CHECK_BASE_REF) (CHECK_FULL=1 lints the tree)"; \
 		else \
 			echo "lint-base: $$(echo "$$pkgs" | wc -l | tr -d ' ') changed package(s); CI and CHECK_FULL=1 lint the whole tree"; \
-			GOMEMLIMIT=$(LINT_GOMEMLIMIT) $(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run $$pkgs; \
+			GOMEMLIMIT=$(LINT_GOMEMLIMIT) $(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run $(LOCAL_LINT_FLAGS) $$pkgs; \
 		fi; \
 	fi
 endif
@@ -976,7 +981,7 @@ lint-strict: composition lint-tool $(if $(filter lint lint-base,$(MAKECMDGOALS))
 			echo "SKIP strict lint: no Go package under backend/ changed since the merge base with $(CHECK_BASE_REF)"; \
 		else \
 			echo "lint-strict: $$(echo "$$pkgs" | wc -l | tr -d ' ') changed package(s)"; \
-			$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" GOLANGCI_CACHE_PASS=strict ../scripts/run-golangci.sh run --config .golangci.strict.yml --new-from-merge-base="$(CHECK_BASE_REF)" $$pkgs; \
+			$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" GOLANGCI_CACHE_PASS=strict ../scripts/run-golangci.sh run --config .golangci.strict.yml --new-from-merge-base="$(CHECK_BASE_REF)" $(LOCAL_LINT_FLAGS) $$pkgs; \
 		fi; \
 	elif [ "$(origin CHECK_BASE_REF)" = "file" ]; then \
 		echo "SKIP strict lint: $(CHECK_BASE_REF) not found — fetch it to arm the new-code gate"; \
