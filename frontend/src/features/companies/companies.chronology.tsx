@@ -4,6 +4,16 @@ import type { OpenReceipt } from "../../components/citations";
 import { useRoster } from "../../components/entityref";
 import { type JustIn, JustInScope } from "../../components/latestinbound";
 import {
+  ChronologyFilter,
+  ChronologyFooter,
+  chronologyNotice,
+  useRecordChronology,
+} from "../../components/recordchronology";
+import {
+  ConversationList,
+  useChronologyCut,
+} from "../../components/recordconversations";
+import {
   hasTimelineFilters,
   useRecordTimeline,
 } from "../../design-system/recordtimeline";
@@ -21,16 +31,6 @@ import {
 } from "../../lib/historyentry";
 import { type EmailFocus, useOpenEmail } from "../../lib/openemail";
 import { useViewerZone } from "../../lib/viewerzone";
-import {
-  ChronologyFilter,
-  ChronologyFooter,
-  chronologyNotice,
-  useRecordChronology,
-} from "../records/recordchronology";
-import {
-  ConversationList,
-  useChronologyCut,
-} from "../records/recordconversations";
 import { RowAnswerActions, TimelineActions } from "../records/timelineactions";
 import type { Company, Company360View } from "./companies";
 import { recordNamesIn } from "./company360";

@@ -13,8 +13,8 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { ProjectKeyTag } from "./projects";
 
 /**
- * The records feature's full history with its restore, which the shell passes
- * in because a feature draws no other feature's code.
+ * The shared full history with its restore. The shell passes it in, so its code
+ * loads on first draw.
  */
 export type ArchivedHistory = ComponentType<
   Readonly<{ kind: "project"; id: string; version: Project["version"] }>
