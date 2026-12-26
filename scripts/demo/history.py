@@ -138,7 +138,7 @@ def _events(data, replay):
         if i in promises:
             subject, body = promises[i]
             task = activity("task", i, 40 + i, i - 2, tr(body), subject=tr(subject))
-            yield dict(task, assignee="admin")
+            yield dict(task, assignee="admin", task_type="reply")
             continue
         if i == 1:
             yield dict(
@@ -153,6 +153,7 @@ def _events(data, replay):
                     subject=tr("Migration staffing|Besetzung für die Migration|Nhân sự chuyển đổi"),
                 ),
                 assignee=1,
+                task_type="do",
             )
             continue
         yield dict(
@@ -170,11 +171,11 @@ def _events(data, replay):
         )
     kind = "task"
     count = COUNTS[kind] - len(WORK)
-    for index, (owner, target, offset, title, detail) in enumerate(WORK, count):
+    for index, (owner, target, offset, task_type, title, detail) in enumerate(WORK, count):
         lead = int(target[4:]) if target.startswith("lead") else None
         account = data["leads"][lead]["account"] if lead is not None else int(target[7:])
         row = activity(kind, index, account, offset, tr(detail), subject=tr(title))
-        yield dict(row, assignee=owner, lead=lead)
+        yield dict(row, assignee=owner, lead=lead, task_type=task_type)
 
     greetings = {}
     for lead in data["leads"]:
@@ -214,7 +215,7 @@ def _events(data, replay):
         n += 1
         if day_offset:
             task = next(e for e in WORK if e[1] == f"account{account}") if account != 42 else None
-            agenda = tr(task[4] if task else promises[2][1])
+            agenda = tr(task[-1] if task else promises[2][1])
             yield activity(
                 "meeting", 7 + day_offset, account, day_offset, agenda, subject=tr(title) + " · " + name
             )

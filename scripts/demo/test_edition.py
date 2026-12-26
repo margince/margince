@@ -166,6 +166,8 @@ class Editions(unittest.TestCase):
             self.assertEqual(6, sum(l["owner"] == "admin" for l in data["leads"]))
             tasks = [e for e in history(data) if e.get("assignee") == "admin"]
             self.assertEqual(13, len({e["subject"] for e in tasks}))
+            self.assertEqual("reply", next(e["task_type"] for e in tasks if e["index"] == 2))
+            self.assertTrue(all(e["task_type"] for e in tasks))
             self.assertEqual(2, sum(e["day"] < data["day"] for e in tasks))
             self.assertEqual(7, sum(e["day"] == data["day"] for e in tasks))
             for task in tasks:

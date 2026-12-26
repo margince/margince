@@ -303,7 +303,11 @@ class Seed:
             )
             stamp = timestamp(data, event).isoformat()
             if kind == "task":
-                body.update(due_at=stamp, assignee_id=self.owner(event.get("assignee", n % 8)))
+                body.update(
+                    due_at=stamp,
+                    task_type=event.get("task_type", "do"),
+                    assignee_id=self.owner(event.get("assignee", n % 8)),
+                )
             else:
                 body.update(occurred_at=stamp)
             if kind in ("call", "message", "email"):
