@@ -90,6 +90,8 @@ type ClarifyBatch struct {
 	LastWrote time.Time
 	// Attempts is the number of sends started, this one included once claimed.
 	Attempts int
+	// First is the body of the batch's first message, which the question quotes.
+	First string
 }
 
 // heldGroup is the key forwards are batched under.
@@ -185,7 +187,7 @@ func FormClarifyBatchesTx(ctx context.Context, tx pgx.Tx) (int, error) {
 func dueBatchSQL() string {
 	return `
 	SELECT r.ask_batch_id, r.held_by, r.held_connection, a.channel_provider, a.thread_key, count(*),
-	       max(a.occurred_at), max(r.ask_attempts)
+	       max(a.occurred_at), max(r.ask_attempts), coalesce((array_agg(a.body ORDER BY a.occurred_at, r.id))[1], '')
 	  FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
 	 WHERE r.ask_batch_id IS NOT NULL AND r.ask_sent_at IS NULL AND r.ask_claimed_at IS NULL
 	   AND r.ask_attempts < $1 AND (r.ask_next_at IS NULL OR r.ask_next_at <= now()) AND ` + pendingforward.Predicate("a") + `
@@ -206,7 +208,7 @@ func scanBatch(row pgx.CollectableRow) (ClarifyBatch, error) {
 	var b ClarifyBatch
 	var conn *ids.UUID
 	var attempts int16
-	if err := row.Scan(&b.ID, &b.Member, &conn, &b.Provider, &b.ThreadKey, &b.Count, &b.LastWrote, &attempts); err != nil {
+	if err := row.Scan(&b.ID, &b.Member, &conn, &b.Provider, &b.ThreadKey, &b.Count, &b.LastWrote, &attempts, &b.First); err != nil {
 		return b, err
 	}
 	if conn != nil {

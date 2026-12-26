@@ -33,6 +33,8 @@ const (
 	noticeGuide chatNoticeKind = "guide"
 	// noticePick: the answer named none of several sets. The follow-up lists them.
 	noticePick chatNoticeKind = "pick"
+	// noticeEarly: the member answered before the question, which is still to come.
+	noticeEarly chatNoticeKind = "early"
 )
 
 // An app may reply to these by itself, and WhatsApp marks no such message. So a
@@ -42,7 +44,7 @@ const (
 	repeatWindow = time.Hour
 )
 
-var repeatableNotices = []chatNoticeKind{noticeGuide, noticeSettled, noticePick}
+var repeatableNotices = []chatNoticeKind{noticeGuide, noticeSettled, noticePick, noticeEarly}
 
 // owedNotice is the answer one message earned. forward is the message it is
 // about, zero for one that names no record.
@@ -98,8 +100,8 @@ func isNoticeTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, m
 	return notice, nil
 }
 
-// answerOwnTextTx decides what a member's own words get. A waiting question gets
-// its hint. Words before a question still to come get nothing: it is the answer.
+// answerOwnTextTx decides what a member's own words get. A waiting question asks
+// again. Words before a question still to come are told when it comes.
 func answerOwnTextTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID) error {
 	var asked, askable bool
 	closed := pastReplyWindowSQL(binding.Provider, "a.occurred_at") // occurred_at raw: a reply window runs from the message's own instant
@@ -114,21 +116,11 @@ func answerOwnTextTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBindi
 		_, err := noteHintOwedTx(ctx, tx, member, binding.Connection)
 		return err
 	}
+	kind := noticeGuide
 	if askable {
-		return nil
+		kind = noticeEarly
 	}
-	_, err := noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeGuide})
-	return err
-}
-
-// noteUnusableAnswerTx answers a card or number no record may be made for. The
-// set's one hint goes first, and the guide once that hint is spent.
-func noteUnusableAnswerTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID) error {
-	hinted, err := noteHintOwedTx(ctx, tx, member, binding.Connection)
-	if err != nil || hinted {
-		return err
-	}
-	_, err = noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeGuide})
+	_, err := noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: kind})
 	return err
 }
 
@@ -143,7 +135,8 @@ func noteAnswerTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding,
 			return fmt.Errorf("capture: reading whether an answer filed its messages: %w", err)
 		}
 		if filed == nil {
-			return noteUnusableAnswerTx(ctx, tx, binding, msg, member)
+			_, err := noteHintOwedTx(ctx, tx, member, binding.Connection)
+			return err
 		}
 		owed.kind, owed.forward = noticeFiled, *filed
 	}

@@ -469,3 +469,4 @@
 1798124358_home_domain_reach.up.sql | * | Installs statement triggers on company domains for future changes. No stored rows change.
 1798124358_home_domain_reach.down.sql | * | Restores the prior triggers and drops the function without changing any rows.
 1798151967_a_member_is_told_what_became_of_a_chat_message.up.sql | * | creates a new table with its two text_bound triggers and adds a nullable column; it changes no existing row
+1798300425_a_set_of_forwards_is_reminded_up_to_three_times.down.sql | capture_chat_notice | only notes of the kind early are removed, and every note is deleted with the held forward it answers once that forward's window of days has passed, so the table holds a few days of answers

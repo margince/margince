@@ -32,9 +32,7 @@ import (
 
 const (
 	confirmedText = "Confirmed. You can now forward customer messages here."
-	receivedText  = "Got it. I'll ask who wrote it in a moment."
 	guideText     = "To file a message, forward the customer's message first. Then reply to my question with their contact card."
-	hintStart     = "Please reply with the customer's contact card"
 	relinkText    = ` To change it, open the message in Margince and use "File under another record".`
 )
 
@@ -72,6 +70,9 @@ func (c *clarifyCase) ownText(id, quoting, body string) {
 	}
 	c.used(id, quoting, body, nil)
 }
+
+// askedAbout is the question about the forward that asked(id) files.
+func (c *clarifyCase) askedAbout(id string) string { return c.n.question(1, "price of "+id+"?") }
 
 // asked files one forward and has it asked about, as the account's n-th message.
 func (c *clarifyCase) asked(id string) ids.UUID {
@@ -160,19 +161,20 @@ func TestASetOfForwardsIsAcknowledgedOnceAndNotAfterItsQuestion(t *testing.T) {
 		c.sweep()
 		d := c.forward("f3", "a third of the same set")
 		c.sweep()
-		c.requireSent(receivedText)
+		c.requireSent(c.n.received())
 		c.echoed(1)
 		c.settle(a, b, d)
 		c.sweep()
-		c.requireSent(receivedText, c.n.questionText)
+		three := c.n.question(3, "one")
+		c.requireSent(c.n.received(), three)
 
-		late := c.forward("f4", "a set asked about before it was acknowledged")
-		c.settle(late)
+		c.settle(c.forward("f4", "asked before its acknowledgement"))
 		c.sweep()
-		c.requireSent(receivedText, c.n.questionText, c.n.questionText)
+		late := c.n.question(1, "asked before its acknowledgement")
+		c.requireSent(c.n.received(), three, late)
 		c.forward("f5", "a new set")
 		c.sweep()
-		c.requireSent(receivedText, c.n.questionText, c.n.questionText, receivedText)
+		c.requireSent(c.n.received(), three, late, c.n.received())
 	})
 }
 
@@ -183,16 +185,16 @@ func TestAnAnswerThatFiledItsSetIsToldWhereAndASecondOneThatItWasFiled(t *testin
 		c.used("r1", c.n.askID(1), "[contacts]", c.n.card)
 		c.sweep()
 		filed := "Filed on Anna Weber."
-		c.requireSent(c.n.questionText, filed)
+		c.requireSent(c.askedAbout("f1"), filed)
 		c.echoed(2)
 		other := &connector.ChatSharedContact{DisplayName: "Someone Else", UserID: "9999", Phones: []string{"4917099999999"}}
 		c.used("quoted", c.n.askID(1), "[contacts]", other)
 		c.sweep()
-		c.requireSent(c.n.questionText, filed, settledText("Anna Weber"))
+		c.requireSent(c.askedAbout("f1"), filed, settledText("Anna Weber"))
 		c.used("unquoted", "", "[contacts]", other)
 		c.sweep()
 		c.sweep()
-		c.requireSent(c.n.questionText, filed, settledText("Anna Weber"), settledText("Anna Weber"))
+		c.requireSent(c.askedAbout("f1"), filed, settledText("Anna Weber"), settledText("Anna Weber"))
 		if n := wsCount(t, c.e, `SELECT count(*) FROM contact_channel_identity WHERE channel_user_id IN ('9999', '4917099999999')`); n != 0 {
 			t.Fatal("a second answer made a contact")
 		}
@@ -208,7 +210,7 @@ func TestAnAnswerToASetFiledByHandIsToldWhereItIs(t *testing.T) {
 			SELECT $1, 'contact', contact_id FROM activity_link WHERE activity_id = $2`, second, first)
 		c.used("r2", c.n.askID(2), "[contacts]", c.n.card)
 		c.sweep()
-		c.requireSent(c.n.questionText, c.n.questionText, "Filed on Anna Weber.", settledText("Anna Weber"))
+		c.requireSent(c.askedAbout("f1"), c.askedAbout("f2"), "Filed on Anna Weber.", settledText("Anna Weber"))
 	})
 }
 
@@ -221,7 +223,7 @@ func TestAnAnswerNamesNoContactTheMemberMayNotRead(t *testing.T) {
 		c.sweep()
 		c.used("r2", c.n.askID(1), "[contacts]", c.n.card)
 		c.sweep()
-		c.requireSent(c.n.questionText, "Filed in Margince.", "This was already filed."+relinkText)
+		c.requireSent(c.askedAbout("f1"), "Filed in Margince.", "This was already filed."+relinkText)
 		if n := wsCount(t, c.e, `SELECT count(*) FROM capture_chat_notice n WHERE to_jsonb(n)::text ILIKE '%anna%' OR to_jsonb(n)::text LIKE '%' || $1::text || '%'`, c.n.colleague+":"); n != 0 {
 			t.Fatalf("%d stored answers hold the contact's name or the colleague's chat", n)
 		}
@@ -235,7 +237,7 @@ func TestAnAnswerToASetThatWentAwayClaimsNoSuccess(t *testing.T) {
 		wsExec(t, c.e, `UPDATE activity SET archived_at = now() WHERE id = $1`, a)
 		c.used("r1", c.n.askID(1), "[contacts]", c.n.card)
 		c.sweep()
-		c.requireSent(c.n.questionText, guideText)
+		c.requireSent(c.askedAbout("f1"), guideText)
 	})
 }
 
@@ -252,7 +254,7 @@ func TestAnAnswerQuotingAnEarlierResultNeverFilesTheSetThatWaits(t *testing.T) {
 			t.Fatal("a correction of a filed set was filed on the set that waits")
 		}
 		c.sweep()
-		c.requireSent(c.n.questionText, "Filed on Anna Weber.", c.n.questionText, settledText("Anna Weber"))
+		c.requireSent(c.askedAbout("f1"), "Filed on Anna Weber.", c.askedAbout("f2"), settledText("Anna Weber"))
 	})
 }
 
@@ -262,7 +264,7 @@ func TestWordsWithNoQuestionWaitingGetOneAnswerForSeveralAndNoneForARedelivery(t
 		c.asked("f1")
 		c.used("r1", c.n.askID(1), "[contacts]", c.n.card)
 		c.sweep()
-		filed := []string{c.n.questionText, "Filed on Anna Weber."}
+		filed := []string{c.askedAbout("f1"), "Filed on Anna Weber."}
 		for i := range 2 {
 			c.ownText(fmt.Sprintf("t%d", i), c.n.askID(2), "this is from John Doe")
 		}
@@ -320,7 +322,7 @@ func TestASecondAnswerIsToldThreeTimesInAnHourThatItsSetWasFiled(t *testing.T) {
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		c.asked("f1")
 		c.used("r1", c.n.askID(1), "[contacts]", c.n.card)
-		want := []string{c.n.questionText, "Filed on Anna Weber."}
+		want := []string{c.askedAbout("f1"), "Filed on Anna Weber."}
 		c.sweep()
 		for n := range 5 {
 			c.used(fmt.Sprintf("late%d", n), "", "[contacts]", c.n.card)
@@ -360,7 +362,7 @@ func TestAnAnswerThatNamesNoSetIsAskedAboutThreeTimesInAnHour(t *testing.T) {
 }
 
 // A card or words that arrive before the question file nothing and get no guide.
-// The member hears of the question that comes next, which the card may answer again.
+// The member is told when the question comes, and the card may answer it then.
 func TestAMessageBeforeTheQuestionIsUsedUpAndOnlyTheForwardIsAnswered(t *testing.T) {
 	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
@@ -370,7 +372,7 @@ func TestAMessageBeforeTheQuestionIsUsedUpAndOnlyTheForwardIsAnswered(t *testing
 			c.used("words", "", "this is from Anna", nil)
 		}
 		c.sweep()
-		c.requireSent(receivedText)
+		c.requireSent(c.n.received(), c.n.early())
 		if !c.held(a) {
 			t.Fatal("a card sent before the question filed the forward")
 		}
@@ -381,12 +383,12 @@ func TestAMessageBeforeTheQuestionIsUsedUpAndOnlyTheForwardIsAnswered(t *testing
 		c.sweep()
 		c.used("again", c.n.askID(2), "[contacts]", c.n.card)
 		c.sweep()
-		c.requireSent(receivedText, c.n.questionText, "Filed on Anna Weber.")
+		c.requireSent(c.n.received(), c.n.early(), c.n.question(1, "price?"), "Filed on Anna Weber.")
 	})
 }
 
 // A forward whose question never comes is no reason to stay silent. The guide says
-// how to go on. A forward that will still be asked about keeps the silence.
+// how to go on. A forward that will still be asked about is told when it will be.
 func TestAMessageBesideAForwardThatIsNeverAskedAboutGetsTheGuide(t *testing.T) {
 	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
@@ -416,7 +418,7 @@ func TestAMessageBesideAForwardThatIsNeverAskedAboutGetsTheGuide(t *testing.T) {
 		c.forward("fresh", "and by Friday?")
 		c.used("card3", "", "[contacts]", c.n.card)
 		c.sweep()
-		c.requireSent(guideText, guideText, receivedText)
+		c.requireSent(guideText, guideText, c.n.received(), c.n.early())
 		if !c.held(old) || !c.held(refused) {
 			t.Fatal("a card without a question filed a forward")
 		}
@@ -430,7 +432,7 @@ func TestASetWhoseFilingWasTakenBackBeforeTheAnswerWentOutClaimsNoSuccess(t *tes
 		c.used("r1", c.n.askID(1), "[contacts]", c.n.card)
 		wsExec(t, c.e, `DELETE FROM activity_link WHERE activity_id = $1`, a)
 		c.sweep()
-		c.requireSent(c.n.questionText, guideText)
+		c.requireSent(c.askedAbout("f1"), guideText)
 	})
 }
 
@@ -467,13 +469,13 @@ func TestAnAnswerWhoseNameCouldNotBeReadGoesOutWithTheNextSweep(t *testing.T) {
 		if err := asker.Sweep(ctx); err == nil {
 			t.Fatal("a sweep that could not read a name reported no fault")
 		}
-		c.requireSent(c.n.questionText, guideText)
+		c.requireSent(c.askedAbout("f1"), guideText)
 		for range 2 {
 			if err := asker.Sweep(ctx); err != nil {
 				t.Fatal(err)
 			}
 		}
-		c.requireSent(c.n.questionText, guideText, "Filed on Anna Weber.")
+		c.requireSent(c.askedAbout("f1"), guideText, "Filed on Anna Weber.")
 	})
 }
 
@@ -485,10 +487,7 @@ func TestWordsWhileAQuestionWaitsGetTheHintAndNotTheGuide(t *testing.T) {
 			c.ownText(fmt.Sprintf("t%d", i), c.n.askID(1), "thanks")
 			c.sweep()
 		}
-		sent := c.n.provider2.messages()
-		if len(sent) != 2 || sent[1].text[:len(hintStart)] != hintStart {
-			t.Fatalf("messages sent = %+v, want the question and one hint", sent)
-		}
+		c.requireSent(c.askedAbout("f1"), c.n.hint(), c.n.hint())
 	})
 }
 

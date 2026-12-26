@@ -17,73 +17,106 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
 
-// clarifyWords is one language's copy.
+// clarifyWords is one language's copy. Every answer says what happened and what
+// the colleague does next.
 type clarifyWords struct {
-	// ask is the question, and askCard the one for a network whose customers are
-	// named by account, which only a contact card carries.
-	ask, askCard string
+	// who asks about one forward or several, plain or quoting the first one.
+	whoOne, whoOneQuote, whoMany, whoManyQuote string
+	// replyThis ends the question, and replyThat a note about the question still
+	// to come. The card forms are for a network whose customers are named by
+	// account, which only a contact card carries.
+	replyThis, replyThisCard, replyThat, replyThatCard string
 	// pickHead opens the question that lists the batches, and pickLine is one of
 	// them: its place, when it was forwarded, how many and an excerpt.
 	pickHead, pickLine string
-	// hint and hintCard tell a colleague who wrote something that is no answer
-	// how to answer.
+	// hint and hintCard answer a reply that names no customer while a question
+	// waits, and ask again.
 	hint, hintCard string
-	// confirmed answers a code, received a set of forwards, and guide a message
-	// that filed nothing.
-	confirmed, received, guide string
+	// received answers a new set of forwards and early an answer sent before its
+	// question. Both name the minutes until the question.
+	received, early string
+	// confirmed answers a code, and guide a message that filed nothing.
+	confirmed, guide string
 	// filed and settled name the contact. The plain ones are for a member who may
 	// not read it, or for messages on no single contact.
-	filed, filedPlain, settled, settledPlain string
+	filed, filedMany, filedPlain, filedPlainMany, settled, settledPlain string
 }
 
 var clarifyCatalog = map[string]clarifyWords{
 	"en": {
-		ask:      "Who wrote this? Reply with their contact card or phone number.",
-		askCard:  "Who wrote this? Reply with their contact card.",
-		pickHead: "Several sets of forwarded messages are waiting for an author. Reply to the question about the set you mean, with the contact card of who wrote it:",
-		pickLine: "%d. %s, %d message(s): \"%s\"",
-		hint:     "Please reply with the customer's contact card or phone number, not a colleague's, so I can file the messages you forwarded.",
-		hintCard: "Please reply with the customer's contact card, not a colleague's, so I can file the messages you forwarded.",
+		whoOne:        "Who wrote the message you forwarded?",
+		whoOneQuote:   "Who wrote the message you forwarded, \"%s\"?",
+		whoMany:       "Who wrote the %d messages you forwarded?",
+		whoManyQuote:  "Who wrote the %d messages you forwarded, starting \"%s\"?",
+		replyThis:     "Reply to this message with their contact card or phone number.",
+		replyThisCard: "Reply to this message with their contact card.",
+		replyThat:     "Reply to that question with their contact card or phone number.",
+		replyThatCard: "Reply to that question with their contact card.",
+		pickHead:      "Several sets of forwarded messages are waiting for an author. Reply to the question about the set you mean, with the contact card of who wrote it:",
+		pickLine:      "%d. %s, %d message(s): \"%s\"",
+		hint:          "Nothing was filed: that reply has no customer contact card. Reply to my question with the customer's contact card or phone number, not a colleague's.",
+		hintCard:      "Nothing was filed: that reply has no customer contact card. Reply to my question with the customer's contact card, not a colleague's.",
 
-		confirmed:    "Confirmed. You can now forward customer messages here.",
-		received:     "Got it. I'll ask who wrote it in a moment.",
-		guide:        "To file a message, forward the customer's message first. Then reply to my question with their contact card.",
-		filed:        "Filed on %s.",
-		filedPlain:   "Filed in Margince.",
-		settled:      "This was already filed on %s. To change it, open the message in Margince and use \"File under another record\".",
-		settledPlain: "This was already filed. To change it, open the message in Margince and use \"File under another record\".",
+		received:       "Got it. Forward any other messages from this customer now. About %d minutes after your last one, I'll ask who wrote them.",
+		early:          "I'll ask who wrote your forwarded messages about %d minutes after the last one.",
+		confirmed:      "Confirmed. You can now forward customer messages here.",
+		guide:          "To file a message, forward the customer's message first. Then reply to my question with their contact card.",
+		filed:          "Filed on %s.",
+		filedMany:      "Filed %d messages on %s.",
+		filedPlain:     "Filed in Margince.",
+		filedPlainMany: "Filed %d messages in Margince.",
+		settled:        "This was already filed on %s. To change it, open the message in Margince and use \"File under another record\".",
+		settledPlain:   "This was already filed. To change it, open the message in Margince and use \"File under another record\".",
 	},
 	"de": {
-		ask:      "Von wem ist das? Antworte mit der Kontaktkarte oder der Telefonnummer.",
-		askCard:  "Von wem ist das? Antworte mit der Kontaktkarte.",
-		pickHead: "Es warten mehrere Gruppen weitergeleiteter Nachrichten darauf, dass du sagst, von wem sie sind. Antworte auf die Frage zur gemeinten Gruppe mit der Kontaktkarte des Kunden, von dem sie stammen:",
-		pickLine: "%d. %s, %d Nachricht(en): \"%s\"",
-		hint:     "Bitte antworte mit der Kontaktkarte oder der Telefonnummer des Kunden, nicht die eines Mitglieds, damit ich die weitergeleiteten Nachrichten ablegen kann.",
-		hintCard: "Bitte antworte mit der Kontaktkarte des Kunden, nicht die eines Mitglieds, damit ich die weitergeleiteten Nachrichten ablegen kann.",
+		whoOne:        "Von wem ist die Nachricht, die du weitergeleitet hast?",
+		whoOneQuote:   "Von wem ist die Nachricht „%s“, die du weitergeleitet hast?",
+		whoMany:       "Von wem sind die %d Nachrichten, die du weitergeleitet hast?",
+		whoManyQuote:  "Von wem sind die %d Nachrichten ab „%s“, die du weitergeleitet hast?",
+		replyThis:     "Antworte auf diese Nachricht mit der Kontaktkarte oder der Telefonnummer.",
+		replyThisCard: "Antworte auf diese Nachricht mit der Kontaktkarte.",
+		replyThat:     "Antworte auf diese Frage mit der Kontaktkarte oder der Telefonnummer.",
+		replyThatCard: "Antworte auf diese Frage mit der Kontaktkarte.",
+		pickHead:      "Es warten mehrere Gruppen weitergeleiteter Nachrichten darauf, dass du sagst, von wem sie sind. Antworte auf die Frage zur gemeinten Gruppe mit der Kontaktkarte des Kunden, von dem sie stammen:",
+		pickLine:      "%d. %s, %d Nachricht(en): \"%s\"",
+		hint:          "Nichts wurde abgelegt: Diese Antwort enthält keine Kontaktkarte eines Kunden. Antworte auf meine Frage mit der Kontaktkarte oder der Telefonnummer des Kunden, nicht mit der eines Mitglieds.",
+		hintCard:      "Nichts wurde abgelegt: Diese Antwort enthält keine Kontaktkarte eines Kunden. Antworte auf meine Frage mit der Kontaktkarte des Kunden, nicht mit der eines Mitglieds.",
 
-		confirmed:    "Bestätigt. Du kannst Kundennachrichten jetzt hierher weiterleiten.",
-		received:     "Angekommen. Ich frage dich gleich, von wem das ist.",
-		guide:        "Um eine Nachricht abzulegen, leite zuerst die Nachricht des Kunden weiter. Antworte dann auf meine Frage mit der Kontaktkarte des Kunden.",
-		filed:        "Abgelegt bei %s.",
-		filedPlain:   "In Margince abgelegt.",
-		settled:      "Das ist schon bei %s abgelegt. Zum Ändern öffne die Nachricht in Margince und wähle „Unter einem anderen Datensatz ablegen“.",
-		settledPlain: "Das ist schon abgelegt. Zum Ändern öffne die Nachricht in Margince und wähle „Unter einem anderen Datensatz ablegen“.",
+		received:       "Angekommen. Leite jetzt alle weiteren Nachrichten dieses Kunden weiter. Etwa %d Minuten nach der letzten frage ich dich, von wem sie sind.",
+		early:          "Ich frage dich etwa %d Minuten nach der letzten weitergeleiteten Nachricht, von wem sie sind.",
+		confirmed:      "Bestätigt. Du kannst Kundennachrichten jetzt hierher weiterleiten.",
+		guide:          "Um eine Nachricht abzulegen, leite zuerst die Nachricht des Kunden weiter. Antworte dann auf meine Frage mit der Kontaktkarte des Kunden.",
+		filed:          "Abgelegt bei %s.",
+		filedMany:      "%d Nachrichten bei %s abgelegt.",
+		filedPlain:     "In Margince abgelegt.",
+		filedPlainMany: "%d Nachrichten in Margince abgelegt.",
+		settled:        "Das ist schon bei %s abgelegt. Zum Ändern öffne die Nachricht in Margince und wähle „Unter einem anderen Datensatz ablegen“.",
+		settledPlain:   "Das ist schon abgelegt. Zum Ändern öffne die Nachricht in Margince und wähle „Unter einem anderen Datensatz ablegen“.",
 	},
 	"vi": {
-		ask:      "Ai đã viết tin này? Hãy trả lời bằng danh thiếp hoặc số điện thoại của họ.",
-		askCard:  "Ai đã viết tin này? Hãy trả lời bằng danh thiếp của họ.",
-		pickHead: "Có nhiều nhóm tin nhắn chuyển tiếp đang chờ người viết. Hãy trả lời câu hỏi về nhóm bạn muốn nói, kèm danh thiếp của người viết:",
-		pickLine: "%d. %s, %d tin nhắn: \"%s\"",
-		hint:     "Hãy trả lời bằng danh thiếp hoặc số điện thoại của khách hàng, không phải của đồng nghiệp, để tôi lưu các tin nhắn bạn đã chuyển tiếp.",
-		hintCard: "Hãy trả lời bằng danh thiếp của khách hàng, không phải của đồng nghiệp, để tôi lưu các tin nhắn bạn đã chuyển tiếp.",
+		whoOne:        "Ai đã viết tin nhắn bạn chuyển tiếp?",
+		whoOneQuote:   "Ai đã viết tin nhắn bạn chuyển tiếp, “%s”?",
+		whoMany:       "Ai đã viết %d tin nhắn bạn chuyển tiếp?",
+		whoManyQuote:  "Ai đã viết %d tin nhắn bạn chuyển tiếp, bắt đầu bằng “%s”?",
+		replyThis:     "Hãy trả lời tin nhắn này bằng danh thiếp hoặc số điện thoại của họ.",
+		replyThisCard: "Hãy trả lời tin nhắn này bằng danh thiếp của họ.",
+		replyThat:     "Hãy trả lời câu hỏi đó bằng danh thiếp hoặc số điện thoại của họ.",
+		replyThatCard: "Hãy trả lời câu hỏi đó bằng danh thiếp của họ.",
+		pickHead:      "Có nhiều nhóm tin nhắn chuyển tiếp đang chờ người viết. Hãy trả lời câu hỏi về nhóm bạn muốn nói, kèm danh thiếp của người viết:",
+		pickLine:      "%d. %s, %d tin nhắn: \"%s\"",
+		hint:          "Chưa lưu gì: câu trả lời này không có danh thiếp của khách hàng. Hãy trả lời câu hỏi của tôi bằng danh thiếp hoặc số điện thoại của khách hàng, không phải của đồng nghiệp.",
+		hintCard:      "Chưa lưu gì: câu trả lời này không có danh thiếp của khách hàng. Hãy trả lời câu hỏi của tôi bằng danh thiếp của khách hàng, không phải của đồng nghiệp.",
 
-		confirmed:    "Đã xác nhận. Giờ có thể chuyển tiếp tin nhắn của khách hàng vào đây.",
-		received:     "Đã nhận. Lát nữa tôi sẽ hỏi ai đã viết tin này.",
-		guide:        "Để lưu tin nhắn, trước tiên hãy chuyển tiếp tin nhắn của khách hàng. Sau đó trả lời câu hỏi của tôi bằng danh thiếp của họ.",
-		filed:        "Đã lưu vào hồ sơ của %s.",
-		filedPlain:   "Đã lưu vào Margince.",
-		settled:      "Tin này đã được lưu vào hồ sơ của %s. Để thay đổi, hãy mở tin nhắn trong Margince và chọn “Lưu vào hồ sơ khác”.",
-		settledPlain: "Tin này đã được lưu. Để thay đổi, hãy mở tin nhắn trong Margince và chọn “Lưu vào hồ sơ khác”.",
+		received:       "Đã nhận. Hãy chuyển tiếp ngay các tin nhắn khác của khách hàng này. Khoảng %d phút sau tin nhắn cuối cùng, tôi sẽ hỏi ai đã viết chúng.",
+		early:          "Tôi sẽ hỏi ai đã viết các tin nhắn bạn chuyển tiếp khoảng %d phút sau tin nhắn cuối cùng.",
+		confirmed:      "Đã xác nhận. Giờ có thể chuyển tiếp tin nhắn của khách hàng vào đây.",
+		guide:          "Để lưu tin nhắn, trước tiên hãy chuyển tiếp tin nhắn của khách hàng. Sau đó trả lời câu hỏi của tôi bằng danh thiếp của họ.",
+		filed:          "Đã lưu vào hồ sơ của %s.",
+		filedMany:      "Đã lưu %d tin nhắn vào hồ sơ của %s.",
+		filedPlain:     "Đã lưu vào Margince.",
+		filedPlainMany: "Đã lưu %d tin nhắn vào Margince.",
+		settled:        "Tin này đã được lưu vào hồ sơ của %s. Để thay đổi, hãy mở tin nhắn trong Margince và chọn “Lưu vào hồ sơ khác”.",
+		settledPlain:   "Tin này đã được lưu. Để thay đổi, hãy mở tin nhắn trong Margince và chọn “Lưu vào hồ sơ khác”.",
 	},
 }
 
@@ -99,17 +132,43 @@ func wordsFor(locale string) clarifyWords {
 // number, so a phone number answers the question.
 func phoneAnswers(provider string) bool { return provider == whatsapp.Provider }
 
-// clarifyQuestion is the question about one batch.
-func clarifyQuestion(locale, provider string) string {
+// clarifyQuestion is the question about a batch of count forwards. It quotes the
+// first one as the network named it, so a photo reads [photo].
+func clarifyQuestion(locale, provider string, count int, first string) string {
 	words := wordsFor(locale)
-	if phoneAnswers(provider) {
-		return words.ask
+	excerpt := excerptOf(first)
+	var who string
+	switch {
+	case count > 1 && excerpt != "":
+		who = fmt.Sprintf(words.whoManyQuote, count, excerpt)
+	case count > 1:
+		who = fmt.Sprintf(words.whoMany, count)
+	case excerpt != "":
+		who = fmt.Sprintf(words.whoOneQuote, excerpt)
+	default:
+		who = words.whoOne
 	}
-	return words.askCard
+	reply := words.replyThisCard
+	if phoneAnswers(provider) {
+		reply = words.replyThis
+	}
+	return who + " " + reply
 }
 
-// hintQuestion is the one hint a colleague gets when they wrote something that
-// answers nothing.
+// questionComing tells a colleague when the question about their forwards comes
+// and how to answer it. note is the received or early copy.
+func questionComing(words clarifyWords, provider, note string) string {
+	reply := words.replyThatCard
+	if phoneAnswers(provider) {
+		reply = words.replyThat
+	}
+	return fmt.Sprintf(note, batchMinutes()) + " " + reply
+}
+
+// batchMinutes is ClarifyBatchWindow in the whole minutes the colleague is told.
+func batchMinutes() int { return int(ClarifyBatchWindow / time.Minute) }
+
+// hintQuestion asks again, after a reply that names no customer.
 func hintQuestion(locale, provider string) string {
 	words := wordsFor(locale)
 	if phoneAnswers(provider) {
@@ -118,17 +177,25 @@ func hintQuestion(locale, provider string) string {
 	return words.hintCard
 }
 
-// filedText says where messages are filed, or were before the member answered.
-// An empty name gives the wording that names nobody.
-func filedText(words clarifyWords, kind chatNoticeKind, name string) string {
-	named, plain := words.filed, words.filedPlain
+// filedText says where count messages are filed, or were before the member
+// answered. An empty name gives the wording that names nobody.
+func filedText(words clarifyWords, kind chatNoticeKind, name string, count int) string {
 	if kind == noticeSettled {
-		named, plain = words.settled, words.settledPlain
+		if name = excerptOf(name); name == "" {
+			return words.settledPlain
+		}
+		return fmt.Sprintf(words.settled, name)
 	}
-	if name = excerptOf(name); name == "" {
-		return plain
+	name = excerptOf(name)
+	switch {
+	case name == "" && count > 1:
+		return fmt.Sprintf(words.filedPlainMany, count)
+	case name == "":
+		return words.filedPlain
+	case count > 1:
+		return fmt.Sprintf(words.filedMany, count, name)
 	}
-	return fmt.Sprintf(named, name)
+	return fmt.Sprintf(words.filed, name)
 }
 
 // pickItem is one batch the colleague is asked to choose between.

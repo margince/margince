@@ -222,7 +222,7 @@ The 27 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `claimed_at` | `timestamp with time zone` |  |  |
 | `connection_id` | `uuid` |  | Points at `channel_connection.id`. |
 | `event_hash` | `bytea` | yes |  |
-| `kind` | `text` | yes | One of `confirmed`, `filed`, `settled`, `guide`, `pick`. |
+| `kind` | `text` | yes | One of `confirmed`, `filed`, `settled`, `guide`, `pick`, `early`. |
 | `member_id` | `uuid` | yes | Points at `app_user.id`. |
 | `message_id` | `text` |  |  |
 | `written_at` | `timestamp with time zone` | yes |  |
@@ -241,7 +241,7 @@ The 27 tables owned by `capture`, as the migrations build them. [Back to the ent
 - `capture_chat_notice_chat_hash_check`: `CHECK ((octet_length(chat_hash) = 32))`
 - `capture_chat_notice_connection_id_event_hash_key`: `UNIQUE NULLS NOT DISTINCT (connection_id, event_hash)`
 - `capture_chat_notice_event_hash_check`: `CHECK ((octet_length(event_hash) = 32))`
-- `capture_chat_notice_kind_check`: `CHECK ((kind = ANY (ARRAY['confirmed', 'filed', 'settled', 'guide', 'pick'])))`
+- `capture_chat_notice_kind_check`: `CHECK ((kind = ANY (ARRAY['confirmed', 'filed', 'settled', 'guide', 'pick', 'early'])))`
 
 **Indexes**
 
@@ -1072,8 +1072,8 @@ The 27 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `ask_batch_id` | `uuid` |  |  |
 | `ask_claimed_at` | `timestamp with time zone` |  |  |
 | `ask_followup_at` | `timestamp with time zone` |  |  |
+| `ask_hint_count` | `smallint`, default `0` | yes |  |
 | `ask_hint_due_at` | `timestamp with time zone` |  |  |
-| `ask_hinted_at` | `timestamp with time zone` |  |  |
 | `ask_message_ids` | `text[]`, default `'{}'::text[]` | yes |  |
 | `ask_next_at` | `timestamp with time zone` |  |  |
 | `ask_sent_at` | `timestamp with time zone` |  |  |

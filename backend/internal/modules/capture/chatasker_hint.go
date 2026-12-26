@@ -4,9 +4,9 @@
 package capture
 
 // The hint a colleague gets when they answer a question about forwarded messages
-// with something that is no answer, such as a thank-you. A batch is hinted at
-// most once. The claim is written before the send, and a refused hint is not
-// repeated.
+// with something that is no answer, such as a thank-you. It says nothing was
+// filed and asks again, up to hintLimit times for a batch. The claim is written
+// before the send, and a refused hint is not repeated.
 
 import (
 	"context"
@@ -53,8 +53,8 @@ func (a *ChatAsker) sendHint(ctx context.Context, t *hintTarget) error {
 	}
 	var claimed int64
 	if err := a.DB.Tx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE raw_capture SET ask_hinted_at = now(), ask_hint_due_at = NULL
-			 WHERE id = ANY($1) AND ask_hint_due_at IS NOT NULL AND ask_hinted_at IS NULL`, t.raws)
+		tag, err := tx.Exec(ctx, `UPDATE raw_capture SET ask_hint_due_at = NULL, ask_hint_count = ask_hint_count + 1
+			 WHERE id = ANY($1) AND ask_hint_due_at IS NOT NULL`, t.raws)
 		claimed = tag.RowsAffected()
 		return err
 	}); err != nil || claimed == 0 {
@@ -74,7 +74,7 @@ func hintsOwedTx(ctx context.Context, tx pgx.Tx) ([]*hintTarget, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT r.id, r.held_by, r.held_connection, a.channel_provider, a.thread_key
 		  FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
-		 WHERE r.ask_hint_due_at IS NOT NULL AND r.ask_hinted_at IS NULL AND `+pendingforward.Predicate("a")+`
+		 WHERE r.ask_hint_due_at IS NOT NULL AND `+pendingforward.Predicate("a")+`
 		 ORDER BY r.held_by, r.held_connection NULLS FIRST, r.id`)
 	if err != nil {
 		return nil, fmt.Errorf("capture: reading the hints owed: %w", err)

@@ -20,7 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-// noticeScanLimit bounds the answers one sweep sends. The rest waits a minute.
+// noticeScanLimit bounds the answers one sweep sends. The rest waits for the next.
 const noticeScanLimit = 500
 
 type dueNotice struct {
@@ -184,12 +184,14 @@ func (a *ChatAsker) noticeText(ctx context.Context, locale string, n dueNotice) 
 		return words.confirmed, nil
 	case noticeGuide:
 		return words.guide, nil
+	case noticeEarly:
+		return questionComing(words, n.provider, words.early), nil
 	}
 	filed, contact, err := a.filedOn(ctx, n.forward)
 	if err != nil {
 		return "", err
 	}
-	if !filed {
+	if filed == 0 {
 		return words.guide, nil
 	}
 	name := ""
@@ -198,14 +200,15 @@ func (a *ChatAsker) noticeText(ctx context.Context, locale string, n dueNotice) 
 			return "", fmt.Errorf("capture: reading the name a member's messages are filed on: %w", err)
 		}
 	}
-	return filedText(words, n.kind, name), nil
+	return filedText(words, n.kind, name, filed), nil
 }
 
-// filedOn says whether the set a forward belongs to is filed on a record, and on
-// which contact. The contact is zero when the set is on none or on several.
-func (a *ChatAsker) filedOn(ctx context.Context, forward *ids.UUID) (filed bool, contact ids.UUID, err error) {
+// filedOn counts the messages of the set a forward belongs to that are filed on a
+// record, and names the contact. The contact is zero when they are on none or on
+// several.
+func (a *ChatAsker) filedOn(ctx context.Context, forward *ids.UUID) (filed int, contact ids.UUID, err error) {
 	if forward == nil {
-		return false, ids.Nil, nil
+		return 0, ids.Nil, nil
 	}
 	var contacts []ids.UUID
 	err = a.DB.Tx(ctx, func(tx pgx.Tx) error {
@@ -216,12 +219,12 @@ func (a *ChatAsker) filedOn(ctx context.Context, forward *ids.UUID) (filed bool,
 			  SELECT id FROM named
 			  UNION SELECT s.id FROM named JOIN raw_capture r ON r.held_by = named.held_by AND r.ask_batch_id = named.ask_batch_id
 			    JOIN activity s ON s.raw_capture_id = r.id AND s.restricted_at IS NULL)
-			SELECT count(*) > 0, coalesce(array_agg(DISTINCT l.contact_id) FILTER (WHERE l.contact_id IS NOT NULL), '{}')
+			SELECT count(DISTINCT a.id), coalesce(array_agg(DISTINCT l.contact_id) FILTER (WHERE l.contact_id IS NOT NULL), '{}')
 			  FROM told JOIN activity a ON a.id = told.id AND a.archived_at IS NULL AND a.restricted_at IS NULL
 			  JOIN activity_link l ON l.activity_id = a.id`, *forward).Scan(&filed, &contacts)
 	})
 	if err != nil {
-		return false, ids.Nil, fmt.Errorf("capture: reading where a member's messages are filed: %w", err)
+		return 0, ids.Nil, fmt.Errorf("capture: reading where a member's messages are filed: %w", err)
 	}
 	if len(contacts) == 1 {
 		contact = contacts[0]
@@ -272,7 +275,8 @@ func (a *ChatAsker) sendAck(ctx context.Context, run []heldForward) error {
 	if claimed == 0 {
 		return nil
 	}
-	receipt, err := a.send(ctx, last.provider, last.group.connection, account, wordsFor(account.Locale).received, "ack:"+raws[0].String(), 0)
+	words := wordsFor(account.Locale)
+	receipt, err := a.send(ctx, last.provider, last.group.connection, account, questionComing(words, last.provider, words.received), "ack:"+raws[0].String(), 0)
 	if err != nil {
 		a.Log.WarnContext(ctx, "capture: the word that forwards arrived was not delivered", "err", err)
 		return nil
