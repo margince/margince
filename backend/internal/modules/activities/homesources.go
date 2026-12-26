@@ -16,6 +16,7 @@ import (
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
@@ -31,6 +32,8 @@ type HomeSource struct {
 	EmailExcerpt        *string
 	DeliveryIssue       *commonapi.HomeDealSourceDeliveryIssue
 	TaskDone            bool
+	PastDealSuggestion  bool
+	ReplySettled        bool
 	TaskTitle           *string
 	TaskAssignee        *ids.UUID
 	ID                  ids.UUID
@@ -65,7 +68,7 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
             CASE WHEN a.kind = 'email' AND a.direction = 'outbound' THEN (`+deliveryIssueSQL("a", confirmedPark)+`) END,
             CASE WHEN a.kind = 'email' AND a.direction = 'inbound' THEN left(a.body, 2048) END,
             CASE WHEN a.kind = 'email' AND a.direction = 'inbound' THEN a.subject END, a.body_completeness,
-            a.kind = 'task' AND a.is_done IS TRUE,
+            a.kind = 'task' AND a.is_done IS TRUE, `+pastDealSuggestionSQL+`,
             CASE WHEN a.kind = 'task' AND a.is_done IS NOT TRUE THEN a.subject END,
             CASE WHEN a.kind = 'task' AND a.is_done IS NOT TRUE THEN a.assignee_id END,
 			(SELECT l.contact_id FROM activity_link l WHERE l.activity_id = a.id AND l.contact_id IS NOT NULL
@@ -82,7 +85,7 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 		var s HomeSource
 		var body, subject *string
 		var completeness string
-		if err := rows.Scan(&s.ID, &s.Kind, &s.version, &s.taskSource, &s.taskKey, &s.OccurredAt, &s.Inbound, &s.AuthorID, &s.DeliveryIssue, &body, &subject, &completeness, &s.TaskDone, &s.TaskTitle, &s.TaskAssignee, &s.ContactID, &s.BookedByBuyer, &s.CreatedAt, &s.IsReply); err != nil {
+		if err := rows.Scan(&s.ID, &s.Kind, &s.version, &s.taskSource, &s.taskKey, &s.OccurredAt, &s.Inbound, &s.AuthorID, &s.DeliveryIssue, &body, &subject, &completeness, &s.TaskDone, &s.PastDealSuggestion, &s.TaskTitle, &s.TaskAssignee, &s.ContactID, &s.BookedByBuyer, &s.CreatedAt, &s.IsReply); err != nil {
 			return nil, err
 		}
 		s.EmailExcerpt = homeEmailExcerpt(body, subject, completeness)
@@ -228,4 +231,32 @@ func openHolderReviews(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, reade
 		return nil, fmt.Errorf("read who is asked to share a deal's mail: %w", err)
 	}
 	return asked, nil
+}
+
+// HomeRepliesTx checks admitted citations, including replies filed outside the deal.
+// A second inbound message alone never proves a reply. Confirmed requests keep their own lifecycle.
+func HomeRepliesTx(ctx context.Context, tx pgx.Tx, incoming []ids.UUID, asOf time.Time) ([]ids.UUID, error) {
+	if len(incoming) == 0 {
+		return nil, nil
+	}
+	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
+		return nil, err
+	}
+	args := []any{incoming, asOf}
+	scope, err := auth.ActivityContentClause(ctx, "a", func(v any) int { args = append(args, v); return len(args) })
+	if err != nil {
+		return nil, err
+	}
+	if scope != "" {
+		scope = " AND " + scope
+	}
+	rows, err := tx.Query(ctx, `SELECT a.id FROM activity a
+ WHERE a.id=ANY($1) AND a.direction='inbound' AND a.kind IN ('email','message')
+ AND `+activityLive+scope+`
+ AND NOT COALESCE((`+outstandingRequestSQL+`),false)
+ AND EXISTS (`+storekit.ThreadNewestReplySQL("a", "$2")+`)`, args...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 }

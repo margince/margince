@@ -44,6 +44,7 @@ import {
   priorityWords,
   type Recommendation,
   recordWords,
+  reviewEmail,
 } from "./daily.model";
 import { quietWords } from "./daily.quiet";
 import { reviewSummary } from "./daily.review";
@@ -84,6 +85,17 @@ function RecommendationGo({ rec }: Readonly<{ rec: Recommendation }>) {
     );
     if (conversation) return conversation;
   }
+  const email = reviewEmail(rec);
+  if (email && openSource)
+    return (
+      <Button
+        variant="primary"
+        aria-haspopup="dialog"
+        onClick={() => openSource(email)}
+      >
+        {t("deal.standing.next.openMessage")}
+      </Button>
+    );
   if (rec.entry) {
     const { key } = rec.entry;
     return (

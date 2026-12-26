@@ -61,7 +61,7 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 	if err != nil {
 		return in, err
 	}
-	tasks, more, err := s.Activities.ListOpenTasksTx(ctx, tx, activities.ListOpenTasksInput{AsOf: now, AssigneeID: &reader, Limit: 200})
+	tasks, more, err := s.Activities.ListOpenTasksTx(ctx, tx, activities.ListOpenTasksInput{ForHomeReview: true, AsOf: now, AssigneeID: &reader, Limit: 200})
 	if err != nil {
 		return in, err
 	}

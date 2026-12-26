@@ -121,7 +121,7 @@ func (p HomePriorities) CheckSources() []ids.UUID {
 				out = append(out, id)
 			}
 		}
-		if source, ok := p.evidence[decision.Obligation]; ok && decision.Action == briefapi.HomeDecisionActionCheck {
+		if source, ok := p.evidence[decision.Obligation]; ok && actionable(decision) {
 			out = append(out, source)
 		}
 	}
@@ -169,14 +169,22 @@ func (p *HomePriorities) ReconcileChecks(sources map[ids.UUID]activities.HomeSou
 			switch {
 			case err != nil || actionable(*d) && !present:
 				p.retire(d, "task_unavailable")
+			case source.PastDealSuggestion:
+				p.retire(d, "deal_closed")
 			case source.TaskDone:
 				p.retire(d, "task_completed")
 			case version != "" && activities.ReviewVersion(source.FollowUpMove) != version:
 				p.retire(d, "task_evidence_changed")
 			}
 		}
-		if id, ok := p.evidence[d.Obligation]; ok && d.Action == briefapi.HomeDecisionActionCheck && sources[id].TaskDone {
-			p.retire(d, "linked_task_completed")
+		if id, ok := p.evidence[d.Obligation]; ok && actionable(*d) {
+			source := sources[id]
+			switch {
+			case source.ReplySettled:
+				p.retire(d, "reply_settled")
+			case source.TaskDone || source.PastDealSuggestion:
+				p.retire(d, "linked_task_completed")
+			}
 		}
 	}
 }

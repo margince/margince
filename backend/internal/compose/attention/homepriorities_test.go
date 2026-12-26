@@ -486,3 +486,22 @@ func TestDatedTaskRankKeepsTheSellersOwnTask(t *testing.T) {
 		t.Fatalf("a saved position replaced the seller's task: %+v", row)
 	}
 }
+
+func TestHomeKeepsOnlyUnresolvedRecommendations(t *testing.T) {
+	t.Parallel()
+	mail, task, live := ids.NewV7(), ids.NewV7(), ids.NewV7()
+	deal := "deal:" + ids.NewV7().String()
+	keep := "deal:" + ids.NewV7().String()
+	p := PersonalPriorities(homereview.Result{At: signalsNow, First: deal, Decisions: []homereview.Decision{
+		{ID: deal, Action: "act", Why: "Reply about the quote.", Evidence: mail.String()},
+		{ID: "activity:" + task.String(), Action: "check", Why: "Agree a next step."},
+		{ID: keep, Action: "check", Why: "Check the dates.", Evidence: live.String()},
+	}}, true)
+	if got := p.CheckSources(); len(got) != 3 || got[0] != mail {
+		t.Fatalf("sources: %v", got)
+	}
+	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{mail: {ReplySettled: true}, task: {PastDealSuggestion: true}, live: {}})
+	if ranks := ReviewedRanks(&p.Review); len(ranks) != 1 || ranks[keep] == 0 {
+		t.Fatalf("priorities: %v", ranks)
+	}
+}

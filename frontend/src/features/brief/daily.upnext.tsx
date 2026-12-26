@@ -14,7 +14,7 @@ import { openQueue } from "./brief.queue";
 import { ActivityExcerpt, VisibleExcerpt } from "./daily.activityexcerpt";
 import { DueMark, useOwnWords } from "./daily.due";
 import { dealAbout, entryAbout, useEntryWhen } from "./daily.entry";
-import type { NextRow } from "./daily.model";
+import { type NextRow, reviewEmail } from "./daily.model";
 import { SectionHead, ShowMore } from "./daily.section";
 import { leadExcerpt, leadHref } from "./homeleadrow";
 
@@ -104,6 +104,19 @@ function UpNextRow({
       }
     />
   );
+  const openSource = useOpenSource();
+  const email = reviewEmail(rec);
+  if (openSource && email)
+    return (
+      <button
+        type="button"
+        className="daily-next-row"
+        aria-haspopup="dialog"
+        onClick={() => openSource(email)}
+      >
+        {title}
+      </button>
+    );
   if (rec.entry) {
     const { key } = rec.entry;
     return (

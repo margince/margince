@@ -92,6 +92,7 @@ type OpenTask struct {
 // bound: an empty input is the whole workspace's open promises, which is
 // what "who owes what" asks for.
 type ListOpenTasksInput struct {
+	ForHomeReview bool
 	// AsOf pins automatic admission to the composite read; zero uses the store clock.
 	AsOf       time.Time
 	AssigneeID *ids.UUID
@@ -326,6 +327,9 @@ func openTasksFilter(ctx context.Context, in ListOpenTasksInput, identities stri
 	}
 	if in.AssigneeID != nil {
 		where = append(where, sprintf("a.assignee_id = $%d", arg(*in.AssigneeID)))
+	}
+	if in.ForHomeReview {
+		where = append(where, "NOT "+pastDealSuggestionSQL)
 	}
 	if in.ExcludeSystemMinted {
 		keep := "NOT " + SystemMintedExpr("a")

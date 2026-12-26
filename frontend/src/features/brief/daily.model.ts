@@ -192,6 +192,23 @@ function parseObligation(obligation: string) {
   return kind && extra.length === 0 && isUuid(id) ? { kind, id } : undefined;
 }
 
+// Only a cited email can take the place of a deal preview. A live task owns its own thread.
+export function reviewEmail(rec: NextRow) {
+  const deal = rec.deal;
+  const source = deal?.source;
+  if (
+    rec.kind === "deal" &&
+    rec.action === "act" &&
+    !deal?.action &&
+    !deal?.private_check &&
+    !deal?.pause_ends_at &&
+    !source?.delivery_issue &&
+    source?.activity_kind === "email" &&
+    source.ref?.type === "activity"
+  )
+    return source.ref.id;
+}
+
 function adviceOf(
   data: HomeDeals,
   active: Recommendation[],
@@ -215,7 +232,7 @@ function adviceOf(
       publishedFirst !== first.obligation,
     upNext: active.slice(1),
     previous: mode === "dated" ? (plan?.as_of ?? review?.as_of) : undefined,
-    partial: mode === "personal" && review?.coverage === "partial",
+    partial: review?.coverage === "partial",
     stale,
   };
 }
