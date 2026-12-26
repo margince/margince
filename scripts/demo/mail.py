@@ -37,18 +37,27 @@ def timestamp(data, event):
     return instant
 
 
-def addresses(data, event):
-    i, n = event["account"], event["index"]
-    if event.get("lead") is not None:
-        lead = data["leads"][event["lead"]]
-        buyer, owner = lead["email"], lead["owner"]
-    else:
-        buyer = data["contacts"][event["links"]["contact"]]["email"]
-        deal = event["links"].get("deal")
-        owner = data["deals"][deal]["owner"] if deal is not None else i % 8
+def seller_seat(data, event):
     # The first eight messages form one inbox, including a colleague’s paused deal.
-    if n < 8:
-        owner = 10
+    if event["kind"] == "email" and event["index"] < 8:
+        return 10
+    if event.get("assignee") is not None:
+        return event["assignee"]
+    links = event["links"]
+    if "lead" in links:
+        return data["leads"][links["lead"]]["owner"]
+    if "deal" in links:
+        return data["deals"][links["deal"]]["owner"]
+    return event["account"] % 8
+
+
+def addresses(data, event):
+    links = event["links"]
+    if "lead" in links:
+        buyer = data["leads"][links["lead"]]["email"]
+    else:
+        buyer = data["contacts"][links["contact"]]["email"]
+    owner = seller_seat(data, event)
     seller = "admin@demo.test" if owner == "admin" else data["seats"][owner]["email"]
     return (seller, buyer) if event["outbound"] else (buyer, seller)
 

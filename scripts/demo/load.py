@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 from edition import build, zone
-from mail import addresses, timestamp
+from mail import addresses, seller_seat, timestamp
 from portfolio import customer_words, populate
 
 
@@ -28,7 +28,7 @@ class Seed:
             raise SystemExit("Requires a disposable dev stack")
         if self.request("connectors")["data"]:
             raise SystemExit("Disconnect external sources first")
-        stamp = [locale, self.day.isoformat(), me["user"]["id"], "correspondence-v1"]
+        stamp = [locale, self.day.isoformat(), me["user"]["id"], "correspondence-v2"]
         self.path = folder / "records.jsonl"
         self.keys = {}
         if self.path.exists():
@@ -301,6 +301,9 @@ class Seed:
                 subject=event["subject"],
                 body=event["body"],
             )
+            # Otherwise the importer is a participant in every seller’s conversation.
+            if kind != "task":
+                body["source_author_id"] = self.owner(seller_seat(data, event))
             stamp = timestamp(data, event).isoformat()
             if kind == "task":
                 body.update(

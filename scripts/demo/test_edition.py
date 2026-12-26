@@ -16,7 +16,7 @@ from edition import LOCALES, build
 from export import export
 from guide import guide
 from history import history
-from mail import addresses, timestamp
+from mail import addresses, seller_seat, timestamp
 
 
 class Editions(unittest.TestCase):
@@ -76,6 +76,24 @@ class Editions(unittest.TestCase):
         self.assertEqual(data["seats"][0]["email"], addresses(data, emails[9])[0])
         self.assertEqual(2, emails[11]["links"]["deal"])
         self.assertNotIn(data["deals"][2]["stage"], ("Won", "Lost"))
+
+    def test_conversations_belong_to_their_seller(self):
+        for locale in LOCALES:
+            data = build(locale, date(2028, 2, 29))
+            upcoming = []
+            for event in history(data):
+                if event["kind"] == "meeting" and event["day"] > data["day"]:
+                    upcoming.append(seller_seat(data, event))
+                if event["kind"] != "email":
+                    continue
+                seat = seller_seat(data, event)
+                if event["index"] < 8:
+                    self.assertEqual(10, seat)
+                elif "lead" in event["links"]:
+                    self.assertEqual(data["leads"][event["links"]["lead"]]["owner"], seat)
+                elif "deal" in event["links"]:
+                    self.assertEqual(data["deals"][event["links"]["deal"]]["owner"], seat)
+            self.assertEqual(["admin"] * 4, upcoming)
 
     def test_mail(self):
         for locale in LOCALES:

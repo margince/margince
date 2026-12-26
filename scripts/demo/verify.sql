@@ -2,6 +2,19 @@
 BEGIN READ ONLY;
 WITH counts(name,actual,wanted) AS (
   VALUES
+    ('mail attributed to its seller',(SELECT count(*) FROM activity a
+      JOIN app_user u ON u.id=a.source_author_id
+      WHERE a.kind='email' AND a.source_system='edition'
+        AND EXISTS (SELECT FROM activity_participant p WHERE p.activity_id=a.id
+          AND p.role=CASE WHEN a.direction='outbound' THEN 'from' ELSE 'to' END AND p.address=u.email)
+        AND EXISTS (SELECT FROM activity_participant p WHERE p.activity_id=a.id AND p.user_id=u.id)
+        AND NOT EXISTS (SELECT FROM activity_participant p WHERE p.activity_id=a.id AND p.user_id<>u.id)),6000),
+    ('meeting hosts',(SELECT count(*) FROM activity WHERE source_system IN ('edition','transcript')
+      AND kind='meeting' AND host_user_id=source_author_id),450),
+    ('seller participation',(SELECT count(*) FROM activity a
+      WHERE a.source_system IN ('edition','transcript') AND a.kind IN ('message','call','meeting')
+        AND EXISTS (SELECT FROM activity_participant p WHERE p.activity_id=a.id AND p.user_id=a.source_author_id)
+        AND NOT EXISTS (SELECT FROM activity_participant p WHERE p.activity_id=a.id AND p.user_id<>a.source_author_id)),1500),
     ('companies',(SELECT count(*) FROM company WHERE source='api'),350),
     ('complete profiles',(SELECT count(*) FROM company c WHERE c.source='api' AND c.legal_name IS NOT NULL
       AND c.industry IS NOT NULL AND c.description IS NOT NULL AND c.address_city IS NOT NULL
