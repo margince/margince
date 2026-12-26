@@ -59,7 +59,7 @@ func buildMap(root, coverDir, commit string) (testMap, error) {
 }
 
 func modulePath(backend string) (string, error) {
-	raw, err := os.ReadFile(filepath.Join(backend, "go.mod")) // #nosec G304 -- the checkout's own go.mod
+	raw, err := os.ReadFile(filepath.Join(backend, "go.mod")) // #nosec G304 G703 -- the checkout's own go.mod
 	if err != nil {
 		return "", err
 	}
@@ -73,7 +73,7 @@ func modulePath(backend string) (string, error) {
 // name coverage reports: the import path, a slash and the base name.
 func indexFuncs(backend, modPath string) (map[string][]funcLines, error) {
 	byFile := map[string][]funcLines{}
-	err := filepath.WalkDir(backend, func(p string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(backend, func(p string, d fs.DirEntry, err error) error { // #nosec G703 -- the backend tree of the checkout the caller names it walks
 		if err != nil {
 			return err
 		}
@@ -87,7 +87,7 @@ func indexFuncs(backend, modPath string) (map[string][]funcLines, error) {
 		if err != nil {
 			return err
 		}
-		src, err := os.ReadFile(p) // #nosec G304 -- a file of the walked checkout
+		src, err := os.ReadFile(p) // #nosec G304 G122 -- a file of the walked checkout
 		if err != nil {
 			return err
 		}
@@ -125,7 +125,7 @@ func readGroups(coverDir string, byFile map[string][]funcLines, intern func(stri
 		if err != nil {
 			return nil, err
 		}
-		blocks, err := os.ReadFile(strings.TrimSuffix(res, ".res") + ".cov.gz") // #nosec G304 -- the collector's output
+		blocks, err := os.ReadFile(strings.TrimSuffix(res, ".res") + ".cov.gz") // #nosec G304 G703 -- the collector's output
 		if err != nil {
 			return nil, fmt.Errorf("%s has no coverage: %w", res, err)
 		}
@@ -138,7 +138,7 @@ func readGroups(coverDir string, byFile map[string][]funcLines, intern func(stri
 }
 
 func readGroup(res string) (group, error) {
-	raw, err := os.ReadFile(res) // #nosec G304 -- the collector's output
+	raw, err := os.ReadFile(res) // #nosec G304 G703 -- the collector's output
 	if err != nil {
 		return group{}, err
 	}

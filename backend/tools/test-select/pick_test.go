@@ -93,9 +93,9 @@ func storeMap() testMap {
 	}
 }
 
-// hunk is the diff of one file that changed `length` lines from `start` on.
-func hunk(file string, start, length int) string {
-	return fmt.Sprintf("diff --git a/%[1]s b/%[1]s\n--- a/%[1]s\n+++ b/%[1]s\n@@ -1,1 +%[2]d,%[3]d @@\n", file, start, length)
+// hunk is the diff of one file that changed line `line`.
+func hunk(file string, line int) string {
+	return fmt.Sprintf("diff --git a/%[1]s b/%[1]s\n--- a/%[1]s\n+++ b/%[1]s\n@@ -1,1 +%[2]d,1 @@\n", file, line)
 }
 
 func deletion(file string) string {
@@ -128,7 +128,7 @@ func chosen(s selection) []string {
 }
 
 func TestAChangedFunctionTakesTheTestFilesThatRanIt(t *testing.T) {
-	s := picked(t, storeRepo(t), storeMap(), hunk("backend/internal/store/store.go", 15, 1))
+	s := picked(t, storeRepo(t), storeMap(), hunk("backend/internal/store/store.go", 15))
 	want := []string{"internal/compose:TestLoads", "internal/compose:TestValidates"}
 	if got := chosen(s); s.All || !slices.Equal(got, want) {
 		t.Errorf("a change inside Load chose %v (all %t), want %v", got, s.All, want)
@@ -139,7 +139,7 @@ func TestAChangedFunctionTakesTheTestFilesThatRanIt(t *testing.T) {
 }
 
 func TestAChangedTypeTakesTheTestFilesThatRanAFunctionNamingIt(t *testing.T) {
-	s := picked(t, storeRepo(t), storeMap(), hunk("backend/internal/store/store.go", 6, 1))
+	s := picked(t, storeRepo(t), storeMap(), hunk("backend/internal/store/store.go", 6))
 	if got, want := chosen(s), []string{"internal/compose:TestValid"}; !slices.Equal(got, want) {
 		t.Errorf("a change to Row chose %v, want %v", got, want)
 	}
@@ -147,8 +147,8 @@ func TestAChangedTypeTakesTheTestFilesThatRanAFunctionNamingIt(t *testing.T) {
 
 func TestADocCommentOrAFunctionNoTestRanTakesNothing(t *testing.T) {
 	for _, diff := range []string{
-		hunk("backend/internal/store/store.go", 12, 1),
-		hunk("backend/internal/store/store.go", 10, 1),
+		hunk("backend/internal/store/store.go", 12),
+		hunk("backend/internal/store/store.go", 10),
 	} {
 		if s := picked(t, storeRepo(t), storeMap(), diff); s.All || len(s.Tests) != 0 {
 			t.Errorf("%q chose %v (all %t), want nothing", diff, chosen(s), s.All)
@@ -158,7 +158,7 @@ func TestADocCommentOrAFunctionNoTestRanTakesNothing(t *testing.T) {
 
 func TestStartUpCodeTakesEveryTestFileWhoseBinaryLinksThePackage(t *testing.T) {
 	for _, diff := range []string{
-		hunk("backend/internal/store/store.go", 8, 1),
+		hunk("backend/internal/store/store.go", 8),
 		deletion("backend/internal/store/gone.go"),
 	} {
 		s := picked(t, storeRepo(t), storeMap(), diff)
@@ -175,7 +175,7 @@ func TestSetupMigrationsModulesAndGoOutsideBackendRunTheWholeLane(t *testing.T) 
 		".github/workflows/_lane-integration.yml", "backend/go.mod", "extensions/eu/unit.go",
 		"backend/api/crm.yaml", "backend/.golangci.yml",
 	} {
-		if s := picked(t, storeRepo(t), storeMap(), hunk(file, 1, 1)); !s.All || len(s.Reasons) != 1 || len(s.Tests) != 0 {
+		if s := picked(t, storeRepo(t), storeMap(), hunk(file, 1)); !s.All || len(s.Reasons) != 1 || len(s.Tests) != 0 {
 			t.Errorf("a change to %s: all %t for %v, want the whole lane for one reason", file, s.All, s.Reasons)
 		}
 	}
@@ -186,7 +186,7 @@ func TestSetupMigrationsModulesAndGoOutsideBackendRunTheWholeLane(t *testing.T) 
 
 func TestFilesNoTestReadsTakeNothing(t *testing.T) {
 	for _, file := range []string{"frontend/src/app.tsx", "docs/explanation/ci-pipeline.md", "extensions/eu/policy/rules.yaml"} {
-		if s := picked(t, storeRepo(t), storeMap(), hunk(file, 1, 1)); s.All || len(s.Tests) != 0 {
+		if s := picked(t, storeRepo(t), storeMap(), hunk(file, 1)); s.All || len(s.Tests) != 0 {
 			t.Errorf("a change to %s chose %v (all %t), want nothing", file, chosen(s), s.All)
 		}
 	}
@@ -194,7 +194,7 @@ func TestFilesNoTestReadsTakeNothing(t *testing.T) {
 
 func TestAFileOfAPackageTakesThatPackagesTestFiles(t *testing.T) {
 	for _, file := range []string{"backend/internal/compose/testdata/seed.json", "backend/internal/compose/notes.md"} {
-		s := picked(t, storeRepo(t), storeMap(), hunk(file, 1, 1))
+		s := picked(t, storeRepo(t), storeMap(), hunk(file, 1))
 		want := []string{"internal/compose:TestLoads", "internal/compose:TestValid", "internal/compose:TestValidates"}
 		if got := chosen(s); s.All || !slices.Equal(got, want) {
 			t.Errorf("a change to %s chose %v, want %v", file, got, want)
@@ -205,14 +205,14 @@ func TestAFileOfAPackageTakesThatPackagesTestFiles(t *testing.T) {
 func TestAnEmbeddedFileTakesTheTestFilesThatRanAFunctionNamingItsVariable(t *testing.T) {
 	m := storeMap()
 	m.Groups[1].Funcs = []int{2}
-	s := picked(t, storeRepo(t), m, hunk("backend/internal/compose/prompts/hello.txt", 1, 1))
+	s := picked(t, storeRepo(t), m, hunk("backend/internal/compose/prompts/hello.txt", 1))
 	if got, want := chosen(s), []string{"internal/compose:TestValid"}; !slices.Equal(got, want) {
 		t.Errorf("a change to an embedded prompt chose %v, want %v", got, want)
 	}
 }
 
 func TestAChangedTestHelperTakesOnlyTheTestsThatReachIt(t *testing.T) {
-	s := picked(t, storeRepo(t), storeMap(), hunk("backend/internal/compose/loads_test.go", 11, 1))
+	s := picked(t, storeRepo(t), storeMap(), hunk("backend/internal/compose/loads_test.go", 11))
 	if got, want := chosen(s), []string{"internal/compose:TestLoads"}; !slices.Equal(got, want) || s.Seconds != 15 {
 		t.Errorf("a change to fixture chose %v at %vs, want %v at 15s", got, s.Seconds, want)
 	}
@@ -221,7 +221,7 @@ func TestAChangedTestHelperTakesOnlyTheTestsThatReachIt(t *testing.T) {
 func TestATestFileWhoseCoverageRunFailedIsAlwaysTaken(t *testing.T) {
 	m := storeMap()
 	m.Groups[2].Complete = false
-	s := picked(t, storeRepo(t), m, hunk("backend/internal/store/store.go", 15, 1))
+	s := picked(t, storeRepo(t), m, hunk("backend/internal/store/store.go", 15))
 	if got := chosen(s); !slices.Contains(got, "internal/other:TestOther") {
 		t.Errorf("chose %v, want the test file whose coverage run failed among them", got)
 	}

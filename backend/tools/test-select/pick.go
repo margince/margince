@@ -126,10 +126,9 @@ func (p *picker) changedGo(rel string, change *testreach.FileChange) error {
 		return err
 	}
 	pkgDir := path.Dir(rel)
-	spans, err := fileSpans(pkgDir, rel, src)
-	if err != nil {
-		p.runAll("unparsable: backend/" + rel)
-		return nil //craft:ignore T2 the lane reports the compile error; pick runs everything meanwhile
+	spans, parseErr := fileSpans(pkgDir, rel, src)
+	if parseErr != nil {
+		return p.unparsable(parseErr)
 	}
 	for _, s := range spans {
 		if !change.Touches(s.first, s.last) {
@@ -145,6 +144,13 @@ func (p *picker) changedGo(rel string, change *testreach.FileChange) error {
 			p.reasons["start-up code: backend/"+rel] = true
 		}
 	}
+	return nil
+}
+
+// unparsable runs the whole lane for a file pick cannot read. The lane's own
+// compile reports the error, so pick need not fail as well.
+func (p *picker) unparsable(err error) error {
+	p.runAll("unparsable: " + err.Error())
 	return nil
 }
 

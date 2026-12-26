@@ -22,6 +22,7 @@ import (
 // neither.
 type Lane string
 
+// The lanes, named as `make` and CI name them.
 const (
 	UnitLane        Lane = "go-unit"
 	IntegrationLane Lane = "go-integration"

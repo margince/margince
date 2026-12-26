@@ -47,7 +47,7 @@ type embed struct {
 }
 
 func writeMap(path string, m testMap) error {
-	out, err := os.Create(path) // #nosec G304 -- the output path the caller names
+	out, err := os.Create(path) // #nosec G304 G703 -- the output path the caller names
 	if err != nil {
 		return err
 	}
@@ -63,7 +63,7 @@ func writeMap(path string, m testMap) error {
 
 func readMap(path string) (testMap, error) {
 	var m testMap
-	raw, err := os.ReadFile(path) // #nosec G304 -- the map the caller names
+	raw, err := os.ReadFile(path) // #nosec G304 G703 -- the map the caller names
 	if err != nil {
 		return m, err
 	}

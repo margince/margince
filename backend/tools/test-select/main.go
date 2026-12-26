@@ -80,7 +80,7 @@ func runPick(root, mapFile string, diff io.Reader, out io.Writer) error {
 }
 
 func runCheck(pickFile string, failed io.Reader, out io.Writer) error {
-	raw, err := os.ReadFile(pickFile) // #nosec G304 -- the pick the caller names
+	raw, err := os.ReadFile(pickFile) // #nosec G304 G703 -- the pick the caller names
 	if err != nil {
 		return err
 	}

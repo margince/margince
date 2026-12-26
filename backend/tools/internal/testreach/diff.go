@@ -60,66 +60,93 @@ type Diff struct {
 
 // ParseDiff reads `git diff -U0` output.
 func ParseDiff(r io.Reader) (Diff, error) {
-	files := map[string]*FileChange{}
-	tests := map[string]*TestLines{}
-	var deleted []string
-	var current *FileChange
-	var oldFile, newDir string
-	// A content line can start with `---` or `+++` too (a removed SQL comment),
-	// so the file headers count only between `diff --git` and the first hunk.
-	inHeader := false
+	d := &diffReader{diff: Diff{Files: map[string]*FileChange{}, Tests: map[string]*TestLines{}}}
 	scanner := bufio.NewScanner(r)
 	scanner.Buffer(make([]byte, 1024*1024), 64*1024*1024)
 	for scanner.Scan() {
-		line := scanner.Text()
-		switch {
-		case strings.HasPrefix(line, "diff --git "):
-			inHeader = true
-		case inHeader && strings.HasPrefix(line, "--- "):
-			oldFile, _ = strings.CutPrefix(line, "--- a/")
-			if oldFile == line {
-				oldFile = ""
-			}
-		case inHeader && strings.HasPrefix(line, "+++ "):
-			current, newDir = nil, ""
-			if file, ok := strings.CutPrefix(line, "+++ b/"); ok {
-				if files[file] == nil {
-					files[file] = &FileChange{changed: map[int]bool{}}
-				}
-				current, newDir = files[file], path.Dir(file)
-			} else if oldFile != "" {
-				deleted = append(deleted, oldFile)
-			}
-		case testFunc.MatchString(line):
-			match := testFunc.FindStringSubmatch(line)
-			dir := ""
-			if oldFile != "" {
-				dir = path.Dir(oldFile)
-			}
-			if match[1] == "+" {
-				dir = newDir
-			}
-			if dir != "" {
-				recordTestLine(tests, dir, match[2], match[1] == "+")
-			}
-		case strings.HasPrefix(line, "@@ "):
-			inHeader = false
-			if current == nil {
-				break
-			}
-			start, length, err := newSide(line)
-			if err != nil {
-				return Diff{}, err
-			}
-			if length == 0 {
-				current.deletedAfter = append(current.deletedAfter, start)
-			}
-			for n := start; n < start+length; n++ {
-				current.changed[n] = true
-			}
+		if err := d.line(scanner.Text()); err != nil {
+			return Diff{}, err
 		}
 	}
-	return Diff{Files: files, Tests: tests, Deleted: deleted}, scanner.Err()
+	return d.diff, scanner.Err()
+}
+
+// diffReader is ParseDiff's place in the diff: the file whose lines it reads.
+type diffReader struct {
+	diff    Diff
+	current *FileChange
+	oldFile string
+	newDir  string
+	// A content line can start with `---` or `+++` too (a removed SQL comment),
+	// so the file headers count only between `diff --git` and the first hunk.
+	inHeader bool
+}
+
+func (d *diffReader) line(line string) error {
+	switch {
+	case strings.HasPrefix(line, "diff --git "):
+		d.inHeader = true
+	case d.inHeader && strings.HasPrefix(line, "--- "):
+		d.oldFile, _ = strings.CutPrefix(line, "--- a/")
+		if d.oldFile == line {
+			d.oldFile = ""
+		}
+	case d.inHeader && strings.HasPrefix(line, "+++ "):
+		d.newFile(line)
+	case testFunc.MatchString(line):
+		d.testLine(testFunc.FindStringSubmatch(line))
+	case strings.HasPrefix(line, "@@ "):
+		d.inHeader = false
+		return d.hunk(line)
+	}
+	return nil
+}
+
+// newFile reads the `+++` header. `+++ /dev/null` means the diff deletes the
+// old file.
+func (d *diffReader) newFile(line string) {
+	d.current, d.newDir = nil, ""
+	file, ok := strings.CutPrefix(line, "+++ b/")
+	if !ok {
+		if d.oldFile != "" {
+			d.diff.Deleted = append(d.diff.Deleted, d.oldFile)
+		}
+		return
+	}
+	if d.diff.Files[file] == nil {
+		d.diff.Files[file] = &FileChange{changed: map[int]bool{}}
+	}
+	d.current, d.newDir = d.diff.Files[file], path.Dir(file)
+}
+
+func (d *diffReader) testLine(match []string) {
+	dir := ""
+	if d.oldFile != "" {
+		dir = path.Dir(d.oldFile)
+	}
+	if match[1] == "+" {
+		dir = d.newDir
+	}
+	if dir != "" {
+		recordTestLine(d.diff.Tests, dir, match[2], match[1] == "+")
+	}
+}
+
+func (d *diffReader) hunk(header string) error {
+	if d.current == nil {
+		return nil
+	}
+	start, length, err := newSide(header)
+	if err != nil {
+		return err
+	}
+	if length == 0 {
+		d.current.deletedAfter = append(d.current.deletedAfter, start)
+	}
+	for n := start; n < start+length; n++ {
+		d.current.changed[n] = true
+	}
+	return nil
 }
 
 func recordTestLine(tests map[string]*TestLines, dir, name string, added bool) {

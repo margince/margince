@@ -164,24 +164,31 @@ func addEmbeds(embeds map[string]embed, backend, dir, fileDir string, file *ast.
 			if doc == nil {
 				doc = gen.Doc
 			}
-			for _, pattern := range embedPatterns(doc) {
-				files, err := embeddedFiles(fileDir, pattern)
-				if err != nil {
-					return err
-				}
-				for _, f := range files {
-					rel, err := filepath.Rel(backend, f)
-					if err != nil {
-						return err
-					}
-					e := embeds[filepath.ToSlash(rel)]
-					e.Pkg = dir
-					for _, ident := range value.Names {
-						e.Vars = append(e.Vars, dir+"."+ident.Name)
-					}
-					embeds[filepath.ToSlash(rel)] = e
-				}
+			if err := addEmbed(embeds, backend, dir, fileDir, value, doc); err != nil {
+				return err
 			}
+		}
+	}
+	return nil
+}
+
+func addEmbed(embeds map[string]embed, backend, dir, fileDir string, value *ast.ValueSpec, doc *ast.CommentGroup) error {
+	for _, pattern := range embedPatterns(doc) {
+		files, err := embeddedFiles(fileDir, pattern)
+		if err != nil {
+			return err
+		}
+		for _, f := range files {
+			rel, err := filepath.Rel(backend, f)
+			if err != nil {
+				return err
+			}
+			e := embeds[filepath.ToSlash(rel)]
+			e.Pkg = dir
+			for _, ident := range value.Names {
+				e.Vars = append(e.Vars, dir+"."+ident.Name)
+			}
+			embeds[filepath.ToSlash(rel)] = e
 		}
 	}
 	return nil
@@ -194,7 +201,7 @@ func embedPatterns(doc *ast.CommentGroup) []string {
 	var patterns []string
 	for _, c := range doc.List {
 		if rest, ok := strings.CutPrefix(c.Text, "//go:embed "); ok {
-			for _, pattern := range strings.Fields(rest) {
+			for pattern := range strings.FieldsSeq(rest) {
 				patterns = append(patterns, strings.TrimPrefix(pattern, "all:"))
 			}
 		}
