@@ -3,7 +3,6 @@
 
 import { type ReactNode, useId, useState } from "react";
 import { DealSay } from "../../components/dealsay";
-
 import { Badge } from "../../design-system/atoms";
 import { FactLine } from "../../design-system/factline";
 import { GeneratedText } from "../../design-system/generatedtext";

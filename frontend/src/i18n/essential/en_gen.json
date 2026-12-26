@@ -4777,6 +4777,7 @@
   "brief.done.changeCount_one": "{count} change",
   "brief.done.changeCount_other": "{count} changes",
   "brief.done.steps": "Changes on this deal, newest first",
+  "brief.done.group": "Total changes",
   "brief.done.assignments": "{count} assignments made",
   "brief.done.title": "Done for you",
   "brief.done.seeAll_one": "See {count} deal",

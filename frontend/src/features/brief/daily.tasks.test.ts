@@ -6,6 +6,7 @@ import { translate } from "../../i18n";
 import { taskRow } from "../../testing/brief.fixtures";
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { dailyFront, priorityWords } from "./daily.model";
+import { leadKey } from "./daily.quiet";
 import { dealTasks, featuredTasks } from "./daily.tasks";
 
 const deal = "00000000-0000-4000-8000-000000000001";
@@ -69,4 +70,16 @@ it("does not guess between tasks or borrow another seller's instructions or an u
   ]) {
     expect(dealTasks(homeDeals([request], items), "me").size).toBe(0);
   }
+});
+
+it("leaves a pending task in Other work if a failed refresh replaces the headline", () => {
+  const data = homeDeals([], [own], { plan: { mode: "working", items: [] } });
+  const front = dailyFront(data);
+  expect(front.advice.state).toBe("pending");
+  expect(featuredTasks(front, leadKey(data, front, false)).has(task)).toBe(
+    true,
+  );
+  expect(featuredTasks(front, leadKey(data, front, true)).has(task)).toBe(
+    false,
+  );
 });

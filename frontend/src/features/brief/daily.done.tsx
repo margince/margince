@@ -123,7 +123,11 @@ function useChangedNames({
       });
     }
   }
-  if (!names.size || ids.size) return null;
+  return names.size && !ids.size ? names : null;
+}
+function ChangedNames({
+  names,
+}: Readonly<{ names: ReadonlyMap<string, { name: string; count: number }> }>) {
   return (
     <ul className="daily-done-records">
       {[...names].map(([id, { name, count }]) => (
@@ -196,7 +200,10 @@ export function DoneLines({ data }: Readonly<{ data: HomeDone }>) {
               <Voice inline>
                 <span className="daily-done-parts">
                   {(latest !== preview || !names || count > 1) && (
-                    <span>{name}</span>
+                    <>
+                      <span>{name}</span>
+                      {group && <span> · {t("brief.done.group")} </span>}
+                    </>
                   )}{" "}
                   <span>
                     {latest ? (
@@ -220,7 +227,7 @@ export function DoneLines({ data }: Readonly<{ data: HomeDone }>) {
                 </time>
               )}
             </AppLink>
-            {latest === preview && names}
+            {latest === preview && names && <ChangedNames names={names} />}
           </li>
         );
       })}

@@ -36,6 +36,7 @@ import { dailyFront, isClearDay } from "./daily.model";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
+import { leadKey } from "./daily.quiet";
 import { DailyPreparation } from "./daily.refresh";
 import { SectionHead } from "./daily.section";
 import { type DealTasks, dealTasks, featuredTasks } from "./daily.tasks";
@@ -218,7 +219,14 @@ function FrontPage({
         ),
         leads: quiet ? null : <DailyLeads data={data} read={read} />,
         other_work: quiet ? null : (
-          <DailyOther data={data} read={read} featured={featuredTasks(front)} />
+          <DailyOther
+            data={data}
+            read={read}
+            featured={featuredTasks(
+              front,
+              leadKey(data, front, read.refreshFailed),
+            )}
+          />
         ),
       }}
     />

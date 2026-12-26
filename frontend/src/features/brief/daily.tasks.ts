@@ -27,6 +27,7 @@ export function dealTasks(data: HomeDeals | undefined, viewer?: string) {
           readersOwn(row) &&
           row.counts_for_today &&
           row.source.kind === "request" &&
+          !row.sentence.states_absence &&
           !!reviewCopy(row.sentence.text) &&
           !row.more_requests &&
           !row.more_requests_at_least &&
@@ -94,13 +95,14 @@ export function groupDealStories(rows: Recommendation[], tasks: DealTasks) {
   return [...new Set(rows.map((row) => paired.get(row) ?? row))];
 }
 
-export function featuredTasks(front: DailyFront) {
+export function featuredTasks(front: DailyFront, lead?: string) {
   const { advice } = front;
   const rows =
     advice.state === "reviewed" ? [advice.first, ...advice.upNext] : [];
   return new Set([
     ...(advice.state === "pending" &&
     advice.next?.kind === "other" &&
+    advice.next.key === lead &&
     advice.next.item.source === "task"
       ? [advice.next.item.id]
       : []),

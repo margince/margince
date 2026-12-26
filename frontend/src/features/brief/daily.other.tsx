@@ -16,7 +16,6 @@ import { useRowWords } from "../../lib/rowwords";
 import { worklistLaneTarget } from "../../lib/worklistrouting";
 import { viewOfCategory } from "../../lib/worklistviews";
 import { itemDueWhen } from "../../lib/worktime";
-
 import { SectionHead } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import { earliest, rowKey } from "./home.otherdue";
@@ -168,7 +167,6 @@ export function DailyOther({
     >
       {!systemOnly && (
         <>
-          {" "}
           <SectionHead id={titleId} title={t("daily.other.title")} />
           <SurfaceState
             state={view.state}
