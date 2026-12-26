@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -35,7 +36,7 @@ func pastDealSuggestionSQL(ctx context.Context) string {
 		return "false"
 	}
 	return `(a.kind='task' AND coalesce(a.source_system,'')='` + provenance.AcceptedRecommendationSource + `'
- AND a.version=1 AND a.due_at IS NULL AND a.remind_at IS NULL AND ` + onlyClosedDealsSQL("a", " AND d.closed_at >= a.occurred_at") + `)`
+ AND a.version=1 AND (` + storekit.TaskDueSQL("a") + `) IS NULL AND a.remind_at IS NULL AND ` + onlyClosedDealsSQL("a", " AND d.closed_at >= a.occurred_at") + `)`
 }
 
 func onlyClosedDealsSQL(alias, scope string) string {
