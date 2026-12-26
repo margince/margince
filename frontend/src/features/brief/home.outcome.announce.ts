@@ -53,7 +53,6 @@ export function useAnnounceOutcome(
     }
     if (out) return;
     const fresh = entries.filter((entry) => !told.current?.has(entry.call_id));
-    if (fresh.length === 0) return;
     // Every receipt that arrived is said, oldest first. The toast region
     // queues them, so none replaces another.
     for (const entry of [...fresh].reverse()) {
@@ -76,10 +75,7 @@ export function useAnnounceOutcome(
           : t("home.outcome.announceLast", { outcome, name }),
       );
     }
-  }, [entries, out, shown, selected, t, locale, toast]);
-  useEffect(() => {
-    if (out || leaving.current === null || selected?.key === leaving.current)
-      return;
+    if (leaving.current === null || selected?.key === leaving.current) return;
     leaving.current = null;
     const here = panel.current;
     if (here && !here.contains(document.activeElement)) {
@@ -89,5 +85,5 @@ export function useAnnounceOutcome(
         )
         ?.focus();
     }
-  }, [entries, out, selected, panel]);
+  }, [entries, out, shown, selected, panel, t, locale, toast]);
 }
