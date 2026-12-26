@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-package main
+package testreach
 
 import (
 	"bufio"
@@ -13,18 +13,18 @@ import (
 	"strings"
 )
 
-// fileChange is what a diff did to one file, in the line numbers of the new
+// FileChange is what a diff did to one file, in the line numbers of the new
 // side. A deletion has no new line of its own, so it is kept as the line it
 // follows.
-type fileChange struct {
+type FileChange struct {
 	changed      map[int]bool
 	deletedAfter []int
 }
 
-// touches reports whether the change reaches the lines first to last. A
+// Touches reports whether the change reaches the lines first to last. A
 // deletion counts only when both of its neighbours are in the range, so lines
 // removed between two declarations touch neither.
-func (c *fileChange) touches(first, last int) bool {
+func (c *FileChange) Touches(first, last int) bool {
 	for line := first; line <= last; line++ {
 		if c.changed[line] {
 			return true
@@ -38,24 +38,33 @@ func (c *fileChange) touches(first, last int) bool {
 	return false
 }
 
-// testLines are the test functions of one directory whose `func Test…(` line
+// TestLines are the test functions of one directory whose `func Test…(` line
 // the diff removes or adds. A name in both moved inside the package.
-type testLines struct {
-	removed, added map[string]bool
+type TestLines struct {
+	Removed, Added map[string]bool
 }
 
 // testFunc is a removed or added line that declares a test function.
 var testFunc = regexp.MustCompile(`^([-+])func (Test[\p{L}\p{N}_]*)\(`)
 
-// parseDiff reads `git diff -U0` output into the changes of each file the new
-// side still has, keyed by its repository path. It also returns the test
-// functions each directory loses or gains. A removed line counts in the
-// directory of the old path, so a deleted file's tests count too.
-func parseDiff(r io.Reader) (map[string]*fileChange, map[string]*testLines, error) {
-	files := map[string]*fileChange{}
-	tests := map[string]*testLines{}
-	var current *fileChange
-	var oldDir, newDir string
+// Diff is one `git diff -U0`, read. Files holds the changes of each file the
+// new side still has, keyed by its repository path, and Deleted the paths it
+// no longer has. Tests holds the test functions each directory loses or gains.
+// A removed line counts in the directory of the old path, so a deleted file's
+// tests count too.
+type Diff struct {
+	Files   map[string]*FileChange
+	Tests   map[string]*TestLines
+	Deleted []string
+}
+
+// ParseDiff reads `git diff -U0` output.
+func ParseDiff(r io.Reader) (Diff, error) {
+	files := map[string]*FileChange{}
+	tests := map[string]*TestLines{}
+	var deleted []string
+	var current *FileChange
+	var oldFile, newDir string
 	// A content line can start with `---` or `+++` too (a removed SQL comment),
 	// so the file headers count only between `diff --git` and the first hunk.
 	inHeader := false
@@ -67,21 +76,26 @@ func parseDiff(r io.Reader) (map[string]*fileChange, map[string]*testLines, erro
 		case strings.HasPrefix(line, "diff --git "):
 			inHeader = true
 		case inHeader && strings.HasPrefix(line, "--- "):
-			oldDir = ""
-			if file, ok := strings.CutPrefix(line, "--- a/"); ok {
-				oldDir = path.Dir(file)
+			oldFile, _ = strings.CutPrefix(line, "--- a/")
+			if oldFile == line {
+				oldFile = ""
 			}
 		case inHeader && strings.HasPrefix(line, "+++ "):
 			current, newDir = nil, ""
 			if file, ok := strings.CutPrefix(line, "+++ b/"); ok {
 				if files[file] == nil {
-					files[file] = &fileChange{changed: map[int]bool{}}
+					files[file] = &FileChange{changed: map[int]bool{}}
 				}
 				current, newDir = files[file], path.Dir(file)
+			} else if oldFile != "" {
+				deleted = append(deleted, oldFile)
 			}
 		case testFunc.MatchString(line):
 			match := testFunc.FindStringSubmatch(line)
-			dir := oldDir
+			dir := ""
+			if oldFile != "" {
+				dir = path.Dir(oldFile)
+			}
 			if match[1] == "+" {
 				dir = newDir
 			}
@@ -95,7 +109,7 @@ func parseDiff(r io.Reader) (map[string]*fileChange, map[string]*testLines, erro
 			}
 			start, length, err := newSide(line)
 			if err != nil {
-				return nil, nil, err
+				return Diff{}, err
 			}
 			if length == 0 {
 				current.deletedAfter = append(current.deletedAfter, start)
@@ -105,17 +119,17 @@ func parseDiff(r io.Reader) (map[string]*fileChange, map[string]*testLines, erro
 			}
 		}
 	}
-	return files, tests, scanner.Err()
+	return Diff{Files: files, Tests: tests, Deleted: deleted}, scanner.Err()
 }
 
-func recordTestLine(tests map[string]*testLines, dir, name string, added bool) {
+func recordTestLine(tests map[string]*TestLines, dir, name string, added bool) {
 	if tests[dir] == nil {
-		tests[dir] = &testLines{removed: map[string]bool{}, added: map[string]bool{}}
+		tests[dir] = &TestLines{Removed: map[string]bool{}, Added: map[string]bool{}}
 	}
 	if added {
-		tests[dir].added[name] = true
+		tests[dir].Added[name] = true
 	} else {
-		tests[dir].removed[name] = true
+		tests[dir].Removed[name] = true
 	}
 }
 

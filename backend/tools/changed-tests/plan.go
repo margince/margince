@@ -6,16 +6,20 @@ package main
 import (
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/margince/margince/backend/tools/internal/testreach"
 )
 
-const vitestLane lane = "vitest"
+const vitestLane testreach.Lane = "vitest"
 
 // budget is what one lane may spend. A cheap selection runs `most` times, and a
 // costly one fewer times, but never fewer than `fewest`. Past that the lane
@@ -29,15 +33,15 @@ type budget struct {
 // The budgets, measured on recent pull requests (see the PR that added this
 // tool). A unit test costs 1, an integration test its seconds in the lane's
 // timing file, a vitest file 1 for each attempt.
-var budgets = map[lane]budget{
-	unitLane:        {most: 20, fewest: 3, spend: 1000},
-	integrationLane: {most: 10, fewest: 3, spend: 900},
-	vitestLane:      {most: 10, fewest: 3, spend: 200},
+var budgets = map[testreach.Lane]budget{
+	testreach.UnitLane:        {most: 20, fewest: 3, spend: 1000},
+	testreach.IntegrationLane: {most: 10, fewest: 3, spend: 900},
+	vitestLane:                {most: 10, fewest: 3, spend: 200},
 }
 
 // selected is one test or test file of the plan, with what one run of it costs.
 type selected struct {
-	lane   lane
+	lane   testreach.Lane
 	group  string
 	name   string
 	cost   float64
@@ -77,9 +81,9 @@ func fit(items []selected, b budget) (count int, kept, left []selected) {
 // out, because other lanes run them.
 var vitestFile = regexp.MustCompile(`^frontend/(.+\.(test|spec)\.[cm]?[jt]sx?)$`)
 
-func changedVitestFiles(root string, changes map[string]*fileChange) []selected {
+func changedVitestFiles(root string, changes map[string]*testreach.FileChange) []selected {
 	var found []selected
-	for _, file := range sortedKeys(changes) {
+	for _, file := range slices.Sorted(maps.Keys(changes)) {
 		match := vitestFile.FindStringSubmatch(file)
 		if match == nil || strings.Contains(file, "/node_modules/") ||
 			strings.HasPrefix(file, "frontend/census/") || strings.HasPrefix(file, "frontend/e2e/") {
@@ -147,11 +151,11 @@ func listedSeconds(times map[string]float64, dir, name string) (float64, bool) {
 // deleted total evenly, so a split keeps the total, and none costs less than
 // it would without the deletion. A deleted test the file prices only through
 // `*` is under one second, and is left out of the total.
-func priceReplacements(items []selected, times map[string]float64, tests map[string]*testLines) {
+func priceReplacements(items []selected, times map[string]float64, tests map[string]*testreach.TestLines) {
 	newTests := map[string][]int{}
 	for i, item := range items {
 		lines := tests[item.group]
-		if item.lane != integrationLane || lines == nil || !lines.added[item.name] || lines.removed[item.name] {
+		if item.lane != testreach.IntegrationLane || lines == nil || !lines.Added[item.name] || lines.Removed[item.name] {
 			continue
 		}
 		if _, listed := listedSeconds(times, item.group, item.name); !listed {
@@ -160,8 +164,8 @@ func priceReplacements(items []selected, times map[string]float64, tests map[str
 	}
 	for dir, indexes := range newTests {
 		deleted := 0.0
-		for name := range tests[dir].removed {
-			if seconds, listed := listedSeconds(times, dir, name); listed && !tests[dir].added[name] {
+		for name := range tests[dir].Removed {
+			if seconds, listed := listedSeconds(times, dir, name); listed && !tests[dir].Added[name] {
 				deleted += seconds
 			}
 		}
@@ -176,7 +180,7 @@ func priceReplacements(items []selected, times map[string]float64, tests map[str
 // Go, the -run pattern. An integration line ends with the seconds one round of
 // its tests is priced at. What the plan leaves out goes to notes.
 func writePlan(out, notes io.Writer, items []selected) error {
-	for _, l := range []lane{unitLane, integrationLane, vitestLane} {
+	for _, l := range []testreach.Lane{testreach.UnitLane, testreach.IntegrationLane, vitestLane} {
 		var mine []selected
 		for _, item := range items {
 			if item.lane == l {
@@ -202,7 +206,7 @@ func writePlan(out, notes io.Writer, items []selected) error {
 	return nil
 }
 
-func writeLane(out io.Writer, l lane, count int, kept []selected) error {
+func writeLane(out io.Writer, l testreach.Lane, count int, kept []selected) error {
 	if l == vitestLane {
 		for _, item := range kept {
 			if _, err := fmt.Fprintf(out, "%s\t%d\t%s\n", l, count, item.name); err != nil {
@@ -217,11 +221,11 @@ func writeLane(out io.Writer, l lane, count int, kept []selected) error {
 		names[item.group] = append(names[item.group], regexp.QuoteMeta(item.name))
 		seconds[item.group] += item.cost
 	}
-	for _, dir := range sortedKeys(names) {
+	for _, dir := range slices.Sorted(maps.Keys(names)) {
 		sort.Strings(names[dir])
 		line := fmt.Sprintf("%s\t%d\t%s\t^(%s)$", l, count, dir, strings.Join(names[dir], "|"))
 		// The run derives the package's -timeout from what one round costs.
-		if l == integrationLane {
+		if l == testreach.IntegrationLane {
 			line += fmt.Sprintf("\t%.0f", math.Ceil(seconds[dir]))
 		}
 		if _, err := fmt.Fprintln(out, line); err != nil {

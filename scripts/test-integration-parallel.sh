@@ -109,7 +109,7 @@ if [[ -n "$SHARD_OUT" ]]; then
   # reads. Kept binary here because `go tool covdata` merges dirs, not text.
   COVERDIR="$SHARD_OUT/covdata"
   rm -rf "$COVERDIR"
-  rm -f "$SHARD_OUT/discovery.txt" "$SHARD_OUT/assigned.txt" "$SHARD_OUT/ran.txt" "$SHARD_OUT/meta.txt" "$SHARD_OUT/rerun.txt" "$SHARD_OUT/claimed.txt"
+  rm -f "$SHARD_OUT/discovery.txt" "$SHARD_OUT/assigned.txt" "$SHARD_OUT/ran.txt" "$SHARD_OUT/failed.txt" "$SHARD_OUT/meta.txt" "$SHARD_OUT/rerun.txt" "$SHARD_OUT/claimed.txt"
   rm -rf "$SHARD_OUT/parts" "$SHARD_OUT/failed-logs"
   mkdir -p "$COVERDIR"
   export COVERDIR
@@ -261,7 +261,7 @@ fi
 GO_DIRS=(backend)
 
 LANE_PKGS="$(mktemp)" WORK="$(mktemp)"
-DISCOVERY="$(mktemp)" ASSIGNED="$(mktemp)" RAN="$(mktemp)" UNTAGGED="$(mktemp)"
+DISCOVERY="$(mktemp)" ASSIGNED="$(mktemp)" RAN="$(mktemp)" FAILED_TESTS="$(mktemp)" UNTAGGED="$(mktemp)"
 TIMING="$(mktemp)" TEST_TIMING="$(mktemp)" WALLCLOCK="$(mktemp)" FAILED_PKGS="$(mktemp)"
 # The packages go test KILLED for exceeding the budget. Kept apart from
 # FAILED_PKGS because a timeout explains something no other failure does: every
@@ -293,7 +293,7 @@ export MARGINCE_SQL_CENSUS_DIR="$OUTDIR/sql-census"
 # needs the evidence, because the re-run that would reproduce it usually passes.
 # A green run still cleans up: nobody wants a temp dir per passing run.
 KEEP_LOGS=""
-trap 'rm -f "$LANE_PKGS" "$WORK" "$DISCOVERY" "$ASSIGNED" "$RAN" "$UNTAGGED" "$TIMING" "$TEST_TIMING" "$WALLCLOCK" "$FAILED_PKGS" ${GROUPED:+"$GROUPED"} ${PART_GROUPS:+"$PART_GROUPS" "$CLAIMED" "$DONE_GROUPS"}; [[ -n "$KEEP_LOGS" ]] || rm -rf "$OUTDIR"; rm -rf ${REGEX_DIR:+"$REGEX_DIR"}' EXIT
+trap 'rm -f "$LANE_PKGS" "$WORK" "$DISCOVERY" "$ASSIGNED" "$RAN" "$FAILED_TESTS" "$UNTAGGED" "$TIMING" "$TEST_TIMING" "$WALLCLOCK" "$FAILED_PKGS" ${GROUPED:+"$GROUPED"} ${PART_GROUPS:+"$PART_GROUPS" "$CLAIMED" "$DONE_GROUPS"}; [[ -n "$KEEP_LOGS" ]] || rm -rf "$OUTDIR"; rm -rf ${REGEX_DIR:+"$REGEX_DIR"}' EXIT
 prepare_test_extension_manifest "$OUTDIR"
 
 # Static discovery of every top-level Test function of every integration-TAGGED
@@ -632,6 +632,8 @@ for base in $(cd "$OUTDIR" && ls -1 -- *.log 2>/dev/null | sort -n); do
   # "assigned but not run" instead, which names the reconciliation rather than
   # the skip and sends the reader looking for a dead worker.
   grep -E '^--- (PASS|FAIL|SKIP): ' "$log" | awk -v p="$d|$rel|" '{print p $3}' >> "$RAN" || true
+  # The failed ones again, which ci.yml's test-select job holds against its pick.
+  grep -E '^--- FAIL: ' "$log" | awk -v p="$d|$rel|" '{print p $3}' >> "$FAILED_TESTS" || true
   # "dir|rel|TestName|seconds", the line shape scripts/integration-test-timing.txt
   # is refreshed from.
   grep -E '^--- (PASS|FAIL|SKIP): ' "$log" \
@@ -805,6 +807,7 @@ if [[ -n "$SHARD_OUT" ]]; then
   cp "$DISCOVERY" "$SHARD_OUT/discovery.txt"
   cp "$ASSIGNED" "$SHARD_OUT/assigned.txt"
   cp "$RAN" "$SHARD_OUT/ran.txt"
+  cp "$FAILED_TESTS" "$SHARD_OUT/failed.txt"
   # "rel|seconds|tests|slot" per process (a split package has one row per
   # part), so cost can be tracked across runs rather than re-derived by eye
   # from a scrolled log.
