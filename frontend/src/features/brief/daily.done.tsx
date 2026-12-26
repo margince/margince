@@ -128,12 +128,13 @@ function useChangedNames({
 function ChangedNames({
   names,
 }: Readonly<{ names: ReadonlyMap<string, { name: string; count: number }> }>) {
+  const { locale } = useLocale();
   return (
     <ul className="daily-done-records">
       {[...names].map(([id, { name, count }]) => (
         <li key={id}>
           <span>{name}</span>
-          <span className="t-num"> ×{count}</span>
+          <span className="t-num"> ×{formatNumber(count, locale)}</span>
         </li>
       ))}
     </ul>
