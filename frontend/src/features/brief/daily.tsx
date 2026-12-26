@@ -220,6 +220,7 @@ function FrontPage({
         leads: quiet ? null : <DailyLeads data={data} read={read} />,
         other_work: quiet ? null : (
           <DailyOther
+            tasks={tasks}
             data={data}
             read={read}
             featured={featuredTasks(

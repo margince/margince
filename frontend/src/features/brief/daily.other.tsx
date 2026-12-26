@@ -8,16 +8,19 @@ import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useHoldsOperatorSeat } from "../../lib/capability";
-import { readersOwn } from "../../lib/homedealrow";
 import type { HomeDeals } from "../../lib/homedeals";
 import { dueToday, isFullRow } from "../../lib/homerows";
 import { navigate } from "../../lib/router";
 import { useRowWords } from "../../lib/rowwords";
+import { useUrlParams } from "../../lib/urlstate";
 import { worklistLaneTarget } from "../../lib/worklistrouting";
 import { viewOfCategory } from "../../lib/worklistviews";
 import { itemDueWhen } from "../../lib/worktime";
+import { frontDeals, ownDeals } from "./daily.deals.shown";
 import { SectionHead } from "./daily.section";
+import type { DealTasks } from "./daily.tasks";
 import { useSectionView } from "./home.currency";
+import { DEAL_PARAM } from "./home.focuslink";
 import { earliest, rowKey } from "./home.otherdue";
 import { OtherRow, withHeld } from "./home.otherwork";
 import { currentRows, housekeeping } from "./home.queue";
@@ -97,12 +100,14 @@ function OtherFold({
  * the same rows, with the same verbs, as the classic Home.
  */
 export function DailyOther({
+  tasks,
   featured,
   data,
   read,
 }: Readonly<{
   data: HomeDeals | undefined;
   read: SectionRead;
+  tasks?: DealTasks;
   featured?: ReadonlySet<string>;
 }>) {
   const t = useT();
@@ -113,18 +118,22 @@ export function DailyOther({
   // Undo can bring back the last row after its fold has left the page.
   const [expanded, setExpanded] = useState<Partial<Record<Group, boolean>>>({});
   const [held, setHeld] = useState<Held>(new Map());
+  const [params] = useUrlParams();
+  const shown = frontDeals(
+    ownDeals(data?.deals ?? []),
+    params.get(DEAL_PARAM) ?? undefined,
+  );
   const covered = new Set(
-    data?.deals
+    shown
       .filter(
         (row) =>
           row.counts_for_today &&
           !row.pause_ends_at &&
-          readersOwn(row) &&
           isFullRow(row.state) &&
           !row.source.task_assignee_id &&
           !row.private_check,
       )
-      .map((row) => row.action?.task_id),
+      .map((row) => tasks?.get(row.id)?.id ?? row.action?.task_id),
   );
   const items = currentRows(data?.other_work ?? []);
   const today = items.filter(

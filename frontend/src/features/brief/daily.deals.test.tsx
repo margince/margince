@@ -14,7 +14,9 @@ import { removeStored, STORAGE_KEYS } from "../../lib/storage";
 import { render } from "../../testing/brief.testkit";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import { DailyDeals } from "./daily.deals";
+import { DailyOther } from "./daily.other";
 import { dealCopy } from "./daily.pipeline";
+import { dealTasks } from "./daily.tasks";
 import { DailyMoved, DailyWin } from "./daily.win";
 import { drawerDeals } from "./home.drawerread";
 
@@ -533,4 +535,31 @@ it("formats paused request dates and includes a shared reason only once", () => 
   );
   expect(quoted.said.quote).toContain("Können Sie liefern?");
   expect(quoted.said.plain).toBe(why);
+});
+
+it("shows an unranked task in Other work only when its request falls outside the front page", () => {
+  const row = dealRow("offer", "act_now", {
+    counts_for_today: true,
+    source: { kind: "request" },
+    action: { kind: "create_task", label: { verb: "Create task" } },
+  });
+  const item = {
+    ...taskRow("t", "Check the terms"),
+    subject: { type: "deal" as const, id: row.id },
+    owner: { kind: "user" as const, id: "viewer", label: "Seller" },
+    why: { text: "Check whether the customer needs a deposit." },
+  };
+  const data = homeDeals([row], [item]);
+  const tasks = dealTasks(data, "viewer");
+  expect(tasks.get(row.id)?.id).toBe(item.id);
+  const { rerender } = render(
+    <DailyOther tasks={tasks} data={data} read={read} />,
+  );
+  expect(screen.queryByText(en["daily.other.title"])).toBeNull();
+  const earlier = Array.from({ length: 5 }, (_, i) =>
+    dealRow(String(i), "review", { rank: i }),
+  );
+  const more = homeDeals([...earlier, { ...row, rank: 6 }], [item]);
+  rerender(<DailyOther tasks={tasks} data={more} read={read} />);
+  expect(screen.getByText(en["daily.other.title"])).toBeTruthy();
 });

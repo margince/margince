@@ -27,7 +27,7 @@ import {
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { useRowWords } from "../../lib/rowwords";
 import { DealCompany, DealGo, DealName } from "./daily.dealactions";
-import { useShownDeals } from "./daily.deals.shown";
+import { ownDeals, useShownDeals } from "./daily.deals.shown";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
 import { dealCopy, pipelineValue } from "./daily.pipeline";
 import { SectionHead, SeeSection } from "./daily.section";
@@ -285,13 +285,13 @@ function useRowKit(
 }
 
 function pipelineGroups(data: HomeDeals | undefined, priorities: Priorities) {
-  const ordered = [...(data?.deals ?? [])].sort((a, b) => a.rank - b.rank);
-  const mine = ordered.filter(readersOwn);
+  const rows = data?.deals ?? [];
+  const mine = ownDeals(rows);
   const rank = (row: HomeDealRow) =>
     dealPriority(row, priorities)?.rank ?? Infinity;
-  const others = ordered
+  const others = rows
     .filter((row) => row.reader_role === "account_owner")
-    .sort((a, b) => rank(a) - rank(b));
+    .sort((a, b) => rank(a) - rank(b) || a.rank - b.rank);
   const routine = new Set(
     data?.review?.decisions
       .filter((d) => d.action === "routine")
