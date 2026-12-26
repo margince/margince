@@ -106,10 +106,14 @@ try {
 				}
 			}
 		}
-		await visit(
-			"home",
-			edition.deals[seat === "admin" ? 34 : seat === 0 ? 0 : 32].name,
-		);
+		const firstDeal = edition.deals[seat === "admin" ? 34 : seat === 0 ? 0 : 32];
+		await visit("home", firstDeal.name.split(" · ").at(-1));
+		const dealRow = async (deal) => {
+			let row = page.locator(".daily-deal");
+			for (const part of deal.name.split(" · ")) row = row.filter({ hasText: part });
+			await row.first().waitFor();
+		};
+		await dealRow(firstDeal);
 		if (live) {
 			const home = await read("home/deals");
 			assert.equal(
@@ -121,11 +125,21 @@ try {
 			const first = home.plan.items[0];
 			assert.ok(first?.obligation && first.why?.trim());
 			const parts = first.why.split("\n").filter(Boolean);
-			await visibleText(parts.at(-1), false).waitFor({ timeout: 10000 });
+			// A ranked task can show its instructions instead of restating the review.
+			const task = home.other_work?.find(
+				(row) => row.source === "task" && first.obligation === "activity:" + row.id,
+			);
+			const lead = page.locator(".daily-lead");
+			const verdict = lead.getByText(parts.at(-1));
+			const instructions = task?.why?.text?.trim();
+			const recommendation = instructions
+				? verdict.or(lead.getByText(instructions))
+				: verdict;
+			await recommendation.filter({ visible: true }).first().waitFor({ timeout: 10000 });
 		}
 		if (seat === "admin") {
 			for (const deal of edition.deals.filter((d) => d.owner === "admin"))
-				await visibleText(deal.name).waitFor();
+				await dealRow(deal);
 			await page.screenshot({
 				path: join(dir, "admin-home.png"),
 				fullPage: true,
@@ -178,7 +192,7 @@ try {
 				home,
 				/^(?:My deals · €100,000\.00|(?:Meine Deals|Deal của tôi) · 100\.000,00\s€)$/m,
 			);
-			assert.ok(home.includes(edition.deals[33].name));
+			await dealRow(edition.deals[33]);
 			let weighted = 0,
 				open = 0;
 			for (const n of [32, 33]) {
