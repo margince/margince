@@ -86,7 +86,7 @@ func (f legacyRepairFixture) preview(t *testing.T) (datatask.ReviewRequest, home
 	var selected homeRepairTaskRef
 	err := f.e.DB().Tx(f.e.Admin(), func(tx pgx.Tx) error {
 		var err error
-		review, err = previewHomeRepairAfterTx(f.e.Admin(), tx, ids.Nil, 100, f.now)
+		review, err = previewHomeRepairSourceTx(f.e.Admin(), tx, repairSourceTask, ids.Nil, 100, f.now)
 		if err != nil {
 			return err
 		}
@@ -245,7 +245,7 @@ func TestReviewedLegacyRepairCannotAdmitAnUnresolvableSource(t *testing.T) {
 	t.Parallel()
 	f := seedLegacyRepair(t, true, "unresolved-legacy-reference")
 	if err := f.e.DB().Tx(f.e.Admin(), func(tx pgx.Tx) error {
-		review, err := previewHomeRepairAfterTx(f.e.Admin(), tx, ids.Nil, 100, f.now)
+		review, err := previewHomeRepairSourceTx(f.e.Admin(), tx, repairSourceTask, ids.Nil, 100, f.now)
 		if err != nil {
 			return err
 		}

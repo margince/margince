@@ -306,10 +306,6 @@ func chromeStarts(text string) []int {
 // a word boundary in BOTH pages found nothing — the boundaries do not line
 // up. Locating the head's opening words inside the other page finds the run
 // wherever it sits.
-func longestSharedRun(head, other string) string {
-	return longestSharedRunOf(head, other, false)
-}
-
 // longestSharedRunOf is longestSharedRun for a head already known to be valid
 // UTF-8 when headValid is set. The answer is the same either way; the flag only
 // spares re-validating it.
@@ -384,10 +380,6 @@ func tooLargeAShare(prefix string, pages []crawlPage) bool {
 
 // commonPrefix returns the longest rune-aligned prefix shared by a and b,
 // cut back to the last word boundary so a half-word is never left behind.
-func commonPrefix(a, b string) string {
-	return commonPrefixOf(a, b, false)
-}
-
 // commonPrefixOf is commonPrefix for an a already known to be valid UTF-8 when
 // aValid is set. It runs once per page pair per offset per round, so what it
 // scans is the whole cost of the stripper; the answer does not depend on the

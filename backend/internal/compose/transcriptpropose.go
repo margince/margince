@@ -39,8 +39,6 @@ import (
 )
 
 const (
-	// transcriptConfidenceFloor is where a firm reading starts (promiseband.Of).
-	transcriptConfidenceFloor = promiseband.FirmFloor
 	// maxTranscriptProposals caps one reading's yield: eight next steps from
 	// one meeting are a summary, not a reading.
 	maxTranscriptProposals = 5
@@ -385,7 +383,7 @@ func (step proposedStep) withheldOutcome() CommitmentOutcome {
 func stepEvidence(step proposedStep, lines []string, activityID ids.ActivityID) approvals.Evidence {
 	return approvals.Evidence{
 		Snippet:     quotedFromTranscript(step, lines),
-		SourceType:  string(recordTypeActivity),
+		SourceType:  transcriptTargetType,
 		SourceID:    activityID.UUID,
 		SourceLines: step.SourceLines,
 	}

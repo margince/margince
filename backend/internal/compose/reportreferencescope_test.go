@@ -426,3 +426,16 @@ func joinedAlias(expr string, aliases map[string]string) (string, bool) {
 	}
 	return "", false
 }
+
+// activityOwnRowFields names, per report, each dimension or filter read off
+// the base activity's own rows (its participants, its invitations) through a
+// correlated join. Those rows carry the activity's scope. The activity walk
+// applies it to t, so a report listed here must walk activities.
+var activityOwnRowFields = map[string]map[string]string{
+	"meeting-conversion": {
+		fieldMeetingHost: "the credited seats are read off the meeting's own participant and invitation rows",
+	},
+	"activities-by-kind": {
+		fieldHostUserID: "the credited seat is read off the meeting's own held transition, keyed by activity_id",
+	},
+}

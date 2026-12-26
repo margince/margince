@@ -23,7 +23,6 @@ import (
 	"slices"
 	"sort"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
@@ -308,12 +307,8 @@ func publishDraft(onDraft func(pageFactsResult), results []pageFactsResult, publ
 }
 
 // safeExtractPageFacts recovers a panic from extractPageFacts into an
-// ordinary error. Both crawlAndExtract and extractSite run this lane
-// from its own goroutine among up to pageExtractConcurrency siblings: an
-// unrecovered panic in any one of them kills the whole process — this
-// file's own "one page's failure costs that page's findings, never the
-// whole fan-out" contract must hold even when the failure is a panic,
-// not a returned error.
+// ordinary error. crawlAndExtract runs this lane in up to
+// pageExtractConcurrency goroutines, and one unrecovered panic kills the process.
 func safeExtractPageFacts(ctx context.Context, x evidenceExtractor, page crawlPage) (res pageFactsResult, err error) {
 	defer func() {
 		if p := recover(); p != nil {
@@ -362,73 +357,6 @@ func mergeInCommitOrder(crawl siteCrawl, results []pageFactsResult) pageFactsRes
 		}
 	}
 	return mergePageResults(ordered)
-}
-
-// progressReporter serializes the progress callback for the fan-out
-// spine: it fires from many goroutines at once, and locking here spares
-// the caller its own lock.
-func progressReporter(onPage func(done int)) func() {
-	var done atomic.Int32
-	var mu sync.Mutex
-	return func() {
-		n := int(done.Add(1))
-		if onPage == nil {
-			return
-		}
-		mu.Lock()
-		defer mu.Unlock()
-		onPage(n)
-	}
-}
-
-// extractSite runs the profile lane and the per-page fact lane in
-// parallel over ALREADY-crawled pages — the non-streaming spine the
-// unit tests drive directly; production overlaps via crawlAndExtract.
-func extractSite(ctx context.Context, x evidenceExtractor, pages []crawlPage, onPage func(done int)) siteExtraction {
-	var out siteExtraction
-
-	results := make([]pageFactsResult, len(pages))
-	errs := make([]error, len(pages))
-	report := progressReporter(onPage)
-	var wg sync.WaitGroup
-	sem := make(chan struct{}, pageExtractConcurrency)
-	for i, page := range pages {
-		wg.Add(1)
-		sem <- struct{}{}
-		go func() {
-			defer wg.Done()
-			defer func() { <-sem }()
-			results[i], errs[i] = safeExtractPageFacts(ctx, x, page)
-			report()
-		}()
-	}
-
-	var profileErr error
-	wg.Go(func() {
-		out.fields, profileErr = safeExtractProfile(ctx, x, pages)
-	})
-	wg.Wait()
-
-	var failed []error
-	kept := make([]pageFactsResult, 0, len(results))
-	for i, err := range errs {
-		if err != nil {
-			failed = append(failed, fmt.Errorf("page %s: %w", pages[i].URL, err))
-			if pages[i].Kind == companiesapi.SiteReadPageKindImpressum {
-				out.legalCensusIncomplete = true
-			}
-			continue
-		}
-		kept = append(kept, results[i])
-	}
-	if profileErr != nil {
-		failed = append(failed, fmt.Errorf("profile lane: %w", profileErr))
-	}
-	kept, chrome := suppressChromeEvidence(pages, kept)
-	x.reportDrops(ctx, "", chrome)
-	out.merged = mergePageResults(kept)
-	out.err = errors.Join(failed...)
-	return out
 }
 
 // pageKindsOf indexes the crawled pages' kinds by URL — what the legal

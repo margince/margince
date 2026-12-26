@@ -91,7 +91,7 @@ func consumePresentedToken(w http.ResponseWriter, r *http.Request, staging agent
 		httperr.Write(w, r, fmt.Errorf("agent gate: malformed %s: %w", approvalTokenHeader, apperrors.ErrApprovalTokenInvalid))
 		return tokenRedemption{}, true, false
 	}
-	_, diffHash, cErr := canonicalRESTCall(pol.Op, r.URL.Path, r.Header, body, keyBindsTheRetry)
+	_, diffHash, cErr := canonicalRESTCall(pol.Op, r.URL.Path, r.Header, body)
 	if cErr != nil {
 		httperr.Write(w, r, cErr)
 		return tokenRedemption{}, true, false
@@ -176,7 +176,7 @@ func refusesAPin(op string) bool {
 // staged change, so the approved retry is this exact request again.
 func stageRefusal(w http.ResponseWriter, r *http.Request, staging agents.Approvals, commands restCommandDeps, pol agentPolicy, body []byte) {
 	ctx := r.Context()
-	canonical, diffHash, cErr := canonicalRESTCall(pol.Op, r.URL.Path, r.Header, body, keyBindsTheRetry)
+	canonical, diffHash, cErr := canonicalRESTCall(pol.Op, r.URL.Path, r.Header, body)
 	if cErr != nil {
 		httperr.Write(w, r, cErr)
 		return
