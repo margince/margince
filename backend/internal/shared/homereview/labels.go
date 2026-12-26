@@ -89,7 +89,7 @@ func (in Input) keptLabels() Labels {
 	if p := in.Prior; p != nil && p.Reader == in.Reader && p.Day == in.Day {
 		return p.Labels
 	}
-	if in.verifiedLeadReads {
+	if len(in.verifiedLeadReads) > 0 {
 		return Labels{Records: in.Prior.Labels.Records}
 	}
 	return Labels{}

@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
@@ -146,9 +148,25 @@ func (scenario reviewRetry) run(t *testing.T) {
 	if !tomorrow.ReplacementAttempted || !tomorrow.At.Equal(now) {
 		t.Fatal("lost retry state after midnight")
 	}
-	if _, err := re.Owner.Exec(re.wsCtx, "UPDATE deal SET name=name || ' revised' WHERE name='Price'"); err != nil {
-		t.Fatal(err)
+	if !slices.Equal(tomorrow.Reads, first.Reads) {
+		t.Fatal("the later deal became a dependency of the earlier lead")
 	}
+	revise := func(read homereview.ReadProof) {
+		t.Helper()
+		for id, ref := range mixed.Labels.Records {
+			if ref == read.Ref {
+				reviewWriter(t, re)(`UPDATE deal SET name=name || ' revised' WHERE id=@id`, pgx.NamedArgs{"id": id})
+				return
+			}
+		}
+		t.Fatalf("missing deal alias %s", read.Ref)
+	}
+	revise(mixed.Reads[1])
+	untouched := refresh(time.Hour, deals)
+	if !untouched.At.Equal(now) || !untouched.ReplacementAttempted || !slices.Equal(untouched.Reads, first.Reads) || !slices.Contains(untouched.Decisions, first.Decisions[0]) {
+		t.Fatal("changing an unrelated deal reopened the buyer assessment")
+	}
+	revise(first.Reads[0])
 	// The prior review kept f1 and f2 for the two deals.
 	checkResolved(refresh(time.Hour, strings.NewReplacer("f1", "f3", "f3", "f1").Replace(resolved)))
 }

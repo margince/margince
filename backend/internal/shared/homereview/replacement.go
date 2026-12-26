@@ -22,7 +22,7 @@ func (in Input) Replacement(now time.Time) (Input, bool, error) {
 	}
 	for _, f := range in.Facts {
 		if f.Obligation && unclear[f.ID] {
-			in.Prior, in.QuietDeals, in.verifiedLeadReads = in.independentLeads(now), nil, false
+			in.Prior, in.QuietDeals, in.verifiedLeadReads = in.independentLeads(now), nil, nil
 			candidate, err := Prepare(in, now)
 			if err != nil {
 				return in, false, err
@@ -43,10 +43,11 @@ func (in Input) independentLeads(now time.Time) *Result {
 		return nil
 	}
 	p := in.Prior
-	kept := &Result{Reader: p.Reader, At: p.At, LeadSources: p.LeadSources, ActivitySources: p.ActivitySources, LeadEvidence: p.LeadEvidence}
+	kept := &Result{Reader: p.Reader, At: p.At, LeadSources: p.LeadSources, ActivitySources: p.ActivitySources, LeadEvidence: make(map[string]string)}
 	for _, d := range p.Decisions {
 		if d.LeadIntent != unclearIntent && strings.HasPrefix(p.LeadEvidence[d.ID], timelineOnly) {
 			kept.Decisions = append(kept.Decisions, d)
+			kept.LeadEvidence[d.ID] = p.LeadEvidence[d.ID]
 		}
 	}
 	if len(kept.Decisions) == 0 {

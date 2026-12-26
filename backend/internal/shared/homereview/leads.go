@@ -28,7 +28,7 @@ func (r *Review) CanReadRecord() bool {
 
 // VerifyLeadReads checks aliases that may change even within one day.
 func (in Input) VerifyLeadReads(ctx context.Context, now time.Time, check func(context.Context, time.Time, Input) func([]ReadProof) bool) Input {
-	in.verifiedLeadReads = false
+	in.verifiedLeadReads = nil
 	p := in.Prior
 	if check == nil || !in.priorEligible(now) || !p.UsedTools || len(p.LeadEvidence) == 0 {
 		return in
@@ -38,7 +38,19 @@ func (in Input) VerifyLeadReads(ctx context.Context, now time.Time, check func(c
 	replay := in
 	replay.Prior = &Result{Reader: p.Reader, Day: in.Day, Labels: Labels{Records: p.Labels.Records}}
 	verify := check(ctx, now, replay)
-	in.verifiedLeadReads = verify != nil && verify(p.Reads)
+	if verify == nil {
+		return in
+	}
+	if len(p.Reads) > 1 && p.hasSingleReadBatch() {
+		// Separate model calls never saw each other's observations.
+		for i := range p.Reads {
+			if verify(p.Reads[i : i+1]) {
+				in.verifiedLeadReads = append(in.verifiedLeadReads, p.Reads[i])
+			}
+		}
+	} else if verify(p.Reads) {
+		in.verifiedLeadReads = p.Reads
+	}
 	return in
 }
 
@@ -57,22 +69,19 @@ func (r *Review) reuseLead(f Fact, prior *Decision) bool {
 	if prior == nil || prior.Action == unknownAction && prior.LeadIntent != unclearIntent {
 		return false
 	}
-	p := r.input.Prior
-	saved := p.LeadEvidence[f.ID]
+	reads, saved := r.input.Prior.leadBatch(f.ID)
 	digest := r.leadDigest(f)
-	r.leadEvidence[f.ID] = timelineOnly + digest
-	if saved != timelineOnly+digest && saved != digest {
+	if saved != digest || slices.ContainsFunc(reads, func(read ReadProof) bool { return !slices.Contains(r.input.verifiedLeadReads, read) }) {
+		r.leadEvidence[f.ID] = timelineOnly + digest
 		return false
 	}
-	if saved == digest && p.UsedTools {
-		if !r.input.verifiedLeadReads {
-			return false
-		}
-		// A single surviving dependent answer still needs the whole alias chain.
-		r.inheritedReads = p.Reads
-		r.leadEvidence[f.ID] = saved
+	r.leadEvidence[f.ID] = batchEvidence(digest, reads)
+	if len(r.inheritedReads) == 0 {
+		r.inheritedReads = reads
+	} else if len(reads) > 0 && !slices.Equal(r.inheritedReads, reads) {
+		// Both slots are needed. Preserve alias order for replay.
+		r.inheritedReads = r.input.verifiedLeadReads
 	}
-
 	d := *prior
 	if d.Action == waitAction && d.Review != "" && d.Review <= r.input.Day {
 		d.Action, d.Review = checkFirst, ""
@@ -83,7 +92,51 @@ func (r *Review) reuseLead(f Fact, prior *Decision) bool {
 	return true
 }
 
-// Unmarked advice from a mixed review must prove every read, including older saved reviews.
+// A missing proof invalidates the assessment even if another batch still verifies.
+func (p Result) leadBatch(id string) ([]ReadProof, string) {
+	saved := p.LeadEvidence[id]
+	if digest, ok := strings.CutPrefix(saved, timelineOnly); ok {
+		return nil, digest
+	}
+	key, digest, tagged := strings.Cut(saved, ":")
+	if !tagged {
+		// Older decisions depend on the entire chain.
+		return p.Reads, saved
+	}
+	for i, read := range p.Reads {
+		if key == read.Digest {
+			return p.Reads[i : i+1], digest
+		}
+	}
+	if len(p.Reads) > 1 && saved == batchEvidence(digest, p.Reads) {
+		return p.Reads, digest
+	}
+	return nil, ""
+}
+
+func (p Result) hasSingleReadBatch() bool {
+	for id := range p.LeadEvidence {
+		if reads, _ := p.leadBatch(id); len(reads) == 1 {
+			return true
+		}
+	}
+	return false
+}
+
+// One batch can depend on every record opened during its own model run.
+func batchEvidence(digest string, reads []ReadProof) string {
+	if len(reads) == 0 {
+		return timelineOnly + digest
+	}
+	keys := []string{reads[0].Digest}
+	for i := 1; i < len(reads); i++ {
+		if reads[i] != reads[i-1] {
+			keys = append(keys, reads[i].Digest)
+		}
+	}
+	return strings.Join(keys, "+") + ":" + digest
+}
+
 const timelineOnly = "timeline:"
 
 const (

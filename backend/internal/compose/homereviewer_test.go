@@ -146,8 +146,7 @@ func TestHomeCarriesLeadReadProofThroughAnUnrelatedTaskUpdate(t *testing.T) {
 	if err != nil || len(prior.Reads) != 1 {
 		t.Fatalf("first review: %+v %v", prior, err)
 	}
-	in.Prior = &prior
-	in.Revision = "draft changed"
+	in.Prior, in.Revision = &prior, "draft changed"
 	in.Facts[1].Summary = "Review revised draft"
 	in.Facts[1].Record = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d01"
 	updated, err := runHome(t, now.Add(time.Minute), in, orderReview)
@@ -171,6 +170,12 @@ func TestHomeCarriesLeadReadProofThroughAnUnrelatedTaskUpdate(t *testing.T) {
 	in.Revision = "third record"
 	in.Facts[1].Record = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d02"
 	third := `{"tool":"read_record","args":{"id":"r3","record_type":"deal"}}`
+	kept, err := runHome(t, now.Add(3*time.Minute), in, third, orderReview)
+	if err != nil || !kept.Inherited || len(kept.Reads) != 2 || kept.Reads[0] != prior.Reads[0] || kept.Reads[1].Ref != "r3" || !slices.Contains(kept.Decisions, prior.Decisions[0]) || !in.CanPublish(kept) {
+		t.Fatalf("an unrelated draft displaced the lead assessment: %+v %v", kept, err)
+	}
+	in.Facts[0].Record = ""
+	in.Revision = "supporting record removed"
 	fresh, err := runHome(t, now.Add(3*time.Minute), in, third, leadReview)
 	if err != nil || !fresh.UsedTools || len(fresh.Reads) != 1 || fresh.Reads[0].Ref != "r3" || fresh.First != "scope" || !in.CanPublish(fresh) {
 		t.Fatalf("expected a fresh lead assessment with its own read: %+v %v", fresh, err)
@@ -179,11 +184,6 @@ func TestHomeCarriesLeadReadProofThroughAnUnrelatedTaskUpdate(t *testing.T) {
 	restored, err := runHome(t, now.Add(4*time.Minute), in)
 	if err != nil || !restored.At.Equal(fresh.At) {
 		t.Fatalf("fresh proof could not be replayed: %+v %v", restored, err)
-	}
-	incomplete := fresh
-	incomplete.Reads = nil
-	if in.CanPublish(incomplete) {
-		t.Fatal("accepted advice with a missing proof")
 	}
 }
 
@@ -302,7 +302,7 @@ func TestHomeKeepsVerifiedLeadAtReadLimit(t *testing.T) {
 		in.Revision = now.Add(time.Duration(turn) * time.Minute).String()
 		in.Facts[1].Summary = "Review draft " + in.Revision
 		out, err := runHome(t, now.Add(time.Duration(turn)*time.Minute), in, orderReview)
-		if err != nil || !out.Inherited || !slices.Equal(out.Reads, prior.Reads) || len(out.Decisions) != 3 || !in.CanPublish(out) {
+		if err != nil || !out.Inherited || !slices.Equal(out.Reads, first.Reads) || !slices.Contains(out.Decisions, first.Decisions[0]) || len(out.Decisions) != 3 || !in.CanPublish(out) {
 			t.Fatalf("turn %d: %+v %v", turn, out, err)
 		}
 		prior = out

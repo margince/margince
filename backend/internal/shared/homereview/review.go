@@ -36,7 +36,7 @@ type Input struct {
 	MembersPartial    bool `json:"-"`
 	Partial           bool
 	Prior             *Result
-	verifiedLeadReads bool
+	verifiedLeadReads []ReadProof
 }
 
 // Fact keeps each obligation separate even when several share a deal.
@@ -107,6 +107,11 @@ func (r Result) replayable() bool {
 			return false
 		}
 	}
+	for id, saved := range r.LeadEvidence {
+		if _, digest := r.leadBatch(id); saved != "" && digest == "" {
+			return false
+		}
+	}
 	return true
 }
 
@@ -167,7 +172,7 @@ func (r *Review) bindSources(out *Result) {
 		out.LeadEvidence = maps.Clone(out.LeadEvidence)
 		for _, d := range out.Decisions {
 			if digest, ok := out.LeadEvidence[d.ID]; ok {
-				out.LeadEvidence[d.ID] = strings.TrimPrefix(digest, timelineOnly)
+				out.LeadEvidence[d.ID] = batchEvidence(strings.TrimPrefix(digest, timelineOnly), r.Reads)
 			}
 		}
 	}
