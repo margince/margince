@@ -136,6 +136,15 @@ function lostRows(
   return before.some((row) => !visible.has(row.id));
 }
 
+function visibleLeads({ leads }: HomeDeals) {
+  return [
+    ...leads.rows,
+    ...(leads.folded?.entries ?? []),
+    ...(leads.prospects ?? []),
+    ...(leads.waiting ?? []),
+  ];
+}
+
 function narrowed(before: HomeDeals, after: HomeDeals) {
   return (
     (["deals", "leads", "other_work", "meetings"] as const).some(
@@ -149,7 +158,7 @@ function narrowed(before: HomeDeals, after: HomeDeals) {
         ),
     ) ||
     lostRows(before.deals, after.deals) ||
-    lostRows(before.leads.rows, after.leads.rows) ||
+    lostRows(visibleLeads(before), visibleLeads(after)) ||
     (before.review?.as_of && !after.review?.as_of)
   );
 }

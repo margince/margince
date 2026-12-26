@@ -178,7 +178,7 @@ func TestDealCheckCountsOnlyAnIndependentSellerTaskTwice(t *testing.T) {
 			t.Helper()
 			home := briefapi.HomeDeals{Deals: []commonapi.HomeDealRow{row}, Plan: &briefapi.HomePlan{Mode: mode, Items: items}}
 			home.Counts = homeCounts(home.Deals, nil, 0, nil, time.Time{}, time.UTC)
-			countSeparateTasks(&home)
+			countSeparateTasks(&home, planChecks(items))
 			split := home.Deals[0].SeparateTask
 			if home.Counts.WorkThrough != want || (split != nil && *split) != (want == 2) {
 				t.Fatalf("%s: want %d steps, got %+v", mode, want, home.Counts)
@@ -207,7 +207,12 @@ func TestHomeGroupsOnlyTheWaitingMessageThatTheDealRepresents(t *testing.T) {
 	deal := commonapi.HomeDealRow{Id: openapi_types.UUID(ids.NewV7()), State: commonapi.HomeDealRowStateActNow, CountsForToday: true,
 		Source: commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindRequest, Ref: &commonapi.AttentionSubject{Id: mail}}}
 	waiting := []briefapi.WorklistItem{{Id: mail.String(), Source: sourceWaiting, Level: levelPinned, Because: []briefapi.WorklistReason{{Kind: briefapi.WorklistReasonKindPinned}}}, {Id: "other", Source: sourceWaiting}}
-	other, pins := mergeHomeSteps(waiting, []commonapi.HomeDealRow{deal}, nil)
+	checks := planChecks([]briefapi.HomeDecision{{Obligation: reviewKey(deal), Action: briefapi.HomeDecisionActionCheck}})
+	both, _ := mergeHomeSteps(waiting[:1], []commonapi.HomeDealRow{deal}, nil, checks)
+	if len(both) != 1 || both[0].Id != mail.String() {
+		t.Fatal("a check with a colleague absorbed the buyer reply")
+	}
+	other, pins := mergeHomeSteps(waiting, []commonapi.HomeDealRow{deal}, nil, nil)
 	if len(other) != 1 || other[0].Id != "other" || len(pins) != 1 || pins[0] != reviewKey(deal) {
 		t.Fatalf("want the pin on the deal and the second mail separate, got %+v and %v", other, pins)
 	}

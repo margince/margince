@@ -150,7 +150,6 @@ func (s *Service) homeDealsIn(ctx context.Context) (briefapi.HomeDeals, error) {
 	}
 	carryReviewMoves(dealsRead.Rows, day.Queue)
 	other, meetings, systemRows := sortHomeDay(day.Queue, owned, represented)
-	other, pins := mergeHomeSteps(other, dealsRead.Rows, represented)
 	entitled := mayReadSystemIssues(ctx)
 	system := systemIssuesOf(systemRows, entitled)
 	var workspaceFailed []string
@@ -161,7 +160,6 @@ func (s *Service) homeDealsIn(ctx context.Context) (briefapi.HomeDeals, error) {
 	}
 	systemFailed := failedSystemSources(day, workspaceFailed)
 	system.State = sectionOf(len(system.Issues), dayErr, systemFailed, false)
-	counts := homeCounts(dealsRead.Rows, other, len(system.Issues), leads.Rows, asOf, loc)
 	out := briefapi.HomeDeals{
 		AsOf: asOf, RefreshState: dealsRead.RefreshState, Review: dealsRead.Review, Progress: dealsRead.Progress,
 		BriefGeneratedAt: dealsRead.BriefGeneratedAt,
@@ -169,7 +167,6 @@ func (s *Service) homeDealsIn(ctx context.Context) (briefapi.HomeDeals, error) {
 			OpenDeals: len(dealsRead.Rows), AmountTotalMinor: dealsRead.TotalMinor,
 			Currency: dealsRead.Currency, MaskedAmountsLeftOut: dealsRead.MaskedLeftOut, UnpricedDeals: dealsRead.Unpriced,
 		},
-		Counts:    counts,
 		Deals:     nonNil(dealsRead.Rows),
 		Leads:     leads,
 		OtherWork: nonNil(other),
@@ -185,9 +182,16 @@ func (s *Service) homeDealsIn(ctx context.Context) (briefapi.HomeDeals, error) {
 		Meetings:  sectionOf(len(meetings), dayErr, nil, false),
 	}
 	out.Plan = s.homePlan(ctx, &out, leadRows, dealsRead.NoPublication && dealsErr == nil && !slices.Contains(dealsRead.Failed, "review"))
+	checks := planChecks(out.Plan.Items)
+	steps, pins := mergeHomeSteps(out.OtherWork, out.Deals, represented, checks)
+	if len(steps) == 0 && len(out.OtherWork) != 0 {
+		out.Sections.OtherWork = sectionOf(0, dayErr, unavailableNames(day), hasLaterWork(day.Queue, asOf, loc))
+	}
+	out.OtherWork = steps
+	out.Counts = homeCounts(out.Deals, steps, len(system.Issues), leads.Rows, asOf, loc)
 	order := homeOrder(out, pins...)
 	out.PriorityOrder = &order
-	countSeparateTasks(&out)
+	countSeparateTasks(&out, checks)
 	slog.DebugContext(ctx, "Home plan assembled", "mode", out.Plan.Mode, "items", len(out.Plan.Items))
 	return out, nil
 }

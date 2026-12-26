@@ -132,10 +132,13 @@ func replyAliases(home briefapi.HomeDeals, reviewed map[string]bool) map[string]
 	return aliases
 }
 
-func dealRequestKeys(deals []commonapi.HomeDealRow) map[string]string {
+func dealRequestKeys(deals []commonapi.HomeDealRow, checks map[string]bool) map[string]string {
 	requests := map[string]string{}
 	for _, row := range deals {
-		if row.Source.Kind == commonapi.HomeDealSourceKindRequest && row.Source.Ref != nil && row.NotRight == nil && needsReaderNow(row) && (row.PrivateCheck == nil || !*row.PrivateCheck) {
+		if checks["deal:"+row.Id.String()] || row.PrivateCheck != nil && *row.PrivateCheck {
+			continue
+		}
+		if row.Source.Kind == commonapi.HomeDealSourceKindRequest && row.Source.Ref != nil && row.NotRight == nil && needsReaderNow(row) {
 			requests[row.Source.Ref.Id.String()] = reviewKey(row)
 		}
 	}
@@ -144,8 +147,8 @@ func dealRequestKeys(deals []commonapi.HomeDealRow) map[string]string {
 
 // A waiting message can also be the request on a deal. A pinned lead task
 // can already be the displayed attempt. Keep each pin on the row that survives.
-func mergeHomeSteps(other []briefapi.WorklistItem, deals []commonapi.HomeDealRow, represented map[string]bool) ([]briefapi.WorklistItem, []string) {
-	requests := dealRequestKeys(deals)
+func mergeHomeSteps(other []briefapi.WorklistItem, deals []commonapi.HomeDealRow, represented, checks map[string]bool) ([]briefapi.WorklistItem, []string) {
+	requests := dealRequestKeys(deals, checks)
 	kept := other[:0]
 	var pins []string
 	for _, item := range other {
@@ -229,11 +232,10 @@ func waitingBuyer(item briefapi.WorklistItem) bool {
 }
 
 // The seller still owes the task when the review asks for a separate check on the deal.
-func countSeparateTasks(home *briefapi.HomeDeals) {
+func countSeparateTasks(home *briefapi.HomeDeals, checks map[string]bool) {
 	if home.Plan == nil || (home.Plan.Mode != briefapi.HomePlanModePersonal && home.Plan.Mode != briefapi.HomePlanModeDated) {
 		return
 	}
-	checks := planChecks(home.Plan.Items)
 	for i := range home.Deals {
 		row := &home.Deals[i]
 		if !checks["deal:"+row.Id.String()] || row.PauseEndsAt != nil {

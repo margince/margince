@@ -116,21 +116,32 @@ it("expires protected data when a recheck hangs and rejects its late answer", as
   }
 });
 
-it("withdraws cached rows when the same loaded section returns fewer deals", async () => {
-  const client = new QueryClient();
-  const options = { ...homeDealsOptions("scope"), staleTime: 0 };
-  const board = homeDealRowsOptions("scope", ["a"]);
-  const keep = dealRow("b", "waiting");
-  const before = homeDeals([dealRow("a", "waiting"), keep]);
-  const after = homeDeals([keep]);
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json(after)));
-  client.setQueryData(options.queryKey, before);
-  client.setQueryData(board.queryKey, { deals: before.deals });
-  await client.fetchQuery(options);
-  expect(client.getQueryData(board.queryKey)).toBeUndefined();
-  expect(client.getQueryData(options.queryKey)).toEqual(after);
-  client.clear();
-});
+it.each(["deal", "folded", "prospects", "waiting"])(
+  "withdraws cached rows when a loaded section loses %s",
+  async (section) => {
+    const client = new QueryClient();
+    const options = { ...homeDealsOptions("scope"), staleTime: 0 };
+    const board = homeDealRowsOptions("scope", ["a"]);
+    const keep = dealRow("b", "waiting");
+    const before = homeDeals(
+      section === "deal" ? [dealRow("a", "waiting"), keep] : [keep],
+    );
+    const lead = { id: "a", name: "Buyer", score: 20 };
+    if (section === "folded")
+      before.leads.folded = { count: 1, entries: [lead] };
+    if (section === "prospects") before.leads.prospects = [lead];
+    if (section === "waiting")
+      before.leads.waiting = [{ ...lead, replied_at: before.as_of }];
+    const after = homeDeals([keep]);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json(after)));
+    client.setQueryData(options.queryKey, before);
+    client.setQueryData(board.queryKey, { deals: before.deals });
+    await client.fetchQuery(options);
+    expect(client.getQueryData(board.queryKey)).toBeUndefined();
+    expect(client.getQueryData(options.queryKey)).toEqual(after);
+    client.clear();
+  },
+);
 
 it("withdraws the board in the same tab when a successful Home response loses advice", async () => {
   const client = new QueryClient();

@@ -405,7 +405,7 @@ func TestOnlyTheDisplayedLeadAttemptAbsorbsItsUrgentTask(t *testing.T) {
 	queue[0].Level = levelPinned
 	queue[0].Because = []briefapi.WorklistReason{{Kind: briefapi.WorklistReasonKindPinned}}
 	other, _, _ := sortHomeDay(queue, nil, day.represented)
-	other, pins := mergeHomeSteps(other, nil, day.represented)
+	other, pins := mergeHomeSteps(other, nil, day.represented, nil)
 	order := homeOrder(briefapi.HomeDeals{Leads: leads, OtherWork: other}, pins...)
 	if len(order) == 0 || order[0].Obligation != "lead:"+lead.ID.String() {
 		t.Fatalf("lost the pinned attempt: %+v", order)
