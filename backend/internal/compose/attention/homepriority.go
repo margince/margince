@@ -132,10 +132,46 @@ func replyAliases(home briefapi.HomeDeals, reviewed map[string]bool) map[string]
 	return aliases
 }
 
+func dealRequestKeys(deals []commonapi.HomeDealRow) map[string]string {
+	requests := map[string]string{}
+	for _, row := range deals {
+		if row.Source.Kind == commonapi.HomeDealSourceKindRequest && row.Source.Ref != nil && row.NotRight == nil && needsReaderNow(row) && (row.PrivateCheck == nil || !*row.PrivateCheck) {
+			requests[row.Source.Ref.Id.String()] = reviewKey(row)
+		}
+	}
+	return requests
+}
+
+// A waiting message can also be the request on a deal. A pinned lead task
+// can already be the displayed attempt. Keep each pin on the row that survives.
+func mergeHomeSteps(other []briefapi.WorklistItem, deals []commonapi.HomeDealRow, represented map[string]bool) ([]briefapi.WorklistItem, []string) {
+	requests := dealRequestKeys(deals)
+	kept := other[:0]
+	var pins []string
+	for _, item := range other {
+		var key string
+		switch {
+		case item.Source == sourceWaiting:
+			key = requests[item.Id]
+		case item.Source == sourceTask && buildsPipeline(item) && represented[item.Id]:
+			key = "lead:" + item.Subject.Id.String()
+		}
+		if key == "" {
+			kept = append(kept, item)
+			key = workObligation(item)
+		}
+		if pinnedWork(item) && key != "" {
+			pins = append(pins, key)
+		}
+	}
+	return kept, pins
+}
+
 // The briefing and OtherWork share one order. Starting from factual order
 // keeps ties stable when live work overtakes a recommendation.
-func homeOrder(home briefapi.HomeDeals) []briefapi.HomePriorityRef {
+func homeOrder(home briefapi.HomeDeals, pins ...string) []briefapi.HomePriorityRef {
 	var bands priorityGroups
+	bands[protectedWork] = pins
 	requests := bands.collectWork(home)
 	bands.collectBuyers(home, requests)
 	reviewed := map[string]bool{}

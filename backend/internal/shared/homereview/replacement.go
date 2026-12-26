@@ -4,7 +4,6 @@
 package homereview
 
 import (
-	"errors"
 	"strings"
 	"time"
 )
@@ -22,15 +21,16 @@ func (in Input) Replacement(now time.Time) (Input, bool, error) {
 	}
 	for _, f := range in.Facts {
 		if f.Obligation && unclear[f.ID] {
-			in.Prior, in.QuietDeals, in.verifiedLeadReads = in.independentLeads(now), nil, nil
-			candidate, err := Prepare(in, now)
+			clean := in
+			clean.Prior, clean.QuietDeals, clean.verifiedLeadReads = in.independentLeads(now), nil, nil
+			candidate, err := Prepare(clean, now)
 			if err != nil {
 				return in, false, err
 			}
 			if candidate.input.Partial || len(candidate.input.Facts) != len(in.Facts) {
-				return in, false, errors.New("home review deferred: the complete assessment exceeds the evidence limit")
+				return in, false, nil
 			}
-			return in, true, nil
+			return clean, true, nil
 		}
 	}
 	return in, false, nil

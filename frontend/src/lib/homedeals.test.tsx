@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { homeDeals } from "../testing/home.fixtures";
+import { dealRow, homeDeals } from "../testing/home.fixtures";
 import { meFixture, READS_RECORDS } from "../testing/mefixture";
 import { healthScope } from "./healthscopekey";
 import {
@@ -114,6 +114,22 @@ it("expires protected data when a recheck hangs and rejects its late answer", as
     client.clear();
     vi.useRealTimers();
   }
+});
+
+it("withdraws cached rows when the same loaded section returns fewer deals", async () => {
+  const client = new QueryClient();
+  const options = { ...homeDealsOptions("scope"), staleTime: 0 };
+  const board = homeDealRowsOptions("scope", ["a"]);
+  const keep = dealRow("b", "waiting");
+  const before = homeDeals([dealRow("a", "waiting"), keep]);
+  const after = homeDeals([keep]);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json(after)));
+  client.setQueryData(options.queryKey, before);
+  client.setQueryData(board.queryKey, { deals: before.deals });
+  await client.fetchQuery(options);
+  expect(client.getQueryData(board.queryKey)).toBeUndefined();
+  expect(client.getQueryData(options.queryKey)).toEqual(after);
+  client.clear();
 });
 
 it("withdraws the board in the same tab when a successful Home response loses advice", async () => {

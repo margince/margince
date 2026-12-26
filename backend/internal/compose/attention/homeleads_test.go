@@ -402,7 +402,14 @@ func TestOnlyTheDisplayedLeadAttemptAbsorbsItsUrgentTask(t *testing.T) {
 		{Id: task.String(), Source: sourceTask, Subject: aboutRecord(subjectLead, lead.ID), Urgent: new(true)},
 		{Id: "second", Source: sourceTask, Subject: aboutRecord(subjectLead, lead.ID), Urgent: new(true)},
 	}
+	queue[0].Level = levelPinned
+	queue[0].Because = []briefapi.WorklistReason{{Kind: briefapi.WorklistReasonKindPinned}}
 	other, _, _ := sortHomeDay(queue, nil, day.represented)
+	other, pins := mergeHomeSteps(other, nil, day.represented)
+	order := homeOrder(briefapi.HomeDeals{Leads: leads, OtherWork: other}, pins...)
+	if len(order) == 0 || order[0].Obligation != "lead:"+lead.ID.String() {
+		t.Fatalf("lost the pinned attempt: %+v", order)
+	}
 	counts := homeCounts(nil, other, 0, leads.Rows, day.asOf, day.loc)
 	if len(leads.Rows) != 1 || len(other) != 1 || other[0].Id != "second" || counts.WorkThrough != 2 {
 		t.Fatalf("lost a second task or repeated an attempt: %+v, %+v", other, counts)

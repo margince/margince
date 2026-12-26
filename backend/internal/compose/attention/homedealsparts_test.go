@@ -201,3 +201,14 @@ func TestDealCheckCountsOnlyAnIndependentSellerTaskTwice(t *testing.T) {
 		verify(0, check)
 	}
 }
+
+func TestHomeGroupsOnlyTheWaitingMessageThatTheDealRepresents(t *testing.T) {
+	mail := openapi_types.UUID(ids.NewV7())
+	deal := commonapi.HomeDealRow{Id: openapi_types.UUID(ids.NewV7()), State: commonapi.HomeDealRowStateActNow, CountsForToday: true,
+		Source: commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindRequest, Ref: &commonapi.AttentionSubject{Id: mail}}}
+	waiting := []briefapi.WorklistItem{{Id: mail.String(), Source: sourceWaiting, Level: levelPinned, Because: []briefapi.WorklistReason{{Kind: briefapi.WorklistReasonKindPinned}}}, {Id: "other", Source: sourceWaiting}}
+	other, pins := mergeHomeSteps(waiting, []commonapi.HomeDealRow{deal}, nil)
+	if len(other) != 1 || other[0].Id != "other" || len(pins) != 1 || pins[0] != reviewKey(deal) {
+		t.Fatalf("want the pin on the deal and the second mail separate, got %+v and %v", other, pins)
+	}
+}

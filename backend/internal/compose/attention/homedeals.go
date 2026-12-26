@@ -150,6 +150,7 @@ func (s *Service) homeDealsIn(ctx context.Context) (briefapi.HomeDeals, error) {
 	}
 	carryReviewMoves(dealsRead.Rows, day.Queue)
 	other, meetings, systemRows := sortHomeDay(day.Queue, owned, represented)
+	other, pins := mergeHomeSteps(other, dealsRead.Rows, represented)
 	entitled := mayReadSystemIssues(ctx)
 	system := systemIssuesOf(systemRows, entitled)
 	var workspaceFailed []string
@@ -184,7 +185,7 @@ func (s *Service) homeDealsIn(ctx context.Context) (briefapi.HomeDeals, error) {
 		Meetings:  sectionOf(len(meetings), dayErr, nil, false),
 	}
 	out.Plan = s.homePlan(ctx, &out, leadRows, dealsRead.NoPublication && dealsErr == nil && !slices.Contains(dealsRead.Failed, "review"))
-	order := homeOrder(out)
+	order := homeOrder(out, pins...)
 	out.PriorityOrder = &order
 	countSeparateTasks(&out)
 	slog.DebugContext(ctx, "Home plan assembled", "mode", out.Plan.Mode, "items", len(out.Plan.Items))

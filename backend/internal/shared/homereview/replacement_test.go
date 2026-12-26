@@ -51,8 +51,8 @@ func TestReplacementRequiresUncertaintyAndCompleteCoverage(t *testing.T) {
 	for i := range 100 {
 		in.Facts = append(in.Facts, Fact{ID: fmt.Sprint(i), Kind: leadKind})
 	}
-	if _, reset, err := in.Replacement(now); err == nil || reset {
-		t.Fatal("allowed partial replacement")
+	if fallback, reset, err := in.Replacement(now); err != nil || reset || fallback.Prior != in.Prior {
+		t.Fatalf("oversized replacement must keep the ordinary review and its proofs: %v", err)
 	}
 }
 

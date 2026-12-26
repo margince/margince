@@ -12,6 +12,7 @@ import {
   withLeads,
 } from "../../testing/home.fixtures";
 import { drawerLists } from "./home.drawerread";
+import { liveEntry } from "./home.pinned";
 import {
   buildQueue,
   namesEntry,
@@ -220,6 +221,17 @@ it("keeps a separate check when only the task position survives", () => {
     "activity:b",
     "deal:a",
   ]);
+  expect(liveEntry(day, "activity:b")).toMatchObject({
+    kind: "deal",
+    deal: { id: "a" },
+  });
+  expect(liveEntry({ ...day, plan: undefined }, "activity:b")?.key).toBe(
+    "activity:b",
+  );
+  expect(
+    liveEntry({ ...day, deals: [{ ...row, action: undefined }] }, "activity:b"),
+  ).toBeUndefined();
+  expect(liveEntry({ ...day, deals: [] }, "activity:b")).toBeUndefined();
   for (const separate_task of [true, undefined]) {
     const waiting = buildQueue({
       ...day,

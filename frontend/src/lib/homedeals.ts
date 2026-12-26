@@ -128,6 +128,14 @@ const checked = new WeakMap<
   object,
   { until: number; timer: ReturnType<typeof setTimeout> }
 >();
+function lostRows(
+  before: readonly { id: string }[],
+  after: readonly { id: string }[],
+) {
+  const visible = new Set(after.map((row) => row.id));
+  return before.some((row) => !visible.has(row.id));
+}
+
 function narrowed(before: HomeDeals, after: HomeDeals) {
   return (
     (["deals", "leads", "other_work", "meetings"] as const).some(
@@ -140,6 +148,8 @@ function narrowed(before: HomeDeals, after: HomeDeals) {
           before.meetings.length === 0
         ),
     ) ||
+    lostRows(before.deals, after.deals) ||
+    lostRows(before.leads.rows, after.leads.rows) ||
     (before.review?.as_of && !after.review?.as_of)
   );
 }

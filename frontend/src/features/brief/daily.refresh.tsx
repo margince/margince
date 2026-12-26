@@ -44,6 +44,8 @@ export function DailyRefresh({
   const wait = details?.retry_after_ms;
   const timed = typeof wait === "number" && wait > 0;
 
+  const legacy = state === undefined && refresh.isSuccess;
+  const now = useNow(legacy ? 15_000 : 0);
   if (timed) {
     return (
       <>
@@ -56,7 +58,10 @@ export function DailyRefresh({
       </>
     );
   }
-  const queued = state === "queued" || state === "running";
+  const queued =
+    state === "queued" ||
+    state === "running" ||
+    (legacy && now - refresh.submittedAt < 10 * 60_000);
   return (
     <>
       {prepared}

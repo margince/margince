@@ -354,6 +354,9 @@ func TestHomePromotesBothBuyerRequestsOnOneDeal(t *testing.T) {
 		t.Helper()
 		home := homeDealsAt(t, e, stored.perms, now)
 		row := homeRowsOf(home)[deal]
+		if home.Counts.WorkThrough != 2 {
+			t.Errorf("%s: want two buyer replies, got counts %+v and %d other rows", stage, home.Counts, len(home.OtherWork))
+		}
 		sources := map[string]string{}
 		for _, item := range home.OtherWork {
 			if item.Source == briefapi.WorklistItemSourceTask && item.SourceRecord != nil {

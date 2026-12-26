@@ -53,6 +53,8 @@ it("keeps the preparation time and follows the server job across reload", async 
   const request = () =>
     screen.getByRole("button", { name: en["home.refresh.request"] });
   await user.click(request());
+  expect(await screen.findByText(en["home.refresh.queued"])).toBeTruthy();
+  expect(request().hasAttribute("disabled")).toBe(true);
   view.rerender(
     header("complete", "2026-12-17T07:30:00Z", undefined, "running"),
   );
