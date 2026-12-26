@@ -32,8 +32,10 @@ function frontWith(rec: Recommendation): DailyFront {
       partial: false,
       stale: false,
     },
+    priorities: new Map(),
     urgent: [],
     round: [],
+    queue: [],
   };
 }
 
@@ -108,7 +110,7 @@ it("keeps a verified task on the front page even outside every list", () => {
   render(
     <DailyPriority
       data={data}
-      front={dailyFront(data, [])}
+      front={dailyFront(data)}
       stale={false}
       pending={false}
     />,
@@ -126,12 +128,12 @@ it("keeps a working plan during the first read without inventing a review", () =
   render(
     <DailyPriority
       data={undefined}
-      front={dailyFront(undefined, [])}
+      front={dailyFront(undefined)}
       stale={false}
       pending
     />,
   );
-  expect(screen.getByText(en["homeReview.steps"])).toBeTruthy();
+  expect(screen.getByText(en["common.loading"])).toBeTruthy();
   expect(
     screen
       .getByRole("link", { name: en["home.workThrough"] })
@@ -151,12 +153,12 @@ it("dates the last review separately from the working steps", () => {
   render(
     <DailyPriority
       data={data}
-      front={dailyFront(data, [])}
+      front={dailyFront(data)}
       stale={false}
       pending={false}
     />,
   );
-  expect(screen.getByText(en["homeReview.steps"])).toBeTruthy();
+  expect(screen.getByText(en["homeReview.pending"])).toBeTruthy();
   expect(screen.getByText(/AI review from/)).toBeTruthy();
   expect(screen.queryByText(en["daily.priority.suggestedByAi"])).toBeNull();
 });

@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 	"time"
 
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
@@ -115,13 +116,25 @@ func leadEngagement(d homereview.Decision) *commonapi.LeadEngagement {
 	return nil
 }
 
+// Keep the history for validation. On a card it often repeats the reason verbatim.
+func leadAdviceText(d homereview.Decision) string {
+	if strings.TrimSpace(d.NextStep) == "" || strings.TrimSpace(d.Why) == "" {
+		return d.LeadReason()
+	}
+	if strings.EqualFold(strings.TrimSpace(d.Why), strings.TrimSpace(d.NextStep)) {
+		return strings.TrimSpace(d.NextStep)
+	}
+	d.Happened = ""
+	return d.LeadReason()
+}
+
 // ApplyLeadAdvice keeps a pitch visible without asking its owner to reply.
 func ApplyLeadAdvice(lead *commonapi.Lead, d homereview.Decision) {
 	if d.PriorityOnly {
 		return
 	}
 	lead.LeadEngagement = leadEngagement(d)
-	if reason := d.LeadReason(); reason != "" {
+	if reason := leadAdviceText(d); reason != "" {
 		lead.AssessmentReason = &reason
 	}
 	lead.LeadIntent, lead.SuggestDeal = LeadAdvice(d)

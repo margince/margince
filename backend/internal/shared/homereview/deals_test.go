@@ -5,6 +5,7 @@ package homereview
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -160,5 +161,71 @@ func TestShortenedDealCannotSeedAnotherReview(t *testing.T) {
 	next, err := Prepare(in, now.Add(time.Hour))
 	if err != nil || !next.NeedsModel() {
 		t.Fatalf("shortened evidence reused: %v", err)
+	}
+}
+
+func TestLeadProofCannotAuthorizeAChangedDeal(t *testing.T) {
+	in, now := reviewedDeal(t)
+	in.Prior.LeadSources = true
+	in.Prior.LeadEvidence = map[string]string{"deal:a": "obsolete"}
+	in.Facts[0].Entries[0].Text = "The buyer approved the purchase."
+	review, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !review.NeedsModel() || !strings.Contains(review.Evidence, "approved the purchase") {
+		t.Fatal("reused a brief without its deal proof")
+	}
+}
+
+func TestLeadEvidenceCannotExtendAnExpiredDealBrief(t *testing.T) {
+	in, now := reviewedDeal(t)
+	in.Prior.LeadSources = true
+	in.Prior.LeadEvidence = map[string]string{"deal:a": "obsolete"}
+	in.Prior.Next = now
+	r, err := Prepare(in, now)
+	if err != nil || !r.NeedsModel() || !strings.Contains(r.Evidence, "Inspection") {
+		t.Fatalf("expired deal bypassed review: %v", err)
+	}
+}
+
+func TestQuietImportRetainsOnlyTheProvenLeadFromAMixedReview(t *testing.T) {
+	t.Parallel()
+	in, now := reviewedDeal(t)
+	in.Facts = append(in.Facts, Fact{ID: "lead:buyer", Kind: leadKind, Summary: "Planning next year."})
+	first, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := first.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f2","action":"routine","why":"Wait for budget approval.","lead_intent":"prospect"}]}`))
+	if err != nil || len(saved.Decisions) != 2 {
+		t.Fatalf("mixed review: %+v, %v", saved, err)
+	}
+	in.Prior = &saved
+	in.Revision = "import"
+	for i := range 25 {
+		in.Facts = append(in.Facts, Fact{ID: fmt.Sprintf("lead:%d", i), Kind: leadKind, Summary: "Vendor introduction."})
+	}
+	r, err := Prepare(in, now.Add(time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.reused) != 1 || r.reused[0] != saved.Decisions[0] || !strings.Contains(r.Evidence, "Inspection") {
+		t.Fatal("the partial import must reopen the deal and retain the independent lead")
+	}
+	var answers []string
+	for _, f := range in.Facts {
+		if ref, ok := r.ids.RefOf(f.ID); ok {
+			answers = append(answers, fmt.Sprintf(`{"id":%q,"action":"routine","why":"Wait for a reply."}`, ref))
+		}
+	}
+	out, err := r.Accept(json.RawMessage(`{"first":"","decisions":[` + strings.Join(answers, ",") + `]}`))
+	if err != nil || !out.Partial || len(out.Decisions) != 26 || len(out.LeadEvidence) != 25 || len(out.DealEvidence) != 0 {
+		t.Fatalf("partial review: %d decisions, %d lead proofs, %d deal proofs, %v", len(out.Decisions), len(out.LeadEvidence), len(out.DealEvidence), err)
+	}
+	for _, d := range out.Decisions {
+		if strings.HasPrefix(d.ID, "lead:") && out.LeadEvidence[d.ID] == "" {
+			t.Fatalf("missing proof for %s", d.ID)
+		}
 	}
 }

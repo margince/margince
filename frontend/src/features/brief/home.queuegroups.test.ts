@@ -4,7 +4,7 @@
 import { expect, it } from "vitest";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { dealRow, leadRow, taskRow } from "../../testing/home.fixtures";
-import type { ListView } from "./home.drawerread";
+import { DRAWER_LISTS, drawerLists, type ListView } from "./home.drawerread";
 import type { QueueEntry } from "./home.queue";
 import { queueGroups } from "./home.queuegroups";
 
@@ -151,5 +151,27 @@ it("leaves Focus and Decisions as one list with no heading", () => {
   const rows = [other("a"), deal("b", "act_now")];
   for (const view of ["focus", "decisions"] as const) {
     expect(queueGroups(view, rows)).toEqual([{ key: view, rows }]);
+  }
+});
+
+it("lists every row counted by each drawer tab once, including the promoted row", () => {
+  const queue = [
+    lead("ask", "reply_due"),
+    lead("call", "attempt_due"),
+    other("reply", { source: "awaiting_reply" }),
+    other("choice", { category: "decisions" }),
+    deal("deal", "waiting"),
+    deal("check", "waiting", {}, "check"),
+  ];
+  const lists = { ...drawerLists(undefined, queue), focus: queue.slice(0, 2) };
+  expect(lists.waiting.map((row) => row.key)).toEqual(["reply", "deal"]);
+  expect(lists.decisions.map((row) => row.key)).toEqual(["choice"]);
+  for (const view of DRAWER_LISTS) {
+    const entries = lists[view];
+    const shown = queueGroups(view, entries, "call").flatMap(
+      (group) => group.rows,
+    );
+    expect(shown.length, view).toBe(entries.length);
+    expect(new Set(shown), view).toEqual(new Set(entries));
   }
 });

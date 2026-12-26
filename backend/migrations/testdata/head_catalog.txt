@@ -8947,6 +8947,7 @@ public.lead_manual_signal_pkey CREATE UNIQUE INDEX lead_manual_signal_pkey ON pu
 public.lead_origin acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.lead_origin.active boolean NOT NULL gen=- def=true
 public.lead_origin.created_at timestamp with time zone NOT NULL gen=- def=now()
+public.lead_origin.home_day_version_lead_origin CREATE TRIGGER home_day_version_lead_origin AFTER INSERT OR DELETE OR UPDATE OF key, label, label_key ON public.lead_origin FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
 public.lead_origin.id uuid NOT NULL gen=- def=uuidv7()
 public.lead_origin.intent text NOT NULL gen=- def='neutral'::text
 public.lead_origin.key text NOT NULL gen=- def=-

@@ -134,7 +134,7 @@ func TestHomeQueuesOnlyReviewedOffersStillWaitingForAReply(t *testing.T) {
 	if review.First == nil || *review.First != "sent:"+sent.String() || len(review.Decisions) != 1 || review.Coverage != briefapi.HomeReviewCoveragePartial {
 		t.Fatalf("stale offer remained: %+v", review)
 	}
-	ReviewedRanks(&review).orderWork(day.Queue)
+	homeOrder(briefapi.HomeDeals{AsOf: at, Plan: &briefapi.HomePlan{Items: review.Decisions}, OtherWork: day.Queue})
 	if len(day.Queue) != 2 || day.Queue[0].Id != sent.String() || day.Queue[0].Source != sourceAwaitingReply {
 		t.Fatalf("unexpected follow-ups: %+v", day.Queue)
 	}

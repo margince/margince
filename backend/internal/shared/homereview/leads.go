@@ -21,11 +21,16 @@ import (
 // NeedsModel excludes leads whose current evidence has already been assessed.
 func (r *Review) NeedsModel() bool { return len(r.input.Facts) > len(r.reused) }
 
+// CanReadRecord reserves room for inherited proofs before offering a new read.
+func (r *Review) CanReadRecord() bool {
+	return len(r.inheritedReads)+len(r.Reads) < MaxReadProofs
+}
+
 // VerifyLeadReads checks aliases that may change even within one day.
 func (in Input) VerifyLeadReads(ctx context.Context, now time.Time, check func(context.Context, time.Time, Input) func([]ReadProof) bool) Input {
+	in.verifiedLeadReads = nil
 	p := in.Prior
-	if check == nil || p == nil || p.Reader != in.Reader || !p.SourcesKnown() || p.At.After(now) ||
-		len(p.LeadEvidence) == 0 || !p.UsedTools || !p.replayable() || len(p.Reads) >= MaxReadProofs {
+	if check == nil || !in.priorEligible(now) || !p.UsedTools || len(p.LeadEvidence) == 0 {
 		return in
 	}
 	// Verification needs all current facts, including leads that would
@@ -33,44 +38,51 @@ func (in Input) VerifyLeadReads(ctx context.Context, now time.Time, check func(c
 	replay := in
 	replay.Prior = &Result{Reader: p.Reader, Day: in.Day, Labels: Labels{Records: p.Labels.Records}}
 	verify := check(ctx, now, replay)
-	in.verifiedLeadReads = verify != nil && verify(p.Reads)
-	return in
-}
-
-func (in Input) leadAdvice(now time.Time) map[string]Decision {
-	p := in.Prior
-	if p == nil || !p.SourcesKnown() || p.Reader != in.Reader || p.At.After(now) || len(p.LeadEvidence) == 0 {
-		return nil
+	if verify == nil {
+		return in
 	}
-	// Never carry unverifiable prose or crowd out the new review's record.
-	if !p.replayable() || len(p.Reads) >= MaxReadProofs {
-		return nil
-	}
-	if p.UsedTools && !in.verifiedLeadReads {
-		return nil
-	}
-	out := make(map[string]Decision, len(p.LeadEvidence))
-	for _, d := range p.Decisions {
-		// Withheld content stays unclear until access or evidence changes.
-		if p.LeadEvidence[d.ID] != "" && (d.Action != unknownAction || d.LeadIntent == unclearIntent) {
-			out[d.ID] = d
+	if len(p.Reads) > 1 && p.hasSingleReadBatch() {
+		// Separate model calls never saw each other's observations.
+		for i := range p.Reads {
+			if verify(p.Reads[i : i+1]) {
+				in.verifiedLeadReads = append(in.verifiedLeadReads, p.Reads[i])
+			}
 		}
+	} else if verify(p.Reads) {
+		in.verifiedLeadReads = p.Reads
 	}
-	return out
+	return in
 }
 
 // The seller's local day and sync timestamps are not sales evidence. The
 // scheduler discards previous advice when the reader's authority changes.
-func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
+func (r *Review) leadDigest(f Fact) string {
+	return fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q/%q/%t/%#v", r.input.Policy, r.input.Language, r.dueReached(f), f)))
+}
+
+func (r *Review) reuseLead(f Fact, prior *Decision) bool {
 	if r.leadEvidence == nil {
 		r.leadEvidence = make(map[string]string)
 	}
-	digest := fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q/%q/%t/%#v", r.input.Policy, r.input.Language, r.dueReached(f), f)))
-	r.leadEvidence[f.ID] = digest
-	d, ok := prior[f.ID]
-	if !ok || r.input.Prior.LeadEvidence[f.ID] != digest {
+	// Rotation needs the full roster. Only fingerprint new leads that make the cut.
+	r.leadEvidence[f.ID] = ""
+	if prior == nil || prior.Action == unknownAction && prior.LeadIntent != unclearIntent {
 		return false
 	}
+	reads, saved := r.input.Prior.leadBatch(f.ID)
+	digest := r.leadDigest(f)
+	if saved != digest || slices.ContainsFunc(reads, func(read ReadProof) bool { return !slices.Contains(r.input.verifiedLeadReads, read) }) {
+		r.leadEvidence[f.ID] = timelineOnly + digest
+		return false
+	}
+	r.leadEvidence[f.ID] = batchEvidence(digest, reads)
+	if len(r.inheritedReads) == 0 {
+		r.inheritedReads = reads
+	} else if len(reads) > 0 && !slices.Equal(r.inheritedReads, reads) {
+		// Both slots are needed. Preserve alias order for replay.
+		r.inheritedReads = r.input.verifiedLeadReads
+	}
+	d := *prior
 	if d.Action == waitAction && d.Review != "" && d.Review <= r.input.Day {
 		d.Action, d.Review = checkFirst, ""
 		d.NextStep = langcopy.For(r.input.Language).Say(handoffWords.FollowUp)
@@ -79,6 +91,53 @@ func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
 	r.reused = append(r.reused, d)
 	return true
 }
+
+// A missing proof invalidates the assessment even if another batch still verifies.
+func (p Result) leadBatch(id string) ([]ReadProof, string) {
+	saved := p.LeadEvidence[id]
+	if digest, ok := strings.CutPrefix(saved, timelineOnly); ok {
+		return nil, digest
+	}
+	key, digest, tagged := strings.Cut(saved, ":")
+	if !tagged {
+		// Older decisions depend on the entire chain.
+		return p.Reads, saved
+	}
+	for i, read := range p.Reads {
+		if key == read.Digest {
+			return p.Reads[i : i+1], digest
+		}
+	}
+	if len(p.Reads) > 1 && saved == batchEvidence(digest, p.Reads) {
+		return p.Reads, digest
+	}
+	return nil, ""
+}
+
+func (p Result) hasSingleReadBatch() bool {
+	for id := range p.LeadEvidence {
+		if reads, _ := p.leadBatch(id); len(reads) == 1 {
+			return true
+		}
+	}
+	return false
+}
+
+// One batch can depend on every record opened during its own model run.
+func batchEvidence(digest string, reads []ReadProof) string {
+	if len(reads) == 0 {
+		return timelineOnly + digest
+	}
+	keys := []string{reads[0].Digest}
+	for i := 1; i < len(reads); i++ {
+		if reads[i] != reads[i-1] {
+			keys = append(keys, reads[i].Digest)
+		}
+	}
+	return strings.Join(keys, "+") + ":" + digest
+}
+
+const timelineOnly = "timeline:"
 
 const (
 	unclearIntent  = "unclear"

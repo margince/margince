@@ -3,7 +3,11 @@
 
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
-import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import {
+  type HomeDealRow,
+  type HomeDeals,
+  visibleLeads,
+} from "../../lib/homedeals";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import {
   QUEUE_ITEM_PARAM,
@@ -11,8 +15,14 @@ import {
 } from "../../lib/worklistrouting";
 import type { ListView } from "./home.drawerread";
 import { useLoggedOutcomes } from "./home.outcomelog";
+import { liveEntry } from "./home.pinned";
 import { usePinnedPanel } from "./home.pinnedpanel";
-import { isDecision, namesEntry, type QueueEntry } from "./home.queue";
+import {
+  isDecision,
+  isSeparateDealTask,
+  namesEntry,
+  type QueueEntry,
+} from "./home.queue";
 
 export const TASK_KEY = "task:";
 
@@ -91,6 +101,7 @@ function firstState(
 
 /** The tab that lists an entry the open tab does not: its kind's own list, else Today. */
 function listOf(entry: QueueEntry): ListView {
+  if (isSeparateDealTask(entry)) return "today";
   if (entry.kind === "lead") return "leads";
   if (entry.kind === "deal") {
     return entry.reviewAction !== "check" && entry.deal.state === "waiting"
@@ -224,6 +235,26 @@ function useSelection(
 
 // The displayed item can be outside the active list or held open for a call or draft.
 
+function useReadablePanel(
+  asked: string | null,
+  view: ListView,
+  data: HomeDeals | undefined,
+) {
+  const current = usePinnedPanel(asked, view);
+  const lost =
+    !!current.pinned &&
+    !!data &&
+    !liveEntry(data, current.pinned.key) &&
+    !visibleLeads(data).some(
+      (lead) => current.pinned?.key === `lead:${lead.id}`,
+    );
+  const { leave } = current;
+  useEffect(() => {
+    if (lost) leave();
+  }, [lost, leave]);
+  return lost ? { ...current, pinned: null, mail: undefined } : current;
+}
+
 export function useDrawerPlace(
   view: ListView,
   shown: readonly QueueEntry[],
@@ -232,7 +263,7 @@ export function useDrawerPlace(
 ) {
   const request = useRequestedRow(view, shown, known, data);
   const { setPicked, setViewKey, setStep } = request;
-  const panel = usePinnedPanel(request.asked, view);
+  const panel = useReadablePanel(request.asked, view, data);
   // A task, or a deal outside the lists, is shown as a view, not as a row.
   const show = (key: string) => {
     const listed = holds(shown, key);
@@ -273,7 +304,11 @@ export function useDrawerPlace(
     selected,
     beside: choice.beside,
     left: choice.left,
-    lastShown,
+    lastShown:
+      lastShown &&
+      (holds(known, lastShown.key) || liveEntry(data, lastShown.key))
+        ? lastShown
+        : undefined,
   };
 }
 

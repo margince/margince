@@ -63,6 +63,9 @@ func (h *homeFixture) maskedReader() context.Context {
 // rowOrder is the shapes of the rows in the order the read gives them.
 func (h *homeFixture) rowOrder(t *testing.T, out briefapi.HomeDeals) []string {
 	t.Helper()
+	if len(out.Deals) != len(h.deal) {
+		t.Fatalf("got %d Home rows for %d deals", len(out.Deals), len(h.deal))
+	}
 	order := make([]string, 0, len(out.Deals))
 	for i, row := range out.Deals {
 		if row.Rank != i {
@@ -73,6 +76,11 @@ func (h *homeFixture) rowOrder(t *testing.T, out briefapi.HomeDeals) []string {
 	return order
 }
 
+var waitingShapes = []string{
+	shapeLarge, shapeReviewTask, shapeHeld, shapeProposal, shapeOldClose, shapeOwnMail,
+	shapeAway, shapeBounce, shapeDownload,
+}
+
 // assertHomeOrder checks the rows above Waiting against the fixture's runs.
 // The Waiting rows must be the right set. Each one comes before any row due
 // later, with undated rows last. Within one due date, newer events come first
@@ -80,13 +88,22 @@ func (h *homeFixture) rowOrder(t *testing.T, out briefapi.HomeDeals) []string {
 // nothing dated.
 func (h *homeFixture) assertHomeOrder(t *testing.T, out briefapi.HomeDeals, smallFirst, smallAfterActNow []string) {
 	t.Helper()
-	got, want := h.rowOrder(t, out), h.wantOrder(smallFirst, smallAfterActNow)
-	head := len(want) - len(waitingShapes) - len(quietShapes)
-	h.assertOrder(t, got[:head], want[:head])
-	if !slices.Equal(slices.Sorted(slices.Values(got[head:])), slices.Sorted(slices.Values(want[head:]))) {
-		t.Fatalf("the Waiting rows are %v, want %v", got[head:], want[head:])
+	got := h.rowOrder(t, out)
+	want := append(slices.Clone(smallFirst), shapeDeadline, shapeTwo, shapeToday)
+	want = append(want, smallAfterActNow...)
+	want = append(want, shapeReviewB, shapeReviewA, shapeTomorrow, shapeMeeting)
+	waiting := append(slices.Clone(waitingShapes), quietShapes...)
+	head, last := len(want), len(got)-1
+	if len(got) != head+len(waiting)+1 || got[last] != shapeMasked {
+		t.Fatalf("expected the teammate's deal after all of the seller's own deals: %v", got)
 	}
-	for i := head + 1; i < len(out.Deals); i++ {
+	if !slices.Equal(got[:head], want) {
+		t.Fatalf("priority deals got %v, want %v", got[:head], want)
+	}
+	if !slices.Equal(slices.Sorted(slices.Values(got[head:last])), slices.Sorted(slices.Values(waiting))) {
+		t.Fatalf("the Waiting rows are %v, want %v", got[head:last], waiting)
+	}
+	for i := head + 1; i < last; i++ {
 		a, b := out.Deals[i-1], out.Deals[i]
 		if (a.Due == nil && b.Due != nil) || (a.Due != nil && b.Due != nil && a.Due.At.After(b.Due.At)) {
 			t.Errorf("%s comes before %s, which is due sooner", got[i-1], got[i])

@@ -26,6 +26,8 @@ import (
 // HomeDealsRead is what the deal source answers: the finished rows in the
 // order Home lists them, the header values, and the optional parts that failed.
 type HomeDealsRead struct {
+	MailCovered   bool
+	RefreshState  *briefapi.HomeDealsRefreshState
 	NoPublication bool
 	Review        *briefapi.HomeReview
 	Progress      *[]briefapi.HomeMilestone
@@ -75,7 +77,7 @@ func (h Handlers) GetHomeDeals(w http.ResponseWriter, r *http.Request) {
 	}
 	// A failed priority read marks the deal section partial. A role can
 	// permanently lack another list without making the plan unreadable.
-	if versioned && out.Sections.Deals.State == briefapi.HomeSectionStateStateLoaded {
+	if versioned && !changesBeforeBackstop(out) && out.Sections.Deals.State == briefapi.HomeSectionStateStateLoaded {
 		httperr.WriteJSONVersioned(w, version, out)
 		return
 	}
@@ -137,17 +139,17 @@ func (s *Service) homeDealsIn(ctx context.Context) (briefapi.HomeDeals, error) {
 	if leadsErr != nil {
 		slog.WarnContext(ctx, "the Home lead rows failed", "error", leadsErr)
 	}
-	leads := homeLeadSection(leadRows, homeLeadDay{represented: represented, asOf: asOf, loc: loc, brief: dealsRead.BriefGeneratedAt, review: dealsRead.Review})
+	day, dayErr := s.readHomeDay(ctx, dealsRead.MailCovered)
+	instructions := homeTaskInstructions(day.Queue, dealsRead.Rows)
+	leads := homeLeadSection(leadRows, homeLeadDay{instructions: instructions, represented: represented, asOf: asOf, loc: loc, brief: dealsRead.BriefGeneratedAt, review: dealsRead.Review})
 	if leadsErr == nil {
 		addHiddenLeadCounts(&leads, page)
 	}
-	day, dayErr := s.readHomeDay(ctx)
 	if s.addReviewedOffers(ctx, &day, dealsRead.Review, asOf, loc) && !slices.Contains(dealsRead.Failed, "review") {
 		dealsRead.Failed = append(dealsRead.Failed, "review")
 	}
 	carryReviewMoves(dealsRead.Rows, day.Queue)
 	other, meetings, systemRows := sortHomeDay(day.Queue, owned, represented)
-	ReviewedRanks(dealsRead.Review).orderWork(other)
 	entitled := mayReadSystemIssues(ctx)
 	system := systemIssuesOf(systemRows, entitled)
 	var workspaceFailed []string
@@ -158,15 +160,13 @@ func (s *Service) homeDealsIn(ctx context.Context) (briefapi.HomeDeals, error) {
 	}
 	systemFailed := failedSystemSources(day, workspaceFailed)
 	system.State = sectionOf(len(system.Issues), dayErr, systemFailed, false)
-	counts := homeCounts(dealsRead.Rows, other, len(system.Issues), len(leads.Rows), asOf, loc)
 	out := briefapi.HomeDeals{
-		AsOf: asOf, Review: dealsRead.Review, Progress: dealsRead.Progress,
+		AsOf: asOf, RefreshState: dealsRead.RefreshState, Review: dealsRead.Review, Progress: dealsRead.Progress,
 		BriefGeneratedAt: dealsRead.BriefGeneratedAt,
 		Header: briefapi.HomeDealsHeader{
 			OpenDeals: len(dealsRead.Rows), AmountTotalMinor: dealsRead.TotalMinor,
 			Currency: dealsRead.Currency, MaskedAmountsLeftOut: dealsRead.MaskedLeftOut, UnpricedDeals: dealsRead.Unpriced,
 		},
-		Counts:    counts,
 		Deals:     nonNil(dealsRead.Rows),
 		Leads:     leads,
 		OtherWork: nonNil(other),
@@ -182,6 +182,16 @@ func (s *Service) homeDealsIn(ctx context.Context) (briefapi.HomeDeals, error) {
 		Meetings:  sectionOf(len(meetings), dayErr, nil, false),
 	}
 	out.Plan = s.homePlan(ctx, &out, leadRows, dealsRead.NoPublication && dealsErr == nil && !slices.Contains(dealsRead.Failed, "review"))
+	checks := planChecks(out.Plan.Items)
+	steps, pins := mergeHomeSteps(out.OtherWork, out.Deals, represented, checks)
+	if len(steps) == 0 && len(out.OtherWork) != 0 {
+		out.Sections.OtherWork = sectionOf(0, dayErr, unavailableNames(day), hasLaterWork(day.Queue, asOf, loc))
+	}
+	out.OtherWork = steps
+	out.Counts = homeCounts(out.Deals, steps, len(system.Issues), leads.Rows, asOf, loc)
+	order := homeOrder(out, pins...)
+	out.PriorityOrder = &order
+	countSeparateTasks(&out, checks)
 	slog.DebugContext(ctx, "Home plan assembled", "mode", out.Plan.Mode, "items", len(out.Plan.Items))
 	return out, nil
 }
@@ -224,9 +234,12 @@ func (s *Service) readHomeDeals(ctx context.Context) (HomeDealsRead, error) {
 
 // readHomeDay reads the reader's ranked day without a page, as a lane the page
 // can lose. The deal rows are not in it, so a failed lane here never empties them.
-func (s *Service) readHomeDay(ctx context.Context) (briefapi.Worklist, error) {
+func (s *Service) readHomeDay(ctx context.Context, mailCovered bool) (briefapi.Worklist, error) {
 	defer timeStage(ctx, "home_other_work")()
 	whole := s.forOtherWork()
+	if mailCovered {
+		whole.waiting = nil
+	}
 	var day briefapi.Worklist
 	err := s.degradable(ctx, "home_day", 4*laneBudget, func(ctx context.Context) error {
 		var err error
@@ -244,17 +257,17 @@ func (noBriefing) Queue(context.Context, time.Time) ([]BriefEntry, bool, time.Ti
 }
 
 // forOtherWork is the service narrowed to the lanes the Home read puts into
-// Other work. Deal-shaped lanes (the brief, at-risk, decay, waiting customers,
+// Other work. Deal-shaped lanes (the brief, at-risk, decay,
 // awaiting replies, the horizon) are not read, because a deal row already
 // carries them. Each is left unbound on a copy, so the shared service and
 // GET /worklist are untouched.
 func (s *Service) forOtherWork() Service {
-	whole := *s
-	whole.homeAllRows, whole.homeSystemRows = true, true
+	whole := *s.ShapedForHome()
+	whole.homeAllRows = true
 	whole.briefing = noBriefing{}
 	whole.atRisk = nil
 	whole.decay = nil
-	whole.waiting = nil
+
 	whole.awaiting = nil
 	whole.horizon = nil
 	whole.recipientSuggestions = nil

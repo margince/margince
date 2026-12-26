@@ -3,6 +3,7 @@
 
 import type { HomeDeals } from "../../lib/homedeals";
 import { nonBuyer } from "../../lib/leadassessment";
+import { reviewCopy } from "../../lib/reviewcopy";
 import type { Currency } from "./home.model";
 import type { HomeLeadRow } from "./homeleadrow";
 
@@ -20,7 +21,7 @@ function quietCards(
   quiet: boolean,
 ) {
   const ordered =
-    folded?.entries ?? prospects.filter((p) => p.assessment_reason?.trim());
+    folded?.entries ?? prospects.filter((p) => reviewCopy(p.assessment_reason));
   if (full) return ordered;
   if (!quiet) return [];
   const sales = ordered.filter((row) => !nonBuyer(row));

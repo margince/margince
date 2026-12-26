@@ -6,12 +6,17 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 import { wholeEnd } from "../../design-system/voiceend";
+import { translate } from "../../i18n";
 import { en } from "../../i18n/en";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { germanReviewDates } from "../../lib/reviewcopy";
 import { removeStored, STORAGE_KEYS } from "../../lib/storage";
 import { render } from "../../testing/brief.testkit";
-import { dealRow, homeDeals } from "../../testing/home.fixtures";
+import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import { DailyDeals } from "./daily.deals";
+import { DailyOther } from "./daily.other";
+import { dealCopy } from "./daily.pipeline";
+import { dealTasks } from "./daily.tasks";
 import { DailyMoved, DailyWin } from "./daily.win";
 import { drawerDeals } from "./home.drawerread";
 
@@ -26,6 +31,7 @@ const read = { pending: false, refreshFailed: false, onRetry: () => {} };
 // A colleague's deal with a dated follow-up: it has a fact to show.
 const withFacts = (id: string, over: Partial<HomeDealRow> = {}) =>
   dealRow(id, "review", {
+    soft_signal: { kind: "start_date_asked", ref: { type: "activity", id } },
     name: `Deal ${id}`,
     reader_role: "account_owner",
     source: { kind: "follow_up", at: "2026-08-28T09:00:00Z" },
@@ -291,12 +297,14 @@ it("keeps associated deals out of the personal total in the section header", () 
     bare("f"),
   ]);
   const { rerender } = render(<DailyDeals data={data} read={read} />);
-  expect(screen.getByText(/My deals · €12,000/)).toBeTruthy();
+  expect(document.querySelector(".daily-foot.t-num")?.textContent).toBe(
+    "€12,000",
+  );
   expect(screen.queryByText(/My deals · .*\$/)).toBeNull();
   expect(screen.getByRole("button", { name: "DE · Renewal" })).toBeTruthy();
   expect(mine.name).toBe("Deal - DE- Renewal");
   rerender(<DailyDeals data={data} read={{ ...read, refreshFailed: true }} />);
-  expect(screen.queryByText(/My deals · €12,000/)).toBeNull();
+  expect(document.querySelector(".daily-foot.t-num")).toBeNull();
 });
 
 it("places a colleague check first and keeps background advice in the full section", () => {
@@ -424,4 +432,134 @@ it("does not infer a past close from the reader's clock", () => {
     text.startsWith(en["daily.deals.close"].split("{date}")[0] ?? ""),
   );
   expect(label.hasAttribute("data-urgent")).toBe(false);
+});
+
+it("spells out dated German review text and leaves ambiguous names alone", () => {
+  expect(germanReviewDates("Angebot vor dem 27 Dec. Treffen am 3 Mar.")).toBe(
+    "Angebot vor dem 27. Dezember. Treffen am 3. März.",
+  );
+  expect(germanReviewDates("Sam May am 31 Feb.")).toBe("Sam May am 31 Feb.");
+});
+
+it("shows the reason for a matching headline and keeps contact dates inline", () => {
+  const row = bare("a");
+  const headline = "Confirm the installation date";
+  const why = "The buyer needs the team on site before the audit.";
+  row.sentence = { ...row.sentence, made_by: "model", text: headline };
+  row.colleague = {
+    last_contact: {
+      kind: "call",
+      by: { id: "sam", name: "Sam May" },
+      at: "2026-08-28T09:00:00Z",
+    },
+  };
+  const data = homeDeals([row], [], {
+    review: {
+      coverage: "complete",
+      decisions: [
+        {
+          obligation: "deal:a",
+          action: "check",
+          headline,
+          why: `${headline}. ${why}`,
+        },
+      ],
+    },
+  });
+  const { rerender } = render(<DailyDeals data={data} read={read} full />);
+  expect(
+    screen.getByText(/before the audit/).textContent?.replace(/\s+/gu, " "),
+  ).toBe(`${headline}. ${why}`);
+  expect(screen.getByText(/Called by Sam May/)).toBeTruthy();
+  expect(detailsButtons()).toHaveLength(0);
+  const other = {
+    ...row,
+    sentence: { ...row.sentence, text: "Check the contract." },
+  };
+  rerender(<DailyDeals data={{ ...data, deals: [other] }} read={read} full />);
+  expect(screen.queryByText(/before the audit/)).toBeNull();
+});
+
+it("formats paused request dates and includes a shared reason only once", () => {
+  const headline = "Lieferung am 12 Dec bestätigen";
+  const row = dealRow("a", "act_now", {
+    source: { kind: "request" },
+    sentence: {
+      made_by: "model",
+      text: headline,
+      made_at: "2026-08-28T09:00:00Z",
+    },
+  });
+  const now = "2026-09-01T09:00:00Z";
+  const words: Parameters<typeof dealCopy>[1] = {
+    locale: "de",
+    t: (key, params) => translate("de", key, params),
+    zone: "UTC",
+    companyZone: "UTC",
+    now: Date.parse(now),
+  };
+  const why = "Der Kunde hat am 11 Dec zugesagt.";
+  const priorities = new Map([
+    [
+      "deal:a",
+      {
+        rank: 1,
+        decision: {
+          action: "act" as const,
+          headline,
+          why,
+          obligation: "deal:a",
+        },
+      },
+    ],
+  ]);
+  const tasks = new Map([
+    ["a", { ...taskRow("t", "Bestätigen"), why: { text: why } }],
+  ]);
+  const paused = dealCopy({ ...row, pause_ends_at: now }, words, priorities);
+  expect(paused.said.said).toBe("Lieferung am 12. Dezember bestätigen");
+  const copy = dealCopy(row, words, priorities, tasks);
+  expect(copy.said.said).toBe(
+    "Lieferung am 12. Dezember bestätigen. Der Kunde hat am 11. Dezember zugesagt.",
+  );
+  expect(copy.said.plain).toBeUndefined();
+  const quoted = dealCopy(
+    {
+      ...row,
+      sentence: { ...row.sentence, text: why, made_by: "rule" },
+      source: { kind: "request", email_excerpt: "Können Sie liefern?" },
+    },
+    words,
+    priorities,
+    tasks,
+  );
+  expect(quoted.said.quote).toContain("Können Sie liefern?");
+  expect(quoted.said.plain).toBe(why);
+});
+
+it("shows an unranked task in Other work only when its request falls outside the front page", () => {
+  const row = dealRow("offer", "act_now", {
+    counts_for_today: true,
+    source: { kind: "request" },
+    action: { kind: "create_task", label: { verb: "Create task" } },
+  });
+  const item = {
+    ...taskRow("t", "Check the terms"),
+    subject: { type: "deal" as const, id: row.id },
+    owner: { kind: "user" as const, id: "viewer", label: "Seller" },
+    why: { text: "Check whether the customer needs a deposit." },
+  };
+  const data = homeDeals([row], [item]);
+  const tasks = dealTasks(data, "viewer");
+  expect(tasks.get(row.id)?.id).toBe(item.id);
+  const { rerender } = render(
+    <DailyOther tasks={tasks} data={data} read={read} />,
+  );
+  expect(screen.queryByText(en["daily.other.title"])).toBeNull();
+  const earlier = Array.from({ length: 5 }, (_, i) =>
+    dealRow(String(i), "review", { rank: i }),
+  );
+  const more = homeDeals([...earlier, { ...row, rank: 6 }], [item]);
+  rerender(<DailyOther tasks={tasks} data={more} read={read} />);
+  expect(screen.getByText(en["daily.other.title"])).toBeTruthy();
 });

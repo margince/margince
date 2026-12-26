@@ -211,6 +211,7 @@ class Editions(unittest.TestCase):
             events = list(history(data))
             booked = [e for e in events if e["kind"] == "meeting" and e["day"] > data["day"]]
             self.assertEqual(4, len(booked))
+            self.assertEqual(4, len({meeting["subject"] for meeting in booked}))
             for meeting in booked:
                 self.assertTrue(
                     any(

@@ -4,7 +4,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen } from "storybook/test";
 import type { components } from "../../api/schema";
-import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import {
@@ -107,7 +106,7 @@ function Pane({
   staleSince,
 }: Readonly<{ day: HomeDeals; viewedTask?: string; staleSince?: number }>) {
   const panel = usePinnedPanel(null, "today");
-  const queue = buildQueue(day, NOW, "en", browserZone());
+  const queue = buildQueue(day);
   const selected = queue[0];
   const held = viewedTask ? null : panel.pinned;
   if (!held && !viewedTask && selected) panel.startDraft(selected);

@@ -62,14 +62,14 @@ func TestSavedOrderCannotUndoRetirementOrPause(t *testing.T) {
 	}}
 	current := saved
 	current.Decisions = []briefapi.HomeDecision{{Obligation: task, Action: briefapi.HomeDecisionActionUnknown}, saved.Decisions[1]}
-	live := map[string]bool{deal: false}
+	live := targets{deal: {live: false}}
 	base := &briefapi.HomePlan{Mode: briefapi.HomePlanModeWorking}
 	plan := completePlan(base, &current, saved, live)
 	if len(plan.Items) != 0 || plan.Mode != briefapi.HomePlanModeWorking || plan.AsOf != &at {
 		t.Fatalf("revived a withdrawn priority: %+v", plan)
 	}
 	current.Coverage = briefapi.HomeReviewCoverageComplete
-	plan = completePlan(base, &current, saved, map[string]bool{})
+	plan = completePlan(base, &current, saved, targets{})
 	if len(plan.Items) != 1 || plan.Items[0].Obligation != deal || plan.Mode != briefapi.HomePlanModePersonal {
 		t.Fatalf("lost the active choice: %+v", plan)
 	}
@@ -141,12 +141,12 @@ func TestTruncatedMailCannotConfirmAnEmptyPlan(t *testing.T) {
 	svc := &Service{awaiting: truncatedFollowUps{}}
 	key := "sent:" + ids.NewV7().String()
 	order := briefapi.HomeReview{Decisions: []briefapi.HomeDecision{{Obligation: key, Action: briefapi.HomeDecisionActionCheck}}}
-	if err := svc.checkMissingMail(t.Context(), &briefapi.HomeDeals{}, order, map[string]bool{}); err == nil {
+	if err := svc.checkMissingMail(t.Context(), &briefapi.HomeDeals{}, order, targets{}); err == nil {
 		t.Fatal("truncated scan treated an unresolved message as answered")
 	}
 }
 
-func TestDatedTasksKeepTheirNamesOnDealCards(t *testing.T) {
+func TestTasksKeepTheirNamesBetweenReviews(t *testing.T) {
 	t.Parallel()
 	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	review := &briefapi.HomeReview{Coverage: briefapi.HomeReviewCoveragePending, AsOf: &at}
@@ -157,9 +157,15 @@ func TestDatedTasksKeepTheirNamesOnDealCards(t *testing.T) {
 		home.Deals = append(home.Deals, commonapi.HomeDealRow{Id: openapi_types.UUID(ids.NewV7()), Action: action})
 		review.Decisions = append(review.Decisions, briefapi.HomeDecision{Obligation: "activity:" + task.String(), Action: briefapi.HomeDecisionActionCheck, Why: "Review this."})
 	}
-	plan := (&Service{}).homePlan(t.Context(), home, nil, false)
-	if len(plan.Items) != 2 || plan.Items[0].Why != "Check delivery — Review this." || plan.Items[1].Why != "Confirm terms — Review this." {
-		t.Fatalf("ambiguous tasks: %+v", plan)
+	for _, coverage := range []briefapi.HomeReviewCoverage{briefapi.HomeReviewCoverageComplete, briefapi.HomeReviewCoveragePending} {
+		review.Coverage = coverage
+		plan := (&Service{}).homePlan(t.Context(), home, nil, false)
+		if len(plan.Items) != 2 || plan.Items[0].Why != "Check delivery — Review this." || plan.Items[1].Why != "Confirm terms — Review this." {
+			t.Fatalf("ambiguous tasks: %+v", plan)
+		}
+		if review.Decisions[0].Why != "Review this." || review.Decisions[1].Why != "Review this." {
+			t.Fatal("display names changed the published review")
+		}
 	}
 }
 
@@ -215,5 +221,84 @@ func TestDeniedOfferScanDropsTheDecisionAndItsWords(t *testing.T) {
 	retry := svc.addReviewedOffers(t.Context(), &briefapi.Worklist{}, &review, time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC), time.UTC)
 	if retry || review.First != nil || len(review.Decisions) > 0 {
 		t.Fatalf("retained denied offer: %+v", review)
+	}
+}
+
+func TestBuyerReplyJoinsTheOrderOnlyOnce(t *testing.T) {
+	t.Parallel()
+	id := openapi_types.UUID(ids.NewV7())
+	mail := openapi_types.UUID(ids.NewV7())
+	key := "lead:" + id.String()
+	ordinary := briefapi.HomeDecision{Obligation: "activity:" + ids.NewV7().String()}
+	lead := briefapi.HomeLeadRow{Id: id, State: briefapi.HomeLeadRowStateReplyDue, Reply: &briefapi.HomeLeadReply{}, LastInboundId: &mail}
+	home := briefapi.HomeDeals{Plan: &briefapi.HomePlan{Items: []briefapi.HomeDecision{ordinary}}, Leads: briefapi.HomeLeads{Rows: []briefapi.HomeLeadRow{lead}}}
+	check := func(want int, first string, origin briefapi.HomePriorityRefOrigin) {
+		t.Helper()
+		order := homeOrder(home)
+		if len(order) != want || order[0].Obligation != first || order[0].Origin != origin {
+			t.Fatalf("unexpected priorities %+v", order)
+		}
+	}
+	check(1, ordinary.Obligation, briefapi.HomePriorityRefOriginReviewed)
+	home.Leads.Rows[0].LeadIntent = new(commonapi.LeadIntentBuyer)
+	check(2, key, briefapi.HomePriorityRefOriginLive)
+	home.Plan.Items = append(home.Plan.Items, briefapi.HomeDecision{Obligation: key})
+	check(2, key, briefapi.HomePriorityRefOriginReviewed)
+	home.Plan.Items = home.Plan.Items[:1]
+	home.OtherWork = []briefapi.WorklistItem{{Source: sourceWaiting, Level: levelWaiting, Id: mail.String(), Consequence: buyerWaits}}
+	check(2, "mail:"+mail.String(), briefapi.HomePriorityRefOriginLive)
+	home.Plan.Items = append(home.Plan.Items, briefapi.HomeDecision{Obligation: key})
+	check(2, key, briefapi.HomePriorityRefOriginReviewed)
+	home.Plan.Items = append(home.Plan.Items, briefapi.HomeDecision{Obligation: "mail:" + mail.String()})
+	check(2, "mail:"+mail.String(), briefapi.HomePriorityRefOriginReviewed)
+	home.Plan.Items = home.Plan.Items[:1]
+	if c := homeCounts(nil, home.OtherWork, 0, home.Leads.Rows, time.Time{}, time.UTC); c.WorkThrough != 1 || c.LeadsNeedYou != 1 {
+		t.Fatalf("one email counted twice: %+v", c)
+	}
+	home.OtherWork[0].Id = ids.NewV7().String()
+	if c := homeCounts(nil, home.OtherWork, 0, home.Leads.Rows, time.Time{}, time.UTC); c.WorkThrough != 2 {
+		t.Fatalf("distinct email lost: %+v", c)
+	}
+	home.OtherWork = nil
+	home.Leads.Rows[0].Unassigned = true
+	check(1, ordinary.Obligation, briefapi.HomePriorityRefOriginReviewed)
+}
+
+func TestWithheldMailCannotCarrySavedWords(t *testing.T) {
+	at := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+	id := ids.NewV7().String()
+	home := &briefapi.HomeDeals{
+		OtherWork: []briefapi.WorklistItem{{Id: id, Source: sourceWaiting, EmailSummary: &commonapi.EmailSummary{DisplayStatus: commonapi.EmailAccessStatusWithheld}}},
+		Review:    &briefapi.HomeReview{Coverage: briefapi.HomeReviewCoveragePending, AsOf: &at, Decisions: []briefapi.HomeDecision{{Obligation: "mail:" + id, Action: briefapi.HomeDecisionActionAct, Why: "Private"}}},
+	}
+	if plan := (&Service{}).homePlan(t.Context(), home, nil, false); len(plan.Items) != 0 {
+		t.Fatal("withheld message retained its explanation")
+	}
+	live := planTargets(home, nil)
+	live.addMail("mail:"+id, &commonapi.EmailSummary{})
+	if live["mail:"+id].live {
+		t.Fatal("a later scan overrode a withheld message")
+	}
+}
+
+func TestHomeWorkFollowsLivePromotionsAndKeepsAdvice(t *testing.T) {
+	t.Parallel()
+	due := rankInstant.Add(10 * time.Minute)
+	promise := classifyCommitment(briefapi.AttentionItem{Id: "promise", Source: "conversation_claim", DueAt: &due}, rankInstant)
+	buyer := briefapi.WorklistItem{Id: "buyer", Source: sourceWaiting, Level: levelWaiting, Consequence: buyerWaits}
+	routine := briefapi.WorklistItem{Id: "routine", Source: sourceTask}
+	items := []briefapi.HomeDecision{
+		{Obligation: "activity:routine", Action: briefapi.HomeDecisionActionAct, Why: "Share case study."},
+		{Obligation: "mail:buyer", Action: briefapi.HomeDecisionActionAct, Why: "Confirm the scope."},
+	}
+	home := briefapi.HomeDeals{AsOf: rankInstant, Plan: &briefapi.HomePlan{Items: items}, OtherWork: []briefapi.WorklistItem{promise.item, buyer, routine}}
+	order := homeOrder(home)
+	if len(order) != 3 || order[1].Origin != briefapi.HomePriorityRefOriginReviewed {
+		t.Fatalf("lost advice from promoted buyer: %+v", order)
+	}
+	for i, want := range []string{"activity:promise", "mail:buyer", "activity:routine"} {
+		if got := workObligation(home.OtherWork[i]); got != want || order[i].Obligation != want {
+			t.Errorf("position %d: work %q, briefing %q, want %q", i, got, order[i].Obligation, want)
+		}
 	}
 }
