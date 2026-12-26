@@ -41,7 +41,7 @@ const touchType = "leadResponseTouch"
 // reason for the first one has gone.
 //
 // gatekit:fixture the exceptions this gate allows, not a set of ratified debts.
-// Both entries hold for one reason: the field carries a VALUE, and each reader
+// Every entry holds for one reason: the field carries a VALUE, and each reader
 // compares it to a different literal to ask a different question. Two questions
 // about one fact are not two answers to one rule — which is what `source` and
 // `capturedBy` are, where deciding what counts as human-typed is a grammar that
@@ -51,6 +51,8 @@ var touchFieldsReadByMany = map[string]string{
 		"inbound, the clock asks whether it was outbound, and neither is deciding a grammar",
 	"kind": "ladderStepFor asks whether the touch is a meeting, which is a different question " +
 		"about the same column from the one humanLoggedNote asks",
+	"callOutcome": "isFirstResponseActivity asks whether the call reached somebody, and humanLoggedCall " +
+		"only whether the rep said how it ended; which outcomes reach somebody stays in relstrength",
 }
 
 func TestEachRuleBearingTouchFieldHasOneReader(t *testing.T) {

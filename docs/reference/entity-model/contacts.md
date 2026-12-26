@@ -1431,7 +1431,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 | `email` | `text` |  | Lowercased; lead-internal dedupe key. |
 | `email_domain_folded` | `text` |  |  |
 | `entered_at` | `timestamp with time zone`, default `now()` | yes |  |
-| `first_response_at` | `timestamp with time zone` |  | First real response to this lead: an outbound activity, a human status change off `new`, or an explicit disposition. |
+| `first_response_at` | `timestamp with time zone` |  | First real response to this lead: an outbound activity, a note or a call that reached somebody which a colleague logged by hand, a human status change off `new`, or an explicit disposition. |
 | `first_response_marked_by` | `uuid` |  | The user whose status move off `new` wrote `first_response_at`, with no activity behind it. |
 | `from_contact_id` | `uuid` |  | The contact an older lead was created from, and null for every newly created lead. |
 | `full_name` | `text` |  |  |

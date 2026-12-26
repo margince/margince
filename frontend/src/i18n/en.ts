@@ -9019,6 +9019,9 @@ export const en = {
     "The activity is logged, but the upload of {filename} did not finish. Check the activity’s files before you add it again.",
   "log.callOutcome": "Outcome",
   "log.callOutcomeNone": "No outcome",
+  "log.callOutcomeAnswers":
+    "Pick Reached or Put through to clear the reply due.",
+  "log.callOutcomeReplyStays": "The reply stays due until you reach them.",
   "activity.callOutcome.reached": "Reached",
   "activity.callOutcome.not_reached": "Not reached",
   "activity.callOutcome.voicemail": "Left a voicemail",

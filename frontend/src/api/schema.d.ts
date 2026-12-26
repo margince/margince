@@ -52539,7 +52539,7 @@ export interface components {
             readonly arrived_at?: string;
             /**
              * Format: date-time
-             * @description First real response to this lead: an outbound activity, a human status change off `new`, or an explicit disposition. A cold-outbound auto-touch does NOT satisfy it.
+             * @description First real response to this lead: an outbound activity, a note or a call that reached somebody which a colleague logged by hand, a human status change off `new`, or an explicit disposition. A cold-outbound auto-touch does NOT satisfy it.
              */
             readonly first_response_at?: string | null;
             /**

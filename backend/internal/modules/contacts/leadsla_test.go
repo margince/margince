@@ -50,7 +50,8 @@ func TestLeadSLAFieldsFollowTheClock(t *testing.T) {
 // What counts as a first response (§18.1): a human's outbound always; an
 // agent's only when the lead had already written in — a cold touch with
 // nothing to respond to is not a response. A note counts exactly when the
-// ladder counts it (humanLoggedNote): typed by a human, source manual.
+// ladder counts it (humanLoggedNote): typed by a human, source manual. A call
+// typed that way counts when it reached somebody.
 func TestIsFirstResponseActivity(t *testing.T) {
 	cases := map[string]struct {
 		touch leadResponseTouch
@@ -66,6 +67,11 @@ func TestIsFirstResponseActivity(t *testing.T) {
 		"a call with no outcome":          {leadResponseTouch{kind: "call", direction: "outbound", capturedBy: "human:u1"}, true},
 		"a call that reached the lead":    {leadResponseTouch{kind: "call", direction: "outbound", capturedBy: "human:u1", callOutcome: "reached"}, true},
 		"inbound is the lead's, not ours": {leadResponseTouch{direction: "inbound", capturedBy: "human:u1"}, false},
+		"a rep's logged call, reached":    {leadResponseTouch{kind: "call", source: "manual", capturedBy: "human:u1", callOutcome: "reached"}, true},
+		"a rep's logged call, voicemail":  {leadResponseTouch{kind: "call", source: "manual", capturedBy: "human:u1", callOutcome: "voicemail"}, false},
+		"a rep's call with no outcome":    {leadResponseTouch{kind: "call", source: "manual", capturedBy: "human:u1"}, false},
+		"an imported call, reached":       {leadResponseTouch{kind: "call", source: "mirror:legacy_crm:a1", capturedBy: "human:op", callOutcome: "reached"}, false},
+		"an agent's logged call, reached": {leadResponseTouch{kind: "call", source: "manual", capturedBy: "agent:sdr", callOutcome: "reached"}, false},
 		"a rep's composer note":           {leadResponseTouch{kind: "note", source: "manual", capturedBy: "human:u1"}, true},
 		"an imported note":                {leadResponseTouch{kind: "note", source: "mirror:legacy_crm:a1", capturedBy: "human:op"}, false},
 		"an agent's note":                 {leadResponseTouch{kind: "note", source: "manual", capturedBy: "agent:sdr"}, false},

@@ -235,15 +235,15 @@ func CallMeetsFirstReply(callOutcome string) bool {
 // human's outbound always is; an agent's counts only when the lead had
 // already written in — a touch with nothing to respond to is the
 // anti-pollution case §2 names. A note a rep typed into the composer
-// (humanLoggedNote) counts too, and for the same reason it walks the
-// ladder: it records outreach that happened off-system, and a lead the
-// stepper shows as Contacted must not go on to breach the first-response
-// target as if nobody had answered.
+// (humanLoggedNote) counts too: it records outreach that happened off-system.
+// A lead the stepper shows as Contacted must not go on to breach the
+// first-response target as if nobody had answered. A call a rep typed
+// (humanLoggedCall) counts when it reached somebody, whoever dialed.
 func isFirstResponseActivity(t leadResponseTouch) bool {
 	if t.kind == touchCall && !CallMeetsFirstReply(t.callOutcome) {
 		return false
 	}
-	if humanLoggedNote(t) {
+	if humanLoggedNote(t) || humanLoggedCall(t) {
 		return true
 	}
 	if t.direction != touchOutbound {

@@ -364,12 +364,12 @@ export function LogActivityForm({
         value={messageChannel.channel}
         onChange={(channelProvider) => setField({ channelProvider })}
       />
-      {draft.kind === "call" && (
-        <CallOutcomeField
-          value={draft.callOutcome}
-          onChange={(callOutcome) => setField({ callOutcome })}
-        />
-      )}
+      <CallOutcomeField
+        draft={draft}
+        entityType={entityType}
+        entityId={entityId}
+        onChange={setField}
+      />
       <Field label={t("log.subject")} required={subjectIsRequired(draft.kind)}>
         {(control) => (
           <TextInput

@@ -375,7 +375,8 @@ const (
 	// Raised by 5 for Home's reads: HomeSourcesTx, HomeWithheldSourcesTx and the three statements of queueQualifyingEvents.
 	// Raised by 5 for carryMissingLinksTx, which copies a calendar copy's record links onto its booking.
 	// Raised by 1 for phoneHolders, which lists who holds one number for the duplicate pass.
-	modulesTierUnscopedCeiling = 187
+	// Raised by 1 for leadsACallWasFiledOn, which finds the leads a moved call left; each is probed before it is written.
+	modulesTierUnscopedCeiling = 188
 )
 
 // modulesTierUnscopedReads names, per function, what bounds a module read that
@@ -469,7 +470,8 @@ var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 	"internal/modules/contacts:holdCohortActivities":                "locks the activities a cohort repair may write before it locks the contact; the ids bound that repair's writes inside its transaction and none is returned",
 	"internal/modules/contacts:inferredEmploymentPage":              "the employment repair pages inferred edges under auth.RequireSystem; the company ids decide which edges retire and none is served",
 	"internal/modules/contacts:leadLinkedCompany":                   "the lead writers must see a lead's company whether or not the caller may open it; every read of a lead withholds it through withholdUnreadableCompanies",
-	"internal/modules/contacts:leadResponseTouches":                 "the lead SLA consumers ask which leads an activity touches, as the event worker; the ids drive the SLA ladder and never reach a reader",
+	"internal/modules/contacts:leadResponseTouchesTx":               "the lead SLA consumers ask which leads an activity touches, as the event worker; the ids drive the SLA ladder and never reach a reader",
+	"internal/modules/contacts:leadsACallWasFiledOn":                "the call correction asks which leads a call is or was filed on, as the event worker; releaseCallStampTx probes each one before it writes, and the ids never reach a reader",
 	"internal/modules/contacts:legacyEvidenceMoves":                 "names the companies and contacts whose legacy evidence rows move into field_provenance; the ids stay inside the move's SQL and reach no caller",
 	"internal/modules/contacts:linkActivityToContact":               "settles a captured contact against a merge just before the link insert; the id is the one the ensure already chose, and it is written, not served",
 	"internal/modules/contacts:linkedLeads":                         "the lead-score recompute consumer asks which leads an activity touches, as the event worker; the ids are rescored and never reach a reader",

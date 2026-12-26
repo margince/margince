@@ -38,6 +38,8 @@ An import over 60 days old with no activity can show **Dormant** without changin
 
 Messages about failed delivery and out-of-office replies stay on the timeline. They earn no reply points. Home shows a failed delivery so you can check the address. An automatic reply leaves your own tasks in place.
 
+A call you log on a lead counts as your first reply when you pick **Reached** or **Put through**. With any other outcome, or none, the lead still shows **Reply due**. If you correct the outcome or delete the call, **Reply due** follows.
+
 Captured activity sets Contacted and Engaged automatically. An imported reply already older than 30 days, or a meeting the lead declined, does not set Engaged. You can also set them by hand; the record tells you which. You may move an open lead to any open step, forward or back, on its **Lead status** ladder. Press the status under the lead's name to open it. Margince itself only ever moves it forward.
 
 **Overview** shows the next step, first touch, score, source and company. **Details** shows fit and engagement, and **History** opens the timeline. An **Engaged** lead with no reply or meeting reads **Not confirmed**. Your review shows whether the writer is a buyer or wants to sell or apply for a job. Choose **Review for a deal** to check a buyer’s request and decide whether to create a deal. The **Leads** table's **Assessment** column names what an open lead needs, such as **Review** or **Delivery failed**, and gives way first on a narrow window.
@@ -150,9 +152,7 @@ Home reviews your open deals and the deals at companies you own. A note about a 
 
 Open the forecast beside a deal to see where it came from at the last review. The deal page shows the current forecast. A later edit can change it.
 
-A deal is created on **Deals**, on a company page, on a project page, from the
-command palette, or by qualifying a lead. How a deal then moves through stages,
-closes and reopens is on [The pipeline: how a deal moves](the-pipeline.md).
+A deal is created on **Deals**, on a company page, on a project page, from the command palette, or by qualifying a lead. How a deal then moves through stages, closes and reopens is on [The pipeline: how a deal moves](the-pipeline.md).
 
 ### How do I review a possible deal?
 A deal suggestion names the buyer's company and shows the dated evidence behind it. Read the source before accepting it. A meeting, an invitation or a proposal you sent does not establish that someone wants your services.

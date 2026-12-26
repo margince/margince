@@ -619,6 +619,18 @@ func (e *promoteConsentEnv) seedLeadTouchFrom(t *testing.T, lead ids.LeadID, kin
 	}
 }
 
+// seedLoggedCall is seedLeadTouch for a call a rep logged by hand that ended in
+// outcome; "" is a call saved with none.
+func (e *promoteConsentEnv) seedLoggedCall(t *testing.T, lead ids.LeadID, outcome string, at time.Time) {
+	t.Helper()
+	e.seedLeadTouch(t, lead, "call", "", "human:"+e.user.String(), "manual", at)
+	if _, err := e.owner.Exec(context.Background(), `UPDATE activity SET call_outcome = NULLIF($3, '')
+		WHERE kind = 'call' AND occurred_at = $2 AND id IN (SELECT activity_id FROM activity_link WHERE lead_id = $1)
+		  AND call_outcome IS NULL`, lead, at, outcome); err != nil {
+		t.Fatalf("recording how the call ended: %v", err)
+	}
+}
+
 // A lead answered before its deadline is not breached, even when the scan runs
 // before the projection catches up.
 //
@@ -646,6 +658,10 @@ func TestTheScanReadsTheActivitiesRatherThanTheProjection(t *testing.T) {
 		// as if nobody had answered.
 		"a note a rep logged": func(lead ids.LeadID, deadline time.Time) {
 			e.seedLeadTouch(t, lead, "note", "", "human:"+e.user.String(), "manual", deadline.Add(-time.Minute))
+		},
+		// A call the rep logged as reached, with no direction, as the composer sends it.
+		"a call a rep logged as reached": func(lead ids.LeadID, deadline time.Time) {
+			e.seedLoggedCall(t, lead, "reached", deadline.Add(-time.Minute))
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -706,6 +722,9 @@ func TestTheScanStillBreachesALeadNobodyAnswered(t *testing.T) {
 		t.Fatalf("read the lead's deadline: %v (%v)", err, state.SlaDeadlineAt)
 	}
 	e.seedLeadTouch(t, lead, "email", "outbound", "agent:scheduler", "connector", state.SlaDeadlineAt.Add(-DefaultFirstResponseTarget-time.Minute))
+	// Nor may a rep's own call that reached nobody, or that says nothing of it.
+	e.seedLoggedCall(t, lead, "voicemail", state.SlaDeadlineAt.Add(-time.Minute))
+	e.seedLoggedCall(t, lead, "", state.SlaDeadlineAt.Add(-time.Minute))
 
 	breaches, err := e.store.ScanLeadSLA(e.ctx, now)
 	if err != nil {
