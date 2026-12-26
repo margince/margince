@@ -3,8 +3,8 @@
 
 import type { git } from "./tree";
 
-// A file as it stood at the base a change is judged against, so a ledger or a
-// pinned count can be held to move one way only.
+// A file as it stood at the base a change is judged against. Ledgers and pinned
+// counts compare with it, because each may move one way only.
 
 // CI=false or CI=0 is a local run, as check-ds-spacing.sh reads it.
 const inCi = (env: NodeJS.ProcessEnv) =>
