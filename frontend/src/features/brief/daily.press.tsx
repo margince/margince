@@ -116,6 +116,7 @@ export function DailyPress({
 }>) {
   const words = useRowWords();
   const { t, locale, zone, now } = words;
+  const [run, setRun] = useState(0);
   const plural = usePlural();
   const titleId = useId();
   const print = () => {
@@ -131,17 +132,16 @@ export function DailyPress({
       }),
     };
   };
-  const [job, setJob] = useState(print);
-  const [run, setRun] = useState(0);
+  // A heartbeat changes as_of. Only changes to the printed content invalidate the file.
+  const job = print();
   return (
     <Modal open onClose={onClose} labelledBy={titleId} intent="form">
       <PressRun
-        key={run}
+        key={JSON.stringify([job, run])}
         titleId={titleId}
         edition={job.edition}
         file={`Margince-Daily-${job.day}.pdf`}
         onAgain={() => {
-          setJob(print());
           setRun(run + 1);
         }}
       />
@@ -167,7 +167,8 @@ function PressRun({
   const calm = usePrefersReducedMotion();
   const canvas = useRef<HTMLCanvasElement>(null);
   const skip = useRef(false);
-  const press = usePress(canvas, edition, skip, calm);
+  const [printedEdition] = useState(edition);
+  const press = usePress(canvas, printedEdition, skip, calm);
   const download = (url: string) => {
     const anchor = document.createElement("a");
     anchor.href = url;

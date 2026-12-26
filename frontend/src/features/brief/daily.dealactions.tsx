@@ -37,7 +37,7 @@ export function DealName({
   check,
 }: Readonly<{ row: HomeDealRow; check: boolean }>) {
   const go = rowGo(row, check);
-  const name = conciseDealName(row.name);
+  const name = conciseDealName(row.name, row.company?.name);
   if (go.href) return <AppLink href={go.href}>{name}</AppLink>;
   return (
     <Button
@@ -77,7 +77,7 @@ export function DealGo({
       className="link-button daily-arrow-link"
       aria-label={t("home.row.verbFor", {
         verb,
-        title: conciseDealName(row.name),
+        title: conciseDealName(row.name, row.company?.name),
       })}
       onClick={go.press}
     >

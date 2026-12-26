@@ -129,9 +129,9 @@ func hasLaterWork(queue []briefapi.WorklistItem, asOf time.Time, loc *time.Locat
 
 // homeCounts names every count once, from the rows of the answer.
 func homeCounts(
-	rows []commonapi.HomeDealRow, other []briefapi.WorklistItem, systemIssues, leads int, asOf time.Time, loc *time.Location,
+	rows []commonapi.HomeDealRow, other []briefapi.WorklistItem, systemIssues int, leads []briefapi.HomeLeadRow, asOf time.Time, loc *time.Location,
 ) briefapi.HomeDealsCounts {
-	c := briefapi.HomeDealsCounts{OpenDeals: len(rows), SystemIssues: systemIssues, LeadsNeedYou: leads}
+	c := briefapi.HomeDealsCounts{OpenDeals: len(rows), SystemIssues: systemIssues, LeadsNeedYou: len(leads)}
 	needs, suggested := 0, 0
 	counted := map[string]bool{}
 	for _, row := range rows {
@@ -161,13 +161,17 @@ func homeCounts(
 			}
 		}
 	}
+	replies := leadReplies(leads)
 	for _, item := range other {
+		if item.Source == sourceWaiting && replies[item.Id] != "" {
+			continue
+		}
 		if (item.Source != sourceTask || !counted[item.Id]) && DueOnHomeDay(item, asOf, loc) {
 			c.OtherThings++
 		}
 	}
 	c.DealsNeedYou, c.Suggested = needs, suggested
-	c.WorkThrough = needs + suggested + c.OtherThings + leads
+	c.WorkThrough = needs + suggested + c.OtherThings + len(leads)
 	return c
 }
 
@@ -221,4 +225,22 @@ func (s *Service) homeCut(rows []ranked, asOf time.Time) []ranked {
 		}
 	}
 	return drawn
+}
+
+// Use only the task text the reader's Worklist already returned. A second
+// task on the same account can have a different owner and deadline.
+func homeTaskInstructions(queue []briefapi.WorklistItem, deals []commonapi.HomeDealRow) map[string]*string {
+	instructions := make(map[string]*string)
+	for _, item := range queue {
+		if item.Source == sourceTask && item.Batch == nil && item.Why != nil && item.Why.Text != "" && item.Id != "" {
+			instructions[item.Id] = &item.Why.Text
+		}
+	}
+	for i := range deals {
+		row := &deals[i]
+		if row.Source.TaskTitle != nil && row.Action != nil && row.Action.TaskId != nil && row.Source.Ref != nil && row.Source.Ref.Id == *row.Action.TaskId {
+			row.Source.TaskInstructions = instructions[row.Action.TaskId.String()]
+		}
+	}
+	return instructions
 }

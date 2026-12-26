@@ -90,7 +90,7 @@ def _events(data, replay):
     promises = {
         2: (
             "Send Noa the annual subscription quote|Noa das Jahresangebot schicken|Gửi báo giá thuê bao năm cho Noa",
-            "Noa needs the price for 25 seats before tomorrow’s call. Include the annual total of €9,500.|Noa braucht vor dem morgigen Gespräch den Preis für 25 Plätze. Den Jahrespreis von 9.500 € angeben.|Noa cần giá cho 25 người dùng trước cuộc gọi ngày mai. Ghi rõ tổng phí năm là 9.500 €.",
+            "Noa needs the price for 25 seats before tomorrow’s call. Include the annual total of €9,500.|Schick Noa vor dem morgigen Gespräch das Jahresangebot über 9.500 € für 25 Plätze.|Noa cần giá cho 25 người dùng trước cuộc gọi ngày mai. Ghi rõ tổng phí năm là 9.500 €.",
         ),
         3: (
             "Confirm the interview dates with Luca|Interviewtermine mit Luca bestätigen|Xác nhận lịch phỏng vấn với Luca",
@@ -114,6 +114,20 @@ def _events(data, replay):
             i % 4,
             tr("Confirm the drawing dimensions.|Zeichnungsmaße bestätigen.|Xác nhận kích thước bản vẽ."),
         )
+    meetings = (
+        "Annual quote for 25 seats with Noa|Jahresangebot für 25 Plätze mit Noa prüfen|Cùng Noa xem báo giá năm cho 25 người",
+        "Interview dates with Luca|Interviewtermine mit Luca festlegen|Chốt lịch phỏng vấn với Luca",
+        "First week of credit checks with Lena|Bonitätsprüfungen der ersten Woche mit Lena planen|Lên kế hoạch kiểm tra tín dụng tuần đầu với Lena",
+        "Order quantities and delivery with Milo|Bestellmenge und Lieferung mit Milo klären|Chốt số lượng và lịch giao với Milo",
+    )
+    inquiries = (
+        (26, "Pilot budget|Pilotbudget|Ngân sách thử nghiệm",
+         "Finance needs the itemised estimate to approve our pilot.|Für die Freigabe unseres Piloten braucht die Finanzabteilung eine Kostenübersicht.|Bộ phận tài chính cần bảng chi phí để duyệt thử nghiệm."),
+        (8, "Access for the team|Zugänge fürs Team|Quyền truy cập cho nhóm",
+         "Can some of our users have read-only access?|Können wir für einen Teil des Teams reine Lesezugänge bekommen?|Một số thành viên có thể chỉ có quyền đọc không?"),
+        (10, "Trial records|Testdaten|Dữ liệu thử nghiệm",
+         "Please check with us before sending any customer records.|Bitte stimmt den Versand von Kundendaten vorher mit uns ab.|Vui lòng trao đổi với chúng tôi trước khi gửi dữ liệu khách hàng."),
+    )
     for kind, count in COUNTS.items():
         start = {"email": 48, "meeting": 8, "task": 8}.get(kind, 0)
         if kind == "task":
@@ -124,6 +138,11 @@ def _events(data, replay):
                 row = activity(kind, index, account, offset, tr(detail), subject=tr(title))
                 yield dict(row, assignee=owner, lead=lead)
         for n in range(start, count):
+            if kind == "email" and n - start < len(inquiries):
+                lead, title, text = inquiries[n - start]
+                account = data["leads"][lead]["account"]
+                yield dict(activity(kind, n, account, -4, tr(text), subject=tr(title)), lead=lead)
+                continue
             pair = n // 2
             account = 90 + pair % 260
             age = 4 + (pair * 17 + pair // 260 * 11) % 712
@@ -133,9 +152,9 @@ def _events(data, replay):
             if kind == "task":
                 body = tr("Check the delivery address.|Lieferadresse prüfen.|Kiểm tra địa chỉ giao hàng.")
             if kind == "meeting" and n < 12:
-                body = tr(
-                    "Agenda for the pilot review|Tagesordnung für den Pilottest|Nội dung đánh giá thử nghiệm"
-                )
+                subject = tr(meetings[n - 8])
+                yield dict(activity(kind, n, account, -age, subject, subject=subject), completed=False)
+                continue
             if kind == "meeting" and 12 <= n < 92:
                 body = tr(
                     "Buyer: Can we start the trial?\nSeller: I will send the plan on {day}.|Kunde: Können wir den Test starten?\nVertrieb: Ich sende den Plan am {day}.|Khách: Ta thử nghiệm được chưa?\nBán hàng: Tôi sẽ gửi kế hoạch vào {day}."

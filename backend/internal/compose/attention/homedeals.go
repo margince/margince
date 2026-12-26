@@ -139,11 +139,12 @@ func (s *Service) homeDealsIn(ctx context.Context) (briefapi.HomeDeals, error) {
 	if leadsErr != nil {
 		slog.WarnContext(ctx, "the Home lead rows failed", "error", leadsErr)
 	}
-	leads := homeLeadSection(leadRows, homeLeadDay{represented: represented, asOf: asOf, loc: loc, brief: dealsRead.BriefGeneratedAt, review: dealsRead.Review})
+	day, dayErr := s.readHomeDay(ctx, dealsRead.MailCovered)
+	instructions := homeTaskInstructions(day.Queue, dealsRead.Rows)
+	leads := homeLeadSection(leadRows, homeLeadDay{instructions: instructions, represented: represented, asOf: asOf, loc: loc, brief: dealsRead.BriefGeneratedAt, review: dealsRead.Review})
 	if leadsErr == nil {
 		addHiddenLeadCounts(&leads, page)
 	}
-	day, dayErr := s.readHomeDay(ctx, dealsRead.MailCovered)
 	if s.addReviewedOffers(ctx, &day, dealsRead.Review, asOf, loc) && !slices.Contains(dealsRead.Failed, "review") {
 		dealsRead.Failed = append(dealsRead.Failed, "review")
 	}
@@ -159,7 +160,7 @@ func (s *Service) homeDealsIn(ctx context.Context) (briefapi.HomeDeals, error) {
 	}
 	systemFailed := failedSystemSources(day, workspaceFailed)
 	system.State = sectionOf(len(system.Issues), dayErr, systemFailed, false)
-	counts := homeCounts(dealsRead.Rows, other, len(system.Issues), len(leads.Rows), asOf, loc)
+	counts := homeCounts(dealsRead.Rows, other, len(system.Issues), leads.Rows, asOf, loc)
 	out := briefapi.HomeDeals{
 		AsOf: asOf, RefreshState: dealsRead.RefreshState, Review: dealsRead.Review, Progress: dealsRead.Progress,
 		BriefGeneratedAt: dealsRead.BriefGeneratedAt,

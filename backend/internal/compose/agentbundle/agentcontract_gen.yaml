@@ -60274,6 +60274,7 @@ components:
           type: string
           enum: [bounced, unsent]
           description: 'Confirmed failure of the cited outbound email after accounting for successful resends.'
+        task_instructions: {type: string, description: "Visible instructions for the exact task on the reader’s Worklist."}
         task_title: {type: string, description: 'Subject of the cited open task when the reader may see it.'}
         task_assignee: {type: string, description: 'Visible name of the team member assigned the cited open task.'}
         task_assignee_id: {type: string, format: uuid, description: Visible team member assigned the cited open task.}

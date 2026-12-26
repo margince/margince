@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { type Translator, translate } from "../../i18n";
 import { en } from "../../i18n/en";
 import { leadRow } from "../../testing/home.fixtures";
 import {
   leadActionKind,
   leadMark,
+  leadOpenLabel,
   leadQueueAt,
   leadSentence,
+  leadSourceText,
   leadWords,
   replyTimerText,
 } from "./homeleadrow";
@@ -59,7 +62,7 @@ describe("the lead sentence", () => {
     expect(leadSentence(row, (key) => en[key])).toBe("Call about the quote");
   });
 
-  it("leads the review's reason with the task the lead waits on", () => {
+  it("prefers a task's specific instructions over its classification", () => {
     const reason = "Asked for a price for two sites.";
     const row = leadRow("a", {
       state: "attempt_due",
@@ -71,9 +74,21 @@ describe("the lead sentence", () => {
       assessment_status: "review",
       assessment_reason: reason,
     });
-    expect(leadSentence(row, (key) => en[key])).toBe(
-      `Call about the quote · ${reason}`,
-    );
+    expect(leadSentence(row, (key) => en[key])).toBe("Call about the quote");
+    expect(
+      leadSentence(
+        {
+          ...row,
+          next_attempt: {
+            at: at(10),
+            has_time: true,
+            subject: "Call about the quote",
+            instructions: "Ask whether both sites need installation.",
+          },
+        },
+        (key) => en[key],
+      ),
+    ).toBe("Ask whether both sites need installation.");
   });
 });
 
@@ -115,4 +130,25 @@ it("opens non-sales records and notices without suggesting a call or stale first
     expect(leadMark(row)).toBe("review");
     expect(leadQueueAt(row)).toBeUndefined();
   }
+});
+
+it("uses the catalog for built-in origins and keeps a seller's own wording", () => {
+  const row = leadRow("a", {
+    state: "attempt_due",
+    reply: undefined,
+    source: {
+      channel: "api",
+      origin: "Cold outreach",
+      origin_label_key: "leadOrigins.builtin.cold_outreach",
+    },
+  });
+  const german: Translator = (key, params) => translate("de", key, params);
+  expect(leadSourceText(row, german)).toBe("API · Kaltakquise");
+  expect(
+    leadSourceText(
+      { ...row, source: { channel: "api", origin: "Own list" } },
+      german,
+    ),
+  ).toBe("API · Own list");
+  expect(leadOpenLabel(row, german)).toBe("Lead öffnen");
 });

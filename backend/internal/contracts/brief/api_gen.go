@@ -5026,7 +5026,10 @@ type HomeLeadAction struct {
 type HomeLeadAttempt struct {
 	At      *time.Time `json:"at"`
 	HasTime bool       `json:"has_time"`
-	Subject *string    `json:"subject,omitempty"`
+
+	// Instructions Visible instructions from the same open task on the reader’s Worklist.
+	Instructions *string `json:"instructions,omitempty"`
+	Subject      *string `json:"subject,omitempty"`
 
 	// SubjectBySystem True when Margince wrote the subject, such as the follow-up it plans for a new lead. False when somebody typed it. Absent without a subject, and from a server older than this field.
 	SubjectBySystem *bool `json:"subject_by_system,omitempty"`
@@ -5109,6 +5112,9 @@ type HomeLeadRow struct {
 
 		// Origin The label of the lead origin, when one is set.
 		Origin *string `json:"origin,omitempty"`
+
+		// OriginLabelKey Translation key for a built-in origin with its original label.
+		OriginLabelKey *string `json:"origin_label_key,omitempty"`
 	} `json:"source"`
 
 	// State `reply_due` waits for a first reply, `answered` is a recent inquiry or a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.

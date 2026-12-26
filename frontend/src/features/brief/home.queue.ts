@@ -4,7 +4,7 @@
 import type { components } from "../../api/schema";
 import { readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
-import { dueToday, workKey } from "../../lib/homerows";
+import { dueToday, leadReplies, workKey } from "../../lib/homerows";
 import { viewOfCategory } from "../../lib/worklistviews";
 import { isFullRow } from "./home.model";
 import { rowKey } from "./home.otherdue";
@@ -36,12 +36,16 @@ export type QueueEntry =
       key: string;
       kind: "other";
       item: WorklistItem;
+      leadKey?: string;
       at?: string;
     }>;
 
 /** A decision is Other work in the category the Worklist files under Decisions, whatever its source. */
 export const isDecision = (entry: QueueEntry): boolean =>
   entry.kind === "other" && viewOfCategory(entry.item.category) === "decisions";
+
+export const isSeparateDealTask = (entry: QueueEntry) =>
+  entry.kind === "deal" && entry.key.startsWith("activity:");
 
 export function housekeeping(item: WorklistItem) {
   if (item.source === "meeting_outcome") return "outcomes";
@@ -104,7 +108,10 @@ export function homePriorities(data: HomeDeals | undefined): Priorities {
     const live = "origin" in ref && ref.origin === "live";
     const decision = live ? undefined : saved.get(key);
     if (!priorities.has(key) && (live || decision))
-      priorities.set(key, { rank: priorities.size, decision });
+      priorities.set(key, {
+        rank: priorities.size,
+        decision,
+      });
   }
   return priorities;
 }
@@ -115,6 +122,19 @@ export function dealPriority(deal: HomeDealRow, priorities: Priorities) {
   const task = deal.action?.task_id
     ? priorities.get(`activity:${deal.action.task_id}`)
     : undefined;
+  if (
+    !deal.private_check &&
+    own?.decision?.action === "check" &&
+    deal.action?.task_id &&
+    (deal.source.kind === "task" || deal.due?.owner === "seller") &&
+    !deal.source.task_assignee_id &&
+    task?.decision?.action !== "check"
+  )
+    return {
+      rank: own.rank,
+      action: own.decision.action,
+      independent: own.decision,
+    };
   const rank = Math.min(own?.rank ?? Infinity, task?.rank ?? Infinity);
   // A live signal changes position without cancelling a supported check.
   const decision =
@@ -127,7 +147,28 @@ export function dealPriority(deal: HomeDealRow, priorities: Priorities) {
   };
 }
 
-function dealEntries(rows: HomeDeals["deals"], priorities: Priorities) {
+// A colleague check must not carry the seller's task, instructions or deadline.
+function independentCheck(
+  deal: HomeDealRow,
+  check: ActiveDecision,
+): HomeDealRow {
+  return {
+    ...deal,
+    due: undefined,
+    action: undefined,
+    private_check: true,
+    source: { kind: "review" },
+    sentence: check.priority_only
+      ? { ...deal.sentence, text: "", made_by: "rule" }
+      : { ...deal.sentence, text: check.why, made_by: "model" },
+  };
+}
+
+function dealEntries(
+  rows: HomeDeals["deals"],
+  priorities: Priorities,
+  tasks: ReadonlySet<string>,
+) {
   const deals: QueueEntry[] = [];
   for (const deal of [...rows].sort((a, b) => a.rank - b.rank)) {
     const pick = dealPriority(deal, priorities);
@@ -140,15 +181,45 @@ function dealEntries(rows: HomeDeals["deals"], priorities: Priorities) {
       !(isFullRow(deal.state) && deal.counts_for_today && readersOwn(deal))
     )
       continue;
+    const check = pick.independent;
+    // A task covered by a deal can be absent from Other work.
+    const task = deal.action?.task_id;
+    if (
+      check &&
+      task &&
+      !tasks.has(`task:${task}`) &&
+      deal.counts_for_today &&
+      readersOwn(deal)
+    )
+      deals.push({
+        kind: "deal",
+        key: `activity:${task}`,
+        deal:
+          deal.sentence.text === check.why
+            ? { ...deal, sentence: { ...deal.sentence, text: "" } }
+            : deal,
+        at: deal.due?.at,
+        reviewAction: "act",
+      });
+    const shown = check ? independentCheck(deal, check) : deal;
     deals.push({
       key,
       kind: "deal",
-      deal,
-      at: deal.due?.at,
+      deal: shown,
+      at: shown.due?.at,
       reviewAction: action,
     });
   }
   return deals;
+}
+
+export function leadEntries(data: HomeDeals) {
+  return leadsInHomeOrder(data.leads.rows).map((lead) => ({
+    key: `lead:${lead.id}`,
+    kind: "lead" as const,
+    lead,
+    at: leadQueueAt(lead),
+  }));
 }
 
 export function buildQueue(
@@ -157,22 +228,32 @@ export function buildQueue(
 ): QueueEntry[] {
   if (!data) return [];
   const position = (key: string) => priorities.get(key)?.rank ?? Infinity;
-  const deals = dealEntries(data.deals, priorities);
-  const leads: QueueEntry[] = leadsInHomeOrder(data.leads.rows).map((lead) => ({
-    key: `lead:${lead.id}`,
-    kind: "lead" as const,
-    lead,
-    at: leadQueueAt(lead),
-  }));
-  const others: QueueEntry[] = currentRows(data.other_work)
+  const leads = leadEntries(data);
+  const replies = leadReplies(data);
+  const others = currentRows(data.other_work)
     .filter((item) => dueToday(item))
-    .map((item) => ({
-      key: rowKey(item),
-      kind: "other" as const,
-      item,
-      at: item.due_at ?? undefined,
-    }));
-  return groupWork([...deals, ...leads, ...others])
+    .map((item) => {
+      const lead =
+        item.source === "customer_waiting" ? replies.get(item.id) : undefined;
+      return {
+        key: rowKey(item),
+        leadKey: lead ? `lead:${lead.id}` : undefined,
+        kind: "other" as const,
+        item,
+        at: earliest(item.due_at ?? undefined, lead && leadQueueAt(lead)),
+      };
+    });
+  const deals = dealEntries(
+    data.deals,
+    priorities,
+    new Set(others.map(({ key }) => key)),
+  );
+  const covered = new Set(others.map(({ leadKey }) => leadKey));
+  return groupWork([
+    ...deals,
+    ...leads.filter((lead) => !covered.has(lead.key)),
+    ...others,
+  ])
     .map((entry) => ({
       entry,
       rank: Math.min(...queueKeys(entry).map(position)),
@@ -202,6 +283,7 @@ export function queueKeys(entry: QueueEntry) {
   return [
     entry.key,
     reviewKey(entry),
+    ...(entry.kind === "other" && entry.leadKey ? [entry.leadKey] : []),
     ...(entry.kind === "deal" ? (entry.aliases ?? []) : []),
   ];
 }

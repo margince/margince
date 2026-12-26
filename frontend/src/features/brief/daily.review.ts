@@ -28,6 +28,7 @@ export function reviewSummary(
 ) {
   if (advice.state !== "reviewed" || !advice.first || advice.first.live)
     return "";
+  if (advice.upNext.some((rec) => rec.live)) return t("daily.review.title");
   const picks = [advice.first, ...advice.upNext].filter(
     (rec) => !rec.priorityOnly,
   );

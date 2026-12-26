@@ -133,7 +133,12 @@ function narrowed(before: HomeDeals, after: HomeDeals) {
     (["deals", "leads", "other_work", "meetings"] as const).some(
       (key) =>
         before.sections[key]?.state === "loaded" &&
-        after.sections[key]?.state !== "loaded",
+        after.sections[key]?.state !== "loaded" &&
+        !(
+          key === "meetings" &&
+          after.sections[key]?.state === "partial" &&
+          before.meetings.length === 0
+        ),
     ) ||
     (before.review?.as_of && !after.review?.as_of)
   );

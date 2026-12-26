@@ -343,3 +343,51 @@ func TestBusyImportGivesEveryQuietLeadATurn(t *testing.T) {
 		t.Fatalf("reviewed %d of %d quiet leads", len(seen), len(in.Facts))
 	}
 }
+
+func TestNewLeadsCannotDisplaceAChangedPriorityAfterACompleteReview(t *testing.T) {
+	now := time.Date(2026, 12, 23, 8, 0, 0, 0, time.UTC)
+	in := Input{Reader: "rep", Day: "2026-12-23", Revision: "one", Facts: []Fact{{ID: "lead:kept", Kind: "lead", Summary: "Price enquiry."}}}
+	r, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := r.Accept(json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Check delivery dates.","review":"","lead_intent":"prospect"}]}`))
+	if err != nil || p.Partial {
+		t.Fatal(err)
+	}
+	in.Prior = &p
+	in.Revision = "two"
+	in.Facts = nil
+	for i := range 30 {
+		in.Facts = append(in.Facts, Fact{ID: fmt.Sprintf("lead:%d", i), Kind: "lead", Summary: "New contact."})
+	}
+	in.Facts = append(in.Facts, Fact{ID: "lead:kept", Kind: "lead", Summary: "Revised delivery request."})
+
+	r, err = Prepare(in, now.Add(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var body struct{ Facts []Fact }
+	if err = json.Unmarshal([]byte(r.Evidence), &body); err != nil {
+		t.Fatal(err)
+	}
+	var ds []Decision
+	found := false
+	for _, f := range body.Facts {
+		if f.Summary == "Revised delivery request." {
+			found = true
+		}
+		ds = append(ds, Decision{ID: f.ID, Action: "check", Why: "Check delivery dates.", LeadIntent: "prospect"})
+	}
+	a, err := json.Marshal(map[string]any{"first": ds[0].ID, "decisions": ds})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := r.Accept(a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !found || !in.CanPublish(result) {
+		t.Errorf("changed priority retained=%t submitted=%d publishable=%t", found, len(ds), in.CanPublish(result))
+	}
+}

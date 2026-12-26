@@ -17,6 +17,7 @@ import {
   nonBuyer,
 } from "../../lib/leadassessment";
 import { routeHash } from "../../lib/router";
+import { shippedLabel } from "../../lib/shippedlabels";
 
 export type HomeLeadRow = components["schemas"]["HomeLeadRow"];
 
@@ -72,7 +73,14 @@ export function replyTimerText(
   return t(gap < 0 ? "home.lead.overdue" : "home.lead.left", { span });
 }
 
-/** The row's one sentence. The task the lead waits on leads the review's reason. */
+export function leadOpenLabel(row: HomeLeadRow, t: Translator) {
+  return t(
+    row.last_inbound_id || row.state === "reply_due"
+      ? "daily.priority.inquiry"
+      : "notifications.action.openLead",
+  );
+}
+
 export function leadSentence(row: HomeLeadRow, t: Translator): string {
   const { said, plain } = leadWords(row, t);
   return said ?? plain ?? "";
@@ -85,10 +93,7 @@ export function leadWords(row: HomeLeadRow, t: Translator): DealWords {
   const task =
     (row.state === "attempt_due" && row.next_attempt?.subject) || undefined;
   if (task)
-    return {
-      said: reason && task !== reason ? [task, reason].join(" · ") : task,
-      step: true,
-    };
+    return { said: row.next_attempt?.instructions?.trim() || task, step: true };
   if (reason) return { said: reason };
   return leadStateWords(row, t);
 }
@@ -129,7 +134,12 @@ export function leadSourceText(row: HomeLeadRow, t: Translator): string {
     ? row.source.channel
     : "other";
   const word = t(`home.lead.source.${channel}` as MessageKey);
-  return row.source.origin ? `${word} · ${row.source.origin}` : word;
+  if (!row.source.origin) return word;
+  const origin = shippedLabel(
+    { label: row.source.origin, label_key: row.source.origin_label_key },
+    t,
+  );
+  return origin === word ? word : `${word} · ${origin}`;
 }
 
 /** What the due column shows: the reply timer, else the day of the next attempt. */

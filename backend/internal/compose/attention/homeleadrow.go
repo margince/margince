@@ -34,7 +34,7 @@ func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) briefapi.HomeLe
 	if lead.Phone != "" {
 		row.Channels.Phone = new(lead.Phone)
 	}
-	row.Source.Channel, row.Source.Origin = lead.Source, lead.Origin
+	row.Source.Channel, row.Source.Origin, row.Source.OriginLabelKey = lead.Source, lead.Origin, lead.OriginLabelKey
 	if lead.Deadline != nil && lead.SLAState != nil {
 		row.Reply = &briefapi.HomeLeadReply{SlaDeadlineAt: *lead.Deadline, State: briefapi.HomeLeadReplyState(*lead.SLAState)}
 	}
@@ -42,6 +42,9 @@ func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) briefapi.HomeLe
 		row.NextAttempt = &briefapi.HomeLeadAttempt{At: lead.NextTaskDueAt, HasTime: lead.NextTaskHasTime, Subject: lead.NextTaskSubject}
 		if lead.NextTaskSubject != nil {
 			row.NextAttempt.SubjectBySystem = new(lead.NextTaskBySystem)
+			if lead.NextTaskID != nil && !lead.NextTaskBySystem && entry.state == briefapi.HomeLeadRowStateAttemptDue {
+				row.NextAttempt.Instructions = day.instructions[lead.NextTaskID.String()]
+			}
 		}
 	}
 	if lead.WroteAgain() {

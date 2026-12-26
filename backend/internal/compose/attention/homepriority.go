@@ -102,6 +102,35 @@ func (bands *priorityGroups) collectBuyers(home briefapi.HomeDeals, requests map
 	}
 }
 
+// A reply and the waiting message are one action only for the exact same email.
+func leadReplies(rows []briefapi.HomeLeadRow) map[string]string {
+	replies := map[string]string{}
+	for _, row := range rows {
+		if row.State == briefapi.HomeLeadRowStateReplyDue && row.LastInboundId != nil {
+			replies[row.LastInboundId.String()] = "lead:" + row.Id.String()
+		}
+	}
+	return replies
+}
+
+func replyAliases(home briefapi.HomeDeals, reviewed map[string]bool) map[string]string {
+	replies := leadReplies(home.Leads.Rows)
+	aliases := map[string]string{}
+	for _, item := range home.OtherWork {
+		lead := replies[item.Id]
+		if item.Source != sourceWaiting || lead == "" || !waitingBuyer(item) {
+			continue
+		}
+		mail := workObligation(item)
+		if reviewed[lead] && !reviewed[mail] {
+			aliases[mail] = lead
+		} else {
+			aliases[lead] = mail
+		}
+	}
+	return aliases
+}
+
 // The briefing and OtherWork share one order. Starting from factual order
 // keeps ties stable when live work overtakes a recommendation.
 func homeOrder(home briefapi.HomeDeals) []briefapi.HomePriorityRef {
@@ -115,10 +144,14 @@ func homeOrder(home briefapi.HomeDeals) []briefapi.HomePriorityRef {
 			bands[reviewedWork] = append(bands[reviewedWork], d.Obligation)
 		}
 	}
+	aliases := replyAliases(home, reviewed)
 	order := []briefapi.HomePriorityRef{}
 	ranks := reviewRanks{}
 	for _, band := range bands {
 		for _, key := range band {
+			if canonical := aliases[key]; canonical != "" {
+				key = canonical
+			}
 			if ranks[key] != 0 {
 				continue
 			}
@@ -129,6 +162,9 @@ func homeOrder(home briefapi.HomeDeals) []briefapi.HomePriorityRef {
 			}
 			order = append(order, briefapi.HomePriorityRef{Obligation: key, Origin: origin})
 		}
+	}
+	for alias, key := range aliases {
+		ranks[alias] = ranks[key]
 	}
 	ranks.orderWork(home.OtherWork)
 	return order

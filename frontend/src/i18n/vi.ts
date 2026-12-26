@@ -13650,8 +13650,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "homeReview.steps":
     "Kiểm tra các cam kết đến hạn hôm nay rồi xem các yêu cầu đang chờ trả lời. Nếu đã xong, hãy xem lead đang mở có điểm cao nhất.",
   "homeReview.prepared": "AI đã đánh giá lúc {when}",
-  "homeReview.previous":
-    "AI đánh giá lúc {when}. Các công việc trong Danh sách công việc được cập nhật riêng.",
+  "homeReview.previous": "AI đánh giá lúc {when}",
   "homeReview.pending": "Chưa chọn việc ưu tiên.",
   "homeReview.access": "Xem quyền truy cập",
   "homeReview.partial": "Một số ưu tiên chưa được xem xét.",

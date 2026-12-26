@@ -73,7 +73,7 @@ function OtherFold({
         onClick={onToggle}
       >
         <span>
-          {t(`daily.other.${group}`)}
+          {t(`daily.other.${group}`)}{" "}
           <span className="daily-count t-num">
             {formatNumber(rows.length, locale)}
           </span>

@@ -57,7 +57,10 @@ function NextText({ rec, meta }: Readonly<{ rec: NextRow; meta: ReactNode }>) {
       )}
       {beside ? (
         <span className="daily-next-reason">{beside}</span>
-      ) : !rec.more && rec.item?.source === "task" && !rec.worklist ? (
+      ) : !rec.more &&
+        rec.item?.source === "task" &&
+        !rec.item.why?.text &&
+        !rec.worklist ? (
         <ActivityExcerpt
           id={rec.item.id}
           title={rec.title}

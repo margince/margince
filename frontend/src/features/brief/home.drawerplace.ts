@@ -13,7 +13,12 @@ import type { ListView } from "./home.drawerread";
 import { useLoggedOutcomes } from "./home.outcomelog";
 import { liveEntry } from "./home.pinned";
 import { usePinnedPanel } from "./home.pinnedpanel";
-import { isDecision, namesEntry, type QueueEntry } from "./home.queue";
+import {
+  isDecision,
+  isSeparateDealTask,
+  namesEntry,
+  type QueueEntry,
+} from "./home.queue";
 
 export const TASK_KEY = "task:";
 
@@ -92,6 +97,7 @@ function firstState(
 
 /** The tab that lists an entry the open tab does not: its kind's own list, else Today. */
 function listOf(entry: QueueEntry): ListView {
+  if (isSeparateDealTask(entry)) return "today";
   if (entry.kind === "lead") return "leads";
   if (entry.kind === "deal") {
     return entry.reviewAction !== "check" && entry.deal.state === "waiting"

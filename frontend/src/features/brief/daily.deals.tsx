@@ -18,6 +18,7 @@ import { recordRoute } from "../../lib/entity";
 import {
   amountOf,
   dealStateWord,
+  dealTaskInstructions,
   dealWords,
   displayState,
   dueText,
@@ -81,6 +82,11 @@ type RowKit = Readonly<{
   linked: string | undefined;
 }>;
 
+function checkOnTask(row: HomeDealRow, priorities: Priorities) {
+  const pick = dealPriority(row, priorities);
+  return pick?.action === "check" && !pick.independent;
+}
+
 function DealSide({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
   const amount = amountOf(row, kit.words.locale);
   return (
@@ -93,10 +99,7 @@ function DealSide({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
           <HomeForecast row={row} compact />
         </span>
       )}
-      <DealGo
-        row={row}
-        check={dealPriority(row, kit.priorities)?.action === "check"}
-      />
+      <DealGo row={row} check={checkOnTask(row, kit.priorities)} />
     </div>
   );
 }
@@ -178,6 +181,7 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
     kit.facts.get(row.id) ?? dealCopy(row, kit.words);
   const task =
     row.source.task_title &&
+    !dealTaskInstructions(row) &&
     row.action?.kind === "open_task" &&
     (!row.sentence.text || row.sentence.text === row.source.task_title)
       ? row.action.task_id
@@ -193,10 +197,7 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
     >
       <div className="daily-deal-main">
         <Heading size="small" as="h4" className="daily-deal-name">
-          <DealName
-            row={row}
-            check={dealPriority(row, kit.priorities)?.action === "check"}
-          />
+          <DealName row={row} check={checkOnTask(row, kit.priorities)} />
         </Heading>
         <DealCompany row={row} />
         <p className="daily-deal-who">
@@ -263,7 +264,7 @@ function DealGroup({
     <div className="daily-deal-group" data-group={group}>
       <div className="daily-deal-group-head">
         <Heading size="xxsmall" as="h3">
-          {title}
+          {title}{" "}
           <span className="daily-count t-num">
             {rows.length < total
               ? plural("daily.deals.shown", total, {

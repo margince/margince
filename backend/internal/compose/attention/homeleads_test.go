@@ -403,7 +403,7 @@ func TestOnlyTheDisplayedLeadAttemptAbsorbsItsUrgentTask(t *testing.T) {
 		{Id: "second", Source: sourceTask, Subject: aboutRecord(subjectLead, lead.ID), Urgent: new(true)},
 	}
 	other, _, _ := sortHomeDay(queue, nil, day.represented)
-	counts := homeCounts(nil, other, 0, len(leads.Rows), day.asOf, day.loc)
+	counts := homeCounts(nil, other, 0, leads.Rows, day.asOf, day.loc)
 	if len(leads.Rows) != 1 || len(other) != 1 || other[0].Id != "second" || counts.WorkThrough != 2 {
 		t.Fatalf("lost a second task or repeated an attempt: %+v, %+v", other, counts)
 	}

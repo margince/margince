@@ -247,6 +247,18 @@ func TestBuyerReplyJoinsTheOrderOnlyOnce(t *testing.T) {
 	home.Plan.Items = home.Plan.Items[:1]
 	home.OtherWork = []briefapi.WorklistItem{{Source: sourceWaiting, Level: levelWaiting, Id: mail.String(), Consequence: buyerWaits}}
 	check(2, "mail:"+mail.String(), briefapi.HomePriorityRefOriginLive)
+	home.Plan.Items = append(home.Plan.Items, briefapi.HomeDecision{Obligation: key})
+	check(2, key, briefapi.HomePriorityRefOriginReviewed)
+	home.Plan.Items = append(home.Plan.Items, briefapi.HomeDecision{Obligation: "mail:" + mail.String()})
+	check(2, "mail:"+mail.String(), briefapi.HomePriorityRefOriginReviewed)
+	home.Plan.Items = home.Plan.Items[:1]
+	if c := homeCounts(nil, home.OtherWork, 0, home.Leads.Rows, time.Time{}, time.UTC); c.WorkThrough != 1 || c.LeadsNeedYou != 1 {
+		t.Fatalf("one email counted twice: %+v", c)
+	}
+	home.OtherWork[0].Id = ids.NewV7().String()
+	if c := homeCounts(nil, home.OtherWork, 0, home.Leads.Rows, time.Time{}, time.UTC); c.WorkThrough != 2 {
+		t.Fatalf("distinct email lost: %+v", c)
+	}
 	home.OtherWork = nil
 	home.Leads.Rows[0].Unassigned = true
 	check(1, ordinary.Obligation, briefapi.HomePriorityRefOriginReviewed)

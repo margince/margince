@@ -62,7 +62,7 @@ func TestADecisionAboutTheReadersDealStaysInOtherWorkAndCountsToday(t *testing.T
 	if len(other) != 1 || other[0].Id != "approval" {
 		t.Fatalf("other work = %v, want the decision: a deal row has no place to show it", other)
 	}
-	if c := homeCounts(nil, other, 0, 0, now, time.UTC); c.OtherThings != 1 {
+	if c := homeCounts(nil, other, 0, nil, now, time.UTC); c.OtherThings != 1 {
 		t.Errorf("other things = %d, want 1: a decision's date is when it expires, and it is owed now", c.OtherThings)
 	}
 }
@@ -82,7 +82,7 @@ func TestTheCountsAreOnePassOverTheRowsOfTheAnswer(t *testing.T) {
 	}
 	later := now.AddDate(0, 0, 3)
 	other := []briefapi.WorklistItem{{Id: "undated"}, {Id: "today", DueAt: &now}, {Id: "later", DueAt: &later}}
-	c := homeCounts(rows, other, 2, 0, now, time.UTC)
+	c := homeCounts(rows, other, 2, nil, now, time.UTC)
 	if c.DealsNeedYou != 2 || c.Suggested != 1 || c.OpenDeals != 5 || c.OtherThings != 2 || c.SystemIssues != 2 || c.NewSinceBrief != 1 {
 		t.Errorf("counts = %+v", c)
 	}
@@ -157,7 +157,7 @@ func TestUrgentTaskKeepsItsDrawerControlsAndCountsOnce(t *testing.T) {
 		{Source: sourceTask, Id: "call", Subject: aboutRecord(subjectLead, ids.NewV7()), Urgent: new(true)},
 	}
 	other, _, _ := sortHomeDay(queue, map[ids.UUID]bool{deal: true}, map[string]bool{task.String(): true})
-	counts := homeCounts(rows, other, 0, 0, time.Time{}, time.UTC)
+	counts := homeCounts(rows, other, 0, nil, time.Time{}, time.UTC)
 	if len(other) != 2 || counts.OtherThings != 1 || counts.WorkThrough != 2 {
 		t.Fatalf("lost or double-counted task: %+v, %+v", other, counts)
 	}

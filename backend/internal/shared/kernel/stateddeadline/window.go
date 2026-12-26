@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
@@ -39,6 +40,9 @@ type Window struct {
 // with none of these, and never guesses.
 func Request(text string, sent Day, hours Hours) (Window, bool) {
 	minute, timed := clockTime(text)
+	if !timed && weekdayNoon.MatchString(text) {
+		minute, timed = 12*60, true
+	}
 	if !timed && clockNoon.MatchString(text) {
 		// Leave the day parser the same words for "by noon tomorrow" as for "by tomorrow".
 		text = clockNoon.ReplaceAllString(text, "by ")
@@ -57,6 +61,17 @@ func Request(text string, sent Day, hours Hours) (Window, bool) {
 		return Window{Day: day, Minute: minute, Timed: timed}, true
 	}
 	if timed {
+		folded := specifics.Fold(text)
+		if m := clockWeekday.FindStringSubmatch(folded); m != nil {
+			day := time.Date(sent.Year, sent.Month, sent.Day, 0, 0, 0, 0, time.UTC)
+			for offset := range 7 {
+				candidate := day.AddDate(0, 0, offset)
+				if strings.EqualFold(candidate.Weekday().String(), m[1]) {
+					return Window{Day: dayOf(candidate), Minute: minute, Timed: true}, true
+				}
+			}
+			return Window{}, false
+		}
 		return Window{Day: sent, Minute: minute, Timed: true}, true
 	}
 	return Window{}, false
@@ -65,9 +80,11 @@ func Request(text string, sent Day, hours Hours) (Window, bool) {
 const clockLead = `\b(?:before|by|until|till|no\s+later\s+than|deadline|due|bis|vor|spatestens|frist|fallig|truoc|han(?:\s+chot)?)\s*[:\-–]?\s*(?:(?:um|at|about|ca\.?|gegen)\s+)?`
 
 var (
-	clockNoon   = regexp.MustCompile("(?i)" + clockLead + `\bnoon\b`)
-	clockColon  = regexp.MustCompile(clockLead + `(\d{1,2}):(\d{2})(?:\s*(am|pm)\b)?`)
-	clockSuffix = regexp.MustCompile(clockLead + `(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|uhr|h|gio)\b`)
+	weekdayNoon  = regexp.MustCompile("(?i)" + clockLead + `(?:` + weekdayWords + `)\s+at\s+noon\b`)
+	clockWeekday = regexp.MustCompile(clockLead + `(?:(?:\d{1,2}:\d{2}(?:\s*(?:am|pm))?|\d{1,2}\s*(?:am|pm))\s+)?(?:on\s+)?(` + weekdayWords + `)\b`)
+	clockNoon    = regexp.MustCompile("(?i)" + clockLead + `\bnoon\b`)
+	clockColon   = regexp.MustCompile(clockLead + `(\d{1,2}):(\d{2})(?:\s*(am|pm)\b)?`)
+	clockSuffix  = regexp.MustCompile(clockLead + `(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|uhr|h|gio)\b`)
 )
 
 // clockTime is the minute of the day a text asks for after a deadline word, as

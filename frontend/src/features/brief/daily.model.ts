@@ -4,7 +4,12 @@
 import { shortNameOf } from "../../format/nametitle";
 import type { Locale, Translator } from "../../i18n";
 import { looksLikeEmail } from "../../lib/emailshape";
-import { actionText, type DealWords, dealWords } from "../../lib/homedealrow";
+import {
+  actionText,
+  type DealWords,
+  dealTaskInstructions,
+  dealWords,
+} from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { workKey } from "../../lib/homerows";
 import { isUuid } from "../../lib/uuid";
@@ -139,6 +144,8 @@ function recommendation(
   const named = parseObligation(obligation);
   if (!named) return;
   const common = { ...named, ...target, obligation };
+  if (named.kind === "deal" && target?.entry?.kind === "deal")
+    common.deal = target.entry.deal;
   if (!decision) {
     if (!target?.item && !target?.entry) return;
     return {
@@ -261,12 +268,26 @@ export type NextRow = Pick<
       }
   );
 
+function taskWords(rec: Recommendation) {
+  // A check may concern a colleague on the same deal.
+  if (rec.action !== "act") return;
+  if (rec.item?.source === "task" && rec.item.why?.text.trim())
+    return rec.item.why.text.trim();
+  if (rec.lead?.state === "attempt_due")
+    return rec.lead.next_attempt?.instructions?.trim();
+  if (rec.deal && rec.kind === "activity")
+    return dealTaskInstructions(rec.deal);
+}
+
 // A saved order can outlive the text. Describe it from the current permitted row.
 export function priorityWords(
   rec: Recommendation,
   t: Translator,
   locale: Locale,
 ): Recommendation {
+  const instructions = taskWords(rec);
+  if (instructions)
+    return { ...rec, title: instructions, more: "", named: true, step: true };
   if (!rec.priorityOnly) return rec;
   const { item } = rec;
   const name = item ? undefined : (rec.lead?.name ?? rec.deal?.name);

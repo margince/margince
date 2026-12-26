@@ -408,7 +408,8 @@ function DailyColophon({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const [printing, setPrinting] = useState<string>();
+  const [printing, setPrinting] = useState(false);
+  if (printing && (!data || stale)) setPrinting(false);
   return (
     <footer className="daily-colophon">
       <Heading
@@ -451,21 +452,20 @@ function DailyColophon({
             type="button"
             className="link-button"
             disabled={stale}
-            onClick={() => setPrinting(data.as_of)}
+            onClick={() => setPrinting(true)}
           >
             <Printer aria-hidden="true" />
             {t("daily.press.open")}
           </button>
         )}
       </p>
-      {printing && data && printing === data.as_of && !stale && (
+      {printing && data && !stale && (
         <Suspense fallback={null}>
           <DailyPress
-            key={data.as_of}
             data={data}
             firstName={firstName}
             stale={stale}
-            onClose={() => setPrinting(undefined)}
+            onClose={() => setPrinting(false)}
           />
         </Suspense>
       )}

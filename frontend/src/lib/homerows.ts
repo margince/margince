@@ -91,6 +91,15 @@ function withoutPlanItems(home: HomeDeals, keys: readonly string[]): HomeDeals {
   };
 }
 
+export function leadReplies(home: HomeDeals) {
+  const replies = new Map<string, HomeDeals["leads"]["rows"][number]>();
+  for (const lead of home.leads.rows) {
+    if (lead.state === "reply_due" && lead.last_inbound_id)
+      replies.set(lead.last_inbound_id, lead);
+  }
+  return replies;
+}
+
 export function workKey({ source, id }: HomeRow) {
   if (source === "awaiting_reply") return `sent:${id}`;
   if (source === "customer_waiting") return `mail:${id}`;
@@ -123,9 +132,11 @@ export function homeWithoutRows(
   );
   const settled = linked.filter((deal) => deal.counts_for_today);
   if (gone.length === 0 && linked.length === 0) return home;
+  const replies = leadReplies(home);
   const today = gone.filter(
     (item) =>
       dueToday(item) &&
+      !(item.source === "customer_waiting" && replies.has(item.id)) &&
       !(
         item.source === "task" &&
         settled.some((deal) => deal.action?.task_id === item.id)

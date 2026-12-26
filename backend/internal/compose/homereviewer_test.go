@@ -319,7 +319,7 @@ func TestHomeProofReplayAcrossTheQuietLeadWindow(t *testing.T) {
 	}
 	surface := agentLoopToolSurface{answers: []agentLoopToolAnswer{{Tool: "read_record", Result: json.RawMessage(`{"title":"Signed order"}`)}}}
 	service := RunnerService{home: runner.New(surface, agentLoopReplay{})}
-	in.Prior = &first
+	in.Prior = &homereview.Result{Reader: first.Reader, Day: in.Day, Labels: first.Labels}
 	in.Revision = "portfolio changed"
 	for _, position := range []int{1, 24, 25, 100, 0} {
 		in.Facts = in.Facts[:2]

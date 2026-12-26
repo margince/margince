@@ -3,7 +3,15 @@
 
 import { expect, it } from "vitest";
 import { stable } from "../../format/collate";
-import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
+import { homeWithoutRows } from "../../lib/homerows";
+import {
+  dealRow,
+  homeDeals,
+  leadRow,
+  taskRow,
+  withLeads,
+} from "../../testing/home.fixtures";
+import { drawerLists } from "./home.drawerread";
 import {
   buildQueue,
   namesEntry,
@@ -265,4 +273,31 @@ it("keeps the deal's internal check when a live task moves ahead without advice"
     { key: "deal:a", reviewAction: "check" },
     { key: "task:b" },
   ]);
+});
+
+it("keeps one place for a lead and its waiting email while preserving another request", () => {
+  const message = {
+    ...taskRow("request", "Quote"),
+    source: "customer_waiting" as const,
+  };
+  const next = { ...message, id: "other" };
+  const home = withLeads(homeDeals([], [message, next]), [
+    leadRow("buyer", { last_inbound_id: message.id }),
+  ]);
+  const queue = buildQueue(home);
+  const tabs = drawerLists(home, queue);
+  expect(tabs.leads.map((row) => row.key)).toEqual(["lead:buyer"]);
+  expect(tabs.today.find((row) => namesEntry(row, "mail:request"))?.at).toBe(
+    home.leads.rows[0]?.reply?.sla_deadline_at,
+  );
+  expect(queue).toHaveLength(2);
+  expect(
+    queue.filter(
+      (entry) =>
+        namesEntry(entry, "lead:buyer") && namesEntry(entry, "mail:request"),
+    ),
+  ).toHaveLength(1);
+  const without = homeWithoutRows([message], home);
+  expect(without.counts.work_through).toBe(home.counts.work_through);
+  expect(buildQueue(without).map((entry) => entry.key)).toContain("lead:buyer");
 });

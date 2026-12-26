@@ -43,6 +43,7 @@ import {
   type HomeLeadRow,
   leadDueText,
   leadHref,
+  leadOpenLabel,
   leadSourceText,
   leadsInHomeOrder,
   leadWords,
@@ -128,6 +129,7 @@ function LeadCard({
   front,
 }: Readonly<{ row: HomeLeadRow; front: boolean }>) {
   const t = useT();
+  const actionId = useId();
   const tone = leadAssessment(row, t)?.tone;
   // A card that is no button itself gives the score a stop of its own.
   const score = useHomeLeadScore(
@@ -156,12 +158,12 @@ function LeadCard({
           <button
             type="button"
             {...score.focusProps}
+            aria-describedby={actionId}
             className="daily-lead-card"
             data-tone={tone}
             onClick={() => openQueue(`lead:${row.id}`, "leads")}
           >
             <LeadCardWords front={front} row={row} mark={score.mark} />
-            <span className="sr-only">{t("daily.priority.inquiry")}</span>
           </button>
         )}
         <div className="daily-lead-foot">
@@ -175,8 +177,8 @@ function LeadCard({
           <span className="daily-lead-verbs">
             <LeadSpam id={row.id} name={row.name} variant="link" />
             {!row.unassigned && (
-              <span className="daily-arrow-link" aria-hidden="true">
-                {t("daily.priority.inquiry")}
+              <span id={actionId} className="daily-arrow-link">
+                {leadOpenLabel(row, t)}
                 <ArrowRight />
               </span>
             )}

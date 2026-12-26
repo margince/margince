@@ -55,11 +55,12 @@ func (s *Service) WithHomeLeads(src HomeLeadSource) *Service {
 
 // homeLeadDay is the reader's day the lead rows are judged against.
 type homeLeadDay struct {
-	represented map[string]bool
-	asOf        time.Time
-	loc         *time.Location
-	brief       *time.Time
-	review      *briefapi.HomeReview
+	represented  map[string]bool
+	instructions map[string]*string
+	asOf         time.Time
+	loc          *time.Location
+	brief        *time.Time
+	review       *briefapi.HomeReview
 }
 
 // LeadOrder shares the Home and Worklist order with the personal list,

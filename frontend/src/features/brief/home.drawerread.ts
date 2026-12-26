@@ -6,13 +6,19 @@ import { calendarDay } from "../../format/calendarday";
 import { useNow } from "../../format/now";
 import { readersOwn } from "../../lib/homedealrow";
 import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
+import { ProblemError } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { WORKLIST_VIEW_PARAM } from "../../lib/worklistrouting";
 import { dailyFront } from "./daily.model";
 import { leadKey } from "./daily.quiet";
 import { focusRound, useRoundStart } from "./daily.round";
 import { everySourceAnswered } from "./home.model";
-import { isDecision, type QueueEntry } from "./home.queue";
+import {
+  isDecision,
+  isSeparateDealTask,
+  leadEntries,
+  type QueueEntry,
+} from "./home.queue";
 
 export const DRAWER_LISTS = [
   "focus",
@@ -44,7 +50,9 @@ export function drawerDeals(
   data: HomeDeals | undefined,
   queue: readonly QueueEntry[],
 ): QueueEntry[] {
-  const active = queue.filter((entry) => entry.kind === "deal");
+  const active = queue.filter(
+    (entry) => entry.kind === "deal" && !isSeparateDealTask(entry),
+  );
   const keys = new Set(active.map((entry) => entry.key));
   const previews = (data?.deals ?? [])
     .filter((deal) => readersOwn(deal) && !keys.has(`deal:${deal.id}`))
@@ -66,9 +74,9 @@ export function drawerLists(
   return {
     today: queue,
     deals,
-    leads: queue
-      .filter((entry) => entry.kind === "lead")
-      .sort((a, b) => a.lead.rank - b.lead.rank),
+    leads: data
+      ? leadEntries(data)
+      : queue.filter((entry) => entry.kind === "lead"),
     decisions: queue.filter(isDecision),
     waiting: [
       ...queue.filter(awaitsReply),
@@ -103,8 +111,10 @@ export function useDrawerRead() {
   const round = focusRound(start, front.round, queue, complete);
   return {
     data,
+    retry: query.isError && !data ? query.refetch : undefined,
     withdrawn:
-      (query.isError && !data) ||
+      (query.error instanceof ProblemError &&
+        (query.error.httpStatus === 401 || query.error.httpStatus === 403)) ||
       (data?.sections.deals.state === "failed" &&
         data.sections.leads.state === "failed" &&
         !queue.length &&

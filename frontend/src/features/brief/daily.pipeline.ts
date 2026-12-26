@@ -7,7 +7,11 @@ import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { openValue } from "../../lib/openvalue";
 
 // Keep the region in the display name so otherwise identical opportunities stay distinct.
-export function conciseDealName(name: string): string {
+export function conciseDealName(name: string, shownCompany?: string): string {
+  if (shownCompany && name.startsWith(`${shownCompany} · `)) {
+    const subject = name.slice(shownCompany.length + 3).trim();
+    if (subject) return subject;
+  }
   return name.replace(/^deal\s*-\s*([A-Za-z]{2})\s*-\s*(?=\S)/i, "$1 · ");
 }
 

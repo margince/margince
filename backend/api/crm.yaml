@@ -93536,6 +93536,7 @@ components:
           required: [channel]
           properties:
             channel: { type: string, description: 'The channel the lead arrived by.' }
+            origin_label_key: { type: string, description: 'Translation key for a built-in origin with its original label.' }
             origin: { type: [string, 'null'], description: 'The label of the lead origin, when one is set.' }
         reply:
           description: The first-reply clock. Null once the lead has been answered or when no target is set.
@@ -93558,6 +93559,7 @@ components:
         at: { type: [string, 'null'], format: date-time }
         has_time: { type: boolean }
         subject: { type: [string, 'null'] }
+        instructions: { type: string, description: "Visible instructions from the same open task on the reader’s Worklist." }
         subject_by_system: { type: boolean, description: 'True when Margince wrote the subject, such as the follow-up it plans for a new lead. False when somebody typed it. Absent without a subject, and from a server older than this field.' }
     HomeLeadChannels:
       type: object
@@ -93599,6 +93601,7 @@ components:
           enum: [bounced, unsent]
           x-extensible-enum: true
           description: 'Confirmed failure of the cited outbound email after accounting for successful resends.'
+        task_instructions: { type: string, description: "Visible instructions for the exact task on the reader’s Worklist." }
         task_title: { type: string, description: 'Subject of the cited open task when the reader may see it.' }
         task_assignee: { type: string, description: 'Visible name of the team member assigned the cited open task.' }
         task_assignee_id: { type: string, format: uuid, description: Visible team member assigned the cited open task. }

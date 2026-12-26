@@ -627,3 +627,39 @@ it("keeps another holder’s task read-only even when the reader may update acti
   ).toBeNull();
   expect(drawer.queryByRole("button", { name: /draft email/i })).toBeNull();
 });
+
+it("opens a seller task from Deals even when its deal has a separate check", async () => {
+  const task = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d00";
+  const row = dealRow("0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d01", "act_now", {
+    counts_for_today: true,
+    action: { kind: "open_task", task_id: task, label: { verb: "Open" } },
+    source: {
+      kind: "task",
+      task_title: "Freight",
+      task_instructions: "Compare both shipping options.",
+    },
+  });
+  window.location.hash = `#/home?queue=1&queue_view=deals&queue_item=activity:${task}`;
+  answer(
+    homeDeals([row], [], {
+      plan: {
+        mode: "personal",
+        items: [
+          {
+            obligation: `deal:${row.id}`,
+            action: "check",
+            why: "Ask the engineer about dimensions.",
+          },
+        ],
+      },
+    }),
+  );
+  render(<BriefScreen />);
+  const drawer = within(await screen.findByRole("dialog"));
+  await waitFor(() =>
+    expect(window.location.hash).not.toContain("queue_view=deals"),
+  );
+  expect(
+    (await drawer.findAllByText(/Compare both shipping options/)).length,
+  ).toBeGreaterThan(0);
+});

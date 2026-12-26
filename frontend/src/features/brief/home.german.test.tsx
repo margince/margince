@@ -230,9 +230,7 @@ it("sends nothing to the buyer when Enter ends a German note in an outcome", asy
   });
   const user = userEvent.setup();
   renderGerman(<BriefScreen />);
-  await user.click(
-    await screen.findByRole("button", { name: "Worklist öffnen" }),
-  );
+  await user.click(await screen.findByRole("button", { name: "Liste öffnen" }));
   await user.click(
     await screen.findByRole("button", { name: de["home.outcome.reached"] }),
   );

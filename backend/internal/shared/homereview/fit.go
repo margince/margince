@@ -120,14 +120,16 @@ func (r *Review) limitLeads(quiet []string) {
 		}
 	}
 	reserved := 0
-	if p := r.input.Prior; p != nil && p.Partial && p.Reader == r.input.Reader {
-		reserved = 4
+	if p := r.input.Prior; r.input.priorEligible(r.now) {
 		for _, d := range p.Decisions {
 			if d.priority() {
 				take(d.ID)
 			}
 		}
-		r.leadOffset = max(0, p.LeadOffset)
+		if p.Partial {
+			reserved = 4
+			r.leadOffset = max(0, p.LeadOffset)
+		}
 	}
 	for _, id := range quiet {
 		if left <= reserved {

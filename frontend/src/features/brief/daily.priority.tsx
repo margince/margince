@@ -49,11 +49,11 @@ import { HOME_DAY_TIMING } from "./elementtiming";
 import { checkLabel } from "./home.check";
 import { HomeForecast } from "./home.forecast";
 import type { QueueEntry } from "./home.queue";
-import { leadHref } from "./homeleadrow";
+import { leadHref, leadOpenLabel } from "./homeleadrow";
 
 /** The words on the button that opens a recommendation's Worklist entry. */
 function openWords(entry: QueueEntry, t: Translator): string {
-  if (entry.kind === "lead") return t("daily.priority.inquiry");
+  if (entry.kind === "lead") return leadOpenLabel(entry.lead, t);
   if (entry.kind === "deal") {
     if (entry.reviewAction === "check") return checkLabel(entry.deal, t);
     const kind = entry.deal.action?.kind;
@@ -198,7 +198,7 @@ function LeadText({
         <div className="daily-lead-dek">
           <DealSay words={{ ...rec, said: rec.more }} follows={!rec.named} />
         </div>
-      ) : rec.item?.source === "task" ? (
+      ) : rec.item?.source === "task" && !rec.item.why?.text ? (
         <ActivityExcerpt
           id={rec.item.id}
           title={rec.title}
@@ -237,7 +237,7 @@ function LeadStory({
             )}
             <Kicker rec={rec} />
             {/* The title's bubble shows this; a heading reads out its words alone. */}
-            {!rec.priorityOnly && (
+            {!rec.priorityOnly && !rec.named && (
               <span className="sr-only">
                 {t("daily.priority.suggestedByAi")}
               </span>

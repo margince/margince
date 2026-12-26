@@ -115,12 +115,7 @@ function arrowStep(event: KeyboardEvent, drawer: HTMLElement | null): number {
 
 const TYPING = "input, textarea, select, [contenteditable='true']";
 
-/**
- * What a sent mail does to the queue: the panel goes to the row below, or above
- * on the last one. Home may list the finished deal again at once. A deal with
- * another open request keeps the panel, and so does a row the seller moved to
- * before the send was known.
- */
+// A late send must not advance a panel the reader already left.
 function afterSend(
   panel: PinnedPanel,
   beside: (step: number) => QueueEntry | undefined,
@@ -132,12 +127,6 @@ function afterSend(
     const next = beside(1) ?? beside(-1);
     if (!done || !next || (panel.mail?.more_requests ?? 0) > 0) return;
     setPicked((now) => (now === done ? next.key : now));
-  };
-}
-
-function startOn(panel: PinnedPanel, selected: QueueEntry | undefined) {
-  return (generate: boolean) => {
-    if (selected) panel.startDraft(selected, generate);
   };
 }
 
@@ -377,7 +366,9 @@ function QueuePanel({
       now={now}
       onBack={onBack}
       onOpenTask={showTask}
-      onStartDraft={startOn(panel, selected)}
+      onStartDraft={(generate) => {
+        if (selected) panel.startDraft(selected, generate);
+      }}
     />
   );
 }
@@ -389,6 +380,7 @@ export function HomeDrawer({
   const [params] = useUrlParams();
   const view = drawerViewOf(params);
   const read = useDrawerRead();
+  const t = useT();
   const { replaceParams } = useAddressWriters();
   const leave = useLeaveCall();
   useEffect(() => {
@@ -404,6 +396,18 @@ export function HomeDrawer({
         <HomeDrawerTabs read={read} view={view} />
       </DrawerHead>
       <DrawerBody className="home-drawer-host" ref={body}>
+        {!read.data &&
+          !read.withdrawn &&
+          (read.retry ? (
+            <div role="status">
+              <p>{t("state.failed")}</p>
+              <Button onClick={() => void read.retry?.()}>
+                {t("common.retry")}
+              </Button>
+            </div>
+          ) : (
+            <p role="status">{t("common.loading")}</p>
+          ))}
         {read.data &&
           !read.withdrawn &&
           (view === "system" ? (

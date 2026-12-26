@@ -22,7 +22,7 @@ export function useEntryWhen() {
       const due = entry.deal.due;
       return {
         text: due ? whenText(due.at, due.has_time, words) : undefined,
-        urgent: isUrgent(entry.deal, now),
+        urgent: !!due && isUrgent(entry.deal, now),
       };
     }
     // An undated task has no deadline to show, so the line leaves it out.
@@ -41,13 +41,13 @@ export function entryAbout(
   entry: QueueEntry,
   headline: string,
 ): string | undefined {
-  if (entry.kind === "deal")
-    return [
-      entry.deal.company?.name,
-      entry.deal.name === headline ? undefined : entry.deal.name,
-    ]
-      .filter(Boolean)
-      .join(" · ");
+  if (entry.kind === "deal") {
+    const { name, company } = entry.deal;
+    if (name === headline) return company?.name;
+    return !company || name.startsWith(`${company.name} · `)
+      ? name
+      : `${company.name} · ${name}`;
+  }
   if (entry.kind === "lead") return entry.lead.company ?? undefined;
   const { subject, contact } = entry.item;
   const name =

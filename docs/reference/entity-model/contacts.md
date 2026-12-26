@@ -1669,6 +1669,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 **Triggers**
 
+- `home_day_version_lead_origin`: `AFTER INSERT OR DELETE OR UPDATE OF key, label, label_key FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"key": 20000, "label": 120, "intent": 20000, "shipped_label": 120, "shipped_label_key": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"intent":20000,"key":20000,"label":120,"shipped_label":120,"shipped_label_key":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"key": 20000, "label": 120, "intent": 20000, "shipped_label": 120, "shipped_label_key": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"intent":20000,"key":20000,"label":120,"shipped_label":120,"shipped_label_key":20000}')`
 - `trg_lead_origin_updated`: `BEFORE UPDATE FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()`

@@ -14702,6 +14702,9 @@ type HomeDealSource struct {
 	// TaskAssigneeId Visible team member assigned the cited open task.
 	TaskAssigneeId *openapi_types.UUID `json:"task_assignee_id,omitempty"`
 
+	// TaskInstructions Visible instructions for the exact task on the reader’s Worklist.
+	TaskInstructions *string `json:"task_instructions,omitempty"`
+
 	// TaskTitle Subject of the cited open task when the reader may see it.
 	TaskTitle *string `json:"task_title,omitempty"`
 }

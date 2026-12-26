@@ -20,6 +20,19 @@ from mail import addresses
 
 
 class Editions(unittest.TestCase):
+    def test_upcoming_meetings_and_inquiries(self):
+        for locale in LOCALES:
+            data = build(locale, date(2027, 1, 1))
+            events = list(history(data))
+            meetings = [a for a in events if a["kind"] == "meeting" and a["day"] > data["day"]]
+            self.assertEqual([a["account"] for a in meetings], [42, 43, 44, 45])
+            self.assertEqual(len({a["subject"] for a in meetings}), 4)
+            for lead in (26, 8, 10):
+                mail = [a for a in events if a["kind"] == "email" and a.get("lead") == lead]
+                self.assertEqual(len(mail), 1)
+                self.assertFalse(mail[0]["outbound"])
+                self.assertEqual(mail[0]["account"], data["leads"][lead]["account"])
+
     def test_rehearsals(self):
         groups = dict(H=15, L=17, R=16, E=32, M=8, D=23, P=14, O=9, F=10, Q=11, X=10, A=22, T=13)
         ids = [f"{group}{n:02}" for group, size in groups.items() for n in range(1, size + 1)]

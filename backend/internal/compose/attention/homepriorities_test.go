@@ -32,7 +32,7 @@ func TestPersonalReviewNeverConvertsAnInternalCheckIntoBuyerOutreach(t *testing.
 		t.Fatalf("first action or coverage was lost: %+v", priorities.Review)
 	}
 	check.State = commonapi.HomeDealRowStateWaiting
-	totals := homeCounts([]commonapi.HomeDealRow{check}, nil, 0, 0, signalsNow, time.UTC)
+	totals := homeCounts([]commonapi.HomeDealRow{check}, nil, 0, nil, signalsNow, time.UTC)
 	if totals.DealsNeedYou != 1 || totals.WorkThrough != 1 || totals.ByState.Waiting != 1 {
 		t.Fatalf("buyer waits but seller owes a check: %+v", totals)
 	}

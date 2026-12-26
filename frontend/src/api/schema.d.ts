@@ -69056,6 +69056,8 @@ export interface components {
             source: {
                 /** @description The channel the lead arrived by. */
                 channel: string;
+                /** @description Translation key for a built-in origin with its original label. */
+                origin_label_key?: string;
                 /** @description The label of the lead origin, when one is set. */
                 origin?: string | null;
             };
@@ -69080,6 +69082,8 @@ export interface components {
             at: string | null;
             has_time: boolean;
             subject?: string | null;
+            /** @description Visible instructions from the same open task on the reader’s Worklist. */
+            instructions?: string;
             /** @description True when Margince wrote the subject, such as the follow-up it plans for a new lead. False when somebody typed it. Absent without a subject, and from a server older than this field. */
             subject_by_system?: boolean;
         };
@@ -69119,6 +69123,8 @@ export interface components {
              * @enum {string}
              */
             delivery_issue?: "bounced" | "unsent";
+            /** @description Visible instructions for the exact task on the reader’s Worklist. */
+            task_instructions?: string;
             /** @description Subject of the cited open task when the reader may see it. */
             task_title?: string;
             /** @description Visible name of the team member assigned the cited open task. */

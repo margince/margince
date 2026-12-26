@@ -186,7 +186,7 @@ func TestHomeLeadsOrderWaitingFirstThenDueAttemptsThenScore(t *testing.T) {
 		id := w.lead(name, &w.e.Rep1, 600, score)
 		w.answer(id)
 		if _, _, err := w.e.Activities.LogActivity(w.e.Admin(), activities.LogActivityInput{
-			Kind: "task", Subject: new("Call " + name), DueAt: &due, AssigneeID: new(ids.From[ids.UserKind](w.e.Rep1)),
+			Kind: "task", Subject: new("Call " + name), Body: new("Ask about the budget for " + name), DueAt: &due, AssigneeID: new(ids.From[ids.UserKind](w.e.Rep1)),
 			Links: []activities.ActivityLinkInput{{EntityType: "lead", EntityID: id}},
 		}); err != nil {
 			t.Fatal(err)
@@ -194,6 +194,16 @@ func TestHomeLeadsOrderWaitingFirstThenDueAttemptsThenScore(t *testing.T) {
 	}
 	out := w.home(w.seller(w.e.Rep1))
 	sameNames(t, leadNames(out.Leads.Rows), "Overdue", "Cold with 5 minutes left", "Hot with 30 minutes left", "Attempt high", "Attempt low")
+	for _, row := range out.Leads.Rows[3:] {
+		if row.NextAttempt == nil || row.NextAttempt.Instructions == nil || *row.NextAttempt.Instructions != "Ask about the budget for "+row.Name {
+			t.Errorf("missing or mismatched instructions for %s: %+v", row.Name, row.NextAttempt)
+		}
+	}
+	for _, row := range w.home(w.maskedSeller(w.e.Rep1, "next_task_subject")).Leads.Rows {
+		if row.NextAttempt != nil && (row.NextAttempt.Instructions != nil || row.NextAttempt.Subject != nil) {
+			t.Error("masked task text reached the lead card")
+		}
+	}
 	if got := out.Counts.LeadsNeedYou; got != 5 {
 		t.Errorf("leads_need_you = %d, want 5", got)
 	}
