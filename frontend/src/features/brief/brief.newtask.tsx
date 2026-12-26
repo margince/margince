@@ -9,9 +9,11 @@ import { worklistKey } from "../../lib/workkeys";
 
 /**
  * Add task: a task of the reader's own, into their Worklist. Primary where it
- * is the only thing a clear day offers.
+ * is the only thing a clear day offers, a link on a phone's masthead.
  */
-export function NewTask({ primary = false }: Readonly<{ primary?: boolean }>) {
+export function NewTask({
+  variant,
+}: Readonly<{ variant?: "primary" | "link" }>) {
   const client = useQueryClient();
   const canCreate = useCanWrite("activity", "create");
   if (!canCreate) return null;
@@ -19,7 +21,7 @@ export function NewTask({ primary = false }: Readonly<{ primary?: boolean }>) {
     <LogActivityAction
       askedKind="task"
       triggerIcon={<Plus aria-hidden="true" />}
-      triggerVariant={primary ? "primary" : undefined}
+      triggerVariant={variant}
       onLogged={() => void client.invalidateQueries({ queryKey: worklistKey })}
     />
   );

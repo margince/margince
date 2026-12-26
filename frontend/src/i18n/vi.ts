@@ -7842,6 +7842,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.view.label": "Chế độ xem Trang chủ",
   "brief.view.morning": "Hôm nay",
   "brief.view.weekly": "Tuần",
+  "brief.view.weeklyReport": "Báo cáo tuần",
   // Câu mở đầu của bản tóm tắt, ghép từ chính những dòng trang đang hiển thị —
   // không do mô hình viết.
   "brief.briefedAt": "Margince tổng hợp lúc {time}",
@@ -27660,7 +27661,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.workThrough.count_one": "Mở {count} mục",
   "home.workThrough.count_other": "Mở {count} mục",
   "home.refresh.request": "Cập nhật đánh giá AI",
-  "home.refresh.queued": "Đã yêu cầu đánh giá",
+  "home.refresh.queued": "Đang cập nhật",
   "home.refresh.limit": "Chưa thể cập nhật. Hãy thử lại sau.",
   "home.refresh.tomorrow": "Đã hết lượt hôm nay. Hãy thử lại ngày mai.",
   "home.refresh.wait": "Cập nhật sau {minutes} phút",

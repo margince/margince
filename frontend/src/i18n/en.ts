@@ -7995,6 +7995,7 @@ export const en = {
   "brief.view.label": "Home view",
   "brief.view.morning": "Today",
   "brief.view.weekly": "Weekly",
+  "brief.view.weeklyReport": "Weekly report",
   // The Brief's opening sentence, composed from the rows the page is showing —
   // never model-written, so it cannot say what the rows contradict.
   "brief.briefedAt": "Prepared by Margince at {time}",
@@ -27869,7 +27870,7 @@ export const en = {
   "home.workThrough.count_one": "Opens {count} item",
   "home.workThrough.count_other": "Opens {count} items",
   "home.refresh.request": "Refresh AI review",
-  "home.refresh.queued": "Review requested",
+  "home.refresh.queued": "Updating",
   "home.refresh.limit": "Refresh unavailable. Try again later.",
   "home.refresh.tomorrow": "Daily limit reached. Try tomorrow.",
   "home.refresh.wait": "Refresh in {minutes} min",

@@ -1141,22 +1141,107 @@
     margin-inline: calc(-1 * var(--pageGutter));
     padding-inline: var(--space-4);
   }
+  /* The masthead is three rows on the paper's two edges: the name, the ways on,
+     then the date across from its time. Only the double rule parts them from
+     the sections. */
+  .daily-head {
+    margin-block-start: calc(-1 * var(--space-2));
+    border-top: 0;
+    padding-top: 0;
+  }
+  .daily-plate {
+    grid-template-columns: minmax(0, 1fr);
+    border-top: 0;
+  }
+  .daily-plate :is(.daily-plate-name, .daily-tools) {
+    grid-column: 1;
+  }
+  /* One size on every section, so nothing above the rule moves with a tab. */
+  .daily-plate-name,
+  .daily-head[data-compact] .daily-plate-name {
+    padding-block: 0;
+  }
+  .daily-wordmark,
   .daily-head[data-compact] .daily-wordmark {
-    --daily-mark: 12rem;
+    --daily-mark: clamp(15rem, 44cqi, 27.4rem);
+  }
+  .daily-tools,
+  .daily-plate[data-stack] .daily-tools {
+    justify-self: stretch;
+    inline-size: auto;
+    justify-content: space-between;
+    min-block-size: 44px;
+    padding-block-end: 0;
+  }
+  .daily-tools .brief-dials {
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .daily-tools > .btn-link {
+    --btnInk: var(--daily-ink);
+    color: var(--daily-ink);
+  }
+  .daily-tools > .btn-link,
+  .daily-dateline-row .btn-link,
+  .daily-refresh-queued {
+    gap: var(--controlGap);
+  }
+  /* The chevron's own margin, taken back so its point stands on the edge. */
+  .daily-tools .brief-view-back svg {
+    margin-inline-start: calc(-1 / 3 * var(--controlIcon));
+  }
+  /* The rule stands outside the fold, so it stays where the date folds away. */
+  .daily-dateline {
+    border-bottom: 3px double var(--daily-ink);
   }
   .daily-dateline-row {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
+    align-items: center;
+    align-content: center;
+    justify-content: space-between;
+    gap: 0 var(--space-3);
+    min-block-size: 44px;
+    border-block: 0;
+    padding-block: calc(var(--space-2) + 2px);
   }
-  /* Its own line, so "Review requested" taking the time's place never pulls
-     it up beside the date. */
+  /* The time, its refresh and its messages are the row's own items: a long one
+     takes the next line from the date's edge. */
   .daily-prepared {
-    flex-basis: 100%;
-    justify-content: center;
+    display: contents;
+  }
+  .daily-dateline-row .btn-link {
+    font: inherit;
+  }
+  .daily-dateline-row .btn-link .busy-mark {
+    order: 1;
+  }
+  .daily-refresh-queued {
+    display: inline-flex;
+    align-items: center;
+    color: var(--textSecondary);
+  }
+  .daily-refresh-queued svg {
+    inline-size: var(--controlIcon);
+    block-size: var(--controlIcon);
+    opacity: 0.5;
   }
   .daily-refresh-error {
-    text-align: center;
+    font: var(--fontBody);
+    text-align: start;
+  }
+  /* A thumb presses each through an invisible layer as tall as its row. */
+  .daily-tools .btn-link,
+  .daily-dateline-row .btn-link {
+    position: relative;
+  }
+  .daily-tools .btn-link::before,
+  .daily-dateline-row .btn-link::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc((100% - 44px) / 2);
   }
   .daily-edition {
     display: none;

@@ -13,6 +13,7 @@ import {
   formatDateAbbrevRange,
   formatDateTime,
   formatDateTimeAbbrev,
+  formatDayLong,
   formatDayMonth,
   formatDayMonthNearYear,
   formatDayRange,
@@ -678,5 +679,17 @@ describe("formatAgeParts", () => {
       unit: "hour",
       count: 9,
     });
+  });
+});
+
+describe("formatDayLong", () => {
+  it("shortens only the weekday where the line is narrow", () => {
+    const day = "2026-09-24T09:00:00Z";
+    expect(formatDayLong(day, "de", "Europe/Berlin")).toBe(
+      "Donnerstag, 24. September",
+    );
+    expect(formatDayLong(day, "de", "Europe/Berlin", "short")).toBe(
+      "Do., 24. September",
+    );
   });
 });

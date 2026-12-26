@@ -24,6 +24,7 @@ import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
+import { usePhoneViewport, useViewportUnder } from "../../lib/viewport";
 import { NewTask } from "./brief.newtask";
 import { CustomerPaymentsCard } from "./brief.payments";
 import { openQueue } from "./brief.queue";
@@ -36,7 +37,7 @@ import { dailyFront, isClearDay } from "./daily.model";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
-import { DailyPrepared, DailyRefresh } from "./daily.refresh";
+import { DailyRefresh, usePrepared } from "./daily.refresh";
 import { SectionHead } from "./daily.section";
 import { DailyWeek } from "./daily.week";
 import { diaryNote, useCalendarRange } from "./daily.week.range";
@@ -265,6 +266,9 @@ function MeetingsPage({
   );
 }
 
+/** Up to this width a long weekday would push the preparation time off its line. */
+const SHORT_WEEKDAY_MAX_WIDTH = 379;
+
 /** The least room the wordmark keeps between the tools and their mirror. */
 const WORDMARK_ROOM_REM = 15;
 
@@ -299,10 +303,10 @@ function useBalancedPlate(
 
 /**
  * The nameplate, the dateline and the section tabs. The period dial and New
- * task stand beside the wordmark, outside the dateline. So folding the
- * dateline on a section page moves nothing a reader can press. On Weekly the
- * nameplate stays as the page's masthead, without the day's dateline or
- * sections.
+ * task stand beside the wordmark, or under it on a phone, and outside the
+ * dateline. So folding the dateline on a section page moves nothing above it.
+ * On Weekly the nameplate stays as the page's masthead, without the day's
+ * dateline or sections.
  */
 export function DailyHead({
   page,
@@ -323,6 +327,9 @@ export function DailyHead({
   const zone = useViewerZone();
   const now = useNow(60_000);
   const { replaceDial } = useAddressWriters();
+  const phone = usePhoneViewport();
+  const narrow = useViewportUnder(SHORT_WEEKDAY_MAX_WIDTH);
+  const prepared = usePrepared(data);
   const folded = weekly || page !== "front";
   const plate = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLDivElement>(null);
@@ -343,14 +350,19 @@ export function DailyHead({
         )}
         <div className="daily-tools" ref={tools}>
           {dials}
-          {!weekly && <NewTask />}
+          {!weekly && <NewTask variant={phone ? "link" : undefined} />}
         </div>
       </div>
       <div className="daily-dateline" inert={folded}>
         <div className="daily-dateline-fold">
           <p className="daily-dateline-row">
             <span>
-              {formatDayLong(new Date(now).toISOString(), locale, zone)}
+              {formatDayLong(
+                new Date(now).toISOString(),
+                locale,
+                zone,
+                narrow ? "short" : "long",
+              )}
             </span>
             <span className="daily-edition">
               {firstName
@@ -362,12 +374,9 @@ export function DailyHead({
                 {!folded &&
                 data.review &&
                 data.review.coverage !== "unavailable" ? (
-                  <DailyRefresh
-                    key={data.review.as_of}
-                    prepared={<DailyPrepared data={data} />}
-                  />
+                  <DailyRefresh key={data.review.as_of} prepared={prepared} />
                 ) : (
-                  <DailyPrepared data={data} />
+                  prepared && <span>{prepared}</span>
                 )}
               </span>
             )}

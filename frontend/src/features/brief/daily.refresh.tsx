@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { RefreshCcw } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { IconAction } from "../../design-system/iconaction";
 import { calendarDay } from "../../format/calendarday";
@@ -13,9 +14,14 @@ import { useLocale, useT } from "../../i18n";
 import { type HomeDeals, useRefreshHomeReview } from "../../lib/homedeals";
 import { problemDetailsOf, problemStatus } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
+import { usePhoneViewport } from "../../lib/viewport";
 
-export function DailyRefresh({ prepared }: Readonly<{ prepared: ReactNode }>) {
+/** `prepared` is the time's own words (`usePrepared`), or null where none is due. */
+export function DailyRefresh({
+  prepared,
+}: Readonly<{ prepared: string | null }>) {
   const t = useT();
+  const phone = usePhoneViewport();
   const refresh = useRefreshHomeReview();
   const error = refresh.error;
   const conflict = problemStatus(error) === 409;
@@ -26,7 +32,7 @@ export function DailyRefresh({ prepared }: Readonly<{ prepared: ReactNode }>) {
   if (timed) {
     return (
       <>
-        {prepared}
+        {!phone && <PreparedTime words={prepared} />}
         <RefreshWait
           daily={details?.daily_limit === true}
           wait={wait}
@@ -36,23 +42,14 @@ export function DailyRefresh({ prepared }: Readonly<{ prepared: ReactNode }>) {
     );
   }
   const queued = refresh.isSuccess && now - refresh.submittedAt < 10 * 60_000;
-  // Once queued, the request takes the time's place and the glyph rests
-  // until the new review lands; the dateline keeps its shape.
+  const Control = phone ? RefreshLink : RefreshGlyph;
   return (
     <>
-      {queued ? (
-        <span role="status">{t("home.refresh.queued")}</span>
-      ) : (
-        prepared
-      )}
-      <IconAction
-        inline
-        icon={<RefreshCcw aria-hidden />}
-        label={t("home.refresh.request")}
-        tipSide="below-end"
+      <Control
+        prepared={prepared}
+        queued={queued}
         pending={refresh.isPending}
-        disabled={queued}
-        onClick={() => refresh.mutate()}
+        onRefresh={() => refresh.mutate()}
       />
       {refresh.isError && (
         <span className="daily-refresh-error">
@@ -67,6 +64,75 @@ export function DailyRefresh({ prepared }: Readonly<{ prepared: ReactNode }>) {
       )}
     </>
   );
+}
+
+type RefreshControl = Readonly<{
+  prepared: string | null;
+  queued: boolean;
+  pending: boolean;
+  onRefresh: () => void;
+}>;
+
+/**
+ * The time, then the glyph that renews it. Once queued, the request takes the
+ * time's place and the glyph rests until the new review lands, so the dateline
+ * keeps its shape.
+ */
+function RefreshGlyph({
+  prepared,
+  queued,
+  pending,
+  onRefresh,
+}: RefreshControl) {
+  const t = useT();
+  return (
+    <>
+      {queued ? (
+        <span role="status">{t("home.refresh.queued")}</span>
+      ) : (
+        <PreparedTime words={prepared} />
+      )}
+      <IconAction
+        inline
+        icon={<RefreshCcw aria-hidden />}
+        label={t("home.refresh.request")}
+        tipSide="below-end"
+        pending={pending}
+        disabled={queued}
+        onClick={onRefresh}
+      />
+    </>
+  );
+}
+
+/** On a phone the time and its glyph are one press, as wide as the words. */
+function RefreshLink({ prepared, queued, pending, onRefresh }: RefreshControl) {
+  const t = useT();
+  if (queued)
+    return (
+      <span role="status" className="daily-refresh-queued">
+        {t("home.refresh.queued")}
+        <RefreshCcw aria-hidden />
+      </span>
+    );
+  return (
+    <Button variant="link" pending={pending} onClick={onRefresh}>
+      {prepared && (
+        <>
+          {prepared}
+          <span className="sr-only">, </span>
+        </>
+      )}
+      <span className={prepared ? "sr-only" : undefined}>
+        {t("home.refresh.request")}
+      </span>
+      {!pending && <RefreshCcw aria-hidden />}
+    </Button>
+  );
+}
+
+function PreparedTime({ words }: Readonly<{ words: string | null }>) {
+  return words === null ? null : <span>{words}</span>;
 }
 
 function RefreshWait({
@@ -98,13 +164,13 @@ function RefreshWait({
   );
 }
 
-/** When the edition was prepared, or when its next review is due. */
-export function DailyPrepared({ data }: Readonly<{ data: HomeDeals }>) {
+/** When the edition was prepared, or when its next review is due, in words. */
+export function usePrepared(data: HomeDeals | undefined): string | null {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const review = data.review;
+  const review = data?.review;
   if (!review || review.coverage === "unavailable") return null;
   const waiting = review.coverage === "pending" && !review.as_of;
   const at = waiting ? review.next_review : review.as_of;
@@ -116,5 +182,5 @@ export function DailyPrepared({ data }: Readonly<{ data: HomeDeals }>) {
     ? clock
     : [formatDayMonth(at, locale, zone), clock].join(" · ");
   const label = waiting ? "home.meta.retry" : "home.meta.prepared";
-  return <span>{t(label, { time })}</span>;
+  return t(label, { time });
 }
