@@ -8066,6 +8066,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.view.label": "Home-Ansicht",
   "brief.view.morning": "Heute",
   "brief.view.weekly": "Woche",
+  "brief.view.weeklyReport": "Wochenbericht",
   // Der Eröffnungssatz des Briefings, aus den Zeilen zusammengesetzt, die die
   // Seite zeigt — nie von einem Modell geschrieben.
   "brief.briefedAt": "Von Margince vorbereitet um {time}",
@@ -28426,7 +28427,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.workThrough.count_one": "Öffnet {count} Eintrag",
   "home.workThrough.count_other": "Öffnet {count} Einträge",
   "home.refresh.request": "KI-Bewertung aktualisieren",
-  "home.refresh.queued": "Bewertung angefordert",
+  "home.refresh.queued": "Wird aktualisiert",
   "home.refresh.limit":
     "Aktualisierung nicht möglich. Versuche es später erneut.",
   "home.refresh.tomorrow": "Tageslimit erreicht. Morgen wieder verfügbar.",

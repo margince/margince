@@ -156,7 +156,7 @@ export function DailyClearDay({
               </Voice>
             </VoiceBlock>
             {notice && <p className="daily-foot">{notice}</p>}
-            <NewTask primary />
+            <NewTask variant="primary" />
           </div>
         </div>
         <DailyCity />

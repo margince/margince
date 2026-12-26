@@ -4,7 +4,7 @@
 
 import { act, cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { homeDeals } from "../../testing/home.fixtures";
@@ -64,24 +64,82 @@ it("requests one review in the time's place and reopens the glyph when the new e
   view.rerender(header("unavailable"));
   expect(screen.queryByText(en["home.refresh.request"])).toBeNull();
 });
-it("draws a glyph beside the time on a desktop and on a phone", () => {
-  const view = render(header("complete", "2026-12-18T07:30:00Z"));
+it("draws a glyph beside the time on a desktop", () => {
+  render(header("complete", "2026-12-18T07:30:00Z"));
   const glyph = screen.getByRole("button", {
     name: en["home.refresh.request"],
   });
   expect(glyph.textContent).toBe("");
   expect(glyph.closest(".daily-prepared")?.textContent).toMatch(/Prepared at/);
-  view.unmount();
-  stubPhoneViewport();
-  render(header("complete", "2026-12-18T07:30:00Z"));
-  const phoneGlyph = screen.getByRole("button", {
-    name: en["home.refresh.request"],
-  });
-  expect(phoneGlyph.textContent).toBe("");
-  expect(phoneGlyph.closest(".daily-prepared")?.textContent).toMatch(
-    /Prepared at/,
-  );
 });
+
+describe("on a phone", () => {
+  const press = () =>
+    screen.getByRole("button", { name: /^Prepared at .+, Refresh AI review$/ });
+
+  it("refreshes from the preparation time itself", async () => {
+    stubPhoneViewport();
+    const user = userEvent.setup();
+    const calls = stubApi({
+      "POST /home/review/refresh": () => new Response(null, { status: 202 }),
+    });
+    render(header("complete", "2026-12-18T07:30:00Z"));
+    await user.click(press());
+    expect((await screen.findByRole("status")).textContent).toBe(
+      en["home.refresh.queued"],
+    );
+    expect(screen.queryByText(/Prepared at/)).toBeNull();
+    expect(calls.filter((c) => c.path === "/home/review/refresh")).toHaveLength(
+      1,
+    );
+  });
+
+  it("keeps the time pressable under a refused request", async () => {
+    stubPhoneViewport();
+    const user = userEvent.setup();
+    stubApi({
+      "POST /home/review/refresh": () =>
+        jsonResponse({ status: 409, title: "Conflict" }, 409),
+    });
+    render(header("complete", "2026-12-18T07:30:00Z"));
+    await user.click(press());
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      en["home.refresh.limit"],
+    );
+    expect(press().hasAttribute("disabled")).toBe(false);
+  });
+
+  it("gives the time's place to the wait the server names", async () => {
+    stubPhoneViewport();
+    const user = userEvent.setup();
+    stubApi({
+      "POST /home/review/refresh": () =>
+        jsonResponse(
+          {
+            status: 409,
+            code: "conflict",
+            details: { daily_limit: true, retry_after_ms: 3_600_000 },
+          },
+          409,
+        ),
+    });
+    render(header("complete", "2026-12-18T07:30:00Z"));
+    await user.click(press());
+    expect(await screen.findByText(en["home.refresh.tomorrow"])).toBeTruthy();
+    expect(screen.queryByText(/Prepared at/)).toBeNull();
+  });
+
+  // A review that is under way for the first time has no time to name yet.
+  it("names the verb in words while no time is known", () => {
+    stubPhoneViewport();
+    render(header("pending"));
+    expect(
+      screen.getByRole("button", { name: en["home.refresh.request"] })
+        .textContent,
+    ).toBe(en["home.refresh.request"]);
+  });
+});
+
 it("keeps the last preparation time on a refused request", async () => {
   const user = userEvent.setup();
   stubApi({

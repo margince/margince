@@ -10,9 +10,13 @@ const HEAD_STACK_MAX_PX = 640;
 
 function viewDial(canvas: HTMLElement) {
   const phone = globalThis.matchMedia(widthMedia(PHONE_MAX_WIDTH)).matches;
-  return within(canvas).findByRole(phone ? "combobox" : "group", {
-    name: en["brief.view.label"],
-  });
+  if (phone)
+    return within(canvas).findByRole("button", {
+      name: (name) =>
+        name === en["brief.view.weeklyReport"] ||
+        name === en["brief.view.morning"],
+    });
+  return within(canvas).findByRole("group", { name: en["brief.view.label"] });
 }
 
 function drawn(rect: DOMRect | null | undefined, what: string): DOMRect {
