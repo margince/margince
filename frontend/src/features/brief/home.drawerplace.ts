@@ -3,7 +3,11 @@
 
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
-import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import {
+  type HomeDealRow,
+  type HomeDeals,
+  visibleLeads,
+} from "../../lib/homedeals";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import {
   QUEUE_ITEM_PARAM,
@@ -238,7 +242,12 @@ function useReadablePanel(
 ) {
   const current = usePinnedPanel(asked, view);
   const lost =
-    !!current.pinned && !!data && !liveEntry(data, current.pinned.key);
+    !!current.pinned &&
+    !!data &&
+    !liveEntry(data, current.pinned.key) &&
+    !visibleLeads(data).some(
+      (lead) => current.pinned?.key === `lead:${lead.id}`,
+    );
   const { leave } = current;
   useEffect(() => {
     if (lost) leave();

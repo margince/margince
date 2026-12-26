@@ -99,3 +99,23 @@ func TestLeadOrderKeepsOtherWorkInItsReviewedSlot(t *testing.T) {
 		}
 	}
 }
+
+func TestAPromiseKeepsItsOwnIdentityAndUsesItsDealRankUntilReviewed(t *testing.T) {
+	promise := briefapi.WorklistItem{
+		Id: "promise", Source: briefapi.WorklistItemSourceConversationClaim,
+		Subject: &commonapi.AttentionSubject{Type: subjectDeal},
+	}
+	ranks := reviewRanks{"deal:" + promise.Subject.Id.String(): 2}
+	if workObligation(promise) != "activity:promise" || ranks.work(promise) != 2 {
+		t.Fatal("the promise must remain a separate step at its deal's rank")
+	}
+	ranks["activity:promise"] = 1
+	if ranks.work(promise) != 1 {
+		t.Fatal("the promise's own decision must take precedence")
+	}
+	promise.Source = sourceTask
+	promise.Id = "unrelated"
+	if ranks.work(promise) != 0 {
+		t.Fatal("an unrelated task must not inherit its deal's rank")
+	}
+}

@@ -60,16 +60,27 @@ const channels = new WeakMap<QueryClient, BroadcastChannel>();
 // Share the signal only. Each tab checks its own grants before restoring content.
 export function watchAccessChanges(
   client: QueryClient,
-  withdraw: (recheck: boolean) => void,
+  receive: (change: "denied" | "role" | "refresh") => void,
 ) {
   if (typeof BroadcastChannel === "undefined") return;
   const channel = new BroadcastChannel("home-access-withdrawn");
   channels.set(client, channel);
-  channel.onmessage = ({ data }) => withdraw(data?.recheck === true);
+  channel.onmessage = ({ data }) =>
+    receive(
+      data?.recheck !== true
+        ? "denied"
+        : data.refreshOnly === true
+          ? "refresh"
+          : "role",
+    );
   return () => {
     channel.close();
     channels.delete(client);
   };
+}
+
+export function notifyHomeRefresh(client: QueryClient) {
+  channels.get(client)?.postMessage({ recheck: true, refreshOnly: true });
 }
 
 export function notifyAccessChange(client: QueryClient, recheck: boolean) {

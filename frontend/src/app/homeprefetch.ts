@@ -11,7 +11,7 @@ import { addressFrom } from "../features/brief/brief.view";
 import { type AccessSnapshot, grants } from "../lib/accessgrants";
 import { healthScope } from "../lib/healthscopekey";
 import { homeDealsOptions } from "../lib/homedeals";
-import { currentParams, type UrlParams } from "../lib/urlstate";
+import { currentParams, type UrlParams, useUrlParams } from "../lib/urlstate";
 
 // Fails closed while the session probe is out: the read needs `deal.read`.
 export function mayReadHomeDeals(me: AccessSnapshot): boolean {
@@ -45,12 +45,13 @@ export function prefetchHome(
 /** Starts Home's read for the shell, on the grant. */
 export function useHomePrefetch(opensHome: boolean, me: AccessSnapshot): void {
   const client = useQueryClient();
-  const readsDeals = mayReadHomeDeals(me);
+  const [params] = useUrlParams();
+  const readsDeals = opensHome && opensMorning(params) && mayReadHomeDeals(me);
   const seat = healthScope(me);
   useEffect(() => {
-    if (!opensHome || !readsDeals || seat === undefined) {
+    if (!readsDeals || seat === undefined) {
       return;
     }
     return prefetchHome(client, currentParams(), seat);
-  }, [opensHome, client, readsDeals, seat]);
+  }, [client, readsDeals, seat]);
 }

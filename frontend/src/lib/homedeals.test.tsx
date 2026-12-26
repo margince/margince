@@ -227,3 +227,30 @@ it("warns other tabs when the session loses deal access before Home answers", as
     client.clear();
   }
 });
+
+it("keeps the verified review for a refresh hint and withdraws it for a role change", () => {
+  let receive: ((event: MessageEvent) => void) | undefined;
+  vi.stubGlobal(
+    "BroadcastChannel",
+    class {
+      set onmessage(handler: (event: MessageEvent) => void) {
+        receive = handler;
+      }
+      close = vi.fn();
+    },
+  );
+  const client = new QueryClient();
+  const stop = watchHomeAccess(client);
+  const { queryKey } = homeDealsOptions("seller");
+  const day = homeDeals([dealRow("a", "act_now")]);
+  client.setQueryData(queryKey, day);
+  receive?.(
+    new MessageEvent("message", { data: { recheck: true, refreshOnly: true } }),
+  );
+  expect(client.getQueryState(queryKey)?.isInvalidated).toBe(true);
+  expect(client.getQueryData(queryKey)).toEqual(day);
+  receive?.(new MessageEvent("message", { data: { recheck: true } }));
+  expect(client.getQueryData(queryKey)).toBeUndefined();
+  stop();
+  client.clear();
+});

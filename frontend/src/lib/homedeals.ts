@@ -18,7 +18,11 @@ import type { components } from "../api/schema";
 import { stable } from "../format/collate";
 import { previousOfScope, useHealthScope } from "./healthscope";
 import { ProblemError, unwrap } from "./problem";
-import { notifyAccessChange, watchAccessChanges } from "./session";
+import {
+  notifyAccessChange,
+  notifyHomeRefresh,
+  watchAccessChanges,
+} from "./session";
 import { HOME_DAY_FRESH_MS, worklistKey } from "./workkeys";
 
 export type HomeDeals = components["schemas"]["HomeDeals"];
@@ -136,7 +140,7 @@ function lostRows(
   return before.some((row) => !visible.has(row.id));
 }
 
-function visibleLeads({ leads }: HomeDeals) {
+export function visibleLeads({ leads }: HomeDeals) {
   return [
     ...leads.rows,
     ...(leads.folded?.entries ?? []),
@@ -197,9 +201,11 @@ function withdrawHome(
 
 export function watchHomeAccess(client: QueryClient) {
   const expire = () => withdrawHome(client, "expired");
-  const stop = watchAccessChanges(client, (recheck) => {
-    withdrawHome(client, "denied");
-    if (recheck) void client.invalidateQueries({ queryKey: homeDealsKey });
+  const stop = watchAccessChanges(client, (change) => {
+    // A successful read can shrink when work finishes. Other tabs verify their own rows.
+    if (change !== "refresh") withdrawHome(client, "denied");
+    if (change !== "denied")
+      void client.invalidateQueries({ queryKey: homeDealsKey });
   });
   window.addEventListener("pageshow", expire);
   document.addEventListener("visibilitychange", expire);
@@ -247,7 +253,7 @@ export function homeDealsOptions(seat: string) {
       const previous = client.getQueryData<HomeDeals>(queryKey);
       if (previous && narrowed(previous, home)) {
         withdrawHome(client, "narrowed", queryKey);
-        notifyAccessChange(client, true);
+        notifyHomeRefresh(client);
         void client.invalidateQueries({ queryKey: [...homeDealsKey, "rows"] });
       }
       return home;

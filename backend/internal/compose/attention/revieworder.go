@@ -87,7 +87,7 @@ func workObligation(item briefapi.WorklistItem) string {
 
 func (ranks reviewRanks) work(item briefapi.WorklistItem) int {
 	key := workObligation(item)
-	if key == "" && item.Subject != nil {
+	if item.Subject != nil && (key == "" || (item.Source == briefapi.WorklistItemSourceConversationClaim && ranks[key] == 0)) {
 		key = string(item.Subject.Type) + ":" + item.Subject.Id.String()
 	}
 	if id := foldedOffer(item); id != "" {

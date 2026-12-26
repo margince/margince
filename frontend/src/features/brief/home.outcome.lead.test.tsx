@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
+import { homeDealsKey } from "../../lib/homedeals";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { homeDeals, leadRow, withLeads } from "../../testing/home.fixtures";
 import { BriefScreen } from "./brief";
@@ -198,4 +199,29 @@ it("turns the lead into a contact with a deal on Meeting booked, with no Undo", 
     within(log).getByRole("link", { name: en["home.outcome.openedDeal"] }),
   ).toBeTruthy();
   expect(within(log).queryByRole("button", { name: /^Undo/ })).toBeNull();
+});
+
+it("keeps an open call when a reply moves its lead to waiting and closes it on removal", async () => {
+  let day = withLeads(homeDeals(), [lead()]);
+  stubApi({ "GET /home/deals": () => jsonResponse(day) });
+  const { client } = render(<BriefScreen />);
+  const { panel, user } = await openPanel();
+  await user.click(
+    within(panel).getByRole("button", { name: en["home.outcome.reached"] }),
+  );
+  day = withLeads(homeDeals(), []);
+  day.leads.waiting = [
+    { id: "l1", name: "Pat Prospect", replied_at: day.as_of },
+  ];
+  await act(() => client.invalidateQueries({ queryKey: homeDealsKey }));
+  expect(
+    await screen.findByRole("button", { name: en["home.outcome.followUp"] }),
+  ).toBeTruthy();
+  day = homeDeals();
+  await act(() => client.invalidateQueries({ queryKey: homeDealsKey }));
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("region", { name: en["home.outcome.title"] }),
+    ).toBeNull(),
+  );
 });
