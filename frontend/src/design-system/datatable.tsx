@@ -51,7 +51,8 @@ export function DataTable<Row>({
   rowOpens?: (row: Row) => boolean;
   /** Each row opens and closes in place; see `DataTableDetail`. */
   detail?: DataTableDetail<Row>;
-  /** A line under its row, in view at any sideways scroll: why a save was refused. */
+  /** A line under its row: why a save was refused. Return undefined when there is
+   * nothing to say; an element that renders null still draws an empty line. */
   rowNote?: (row: Row) => ReactNode;
   /** The table's name, which a scroll region around it reads from the table. */
   label: string;
@@ -95,7 +96,12 @@ export function DataTable<Row>({
       label={{ labelledBy: tableId }}
       bleed={bleed}
       stickyFirst={stickyFirst}
-      className={fold ? "table-scroll-fold" : undefined}
+      className={[
+        fold ? "table-scroll-fold" : "",
+        rowNote ? "table-scroll-noted" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       <table
         id={tableId}

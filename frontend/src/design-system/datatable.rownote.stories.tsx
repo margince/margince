@@ -120,6 +120,12 @@ export const RowNote: Story = {
       await expect(line.left).toBeGreaterThanOrEqual(shown.left);
       await expect(line.right).toBeLessThanOrEqual(shown.right);
     }
+    const name = document.createRange();
+    name.selectNodeContents(canvas.getByText("Proposal"));
+    await expect(note.getBoundingClientRect().left).toBeCloseTo(
+      name.getBoundingClientRect().left,
+      0,
+    );
   },
 };
 export const RowNoteDark: Story = {

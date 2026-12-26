@@ -24,7 +24,10 @@ const CRITERIA = {
   render: (stage) => <p>{`Leave ${stage.name}`}</p>,
 } satisfies DataTableDetail<Stage>;
 
-function Ladder({ detail }: Readonly<{ detail?: DataTableDetail<Stage> }>) {
+function Ladder({
+  detail,
+  selectedKey,
+}: Readonly<{ detail?: DataTableDetail<Stage>; selectedKey?: string }>) {
   const [stages, setStages] = useState(STAGES);
   return (
     <DataTable
@@ -35,6 +38,7 @@ function Ladder({ detail }: Readonly<{ detail?: DataTableDetail<Stage> }>) {
       rowTestId={(stage) => `stage-${stage.id}`}
       rowNote={(stage) => stage.refusal}
       detail={detail}
+      selectedKey={selectedKey}
       reorder={{
         header: "Order",
         labels: {
@@ -101,6 +105,17 @@ it("lifts a note with the row a pointer carries", () => {
   expect(noteRow().classList.contains("is-lifted")).toBe(true);
   fireEvent.pointerCancel(window, { pointerId: 1 });
   expect(noteRow().classList.contains("is-lifted")).toBe(false);
+});
+
+it("joins a noted row to its note, and marks both as selected", () => {
+  render(<Ladder selectedKey="d" />);
+  const row = screen.getByTestId("stage-d");
+  expect(row.classList.contains("datatable-open")).toBe(true);
+  expect(row.classList.contains("is-selected")).toBe(true);
+  expect(noteRow().classList.contains("is-selected")).toBe(true);
+  expect(
+    screen.getByTestId("stage-q").classList.contains("datatable-open"),
+  ).toBe(false);
 });
 
 it("gives a row its hover ground from its note, and from a detail under the note", async () => {

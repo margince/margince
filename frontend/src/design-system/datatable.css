@@ -96,24 +96,30 @@
   + tr.datatable-note
   + tr.datatable-detail
   > td,
-.table > tbody > tr.datatable-open[data-detail-hover] > td {
+.table > tbody > tr.datatable-open[data-detail-hover]:not(.is-lifted) > td {
   background: var(--groundHover);
 }
 /* A detail spans every column, so in a pinned table that scrolls it outgrows
    the box; its content pins to the box's start at the box's width instead. */
 /* Inline size alone where scroll-state is unknown: a browser drops the whole
    declaration it cannot read, and the detail still needs the box's width. */
-.table-scroll-sticky:has(> .table > tbody > tr.datatable-detail) {
+.table-scroll-sticky:is(
+  .table-scroll-noted,
+  :has(> .table > tbody > tr.datatable-detail)
+) {
   container-type: inline-size;
 }
 @supports (container-type: scroll-state) {
-  .table-scroll-sticky:has(> .table > tbody > tr.datatable-detail) {
+  .table-scroll-sticky:is(
+    .table-scroll-noted,
+    :has(> .table > tbody > tr.datatable-detail)
+  ) {
     container-type: inline-size scroll-state;
   }
 }
-.table-scroll:not(.table-scroll-sticky):has(
-  > .table > tbody > tr.datatable-note
-) {
+/* From the prop, not from a note on screen: the box must not change width when
+   one arrives. */
+.table-scroll-noted:not(.table-scroll-sticky) {
   container-type: inline-size;
 }
 /* Clear of the shade at the scroller's end. */
@@ -356,7 +362,10 @@
     > tr.datatable-open:is(:hover, [data-detail-hover])
     + tr.datatable-note
     + tr.datatable-detail,
-  .table-scroll-fold > .table > tbody > tr.datatable-open[data-detail-hover] {
+  .table-scroll-fold
+    > .table
+    > tbody
+    > tr.datatable-open[data-detail-hover]:not(.is-lifted) {
     background: var(--groundHover);
   }
 }
