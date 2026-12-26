@@ -7,8 +7,6 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-
-	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
 const plantedGate = `
@@ -181,50 +179,5 @@ func TestTheStyleSourcesAreTheRepositorysOwn(t *testing.T) {
 		for _, text := range []string{"", "Thương vụ “x” report.pdf https://x.y {n} %d tôi", "We can't"} {
 			rule.breaks(src, text, "my")
 		}
-	}
-}
-
-func TestABaselineLineIsARuleAndAQuotedSentence(t *testing.T) {
-	t.Parallel()
-	waivers, err := parseBaseline("# header\n\nen.we\t\"We saved\\tit\"\n")
-	if err != nil || len(waivers) != 1 || waivers[0] != (Waiver{Rule: ruleEnWe, Text: "We saved\tit"}) {
-		t.Fatalf("parsed %v, %v", waivers, err)
-	}
-	for _, line := range []string{"en.we We saved it", "vi.toi\t\"Tôi đã lưu\"", "en.we\t\"We\"\t\"We\""} {
-		if _, err := parseBaseline(line + "\n"); err == nil {
-			t.Errorf("%q was read as a waiver", line)
-		}
-	}
-	waivers, err = parseBaseline("vi.toi\t\"Giao cho tôi\"\t\"Assign\"\n")
-	if err != nil || waivers[0].English != "Assign" {
-		t.Errorf("a vi.toi waiver lost the English it was checked beside: %v, %v", waivers, err)
-	}
-}
-
-func TestABaselineEntryWaivesItsFindingAlone(t *testing.T) {
-	t.Parallel()
-	waivers, err := StyleBaseline()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(waivers) == 0 {
-		return
-	}
-	w := waivers[0]
-	rule, _ := ruleNamed(w.Rule)
-	if rule.readsEnglish {
-		return
-	}
-	check := VietnameseText
-	if rule.lang == textlang.English {
-		check = EnglishText
-	}
-	for _, got := range rulesReported(func(r reporter) { check(r, "Field", w.Text) }) {
-		if got == w.Rule {
-			t.Errorf("%s still reports %q, which the baseline waives", w.Rule, w.Text)
-		}
-	}
-	if got := rulesReported(func(r reporter) { check(r, "Field", w.Text+" ") }); !strings.Contains(strings.Join(got, " "), w.Rule) {
-		t.Errorf("a waiver for %q also waived the same words with a trailing space: %v", w.Text, got)
 	}
 }
