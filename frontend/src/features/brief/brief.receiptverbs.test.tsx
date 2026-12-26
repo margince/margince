@@ -302,3 +302,28 @@ it("asks before a reopened deal's receipt closes the team's work as lost, then s
     },
   ]);
 });
+
+it("keeps the front page focused on the last week and links to history", async () => {
+  const older = {
+    ...automaticDateReceipt,
+    occurred_at: "2026-09-01T08:00:00Z",
+    subject: {
+      type: "deal" as const,
+      id: "01a00000-0000-7000-8000-000000000013",
+      label: "Archive rollout",
+    },
+  };
+  stubApi({
+    "GET /home/done": () =>
+      jsonResponse(homeDoneFor([automaticStageReceipt, older])),
+  });
+  render(<DoneForYou compact />);
+  const list = await screen.findByRole("list", {
+    name: en["brief.done.dealsLabel"],
+  });
+  expect(list.textContent).toContain("PIM Rollout");
+  expect(list.textContent).not.toContain("Archive rollout");
+  expect(
+    screen.getByRole("link", { name: en["brief.done.history"] }),
+  ).toBeTruthy();
+});

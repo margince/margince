@@ -8,6 +8,7 @@ import { taskRow } from "../../testing/brief.fixtures";
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { dailyFront, nextRows, priorityWords } from "./daily.model";
 import { reviewSummary } from "./daily.review";
+import { colleague } from "./home.check";
 
 const t: Translator = (key, params) => translate("en", key, params);
 type Decision = NonNullable<HomeDeals["review"]>["decisions"][number];
@@ -222,4 +223,24 @@ it("keeps evidence when the headline only describes missing mail", () => {
     title: rec.more,
     more: "",
   });
+});
+
+it("offers a colleague check only when the recommendation names the known colleague", () => {
+  const by = { id: "s", name: "Sam May" };
+  const deal = dealRow("a", "review", {
+    colleague: {
+      last_contact: { kind: "email", by, at: "2026-08-28T09:00:00Z" },
+    },
+  });
+  const sentence = { ...deal.sentence, text: "Ask Sam May about the scope." };
+  expect(colleague({ ...deal, sentence })).toEqual(by);
+  expect(
+    colleague({
+      ...deal,
+      sentence: { ...sentence, text: "Confirm the scope." },
+    }),
+  ).toBeUndefined();
+  expect(
+    colleague({ ...deal, sentence, source: { kind: "task" } }),
+  ).toBeUndefined();
 });

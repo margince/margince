@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -25,9 +26,23 @@ func colleagueWorkSQL(scope string) string {
 
 func closedDealWorkSQL(scope string) string {
 	return pristineRepairTaskSQL("t") + ` AND t.source_system='` + EmailRequestTaskSource + `' AND t.captured_by='` + OwedVerdictCapturedBy + `'
- AND EXISTS (SELECT 1 FROM activity_link l JOIN deal d ON d.id=l.deal_id
- WHERE l.activity_id=t.id AND d.status IN ('won','lost') ` + scope + `)
- AND NOT EXISTS (SELECT 1 FROM activity_link l JOIN deal d ON d.id=l.deal_id WHERE l.activity_id=t.id AND d.status='open' AND d.archived_at IS NULL)`
+ AND ` + onlyClosedDealsSQL("t", scope)
+}
+
+// An undated suggestion can outlive a sale. Keep the accepted task in the Worklist,
+// but stop promoting it once the deal closes. A later edit or deadline wins.
+func pastDealSuggestionSQL(ctx context.Context) string {
+	if !auth.ReadGranted(ctx, "deal") {
+		return "false"
+	}
+	return `(a.kind='task' AND coalesce(a.source_system,'')='` + provenance.AcceptedRecommendationSource + `'
+ AND a.version=1 AND (` + storekit.TaskDueSQL("a") + `) IS NULL AND a.remind_at IS NULL AND ` + onlyClosedDealsSQL("a", " AND d.closed_at >= a.occurred_at") + `)`
+}
+
+func onlyClosedDealsSQL(alias, scope string) string {
+	return `EXISTS (SELECT 1 FROM activity_link l JOIN deal d ON d.id=l.deal_id
+ WHERE l.activity_id=` + alias + `.id AND d.status IN ('won','lost') ` + scope + `)
+ AND NOT EXISTS (SELECT 1 FROM activity_link l JOIN deal d ON d.id=l.deal_id WHERE l.activity_id=` + alias + `.id AND d.status='open' AND d.archived_at IS NULL)`
 }
 
 func (r LeadTaskRepair) retireLinkedWork(ctx context.Context, tx pgx.Tx, condition string, id ids.UUID, now time.Time) error {

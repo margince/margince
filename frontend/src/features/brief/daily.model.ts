@@ -215,7 +215,9 @@ function adviceOf(
       publishedFirst !== first.obligation,
     upNext: active.slice(1),
     previous: mode === "dated" ? (plan?.as_of ?? review?.as_of) : undefined,
-    partial: mode === "personal" && review?.coverage === "partial",
+    partial:
+      review?.coverage === "partial" &&
+      (!plan?.as_of || plan.as_of === review.as_of),
     stale,
   };
 }

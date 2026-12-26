@@ -314,6 +314,12 @@ export const NoActionDue: Story = {
 const read = { pending: false, refreshFailed: false, onRetry: () => {} };
 
 export const PartialRefresh: Story = {
+  args: {
+    day: {
+      ...dailyDay,
+      review: dailyDay.review && { ...dailyDay.review, coverage: "partial" },
+    },
+  },
   render: ({ day }) => (
     <div className="daily">
       <DailyPriority
