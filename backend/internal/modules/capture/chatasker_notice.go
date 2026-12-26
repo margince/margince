@@ -84,6 +84,10 @@ func (a *ChatAsker) answerMember(ctx context.Context, owed []dueNotice) error {
 	if err != nil {
 		return err
 	}
+	coming, err := a.earlyNoteHolds(ctx, owed)
+	if err != nil {
+		return err
+	}
 	ready, texts, failed := a.wordNotices(ctx, account.Locale, owed)
 	if ready, err = a.claimNotices(ctx, ready); err != nil {
 		return errors.Join(failed, err)
@@ -96,7 +100,9 @@ func (a *ChatAsker) answerMember(ctx context.Context, owed []dueNotice) error {
 	var order []string
 	for _, n := range ready {
 		text := texts[n.id]
-		if pastReplyWindow(n.provider, n.wrote, a.Now()) {
+		// An early note whose question went out, or whose set was filed, is claimed
+		// and dropped: it would promise a question that is not coming.
+		if pastReplyWindow(n.provider, n.wrote, a.Now()) || (n.kind == noticeEarly && !coming) {
 			continue
 		}
 		if _, seen := byText[text]; !seen {
@@ -108,6 +114,20 @@ func (a *ChatAsker) answerMember(ctx context.Context, owed []dueNotice) error {
 		failed = errors.Join(failed, a.sendNotice(ctx, first, account, text, byText[text]))
 	}
 	return failed
+}
+
+// earlyNoteHolds says the question an early note among owed promises is still to
+// come. A group with no early note needs no read.
+func (a *ChatAsker) earlyNoteHolds(ctx context.Context, owed []dueNotice) (coming bool, err error) {
+	first := owed[0]
+	if !slices.ContainsFunc(owed, func(n dueNotice) bool { return n.kind == noticeEarly }) {
+		return false, nil
+	}
+	err = a.DB.Tx(ctx, func(tx pgx.Tx) (err error) {
+		coming, err = questionComingTx(ctx, tx, first.provider, first.member, first.account())
+		return err
+	})
+	return coming, err
 }
 
 // wordNotices words each answer before any is claimed. One whose words cannot be

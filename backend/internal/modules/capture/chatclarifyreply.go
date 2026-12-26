@@ -105,14 +105,18 @@ func (s *Sink) consumeOwnMessage(ctx context.Context, binding connector.ChatBind
 const hintLimit = 3
 
 // noteHintOwedTx flags the asked batches of one colleague on one account that
-// have hints left as owed one.
-func noteHintOwedTx(ctx context.Context, tx pgx.Tx, member, connection ids.UUID) error {
+// have hints left as owed one. The reply's receipt keeps a reply delivered twice
+// from spending two.
+func noteHintOwedTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID) error {
+	if recorded, err := noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeHint}); err != nil || !recorded {
+		return err
+	}
 	_, err := tx.Exec(ctx, `
 		UPDATE raw_capture r SET ask_hint_due_at = now()
 		  FROM activity a
 		 WHERE a.raw_capture_id = r.id AND r.held_by = $1 AND r.held_connection IS NOT DISTINCT FROM $2
 		   AND (r.ask_sent_at IS NOT NULL OR r.ask_claimed_at IS NOT NULL) AND r.ask_hint_count < $3 AND `+pendingforward.Predicate("a"),
-		member, nullable(connection), hintLimit)
+		member, nullable(binding.Connection), hintLimit)
 	if err != nil {
 		return fmt.Errorf("capture: noting that a hint is owed: %w", err)
 	}
@@ -135,7 +139,7 @@ func (s *Sink) namesColleague(ctx context.Context, identity connector.ChannelIde
 // stays held.
 func (s *Sink) refuseColleagueAnswer(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID) error {
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		if err := noteHintOwedTx(ctx, tx, member, binding.Connection); err != nil {
+		if err := noteHintOwedTx(ctx, tx, binding, msg, member); err != nil {
 			return err
 		}
 		return deleteReply(ctx, tx, msg.StoredOriginal)

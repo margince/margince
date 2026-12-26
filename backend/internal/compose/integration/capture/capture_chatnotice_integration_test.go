@@ -437,6 +437,30 @@ func TestAnAnswerBeforeTheQuestionIsToldWhenItComesThreeTimesInAnHour(t *testing
 	})
 }
 
+// An early note promises a question. A set filed by hand before the note went
+// out is owed none, so the note is dropped, not sent.
+func TestAnEarlyNoteWhoseSetWasFiledByHandBeforeItWentOutIsDropped(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		filed := c.asked("f1")
+		c.used("r1", c.n.askID(1), "[contacts]", c.n.card)
+		c.sweep()
+		second := c.forward("f2", "price of f2?")
+		c.used("card", "", "[contacts]", c.n.card)
+		wsExec(t, c.e, `INSERT INTO activity_link (activity_id, entity_type, contact_id)
+			SELECT $1, 'contact', contact_id FROM activity_link WHERE activity_id = $2`, second, filed)
+		c.sweep()
+		for _, m := range c.n.provider2.messages() {
+			if m.text == c.n.early() {
+				t.Fatalf("sent %q for a set already filed", m.text)
+			}
+		}
+		if n := wsCount(t, c.e, `SELECT count(*) FROM capture_chat_notice WHERE kind = 'early' AND claimed_at IS NULL`); n != 0 {
+			t.Fatalf("%d early notes still wait, want the dropped one claimed", n)
+		}
+	})
+}
+
 // A question the provider asked to wait for comes when that wait ends, so a card
 // sent meanwhile is promised no time and told nothing.
 func TestAnAnswerWhileTheQuestionWaitsOutARateLimitIsPromisedNoTime(t *testing.T) {

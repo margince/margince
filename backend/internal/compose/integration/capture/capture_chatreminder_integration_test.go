@@ -5,14 +5,19 @@
 
 package capture
 
-// What a colleague is told when their answer to a question names no customer.
+// What a colleague's question counts and quotes, and what an answer that names no
+// customer is told.
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -82,6 +87,74 @@ func TestEveryAnswerThatNamesAColleagueIsToldItFiledNothingAndNothingIsFiled(t *
 			t.Fatalf("another colleague got %d channel identities, want none", n)
 		}
 	})
+}
+
+// A provider may deliver one reply twice. Its receipt keeps the second delivery
+// from spending a reminder that a later reply is owed.
+func TestAReplyDeliveredTwiceSpendsOneReminder(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		a := c.forward("f1", "price?")
+		c.settle(a)
+		c.sweep()
+		for _, id := range []string{"u1", "u1", "u2"} {
+			if err := c.reply(id, c.n.askID(1), "thanks", nil); !errors.Is(err, capturemod.ErrChatMessageConsumed) {
+				t.Fatalf("reply %s = %v, want it consumed", id, err)
+			}
+			c.sweep()
+		}
+		c.requireSent(c.n.question(1, "price?"), c.n.hint(), c.n.hint())
+		if n := wsCount(t, c.e, `SELECT ask_hint_count FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id WHERE a.id = $1`, a); n != 2 {
+			t.Fatalf("the set has %d reminders counted, want 2", n)
+		}
+	})
+}
+
+// A forward filed by hand after the sweep read its batch is not asked about. The
+// question counts and quotes only what its claim still held.
+func TestTheQuestionCountsAndQuotesOnlyTheForwardsItsClaimHeld(t *testing.T) {
+	t.Parallel()
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		filed := c.asked("f0")
+		c.used("r0", c.n.askID(1), "[contacts]", c.n.card)
+		first, second, third := c.forward("f1", "first"), c.forward("f2", "second"), c.forward("f3", "third")
+		c.settle(first, second, third)
+		var due []capturemod.ClarifyBatch
+		inTx(t, c, func(tx pgx.Tx) (err error) {
+			if _, err = capturemod.FormClarifyBatchesTx(context.Background(), tx); err != nil {
+				return err
+			}
+			due, err = capturemod.DueClarifyBatchesTx(context.Background(), tx)
+			return err
+		})
+		if len(due) != 1 {
+			t.Fatalf("%d batches due, want the one set", len(due))
+		}
+		wsExec(t, c.e, `INSERT INTO activity_link (activity_id, entity_type, contact_id)
+			SELECT $1, 'contact', contact_id FROM activity_link WHERE activity_id = $2`, first, filed)
+		var claimed capturemod.ClaimedBatch
+		inTx(t, c, func(tx pgx.Tx) (err error) {
+			claimed, err = capturemod.ClaimClarifyBatchTx(context.Background(), tx, due[0].ID)
+			return err
+		})
+		if claimed != (capturemod.ClaimedBatch{Count: 2, First: "second"}) {
+			t.Fatalf("claimed %+v, want the 2 forwards still held, starting with the second", claimed)
+		}
+		inTx(t, c, func(tx pgx.Tx) (err error) {
+			claimed, err = capturemod.ClaimClarifyBatchTx(context.Background(), tx, due[0].ID)
+			return err
+		})
+		if claimed.Count != 0 {
+			t.Fatalf("a second claim got %d forwards, want none", claimed.Count)
+		}
+	})
+}
+
+func inTx(t *testing.T, c *clarifyCase, run func(tx pgx.Tx) error) {
+	t.Helper()
+	if err := database.WithTx(c.ctx, c.e.Pool, run); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // newClarifyOther confirms the customer card's account as a second colleague's.

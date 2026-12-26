@@ -139,15 +139,15 @@ func (a *ChatAsker) ask(ctx context.Context, batch ClarifyBatch) error {
 	if err := connector.AllowChannelSend(connector.PurposeClarification, batch.Provider, batch.ThreadKey, connector.SendStanding{RecipientIsVerifiedMember: verified}); err != nil {
 		return nil //nolint:nilerr // a refused conversation is left unasked, not retried
 	}
-	var claimed bool
+	var claimed ClaimedBatch
 	if err := a.DB.Tx(ctx, func(tx pgx.Tx) (err error) {
 		claimed, err = ClaimClarifyBatchTx(ctx, tx, batch.ID)
 		return err
-	}); err != nil || !claimed {
+	}); err != nil || claimed.Count == 0 {
 		return err
 	}
 	attempt := batch.Attempts
-	receipt, sendErr := a.send(ctx, batch.Provider, batch.Connection, account, clarifyQuestion(account.Locale, batch.Provider, batch.Count, batch.First), "ask:"+batch.ID.String(), attempt)
+	receipt, sendErr := a.send(ctx, batch.Provider, batch.Connection, account, clarifyQuestion(account.Locale, batch.Provider, claimed.Count, claimed.First), "ask:"+batch.ID.String(), attempt)
 	messageID := receipt.ProviderMessageID
 	if messageID != "" {
 		messageID = clarifyMessageKey(batch.Provider, batch.ThreadKey, messageID)

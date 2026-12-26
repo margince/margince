@@ -84,14 +84,11 @@ type ClarifyBatch struct {
 	// colleague's chat with the account.
 	Provider  string
 	ThreadKey string
-	Count     int
 	// LastWrote is when the colleague wrote the newest message of the batch,
 	// which is where the provider's reply window starts.
 	LastWrote time.Time
 	// Attempts is the number of sends started, this one included once claimed.
 	Attempts int
-	// First is the body of the batch's first message, which the question quotes.
-	First string
 }
 
 // heldGroup is the key forwards are batched under.
@@ -186,8 +183,8 @@ func FormClarifyBatchesTx(ctx context.Context, tx pgx.Tx) (int, error) {
 // been asked, or whose question is to be retried. $1 is the attempt cap.
 func dueBatchSQL() string {
 	return `
-	SELECT r.ask_batch_id, r.held_by, r.held_connection, a.channel_provider, a.thread_key, count(*),
-	       max(a.occurred_at), max(r.ask_attempts), coalesce((array_agg(a.body ORDER BY a.occurred_at, r.id))[1], '')
+	SELECT r.ask_batch_id, r.held_by, r.held_connection, a.channel_provider, a.thread_key,
+	       max(a.occurred_at), max(r.ask_attempts)
 	  FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
 	 WHERE r.ask_batch_id IS NOT NULL AND r.ask_sent_at IS NULL AND r.ask_claimed_at IS NULL
 	   AND r.ask_attempts < $1 AND (r.ask_next_at IS NULL OR r.ask_next_at <= now()) AND ` + pendingforward.Predicate("a") + `
@@ -208,7 +205,7 @@ func scanBatch(row pgx.CollectableRow) (ClarifyBatch, error) {
 	var b ClarifyBatch
 	var conn *ids.UUID
 	var attempts int16
-	if err := row.Scan(&b.ID, &b.Member, &conn, &b.Provider, &b.ThreadKey, &b.Count, &b.LastWrote, &attempts, &b.First); err != nil {
+	if err := row.Scan(&b.ID, &b.Member, &conn, &b.Provider, &b.ThreadKey, &b.LastWrote, &attempts); err != nil {
 		return b, err
 	}
 	if conn != nil {
@@ -218,19 +215,32 @@ func scanBatch(row pgx.CollectableRow) (ClarifyBatch, error) {
 	return b, nil
 }
 
-// ClaimClarifyBatchTx marks a batch's send as started, and reports whether this
-// caller got it. The claim is written before the provider is called. So a send
-// that ends in doubt is never made again, and two sweeps never both ask.
-func ClaimClarifyBatchTx(ctx context.Context, tx pgx.Tx, batch ids.UUID) (bool, error) {
-	tag, err := tx.Exec(ctx, `
-		UPDATE raw_capture r SET ask_claimed_at = now(), ask_attempts = ask_attempts + 1
-		  FROM activity a
-		 WHERE a.raw_capture_id = r.id AND r.ask_batch_id = $1 AND r.ask_sent_at IS NULL AND r.ask_claimed_at IS NULL
-		   AND `+pendingforward.Predicate("a"), batch)
+// ClaimedBatch is what a claim got: the forwards still held when it was made.
+// The question counts and quotes these, not an earlier read of the batch.
+type ClaimedBatch struct {
+	Count int
+	// First is the body of the earliest claimed forward, which the question quotes.
+	First string
+}
+
+// ClaimClarifyBatchTx marks a batch's send as started. A zero Count means another
+// caller got it or no forward is still held. The claim is written before the
+// provider is called. So a send that ends in doubt is never made again, and two
+// sweeps never both ask.
+func ClaimClarifyBatchTx(ctx context.Context, tx pgx.Tx, batch ids.UUID) (ClaimedBatch, error) {
+	var claimed ClaimedBatch
+	err := tx.QueryRow(ctx, `
+		WITH claimed AS (
+			UPDATE raw_capture r SET ask_claimed_at = now(), ask_attempts = ask_attempts + 1
+			  FROM activity a
+			 WHERE a.raw_capture_id = r.id AND r.ask_batch_id = $1 AND r.ask_sent_at IS NULL AND r.ask_claimed_at IS NULL
+			   AND `+pendingforward.Predicate("a")+`
+			RETURNING r.id, a.body, a.occurred_at)
+		SELECT count(*), coalesce((array_agg(body ORDER BY occurred_at, id))[1], '') FROM claimed`, batch).Scan(&claimed.Count, &claimed.First)
 	if err != nil {
-		return false, fmt.Errorf("capture: claiming a batch to ask about: %w", err)
+		return ClaimedBatch{}, fmt.Errorf("capture: claiming a batch to ask about: %w", err)
 	}
-	return tag.RowsAffected() > 0, nil
+	return claimed, nil
 }
 
 // SettleClarifyBatchTx records how a claimed send ended. A message id means the
