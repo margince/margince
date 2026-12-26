@@ -633,7 +633,13 @@ for base in $(cd "$OUTDIR" && ls -1 -- *.log 2>/dev/null | sort -n); do
   # the skip and sends the reader looking for a dead worker.
   grep -E '^--- (PASS|FAIL|SKIP): ' "$log" | awk -v p="$d|$rel|" '{print p $3}' >> "$RAN" || true
   # The failed ones again, which ci.yml's test-select job holds against its pick.
-  grep -E '^--- FAIL: ' "$log" | awk -v p="$d|$rel|" '{print p $3}' >> "$FAILED_TESTS" || true
+  # A package that failed with no test named (a timeout, a crash) is written as
+  # `*`, so the check cannot read it as a clean package.
+  if grep -E '^--- FAIL: ' "$log" | awk -v p="$d|$rel|" '{print p $3}' | grep . >> "$FAILED_TESTS"; then
+    :
+  elif ! grep -q "^EXIT 0$" "$log"; then
+    printf '%s\n' "$d|$rel|*" >> "$FAILED_TESTS"
+  fi
   # "dir|rel|TestName|seconds", the line shape scripts/integration-test-timing.txt
   # is refreshed from.
   grep -E '^--- (PASS|FAIL|SKIP): ' "$log" \

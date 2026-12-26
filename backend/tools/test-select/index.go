@@ -6,6 +6,7 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/token"
 	"go/types"
 	"io/fs"
 	"maps"
@@ -40,7 +41,7 @@ func indexTypes(backend, modPath string, m *testMap, intern func(string) int) er
 		dir, ok := strings.CutPrefix(pkgPath, modPath+"/")
 		return dir, ok
 	}
-	refs := map[string]map[int]bool{}
+	refs := refIndex{funcs: map[string]map[int]bool{}, vars: map[string]map[string]bool{}, dirOf: dirOf, intern: intern}
 	imports := map[string]map[string]bool{}
 	testDirs := map[string]bool{}
 	m.Embeds = map[string]embed{}
@@ -62,16 +63,13 @@ func indexTypes(backend, modPath string, m *testMap, intern func(string) int) er
 				continue
 			}
 			seenFiles[name] = true
-			addRefs(refs, dir, file, p.TypesInfo, dirOf, intern)
+			refs.addFile(dir, file, p.TypesInfo)
 			if err := addEmbeds(m.Embeds, backend, dir, filepath.Dir(name), file); err != nil {
 				return err
 			}
 		}
 	}
-	m.Refs = map[string][]int{}
-	for object, funcs := range refs {
-		m.Refs[object] = slices.Sorted(maps.Keys(funcs))
-	}
+	m.Refs, m.VarRefs = refs.sorted()
 	m.Links = map[string][]string{}
 	for dir := range testDirs {
 		m.Links[dir] = linkedFrom(dir, imports)
@@ -111,40 +109,97 @@ func linkedFrom(dir string, imports map[string]map[string]bool) []string {
 	return slices.Sorted(maps.Keys(seen))
 }
 
-// addRefs records, for each package-level type, constant and variable of the
-// module, the functions of one file whose bodies name it. A field, method or
-// local carries its change in the type or function that holds it.
-func addRefs(refs map[string]map[int]bool, dir string, file *ast.File, info *types.Info, dirOf func(string) (string, bool), intern func(string) int) {
+// refIndex records, for each package-level type, constant and variable of the
+// module, the functions whose bodies name it, and the package-level variables
+// whose initializers do. A field, method or local carries its change in the
+// type or function that holds it.
+type refIndex struct {
+	funcs  map[string]map[int]bool
+	vars   map[string]map[string]bool
+	dirOf  func(string) (string, bool)
+	intern func(string) int
+}
+
+func (r refIndex) addFile(dir string, file *ast.File, info *types.Info) {
 	for _, decl := range file.Decls {
-		fn, ok := decl.(*ast.FuncDecl)
-		if !ok || fn.Body == nil {
+		switch d := decl.(type) {
+		case *ast.FuncDecl:
+			if d.Body == nil {
+				continue
+			}
+			caller := r.intern(funcKey(dir, d))
+			r.named(d, info, func(key string) { addTo(r.funcs, key, caller) })
+		case *ast.GenDecl:
+			r.addInitializers(dir, d, info)
+		}
+	}
+}
+
+// addInitializers links each name an initializer reads to the variables it
+// fills: `var table = mustRead(tableJSON)` makes a change to tableJSON reach
+// every function that reads table.
+func (r refIndex) addInitializers(dir string, d *ast.GenDecl, info *types.Info) {
+	if d.Tok != token.VAR {
+		return
+	}
+	for _, spec := range d.Specs {
+		value, ok := spec.(*ast.ValueSpec)
+		if !ok {
 			continue
 		}
-		caller := intern(funcKey(dir, fn))
-		ast.Inspect(fn, func(n ast.Node) bool {
-			ident, ok := n.(*ast.Ident)
-			if !ok {
-				return true
-			}
-			obj := info.Uses[ident]
-			if obj == nil || obj.Pkg() == nil || obj.Parent() != obj.Pkg().Scope() {
-				return true
-			}
-			switch obj.(type) {
-			case *types.TypeName, *types.Const, *types.Var:
-			default:
-				return true
-			}
-			if objDir, ok := dirOf(obj.Pkg().Path()); ok {
-				key := objDir + "." + obj.Name()
-				if refs[key] == nil {
-					refs[key] = map[int]bool{}
+		for _, init := range value.Values {
+			r.named(init, info, func(key string) {
+				for _, ident := range value.Names {
+					if ident.Name != "_" {
+						addTo(r.vars, key, dir+"."+ident.Name)
+					}
 				}
-				refs[key][caller] = true
-			}
-			return true
-		})
+			})
+		}
 	}
+}
+
+// named calls found with the key of each package-level declaration of the
+// module that node names.
+func (r refIndex) named(node ast.Node, info *types.Info, found func(string)) {
+	ast.Inspect(node, func(n ast.Node) bool {
+		ident, ok := n.(*ast.Ident)
+		if !ok {
+			return true
+		}
+		obj := info.Uses[ident]
+		if obj == nil || obj.Pkg() == nil || obj.Parent() != obj.Pkg().Scope() {
+			return true
+		}
+		switch obj.(type) {
+		case *types.TypeName, *types.Const, *types.Var:
+		default:
+			return true
+		}
+		if objDir, ok := r.dirOf(obj.Pkg().Path()); ok {
+			found(objDir + "." + obj.Name())
+		}
+		return true
+	})
+}
+
+func (r refIndex) sorted() (map[string][]int, map[string][]string) {
+	funcs := map[string][]int{}
+	for key, set := range r.funcs {
+		funcs[key] = slices.Sorted(maps.Keys(set))
+	}
+	vars := map[string][]string{}
+	for key, set := range r.vars {
+		vars[key] = slices.Sorted(maps.Keys(set))
+	}
+	return funcs, vars
+}
+
+func addTo[K, V comparable](index map[K]map[V]bool, key K, value V) {
+	if index[key] == nil {
+		index[key] = map[V]bool{}
+	}
+	index[key][value] = true
 }
 
 // addEmbeds records each file a `//go:embed` line of one file takes in, keyed
@@ -160,11 +215,7 @@ func addEmbeds(embeds map[string]embed, backend, dir, fileDir string, file *ast.
 			if !ok {
 				continue
 			}
-			doc := value.Doc
-			if doc == nil {
-				doc = gen.Doc
-			}
-			if err := addEmbed(embeds, backend, dir, fileDir, value, doc); err != nil {
+			if err := addEmbed(embeds, backend, dir, fileDir, value, specDoc(gen, value)); err != nil {
 				return err
 			}
 		}

@@ -93,13 +93,23 @@ cover_one() {
 export -f cover_one make_clone drop_clone owner_clone_dsn app_clone_dsn bucket_for db_admin
 export ROOT OUT WORK BIN_DIR TEMPLATE_NAME LANE_TEST_PARALLEL IT_TIMEOUT
 
-# Slot s takes every JOBS-th group, so each slot's clone name is its own.
+# Slot s takes every JOBS-th group, so each slot's clone name is its own. A
+# slot that stops early leaves groups unmapped, so its failure fails the shard.
+pids=()
 for (( slot = 0; slot < JOBS; slot++ )); do
   awk -v s="$slot" -v j="$JOBS" '(NR - 1) % j == s' "$WORK/groups" | while IFS='|' read -r rel file tests; do
     cover_one "$slot" "$rel" "$file" "$tests"
   done &
+  pids+=("$!")
 done
-wait
+slots_failed=0
+for pid in "${pids[@]}"; do
+  wait "$pid" || slots_failed=$((slots_failed + 1))
+done
+if (( slots_failed > 0 )); then
+  echo "test-select-coverage: $slots_failed of $JOBS slots stopped early; their test files are not mapped" >&2
+  exit 1
+fi
 covered="$(find "$OUT" -name '*.res' | wc -l | tr -d ' ')"
 failed="$(find "$OUT" -name '*.res' -exec cat {} + | awk -F'|' '$3 != 0' | wc -l | tr -d ' ')"
 echo "test-select-coverage: $covered test files covered, $failed failed (kept, and always picked)"

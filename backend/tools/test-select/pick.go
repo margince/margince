@@ -46,6 +46,7 @@ type picker struct {
 	reasons   map[string]bool
 	funcIndex map[string]int
 	funcs     map[int]bool    // functions the diff changed or that name a changed declaration
+	names     map[string]bool // declarations changedName has followed
 	boot      map[string]bool // packages whose start-up the diff changed
 	owners    map[string]bool // test packages that read a changed file of their own
 	direct    map[string]map[string]bool
@@ -53,7 +54,7 @@ type picker struct {
 
 func pick(root string, m testMap, diff testreach.Diff) (selection, error) {
 	p := &picker{
-		root: root, m: m, reasons: map[string]bool{}, funcs: map[int]bool{},
+		root: root, m: m, reasons: map[string]bool{}, funcs: map[int]bool{}, names: map[string]bool{},
 		boot: map[string]bool{}, owners: map[string]bool{}, direct: map[string]map[string]bool{},
 		funcIndex: make(map[string]int, len(m.Funcs)),
 	}
@@ -130,6 +131,7 @@ func (p *picker) changedGo(rel string, change *testreach.FileChange) error {
 	if parseErr != nil {
 		return p.unparsable(parseErr)
 	}
+	importChanged := false
 	for _, s := range spans {
 		if !change.Touches(s.first, s.last) {
 			continue
@@ -140,11 +142,27 @@ func (p *picker) changedGo(rel string, change *testreach.FileChange) error {
 		case spanName:
 			p.changedName(s.key)
 		case spanBoot:
-			p.boot[pkgDir] = true
-			p.reasons["start-up code: backend/"+rel] = true
+			p.bootChanged(pkgDir, rel)
+		case spanImport:
+			importChanged = true
 		}
 	}
+	if importChanged {
+		for _, s := range spans {
+			if s.kind == spanFunc {
+				p.changedFunc(s.key)
+			}
+		}
+	}
+	if slices.ContainsFunc(change.Removed, removesBoot) {
+		p.bootChanged(pkgDir, rel)
+	}
 	return nil
+}
+
+func (p *picker) bootChanged(pkgDir, rel string) {
+	p.boot[pkgDir] = true
+	p.reasons["start-up code: backend/"+rel] = true
 }
 
 // unparsable runs the whole lane for a file pick cannot read. The lane's own
@@ -160,9 +178,18 @@ func (p *picker) changedFunc(key string) {
 	}
 }
 
+// changedName follows a changed declaration to the functions that name it,
+// and through each package-level variable whose initializer names it.
 func (p *picker) changedName(key string) {
+	if p.names[key] {
+		return
+	}
+	p.names[key] = true
 	for _, i := range p.m.Refs[key] {
 		p.funcs[i] = true
+	}
+	for _, v := range p.m.VarRefs[key] {
+		p.changedName(v)
 	}
 }
 

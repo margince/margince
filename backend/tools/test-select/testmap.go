@@ -22,6 +22,9 @@ type testMap struct {
 	// Refs holds, for each package-level type, constant and variable, the
 	// functions whose bodies name it.
 	Refs map[string][]int `json:"refs"`
+	// VarRefs holds, for each package-level declaration, the package-level
+	// variables whose initializers name it.
+	VarRefs map[string][]string `json:"var_refs"`
 	// Embeds holds, for each file a `//go:embed` takes in, its package and the
 	// variables it fills.
 	Embeds map[string]embed `json:"embeds"`

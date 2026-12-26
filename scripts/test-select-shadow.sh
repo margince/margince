@@ -16,7 +16,13 @@ OUT="${2:?usage: test-select-shadow.sh SHARDS OUT}"
 REPO="${REPO:?name the repository in REPO}"
 mkdir -p "$OUT"
 
-run="$(gh run list -R "$REPO" --workflow test-select-map.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId')"
+# Until test-select-map.yml is on main, GitHub answers 404 for it: that is "no
+# map yet" too. Any other error still stops the script.
+if ! run="$(gh run list -R "$REPO" --workflow test-select-map.yml --branch main --status success --limit 1 \
+  --json databaseId -q '.[0].databaseId' 2> "$OUT/gh-error")"; then
+  grep -q 'not found on the default branch' "$OUT/gh-error" || { cat "$OUT/gh-error" >&2; exit 1; }
+  run=""
+fi
 if [[ -z "$run" ]]; then
   echo "test-select: no map yet; the test-select-map workflow has not passed on main" | tee "$OUT/summary.md"
   exit 0
@@ -28,23 +34,34 @@ git -C "$ROOT" diff -U0 "$commit" HEAD > "$OUT/diff"
 (cd "$ROOT/backend" && GOWORK="$ROOT/go.work" go run ./tools/test-select pick -root "$ROOT" -map "$OUT/test-select-map.json.gz") \
   < "$OUT/diff" > "$OUT/pick.json"
 
-# A shard that wrote no failed.txt stopped before its verdict, so its failed
-# tests are unknown; the summary says so instead of reading as a clean run.
+# A shard that wrote no failed.txt, or left no artifact at all, stopped before
+# its verdict, so its failed tests are unknown; the summary says so instead of
+# reading as a clean run. The shard count is read from the lane's own matrix.
+want="$(sed -nE 's/^ +shard: \[([0-9, ]+)\]$/\1/p' "$ROOT/.github/workflows/_lane-integration.yml" | tr ',' '\n' | grep -c . || true)"
 shards=0 silent=0
-: > "$OUT/failed"
+: > "$OUT/failed" "$OUT/reported"
 for dir in "$SHARDS"/integration-shard-*/; do
   [[ -d "$dir" ]] || continue
   shards=$((shards + 1))
   if [[ -f "$dir/failed.txt" ]]; then
     cat "$dir/failed.txt" >> "$OUT/failed"
+    # integration-shard-<k>-attempt-<n>: a re-run attempt adds an artifact for
+    # the same shard, so shards are counted by k.
+    basename "$dir" | cut -d- -f3 >> "$OUT/reported"
   else
     silent=$((silent + 1))
   fi
 done
+reported="$(sort -u "$OUT/reported" | grep -c . || true)"
 LC_ALL=C sort -u -o "$OUT/failed" "$OUT/failed"
 (cd "$ROOT/backend" && GOWORK="$ROOT/go.work" go run ./tools/test-select check -pick "$OUT/pick.json") \
   < "$OUT/failed" > "$OUT/summary.md"
-if (( shards == 0 || silent > 0 )); then
-  printf '\n%d of %d shard artifacts hold no failed.txt: their failed tests are unknown.\n' "$silent" "$shards" >> "$OUT/summary.md"
+if (( want == 0 )); then
+  echo "test-select: no shard matrix found in _lane-integration.yml" >&2
+  exit 1
+fi
+if (( reported < want || silent > 0 )); then
+  printf '\n%d of %d shards reported their failed tests (%d artifacts without failed.txt): the rest are unknown.\n' \
+    "$reported" "$want" "$silent" >> "$OUT/summary.md"
 fi
 cat "$OUT/summary.md"

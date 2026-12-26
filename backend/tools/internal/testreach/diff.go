@@ -19,12 +19,20 @@ import (
 type FileChange struct {
 	changed      map[int]bool
 	deletedAfter []int
+	// whole is a change git shows without line hunks: a binary file, or a
+	// rename with no edit. It touches every line.
+	whole bool
+	// Removed holds the text of each line the diff removes, without its `-`.
+	Removed []string
 }
 
 // Touches reports whether the change reaches the lines first to last. A
 // deletion counts only when both of its neighbours are in the range, so lines
 // removed between two declarations touch neither.
 func (c *FileChange) Touches(first, last int) bool {
+	if c.whole {
+		return true
+	}
 	for line := first; line <= last; line++ {
 		if c.changed[line] {
 			return true
@@ -68,6 +76,7 @@ func ParseDiff(r io.Reader) (Diff, error) {
 			return Diff{}, err
 		}
 	}
+	d.endFile()
 	return d.diff, scanner.Err()
 }
 
@@ -77,6 +86,10 @@ type diffReader struct {
 	current *FileChange
 	oldFile string
 	newDir  string
+	// The file pair of the `diff --git` line, kept until a `+++` header names
+	// the new side. A pair that never gets one changed without line hunks.
+	headerOld, headerNew string
+	deletedMode, sawNew  bool
 	// A content line can start with `---` or `+++` too (a removed SQL comment),
 	// so the file headers count only between `diff --git` and the first hunk.
 	inHeader bool
@@ -85,7 +98,10 @@ type diffReader struct {
 func (d *diffReader) line(line string) error {
 	switch {
 	case strings.HasPrefix(line, "diff --git "):
-		d.inHeader = true
+		d.endFile()
+		d.startFile(line)
+	case d.inHeader && strings.HasPrefix(line, "deleted file mode"):
+		d.deletedMode = true
 	case d.inHeader && strings.HasPrefix(line, "--- "):
 		d.oldFile, _ = strings.CutPrefix(line, "--- a/")
 		if d.oldFile == line {
@@ -98,14 +114,51 @@ func (d *diffReader) line(line string) error {
 	case strings.HasPrefix(line, "@@ "):
 		d.inHeader = false
 		return d.hunk(line)
+	case !d.inHeader && d.current != nil && strings.HasPrefix(line, "-"):
+		d.current.Removed = append(d.current.Removed, line[1:])
 	}
 	return nil
+}
+
+// startFile reads `diff --git a/<old> b/<new>`. A path with ` b/` in it reads
+// wrong here, but such a pair has `---` and `+++` headers that correct it.
+func (d *diffReader) startFile(line string) {
+	d.inHeader, d.deletedMode, d.sawNew = true, false, false
+	d.current, d.oldFile, d.newDir = nil, "", ""
+	pair := strings.TrimPrefix(line, "diff --git a/")
+	oldPath, newPath, ok := strings.CutLast(pair, " b/")
+	if !ok {
+		d.headerOld, d.headerNew = "", ""
+		return
+	}
+	d.headerOld, d.headerNew = oldPath, newPath
+}
+
+// endFile records a pair git showed without line hunks: a deleted binary file
+// as deleted, any other as changed whole. A rename also deletes the old path.
+func (d *diffReader) endFile() {
+	if d.sawNew || d.headerNew == "" {
+		return
+	}
+	if d.deletedMode {
+		d.diff.Deleted = append(d.diff.Deleted, d.headerOld)
+		d.headerNew = ""
+		return
+	}
+	if d.diff.Files[d.headerNew] == nil {
+		d.diff.Files[d.headerNew] = &FileChange{changed: map[int]bool{}}
+	}
+	d.diff.Files[d.headerNew].whole = true
+	if d.headerOld != d.headerNew {
+		d.diff.Deleted = append(d.diff.Deleted, d.headerOld)
+	}
+	d.headerNew = ""
 }
 
 // newFile reads the `+++` header. `+++ /dev/null` means the diff deletes the
 // old file.
 func (d *diffReader) newFile(line string) {
-	d.current, d.newDir = nil, ""
+	d.current, d.newDir, d.sawNew = nil, "", true
 	file, ok := strings.CutPrefix(line, "+++ b/")
 	if !ok {
 		if d.oldFile != "" {

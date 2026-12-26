@@ -21,7 +21,9 @@ type verdict struct {
 
 // check reads the lane's failed tests, one `module|./package|Test` per line,
 // and holds them against the selection. A test outside the backend module is
-// outside the map, so the lane would always run it.
+// outside the map, so the lane would always run it. The test `*` is a package
+// that failed with no test named. It is a miss unless the whole lane was
+// selected, since no pick can show it held the test that failed.
 func check(s selection, failed io.Reader) (verdict, error) {
 	v := verdict{total: s.TotalTests, selected: s.TotalTests}
 	if !s.All {
@@ -44,6 +46,9 @@ func check(s selection, failed io.Reader) (verdict, error) {
 		module, dir, test := fields[0], packageDir(fields[1]), fields[2]
 		if s.All || module != "backend" || slices.Contains(s.Tests[dir], test) {
 			continue
+		}
+		if test == "*" {
+			test = "(failed with no test named)"
 		}
 		v.missed = append(v.missed, dir+" "+test)
 	}

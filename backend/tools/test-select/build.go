@@ -29,6 +29,12 @@ type funcLines struct {
 // buildMap joins the coverage of every test file with the typed index of the
 // backend module checked out at root.
 func buildMap(root, coverDir, commit string) (testMap, error) {
+	// go/packages names files by absolute path, and embedded paths are made
+	// relative to backend/ from those.
+	root, err := filepath.Abs(root)
+	if err != nil {
+		return testMap{}, err
+	}
 	backend := filepath.Join(root, "backend")
 	modPath, err := modulePath(backend)
 	if err != nil {

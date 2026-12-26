@@ -30,6 +30,9 @@ const (
 	// blank variable, a blank import or the build constraint. A change reaches
 	// every test whose binary links the package.
 	spanBoot
+	// spanImport is an import a function of the file may call through. A change
+	// counts as a change to every function of the file.
+	spanImport
 )
 
 // fileSpans parses one production file of the package in pkgDir.
@@ -42,7 +45,7 @@ func fileSpans(pkgDir, filename string, src []byte) ([]span, error) {
 	line := func(pos token.Pos) int { return fset.Position(pos).Line }
 	var spans []span
 	for _, group := range file.Comments {
-		if group.Pos() < file.Package && strings.Contains(group.Text(), "go:build") {
+		if group.Pos() < file.Package && isBuildLine(group) {
 			spans = append(spans, span{kind: spanBoot, first: line(group.Pos()), last: line(group.End())})
 		}
 	}
@@ -67,13 +70,15 @@ func declSpans(pkgDir string, decl ast.Decl, line func(token.Pos) int) []span {
 		for _, spec := range d.Specs {
 			switch s := spec.(type) {
 			case *ast.ImportSpec:
+				kind := spanImport
 				if s.Name != nil && s.Name.Name == "_" {
-					spans = append(spans, whole(spanBoot, "", s))
+					kind = spanBoot
 				}
+				spans = append(spans, whole(kind, "", s))
 			case *ast.TypeSpec:
 				spans = append(spans, whole(spanName, pkgDir+"."+s.Name.Name, s))
 			case *ast.ValueSpec:
-				spans = append(spans, valueSpans(pkgDir, d, s, whole)...)
+				spans = append(spans, valueSpans(pkgDir, d, s, line, whole)...)
 			}
 		}
 		return spans
@@ -82,8 +87,9 @@ func declSpans(pkgDir string, decl ast.Decl, line func(token.Pos) int) []span {
 }
 
 // valueSpans names each constant or variable of one spec. A constant counts as
-// its whole block, because iota numbers it by its place there.
-func valueSpans(pkgDir string, d *ast.GenDecl, s *ast.ValueSpec, whole func(spanKind, string, ast.Node) span) []span {
+// its whole block, because iota numbers it by its place there. A variable
+// starts at its `//go:embed` line, which says what fills it.
+func valueSpans(pkgDir string, d *ast.GenDecl, s *ast.ValueSpec, line func(token.Pos) int, whole func(spanKind, string, ast.Node) span) []span {
 	var spans []span
 	for _, ident := range s.Names {
 		switch {
@@ -92,10 +98,43 @@ func valueSpans(pkgDir string, d *ast.GenDecl, s *ast.ValueSpec, whole func(span
 		case d.Tok == token.CONST:
 			spans = append(spans, whole(spanName, pkgDir+"."+ident.Name, d))
 		default:
-			spans = append(spans, whole(spanName, pkgDir+"."+ident.Name, s))
+			v := whole(spanName, pkgDir+"."+ident.Name, s)
+			if doc := specDoc(d, s); len(embedPatterns(doc)) > 0 {
+				v.first = line(doc.Pos())
+			}
+			spans = append(spans, v)
 		}
 	}
 	return spans
+}
+
+// specDoc is the comment above one spec: its own, or its declaration's when
+// the declaration holds that spec alone.
+func specDoc(d *ast.GenDecl, s *ast.ValueSpec) *ast.CommentGroup {
+	if s.Doc != nil || len(d.Specs) != 1 {
+		return s.Doc
+	}
+	return d.Doc
+}
+
+// isBuildLine reads the raw comments: CommentGroup.Text drops directives.
+func isBuildLine(group *ast.CommentGroup) bool {
+	for _, c := range group.List {
+		if strings.HasPrefix(c.Text, "//go:build") {
+			return true
+		}
+	}
+	return false
+}
+
+// removesBoot says whether a removed line held start-up code: an init
+// function, a blank variable or import, or a build line. Its span is gone from
+// the new side, so only the removed text shows it.
+func removesBoot(removed string) bool {
+	text := strings.TrimSpace(removed)
+	return strings.HasPrefix(text, "func init(") || strings.HasPrefix(text, "var _ ") ||
+		strings.HasPrefix(text, "_ \"") || strings.HasPrefix(text, "import _ ") ||
+		strings.HasPrefix(text, "//go:build")
 }
 
 // funcKey names a function the way the map does. A method takes its

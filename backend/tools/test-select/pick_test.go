@@ -297,3 +297,95 @@ func TestACollectorResultWithAnEmptyTestNameIsRefused(t *testing.T) {
 		t.Error("a result whose test list holds an empty name was read without an error")
 	}
 }
+
+const taggedFile = `//go:build integration
+
+package store
+
+import codec "encoding/json"
+
+func Encode(r Row) ([]byte, error) { return codec.Marshal(r) }
+`
+
+const promptsFile = `package compose
+
+import _ "embed"
+
+//go:embed prompts/hello.txt
+var prompts string
+`
+
+func TestABuildLineCountsAsStartUpAndAnImportAsEveryFunctionOfItsFile(t *testing.T) {
+	root := storeRepo(t)
+	if err := os.WriteFile(filepath.Join(root, "backend/internal/store/tagged.go"), []byte(taggedFile), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m := storeMap()
+	m.Funcs = append(m.Funcs, "internal/store.Encode")
+	m.Groups[1].Funcs = []int{3}
+	everyLinked := []string{"internal/compose:TestLoads", "internal/compose:TestValid", "internal/compose:TestValidates"}
+	if got := chosen(picked(t, root, m, hunk("backend/internal/store/tagged.go", 1))); !slices.Equal(got, everyLinked) {
+		t.Errorf("a changed build line chose %v, want %v", got, everyLinked)
+	}
+	if got, want := chosen(picked(t, root, m, hunk("backend/internal/store/tagged.go", 5))), []string{"internal/compose:TestValid"}; !slices.Equal(got, want) {
+		t.Errorf("a changed import chose %v, want the tests that ran Encode, %v", got, want)
+	}
+}
+
+func TestARemovedInitCountsAsStartUp(t *testing.T) {
+	diff := "diff --git a/backend/internal/store/store.go b/backend/internal/store/store.go\n" +
+		"--- a/backend/internal/store/store.go\n+++ b/backend/internal/store/store.go\n" +
+		"@@ -8,1 +7,0 @@\n-func init() { register() }\n"
+	want := []string{"internal/compose:TestLoads", "internal/compose:TestValid", "internal/compose:TestValidates"}
+	if got := chosen(picked(t, storeRepo(t), storeMap(), diff)); !slices.Equal(got, want) {
+		t.Errorf("removing init chose %v, want %v", got, want)
+	}
+}
+
+func TestAChangedEmbedLineTakesTheTestsThatReadItsVariable(t *testing.T) {
+	root := storeRepo(t)
+	if err := os.WriteFile(filepath.Join(root, "backend/internal/compose/prompts.go"), []byte(promptsFile), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m := storeMap()
+	m.Groups[1].Funcs = []int{2}
+	if got, want := chosen(picked(t, root, m, hunk("backend/internal/compose/prompts.go", 5))), []string{"internal/compose:TestValid"}; !slices.Equal(got, want) {
+		t.Errorf("a changed go:embed line chose %v, want %v", got, want)
+	}
+}
+
+func TestAChangeReachesTheFunctionsThatReadAVariableItInitializes(t *testing.T) {
+	m := storeMap()
+	m.Funcs = append(m.Funcs, "internal/store.Lookup")
+	m.Refs["internal/store.table"] = []int{3}
+	m.VarRefs = map[string][]string{"internal/store.Limit": {"internal/store.table"}}
+	m.Groups[1].Funcs = []int{3}
+	if got, want := chosen(picked(t, storeRepo(t), m, hunk("backend/internal/store/store.go", 4))), []string{"internal/compose:TestValid"}; !slices.Equal(got, want) {
+		t.Errorf("a change to Limit, which fills table, chose %v, want %v", got, want)
+	}
+}
+
+func TestABinaryChangeToAnEmbeddedFileTakesItsReaders(t *testing.T) {
+	m := storeMap()
+	m.Groups[1].Funcs = []int{2}
+	file := "backend/internal/compose/prompts/hello.txt"
+	diff := fmt.Sprintf("diff --git a/%[1]s b/%[1]s\nindex 1111111..2222222 100644\nBinary files a/%[1]s and b/%[1]s differ\n", file)
+	if got, want := chosen(picked(t, storeRepo(t), m, diff)), []string{"internal/compose:TestValid"}; !slices.Equal(got, want) {
+		t.Errorf("a binary change to an embedded file chose %v, want %v", got, want)
+	}
+}
+
+func TestAPackageThatFailedWithNoTestNamedIsAMissUnlessTheWholeLaneRan(t *testing.T) {
+	s := selection{Tests: map[string][]string{"internal/compose": {"TestLoads"}}, TotalTests: 4}
+	v, err := check(s, strings.NewReader("backend|./internal/compose|*\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(v.missed, []string{"internal/compose (failed with no test named)"}) {
+		t.Errorf("missed %v, want the package named as failing with no test", v.missed)
+	}
+	s.All = true
+	if v, _ := check(s, strings.NewReader("backend|./internal/compose|*\n")); len(v.missed) != 0 {
+		t.Errorf("with the whole lane selected, missed %v, want none", v.missed)
+	}
+}
