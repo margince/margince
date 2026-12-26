@@ -279,3 +279,21 @@ func TestCoverageBlocksNameTheFunctionsThatHoldThem(t *testing.T) {
 		t.Errorf("blocks named %v, want only internal/store.Load", interned)
 	}
 }
+
+func TestACollectorResultWithAnEmptyTestNameIsRefused(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{
+		"good.res":  "internal/compose|a_test.go|0|5|TestA,TestB\n",
+		"empty.res": "internal/compose|b_test.go|0|5|,TestC\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if g, err := readGroup(filepath.Join(dir, "good.res")); err != nil || !slices.Equal(g.Tests, []string{"TestA", "TestB"}) || !g.Complete {
+		t.Errorf("a good result read as %+v, %v", g, err)
+	}
+	if _, err := readGroup(filepath.Join(dir, "empty.res")); err == nil {
+		t.Error("a result whose test list holds an empty name was read without an error")
+	}
+}

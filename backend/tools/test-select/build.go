@@ -143,8 +143,8 @@ func readGroup(res string) (group, error) {
 		return group{}, err
 	}
 	fields := strings.Split(strings.TrimSpace(string(raw)), "|")
-	if len(fields) != 5 || fields[4] == "" {
-		return group{}, fmt.Errorf("%s: want dir|file|exit|seconds|tests, got %q", res, raw)
+	if len(fields) != 5 || slices.Contains(strings.Split(fields[4], ","), "") {
+		return group{}, fmt.Errorf("%s: want dir|file|exit|seconds|Test,Test, got %q", res, raw)
 	}
 	seconds, err := strconv.ParseFloat(fields[3], 64)
 	if err != nil {

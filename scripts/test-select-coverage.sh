@@ -52,7 +52,7 @@ if ! diff <(cut -d'|' -f1,3 "$WORK/by-file" | LC_ALL=C sort -u) "$WORK/discovere
   exit 1
 fi
 awk -F'|' '
-  { key = $1 "|" $2; if (!(key in tests)) order[++n] = key; tests[key] = tests[key] (key in tests ? "," : "") $3 }
+  { key = $1 "|" $2; if (key in tests) tests[key] = tests[key] "," $3; else { order[++n] = key; tests[key] = $3 } }
   END { for (i = 1; i <= n; i++) print order[i] "|" tests[order[i]] }
 ' "$WORK/by-file" | awk -v k="$SHARD_IDX" -v n="$SHARD_TOTAL" '(NR - 1) % n == k - 1' > "$WORK/groups"
 echo "test-select-coverage: shard $SHARD runs $(wc -l < "$WORK/groups" | tr -d ' ') of $(cut -d'|' -f1,2 "$WORK/by-file" | LC_ALL=C sort -u | wc -l | tr -d ' ') test files"

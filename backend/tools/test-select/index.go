@@ -21,7 +21,7 @@ import (
 func indexTypes(backend, modPath string, m *testMap, intern func(string) int) error {
 	cfg := &packages.Config{
 		Mode: packages.NeedName | packages.NeedFiles | packages.NeedEmbedFiles | packages.NeedImports |
-			packages.NeedDeps | packages.NeedSyntax | packages.NeedTypes | packages.NeedTypesInfo,
+			packages.NeedSyntax | packages.NeedTypes | packages.NeedTypesInfo,
 		Tests:      true,
 		BuildFlags: []string{"-tags=integration"},
 		Dir:        backend,
@@ -41,7 +41,8 @@ func indexTypes(backend, modPath string, m *testMap, intern func(string) int) er
 		return dir, ok
 	}
 	refs := map[string]map[int]bool{}
-	links := map[string]map[string]bool{}
+	imports := map[string]map[string]bool{}
+	testDirs := map[string]bool{}
 	m.Embeds = map[string]embed{}
 	packageDirs := map[string]bool{}
 	seenFiles := map[string]bool{}
@@ -51,8 +52,9 @@ func indexTypes(backend, modPath string, m *testMap, intern func(string) int) er
 			continue
 		}
 		packageDirs[dir] = true
+		addImports(imports, dir, p, dirOf)
 		if strings.HasSuffix(p.ID, ".test]") {
-			addLinks(links, dir, p, dirOf)
+			testDirs[dir] = true
 		}
 		for _, file := range p.Syntax {
 			name := p.Fset.Position(file.Pos()).Filename
@@ -71,33 +73,42 @@ func indexTypes(backend, modPath string, m *testMap, intern func(string) int) er
 		m.Refs[object] = slices.Sorted(maps.Keys(funcs))
 	}
 	m.Links = map[string][]string{}
-	for dir, linked := range links {
-		m.Links[dir] = slices.Sorted(maps.Keys(linked))
+	for dir := range testDirs {
+		m.Links[dir] = linkedFrom(dir, imports)
 	}
 	m.Packages = slices.Sorted(maps.Keys(packageDirs))
 	return nil
 }
 
-// addLinks records every module package a test binary of dir links.
-func addLinks(links map[string]map[string]bool, dir string, p *packages.Package, dirOf func(string) (string, bool)) {
-	if links[dir] == nil {
-		links[dir] = map[string]bool{}
+// addImports records the module packages one package imports, by directory. A
+// test variant adds its test files' imports to its package's.
+func addImports(imports map[string]map[string]bool, dir string, p *packages.Package, dirOf func(string) (string, bool)) {
+	if imports[dir] == nil {
+		imports[dir] = map[string]bool{}
 	}
-	seen := map[string]bool{}
-	var walk func(*packages.Package)
-	walk = func(q *packages.Package) {
-		if seen[q.ID] {
-			return
-		}
-		seen[q.ID] = true
-		if linked, ok := dirOf(strings.TrimSuffix(q.PkgPath, "_test")); ok {
-			links[dir][linked] = true
-		}
-		for _, imp := range q.Imports {
-			walk(imp)
+	for _, imp := range p.Imports {
+		if linked, ok := dirOf(strings.TrimSuffix(imp.PkgPath, "_test")); ok && linked != dir {
+			imports[dir][linked] = true
 		}
 	}
-	walk(p)
+}
+
+// linkedFrom is every module package a test binary of dir links: the closure
+// of its imports.
+func linkedFrom(dir string, imports map[string]map[string]bool) []string {
+	seen := map[string]bool{dir: true}
+	queue := []string{dir}
+	for len(queue) > 0 {
+		next := queue[0]
+		queue = queue[1:]
+		for imp := range imports[next] {
+			if !seen[imp] {
+				seen[imp] = true
+				queue = append(queue, imp)
+			}
+		}
+	}
+	return slices.Sorted(maps.Keys(seen))
 }
 
 // addRefs records, for each package-level type, constant and variable of the
