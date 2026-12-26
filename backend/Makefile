@@ -950,7 +950,7 @@ lint-base: composition lint-tool
 ifdef LINT_BASE_PART
 	@patterns="$$($(GOWORK_ROOT) $(GO) run ./tools/lint-parts -part $(LINT_BASE_PART))" && \
 		echo "lint-base: part $(LINT_BASE_PART):" $$patterns && \
-		$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run $$patterns
+		$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run $(LOCAL_LINT_FLAGS) $$patterns
 else ifneq ($(CI)$(CHECK_FULL),)
 	$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run ./...
 else
