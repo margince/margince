@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Calendar, Globe, Mail, Server, Webhook } from "lucide-react";
 import { useState } from "react";
 import { expect, within } from "storybook/test";
 import { Card } from "./atoms";
 import { ChoiceList } from "./choicelist";
+import { Calendar, Globe, Mail, Server, Webhook } from "./icons";
 import { ProviderMark } from "./provider-mark";
 
 // One question, every answer readable at rest , the control a binary decision

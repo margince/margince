@@ -7,17 +7,16 @@
 // Each name is `EntityRef`, so a record the reader may not resolve degrades
 // here the same way it does everywhere else in the product.
 
-import {
-  FolderKanban,
-  Handshake,
-  type LucideIcon,
-  UserPlus,
-} from "lucide-react";
 import { Fragment, type ReactNode } from "react";
-
 import type { components } from "../api/schema";
 import { Avatar } from "../design-system/avatar";
 import { type AvatarKind, avatarKindOf } from "../design-system/avatarfallback";
+import {
+  FolderKanban,
+  Handshake,
+  type LineIcon,
+  UserPlus,
+} from "../design-system/icons";
 import { Chip } from "../design-system/readings";
 import { recordEnabled, useHiddenCoreFeatures } from "../lib/corefeatures";
 import { ENTITY } from "../lib/entity";
@@ -93,7 +92,7 @@ export function RecordLinks({
  * company is drawn as its Avatar instead, so it has no entry here.
  */
 export const RECORD_CHIP_ICONS: Partial<
-  Record<ActivityLink["entity_type"], LucideIcon>
+  Record<ActivityLink["entity_type"], LineIcon>
 > = {
   deal: Handshake,
   lead: UserPlus,
@@ -132,7 +131,7 @@ export function RecordMarkChip({
 }: Readonly<{
   id: string;
   name: string;
-  icon?: LucideIcon;
+  icon?: LineIcon;
   // The face's silhouette when no icon stands for the record; a human if unsaid.
   kind?: AvatarKind;
   href?: string;

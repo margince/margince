@@ -46,9 +46,9 @@ func ListActivitiesByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 	limit := storekit.ClampLimit(in.Limit)
 	var found dealRows
 	if gatesApart(ctx, tx, in) {
-		found, err = readAdmittedDealRows(ctx, tx, dealIDs, in, limit+1)
+		found, err = readAdmittedDealRows(ctx, tx, dealIDs, in, limit)
 	} else {
-		found, err = readDealRowsInOneStatement(ctx, tx, dealIDs, in, limit+1)
+		found, err = readDealRowsInOneStatement(ctx, tx, dealIDs, in, limit)
 	}
 	if err != nil {
 		return nil, err
@@ -76,8 +76,8 @@ func ListActivitiesByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 	return out, nil
 }
 
-// dealRows is each deal's activities in the list's order, and every named row
-// once.
+// Each deal keeps an extra ID to signal truncation. Only a row shown on
+// at least one deal needs its content, correspondents and creator.
 type dealRows struct {
 	byDeal map[ids.UUID][]ids.UUID
 	rows   map[ids.UUID]commonapi.Activity
@@ -100,7 +100,7 @@ func readDealRowsInOneStatement(ctx context.Context, tx pgx.Tx, dealIDs []ids.UU
 		order = requestPriorityOrder
 	}
 	from := `deal d CROSS JOIN LATERAL (SELECT a.id FROM activity a
-		WHERE ` + strings.Join(append(where, onDealSQL), " AND ") + order + fmt.Sprintf(" LIMIT %d", limit) +
+		WHERE ` + strings.Join(append(where, onDealSQL), " AND ") + order + fmt.Sprintf(" LIMIT %d", limit+1) +
 		`) selected JOIN activity a ON a.id = selected.id`
 	from, content = ActivityContentFrom(from, content)
 	columns, err := activityColumns(ctx, content, arg)
@@ -122,7 +122,9 @@ func readDealRowsInOneStatement(ctx context.Context, tx pgx.Tx, dealIDs []ids.UU
 		}
 		id := ids.UUID(activity.Id)
 		out.byDeal[dealID] = append(out.byDeal[dealID], id)
-		out.rows[id] = activity
+		if len(out.byDeal[dealID]) <= limit {
+			out.rows[id] = activity
+		}
 	}
 	return out, rows.Err()
 }
@@ -134,7 +136,7 @@ func readAdmittedDealRows(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, in
 	out := dealRows{byDeal: map[ids.UUID][]ids.UUID{}}
 	access := map[ids.UUID]auth.ActivityAccess{}
 	var named []ids.UUID
-	for read, pending := limit, dealIDs; len(pending) > 0; read *= refillFactor {
+	for read, pending := limit+1, dealIDs; len(pending) > 0; read *= refillFactor {
 		candidates, err := readDealCandidates(ctx, tx, pending, in, read)
 		if err != nil {
 			return dealRows{}, err
@@ -148,13 +150,13 @@ func readAdmittedDealRows(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, in
 		for deal, found := range candidates {
 			complete := len(found) < read
 			found = slices.DeleteFunc(found, func(id ids.UUID) bool { return !in.admits(access[id]) })
-			if !complete && len(found) < limit {
+			if !complete && len(found) <= limit {
 				pending = append(pending, deal)
 				continue
 			}
 			if len(found) > 0 {
-				out.byDeal[deal] = found[:min(len(found), limit)]
-				named = append(named, out.byDeal[deal]...)
+				out.byDeal[deal] = found[:min(len(found), limit+1)]
+				named = append(named, found[:min(len(found), limit)]...)
 			}
 		}
 	}

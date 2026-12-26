@@ -29,7 +29,7 @@ const opener = (page: Page) =>
 const dealName = (page: Page) =>
   page.locator(".daily-deal-name a, .daily-deal-name button");
 
-test("the score mark is named Hot, Warm or Cool on a card and in the drawer", async ({
+test("the score says Hot, Warm or Cool on a card and in the drawer", async ({
   page,
 }) => {
   await mockCallHome(page, { deals: [], leads: scoredLeads });
@@ -37,7 +37,9 @@ test("the score mark is named Hot, Warm or Cool on a card and in the drawer", as
   await page.locator(".daily-lead-card").first().waitFor();
   const leads = page.locator(".daily-lead-card");
   for (const [at, band] of ["Hot", "Warm", "Cool"].entries()) {
-    await expect(leads.nth(at).getByRole("img", { name: band })).toBeVisible();
+    await expect(
+      leads.nth(at).locator(".readonly-value"),
+    ).toHaveAccessibleDescription(new RegExp(band));
   }
   await opener(page).focus();
   await page.keyboard.press("Enter");
@@ -268,14 +270,15 @@ test("other deals show the owner on a phone and a desktop without clipping the n
     ],
   });
   await page.goto("/");
-  const group = page.locator(".daily-deal-group").filter({
-    has: page.getByRole("heading", { name: /^Other deals at my companies/ }),
-  });
+  await page
+    .getByRole("button", { name: /^Other deals at my companies/ })
+    .click();
+  const group = page.locator('.daily-deal-list[data-group="other"]');
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(group.getByText(owner, { exact: false })).toBeVisible();
     await expect(group.getByText("A colleague’s deal")).toBeVisible();
-    expect(await clipped(page, ".daily-deal-who")).toEqual([]);
+    expect(await clipped(page, ".daily-deal-company")).toEqual([]);
     expect(
       await group.evaluate((el) => el.scrollWidth - el.clientWidth),
     ).toBeLessThanOrEqual(1);

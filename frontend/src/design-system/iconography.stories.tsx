@@ -2,49 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  Building2,
-  CalendarDays,
-  Check,
-  CheckSquare,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronUp,
-  Circle,
-  CircleCheck,
-  Clock,
-  Copy,
-  ExternalLink,
-  FileText,
-  Hash,
-  Info,
-  KeyRound,
-  Lightbulb,
-  Link2,
-  Lock,
-  Mail,
-  MapPin,
-  MessageSquare,
-  Pencil,
-  Phone,
-  Plug,
-  Plus,
-  RefreshCw,
-  Search,
-  Send,
-  ShieldCheck,
-  Trash2,
-  UserRound,
-  Users,
-  X,
-} from "lucide-react";
 import type { CSSProperties } from "react";
 import { identifierNumber } from "../format/format";
+import { Button } from "./button";
+import * as LINE_ICONS from "./icons";
 import {
   CheckCircleFilled,
   ErrorFilled,
@@ -61,7 +22,7 @@ import {
 
 /**
  * Two sources. Material Symbols Rounded (filled, weight 500) for a status or
- * tone mark that stands alone; lucide for the line icons in controls and verbs.
+ * tone mark that stands alone; the line icons of `icons/` in controls and verbs.
  * `check-icon-glyph.sh` refuses an emoji or a pictographic character in
  * rendered code. Both draw on `currentColor`, so a glyph takes the ink of
  * whatever it sits in and follows the theme without an asset of its own.
@@ -91,6 +52,8 @@ const controlSized: CSSProperties = {
   blockSize: "var(--controlIcon)",
 };
 const column: CSSProperties = { maxWidth: "720px" };
+
+const { Info, Search } = LINE_ICONS;
 
 const SIZES: ReadonlyArray<Readonly<{ size: number; note: string }>> = [
   { size: 12, note: "A sort arrow in a column head" },
@@ -200,48 +163,6 @@ export const Color: Story = {
   ),
 };
 
-const LIBRARY = {
-  X,
-  Mail,
-  ChevronDown,
-  Check,
-  ChevronRight,
-  Trash2,
-  FileText,
-  CheckSquare,
-  ShieldCheck,
-  Circle,
-  Send,
-  Search,
-  Lock,
-  ArrowRight,
-  RefreshCw,
-  Info,
-  ChevronLeft,
-  CalendarDays,
-  ArrowLeft,
-  Users,
-  Plus,
-  Phone,
-  MessageSquare,
-  Link2,
-  ExternalLink,
-  Clock,
-  UserRound,
-  Plug,
-  Pencil,
-  MapPin,
-  Lightbulb,
-  KeyRound,
-  Hash,
-  Copy,
-  CircleCheck,
-  ChevronUp,
-  Building2,
-  ArrowUpRight,
-  ArrowDown,
-};
-
 const tile: CSSProperties = {
   display: "flex",
   flexDirection: "column",
@@ -262,34 +183,25 @@ const tileName: CSSProperties = {
   whiteSpace: "nowrap",
 };
 
-const firstNamed = new Map<unknown, string>();
-const ALIASES = new Map(
-  Object.entries(LIBRARY).flatMap(([name, Icon]): [string, string][] => {
-    const first = firstNamed.get(Icon);
-    if (first === undefined) {
-      firstNamed.set(Icon, name);
-      return [];
-    }
-    return [[name, first]];
-  }),
-);
+/** Each drawing once, with every name it goes by. */
+const DRAWINGS = [
+  ...Map.groupBy(Object.entries(LINE_ICONS), ([, Icon]) => Icon),
+].map(([Icon, named]) => ({ Icon, names: named.map(([name]) => name) }));
 
 /**
- * The glyphs the product reaches for most, by how many files import them,
- * drawn at 24px, the library's own size. In a control the glyph is
- * `--controlIcon`, 16px, set by the control. Where two names are one drawing
- * the tile says so, because a second name for the same glyph is how two
- * screens end up importing the same icon twice.
+ * Every line icon of the product, at 24px. Each stands in a button here, so
+ * hovering one, or reaching it with Tab, plays its motion as a control would.
+ * Where one drawing has several names the tile lists them: a verb keeps the
+ * name that says what it means.
  */
 export const Library: Story = {
   render: () => (
     <div className={specimenColumn} style={column}>
       <p className={specimenIntro}>
-        Line icons in controls and verbs are lucide-react. The library is large
-        and any of it is available, so search it before drawing anything new,
-        and pick one glyph per verb. These are the most imported in the product,
-        shown at 24px, the library's default. A control draws its own at
-        --controlIcon.
+        Every line icon in the product. Hover one or tab to it to see it move:
+        an icon plays once, for --dur-icon, as the answer to the control around
+        it, and stands still everywhere else. Search here before drawing
+        anything new, and pick one glyph per verb.
       </p>
       <div
         style={{
@@ -299,20 +211,45 @@ export const Library: Story = {
           maxWidth: "960px",
         }}
       >
-        {Object.entries(LIBRARY).map(([name, Icon]) => (
-          <div key={name} style={tile}>
-            <Icon size={24} aria-hidden />
-            <span style={tileName} title={name}>
-              {name}
-            </span>
-            {ALIASES.has(name) ? (
-              <span className={specimenNote} style={tileName}>
-                alias of {ALIASES.get(name)}
+        {DRAWINGS.map(({ Icon, names }) => (
+          <button key={names[0]} type="button" style={tile}>
+            <Icon />
+            {names.map((name) => (
+              <span key={name} style={tileName} title={name}>
+                {name}
               </span>
-            ) : null}
-          </div>
+            ))}
+          </button>
         ))}
       </div>
+    </div>
+  ),
+};
+
+/**
+ * What sets an icon off. A control plays its own icon. A card that is one link
+ * carries `data-icons-still`, so passing over it moves nothing, while the
+ * button inside it still answers. A refused control stays still.
+ */
+export const Motion: Story = {
+  render: () => (
+    <div className={specimenColumn} style={column}>
+      <p className={specimenIntro}>
+        Hover each, or move through them with Tab. Reduced motion stops all of
+        them, and a touch starts none.
+      </p>
+      <div style={row}>
+        <Button>
+          <LINE_ICONS.Mail aria-hidden /> A control plays
+        </Button>
+        <Button reason="Nobody to write to">
+          <LINE_ICONS.Mail aria-hidden /> A refused one does not
+        </Button>
+      </div>
+      <a href="#/deals" data-icons-still style={tile}>
+        <LINE_ICONS.Handshake aria-hidden />
+        <span style={tileName}>A card that is one link stays still</span>
+      </a>
     </div>
   ),
 };
@@ -337,8 +274,8 @@ export const StatusMarks: Story = {
       <p className={specimenIntro}>
         A status or tone mark that stands alone is a filled Material symbol:
         Rounded, weight 500, an SVG file kept in the design system. Each takes
-        size the way a lucide glyph does, so one can stand in for the other.
-        Shown at 24px.
+        size the way a line icon does, so one can stand in for the other. Shown
+        at 24px.
       </p>
       <div
         style={{
@@ -380,8 +317,8 @@ export const UsageRules: Story = {
           A status or tone mark that stands alone is a filled Material symbol,
           from <code>materialsymbols.tsx</code>, except the{" "}
           <code>SparksMark</code> that marks AI. A line icon in a control or a
-          verb is lucide. No emoji, no pictographic character, no image standing
-          in for a glyph.
+          verb comes from <code>icons/</code>. No emoji, no pictographic
+          character, no image standing in for a glyph.
         </li>
         <li>
           Mark a decorative glyph <code>aria-hidden</code>. The accessible name
@@ -405,6 +342,10 @@ export const UsageRules: Story = {
           of a line icon the mark is <code>SparksGlyph</code>, which keeps the
           slot's box and draws itself smaller inside it. Violet glyphs mean a
           machine did it, and nothing a human wrote wears one.
+        </li>
+        <li>
+          A card or a row that is one link carries <code>data-icons-still</code>
+          , so passing over it moves no icon.
         </li>
         <li>
           Colour a glyph with a text token and let the words say the meaning.

@@ -7,7 +7,7 @@
 # A laptop running other sessions reports CPU contention as test time, so a
 # local budget would fail for the machine rather than the change.
 #
-# The ratchet mirrors check-go-file-length.sh: scripts/test-budget-waivers.txt
+# The ratchet: scripts/test-budget-waivers.txt
 # gives each pre-existing slow package its own ceiling. Once a waived package
 # finishes inside the default budget with the margin below to spare, its entry
 # must be REMOVED so the budget re-arms. An entry marked `covered` had its

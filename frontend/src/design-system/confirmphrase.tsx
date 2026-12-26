@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Check } from "lucide-react";
 import type { Ref } from "react";
 import { useT } from "../i18n";
 import { Field, TextInput } from "./atoms";
 import { Callout } from "./callout";
+import { Check } from "./icons";
 import "./confirmphrase.css";
 
 /**

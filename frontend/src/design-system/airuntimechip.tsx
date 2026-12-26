@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ChevronDown } from "lucide-react";
 import {
   type RefObject,
   useEffect,
@@ -17,6 +16,7 @@ import { type Locale, type Translator, translate } from "../i18n";
 import { providerName } from "../lib/ai-provider-names";
 import { aiTaskLabel } from "../lib/ai-task-label";
 import { tierLabel } from "../lib/ai-tier-label";
+import { ChevronDown } from "./icons";
 import "./airuntimechip.css";
 import { coveredByDialog, pressedOnToast } from "./dialogfocus";
 import { useScrollRegion } from "./scrollregion";

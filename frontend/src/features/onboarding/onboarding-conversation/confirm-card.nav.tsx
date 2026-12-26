@@ -1,6 +1,6 @@
-import { AlertTriangle, Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge } from "../../../design-system/atoms";
+import { AlertTriangle, Check } from "../../../design-system/icons";
 import { formatNumber } from "../../../format/format";
 import { useLocale, type useT } from "../../../i18n";
 import type { MessageKey } from "../../../i18n/en";
@@ -163,6 +163,7 @@ function NavOutstandingList({
           <button
             type="button"
             className="ob-triage-nav-item"
+            data-icons-still
             data-blocking={isBlocking ? "true" : undefined}
             onClick={() => jumpToFindings([row.field])}
           >

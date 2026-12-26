@@ -3,9 +3,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { Building2 } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Breadcrumb } from "./breadcrumb";
+import { Building2 } from "./icons";
 
 // The specs for the trail. Three of its promises are the ones a caller cannot
 // see by looking at it and would otherwise get wrong on every screen: the last

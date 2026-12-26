@@ -1,70 +1,73 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { AppLink } from "../../design-system/applink";
-import { Heading } from "../../design-system/heading";
 import { Voice } from "../../design-system/voice";
-import { VoiceBlock } from "../../design-system/voiceblock";
-import { wholeEnd } from "../../design-system/voiceend";
-import { formatNumber } from "../../format/format";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { useT } from "../../i18n";
 import { dealHref } from "../../lib/homedealrow";
 import { useOpenSource } from "../../lib/opensource";
 import { taskHref } from "../../lib/taskreminders";
+import { usePhoneViewport } from "../../lib/viewport";
 import { waitingMessageHref } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
-import { ActivityExcerpt } from "./daily.activityexcerpt";
-import { entryAbout, useEntryWhen } from "./daily.entry";
+import { ActivityExcerpt, VisibleExcerpt } from "./daily.activityexcerpt";
+import { DueMark, useOwnWords } from "./daily.due";
+import { dealAbout, entryAbout, useEntryWhen } from "./daily.entry";
 import type { NextRow } from "./daily.model";
-import { leadHref } from "./homeleadrow";
+import { SectionHead, ShowMore } from "./daily.section";
+import { leadExcerpt, leadHref } from "./homeleadrow";
 
 /** Where an Up next row's work sits, worded as the Worklist words its entry. */
 function contextOf(rec: NextRow): string | undefined {
   if (rec.entry) return entryAbout(rec.entry, rec.title);
-  if (rec.deal)
-    return [rec.deal.company?.name, rec.deal.name].filter(Boolean).join(" · ");
+  if (rec.deal) return dealAbout(rec.deal, rec.title);
   return rec.lead?.company ?? rec.item?.subject?.label ?? undefined;
 }
 
-/** Titles past this length take two lines in the list, so only three are shown. */
-const LONG_TITLE = 60;
-
 function NextText({ rec, meta }: Readonly<{ rec: NextRow; meta: ReactNode }>) {
+  const message = rec.named && leadExcerpt(rec.lead);
+  const reason = rec.more && (
+    <span className="daily-next-reason">
+      <Voice inline>{rec.more}</Voice>
+    </span>
+  );
   const beside = rec.quote ?? rec.plain;
   return (
-    <VoiceBlock
-      as="span"
-      label={rec.named && <span className="daily-entry-name">{rec.title}</span>}
-      meta={meta}
-    >
-      {!rec.named ? (
-        <span className="daily-entry-name">
-          <Voice inline>
-            {rec.more ? (
-              <>
-                <strong>{rec.title}</strong>
-                <span className="daily-next-reason">{wholeEnd(rec.more)}</span>
-              </>
-            ) : (
-              rec.title
-            )}
-          </Voice>
+    <>
+      <span className="daily-entry-name">
+        {rec.named || rec.worklist ? (
+          rec.title
+        ) : (
+          <Voice inline>{rec.title}</Voice>
+        )}
+      </span>
+      {message ? (
+        <span className="daily-next-reason">
+          <VisibleExcerpt key={message} id={message} fallback={reason} />
         </span>
       ) : (
-        rec.more && <Voice inline>{rec.more}</Voice>
+        reason
       )}
       {beside ? (
-        <span className="daily-next-reason">{beside}</span>
-      ) : !rec.more && rec.item?.source === "task" && !rec.worklist ? (
+        <span
+          className="daily-next-reason"
+          data-quote={rec.quote ? "" : undefined}
+        >
+          {beside}
+        </span>
+      ) : !rec.more &&
+        rec.item?.source === "task" &&
+        !rec.item.why?.text &&
+        !rec.worklist ? (
         <ActivityExcerpt
           id={rec.item.id}
           title={rec.title}
           className="daily-next-reason"
         />
       ) : null}
-    </VoiceBlock>
+      {meta}
+    </>
   );
 }
 
@@ -80,26 +83,23 @@ function UpNextRow({
   const label = rec.worklist
     ? t("nav.worklist")
     : rec.action === "act"
-      ? t("daily.review.act")
+      ? undefined
       : t("daily.review.check");
+  const own = useOwnWords()(rec);
   const about = contextOf(rec);
-  const context = [label, about !== rec.title && about]
-    .filter(Boolean)
-    .join(" · ");
   const title = (
     <NextText
       rec={rec}
       meta={
         <span className="daily-entry-meta">
-          <span>{context}</span>
-          {due?.text && (
-            <span
-              className="daily-entry-due t-num"
-              data-urgent={due.urgent || undefined}
-            >
-              {due.text}
-            </span>
-          )}
+          <DueMark
+            text={due?.text}
+            overdue={due?.overdue}
+            urgent={due?.urgent}
+            own={own}
+          />
+          {about && about !== rec.title && <span>{about}</span>}
+          {label && <span>{label}</span>}
         </span>
       }
     />
@@ -154,74 +154,59 @@ function UpNextLink({
   );
 }
 
+/** How many show before "Show N more"; a phone starts with one fewer. */
+const NEXT_SHOWN = 3;
+const SHOWN_ON_PHONE = 2;
+export const useNextShown = () =>
+  usePhoneViewport() ? SHOWN_ON_PHONE : NEXT_SHOWN;
+
 /**
  * The other recommendations, in the review's order; hidden when there are
- * none. Five short headlines fit without reasons in a wide column, three
- * otherwise, and "Show N more" opens the rest in place.
+ * none. "Show N more" opens the rest in place.
  */
-export function UpNext({ recs }: Readonly<{ recs: readonly NextRow[] }>) {
+export function UpNext({
+  recs,
+  summary,
+}: Readonly<{
+  recs: readonly NextRow[];
+  /** What the review holds, in one quiet line under the list. */
+  summary?: string;
+}>) {
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
   const when = useEntryWhen();
   const titleId = useId();
   const listId = useId();
   const [open, setOpen] = useState(false);
-  const long = recs
-    .slice(0, 5)
-    .some(
-      (rec) =>
-        rec.more ||
-        (rec.item?.source === "task" && !rec.worklist) ||
-        rec.title.length > LONG_TITLE,
-    );
-  const limit = long ? 3 : 5;
-  const more = (at: "wide" | "narrow", hidden: number) =>
-    hidden > 0 && (
-      <button
-        type="button"
-        className="link-button daily-next-more"
-        data-at={at}
-        aria-expanded={open}
-        aria-controls={listId}
-        onClick={() => setOpen(!open)}
-      >
-        {open
-          ? t("daily.upNext.less")
-          : plural("daily.upNext.more", hidden, {
-              count: formatNumber(hidden, locale),
-            })}
-      </button>
-    );
+  const limit = useNextShown();
   return (
-    <section className="daily-next" aria-labelledby={titleId}>
-      <div className="daily-next-head">
-        <Heading size="small" as="h2" id={titleId} className="daily-next-title">
-          {t("daily.upNext")}
-        </Heading>
-        <button
-          type="button"
-          className="link-button daily-arrow-link"
-          onClick={() => openQueue(undefined, "focus")}
-        >
-          {t("home.workThrough")}
-          <ArrowRight aria-hidden="true" />
-        </button>
-      </div>
-      <ol
-        className="daily-next-list"
-        id={listId}
-        data-limit={limit}
-        data-open={open || undefined}
-      >
+    <section aria-labelledby={titleId}>
+      <SectionHead
+        id={titleId}
+        title={t("daily.upNext")}
+        more={
+          <button
+            type="button"
+            className="link-button daily-arrow-link"
+            onClick={() => openQueue(undefined, "focus")}
+          >
+            {t("home.workThrough")}
+          </button>
+        }
+      />
+      <ol className="daily-next-list" id={listId}>
         {(open ? recs : recs.slice(0, limit)).map((rec) => (
           <li key={rec.obligation}>
             <UpNextRow rec={rec} when={when} />
           </li>
         ))}
       </ol>
-      {more("wide", recs.length - limit)}
-      {more("narrow", recs.length - 3)}
+      <ShowMore
+        hidden={recs.length - limit}
+        open={open}
+        controls={listId}
+        onToggle={() => setOpen(!open)}
+      />
+      {summary && <p className="daily-front-note">{summary}</p>}
     </section>
   );
 }

@@ -322,7 +322,7 @@ func EmailSummariesReusingPlans(
 
 // WaitingNarrow carries the lane's narrowing across in the store's vocabulary.
 func WaitingNarrow(narrow attention.WaitingFor) activities.WaitingNarrow {
-	return activities.WaitingNarrow{Owner: narrow.Owner, Team: narrow.Team, Seats: narrow.Seats, Unowned: narrow.Unowned}
+	return activities.WaitingNarrow{ConfirmedOnly: narrow.ConfirmedOnly, Owner: narrow.Owner, Team: narrow.Team, Seats: narrow.Seats, Unowned: narrow.Unowned}
 }
 
 // WaitingAfter judges the next messages past a position, oldest first, and

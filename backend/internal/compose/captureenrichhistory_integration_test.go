@@ -79,7 +79,7 @@ func (b *mailScriptedBrain) shown(content string) ids.UUID {
 	for id, body := range b.bodies {
 		_, scripted := b.answers[id]
 		_, failing := b.fail[id]
-		block := signatureBlock(body)
+		block := signatureBlockFor(contacts.SignatureCandidate{Body: body})
 		if (scripted || failing) && block != "" && len(block) > longest && strings.Contains(content, block) {
 			mail, longest = id, len(block)
 		}

@@ -99,19 +99,28 @@ func (s *Sink) consumeOwnMessage(ctx context.Context, binding connector.ChatBind
 	return member, err
 }
 
-// noteHintOwedTx flags the asked batches of one colleague on one account as owed
-// their one hint. It reports false when every batch had its hint already.
-func noteHintOwedTx(ctx context.Context, tx pgx.Tx, member, connection ids.UUID) (bool, error) {
-	tag, err := tx.Exec(ctx, `
+// hintLimit bounds the hints one batch gets. Each reply that names no customer
+// earns one, up to this many, so two automatic accounts cannot answer each other
+// without end.
+const hintLimit = 3
+
+// noteHintOwedTx flags the asked batches of one colleague on one account that
+// have hints left as owed one. The reply's receipt keeps a reply delivered twice
+// from spending two.
+func noteHintOwedTx(ctx context.Context, tx pgx.Tx, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID) error {
+	if recorded, err := noteNoticeTx(ctx, tx, binding, msg, owedNotice{member: member, kind: noticeHint}); err != nil || !recorded {
+		return err
+	}
+	_, err := tx.Exec(ctx, `
 		UPDATE raw_capture r SET ask_hint_due_at = now()
 		  FROM activity a
 		 WHERE a.raw_capture_id = r.id AND r.held_by = $1 AND r.held_connection IS NOT DISTINCT FROM $2
-		   AND (r.ask_sent_at IS NOT NULL OR r.ask_claimed_at IS NOT NULL) AND r.ask_hinted_at IS NULL AND `+pendingforward.Predicate("a"),
-		member, nullable(connection))
+		   AND (r.ask_sent_at IS NOT NULL OR r.ask_claimed_at IS NOT NULL) AND r.ask_hint_count < $3 AND `+pendingforward.Predicate("a"),
+		member, nullable(binding.Connection), hintLimit)
 	if err != nil {
-		return false, fmt.Errorf("capture: noting that a hint is owed: %w", err)
+		return fmt.Errorf("capture: noting that a hint is owed: %w", err)
 	}
-	return tag.RowsAffected() > 0, nil
+	return nil
 }
 
 // namesColleague says the customer an answer names is a verified member of the
@@ -130,7 +139,7 @@ func (s *Sink) namesColleague(ctx context.Context, identity connector.ChannelIde
 // stays held.
 func (s *Sink) refuseColleagueAnswer(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage, member ids.UUID) error {
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		if err := noteUnusableAnswerTx(ctx, tx, binding, msg, member); err != nil {
+		if err := noteHintOwedTx(ctx, tx, binding, msg, member); err != nil {
 			return err
 		}
 		return deleteReply(ctx, tx, msg.StoredOriginal)

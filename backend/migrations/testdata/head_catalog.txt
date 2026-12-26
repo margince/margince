@@ -2662,7 +2662,7 @@ public.capture_chat_notice.capture_chat_notice_chat_hash_check CHECK ((octet_len
 public.capture_chat_notice.capture_chat_notice_connection_id_event_hash_key UNIQUE NULLS NOT DISTINCT (connection_id, event_hash)
 public.capture_chat_notice.capture_chat_notice_connection_id_fkey FOREIGN KEY (connection_id) REFERENCES channel_connection(id) ON DELETE CASCADE
 public.capture_chat_notice.capture_chat_notice_event_hash_check CHECK ((octet_length(event_hash) = 32))
-public.capture_chat_notice.capture_chat_notice_kind_check CHECK ((kind = ANY (ARRAY['confirmed'::text, 'filed'::text, 'settled'::text, 'guide'::text, 'pick'::text])))
+public.capture_chat_notice.capture_chat_notice_kind_check CHECK ((kind = ANY (ARRAY['confirmed'::text, 'filed'::text, 'settled'::text, 'guide'::text, 'pick'::text, 'early'::text, 'hint'::text])))
 public.capture_chat_notice.capture_chat_notice_member_id_fkey FOREIGN KEY (member_id) REFERENCES app_user(id) ON DELETE CASCADE
 public.capture_chat_notice.capture_chat_notice_pkey PRIMARY KEY (id)
 public.capture_chat_notice.channel_provider text NOT NULL gen=- def=-
@@ -8947,6 +8947,7 @@ public.lead_manual_signal_pkey CREATE UNIQUE INDEX lead_manual_signal_pkey ON pu
 public.lead_origin acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.lead_origin.active boolean NOT NULL gen=- def=true
 public.lead_origin.created_at timestamp with time zone NOT NULL gen=- def=now()
+public.lead_origin.home_day_version_lead_origin CREATE TRIGGER home_day_version_lead_origin AFTER INSERT OR DELETE OR UPDATE OF key, label, label_key ON public.lead_origin FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
 public.lead_origin.id uuid NOT NULL gen=- def=uuidv7()
 public.lead_origin.intent text NOT NULL gen=- def='neutral'::text
 public.lead_origin.key text NOT NULL gen=- def=-
@@ -10591,6 +10592,7 @@ public.raw_capture.ask_attempts smallint NOT NULL gen=- def=0
 public.raw_capture.ask_batch_id uuid gen=- def=-
 public.raw_capture.ask_claimed_at timestamp with time zone gen=- def=-
 public.raw_capture.ask_followup_at timestamp with time zone gen=- def=-
+public.raw_capture.ask_hint_count smallint NOT NULL gen=- def=0
 public.raw_capture.ask_hint_due_at timestamp with time zone gen=- def=-
 public.raw_capture.ask_hinted_at timestamp with time zone gen=- def=-
 public.raw_capture.ask_message_ids text[] NOT NULL gen=- def='{}'::text[]

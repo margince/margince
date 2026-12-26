@@ -155,7 +155,7 @@ func newTagWarnings(missing []string, firstNamedBy map[string]string, object str
 	var warnings []migration.SkippedRow
 	for _, name := range missing {
 		if firstNamedBy[tagKey(name)] == object {
-			warnings = append(warnings, migration.SkippedRow{Kind: migration.ProblemNewTag, Value: name}.Because(migration.Why(migration.ReasonTagNew)))
+			warnings = append(warnings, migration.SkippedRow{Kind: migration.ProblemNewTag, Value: name}.Because(newTagWhy))
 		}
 	}
 	return warnings

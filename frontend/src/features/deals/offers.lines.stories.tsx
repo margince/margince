@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, userEvent } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en } from "../../i18n/en";
 import {
   emptyPage,
   installFetchStub,
@@ -8,6 +9,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { OfferLineEditor } from "./offers.lines";
+import { EditableLineTable } from "./offers.linetable";
 
 type Offer = components["schemas"]["Offer"];
 
@@ -115,5 +117,32 @@ export const MoveALineUp: Story = {
     grip.focus();
     await userEvent.keyboard("{ArrowUp}");
     await screen.findByText("Old contract, typed rate is now line 1 of 2");
+  },
+};
+
+/** One line's save was not confirmed, and the reason stands under its row. */
+export const RefusedLine: Story = {
+  render: () => {
+    installFetchStub({ "GET /products": () => jsonResponse(emptyPage) });
+    return (
+      <StoryProviders>
+        <EditableLineTable
+          offer={draftOffer}
+          refusals={{
+            refuse: () => {},
+            settle: () => {},
+            errorOf: (id) =>
+              id === "li-2"
+                ? en["connectivity.uncertain.unreachable"]
+                : undefined,
+          }}
+          onSave={() => Promise.resolve(draftOffer)}
+          onMove={() => {}}
+          moving={false}
+          onRemove={() => {}}
+          removing={false}
+        />
+      </StoryProviders>
+    );
   },
 };

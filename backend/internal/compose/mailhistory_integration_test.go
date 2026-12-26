@@ -214,7 +214,7 @@ func TestImportedMeetingNotesReachTheModelAndAssignNothing(t *testing.T) {
 				t.Fatalf("notes settled without a model: %+v, partial %t", got, s.Evidence.PartialMail())
 			}
 			provider := &ownerFixture{id: id}
-			got, err := runOwnerAssessment(reader, provider, s, id, at, func() error { return nil })
+			got, err := runOwnerAssessmentFor(reader, provider, s, id, at, func() error { return nil }, nil)
 			if err != nil || got.Assessment.Work != ownerWorkLabel || got.Assessment.Suggestions != (activities.MailSuggestions{}) || provider.calls != 1 {
 				t.Fatalf("notes: %+v calls=%d err=%v", got, provider.calls, err)
 			}
@@ -239,7 +239,7 @@ func TestMailShareSeparatesTheNote(t *testing.T) {
 			continue
 		}
 		provider := &ownerFixture{id: id}
-		r, err := runOwnerAssessment(reader, provider, s, id, at, func() error { return nil })
+		r, err := runOwnerAssessmentFor(reader, provider, s, id, at, func() error { return nil }, nil)
 		if err != nil || r.Assessment.Suggestions.Requests != 1 || provider.calls != 2 {
 			t.Fatalf("note %+v calls=%d err=%v role=%s origin=%s eligible=%t", r, provider.calls, err, s.Evidence.Role.Role, s.Evidence.Origin, s.Evidence.CanCiteRequest())
 		}

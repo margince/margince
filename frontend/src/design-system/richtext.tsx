@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Bold, Heading2, Italic, Link2, List, ListOrdered } from "lucide-react";
 import {
   type ClipboardEvent,
   type KeyboardEvent,
@@ -17,6 +16,7 @@ import { isImeCommit } from "../lib/imecommit";
 import { AiPending } from "./aipending";
 import { useAiReveal } from "./aireveal";
 import { isParagraphCommit } from "./fieldeditdialog";
+import { Bold, Heading2, Italic, Link2, List, ListOrdered } from "./icons";
 import { LinkDialog } from "./linkdialog";
 import {
   dropRefusedHrefs,

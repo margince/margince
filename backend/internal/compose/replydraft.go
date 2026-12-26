@@ -247,11 +247,6 @@ func (d replyDrafter) logger() *slog.Logger {
 // bounded the way the certification harness assumes.
 const recipientMaxRunes = 200
 
-// recipientName is who this reply is written to, or nothing.
-func (d replyDrafter) recipientName(ctx context.Context, anchor ids.ActivityID) (greeting, surname string) {
-	return d.recipientFor(ctx, anchor).GreetingNames()
-}
-
 // recipientFor is the recipient the greeting names, empty when it cannot be
 // resolved. The language follows deliveredTo instead.
 //

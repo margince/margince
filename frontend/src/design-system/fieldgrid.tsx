@@ -54,9 +54,8 @@ export function FieldRow({
   // A glyph naming the KIND of fact, drawn before the label. It is a reading
   // aid for a long column of attributes: a reader looking for the address
   // finds the pin faster than they read nine labels. Decorative by
-  // construction — the label beside it is the row's name, so the glyph is
-  // hidden from assistive technology and a row without one still reads
-  // identically. Pass a lucide element; the grid sizes it.
+  // construction: the label beside it is the row's name, so the glyph is hidden
+  // from assistive technology. Pass a line icon; the grid sizes it.
   icon?: ReactNode;
   // Where the label sits against its value. "top" — the default, and right for
   // every row whose value is text — puts both on the row's first line, so a

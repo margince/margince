@@ -33,9 +33,10 @@ import (
 // The ceilings of the read are the measured count on the 30-deal fixture, so
 // any added statement or round trip fails. Lower them in the diff that removes
 // a statement or a round trip. One of each reads the deal owners' zones.
+// The live win chance costs the same however many deals have no review.
 const (
-	homeDealsStatementCeiling = 121
-	homeDealsRoundTripCeiling = 64
+	homeDealsStatementCeiling = 127
+	homeDealsRoundTripCeiling = 70
 )
 
 // The ceilings of the first read on a new connection, which plans every
@@ -275,10 +276,10 @@ func TestAdministratorHomeCost(t *testing.T) {
 	cost.logStages(t, "administrator")
 	t.Logf("total %s, folded %d", cost.took, cost.folded)
 	// The companies of the rows' deals are one statement in the batch that names the rows.
-	if cost.statements > 145 || cost.exchanges > 68 || cost.roundTrips > 68 {
-		t.Error("administrator Home exceeded 145 statements or 68 round trips")
+	if cost.statements > 158 || cost.exchanges > 79 || cost.roundTrips > 79 {
+		t.Error("administrator Home exceeded 158 statements or 79 round trips")
 	}
-	for stage, limit := range map[string]int64{"home_deal_rows": 48, "planned": 8, "row_names": 4, "capture_health": 5, "ai_work_health": 3, "booking_health": 3} {
+	for stage, limit := range map[string]int64{"home_deal_rows": 61, "planned": 8, "row_names": 4, "capture_health": 5, "ai_work_health": 3, "booking_health": 3} {
 		var statements int64
 		for key, part := range cost.stages {
 			if key.Stage == stage {

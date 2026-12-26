@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CalendarClock, Send } from "lucide-react";
 import { type RefObject, useRef, useState } from "react";
 import type { components } from "../../api/schema";
 import { Button, PendingBody } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { IconAction } from "../../design-system/iconaction";
+import { CalendarClock, Send } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";

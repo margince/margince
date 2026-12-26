@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { AriaAttributes, ReactNode } from "react";
+import { type AriaAttributes, type ReactNode, useContext } from "react";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { Badge } from "./atoms";
 import { SparksMark } from "./sparksmark";
 import "./voice.css";
-import { InVoice, VoiceWords } from "./voiceend";
+import { InVoice, OnPaper, VoiceWords } from "./voiceend";
 
 type VoiceElement = "p" | "span" | "div" | "li" | "h2" | "h3" | "h4";
 
@@ -55,8 +55,18 @@ type VoiceProps = Readonly<Bubble | Inline>;
 const NOTE: ReadonlySet<VoiceElement> = new Set(["p", "div"]);
 
 /**
+ * A page set as a newspaper. Every `Voice` on it is print: the serif in the
+ * page's own ink, with no bubble, chip or mark. The page says once, in its own
+ * words, that Margince wrote them. A dialog opened from it keeps the bubble.
+ */
+export function VoicePaper({ children }: Readonly<{ children: ReactNode }>) {
+  return <OnPaper value={true}>{children}</OnPaper>;
+}
+
+/**
  * Words Margince wrote, or worked over with the connected AI, in a bubble whose
- * chip names what they are. The look changes through these props only.
+ * chip names what they are. The look changes through these props, and through
+ * the `VoicePaper` it stands on.
  */
 export function Voice({
   children,
@@ -68,6 +78,7 @@ export function Voice({
   ...semantics
 }: VoiceProps) {
   const t = useT();
+  const paper = useContext(OnPaper);
   const words = (
     <span className="voice-words">
       <InVoice value={true}>
@@ -77,9 +88,15 @@ export function Voice({
   );
   if (inline) {
     return (
-      <span className="voice" data-voice="" data-inline="" {...semantics}>
+      <span
+        className="voice"
+        data-voice=""
+        data-inline=""
+        data-paper={paper || undefined}
+        {...semantics}
+      >
         <span className="voice-bubble">
-          <SparksMark className="voice-mark" />
+          {!paper && <SparksMark className="voice-mark" />}
           {words}
         </span>
       </span>
@@ -87,24 +104,26 @@ export function Voice({
   }
   const note = NOTE.has(Element);
   const label = kind && t(KIND_LABEL[kind]);
+  const chip = !follows && !quiet && !paper;
   return (
     <Element
       className="voice"
       data-voice=""
       data-follows={follows || undefined}
       data-quiet={quiet || undefined}
+      data-paper={paper || undefined}
       role={note ? "note" : undefined}
       {...semantics}
     >
       <span className="voice-bubble">
-        {!follows && !quiet && (
+        {chip && (
           <span className="voice-name" aria-hidden={note ? undefined : "true"}>
             <Badge job="category" tone="ai">
               {label}
             </Badge>
           </span>
         )}
-        {quiet && !follows && note && <span className="sr-only">{label}</span>}
+        {!chip && !follows && note && <span className="sr-only">{label}</span>}
         {!follows && " "}
         {words}
       </span>

@@ -22,11 +22,9 @@ import {
 } from "../lib/problem";
 import {
   createQueryClient,
-  LIVE_ANSWER_CURRENT_MS,
   liveInterval,
   liveOnMount,
   liveOnReturn,
-  notePrefetched,
   retryQuery,
   staleFor,
 } from "./queryclient";
@@ -143,12 +141,7 @@ describe("the query client defaults", () => {
       expect(liveInterval({ queryKey })).toBe(5 * 60_000);
       expect(liveOnReturn({ queryKey })).toBe(true);
       expect(staleFor({ queryKey })).toBe(5 * 60_000);
-      expect(
-        liveOnMount(
-          { queryKey, queryHash: "h", state: { dataUpdatedAt: 0 } },
-          1,
-        ),
-      ).toBe(true);
+      expect(liveOnMount({ queryKey })).toBe(true);
     }
     // Another owner's day or a filtered one is not Home's day.
     expect(staleFor({ queryKey: ["worklist", "mine", "all", "u-2"] })).toBe(
@@ -202,50 +195,10 @@ describe("the query client defaults", () => {
     );
   });
 
-  it("re-reads a live work read on mount unless it is the prefetched answer of this load", () => {
-    const day = { queryKey: ["worklist", "handled"], queryHash: "day" };
-    const at = (dataUpdatedAt: number) => ({
-      ...day,
-      state: { dataUpdatedAt },
-    });
-    expect(liveOnMount(at(10_000), 10_100)).toBe("always");
-    notePrefetched("day", 10_000);
-    expect(liveOnMount(at(10_000), 10_000 + LIVE_ANSWER_CURRENT_MS - 1)).toBe(
-      true,
-    );
-    expect(liveOnMount(at(10_000), 10_000 + LIVE_ANSWER_CURRENT_MS)).toBe(
-      "always",
-    );
-    expect(liveOnMount(at(10_500), 10_600)).toBe("always");
-    expect(
-      liveOnMount(
-        {
-          queryKey: ["contact", "p-1"],
-          queryHash: "c",
-          state: { dataUpdatedAt: 0 },
-        },
-        5_000,
-      ),
-    ).toBe(true);
-  });
-
-  it("re-reads a live work read for a second view, unless it is Home's day", () => {
-    const handled = {
-      queryKey: ["worklist", "handled"],
-      queryHash: "handled",
-      state: { dataUpdatedAt: 10_000 },
-    };
-    expect(liveOnMount(handled, 20_000)).toBe("always");
-    expect(
-      liveOnMount(
-        {
-          ...handled,
-          queryKey: ["worklist", "mine", "all", ""],
-          queryHash: "d",
-        },
-        20_000,
-      ),
-    ).toBe(true);
+  it("refreshes handled work and approvals on mount while records use their own freshness window", () => {
+    expect(liveOnMount({ queryKey: ["worklist", "handled"] })).toBe("always");
+    expect(liveOnMount({ queryKey: ["approvals", "pending"] })).toBe("always");
+    expect(liveOnMount({ queryKey: ["contact", "p-1"] })).toBe(true);
   });
 
   it("fetches Home's day once for two views on screen, and serves it to a later mount", async () => {

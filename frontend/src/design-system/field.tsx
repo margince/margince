@@ -1,4 +1,3 @@
-import { Search } from "lucide-react";
 import {
   type ComponentPropsWithRef,
   type InputHTMLAttributes,
@@ -7,6 +6,7 @@ import {
 } from "react";
 import { withCharacterLimit } from "./characterlimit";
 import { describedByIds } from "./describedby";
+import { Search } from "./icons";
 
 // `ComponentPropsWithRef`, not the bare attribute set. A caller that opens
 // this field itself needs the node, such as an edit-in-place value that puts

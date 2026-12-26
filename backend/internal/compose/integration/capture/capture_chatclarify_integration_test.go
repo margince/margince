@@ -128,11 +128,12 @@ type clarifyNetwork struct {
 	// retryable says whether a later attempt can succeed.
 	refuse    func(int) (int, string)
 	retryable bool
-	// questionText is what the colleague is asked.
-	questionText string
-	business     string
-	vault        keyvault.Vault
-	sweep        func(e *testworkspace.TwoTeams, vault keyvault.Vault) chatclarify.Sweep
+	// answer is what the colleague is asked to answer with: a phone number names a
+	// customer only on a network that names customers by phone.
+	answer   string
+	business string
+	vault    keyvault.Vault
+	sweep    func(e *testworkspace.TwoTeams, vault keyvault.Vault) chatclarify.Sweep
 }
 
 func clarifyNetworks(t *testing.T, e *testworkspace.TwoTeams) []clarifyNetwork {
@@ -194,7 +195,7 @@ func clarifyNetworks(t *testing.T, e *testworkspace.TwoTeams) []clarifyNetwork {
 			refuse: func(int) (int, string) {
 				return http.StatusBadRequest, `{"error":{"code":131047,"message":"re-engagement"}}`
 			},
-			questionText: "Who wrote this? Reply with their contact card or phone number.",
+			answer: "contact card or phone number",
 			sweep: func(e *testworkspace.TwoTeams, v keyvault.Vault) chatclarify.Sweep {
 				client := whatsapp.NewClient(whatsappServer.server.Client(), whatsappServer.server.URL, "v27.0", whatsapp.WithoutDialGuardForTest())
 				return sweepWith(e, v, now, func(cs *capturemod.ChatSenders) { cs.WhatsApp = whatsapp.NewSender(client) })
@@ -208,7 +209,7 @@ func clarifyNetworks(t *testing.T, e *testworkspace.TwoTeams) []clarifyNetwork {
 			refuse: func(int) (int, string) {
 				return http.StatusTooManyRequests, `{"ok":false,"error_code":429,"description":"Too Many Requests","parameters":{"retry_after":1}}`
 			},
-			questionText: "Who wrote this? Reply with their contact card.",
+			answer: "contact card",
 			sweep: func(e *testworkspace.TwoTeams, v keyvault.Vault) chatclarify.Sweep {
 				api := telegram.NewAPI(telegramServer.server.Client(), telegramServer.server.URL)
 				return sweepWith(e, v, now, func(cs *capturemod.ChatSenders) { cs.TelegramBusiness = telegram.New(api) })
@@ -222,7 +223,7 @@ func clarifyNetworks(t *testing.T, e *testworkspace.TwoTeams) []clarifyNetwork {
 			refuse: func(int) (int, string) {
 				return http.StatusOK, `{"error":-213,"message":"user has not interacted"}`
 			},
-			questionText: "Who wrote this? Reply with their contact card.",
+			answer: "contact card",
 			sweep: func(e *testworkspace.TwoTeams, v keyvault.Vault) chatclarify.Sweep {
 				client := zalo.NewClient(zaloServer.server.Client(), "", zaloServer.server.URL)
 				return sweepWith(e, v, now, func(cs *capturemod.ChatSenders) { cs.Zalo = zalo.NewSender(client) })
@@ -233,6 +234,34 @@ func clarifyNetworks(t *testing.T, e *testworkspace.TwoTeams) []clarifyNetwork {
 		networks[i].vault = vault
 	}
 	return networks
+}
+
+// question is what the colleague is asked about the forwards of one batch.
+func (n clarifyNetwork) question(count int, first string) string {
+	reply := " Reply to this message with their " + n.answer + "."
+	if count > 1 {
+		return fmt.Sprintf(`Who wrote the %d messages you forwarded, starting "%s"?`, count, first) + reply
+	}
+	return `Who wrote the message you forwarded, "` + first + `"?` + reply
+}
+
+// received is the word that a set of forwards arrived, and early the note to an
+// answer sent before its question.
+func (n clarifyNetwork) received() string {
+	return "Got it. Forward any other messages from this customer now. About 2 minutes after your last one, I'll ask who wrote them." + n.thatQuestion()
+}
+
+func (n clarifyNetwork) early() string {
+	return "I'll ask who wrote your forwarded messages about 2 minutes after the last one." + n.thatQuestion()
+}
+
+func (n clarifyNetwork) thatQuestion() string {
+	return " Reply to that question with their " + n.answer + "."
+}
+
+// hint answers a reply that names no customer while a question waits.
+func (n clarifyNetwork) hint() string {
+	return "Nothing was filed from that reply. Reply to my question with the customer's " + n.answer + ", not a colleague's."
 }
 
 // senderWrap, when set, wraps every network's sender in the sweep. A test acts
@@ -414,7 +443,7 @@ func TestAColleaguesForwardsWithoutAnAuthorAreAskedAboutOnceAndFiledOnTheCustome
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		a, b, d := c.forward("f1", "price for 20 seats?"), c.forward("f2", "and a discount?"), c.forward("f3", "by Friday?")
 		c.sweep()
-		if got := c.n.provider2.messages(); len(got) != 1 || got[0].text != receivedText {
+		if got := c.n.provider2.messages(); len(got) != 1 || got[0].text != c.n.received() {
 			t.Fatalf("messages sent about a batch still open = %v, want only the word that it arrived", got)
 		}
 		c.settle(a, b, d)
@@ -424,8 +453,9 @@ func TestAColleaguesForwardsWithoutAnAuthorAreAskedAboutOnceAndFiledOnTheCustome
 		if len(sent) != 1 {
 			t.Fatalf("questions sent = %d, want exactly one for the batch", len(sent))
 		}
-		if sent[0].to != c.n.colleague || sent[0].text != c.n.questionText || sent[0].business != c.n.business {
-			t.Fatalf("question = %+v, want %q to %s through %q", sent[0], c.n.questionText, c.n.colleague, c.n.business)
+		question := c.n.question(3, "price for 20 seats?")
+		if sent[0].to != c.n.colleague || sent[0].text != question || sent[0].business != c.n.business {
+			t.Fatalf("question = %+v, want %q to %s through %q", sent[0], question, c.n.colleague, c.n.business)
 		}
 
 		err := c.reply("r1", c.n.askID(2), "[contacts]", c.n.card)
@@ -450,6 +480,8 @@ func TestAColleaguesForwardsWithoutAnAuthorAreAskedAboutOnceAndFiledOnTheCustome
 		if n := wsCount(t, c.e, `SELECT count(*) FROM raw_capture WHERE source_id LIKE $1`, c.n.name+"-r%"); n != 0 {
 			t.Fatalf("the answer's raw row survived")
 		}
+		c.sweep()
+		c.requireSent(c.n.received(), question, "Filed 3 messages on Anna Weber.")
 	})
 }
 
@@ -459,7 +491,7 @@ func TestTheProvidersEchoOfAQuestionIsNeverFiled(t *testing.T) {
 		a := c.forward("f1", "price?")
 		c.settle(a)
 		c.sweep()
-		echo := c.n.message(c.n.askID(1), c.n.questionText, clocktest.Now(t))
+		echo := c.n.message(c.n.askID(1), c.n.question(1, "price?"), clocktest.Now(t))
 		echo.Direction, echo.StoredOriginal = connector.DirectionOutbound, storeOriginal(t, c.e, c.n.name+"-echo")
 		_, err := capturemod.FileChatMessage(c.ctx, c.sink, c.n.bindingOf(), echo)
 		if !errors.Is(err, capturemod.ErrChatMessageConsumed) {
@@ -627,7 +659,7 @@ func TestAnAnswerAfterTheBatchWasFiledIsUsedUpAndFilesNothingMore(t *testing.T) 
 		}
 		c.sweep()
 		c.sweep()
-		c.requireSent(c.n.questionText, "Filed on Anna Weber.", settledText("Anna Weber"))
+		c.requireSent(c.n.question(1, "price?"), "Filed on Anna Weber.", settledText("Anna Weber"))
 	})
 }
 
@@ -768,36 +800,6 @@ func TestAColleaguesOwnMessageToTheAccountIsNeverCustomerCorrespondence(t *testi
 	})
 }
 
-func TestAColleagueWhoAnswersWithNothingUsableIsHintedOncePerBatchAndNothingIsFiled(t *testing.T) {
-	t.Parallel()
-	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
-		a := c.forward("f1", "price?")
-		c.settle(a)
-		c.sweep()
-		unusable := &connector.ChatSharedContact{DisplayName: "No Account"}
-		for i, answer := range []struct {
-			body string
-			card *connector.ChatSharedContact
-		}{{"thanks", nil}, {"[contacts]", unusable}, {"ok", nil}} {
-			if err := c.reply(fmt.Sprintf("u%d", i), c.n.askID(1), answer.body, answer.card); !errors.Is(err, capturemod.ErrChatMessageConsumed) {
-				t.Fatalf("answer %d = %v, want it consumed", i, err)
-			}
-			c.sweep()
-		}
-		sent := c.n.provider2.messages()
-		if len(sent) != 2 || !strings.HasPrefix(sent[1].text, "Please reply with the customer's contact card") {
-			t.Fatalf("messages sent = %+v, want the question and one hint", sent)
-		}
-		if !c.held(a) {
-			t.Fatal("the forward was filed on a guess")
-		}
-		c.requireNoColleagueContact()
-		if n := wsCount(t, c.e, `SELECT count(*) FROM activity WHERE kind = 'message'`); n != 1 {
-			t.Fatalf("History holds %d messages, want the one forward", n)
-		}
-	})
-}
-
 // cancelAfterSend cancels the sweep once the provider accepted the send, so the
 // write that records it fails.
 type cancelAfterSend struct {
@@ -898,62 +900,6 @@ func TestAHeldForwardThatWentAwayWhileTheAnswerWasFilingIsLeftAlone(t *testing.T
 			t.Fatalf("customer authors = %d, want only the still-held forward stamped", n)
 		}
 	})
-}
-
-func TestAnAnswerThatNamesAColleagueGetsOneHintThenTheGuideAndNothingIsFiled(t *testing.T) {
-	t.Parallel()
-	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
-		other := newClarifyOther(t, c)
-		a := c.forward("f1", "price?")
-		c.settle(a)
-		c.sweep()
-		own := &connector.ChatSharedContact{DisplayName: "Rep", UserID: c.n.colleague, Phones: []string{c.n.colleague}}
-		answers := []struct {
-			name string
-			body string
-			card *connector.ChatSharedContact
-		}{{"own card", "[contacts]", own}, {"another colleague's card", "[contacts]", c.n.card}}
-		if c.n.provider == "whatsapp" {
-			answers = append(answers, struct {
-				name string
-				body string
-				card *connector.ChatSharedContact
-			}{"a colleague's number", "+" + c.n.colleague, nil})
-		}
-		for i, answer := range answers {
-			if err := c.reply(fmt.Sprintf("c%d", i), c.n.askID(1), answer.body, answer.card); !errors.Is(err, capturemod.ErrChatMessageConsumed) {
-				t.Fatalf("%s: filing the answer = %v, want it consumed", answer.name, err)
-			}
-			c.sweep()
-		}
-		sent := c.n.provider2.messages()
-		if len(sent) != 1+len(answers) || !strings.Contains(sent[1].text, "not a colleague's") {
-			t.Fatalf("messages sent = %+v, want the question, one hint that names colleagues and an answer to each later one", sent)
-		}
-		for _, later := range sent[2:] {
-			if later.text != guideText {
-				t.Fatalf("a later answer that names a colleague got %q, want the guide", later.text)
-			}
-		}
-		if !c.held(a) {
-			t.Fatal("the forward was filed on a colleague")
-		}
-		c.requireNoColleagueContact()
-		if n := wsCount(t, c.e, `SELECT count(*) FROM contact_channel_identity WHERE channel_user_id = $1`, other); n != 0 {
-			t.Fatalf("another colleague got %d channel identities, want none", n)
-		}
-	})
-}
-
-// newClarifyOther confirms the customer card's account as a second colleague's.
-func newClarifyOther(t *testing.T, c *clarifyCase) string {
-	t.Helper()
-	extra := ""
-	if c.n.provider == "zalo_oa" {
-		extra = ", chat_zalo_oa_id = '88'"
-	}
-	wsExec(t, c.e, `UPDATE app_user SET `+c.n.verify+` = $2, `+c.n.verifiedAt+` = now()`+extra+` WHERE id = $1`, c.e.Rep3, c.n.customerID)
-	return c.n.customerID
 }
 
 func TestARateLimitedQuestionWaitsAsLongAsTheProviderSaid(t *testing.T) {

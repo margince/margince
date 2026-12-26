@@ -30,11 +30,6 @@ import "./home.drawer";
 import { ChangeRow } from "./brief.doneforyou.change";
 import { HomeRow } from "./home.row";
 
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -148,7 +143,7 @@ it("shows a German seller no English sentence on Home or in the drawer, except t
     return line;
   });
   expect(lead.textContent).toBe(de["daily.priority.quiet"]);
-  expect(document.body.textContent).toContain("Mira wollte:");
+  expect(document.body.textContent).toContain("Wunschtermin von Mira:");
   expectNoEnglish(document.body);
   const article = lead.closest("section");
   if (!article) throw new Error("the lead is not a section");
@@ -235,9 +230,7 @@ it("sends nothing to the buyer when Enter ends a German note in an outcome", asy
   });
   const user = userEvent.setup();
   renderGerman(<BriefScreen />);
-  await user.click(
-    await screen.findByRole("button", { name: "Worklist öffnen" }),
-  );
+  await user.click(await screen.findByRole("button", { name: "Liste öffnen" }));
   await user.click(
     await screen.findByRole("button", { name: de["home.outcome.reached"] }),
   );

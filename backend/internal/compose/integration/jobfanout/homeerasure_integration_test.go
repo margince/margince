@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -29,6 +30,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -177,6 +179,8 @@ func TestHomeReviewReplacesASupersededLastSlotOnlyOnce(t *testing.T) {
 				re.svc = racing
 				want = hiddenAdvice
 			}
+			checkNextSlot(t, re, at.Add(10*time.Minute-time.Microsecond), at.Add(10*time.Minute))
+			checkNextSlot(t, re, at.Add(10*time.Minute), time.Time{})
 			tick(re.svc, 10*time.Minute)
 			checkAdvice(t, re, at.Add(10*time.Minute), want, 3)
 			setReviewZone(t, re, "Pacific/Pago_Pago")
@@ -300,4 +304,32 @@ func TestHomeOrderForgetsOnlyChoicesDependingOnPurgedMail(t *testing.T) {
 	check(1)
 	purgeActivity(t, re, used, privacy.PurgeMailboxDeletion)
 	check(0)
+}
+
+func TestHomeReviewScopesErasureOfRequestReminders(t *testing.T) {
+	t.Parallel()
+	re, now, unrelated, used, _ := reviewedMail(t)
+	reviewWriter(t, re)(`UPDATE activity SET audience='workspace' WHERE id=@id`, pgx.NamedArgs{"id": unrelated})
+	user := re.sessionUser(t)
+	store := activities.NewStore(re.DB())
+	ctx := principal.WithActor(re.wsCtx, principal.Principal{Type: principal.PrincipalSystem, ID: "system:owed_verdict", Permissions: principal.Permissions{RowScope: principal.RowScopeAll}})
+	for _, id := range []ids.UUID{unrelated, used} {
+		task, _, err := store.LogActivity(ctx, activities.LogActivityInput{
+			Kind: "task", Subject: new("Answer the buyer"), SystemText: &systemtext.Message{Subject: systemtext.Prose(systemtext.Quote, "")},
+			Source: activities.EmailRequestTaskSource, SourceSystem: new(activities.EmailRequestTaskSource), SourceActivityID: &id, SourceID: new(id.String()), AssigneeID: &user,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		purgeActivity(t, re, id, privacy.PurgeMailboxDeletion)
+		var erased bool
+		if err := re.Owner.QueryRow(re.wsCtx, `SELECT system_text #>> '{subject,code}' = 'core.erased' FROM activity WHERE id=@id`, pgx.NamedArgs{"id": task.Id}).Scan(&erased); err != nil || !erased {
+			t.Fatalf("reminder erased=%t: %v", erased, err)
+		}
+		want := lastAdvice
+		if id == used {
+			want = hiddenAdvice
+		}
+		checkAdvice(t, re, now, want, 1)
+	}
 }

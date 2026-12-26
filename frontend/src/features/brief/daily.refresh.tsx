@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { RefreshCcw } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { ErrorLine } from "../../design-system/errorline";
 import { IconAction } from "../../design-system/iconaction";
+import { RefreshCcw } from "../../design-system/icons";
+import { SparksMark } from "../../design-system/sparksmark";
 import { calendarDay } from "../../format/calendarday";
 import { formatNumber } from "../../format/format";
 import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";
@@ -14,7 +15,26 @@ import { type HomeDeals, useRefreshHomeReview } from "../../lib/homedeals";
 import { problemDetailsOf, problemStatus } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 
-export function DailyRefresh({ prepared }: Readonly<{ prepared: ReactNode }>) {
+/** When the edition was prepared, and the button that asks for a new one. */
+export function DailyPreparation({ data }: Readonly<{ data: HomeDeals }>) {
+  const available = data.refresh_state
+    ? data.refresh_state !== "unavailable"
+    : data.review && data.review.coverage !== "unavailable";
+  const prepared = <DailyPrepared data={data} />;
+  if (!available) return prepared;
+  return (
+    <DailyRefresh
+      key={data.review?.as_of}
+      state={data.refresh_state}
+      prepared={prepared}
+    />
+  );
+}
+
+export function DailyRefresh({
+  prepared,
+  state,
+}: Readonly<{ prepared: ReactNode; state?: HomeDeals["refresh_state"] }>) {
   const t = useT();
   const refresh = useRefreshHomeReview();
   const error = refresh.error;
@@ -22,7 +42,9 @@ export function DailyRefresh({ prepared }: Readonly<{ prepared: ReactNode }>) {
   const details = conflict ? problemDetailsOf(error) : null;
   const wait = details?.retry_after_ms;
   const timed = typeof wait === "number" && wait > 0;
-  const now = useNow(refresh.isSuccess ? 15_000 : 0);
+
+  const legacy = state === undefined && refresh.isSuccess;
+  const now = useNow(legacy ? 15_000 : 0);
   if (timed) {
     return (
       <>
@@ -35,25 +57,34 @@ export function DailyRefresh({ prepared }: Readonly<{ prepared: ReactNode }>) {
       </>
     );
   }
-  const queued = refresh.isSuccess && now - refresh.submittedAt < 10 * 60_000;
-  // Once queued, the request takes the time's place and the glyph rests
-  // until the new review lands; the dateline keeps its shape.
+  const queued =
+    state === "queued" ||
+    state === "running" ||
+    (legacy && now - refresh.submittedAt < 10 * 60_000);
   return (
     <>
-      {queued ? (
-        <span role="status">{t("home.refresh.queued")}</span>
-      ) : (
-        prepared
+      <span className="daily-prepared-row">
+        {prepared}
+        <IconAction
+          inline
+          icon={<RefreshCcw aria-hidden />}
+          label={t("home.refresh.request")}
+          tipSide="below-end"
+          pending={refresh.isPending}
+          disabled={queued}
+          onClick={() => refresh.mutate()}
+        />
+      </span>
+      {queued && (
+        <span role="status">
+          {state === "running"
+            ? t("agent.activity.homeReview.running")
+            : t("home.refresh.queued")}
+        </span>
       )}
-      <IconAction
-        inline
-        icon={<RefreshCcw aria-hidden />}
-        label={t("home.refresh.request")}
-        tipSide="below-end"
-        pending={refresh.isPending}
-        disabled={queued}
-        onClick={() => refresh.mutate()}
-      />
+      {state === "failed" && !refresh.isError && (
+        <span role="status">{t("agent.activity.homeReview.failed")}</span>
+      )}
       {refresh.isError && (
         <span className="daily-refresh-error">
           <ErrorLine inline>
@@ -116,5 +147,10 @@ export function DailyPrepared({ data }: Readonly<{ data: HomeDeals }>) {
     ? clock
     : [formatDayMonth(at, locale, zone), clock].join(" · ");
   const label = waiting ? "home.meta.retry" : "home.meta.prepared";
-  return <span>{t(label, { time })}</span>;
+  return (
+    <span className="daily-prepared-at">
+      <SparksMark />
+      {t(label, { time })}
+    </span>
+  );
 }

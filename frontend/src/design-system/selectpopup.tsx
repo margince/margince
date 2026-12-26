@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Check } from "lucide-react";
 import { type KeyboardEvent as ReactKeyboardEvent, useCallback } from "react";
 import { holdsEveryWord, searchWords } from "../format/collate";
 import { useT } from "../i18n";
 import { isImeCommit } from "../lib/imecommit";
 import { type PopupFrame, selectPopupBox } from "./anchoredpopup";
 import { focusTrigger } from "./fold";
+import { Check } from "./icons";
 import { besideTheTrigger } from "./portalfocus";
 import type { SelectOption } from "./select";
 import type { Listbox } from "./selectlistbox";

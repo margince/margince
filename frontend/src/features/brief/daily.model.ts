@@ -4,22 +4,34 @@
 import { shortNameOf } from "../../format/nametitle";
 import type { Locale, Translator } from "../../i18n";
 import { looksLikeEmail } from "../../lib/emailshape";
-import { actionText, type DealWords, dealWords } from "../../lib/homedealrow";
+import {
+  actionText,
+  type DealWords,
+  dealWords,
+  sourceName,
+} from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { workKey } from "../../lib/homerows";
+import { germanReviewDates, reviewCopy } from "../../lib/reviewcopy";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
 import { detailWords, titleByMargince } from "../../lib/worklistvoice";
 import { reviewWords } from "./daily.review";
+import { type DealTasks, groupDealStories, storyWords } from "./daily.tasks";
 import { everySourceAnswered } from "./home.model";
 import {
-  activeDecisions,
+  type ActiveDecision,
+  buildQueue,
   currentRows,
   dealDeferred,
+  homePriorities,
   housekeeping,
-  namesEntry,
+  type Priorities,
+  planMode,
   type QueueEntry,
+  queueKeys,
 } from "./home.queue";
-import { type HomeLeadRow, leadActionKind, leadWords } from "./homeleadrow";
+import { type HomeLeadRow, leadContactStep, leadWords } from "./homeleadrow";
 
 /** How many keys a Focus round begins with. */
 export const ROUND_ROWS = 5;
@@ -27,45 +39,39 @@ export const ROUND_ROWS = 5;
 const OBLIGATION_KINDS = ["deal", "lead", "mail", "sent", "activity"] as const;
 type ObligationKind = (typeof OBLIGATION_KINDS)[number];
 
-type Review = NonNullable<HomeDeals["review"]>;
 type WorklistItem = HomeDeals["other_work"][number];
 
-/**
- * One published recommendation the reader may act on: its obligation, its
- * words, and where it leads. `entry` is the Worklist row that holds the same
- * obligation; without one, the record, message or task it names is the way in.
- */
-export type Recommendation = Readonly<{
-  obligation: string;
-  kind: ObligationKind;
-  id: string;
-  action: "act" | "check";
-  priorityOnly?: boolean;
-  /** The review's short opening line, or its whole reason when it has none. */
-  title: string;
-  /** The reason after the opening line; empty when the title is the reason. */
-  more: string;
-  /** The reason is a step of its own, not a reading. */
-  step?: boolean;
-  /** An absence or a fault, which stands where the reason would. */
-  plain?: string;
-  /** The buyer's own words, which stand beside the reason and never in it. */
-  quote?: string;
-  /** The title is a record's own name or a typed subject, which is no step to say. */
-  named?: boolean;
+type Target = {
   entry?: QueueEntry;
   deal?: HomeDealRow;
   lead?: HomeLeadRow;
   item?: WorklistItem;
-  suggestDeal: boolean;
-}>;
+};
 
-/**
- * What the review says about today. `reviewed` carries the first
- * recommendation only while it holds, and every other one after it in the
- * server's order. `previous` dates a review being redone; `stale` marks an
- * answer a later refresh could not replace.
- */
+export type Recommendation = Readonly<
+  Target & {
+    obligation: string;
+    kind: ObligationKind;
+    id: string;
+    action: "act" | "check";
+    priorityOnly?: boolean;
+    live?: boolean;
+    /** The review's short opening line, or its whole reason when it has none. */
+    title: string;
+    /** The reason after the opening line; empty when the title is the reason. */
+    more: string;
+    /** The reason is a step of its own, not a reading. */
+    step?: boolean;
+    /** An absence or a fault, which stands where the reason would. */
+    plain?: string;
+    /** The buyer's own words, which stand beside the reason and never in it. */
+    quote?: string;
+    /** The title is a record's own name or a typed subject, which is no step to say. */
+    named?: boolean;
+    suggestDeal: boolean;
+  }
+>;
+
 export type DailyAdvice =
   | Readonly<{ state: "none" | "unavailable" }>
   | Readonly<{ state: "pending"; next?: QueueEntry }>
@@ -81,6 +87,8 @@ export type DailyAdvice =
     }>;
 
 export type DailyFront = Readonly<{
+  priorities: Priorities;
+  queue: readonly QueueEntry[];
   advice: DailyAdvice;
   urgent: readonly { entry: QueueEntry; item: WorklistItem }[];
   /** The keys a new Focus round begins with: recommended rows, then the queue's order. */
@@ -90,75 +98,91 @@ export type DailyFront = Readonly<{
 const kindOf = (value: string): ObligationKind | undefined =>
   OBLIGATION_KINDS.find((kind) => kind === value);
 
-/** The record, message or task an obligation names, found in the Home read. */
-function targetOf(
-  data: HomeDeals,
-  queue: readonly QueueEntry[],
-  kind: ObligationKind,
-  id: string,
-  obligation: string,
-) {
-  const entry = queue.find((candidate) => namesEntry(candidate, obligation));
-  const item = data.other_work.find(
-    (row) =>
-      row.id === id &&
-      ((kind === "sent" && row.source === "awaiting_reply") ||
-        (kind === "mail" && row.source === "customer_waiting") ||
-        (kind === "activity" && row.source === "task")),
-  );
-  const deal = data.deals.find(
-    (row) =>
-      !dealDeferred(row) &&
-      (kind === "activity" ? row.action?.task_id === id : row.id === id),
-  );
-  const lead = data.leads.rows.find((row) => row.id === id);
-  if (kind === "deal" || kind === "activity")
-    return deal || item || entry ? { entry, deal, item } : undefined;
-  if (kind === "lead") return lead ? { entry, lead } : undefined;
-  return item || entry ? { entry, item } : undefined;
+// Several rows can name one task. Keep the first match in display order.
+function reviewTargets(data: HomeDeals, queue: readonly QueueEntry[]) {
+  const targets = new Map<string, Target>();
+  function target(key: string): Target {
+    const existing = targets.get(key);
+    if (existing) return existing;
+    const row: Target = {};
+    targets.set(key, row);
+    return row;
+  }
+  for (const lead of data.leads.rows) target(`lead:${lead.id}`).lead ??= lead;
+  for (const entry of queue) {
+    if (entry.kind === "lead" && !targets.has(entry.key)) continue;
+    for (const key of queueKeys(entry)) target(key).entry ??= entry;
+  }
+  for (const item of currentRows(data.other_work)) {
+    const key = workKey(item);
+    if (key) target(key).item ??= item;
+  }
+  for (const deal of data.deals) {
+    if (dealDeferred(deal)) continue;
+    target(`deal:${deal.id}`).deal ??= deal;
+    if (deal.action?.task_id)
+      target(`activity:${deal.action.task_id}`).deal ??= deal;
+  }
+  return targets;
 }
 
-// Older servers do not verify targets outside the visible rows.
+// Older servers verify only targets that appear in the visible rows.
+function recommendation(
+  target: Target | undefined,
+  obligation: string,
+  decision: ActiveDecision | undefined,
+): Recommendation | undefined {
+  const named = parseObligation(obligation);
+  if (!named) return;
+  const common = { ...named, ...target, obligation };
+  if (named.kind === "deal" && target?.entry?.kind === "deal")
+    common.deal = target.entry.deal;
+  if (!decision) {
+    if (!target?.item && !target?.entry) return;
+    return {
+      ...common,
+      action: "act",
+      live: true,
+      priorityOnly: true,
+      title: target.item?.title ?? "",
+      more: "",
+      suggestDeal: false,
+    };
+  }
+  return {
+    ...common,
+    action: decision.action,
+    ...reviewWords(decision.why.trim(), decision.headline),
+    priorityOnly: decision.priority_only,
+    suggestDeal:
+      decision.suggest_deal === true || target?.lead?.suggest_deal === true,
+  };
+}
 
 export function recommendations(
   data: HomeDeals,
-  review: Review,
   queue: readonly QueueEntry[],
+  priorities = homePriorities(data),
 ): Recommendation[] {
-  const seen = new Set<string>();
-  const current = { ...data, other_work: currentRows(data.other_work) };
-  return activeDecisions(review).flatMap((decision) => {
-    const { obligation, action } = decision;
-    const why = decision.why.trim();
-    if ((action !== "act" && action !== "check") || !why) return [];
-    const named = seen.has(obligation)
-      ? undefined
-      : parseObligation(obligation);
-    const target =
-      named && targetOf(current, queue, named.kind, named.id, obligation);
-    const verified = data.plan?.items.includes(decision);
+  if (!priorities.size) return [];
+  const targets = reviewTargets(data, queue);
+  const rows = new Map<string, Recommendation>();
+  for (const [obligation, { decision }] of priorities) {
+    const target = targets.get(obligation);
+    if (!target && !data.plan) continue;
+    const row = recommendation(target, obligation, decision);
+    if (!row) continue;
+    // The first alias sets the position. Keep the first supported explanation there.
+    const key = row.entry?.key ?? obligation;
+    const prior = rows.get(key);
     if (
-      !named ||
-      (!target && !verified) ||
-      (target?.entry && seen.has(target.entry.key))
+      !prior ||
+      (prior.live && decision) ||
+      (prior.priorityOnly && decision && !decision.priority_only)
     )
-      return [];
-    if (target?.entry) seen.add(target.entry.key);
-    seen.add(obligation);
-    return [
-      {
-        obligation,
-        ...named,
-        action,
-        ...reviewWords(why, decision.headline),
-        priorityOnly: decision.priority_only,
-        // The review or the lead's own assessment may ask for the deal check.
-        suggestDeal:
-          decision.suggest_deal === true || target?.lead?.suggest_deal === true,
-        ...target,
-      },
-    ];
-  });
+      rows.set(key, row);
+  }
+  return [...rows.values()];
 }
 
 /** A record kind and UUID, or nothing when the obligation is not one. */
@@ -170,30 +194,28 @@ function parseObligation(obligation: string) {
 
 function adviceOf(
   data: HomeDeals,
-  review: Review,
-  queue: readonly QueueEntry[],
+  active: Recommendation[],
   stale: boolean,
+  next?: QueueEntry,
 ): DailyAdvice {
-  if (review.coverage === "unavailable") return { state: "unavailable" };
-  if (review.coverage === "pending" && !review.as_of)
-    return {
-      state: "pending",
-      next: queue.find(
-        (e) => e.kind !== "other" || e.item.urgent || !housekeeping(e.item),
-      ),
-    };
-  const active = recommendations(data, review, queue);
-  // A first that was done, paused or withdrawn gives its place to the next
-  // published action, named as such until the review designates one again.
-  const named = active.find((rec) => rec.obligation === review.first);
-  const first = named ?? active[0];
+  const mode = planMode(data);
+  if (!mode) return { state: "none" };
+  if (mode === "unavailable") return { state: "unavailable" };
+  if (!active.length && mode === "working") return { state: "pending", next };
+  const { review, plan } = data;
+  const publishedFirst = plan?.items[0]?.obligation ?? review?.first;
+  const first = active[0];
   return {
     state: "reviewed",
     first,
-    nextAvailable: !!review.first && !named && !!first,
-    upNext: active.filter((rec) => rec !== first),
-    previous: review.coverage === "pending" ? review.as_of : undefined,
-    partial: review.coverage === "partial",
+    nextAvailable:
+      !data.priority_order &&
+      !!publishedFirst &&
+      !!first &&
+      publishedFirst !== first.obligation,
+    upNext: active.slice(1),
+    previous: mode === "dated" ? (plan?.as_of ?? review?.as_of) : undefined,
+    partial: mode === "personal" && review?.coverage === "partial",
     stale,
   };
 }
@@ -248,17 +270,56 @@ export function priorityWords(
   t: Translator,
   locale: Locale,
 ): Recommendation {
-  if (!rec.priorityOnly) return rec;
+  const story = storyWords(rec, t, locale);
+  if (story) return story;
+  const name = rec.lead?.name ?? rec.deal?.name;
+  const reviewed = (text: string) => {
+    const copy = reviewCopy(text, name);
+    return copy && locale === "de" && !rec.priorityOnly
+      ? germanReviewDates(copy)
+      : copy;
+  };
+  const title = reviewed(rec.title);
+  if (!rec.priorityOnly) {
+    if (!title) {
+      const reason = reviewed(rec.more);
+      return reason
+        ? { ...rec, title: reason, more: "" }
+        : currentWords(rec, t, locale);
+    }
+    const more = reviewed(rec.more) ?? "";
+    return title === rec.title && more === rec.more
+      ? rec
+      : { ...rec, title, more };
+  }
+  return currentWords(rec, t, locale);
+}
+
+function currentWords(
+  rec: Recommendation,
+  t: Translator,
+  locale: Locale,
+): Recommendation {
   const { item } = rec;
   const name = item ? undefined : (rec.lead?.name ?? rec.deal?.name);
-  const title = item ? itemTitle(item, t, locale, true) : (name ?? rec.title);
+  const sender =
+    rec.deal?.source.kind === "request" &&
+    rec.action !== "check" &&
+    sourceName(rec.deal);
+  const title = item
+    ? itemTitle(item, t, locale, true)
+    : sender
+      ? t("homeReview.messageFrom", { name: sender })
+      : (name ?? reviewCopy(rec.title) ?? t("daily.review.title"));
   const { said, step, plain, quote }: DealWords = item?.detail
     ? detailWords(item, item.detail, t)
     : recordWords(rec, t);
   return {
     ...rec,
     title,
-    named: item ? !titleByMargince(item, title) : name !== undefined,
+    named: item
+      ? !titleByMargince(item, title)
+      : !sender && (name !== undefined || !!rec.priorityOnly),
     more: said && said !== title ? said : "",
     step,
     plain,
@@ -298,70 +359,42 @@ export function nextRows(
   ];
 }
 
-function displayReview(data: HomeDeals | undefined): Review | undefined {
-  const plan = data?.plan;
-  if (!plan) return data?.review;
-  if (plan.mode === "working") return { coverage: "pending", decisions: [] };
-  if (plan.mode === "quiet")
-    return { coverage: "complete", decisions: [], as_of: plan.as_of };
-  if (plan.mode !== "dated" && plan.mode !== "personal") return undefined;
-  return {
-    coverage:
-      plan.mode === "dated"
-        ? "pending"
-        : data?.review?.coverage === "partial"
-          ? "partial"
-          : "complete",
-    as_of: plan.as_of,
-    first:
-      (data?.review?.as_of === plan.as_of ? data?.review?.first : undefined) ??
-      plan.items[0]?.obligation,
-    decisions: plan.items,
-  };
-}
-
 export function dailyFront(
   data: HomeDeals | undefined,
-  queue: readonly QueueEntry[],
   /** The last refresh failed, so the answer on screen may be old. */
   stale = false,
+  tasks?: DealTasks,
 ): DailyFront {
-  const review = displayReview(data);
-  const advice: DailyAdvice =
-    !data || !review ? { state: "none" } : adviceOf(data, review, queue, stale);
+  const priorities = homePriorities(data);
+  const queue = buildQueue(data, priorities);
+  const active = data ? recommendations(data, queue, priorities) : [];
   const picked = new Set(
-    advice.state === "reviewed"
-      ? [advice.first, ...advice.upNext].flatMap((rec) => [
-          rec?.entry?.key,
-          rec?.obligation,
-        ])
-      : [],
+    active.flatMap((rec) => [rec.entry?.key, rec.obligation]),
   );
+  const round = queue
+    .filter(
+      (e) =>
+        e.kind !== "other" ||
+        e.item.urgent ||
+        picked.has(e.key) ||
+        !housekeeping(e.item),
+    )
+    .slice(0, ROUND_ROWS);
+  const advice: DailyAdvice = data
+    ? adviceOf(
+        data,
+        tasks ? groupDealStories(active, tasks) : active,
+        stale,
+        round[0],
+      )
+    : { state: "none" };
   if (advice.state === "pending") picked.add(advice.next?.key);
   return {
+    queue,
+    priorities,
     advice,
-    urgent: urgentTasks(queue, picked),
-    round: queue
-      .filter(
-        (e) =>
-          e.kind !== "other" ||
-          e.item.urgent ||
-          picked.has(e.key) ||
-          !housekeeping(e.item),
-      )
-      .slice(0, ROUND_ROWS)
-      .map((entry) => entry.key),
-  };
-}
-
-/** The reader's own deals and the deals at accounts the reader owns, each in Home's order. */
-export function dealGroups(deals: readonly HomeDealRow[]) {
-  const ordered = [...deals].sort((a, b) => a.rank - b.rank);
-  return {
-    mine: ordered.filter(
-      (row) => row.reader_role === "deal_owner" || row.reader_role === "both",
-    ),
-    others: ordered.filter((row) => row.reader_role === "account_owner"),
+    urgent: data?.priority_order ? [] : urgentTasks(queue, picked),
+    round: round.map((entry) => entry.key),
   };
 }
 
@@ -391,18 +424,8 @@ export function entryHeadline(
   }
   if (entry.kind === "lead") {
     const { lead } = entry;
-    const name = writtenAs(lead.name);
-    const kind = leadActionKind(lead);
-    if (kind === "email")
-      return {
-        text: t(
-          lead.state === "reply_due"
-            ? "home.action.replyLead"
-            : "home.action.email",
-          { name },
-        ),
-      };
-    if (kind === "call") return { text: t("home.action.call", { name }) };
+    const step = leadContactStep(lead, writtenAs(lead.name), t);
+    if (step) return { text: step };
     return { text: lead.name, named: true };
   }
   return itemHeadline(entry.item, t, locale);
@@ -430,19 +453,18 @@ function adviceIsQuiet(advice: DailyAdvice): boolean {
   );
 }
 
-/**
- * A day with nothing in it. Every source answered on a fresh read and the
- * advice is quiet. The Worklist, later work, calendar, deals and leads are
- * empty, and so are recent milestones and system issues. Only then may the
- * front page say the day is clear. Finance is read apart and never holds it.
- */
+// Finance is read separately and never holds back a clear day.
 export function isClearDay(
   data: HomeDeals | undefined,
   front: DailyFront,
-  work: number,
   stale: boolean,
 ): boolean {
-  if (!data || stale || work > 0 || !everySourceAnswered(data.sections))
+  if (
+    !data ||
+    stale ||
+    front.queue.length > 0 ||
+    !everySourceAnswered(data.sections)
+  )
     return false;
   const { leads, system } = data;
   return (

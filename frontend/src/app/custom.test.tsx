@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { Users } from "lucide-react";
 import { describe, expect, it } from "vitest";
+import { Users } from "../design-system/icons";
 import type { MessageKey } from "../i18n/en";
 import { isScreen, parseHash } from "../lib/router";
 import {

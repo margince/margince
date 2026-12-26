@@ -34,7 +34,7 @@ state directory and runs Vite preview. Restart the edition to pick up UI changes
 Choose en, de or vi in the slug and a new suffix for each clean build. Keep
 the worker running for the ledger. The loader uses the local API, records
 returned identifiers and refuses an occupied stack without its checkpoint.
-The only direct write sets historical import times on the fictional cohort.
+The local setup restores the original dates of the fictional inquiries and cancels outstanding status checks for imported history before model activation. It installs local artwork through the company logo store.
 The printed directory holds the guide, evidence and verification screenshots.
 It survives a normal stop. To restart the same database use the same slug with
 `make dev` and `make demo-verify`. Use a new slug for a fresh edition.
@@ -55,7 +55,7 @@ the linked lead, deal or contact where you can inspect its history.
 The last seat starts at setup.
 
 A clean build uses the edition's local date. German uses Berlin. English and
-Vietnamese use Ho Chi Minh City. A resumed load requires the same local date
+Vietnamese use Ho Chi Minh City. A resumed load requires the same generator version, local date
 and administrator identity. On a failed write, check the last record before
 retrying. A server can commit a write even when the connection drops before
 the checkpoint. For an ambiguous write, start a new stack. Stop a finished
@@ -69,13 +69,18 @@ or an integration. Only the checks in `verified.json` were exercised by the
 browser run. Additional tasks created by product automation are excluded from
 the imported task count. Accounting includes credit notes.
 
-The seed asks for the usual read-only Home default for the three presenters.
-An explicit refusal stops setup without changing that choice.
-A test-only runner supplies prepared answers
-from the edition through the offline model client. The scheduler reads the
-portfolio, validates the advice and publishes it with the current review time.
-Home shows the normal AI label. Tell viewers that the answers were prepared.
-A manual refresh uses the normal worker and does not replay these answers.
+The seed contains no Home recommendations. The browser checks the source
+records without requesting a review. For a sales rehearsal, first finish the
+offline load. Set the Gemini key in the local environment, restart the same
+stack with `make dev` and check that the app reports a configured provider.
+Sign in to each presenter account and request its review from Home. This step
+uses the normal model budget. Run `make demo-verify` again to check that all
+three presenters have personal reviews. A missing review fails this live check.
+The first action depends on the model and on the activity history.
+
+A converted lead keeps the same identity. Its messages move to the new
+contact. Cold outreach has no invented buyer response. The older imports
+intentionally have no correspondence so a presenter can show reactivation.
 
 Imported activity history alone
 does not exercise mailbox capture, prediction quality, calendar delivery or

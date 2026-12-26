@@ -28,17 +28,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
-// threadMergedTables names every table mergeThreadsTx rewrites, for the
-// schema check above to compare against.
-var threadMergedTables = []string{
-	"activity", //nolint:goconst // a table name here, not the record type recordTypeActivity names
-	"activity_sales_state",
-	"capture_thread_verdict",
-	"comms_outbound",
-	"communication_basis",
-	"signal_thread_scan",
-}
-
 // mergeThreadsTx moves thread `from` into thread `to`. A stored message keeps its
 // audience. The next message inherits the more closed of the two verdicts.
 //

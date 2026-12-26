@@ -2,14 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import {
-  CircleCheck,
-  CircleX,
-  Info,
-  Lightbulb,
-  TriangleAlert,
-} from "lucide-react";
 import type { CSSProperties } from "react";
+import { CircleCheck, CircleX, Info, Lightbulb, TriangleAlert } from "./icons";
 import {
   CheckCircleFilled,
   ErrorFilled,
@@ -82,9 +76,9 @@ export const Marks: Story = {
   ),
 };
 
-/** Each filled mark beside the lucide line glyph it can replace, both at 16px,
+/** Each filled mark beside the line icon it can replace, both at 16px,
  * to show the two read as one size. */
-export const BesideLucide: Story = {
+export const BesideTheLineIcon: Story = {
   render: () => (
     <div className={specimenColumn}>
       {SYMBOLS.map(({ name, Mark, line: Line }) => (

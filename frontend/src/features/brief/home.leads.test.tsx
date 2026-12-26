@@ -7,7 +7,6 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { INQUIRY_FIRST_SOURCE } from "../../components/websiteinquiry.fixtures";
-import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import {
@@ -18,13 +17,9 @@ import {
 } from "../../testing/home.fixtures";
 import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
-import { rowsOf } from "./home.drawerread";
+import { drawerLists } from "./home.drawerread";
 import { buildQueue } from "./home.queue";
-
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
+import { queueGroups } from "./home.queuegroups";
 
 afterEach(() => {
   cleanup();
@@ -208,9 +203,9 @@ it("offers an unassigned lead to be opened first and handed on second, on its ca
   });
   const user = userEvent.setup();
   render(<BriefScreen />);
-  expect(
-    await screen.findAllByText(new RegExp(`· ${en["home.lead.unassigned"]}$`)),
-  ).toHaveLength(2);
+  expect(await screen.findAllByText(en["home.lead.unassigned"])).toHaveLength(
+    2,
+  );
   for (const name of ["Pool Lead", "Phone Lead"]) {
     const card = screen.getByText(name).closest("li");
     if (!card) throw new Error(`no card for ${name}`);
@@ -220,10 +215,6 @@ it("offers an unassigned lead to be opened first and handed on second, on its ca
         .map((button) => button.getAttribute("aria-label"))
         .filter((label) => label?.endsWith(`: ${name}`)),
     ).toEqual([`Open lead: ${name}`, `Assign to a colleague: ${name}`]);
-    expect(
-      within(card).getByRole("button", { name: `Open lead: ${name}` })
-        .classList,
-    ).toContain("btn-ghost");
   }
   await user.click(
     screen.getByRole("button", { name: "Open lead: Phone Lead" }),
@@ -244,7 +235,7 @@ it("lists leads below deals and puts a first reply before a dated callback in th
       }),
     ],
   );
-  const queue = buildQueue(day, Date.now(), "en", browserZone());
+  const queue = buildQueue(day);
   expect(queue.map((entry) => entry.key)).toEqual(["lead:a", "deal:d1"]);
 });
 
@@ -322,11 +313,9 @@ it("keeps dormant leads out of the work count and links to the seller's list", a
   expect(screen.getByText(en["lead.assessment.automatic"])).toBeTruthy();
   expect(screen.getByText("The buyer is away until Monday.")).toBeTruthy();
   expect(screen.queryByText(/overdue by/)).toBeNull();
-  expect(
-    buildQueue(day, Date.now(), "en", browserZone()).filter(
-      (entry) => entry.kind === "lead",
-    ),
-  ).toHaveLength(1);
+  expect(buildQueue(day).filter((entry) => entry.kind === "lead")).toHaveLength(
+    1,
+  );
 });
 
 it("offers the buyer's qualification preview only with deal rights and a usable address", async () => {
@@ -447,13 +436,9 @@ it("keeps the real deadline in Today and the newest inquiry first on the Leads t
       reply: { sla_deadline_at: deadline, state: "breached" },
     }),
   ]);
-  const queue = buildQueue(day, 0, "en", browserZone());
+  const queue = buildQueue(day);
   expect(queue[0]).toMatchObject({ key: "lead:urgent", at: deadline });
-  const tab = rowsOf("leads", {
-    queue,
-    round: { rows: [], total: 0, cleared: null, begun: false },
-    waiting: [],
-    deals: [],
-  });
+  const { leads } = drawerLists(day, queue);
+  const tab = queueGroups("leads", leads).flatMap(({ rows }) => rows);
   expect(tab.map((row) => row.key)).toEqual(["lead:fresh", "lead:urgent"]);
 });

@@ -15,7 +15,10 @@ package compose
 // pipeline rather than as a bug.
 
 import (
+	"context"
 	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/agents"
@@ -52,7 +55,7 @@ func TestAShortWindowFindsADealTheStalledThresholdCannotSeeYet(t *testing.T) {
 	idleFor(t, e, quiet, 21)
 	idleFor(t, e, fresh, 1)
 
-	short := quietDealLister(e.Pool, deals.QuietThresholdDays)
+	short := quietDealsAt(e.Pool, deals.QuietThresholdDays)
 	got, err := short(e.Admin())
 	if err != nil {
 		t.Fatalf("reading the short window: %v", err)
@@ -62,7 +65,7 @@ func TestAShortWindowFindsADealTheStalledThresholdCannotSeeYet(t *testing.T) {
 	}
 
 	// The same deal, asked with the product-wide patience, is not yet slipping.
-	stalledWindow := quietDealLister(e.Pool, deals.StalledThresholdDays)
+	stalledWindow := quietDealsAt(e.Pool, deals.StalledThresholdDays)
 	got, err = stalledWindow(e.Admin())
 	if err != nil {
 		t.Fatalf("reading the stalled window: %v", err)
@@ -82,7 +85,7 @@ func TestALongIdleDealReachesBothWindows(t *testing.T) {
 	idleFor(t, e, old, 90)
 
 	for _, window := range []int{deals.QuietThresholdDays, deals.StalledThresholdDays} {
-		got, err := quietDealLister(e.Pool, window)(e.Admin())
+		got, err := quietDealsAt(e.Pool, window)(e.Admin())
 		if err != nil {
 			t.Fatalf("reading the %d-day window: %v", window, err)
 		}
@@ -104,7 +107,7 @@ func TestAnOverdueCloseDateAdmitsADealThatIsNotQuietAtAll(t *testing.T) {
 	e.WsExec(t, `UPDATE deal SET expected_close_date = (now() - interval '30 days')::date
 		WHERE id = $1`, late)
 
-	got, err := quietDealLister(e.Pool, deals.QuietThresholdDays)(e.Admin())
+	got, err := quietDealsAt(e.Pool, deals.QuietThresholdDays)(e.Admin())
 	if err != nil {
 		t.Fatalf("reading the short window: %v", err)
 	}
@@ -129,12 +132,21 @@ func TestAClosedDealNeverSlipsAtEitherWindow(t *testing.T) {
 	e.WsExec(t, `UPDATE deal SET status = 'won', closed_at = now() WHERE id = $1`, won)
 
 	for _, window := range []int{deals.QuietThresholdDays, deals.StalledThresholdDays} {
-		got, err := quietDealLister(e.Pool, window)(e.Admin())
+		got, err := quietDealsAt(e.Pool, window)(e.Admin())
 		if err != nil {
 			t.Fatalf("reading the %d-day window: %v", window, err)
 		}
 		if names := namesOf(got); len(names) != 0 {
 			t.Errorf("the %d-day window = %v, want a won deal to slip at neither", window, names)
 		}
+	}
+}
+
+// quietDealsAt is the unscoped candidate set at one idle window.
+func quietDealsAt(pool *pgxpool.Pool, quietForDays int) func(context.Context) ([]agents.SlippingDeal, error) {
+	scan := quietDealScanWithClock(pool, quietForDays, clockNow)
+	return func(ctx context.Context) ([]agents.SlippingDeal, error) {
+		candidates, _, err := scan(ctx, nil)
+		return candidates, err
 	}
 }

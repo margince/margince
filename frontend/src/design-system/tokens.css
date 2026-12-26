@@ -428,7 +428,7 @@
      reach for it. */
   --controlGap: 6px;
   /* The line icon a control carries. Sized by the control rather than at the
-     call site, because lucide's own default is 24px. */
+     call site, because an icon's own default is 24px. */
   --controlIcon: 16px;
   /* The vertical inset of ONE option inside a segmented track. Off the 4px
      scale on purpose and therefore a token rather than a raw value: the track
@@ -714,6 +714,9 @@
   /* The voice: every sentence Margince wrote, in the serif at weight 400. */
   --fontVoice:
     var(--fontWeightRegular) 0.8125rem / 1.125rem var(--fontFamilySerif);
+  /* The voice as print, on a paper: no bubble, so the size of its rows. */
+  --fontPaper:
+    var(--fontWeightRegular) 0.875rem / 1.3125rem var(--fontFamilySerif);
   /* The AI chip: a Voice's name for its words, and every ai Badge. */
   --fontAiChip: var(--fontWeightBold) 0.625rem / 0.75rem var(--fontFamilyBody);
 
@@ -729,6 +732,25 @@
     var(--fontWeightRegular) 0.875rem / 1.125rem var(--fontFamilySerif);
   --fontDailyDateline:
     var(--fontWeightRegular) 0.875rem / 1.25rem var(--fontFamilySerif);
+  /* The first story: its headline, the same when it runs long, and the line
+     that tells it. Each has a phone's size too. */
+  --fontDailyHeadline:
+    var(--fontWeightBold) 2rem / 2.375rem var(--fontFamilySerif);
+  --fontDailyHeadlineLong:
+    var(--fontWeightBold) 1.5rem / 1.875rem var(--fontFamilySerif);
+  --fontDailyHeadlineLongNarrow:
+    var(--fontWeightBold) 1.25rem / 1.625rem var(--fontFamilySerif);
+  --fontDailyDek:
+    var(--fontWeightRegular) 1.25rem / 1.75rem var(--fontFamilySerif);
+  --fontDailyDekNarrow:
+    var(--fontWeightRegular) 1rem / 1.5rem var(--fontFamilySerif);
+  /* Plain words on the paper that nobody voiced: a quote, a task as it was written. */
+  --fontDailyText:
+    var(--fontWeightRegular) 0.875rem / 1.3125rem var(--fontFamilySerif);
+  /* A row's name and its figure, and the heads of the last row's columns. */
+  --fontDailyRow: var(--fontWeightBold) 1rem / 1.375rem var(--fontFamilySerif);
+  --fontDailyFigure:
+    var(--fontWeightRegular) 1rem / 1.375rem var(--fontFamilySerif);
   /* A sans label at the voice's size: a list's own title, a deal's name. */
   --fontDailyLabel: var(--fontWeightBold) 1rem / 1.375rem var(--fontFamilyBody);
   /* The paper's small print: a row's context and time, a count, a byline. */
@@ -855,6 +877,9 @@
      its timeline's axis left to right. Longer than a move because it crosses
      the card's whole width, and a line across it in 200ms reads as a flash. */
   --dur-draw: 400ms;
+  /* A line icon's whole motion while its control is hovered, from the first
+     part to the last. Every icon takes the same time, however many parts move. */
+  --dur-icon: 400ms;
   /* One cycle of a skeleton's sheen: a slow pass over the first two thirds,
      then a rest, so a long read is never a strobe. */
   --dur-sheen: 2400ms;
@@ -871,6 +896,18 @@
      control springs back. Applied to anything larger than a control it reads as
      the UI being pleased with itself. */
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  /* The curves PixilUI drew its icons with, for a stroke of a line icon alone.
+     At 16px a part moves a pixel or two, and the curves above flatten that. */
+  --ease-icon-settle: cubic-bezier(0.23, 1, 0.32, 1); /* a part arrives */
+  --ease-icon-glide: cubic-bezier(0.45, 0, 0.2, 1); /* it passes through */
+  --ease-icon-leave: cubic-bezier(0.55, 0, 1, 0.45); /* it falls or sets off */
+  --ease-icon-pop: cubic-bezier(0.34, 1.56, 0.64, 1); /* it grows into place */
+  --ease-icon-swing: cubic-bezier(
+    0.3,
+    1.35,
+    0.5,
+    1
+  ); /* it turns past the end */
 
   /* Stacking above the page, lowest first. A layer inside one component counts
      -1 to 3 on its own; anything that must clear another component's layer
@@ -1076,9 +1113,9 @@
   --tagLime: #a3e635;
   --tagOrange: #fb923c;
   /* The plate prints on a darker paper, so it does not glare on the page. */
-  --artInk: #0d2620;
-  --artDeep: #173f35;
-  --artMid: #2f5a4f;
+  --artInk: #7fae9f;
+  --artDeep: #2b6656;
+  --artMid: #4a7f70;
   --artMint: #5d8576;
   --artMintPale: #2a3a34;
   --artPaper: #e9e3cf;
@@ -1226,9 +1263,9 @@
     --tagViolet: #a78bfa;
     --tagLime: #a3e635;
     --tagOrange: #fb923c;
-    --artInk: #0d2620;
-    --artDeep: #173f35;
-    --artMid: #2f5a4f;
+    --artInk: #7fae9f;
+    --artDeep: #2b6656;
+    --artMid: #4a7f70;
     --artMint: #5d8576;
     --artMintPale: #2a3a34;
     --artPaper: #e9e3cf;

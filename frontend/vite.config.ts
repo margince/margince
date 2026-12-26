@@ -12,6 +12,7 @@ import {
   initialEntries,
   preloadEntries,
 } from "./scripts/vite-entry-chunks.ts";
+import { iconImports } from "./scripts/vite-icon-imports.ts";
 import { buildRevision, serveMcpApps } from "./scripts/vite-inline-views.ts";
 import {
   SPA_CORE_PACKAGES,
@@ -125,6 +126,12 @@ const analytics = entryChunks("analytics", entries.analytics);
 // Home is the screen most loads open on, and bootstrap.ts fetches its chunk
 // early on Home. Ranked below startup and Analytics, it takes none of their modules.
 const home = entryChunks("home", entries.home, 5);
+// The drawer opens on demand and uses the full catalog. Keep it outside initialEntries.
+const homeDrawer = entryChunks(
+  "home-drawer",
+  [join(frontendRoot, "src/features/brief/home.drawer.tsx")],
+  4,
+);
 
 // Classifying the suite reads every test file, so only a test run pays for it.
 const sourceScans = process.env.VITEST ? await compilerTests(frontendRoot) : [];
@@ -138,6 +145,7 @@ const testExclude = ["**/node_modules/**", "e2e/**", "census/**"];
 // context, and the font test redefines the document global.
 const nodeRealm = [
   "scripts/vite-entry-chunks.test.ts",
+  "scripts/vite-icon-imports.test.ts",
   "scripts/vite-precompress.test.ts",
   "scripts/vite-startup-styles.test.ts",
   "src/app/webtier.test.ts",
@@ -163,6 +171,7 @@ export default defineConfig({
             startup.group,
             analytics.group,
             home.group,
+            homeDrawer.group,
             {
               name: "shared",
               minShareCount: 2,
@@ -198,9 +207,11 @@ export default defineConfig({
     startup.plugin,
     analytics.plugin,
     home.plugin,
+    homeDrawer.plugin,
     // Home's chunk is what a cold load on Home waits for. Settings' shell is
     // what every settings page waits for; each page's code loads on its own.
     chunkBudgets({ home: 575_000, settings: 51_500 }),
+    iconImports(frontendRoot),
     react(),
     tailwindcss(),
     // The Material files say 48px; without dimensions the glyph's `size` prop decides.

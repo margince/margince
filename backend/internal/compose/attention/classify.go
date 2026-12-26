@@ -176,11 +176,12 @@ func classifyCommitment(item briefapi.AttentionItem, asOf time.Time) ranked {
 	}
 	row.Because = appendReadOnly(row, briefapi.WorklistItemActionsComplete)
 	return ranked{
-		ownerRef:   unassigned(),
-		item:       row,
-		deadlineAt: deadlineOf(item.DueAt),
-		overdue:    overdueAt(item.DueAt, asOf),
-		occurredAt: occurredOf(item, asOf),
+		imminentPromise: promiseDue(row, asOf),
+		ownerRef:        unassigned(),
+		item:            row,
+		deadlineAt:      deadlineOf(item.DueAt),
+		overdue:         overdueAt(item.DueAt, asOf),
+		occurredAt:      occurredOf(item, asOf),
 	}
 }
 
@@ -298,22 +299,25 @@ func nearTaskCutoff(asOf time.Time) time.Time { return asOf.AddDate(0, 0, nearTa
 // classifyTask: work already agreed. Overdue is the fact that moves it; a task
 // without a date stays actionable without claiming an invented deadline.
 func classifyTask(item briefapi.AttentionItem, asOf time.Time) ranked {
-	level := levelAgreed
 	websiteInquiry := item.Kind != nil && *item.Kind == provenance.WebsiteInquirySource
 	pastDue := taskPastDue(item, asOf)
 	late := taskLate(item, pastDue)
-	if dueCustomerObligation(item, late) {
-		level = levelPromise
-	}
-	consequence := briefapi.WorklistItemConsequence("task_slips")
-	if websiteInquiry || item.BusinessReply != nil {
-		level, consequence = levelWaiting, "buyer_waits"
-	}
-	row := base(item, level, "tasks", consequence)
+	row := base(item, levelAgreed, "tasks", "task_slips")
 	if item.DueAt != nil {
 		row.Overdue = &late
 	}
 	row.Because = appendDueReason(row.Because, item, pastDue)
+	if item.Kind != nil && *item.Kind == provenance.CommitmentTaskSource {
+		row.Because = append(row.Because, reason("promised", nil))
+	}
+	imminent := promiseDue(row, asOf)
+	request := item.Kind != nil && *item.Kind == provenance.EmailRequestSource && item.RequestCheck == nil && item.MayBeDone == nil && !isUpcoming(item.DueGroup)
+	switch {
+	case request || websiteInquiry || item.BusinessReply != nil:
+		row.Level, row.Consequence = levelWaiting, buyerWaits
+	case imminent || dueCustomerObligation(item, late):
+		row.Level = levelPromise
+	}
 	// Nobody has taken it. The same fact the lead lane states, and this lane
 	// has a whole scope devoted to surfacing it — a sweep of unowned work whose
 	// rows could not say that was what they were.
@@ -322,10 +326,12 @@ func classifyTask(item briefapi.AttentionItem, asOf time.Time) ranked {
 	}
 	row.Because = appendReadOnly(row, briefapi.WorklistItemActionsComplete)
 	out := ranked{
-		item:       row,
-		deadlineAt: deadlineOf(item.DueAt),
-		overdue:    late,
-		occurredAt: occurredOf(item, asOf),
+		imminentPromise: imminent,
+		confirmedBuyer:  request,
+		item:            row,
+		deadlineAt:      deadlineOf(item.DueAt),
+		overdue:         late,
+		occurredAt:      occurredOf(item, asOf),
 		// The assignee the lane read, which is the same fact the reason above
 		// states in words. Absent means nobody has taken it — the state the
 		// unassigned scope exists to surface — and the two must agree: a row

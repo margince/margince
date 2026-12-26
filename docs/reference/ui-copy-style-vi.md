@@ -395,6 +395,5 @@ also checks placeholders and that every language is written, and `VietnameseText
 dashes, no !, no "nhé", "nha" or "ạ", the three Never rows, formal and outsider address and retired vocabulary. The retired words and the patterns of
 `copy-style-vi.census.ts` come from a snapshot a test holds to both; formal address is a hand port pinned to its census pattern. A table is member copy unless its test
 names another register with a reason. Agent allows tôi. Outsider allows quý khách and vui lòng and fails bạn. Controller also allows chúng tôi. Own voice keeps only
-tone marks, NFC, quotes, dashes and !, and Verbatim none. `langcopytest/stylebaseline.txt` lists the findings to rewrite and only shrinks: `make style-baseline-shrinks`
-fails a line its copy at the merge base with `main` lacks, a swap included. `wantStyleWaivers` and `wantStyleDigest` pin its count and SHA-256, and the
-[recut](ui-copy-style.md#copy-the-server-writes) only drops passing or gone lines. The [English page](ui-copy-style.md#copy-the-server-writes) lists what the check does not reach.
+tone marks, NFC, quotes, dashes and !, and Verbatim none. No list lets a finding wait: rewrite the
+sentence. The [English page](ui-copy-style.md#copy-the-server-writes) lists what the check does not reach.

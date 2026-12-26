@@ -132,6 +132,11 @@ export const InvoiceDrawer: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
+        name: englishCopy["daily.deals.details"],
+      }),
+    );
+    await userEvent.click(
+      await canvas.findByRole("button", {
         name: englishCopy["payments.viewInvoices"],
       }),
     );
@@ -186,6 +191,11 @@ export const LongOverdue: Story = {
     const label = englishCopy["payments.longOverdue_one"].replace(
       "{count}",
       "1",
+    );
+    await userEvent.click(
+      await canvas.findByRole("button", {
+        name: englishCopy["daily.deals.details"],
+      }),
     );
     await userEvent.click(
       await canvas.findByRole("button", {

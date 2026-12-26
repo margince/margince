@@ -25,11 +25,6 @@ import {
 import { BriefScreen } from "./brief";
 import "../../testing/homepieces";
 
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
-
 // The week just gone, split from brief.test.tsx when that file crossed the
 // 1000-line ceiling frontend/AGENTS.md sets.
 //
@@ -395,9 +390,9 @@ describe("BriefScreen — the weekly retrospective", () => {
 
     // The report formats local_week_start immediately, so a half-shaped answer
     // used to take the whole render down with it rather than drawing one honest
-    // empty section. What survives is the dial and the report's own title.
+    // empty section. What survives is the paper's tabs and the report's own title.
     expect(
-      await screen.findByRole("group", { name: en["brief.view.label"] }),
+      await screen.findByRole("group", { name: en["daily.sections"] }),
     ).toBeTruthy();
     expect(
       screen.getByRole("heading", { name: en["brief.panel.weekly"], level: 1 }),
@@ -837,7 +832,7 @@ describe("BriefScreen — figures whose source had not started", () => {
     );
     if (!found) throw new Error(`no figure labelled ${label}`);
     return {
-      value: [".brief-report-tile-value", ".brief-report-tile-of"]
+      value: ["[data-testid='tile-value']", ".brief-report-tile-of"]
         .map((part) => found.querySelector(part)?.textContent)
         .filter(Boolean)
         .join(" "),
@@ -863,9 +858,9 @@ describe("BriefScreen — figures whose source had not started", () => {
     });
 
     // Nothing to count draws no figure large: a dash, and the words under it.
-    const values = [...strip.querySelectorAll(".brief-report-tile-value")].map(
-      (value) => value.textContent,
-    );
+    const values = [
+      ...strip.querySelectorAll("[data-testid='tile-value']"),
+    ].map((value) => value.textContent);
     expect(values).toHaveLength(4);
     expect(new Set(values)).toEqual(new Set(["—"]));
     // Every figure in the table says the same, all seven of them.

@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { House, UserRound } from "lucide-react";
 import { useRef } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { House, UserRound } from "../design-system/icons";
 import { StoryProviders } from "../testing/story-utils";
 import { type NavSection, railTrail } from "./nav";
 import { NavLevelView } from "./navlevel";

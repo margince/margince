@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { RefreshCw } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { Button } from "./atoms";
+import { RefreshCw } from "./icons";
 import { usePrefersReducedMotion } from "./motion";
 import {
   specimenColumn,

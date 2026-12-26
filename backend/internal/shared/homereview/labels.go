@@ -89,8 +89,30 @@ func (in Input) keptLabels() Labels {
 	if p := in.Prior; p != nil && p.Reader == in.Reader && p.Day == in.Day {
 		return p.Labels
 	}
-	if in.verifiedLeadReads {
+	if len(in.verifiedLeadReads) > 0 {
 		return Labels{Records: in.Prior.Labels.Records}
 	}
 	return Labels{}
+}
+
+// AdmitReplay can verify a retained record outside the new prompt only while
+// the current portfolio still names it. New model requests cannot do this.
+func (r *Review) AdmitReplay(ref string) bool {
+	if _, ok := r.Record(ref); ok {
+		return true
+	}
+	if r.records == nil || r.input.Prior == nil {
+		return false
+	}
+	id, ok := r.records.refs.ID(ref)
+	if !ok || r.input.Prior.Labels.Records[id] != ref {
+		return false
+	}
+	for _, fact := range r.facts {
+		if fact.Record == id || slices.ContainsFunc(fact.Entries, func(e Entry) bool { return e.Record == id }) {
+			r.records.For(id)
+			return true
+		}
+	}
+	return false
 }

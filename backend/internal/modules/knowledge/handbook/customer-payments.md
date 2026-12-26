@@ -4,9 +4,9 @@
 
 **Customer payments** shows overdue invoices for the companies whose payment data you may read. You need both company and finance read access. The card shows the companies you own or that someone shared with you, not those a teammate owns. An unshared account outside that scope adds nothing to the amounts, counts or invoice list.
 
-Each currency has its own overdue total. The card names up to three customers, starting with recent overdue invoices, then large amounts in the same currency. On Home that list is closed under the number of customers; open it to read each one. **View overdue invoices** opens the invoice list. Open a customer there to see its **Finance** tab. The date under the card says when the accounting data was last read.
+Each currency has its own overdue total. On Home the totals stand on one line with the number of invoices and customers. Press **Details** to name up to three customers, starting with recent overdue invoices, then large amounts in the same currency. **View overdue invoices**, there too, opens the invoice list. Open a customer to see its **Finance** tab. The date under the line says when the accounting data was last read, and **Refresh** reads it again.
 
-The totals include invoices more than 365 days overdue. A line at the foot shows their count and total in each currency. Open it for a reminder to check write-offs in your accounting system. In **View overdue invoices** they sit in their own closed group, **Long overdue**.
+The totals include invoices more than 365 days overdue. **Details** shows their count and total in each currency, with a reminder to check write-offs in your accounting system. In **View overdue invoices** they sit in their own closed group, **Long overdue**.
 
 In **Settings**, open the accounting source and set **Long overdue after (days)** to change that age. It changes only the Home grouping. Company totals and the open amounts stay the same. Check write-offs in your accounting system. A credit note or void invoice leaves the overdue list after the next sync.
 

@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { mayHoldLiteral } from "../../scripts/lib/literal-text";
+import type { BaseText } from "../base-text";
 import {
   baseWithRenames,
   ledgerFindings as countedFindings,
@@ -23,7 +24,6 @@ import {
 import { type CensusFile, type CensusRule, frontendRoot, git } from "../tree";
 import { badgeNames, isBadgeTag, uncast } from "./badge-spelling.census";
 import { pinnedCountFindings } from "./pinned-count";
-import type { BaseText } from "./story-play-waivers";
 
 export const LEDGER_FILE = "census/badge-jobless-waivers.txt";
 
@@ -158,8 +158,8 @@ export const readLedger = (text: string): Ledger =>
 // The sum of the ledger's counts. It may only fall: a module that names its
 // jobs lowers its line and this number in the same change. That change also
 // rewrites the line directly below this one (pinned-count.ts says why).
-// Moved by the Worklist's details, which name a row's state in words.
-export const JOBLESS_BADGES = 439;
+// Moved by the weekly report, which prints its outcomes and changes as text.
+export const JOBLESS_BADGES = 433;
 
 export function ledgerFindings(
   jobless: ReadonlyMap<string, readonly number[]>,

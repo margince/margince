@@ -6,7 +6,6 @@
 // first. One save runs each change through the server's own verb for it.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { DoorOpen, Lock, PauseCircle } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
@@ -27,6 +26,7 @@ import {
   isoOrBlank,
 } from "../../../design-system/dateinput";
 import { Eyebrow } from "../../../design-system/eyebrow";
+import { DoorOpen, Lock, PauseCircle } from "../../../design-system/icons";
 import { Select } from "../../../design-system/select";
 import { useT } from "../../../i18n";
 import { problemMessageOf, unwrap } from "../../../lib/problem";

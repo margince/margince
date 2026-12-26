@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { X } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { Button, TextInput } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { X } from "../../design-system/icons";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 

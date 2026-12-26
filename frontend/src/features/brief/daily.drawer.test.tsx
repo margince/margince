@@ -37,11 +37,6 @@ import { DailyMoved } from "./daily.win";
 // The drawer loads on first open; a module transform outlasts the fake clock's wait.
 import "./home.drawer";
 
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
-
 beforeEach(() => {
   installComposeClock();
   window.location.hash = "#/?edition=daily";
@@ -572,9 +567,7 @@ it("keeps a verified deal attachment separate from milestones and active follow-
   expect(screen.getByText(en["daily.moved.awaiting"])).toBeTruthy();
   expect(screen.queryByText(en["daily.moved.title"])).toBeNull();
   expect(
-    screen
-      .getByRole("link", { name: en["daily.moved.mail"] })
-      .getAttribute("href"),
+    screen.getByRole("link", { name: "Service quote" }).getAttribute("href"),
   ).toContain(S);
   rerender(<DailyMoved data={{ ...day, review: reviewFirst(`sent:${S}`) }} />);
   expect(screen.queryByText("Service quote")).toBeNull();

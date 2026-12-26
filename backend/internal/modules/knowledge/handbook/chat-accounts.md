@@ -26,10 +26,11 @@ If your account is not confirmed, the message is filed as yours, and you appear 
 ### How does Margince ask who wrote a message?
 Margince asks in the same chat, from the same company account.
 1. You pass on one or more customer messages. Messages you pass on within 2 minutes of each other count as one set.
-2. Two minutes after the last one, the company account writes to you: "Who wrote this? Reply with their contact card or phone number." On Telegram and Zalo it asks for the contact card only. Those networks know a customer by account, not by phone number.
-3. Reply to that question with the customer's contact card or, on WhatsApp, with their phone number.
-4. Margince finds the customer's contact, or creates it, and files every message of the set on it.
-5. You are recorded as the one who passed them on.
+2. The company account answers the first one at once: "Got it. Forward any other messages from this customer now." It also says when the question comes.
+3. About 2 minutes after the last one, it asks, for example: "Who wrote the 3 messages you forwarded, starting "price for 20 seats?"?" It quotes the start of the first message. A photo or file shows as its kind, such as [photo].
+4. Reply to that question with the customer's contact card or, on WhatsApp, with their phone number. On Telegram and Zalo it asks for the contact card only. Those networks know a customer by account, not by phone number.
+5. Margince finds the customer's contact, or creates it, and files every message of the set on it. The account tells you, for example: "Filed 3 messages on Anna Weber."
+6. You are recorded as the one who passed them on.
 
 Send messages from one customer at a time. Wait for that question before sending another customer's messages.
 
@@ -53,15 +54,14 @@ Once your account is confirmed, the company account answers what you send it. Th
 | You send | You get |
 |---|---|
 | Your confirmation code | A note that you can forward customer messages now |
-| Customer messages whose writer the network does not name | One note for the set, saying that the question comes next |
+| Customer messages whose writer the network does not name | One note for the set. It asks for the rest of that customer's messages now and says when the question comes |
 | A Telegram forward that names the customer | "Filed on" and the name of the contact |
 | A Telegram forward from a colleague | How to file a message |
-| A contact card or words of your own before the question comes | Only the note about the set. Wait for the question and reply to it with the card |
-| A contact card or phone number that files the set | "Filed on" and the name of the contact |
+| A contact card or words of your own before the question comes | A note that says when the question comes. Reply to the question with the card |
+| A contact card or phone number that files the set | "Filed on" and the name of the contact, with the number of messages when there are several |
 | A second reply to the same question, or a reply after you filed the set by hand | A note that it was already filed, and how to change it |
 | Words of your own while no question waits | How to file a message |
-| Words that are no answer, or a colleague's card, while a question waits | One short reminder for the set |
-| Another colleague's card after that reminder | How to file a message |
+| Words that are no answer, or a colleague's card, while a question waits | "Nothing was filed", and what to reply with instead. It comes for each such reply, up to three times for a set |
 
 If the question comes before the note about a new set, you get the question only. Messages you send close together that need the same answer get it once.
 

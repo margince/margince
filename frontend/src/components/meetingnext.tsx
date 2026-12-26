@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Clock, MapPin, Video } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../api/schema";
 import { AvatarStack } from "../design-system/avatarstack";
+import { Clock, MapPin, Video } from "../design-system/icons";
 import { DateTile } from "../design-system/meetingchange";
 import { OffsiteLink } from "../design-system/offsitelink";
 import { PanelRow } from "../design-system/panel";

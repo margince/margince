@@ -1,0 +1,134 @@
+# The map test-select picks integration tests from: what each test file of the
+# lane ran on the newest commit of `main`.
+#
+# Each test file runs as a process of its own from the lane's covered binaries
+# (scripts/test-select-coverage.sh), so its coverage pod says what that file
+# alone executed. The `map` job joins the pods with the module's typed index
+# (`make test-select-map`). The `test-select (advisory)` job of ci.yml reads the
+# newest map a run of this workflow left.
+#
+# Once a night and not per push: a map from yesterday's `main` stays usable,
+# because it names functions, not lines, and pick reads the pull request's own
+# code. This workflow gates nothing. A red run leaves the previous map in use.
+name: test-select-map
+
+on:
+  schedule:
+    # GitHub runs a cron on the default branch only.
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+    working-directory: backend
+
+# A module the proxy cannot serve is not a broken build: the PIPE falls through
+# to the source on any error, where Go's default comma falls through only on a
+# 404. Why that distinction reached `main` as a product break:
+# backend/gates/buildinputfetch_test.go, which holds this line.
+env:
+  GOPROXY: https://proxy.golang.org|direct
+
+jobs:
+  build:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/_lane-integration-build.yml
+
+  coverage:
+    name: coverage (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: [build]
+    timeout-minutes: 90
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
+      - name: Start the dev infra stack (compose + app role)
+        env:
+          PG_FSYNC: "off"
+        run: make db-up
+      - name: Download the test binaries
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: ${{ runner.temp }}
+      - name: Unpack the test binaries
+        run: |
+          mkdir -p "$RUNNER_TEMP/integration-bin"
+          source "$GITHUB_WORKSPACE/scripts/lib-lanebinaries.sh"
+          tar -I "$LANE_BIN_ZSTD" -xf "$RUNNER_TEMP/integration-bin.tar.zst" -C "$RUNNER_TEMP/integration-bin"
+          test -x "$RUNNER_TEMP/integration-bin/migrate"
+          echo "MARGINCE_MIGRATE_BIN=$RUNNER_TEMP/integration-bin/migrate" >> "$GITHUB_ENV"
+      - name: Build the migrated template
+        run: make test-db-up
+      - name: Run each test file alone, with coverage
+        working-directory: .
+        env:
+          INTEGRATION_BIN_DIR: ${{ runner.temp }}/integration-bin
+          TEST_SELECT_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          INTEGRATION_TEMPLATE_READY: '1'
+          INTEGRATION_JOBS: 4
+          LANE_TEST_PARALLEL: 1
+        run: scripts/test-select-coverage.sh "$RUNNER_TEMP/test-select-cover"
+      - name: Upload the coverage of this shard
+        uses: ./.github/actions/upload-artifact-retried
+        with:
+          name: test-select-cover-${{ matrix.shard }}
+          path: ${{ runner.temp }}/test-select-cover
+          if-no-files-found: error
+          retention-days: 1
+
+  map:
+    needs: [coverage]
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
+      - name: Download the coverage of every shard
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: test-select-cover-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/test-select-cover
+      - name: Join the coverage into the map
+        run: make test-select-map COVER="$RUNNER_TEMP/test-select-cover" OUT="$RUNNER_TEMP/test-select-map.json.gz"
+      - name: Upload the map
+        uses: ./.github/actions/upload-artifact-retried
+        with:
+          name: test-select-map
+          path: ${{ runner.temp }}/test-select-map.json.gz
+          if-no-files-found: error
+          retention-days: 14

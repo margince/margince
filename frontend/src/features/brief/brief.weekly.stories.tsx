@@ -165,14 +165,13 @@ export const NarrowGermanWeek: Story = {
   play: async ({ canvasElement }) => {
     // browser: layout, the change on last week wraps inside its own tile
     const strip = await within(canvasElement).findByTestId("weekly-strip");
-    const badges = [...strip.querySelectorAll(".badge")];
-    await expect(badges).toHaveLength(4);
-    for (const badge of badges) {
-      const tile = badge.closest(".brief-report-tile");
-      if (!tile) throw new Error("the change stands outside a tile");
-      await expect(badge.getBoundingClientRect().right).toBeLessThanOrEqual(
-        tile.getBoundingClientRect().right,
-      );
+    const tiles = [
+      ...strip.querySelectorAll<HTMLElement>(".brief-report-tile"),
+    ];
+    await expect(tiles).toHaveLength(4);
+    for (const tile of tiles) {
+      await expect(tile).toHaveTextContent(/gegenüber Vorwoche/);
+      await expect(tile.scrollWidth).toBeLessThanOrEqual(tile.clientWidth);
     }
   },
 };

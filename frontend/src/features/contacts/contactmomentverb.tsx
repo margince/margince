@@ -1,9 +1,15 @@
-import { CheckSquare, FileText, Search, Send, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { useActivityGate } from "../../components/activitygate";
 import { Button, type ButtonVariant } from "../../design-system/atoms";
 import { CallAction } from "../../design-system/callaction";
+import {
+  CheckSquare,
+  FileText,
+  Search,
+  Send,
+  Users,
+} from "../../design-system/icons";
 import { primaryPhone } from "../../format/contacturi";
 import { useT } from "../../i18n";
 import { useGrantRefused } from "../../lib/capability";

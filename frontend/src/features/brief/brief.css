@@ -277,6 +277,15 @@
 }
 
 /* ── The queue drawer ────────────────────────────────────────────────────── */
+/* Worklist rows are immediate targets, including the first tap on a phone. */
+@media (prefers-reduced-motion: no-preference) {
+  .overlay-right[data-state="open"]:has(> .modal > .home-drawer-head),
+  .overlay-right[data-state="open"]:has(> .modal > .home-drawer-head)
+    > .modal-drawer {
+    animation-duration: var(--dur-move);
+  }
+}
+
 /* The queue is EMBEDDED here, so it must not also pay the page gutter: the
    drawer body already spaces its content, and the worklist's own page wrapper
    on top of it made this the one drawer whose content sat twice as far in as

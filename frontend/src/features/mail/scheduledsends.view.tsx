@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { EmptyState } from "../../design-system/atoms";
 import {
   CalendarClock,
   CircleCheck,
   History as HistoryGlyph,
-  type LucideIcon,
-} from "lucide-react";
-import { EmptyState } from "../../design-system/atoms";
+  type LineIcon,
+} from "../../design-system/icons";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import type { QueueTab, ScheduledSend } from "./scheduledqueue";
@@ -24,7 +24,7 @@ import type { useQueueWrites } from "./scheduledsends.writes";
 import { type Day, groupingOf } from "./scheduledtimeline";
 
 const EMPTY_TAB: Readonly<
-  Record<QueueTab, { words: MessageKey; glyph: LucideIcon }>
+  Record<QueueTab, { words: MessageKey; glyph: LineIcon }>
 > = {
   upcoming: { words: "sched.empty.upcoming", glyph: CalendarClock },
   attention: { words: "sched.empty.attention", glyph: CircleCheck },

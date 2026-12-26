@@ -8,6 +8,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
+// agentActVocabulary holds one language's act words. operations names the acts
+// whose verb alone cannot tell them apart; TestNoTwoStageableActsShareAHeadline
+// fails when a new pair collides.
 type agentActVocabulary struct{ verbs, recordFrames, operations map[string]string }
 
 func actVocabulary(language textlang.Lang) agentActVocabulary {

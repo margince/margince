@@ -95,7 +95,7 @@ export function OfferLineBillingFields({
   value: LineBilling;
   onChange: (next: LineBilling) => void;
   label?: (column: string) => string;
-  // The server refused the values shown; its reason stands in the line's row.
+  // The server refused the values shown; its reason stands under the line's row.
   invalid?: boolean;
   // Where the term is saved on blur: typing reaches onTermTyped, not onChange.
   onTermTyped?: (intervalCount: string) => void;

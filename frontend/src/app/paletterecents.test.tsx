@@ -169,7 +169,7 @@ it("marks a saved search with the magnifier and Search, and a record with its ki
   const searchRow = screen.getByText("Acme").closest('[role="option"]');
   expect(recordRow?.querySelector(".sub")?.textContent).toBe("Contact");
   expect(searchRow?.querySelector(".sub")?.textContent).toBe("Search");
-  expect(searchRow?.querySelector("svg.lucide-search")).not.toBeNull();
+  expect(searchRow?.querySelector("svg[data-icon='search']")).not.toBeNull();
 });
 it.each([403, 404])("prunes a definitive %s refusal", async (status) => {
   writeRecents(me.user.id, [record, query]);

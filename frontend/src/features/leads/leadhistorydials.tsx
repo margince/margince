@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Search } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { IconAction } from "../../design-system/iconaction";
+import { Search } from "../../design-system/icons";
 import type {
   ActivityKind,
   TimelineFilters,

@@ -49,7 +49,7 @@ Cells are p50 / p95 in ms.
 A repeat read of the Worklist now costs about 110 ms where a kept answer cost 2 ms, and
 stays under the 250 ms warm budget. GET /home/deals was never kept. It got faster because a
 lane's savepoint now travels with its first read, which the integration cost test holds at
-64 round trips (`TestHomeDealsStaysWithinItsStatementAndRoundTripCeilings`).
+70 round trips (`TestHomeDealsStaysWithinItsStatementAndRoundTripCeilings`).
 
 The first read on a new connection also pays for planning, and that cost follows the amount
 of SQL. Measured on one laptop on 2026-12-16, GET /home/deals for a seller with 30 deals,

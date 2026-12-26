@@ -1,7 +1,8 @@
 /** @vitest-environment happy-dom */
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { Voice } from "./voice";
+import { Modal } from "./modal";
+import { Voice, VoicePaper } from "./voice";
 import { wholeEnd } from "./voiceend";
 
 afterEach(cleanup);
@@ -169,5 +170,28 @@ describe("Voice", () => {
     const [tied, mixed] = document.querySelectorAll(".voice-words");
     expect(tied?.textContent).toBe("Waiting for a first\u00a0reply.");
     expect(mixed?.textContent).toBe("Waiting for a first reply.");
+  });
+
+  it("is print on a paper: no chip and no mark, and a dialog keeps the bubble", () => {
+    render(
+      <VoicePaper>
+        <Voice kind="suggestion">Send the plan first.</Voice>
+        <Voice inline>Waiting for a reply.</Voice>
+        <Modal open onClose={() => {}} intent="form" labelledBy="dialog-title">
+          <p id="dialog-title">Details</p>
+          <Voice kind="insight" data-testid="in-dialog">
+            The pilot runs in two depots.
+          </Voice>
+        </Modal>
+      </VoicePaper>,
+    );
+    const [note, line] = document.querySelectorAll("[data-paper]");
+    expect(note?.querySelector(".voice-name")).toBeNull();
+    // A screen reader still hears what the text is.
+    expect(note?.querySelector(".sr-only")?.textContent).toBe("Suggested");
+    expect(line?.querySelector("svg")).toBeNull();
+    const inside = screen.getByTestId("in-dialog");
+    expect(inside.hasAttribute("data-paper")).toBe(false);
+    expect(inside.querySelector(".voice-name")?.textContent).toBe("Insights");
   });
 });

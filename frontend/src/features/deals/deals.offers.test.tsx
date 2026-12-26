@@ -237,7 +237,7 @@ describe("DealScreen — the header's Email verb", () => {
     vi.stubGlobal("fetch", stubBackend([d], { single: d }));
     render(<DealScreen id="x" />);
     const verb = await screen.findByRole("button", { name: "Email" });
-    expect(verb.querySelector(".lucide-mail")).toBeTruthy();
+    expect(verb.querySelector("[data-icon='mail']")).toBeTruthy();
     expect(verb.hasAttribute("disabled")).toBe(false);
   });
 });

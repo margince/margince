@@ -441,14 +441,6 @@ func keptChange(c deals.DealCorrection, reason dealsapi.UndoMarginceChangeKeptRe
 	return dealsapi.UndoMarginceChangeKept{AuditLogId: openapi_types.UUID(c.AuditLogID), Kind: &kind, Reason: reason}
 }
 
-func wireUUIDs(in []ids.UUID) []openapi_types.UUID {
-	out := make([]openapi_types.UUID, 0, len(in))
-	for _, id := range in {
-		out = append(out, openapi_types.UUID(id))
-	}
-	return out
-}
-
 // encodeChangeCursor and decodeChangeCursor carry where a deal's list stopped.
 func encodeChangeCursor(c deals.ChangeCursor) string {
 	return base64.RawURLEncoding.EncodeToString([]byte(c.AppliedAt.UTC().Format(time.RFC3339Nano) + "|" + c.AuditLogID.String()))

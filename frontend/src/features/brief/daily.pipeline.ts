@@ -1,13 +1,30 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { formatMoney, formatNumber } from "../../format/format";
+import { formatMoneyWhole, formatNumber } from "../../format/format";
 import type { Locale, PluralTranslator } from "../../i18n";
+import {
+  dealTaskInstructions,
+  dealWords,
+  exchangeNotes,
+  heldText,
+  type RowWords,
+  softNotes,
+  sourceFacts,
+} from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { openValue } from "../../lib/openvalue";
+import { germanReviewDates, reviewCopy } from "../../lib/reviewcopy";
+import { reviewWords } from "./daily.review";
+import type { DealTasks } from "./daily.tasks";
+import type { Priorities } from "./home.queue";
 
 // Keep the region in the display name so otherwise identical opportunities stay distinct.
-export function conciseDealName(name: string): string {
+export function conciseDealName(name: string, shownCompany?: string): string {
+  if (shownCompany && name.startsWith(`${shownCompany} · `)) {
+    const subject = name.slice(shownCompany.length + 3).trim();
+    if (subject) return subject;
+  }
   return name.replace(/^deal\s*-\s*([A-Za-z]{2})\s*-\s*(?=\S)/i, "$1 · ");
 }
 
@@ -38,7 +55,7 @@ export function pipelineValue(
   for (const group of groups.values()) {
     const sum = openValue(group, true);
     if (sum.kind !== "sum") return undefined;
-    totals.push(formatMoney(sum.minor, sum.currency, locale));
+    totals.push(formatMoneyWhole(sum.minor, sum.currency, locale));
   }
   const amount = totals.join(" · ");
   return amounts.length === rows.length
@@ -48,4 +65,85 @@ export function pipelineValue(
         count: formatNumber(rows.length, locale),
         amount,
       });
+}
+
+function reviewedSentence(
+  row: HomeDealRow,
+  words: RowWords,
+  priorities: Priorities,
+) {
+  const sentence = dealWords(row, words.t);
+  const decision = priorities.get(`deal:${row.id}`)?.decision;
+  const headline = decision?.headline?.trim();
+  if (
+    !sentence.said ||
+    row.sentence.made_by !== "model" ||
+    dealTaskInstructions(row)
+  )
+    return sentence;
+  const local = (text: string) =>
+    words.locale === "de" ? germanReviewDates(text) : text;
+  const said =
+    row.source.kind === "request" ? local(sentence.said) : sentence.said;
+  // A task and a check can coexist. Only expand the exact published headline.
+  if (
+    row.pause_ends_at ||
+    row.source.delivery_issue ||
+    row.private_check ||
+    row.assessment_pending ||
+    !decision ||
+    decision.priority_only ||
+    !headline ||
+    row.sentence.text !== headline ||
+    !sentence.said.endsWith(headline)
+  )
+    return { ...sentence, said };
+  const lead = sentence.said.slice(0, -headline.length) + local(headline);
+  const why = reviewCopy(reviewWords(decision.why, headline).more, row.name);
+  if (!why || sentence.said.includes(why)) return { ...sentence, said: lead };
+  const separator = /[.!?]$/u.test(lead) ? " " : ". ";
+  return { ...sentence, said: `${lead}${separator}${local(why)}` };
+}
+
+export function dealCopy(
+  row: HomeDealRow,
+  words: RowWords,
+  priorities: Priorities,
+  tasks?: DealTasks,
+) {
+  const related = tasks?.get(row.id);
+  const sentence = reviewedSentence(row, words, priorities);
+  const instructions = related?.why?.text.trim();
+  const repeated =
+    instructions &&
+    sentence.said &&
+    (row.sentence.text === instructions ||
+      sentence.said.includes(instructions) ||
+      (words.locale === "de" &&
+        sentence.said.includes(germanReviewDates(instructions))));
+  const source = [
+    ...sourceFacts(row, words),
+    ...exchangeNotes(row, words).map((note) => note.text),
+  ];
+  const notes = [
+    ...softNotes(row, words.t).map((note) => note.text),
+    heldText(row, words),
+  ].filter((note): note is string => !!note);
+  const lines = [source, ...[...new Set(notes)].map((note) => [note])];
+  const spoken = sentence.said ?? sentence.plain;
+  const details = lines.filter(
+    (facts) => facts.length > 0 && facts.join(" · ") !== spoken,
+  );
+  const speaks =
+    sentence.said || sentence.plain || sentence.quote || instructions;
+  return {
+    related,
+    said:
+      instructions && !repeated
+        ? { ...sentence, plain: instructions }
+        : sentence,
+    // A row with nothing to say shows where it comes from; every other keeps that for its details.
+    bare: speaks ? undefined : details.shift(),
+    details,
+  };
 }

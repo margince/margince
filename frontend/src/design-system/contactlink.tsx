@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Mail } from "lucide-react";
 import type { ReactNode } from "react";
 import { mailbox } from "../format/contacturi";
 import { useT } from "../i18n";
@@ -11,6 +10,7 @@ import { AppLink } from "./applink";
 import { Button, useActionGlyph } from "./button";
 import { CallAction, linkVerb } from "./callaction";
 import { CopyAction } from "./clipboardcopy";
+import { Mail } from "./icons";
 import "./contactlink.css";
 
 // An address or a number a reader can ACT on — an address opens the product's

@@ -19,20 +19,15 @@ import {
   plantedTree,
   story,
 } from "./story-play-tags.testkit";
-import { baseList, readWaivers } from "./story-play-waivers";
 
 describe("a play's first line", () => {
-  it("fails a play that opens with no tag and is on no waiver line", () => {
+  it("fails a play that opens with no tag", () => {
     const [finding] = planted(story("  // Opens the menu."));
     expect(finding).toMatch(
       new RegExp(
         `^${KEY}#Open \\(.*card\\.stories\\.tsx:2\\): make the play's first body line`,
       ),
     );
-  });
-
-  it("passes an untagged play its waiver line names", () => {
-    expect(planted(story(""), `${KEY}#Open\n`)).toEqual([]);
   });
 
   it("passes a browser tag, with and without a detail", () => {
@@ -65,14 +60,13 @@ export const Open = { play: async () => {\n  // browser: keys\n  await inner();\
     expect(planted(text)).toEqual([]);
   });
 
-  it("fails an unknown behavior and a misspelled keyword, waived or not", () => {
-    const waiver = `${KEY}#Open\n`;
-    expect(planted(story("  // browser: hover"), waiver)).toEqual([
+  it("fails an unknown behavior and a misspelled keyword", () => {
+    expect(planted(story("  // browser: hover"))).toEqual([
       expect.stringMatching(
         /card\.stories\.tsx:2: the play's first line names no browser behavior/,
       ),
     ]);
-    expect(planted(story("  // brwser: keys"), waiver)).toEqual([
+    expect(planted(story("  // brwser: keys"))).toEqual([
       expect.stringMatching(
         /the play's first line is shaped .* and it is no tag/,
       ),
@@ -114,158 +108,6 @@ export const Open = { play: async () => {\n  // browser: keys\n  await inner();\
         `${META}export const Open = { play: async () => Promise.resolve() };\n`,
       ),
     ).toHaveLength(1);
-  });
-});
-
-describe("the waiver list", () => {
-  const tagged = story("  // browser: layout");
-
-  it("fails a waiver whose play is tagged now", () => {
-    expect(planted(tagged, `${KEY}#Open\n`)).toEqual([
-      `census/story-play-tags-waivers.txt:1 ${KEY}#Open: its play is tagged now, so remove the waiver line`,
-    ]);
-  });
-
-  it("fails a waiver whose story is gone or has no play", () => {
-    expect(planted(tagged, `${KEY}#Gone\n`)).toEqual([
-      `census/story-play-tags-waivers.txt:1 ${KEY}#Gone: it has no play now, so remove the waiver line`,
-    ]);
-    expect(
-      planted(`${META}export const Open = {};\n`, `${KEY}#Open\n`),
-    ).toHaveLength(1);
-  });
-
-  it("fails a waiver line the pin does not cover, and a pin above the list", () => {
-    const tree = plantedTree({ "card.stories.tsx": story("") });
-    const census = playCensus(rule.corpus(tree), tree);
-    expect(playFindings(census, `${KEY}#Open\n`, 0)).toEqual([
-      "census/story-play-tags-waivers.txt waives 1 play and the pin is 0; the list only shrinks, so tag the play instead",
-    ]);
-    expect(playFindings(census, `${KEY}#Open\n`, 2)).toEqual([
-      "census/story-play-tags-waivers.txt waives 1 play; lower WAIVED_PLAYS in story-play-tags.census.ts to 1",
-    ]);
-  });
-
-  it("keeps the waiver of a play it cannot follow, and says only that", () => {
-    const text = `${META}function storyOf(play: () => Promise<void>) {\n  return { play };\n}
-export const Built = storyOf(async () => {});
-`;
-    expect(planted(text, `${KEY}#Built\n`)).toEqual([
-      expect.stringMatching(/#Built .*its play is a parameter/),
-    ]);
-  });
-
-  it("fails a waiver line its base lacks, so a swap at the same count fails", () => {
-    const text = `${META}export const Old = { play: async () => {} };\nexport const New = { play: async () => {} };\n`;
-    const tree = plantedTree({ "card.stories.tsx": text });
-    const census = playCensus(rule.corpus(tree), tree);
-    const base = {
-      kind: "list",
-      keys: new Set([`${KEY}#Old`]),
-      at: "abc1234567",
-    } as const;
-    expect(playFindings(census, `${KEY}#New\n`, 1, base)).toEqual([
-      `census/story-play-tags-waivers.txt:1 ${KEY}#New is not on the list at abc1234567; the list only shrinks, so tag the play instead`,
-      expect.stringMatching(/#Old .*make the play's first/),
-    ]);
-    expect(
-      playFindings(census, `${KEY}#New\n${KEY}#Old\n`, 2, { kind: "absent" }),
-    ).toEqual([]);
-  });
-
-  describe("the base", () => {
-    // git is the boundary here: each stub plays a clone that cannot resolve a base.
-    const refuses =
-      (said: string) =>
-      (args: readonly string[]): string => {
-        throw Object.assign(new Error(`git ${args[0]} failed`), {
-          stderr: `${said}\nmore`,
-        });
-      };
-    const noOrigin = refuses("fatal: Not a valid object name origin/main");
-
-    it("skips the base comparison outside CI when no base resolves, and fails in CI", () => {
-      const local = baseList({}, noOrigin);
-      expect(local).toEqual({
-        kind: "skipped",
-        notice:
-          "no base to compare with (fatal: Not a valid object name origin/main); the waiver list's base check is skipped",
-      });
-      expect(baseList({ CI: "false" }, noOrigin).kind).toBe("skipped");
-      expect(baseList({ CI: "0" }, noOrigin).kind).toBe("skipped");
-      const ci = baseList({ CI: "true" }, noOrigin);
-      expect(ci.kind).toBe("unread");
-      const tree = plantedTree({ "card.stories.tsx": story("") });
-      const census = playCensus(rule.corpus(tree), tree);
-      expect(playFindings(census, `${KEY}#Open\n`, 1, local)).toEqual([]);
-      expect(playFindings(census, `${KEY}#Open\n`, 1, ci)).toEqual([
-        "census/story-play-tags-waivers.txt: no base to compare with (fatal: Not a valid object name origin/main); set CENSUS_BASE to the commit this change is judged against, so the list cannot be checked against its base",
-      ]);
-    });
-
-    it("fails a named base that is no commit, everywhere, and never hands git an option", () => {
-      expect(
-        baseList({ CENSUS_BASE: "abc" }, refuses("fatal: bad revision")),
-      ).toEqual({
-        kind: "unread",
-        why: "CENSUS_BASE=abc is not a commit in this clone (fatal: bad revision); fetch it before the census",
-      });
-      // Real git, in whatever language it speaks: only the verdict is pinned.
-      expect(
-        baseList({ CENSUS_BASE: "0000000000000000000000000000000000000000" })
-          .kind,
-      ).toBe("unread");
-    });
-
-    it("fails a base that resolved but cannot be read, locally too", () => {
-      const run = (args: readonly string[]): string => {
-        if (args[0] === "merge-base") return "abc1234567890";
-        if (args[0] === "ls-tree")
-          return "frontend/census/story-play-tags-waivers.txt\n";
-        throw Object.assign(new Error("git show failed"), {
-          stderr: "fatal: bad object",
-        });
-      };
-      expect(baseList({}, run)).toEqual({
-        kind: "unread",
-        why: "the base abc1234567 cannot be read (fatal: bad object)",
-      });
-      const absent = (args: readonly string[]): string =>
-        args[0] === "merge-base" ? "abc1234567890" : "";
-      expect(baseList({}, absent)).toEqual({ kind: "absent" });
-    });
-
-    it("refuses a base shaped like an option before git sees it", () => {
-      const untouched = (args: readonly string[]): string => {
-        throw new Error(`git ran with ${args.join(" ")}`);
-      };
-      expect(baseList({ CENSUS_BASE: "--output=x" }, untouched)).toEqual({
-        kind: "unread",
-        why: "CENSUS_BASE=--output=x is not a commit name",
-      });
-    });
-
-    it("names what failed when git itself does not run", () => {
-      const missing = (): string => {
-        throw new Error("spawnSync git ENOENT");
-      };
-      expect(baseList({ CI: "true" }, missing)).toEqual({
-        kind: "unread",
-        why: "no base to compare with (spawnSync git ENOENT); set CENSUS_BASE to the commit this change is judged against",
-      });
-    });
-  });
-
-  it("fails a duplicate, an unsorted list and a line in another shape", () => {
-    expect(
-      readWaivers("# head\na.stories.tsx#A\na.stories.tsx#A\n").problems,
-    ).toEqual([
-      "census/story-play-tags-waivers.txt:3 lists a.stories.tsx#A a second time: remove the line",
-    ]);
-    expect(readWaivers("a.stories.tsx#B\na.stories.tsx#A\n").problems).toEqual([
-      "census/story-play-tags-waivers.txt:2 a.stories.tsx#A is out of order: keep the list sorted",
-    ]);
-    expect(readWaivers("a.stories.tsx Open\n").problems).toHaveLength(1);
   });
 });
 
@@ -529,7 +371,8 @@ export const OpenA = {};
 export const OpenB = {};
 export const Other = {};
 `;
-    expect(planted(text, `${KEY}#OpenA\n`)).toEqual([
+    expect(planted(text)).toEqual([
+      expect.stringMatching(/#OpenA .*make the play's first/),
       expect.stringMatching(/#OpenB .*make the play's first/),
     ]);
   });
@@ -819,7 +662,9 @@ export const A = {};
   });
 
   it("fails a story file the checked program does not hold", () => {
-    const tree = plantedTree({ "card.stories.tsx": story("") });
+    const tree = plantedTree({
+      "card.stories.tsx": story("  // browser: layout"),
+    });
     const stray: CensusFile = {
       path: join(srcDir, "planted", "stray.stories.tsx"),
       rel: "src/planted/stray.stories.tsx",
@@ -828,7 +673,7 @@ export const A = {};
       source: undefined,
     };
     const census = playCensus([...rule.corpus(tree), stray], tree);
-    expect(playFindings(census, `${KEY}#Open\n`, 1)).toEqual([
+    expect(playFindings(census)).toEqual([
       "frontend/src/planted/stray.stories.tsx: the checked program holds no source for this story file",
     ]);
   });
@@ -912,7 +757,7 @@ export const Open = { play: async () => {\n  // browser: keys\n} };
       "short.stories.tsx": `${META}class Player { play() {} }\nvoid Player;\n`,
     });
     expect(rule.floors?.(rule.corpus(tree), tree)).toEqual([]);
-    expect(playFindings(playCensus(rule.corpus(tree), tree), "", 0)).toEqual([
+    expect(playFindings(playCensus(rule.corpus(tree), tree))).toEqual([
       "frontend/src/planted/short.stories.tsx: a scan finds 1 play member and the AST walk 0, so the walk misses a shape",
       expect.stringMatching(
         /^frontend\/src\/planted\/card\.stories\.tsx#Open .*make the play's first/,

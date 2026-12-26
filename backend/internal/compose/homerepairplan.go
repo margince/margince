@@ -60,10 +60,6 @@ type homeRepairTaskRef struct {
 	Plan string `json:"plan,omitempty"`
 }
 
-func previewHomeRepairAfterTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int, asOf time.Time) (datatask.ReviewRequest, error) {
-	return previewHomeRepairSourceTx(ctx, tx, repairSourceTask, after, limit, asOf)
-}
-
 func previewHomeRepairSourceTx(ctx context.Context, tx pgx.Tx, source string, after ids.UUID, limit int, asOf time.Time) (datatask.ReviewRequest, error) {
 	if limit < 1 || limit > 1000 {
 		return datatask.ReviewRequest{}, apperrors.ErrInvalidArgument

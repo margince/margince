@@ -45,6 +45,7 @@ import {
   useConfiguredCompanyZone,
 } from "./lib/companyzone";
 import { screenEnabled, useHiddenCoreFeatures } from "./lib/corefeatures";
+import { watchHomeAccess } from "./lib/homedeals";
 import { useInstallationDescribed } from "./lib/installationcompany";
 import { notifyNavigate } from "./lib/instruments";
 import { markJourney } from "./lib/journeymarks";
@@ -96,6 +97,7 @@ export function App() {
   const pattern = routePattern(route);
   useEffect(() => notifyNavigate(pattern), [pattern]);
   const queryClient = useQueryClient();
+  useEffect(() => watchHomeAccess(queryClient), [queryClient]);
   const { locale } = useLocale();
   const previousLocale = useRef(locale);
   useEffect(() => {

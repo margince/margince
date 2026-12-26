@@ -25,6 +25,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+
+	"github.com/margince/margince/backend/tools/internal/testreach"
 )
 
 func main() {
@@ -38,7 +40,7 @@ func main() {
 }
 
 func run(diff io.Reader, out, notes io.Writer, root, timing string) error {
-	changes, declared, err := parseDiff(diff)
+	parsed, err := testreach.ParseDiff(diff)
 	if err != nil {
 		return err
 	}
@@ -46,19 +48,19 @@ func run(diff io.Reader, out, notes io.Writer, root, timing string) error {
 	if err != nil {
 		return err
 	}
-	tests, err := changedGoTests(root, changes)
+	tests, err := testreach.ChangedGoTests(root, parsed.Files)
 	if err != nil {
 		return err
 	}
 	var items []selected
 	for _, test := range tests {
 		cost := 1.0
-		if test.lane == integrationLane {
-			cost = integrationCost(times, test.dir, test.name)
+		if test.Lane == testreach.IntegrationLane {
+			cost = integrationCost(times, test.Dir, test.Name)
 		}
-		items = append(items, selected{lane: test.lane, group: test.dir, name: test.name, cost: cost, direct: test.direct})
+		items = append(items, selected{lane: test.Lane, group: test.Dir, name: test.Name, cost: cost, direct: test.Direct})
 	}
-	priceReplacements(items, times, declared)
-	items = append(items, changedVitestFiles(root, changes)...)
+	priceReplacements(items, times, parsed.Tests)
+	items = append(items, changedVitestFiles(root, parsed.Files)...)
 	return writePlan(out, notes, items)
 }

@@ -40,7 +40,7 @@ func (g AppGroup) Valid() bool {
 // unit's frontend package exports the component by name. The unit's screen
 // under Settings (`#/ext/<unit>`, the default export) is unchanged.
 type App struct {
-	// Icon is a lucide glyph from the same curated list an Entry draws from.
+	// Icon names a glyph from the same curated list an Entry draws from.
 	Icon EntryIcon
 	// Label is a copy key from the unit's own frontend/i18n files, the name
 	// shown beside the icon. Empty shows the unit's own title, ext<Unit>.title.

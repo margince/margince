@@ -54,7 +54,9 @@ test("Home lists deal changes and keeps routine updates in Change history", asyn
   );
   await page.goto("/#/home");
   const done = page.getByRole("region", { name: "Done for you" });
-  await expect(done.getByRole("link", { name: /Pilot rollout/ })).toBeVisible();
+  await expect(
+    done.getByRole("button", { name: /Pilot rollout/ }),
+  ).toBeVisible();
   await expect(done).not.toContainText("200+ small changes");
   await expect(done).not.toContainText("Created contact");
   await done.getByRole("link", { name: "Change history", exact: true }).click();

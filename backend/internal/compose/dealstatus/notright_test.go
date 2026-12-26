@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/buyerreadiness"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestOnlyTheFourReasonsAreValid(t *testing.T) {
@@ -44,14 +43,13 @@ func TestASofterSignalLiftsAWaitingDealButNeverAboveAnExplicitRequest(t *testing
 	loc := time.UTC
 	now := time.Date(2026, 12, 14, 9, 0, 0, 0, loc)
 	event := now.Add(-48 * time.Hour)
-	id := func(n byte) ids.UUID { return ids.UUID{n} }
 	entries := []HomeEntry{
-		{DealID: id(1), Shown: Shown{State: StateWaiting, EventAt: &event}},
-		{DealID: id(2), Shown: Shown{State: StateWaiting, EventAt: &event}, Soft: buyerreadiness.SoftSignalWeight},
-		{DealID: id(3), Shown: Shown{State: StateActNow, DueAt: &now}},
+		{Row: homeDeal(1), Shown: Shown{State: StateWaiting, EventAt: &event}},
+		{Row: homeDeal(2), Shown: Shown{State: StateWaiting, EventAt: &event}, Soft: buyerreadiness.SoftSignalWeight},
+		{Row: homeDeal(3), Shown: Shown{State: StateActNow, DueAt: &now}},
 	}
 	OrderHome(entries, now, loc)
-	got := []byte{entries[0].DealID[0], entries[1].DealID[0], entries[2].DealID[0]}
+	got := []byte{entries[0].Row.Id[0], entries[1].Row.Id[0], entries[2].Row.Id[0]}
 	if string(got) != string([]byte{3, 2, 1}) {
 		t.Fatalf("order = %v, want the request first, then the softer signal, then the rest", got)
 	}

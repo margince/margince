@@ -89,6 +89,30 @@ span.voice {
   text-decoration: underline;
 }
 
+/* On a paper the words are print: the serif in the page's ink, on no ground.
+   A place that sets them larger, such as the first story, names its type in
+   --fontPaper, and a heading keeps its own. */
+.voice[data-paper] {
+  display: block;
+}
+span.voice[data-paper] {
+  display: inline;
+}
+.voice[data-paper] > .voice-bubble {
+  display: inline;
+  max-inline-size: none;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: var(--fontPaper);
+}
+:is(h1, h2, h3, h4) .voice[data-paper] > .voice-bubble {
+  font: inherit;
+}
+:where(h1, h2, h3, h4).voice[data-paper] > .voice-bubble {
+  font: inherit;
+}
+
 /* VoiceBlock: the space between a bubble and what belongs to it. Its holder
    keeps the 16 to whatever comes next. */
 .voice-block {

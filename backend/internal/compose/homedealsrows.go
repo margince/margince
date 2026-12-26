@@ -118,14 +118,12 @@ func homeKeysOf[V any](m map[ids.UUID]V) []ids.UUID {
 // deals first. It also sums the amounts the reader may see for the header.
 func buildHomeRows(f homeFacts) (rows []commonapi.HomeDealRow, total int64, masked bool, unpriced int) {
 	entries := make([]dealstatus.HomeEntry, 0, len(f.deals))
-	byID := make(map[ids.UUID]commonapi.HomeDealRow, len(f.deals))
 	for _, d := range f.deals {
 		row, shown, read := homeRowFor(f, d)
 		entries = append(entries, dealstatus.HomeEntry{
-			DealID: d.ID, Loc: f.zones.For(d.OwnerID), Shown: shown, Soft: homeSoftWeight(read),
+			Row: &row, Loc: f.zones.For(d.OwnerID), Shown: shown, Soft: homeSoftWeight(read),
 			Colleague: d.OwnerID == nil || *d.OwnerID != f.reader,
 		})
-		byID[d.ID] = row
 		masked = masked || d.AmountMasked
 		switch {
 		case d.BaseMinor != nil:
@@ -136,14 +134,7 @@ func buildHomeRows(f homeFacts) (rows []commonapi.HomeDealRow, total int64, mask
 			unpriced++
 		}
 	}
-	dealstatus.OrderHome(entries, f.now, f.loc)
-	rows = make([]commonapi.HomeDealRow, 0, len(entries))
-	for i, e := range entries {
-		row := byID[e.DealID]
-		row.Rank = i
-		rows = append(rows, row)
-	}
-	f.priorities.Order(rows)
+	rows = f.priorities.Order(entries, f.now, f.loc)
 	return rows, total, masked, unpriced
 }
 

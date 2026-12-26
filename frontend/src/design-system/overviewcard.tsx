@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { EmptyState } from "./atoms";
+import type { LineIcon } from "./icons";
 import { Panel, type PanelTone } from "./panel";
 import "./overviewcard.css";
 
@@ -31,7 +31,7 @@ export function OverviewCard({
 }: Readonly<{
   title: ReactNode;
   action?: ReactNode;
-  glyph?: LucideIcon;
+  glyph?: LineIcon;
   empty?: ReactNode;
   emptyAction?: ReactNode;
   foot?: ReactNode;

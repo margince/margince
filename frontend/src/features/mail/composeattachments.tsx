@@ -16,7 +16,6 @@
 // the history that snapshot exists to keep.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Paperclip, X } from "lucide-react";
 import { memo, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -27,6 +26,7 @@ import { FileChip } from "../../design-system/filechip";
 import { FileDropzone } from "../../design-system/filedropzone";
 import { Heading } from "../../design-system/heading";
 import { IconAction } from "../../design-system/iconaction";
+import { Check, Paperclip, X } from "../../design-system/icons";
 import { Popover } from "../../design-system/popover";
 import { formatBytes, formatNumber } from "../../format/format";
 import {

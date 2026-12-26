@@ -33,6 +33,7 @@ export function DataTable<Row>({
   onRowClick,
   rowOpens,
   detail,
+  rowNote,
   label,
   bleed,
   fold,
@@ -50,6 +51,9 @@ export function DataTable<Row>({
   rowOpens?: (row: Row) => boolean;
   /** Each row opens and closes in place; see `DataTableDetail`. */
   detail?: DataTableDetail<Row>;
+  /** A line under its row: why a save was refused. Return undefined when there is
+   * nothing to say; an element that renders null still draws an empty line. */
+  rowNote?: (row: Row) => ReactNode;
   /** The table's name, which a scroll region around it reads from the table. */
   label: string;
   /** `TableScroll`'s `bleed`: the table spans the `Panel` it stands straight in. */
@@ -92,7 +96,12 @@ export function DataTable<Row>({
       label={{ labelledBy: tableId }}
       bleed={bleed}
       stickyFirst={stickyFirst}
-      className={fold ? "table-scroll-fold" : undefined}
+      className={[
+        fold ? "table-scroll-fold" : "",
+        rowNote ? "table-scroll-noted" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       <table
         id={tableId}
@@ -118,9 +127,13 @@ export function DataTable<Row>({
           </tr>
         </thead>
         <tbody role={role("rowgroup")}>
-          {shownRows.map((row) => {
+          {shownRows.map((row, index) => {
             const opens = press(row);
             const key = rowKey(row);
+            const note = rowNote?.(row);
+            const noteId = note ? `${tableId}-note-${index}` : undefined;
+            const lifted = sortable.lifted === key;
+            const selected = selectedKey === key;
             const sortRef = reorder ? sortable.rowRef(key) : undefined;
             const { ref: focusRef, ...rowFocus } = takesFocus(row)
               ? focus(row)
@@ -135,11 +148,12 @@ export function DataTable<Row>({
                   }}
                   className={rowClass(
                     opens !== undefined,
-                    disclosure?.isOpen(row) === true,
-                    sortable.lifted === key,
-                    selectedKey === key,
+                    noteId !== undefined || disclosure?.isOpen(row) === true,
+                    lifted,
+                    selected,
                   )}
-                  aria-current={selectedKey === key ? "true" : undefined}
+                  aria-current={selected ? "true" : undefined}
+                  aria-describedby={noteId}
                   onClick={
                     opens
                       ? (event) => {
@@ -161,6 +175,21 @@ export function DataTable<Row>({
                     </td>
                   ))}
                 </tr>
+                {noteId && (
+                  <DetailRow
+                    open
+                    id={noteId}
+                    className={[
+                      "datatable-detail datatable-note",
+                      rowClass(false, false, lifted, selected),
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                    span={columns.length}
+                    role={role}
+                    render={() => note}
+                  />
+                )}
                 {disclosure?.rendersRow(row) && (
                   <DetailRow
                     open={disclosure.isOpen(row)}
@@ -260,12 +289,14 @@ function useDisclosure<Row>(
 function DetailRow({
   open,
   id,
+  className = "datatable-detail",
   span,
   role,
   render,
 }: Readonly<{
   open: boolean;
   id: string;
+  className?: string;
   span: number;
   role: (name: string) => string | undefined;
   render: () => ReactNode;
@@ -283,11 +314,11 @@ function DetailRow({
   }, [open, opener]);
   return (
     <tr
-      className="datatable-detail"
+      className={className}
       role={role("row")}
       hidden={!shown}
       onPointerEnter={(event) =>
-        opener.move(event.pointerId, event.currentTarget.previousElementSibling)
+        opener.move(event.pointerId, openerOf(event.currentTarget))
       }
       onPointerLeave={(event) => opener.move(event.pointerId, null)}
     >
@@ -300,6 +331,14 @@ function DetailRow({
       </td>
     </tr>
   );
+}
+
+// A row's note stands between it and its detail.
+function openerOf(detail: Element): Element | null {
+  const above = detail.previousElementSibling;
+  return above?.classList.contains("datatable-note")
+    ? above.previousElementSibling
+    : above;
 }
 
 // The row a detail belongs to takes its hover ground while the pointer is on

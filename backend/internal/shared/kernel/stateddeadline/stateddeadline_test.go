@@ -205,6 +205,13 @@ func TestARequestNamesItsWindow(t *testing.T) {
 		timed bool
 	}
 	for text, w := range map[string]want{
+		"Confirm by noon for the order.":                           {"2026-10-22", 12 * 60, true},
+		"Confirm by noon on Friday":                                {"2026-10-23", 12 * 60, true},
+		"Confirm by Friday at noon":                                {"2026-10-23", 12 * 60, true},
+		"Confirm by 12:00 on Friday":                               {"2026-10-23", 12 * 60, true},
+		"Confirm by 3:30 pm on Friday":                             {"2026-10-23", 15*60 + 30, true},
+		"Confirm by 11:00. We meet Friday.":                        {"2026-10-22", 11 * 60, true},
+		"Confirm by NOON tomorrow":                                 {"2026-10-23", 12 * 60, true},
 		"Please call before 11:00, we want to sign this week.":     {"2026-10-22", 11 * 60, true},
 		"Bitte rufen Sie bis 11 Uhr an, wir wollen unterschreiben": {"2026-10-22", 11 * 60, true},
 		"Hãy gọi cho tôi trước 11 giờ":                             {"2026-10-22", 11 * 60, true},
@@ -231,6 +238,8 @@ func TestNextWeekWithADayNamedStatesNoWindow(t *testing.T) {
 		"Please reply by the end of next week",
 		"Bitte bis Ende nächster Woche",
 		"Call me this week",
+		"We meet at noon",
+		"Send by noontime",
 		"We met last week",
 		"",
 	} {

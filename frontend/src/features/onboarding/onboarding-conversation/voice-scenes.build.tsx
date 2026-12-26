@@ -1,6 +1,6 @@
-import { Check } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { Voiceprint } from "../../../components/voiceprint";
+import { Check } from "../../../design-system/icons";
 import { usePrefersReducedMotion } from "../../../design-system/motion";
 import { formatNumber } from "../../../format/format";
 import { useLocale, usePlural, useT } from "../../../i18n";

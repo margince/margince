@@ -59,34 +59,11 @@ func scheduledRunOwners(ctx context.Context) *storekit.OwnerSet {
 	return &storekit.OwnerSet{IDs: []ids.UUID{actor.UserID}}
 }
 
-// quietDealLister is the candidate set at one idle window.
+// quietDealScanWithClock is the candidate set at one idle window. The tool
+// surface asks at the stalled threshold and the morning queue at a shorter one.
+// Both read this set, so no second at-risk predicate exists.
 //
-// ONE candidate set, two patiences. The tool surface asks at the stalled
-// threshold unless its caller names a window. The morning queue asks at the
-// shorter window, because a queue that only speaks after two months is
-// reporting rather than warning. Both run this function, so a change to how a
-// candidate is built or evidenced reaches both. A second at-risk predicate
-// beside this one is the failure this shape prevents.
-//
-// Deals whose expected close date has passed join the set at ANY window: an
-// overdue close is late whatever the idle clock says.
-func quietDealLister(pool *pgxpool.Pool, quietForDays int) func(context.Context) ([]agents.SlippingDeal, error) {
-	scan := quietDealScan(pool, quietForDays)
-	return func(ctx context.Context) ([]agents.SlippingDeal, error) {
-		candidates, _, err := scan(ctx)
-		return candidates, err
-	}
-}
-
-// The scan-depth flag cannot be inferred from survivors of the bounded sweeps.
-// Tool callers keep the unrestricted selection used by their existing contract.
-func quietDealScan(
-	pool *pgxpool.Pool, quietForDays int,
-) func(context.Context) ([]agents.SlippingDeal, bool, error) {
-	scan := quietDealScanWithClock(pool, quietForDays, clockNow)
-	return func(ctx context.Context) ([]agents.SlippingDeal, bool, error) { return scan(ctx, nil) }
-}
-
+// A deal whose expected close date has passed joins at any window.
 func quietDealScanWithClock(pool *pgxpool.Pool, quietForDays int, clock func() time.Time) func(context.Context, *storekit.OwnerSet) ([]agents.SlippingDeal, bool, error) {
 	return quietDealScanCapped(pool, quietForDays, clock, slippingScanLimit)
 }

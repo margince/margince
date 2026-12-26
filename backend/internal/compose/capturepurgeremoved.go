@@ -107,10 +107,6 @@ func (p *CapturePurger) purgeRemovedWith(
 	return nil
 }
 
-func (p *CapturePurger) removedStillPurgeable(sourceCtx context.Context, admit func(context.Context, pgx.Tx) error, seat ids.UUID, provider, providerMessageID string) privacy.ActivityStillPurgeable {
-	return removedStillPurgeableBy(sourceCtx, admit, mailboxRemovalSelector(seat, provider, providerMessageID))
-}
-
 func removedStillPurgeableBy(sourceCtx context.Context, admit func(context.Context, pgx.Tx) error, selectRemoved removedSelector) privacy.ActivityStillPurgeable {
 	return func(checkCtx context.Context, tx pgx.Tx, id ids.UUID) (bool, error) {
 		if admit != nil {

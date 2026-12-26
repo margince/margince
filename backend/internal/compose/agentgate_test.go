@@ -44,12 +44,9 @@ func TestContractTierNeverBelowRegistryTier(t *testing.T) {
 	}
 }
 
-// Human-edit precedence is per FIELD, not per call (interfaces.md §2.1):
-// update_record is 🟢 in the tool registry AND in every contract
-// annotation that rides it — the split into a 🟡 staged residue happens
-// inside the auto-execute Update path, never by re-tiering the whole verb. A
-// dynamic or confirmation_required update_record annotation would resurrect whole-patch
-// staging, so both artifacts are pinned.
+// update_record is 🟢 in the tool registry and in every contract annotation
+// that rides it. A dynamic or confirmation_required update_record annotation
+// would resurrect whole-patch staging, so both artifacts are pinned.
 func TestUpdateRecordIsAutoExecuteOnBothArtifacts(t *testing.T) {
 	registry := agents.NewRegistry(stubApprovals{}, nil)
 	agents.RegisterCoreTools(registry, nil, nil, nil, nil, nil, nil)
@@ -163,11 +160,11 @@ func TestOperationSpecTightenOnly(t *testing.T) {
 // The redemption key is content, not serialization: key order and
 // whitespace hash equal; a changed value, path, or operation does not.
 func TestCanonicalRESTCallHashesContent(t *testing.T) {
-	_, h1, err := canonicalRESTCall("updateContact", "/v1/contacts/x", http.Header{}, []byte(`{"b":2,"a":1}`), keyBindsTheRetry)
+	_, h1, err := canonicalRESTCall("updateContact", "/v1/contacts/x", http.Header{}, []byte(`{"b":2,"a":1}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, h2, err := canonicalRESTCall("updateContact", "/v1/contacts/x", http.Header{}, []byte(` {"a": 1, "b": 2} `), keyBindsTheRetry)
+	_, h2, err := canonicalRESTCall("updateContact", "/v1/contacts/x", http.Header{}, []byte(` {"a": 1, "b": 2} `))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,21 +174,21 @@ func TestCanonicalRESTCallHashesContent(t *testing.T) {
 	// Both errors are asserted, not dropped: a refused input hashes to "", and an
 	// empty hash satisfies the inequality below while proving nothing about a
 	// different body or a different path.
-	_, h3, err := canonicalRESTCall("updateContact", "/v1/contacts/x", http.Header{}, []byte(`{"a":1,"b":3}`), keyBindsTheRetry)
+	_, h3, err := canonicalRESTCall("updateContact", "/v1/contacts/x", http.Header{}, []byte(`{"a":1,"b":3}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, h4, err := canonicalRESTCall("updateContact", "/v1/contacts/y", http.Header{}, []byte(`{"a":1,"b":2}`), keyBindsTheRetry)
+	_, h4, err := canonicalRESTCall("updateContact", "/v1/contacts/y", http.Header{}, []byte(`{"a":1,"b":2}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if h1 == h3 || h1 == h4 {
 		t.Fatal("a different body or target must not ride the staged approval")
 	}
-	if _, _, err := canonicalRESTCall("op", "/p", http.Header{}, []byte(`{broken`), keyBindsTheRetry); err == nil {
+	if _, _, err := canonicalRESTCall("op", "/p", http.Header{}, []byte(`{broken`)); err == nil {
 		t.Fatal("malformed JSON must be refused, not hashed")
 	}
-	_, hEmpty, err := canonicalRESTCall("archiveContact", "/v1/contacts/x", http.Header{}, nil, keyBindsTheRetry)
+	_, hEmpty, err := canonicalRESTCall("archiveContact", "/v1/contacts/x", http.Header{}, nil)
 	if err != nil || hEmpty == "" {
 		t.Fatalf("bodyless mutations (DELETE) must canonicalize: %v", err)
 	}
@@ -201,21 +198,18 @@ func TestCanonicalRESTCallHashesContent(t *testing.T) {
 // the header decides whether a retry is a fresh effect, a replay or a
 // conflict, and it reaches the handler untouched.
 //
-// If-Match is deliberately NOT exercised here the same way: the gate itself
-// overwrites it with the server-side version pin on redemption
-// (agentgatestaging.go), so the caller's own If-Match never reaches the
-// handler unchanged, and hashing it would make the split-update residue
-// (agentsplit.go) unredeemable by the very version the agent just read.
-// canonicalHeaders' own doc comment carries the full reasoning.
+// If-Match is not exercised here the same way. On redemption the gate
+// overwrites it with the server-side version pin (agentgatestaging.go). Hashing
+// it would make the retry unredeemable by the version the agent read.
 func TestTheCanonicalCallBindsIdempotencyKey(t *testing.T) {
 	body := []byte(`{"to_stage_id":"a"}`)
 	withKey := http.Header{}
 	withKey.Set("Idempotency-Key", "k")
-	base, _, err := canonicalRESTCall("advanceDeal", "/v1/deals/d/advance", http.Header{}, body, keyBindsTheRetry)
+	base, _, err := canonicalRESTCall("advanceDeal", "/v1/deals/d/advance", http.Header{}, body)
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, _, err := canonicalRESTCall("advanceDeal", "/v1/deals/d/advance", withKey, body, keyBindsTheRetry)
+	other, _, err := canonicalRESTCall("advanceDeal", "/v1/deals/d/advance", withKey, body)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -232,7 +226,7 @@ func TestTheCanonicalCallBindsIdempotencyKey(t *testing.T) {
 // header creeping into the digest by sitting next to one that belongs there.
 func TestTheCanonicalCallIgnoresHeadersThatDoNotChangeExecution(t *testing.T) {
 	body := []byte(`{"to_stage_id":"a"}`)
-	base, _, err := canonicalRESTCall("advanceDeal", "/v1/deals/d/advance", http.Header{}, body, keyBindsTheRetry)
+	base, _, err := canonicalRESTCall("advanceDeal", "/v1/deals/d/advance", http.Header{}, body)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -240,7 +234,7 @@ func TestTheCanonicalCallIgnoresHeadersThatDoNotChangeExecution(t *testing.T) {
 		{"Authorization": []string{"Bearer secret"}},
 		{"User-Agent": []string{"some-agent/1.0"}},
 	} {
-		other, _, err := canonicalRESTCall("advanceDeal", "/v1/deals/d/advance", h, body, keyBindsTheRetry)
+		other, _, err := canonicalRESTCall("advanceDeal", "/v1/deals/d/advance", h, body)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -259,7 +253,7 @@ func TestTheCanonicalCallIgnoresHeadersThatDoNotChangeExecution(t *testing.T) {
 func TestTheCanonicalCallIsByteCompatibleWithoutAHashedHeader(t *testing.T) {
 	const wantCanonical = `{"body":{"a":1,"b":2},"operation":"updateContact","path":"/v1/contacts/x"}`
 	const wantHash = "7aa5e16779ab05964cb509f899dde2a30c251cb3a3f91da76e142d3cc20e1eb4"
-	canonical, hash, err := canonicalRESTCall("updateContact", "/v1/contacts/x", http.Header{}, []byte(`{"a":1,"b":2}`), keyBindsTheRetry)
+	canonical, hash, err := canonicalRESTCall("updateContact", "/v1/contacts/x", http.Header{}, []byte(`{"a":1,"b":2}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -275,7 +269,7 @@ func TestTheCanonicalCallIsByteCompatibleWithoutAHashedHeader(t *testing.T) {
 // one string and would redeem each other's approval. The tool door rejects this before
 // decoding (reserved.go); this door did not.
 func TestTheCanonicalCallRefusesInvalidUTF8(t *testing.T) {
-	if _, _, err := canonicalRESTCall("x", "/v1/x", http.Header{}, []byte("{\"a\":\"\xff\"}"), keyBindsTheRetry); err == nil {
+	if _, _, err := canonicalRESTCall("x", "/v1/x", http.Header{}, []byte("{\"a\":\"\xff\"}")); err == nil {
 		t.Error("a body carrying invalid UTF-8 canonicalized cleanly")
 	}
 }
@@ -283,7 +277,7 @@ func TestTheCanonicalCallRefusesInvalidUTF8(t *testing.T) {
 // An escaped unpaired surrogate is valid UTF-8 on the wire and still decodes to U+FFFD,
 // so the byte check above cannot see it. reserved.go checks both halves; so must this.
 func TestTheCanonicalCallRefusesAnEscapedUnpairedSurrogate(t *testing.T) {
-	if _, _, err := canonicalRESTCall("x", "/v1/x", http.Header{}, []byte(`{"a":"\udcff"}`), keyBindsTheRetry); err == nil {
+	if _, _, err := canonicalRESTCall("x", "/v1/x", http.Header{}, []byte(`{"a":"\udcff"}`)); err == nil {
 		t.Error("an escaped unpaired surrogate canonicalized cleanly")
 	}
 }
@@ -296,7 +290,7 @@ func TestTheCanonicalCallRefusesAnEscapedUnpairedSurrogate(t *testing.T) {
 // and modules/agents/badargs.go draw elsewhere in this tree.
 func TestTheCanonicalCallRefusesTrailingContentAfterTheJSONValue(t *testing.T) {
 	for _, body := range []string{`{"a":1} garbage`, `{"a":1}{"b":2}`} {
-		if _, _, err := canonicalRESTCall("x", "/v1/x", http.Header{}, []byte(body), keyBindsTheRetry); err == nil {
+		if _, _, err := canonicalRESTCall("x", "/v1/x", http.Header{}, []byte(body)); err == nil {
 			t.Errorf("body %q canonicalized cleanly despite trailing content after the JSON value", body)
 		}
 	}
