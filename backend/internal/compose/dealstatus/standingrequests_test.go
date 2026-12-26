@@ -92,22 +92,3 @@ func TestReadinessIsContradictedOnlyByALaterSignal(t *testing.T) {
 		t.Error("a deal with no readiness has nothing to contradict")
 	}
 }
-
-func TestSortOrdersByStateThenDueThenDealID(t *testing.T) {
-	due := time.Date(2026, 9, 14, 11, 0, 0, 0, time.UTC)
-	later := due.Add(time.Hour)
-	a, b, c := ids.UUID{1}, ids.UUID{2}, ids.UUID{3}
-	list := []Standing{
-		{DealID: c, State: StateWaiting},
-		{DealID: b, State: StateActNow, DueAt: &later},
-		{DealID: a, State: StateActNow, DueAt: &due},
-		{DealID: a, State: StateWaiting},
-	}
-	Sort(list)
-	want := []ids.UUID{a, b, a, c}
-	for i, s := range list {
-		if s.DealID != want[i] {
-			t.Fatalf("position %d is %v, want %v", i, s.DealID, want[i])
-		}
-	}
-}

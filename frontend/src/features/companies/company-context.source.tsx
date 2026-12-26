@@ -1,5 +1,5 @@
-import { RefreshCw } from "lucide-react";
 import { Button } from "../../design-system/atoms";
+import { RefreshCw } from "../../design-system/icons";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { WriteRefused } from "../../design-system/querystates";
 import { SettingList, SettingRow } from "../../design-system/settingrow";

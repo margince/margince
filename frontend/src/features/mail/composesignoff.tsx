@@ -2,12 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { PenLine } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { SignatureHtml } from "../../components/signaturehtml";
 import { AppLink } from "../../design-system/applink";
+import { PenLine } from "../../design-system/icons";
 import { useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
 import { routeHash } from "../../lib/router";

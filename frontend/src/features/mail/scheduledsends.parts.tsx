@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import type { LineIcon } from "../../design-system/icons";
 
 /** One quiet caption with its glyph: a note on the row, never louder than the subject. */
 export function RowNote({
@@ -10,7 +10,7 @@ export function RowNote({
   tone,
   children,
 }: Readonly<{
-  icon: LucideIcon;
+  icon: LineIcon;
   tone?: "warning";
   children: ReactNode;
 }>) {

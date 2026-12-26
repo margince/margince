@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight, Check, Minus, X } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { AppLink } from "../../design-system/applink";
-import { Card, Modal } from "../../design-system/atoms";
+import { Modal } from "../../design-system/atoms";
 import {
   DrawerBody,
   DrawerFoot,
@@ -12,8 +11,15 @@ import {
 } from "../../design-system/drawerbands";
 import { EmailReference } from "../../design-system/emailreference";
 import { Heading } from "../../design-system/heading";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  X,
+} from "../../design-system/icons";
 import { Voice } from "../../design-system/voice";
-import { formatMoneyWhole } from "../../format/format";
+import { formatMoneyWhole, formatNumber } from "../../format/format";
 import { formatDayMonth } from "../../format/format.dates";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import { recordRoute } from "../../lib/entity";
@@ -23,24 +29,25 @@ import { valueFor } from "../../lib/labelfor";
 import { routeHash } from "../../lib/router";
 import { readStoredJson, STORAGE_KEYS, writeStored } from "../../lib/storage";
 import { useViewerZone } from "../../lib/viewerzone";
+import { usePhoneViewport } from "../../lib/viewport";
 import { waitingMessageHref } from "../../lib/worklistrouting";
 import { DailyPlate, sceneOf } from "./daily.art";
+import { SectionHead, ShowMore } from "./daily.section";
 import { sentFiles } from "./daily.sentfiles";
 import "./daily.win.css";
 
 type Milestone = NonNullable<HomeDeals["progress"]>[number];
 
-/** What became of a milestone the paper showed: seen once, folded, or closed. */
-type Kept = "seen" | "folded" | "closed";
+/** What became of a milestone the paper showed: seen once, or closed. */
+type Kept = "seen" | "closed";
 
 const keptOf = (value: unknown): Record<string, Kept> | null => {
   if (typeof value !== "object" || value === null) return null;
   const kept: Record<string, Kept> = {};
   for (const [id, state] of Object.entries(value)) {
-    if (state === "seen" || state === "folded" || state === "closed") {
-      // Only a new visit folds a seen story. The reader can reopen it here.
-      kept[id] = state === "seen" ? "folded" : state;
-    }
+    // An older build also folded a story; it is one line now, so that is seen.
+    if (state === "closed") kept[id] = state;
+    else if (state === "seen" || state === "folded") kept[id] = "seen";
   }
   return kept;
 };
@@ -102,8 +109,11 @@ export function milestoneAmount(
  * Home answer. A record the reader may not read comes without a name and is
  * named by its kind. So no milestone sends a read of its own.
  */
-function useMilestoneRecord(milestone: Milestone, data: HomeDeals | undefined) {
-  const { locale } = useLocale();
+function milestoneRecord(
+  milestone: Milestone,
+  data: HomeDeals | undefined,
+  locale: Locale,
+) {
   const id = milestone.record_id;
   if (milestone.record_type !== "deal") {
     const lead = data?.leads.rows.find((l) => l.id === id);
@@ -197,7 +207,8 @@ function WinStory({
     <>
       <button
         type="button"
-        className="link-button daily-arrow-link"
+        className="link-button daily-quiet-link"
+        aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
         {t("daily.win.trail")}
@@ -272,9 +283,9 @@ const viewWord = (milestone: Milestone, t: Translator) =>
     : t("daily.win.viewLead");
 
 /**
- * The newest verified milestone, between the week and the lead: a small
- * engraving, the sentence, its date. The reader folds it to one line or closes
- * it; nothing is drawn on a day without one.
+ * The newest verified milestone, one line between the week and the lead: a
+ * small engraving, what happened, the record, its amount and day. The reader
+ * closes it; nothing is drawn on a day without one.
  */
 export function DailyWin({ data }: Readonly<{ data: HomeDeals | undefined }>) {
   const [kept, keep] = useKept();
@@ -291,8 +302,7 @@ export function DailyWin({ data }: Readonly<{ data: HomeDeals | undefined }>) {
       key={shown.event_id}
       milestone={shown}
       data={data}
-      state={kept[shown.event_id]}
-      onFold={(folded) => keep(shown.event_id, folded ? "folded" : "seen")}
+      entering={kept[shown.event_id] === undefined}
       onClose={() => keep(shown.event_id, "closed")}
     />
   );
@@ -301,81 +311,56 @@ export function DailyWin({ data }: Readonly<{ data: HomeDeals | undefined }>) {
 function WinStrip({
   milestone,
   data,
-  state,
-  onFold,
+  entering: first,
   onClose,
 }: Readonly<{
   milestone: Known;
   data: HomeDeals | undefined;
-  state: Kept | undefined;
-  onFold: (folded: boolean) => void;
+  /** It was never shown before in this browser. */
+  entering: boolean;
   onClose: () => void;
 }>) {
   const t = useT();
-  const folded = state === "folded";
   // Read once at mount: the first showing enters, every later one is still.
-  const [entering] = useState(state === undefined);
+  const [entering] = useState(first);
   const id = milestone.event_id;
   useEffect(() => markSeen(id), [id]);
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const record = useMilestoneRecord(milestone, data);
+  const record = milestoneRecord(milestone, data, locale);
   const said = headline(milestone, record.name, t);
-  const when = formatDayMonth(milestone.occurred_at, locale, zone);
   return (
     <section
       className="daily-win"
-      data-folded={folded || undefined}
       data-enter={entering || undefined}
       aria-label={t("daily.win.label")}
     >
-      {!folded && <DailyPlate scene={sceneOf(milestone)} />}
-      <div className="daily-win-text">
-        <div className="daily-win-title">
-          <Voice kind="update">
-            <em>{said.name}</em> {said.outcome}
-          </Voice>
-        </div>
-        {!folded && (
-          <p className="daily-win-proof">
-            {[when, stagesOf(milestone, t), record.amount]
-              .filter(Boolean)
-              .join(" · ")}
-            <WinStory
-              milestone={milestone}
-              data={data}
-              said={said}
-              href={record.href}
-            />
-            {record.href && (
-              <AppLink className="daily-arrow-link" href={record.href}>
-                {viewWord(milestone, t)}
-                <ArrowRight aria-hidden="true" />
-              </AppLink>
-            )}
-          </p>
-        )}
-      </div>
+      <DailyPlate scene={sceneOf(milestone)} />
+      <p className="daily-win-text">
+        <b className="daily-win-kind">{t(milestone.words.kind)}</b>
+        <strong className="daily-win-name">{said.name}</strong>
+        <span className="daily-win-proof t-num">
+          {[
+            record.amount,
+            stagesOf(milestone, t),
+            formatDayMonth(milestone.occurred_at, locale, zone),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+      </p>
       <div className="daily-win-tools">
-        {folded ? (
-          <button
-            type="button"
-            className="link-button"
-            onClick={() => onFold(false)}
-          >
-            {t("daily.win.unfold")}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="daily-icon-button"
-            aria-label={t("daily.win.fold")}
-            title={t("daily.win.fold")}
-            onClick={() => onFold(true)}
-          >
-            <Minus aria-hidden="true" />
-          </button>
+        {record.href && (
+          <AppLink className="daily-arrow-link" href={record.href}>
+            {viewWord(milestone, t)}
+          </AppLink>
         )}
+        <WinStory
+          milestone={milestone}
+          data={data}
+          said={said}
+          href={record.href}
+        />
         <button
           type="button"
           className="daily-icon-button"
@@ -390,96 +375,125 @@ function WinStrip({
   );
 }
 
-/** How many milestones the Deals column looks back on. */
-const MOVED_ROWS = 3;
+/** How many rows each column of the look back shows. */
+const LAST_ROWS = 2;
 
-/** The look back beside the deals: the newest milestones, each linked to its record. */
+type LastRow = Readonly<{
+  key: string;
+  /** What the row is about, and the control that opens it. */
+  title: ReactNode;
+  about?: string;
+  when: string;
+}>;
+
+/** One column of the paper's last row: a head and a few dated lines. */
+function LastColumn({
+  title,
+  rows,
+}: Readonly<{ title: string; rows: readonly LastRow[] }>) {
+  const { locale } = useLocale();
+  const phone = usePhoneViewport();
+  const titleId = useId();
+  const listId = useId();
+  const [open, setOpen] = useState(false);
+  if (!rows.length) return null;
+  // A phone keeps the heads and opens each on a press.
+  const shown = phone
+    ? open
+      ? rows
+      : []
+    : open
+      ? rows
+      : rows.slice(0, LAST_ROWS);
+  return (
+    <section className="daily-last-column" aria-labelledby={titleId}>
+      {phone ? (
+        <button
+          type="button"
+          id={titleId}
+          className="daily-fold-head daily-last-fold"
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          onClick={() => setOpen(!open)}
+        >
+          <span>{title}</span>{" "}
+          <span className="daily-count t-num">
+            {formatNumber(rows.length, locale)}
+          </span>
+          {open ? (
+            <ChevronUp aria-hidden="true" />
+          ) : (
+            <ChevronDown aria-hidden="true" />
+          )}
+        </button>
+      ) : (
+        <SectionHead column id={titleId} title={title} />
+      )}
+      {shown.length > 0 && (
+        <ul className="daily-last-rows" id={listId}>
+          {shown.map((row) => (
+            <li key={row.key}>
+              <span className="daily-last-title">{row.title}</span>
+              <span className="daily-last-when t-num">{row.when}</span>
+              {row.about && (
+                <span className="daily-last-about">{row.about}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!phone && (
+        <ShowMore
+          hidden={rows.length - LAST_ROWS}
+          open={open}
+          controls={listId}
+          onToggle={() => setOpen(!open)}
+        />
+      )}
+    </section>
+  );
+}
+
+/** The look back: what the reader moved forward, and what they sent that waits for an answer. */
 export function DailyMoved({
   data,
 }: Readonly<{ data: HomeDeals | undefined }>) {
   const t = useT();
-  const recent = newestFirst(data?.progress ?? []).slice(0, MOVED_ROWS);
-  const titleId = useId();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const files = recent.length
-    ? []
-    : sentFiles(data, locale, zone).slice(0, MOVED_ROWS);
-  if (!recent.length && !files.length) return null;
-  return (
-    <Card className="daily-moved" ariaLabelledBy={titleId}>
-      <p className="daily-moved-eyebrow">
-        {t(files.length ? "daily.moved.work" : "daily.moved.eyebrow")}
-      </p>
-      <Heading
-        size="medium"
-        as="h3"
-        id={titleId}
-        className="daily-moved-title t-editorial"
-      >
-        {t(files.length ? "daily.moved.awaiting" : "daily.moved.title")}
-      </Heading>
-      <ul>
-        {recent.map((milestone) => (
-          <MovedRow
-            key={milestone.event_id}
-            milestone={milestone}
-            data={data}
-          />
-        ))}
-        {files.map(([id, file]) => (
-          <li key={id}>
-            <p className="daily-moved-when t-num">
-              {[file.date, file.recipient].filter(Boolean).join(" · ")}
-            </p>
-            <p className="daily-moved-line">
-              <EmailReference subject={file.subject} />
-              <span className="daily-moved-kind">{t("daily.moved.sent")}</span>
-            </p>
-            <AppLink className="daily-arrow-link" href={waitingMessageHref(id)}>
-              {t("daily.moved.mail")}
-              <ArrowRight aria-hidden="true" />
-            </AppLink>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
-function MovedRow({
-  milestone,
-  data,
-}: Readonly<{
-  milestone: Known;
-  data: HomeDeals | undefined;
-}>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const record = useMilestoneRecord(milestone, data);
-  const said = headline(milestone, record.name, t);
-  return (
-    <li>
-      <p className="daily-moved-when t-num">
-        {[formatDayMonth(milestone.occurred_at, locale, zone), record.amount]
+  const moved = newestFirst(data?.progress ?? []).map((milestone): LastRow => {
+    const record = milestoneRecord(milestone, data, locale);
+    const { name } = headline(milestone, record.name, t);
+    return {
+      key: milestone.event_id,
+      title: record.href ? <AppLink href={record.href}>{name}</AppLink> : name,
+      about: [
+        t(milestone.words.kind),
+        [milestone.kind === "advanced" && stagesOf(milestone, t), record.amount]
           .filter(Boolean)
-          .join(" · ")}
-      </p>
-      <p className="daily-moved-line">
-        <b>{said.name}</b>
-        <span className="daily-moved-kind">
-          {milestone.kind === "advanced"
-            ? (stagesOf(milestone, t) ?? t(milestone.words.kind))
-            : t(milestone.words.kind)}
-        </span>
-      </p>
-      {record.href && (
-        <AppLink className="daily-arrow-link" href={record.href}>
-          {viewWord(milestone, t)}
-          <ArrowRight aria-hidden="true" />
+          .join(" · "),
+      ]
+        .filter(Boolean)
+        .join(": "),
+      when: formatDayMonth(milestone.occurred_at, locale, zone),
+    };
+  });
+  const sent = sentFiles(data, locale, zone).map(
+    ([id, file]): LastRow => ({
+      key: id,
+      title: (
+        <AppLink href={waitingMessageHref(id)}>
+          <EmailReference subject={file.subject} />
         </AppLink>
-      )}
-    </li>
+      ),
+      about: file.recipient,
+      when: file.date,
+    }),
+  );
+  return (
+    <>
+      <LastColumn title={t("daily.moved.title")} rows={moved} />
+      <LastColumn title={t("daily.moved.awaiting")} rows={sent} />
+    </>
   );
 }

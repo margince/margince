@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Layers, ListChecks, Server } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge } from "../../design-system/atoms";
+import { Layers, ListChecks, Server } from "../../design-system/icons";
 import { KeyedName } from "../../design-system/keyedname";
 import { Popover } from "../../design-system/popover";
 import { useT } from "../../i18n";

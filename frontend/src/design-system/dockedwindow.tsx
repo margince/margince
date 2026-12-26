@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ChevronUp, Maximize2, Minimize2, Minus, X } from "lucide-react";
 import {
   type KeyboardEvent,
   type PointerEvent,
@@ -18,6 +17,7 @@ import { useFocusHandoff } from "./focushandoff";
 import { focusableStandIn } from "./fold";
 import { Heading } from "./heading";
 import { IconAction } from "./iconaction";
+import { ChevronUp, Maximize2, Minimize2, Minus, X } from "./icons";
 import "./dockedwindow.css";
 
 /** How the window sits: at its own size, grown, or folded to its title bar. */

@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Copy, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
@@ -7,6 +6,7 @@ import { Button, TextInput } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
+import { CalendarDays, Copy, ExternalLink } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { SettingList, SettingRow } from "../../design-system/settingrow";

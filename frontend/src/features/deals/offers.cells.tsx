@@ -13,8 +13,8 @@ import { storedUnitOf, UnitPicker, unitChoiceOf } from "./productunit";
 import { useSavedDraft } from "./usesaveddraft";
 
 // A save that answers when its request settles, so a cell can tell an answer
-// from the draft it carried. A refused save rejects; its reason shows in the
-// line's row, and the cell keeps the refused text for the reader to fix.
+// from the draft it carried. A refused save rejects; its reason shows under
+// the line's row, and the cell keeps the refused text for the reader to fix.
 type LineSave<Value> = (value: Value) => Promise<unknown>;
 
 export function DescriptionCell({

@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation } from "@tanstack/react-query";
-import { Mail } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { api } from "../../api/client";
 import { Wordmark } from "../../components/auth-identity";
@@ -17,6 +16,7 @@ import { Callout } from "../../design-system/callout";
 import { ErrorLine } from "../../design-system/errorline";
 import { Eyebrow } from "../../design-system/eyebrow";
 import { Heading } from "../../design-system/heading";
+import { Mail } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { useFieldFaults } from "../../design-system/savepage";
 import { formatDateAbbrev } from "../../format/format";

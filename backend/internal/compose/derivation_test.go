@@ -271,3 +271,8 @@ func TestAHandleWithoutAnInstantStillResolves(t *testing.T) {
 			"tells the engine to read the frame's own", q.AsOf)
 	}
 }
+
+// reservedDerivationKeys are the query-string names a handle owns. Report
+// vocabularies may not squat on them, or a minted URL would be ambiguous.
+// Derived from here rather than restated, so adding a key updates the gate.
+var reservedDerivationKeys = []string{groupByKey, aggKey, nullPredicateKey, asOfKey, ratesKey, baseCurrencyKey, reservedDerivationColumn, reportingScopeKind, scopeIDKey, reportingHandleVersion}

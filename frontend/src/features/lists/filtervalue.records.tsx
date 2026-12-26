@@ -5,7 +5,6 @@
 // to add: the half of the filter value control that speaks in records rather
 // than in scalars.
 
-import { X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useEntityName } from "../../components/entityref.queries";
 import { Button } from "../../design-system/atoms";
@@ -13,6 +12,7 @@ import {
   type SearchResult,
   useDebouncedSearch,
 } from "../../design-system/debouncedsearch";
+import { X } from "../../design-system/icons";
 import { SuggestPopup, useSuggestList } from "../../design-system/suggestlist";
 import { useT } from "../../i18n";
 import "./filterbuilder.css";

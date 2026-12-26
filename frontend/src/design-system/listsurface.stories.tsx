@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Phone, Plus } from "lucide-react";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
@@ -11,6 +10,7 @@ import {
 } from "../testing/appliedfilterchecks";
 import { Button } from "./atoms";
 import { IconAction } from "./iconaction";
+import { Phone, Plus } from "./icons";
 import { countSays, TallyLine } from "./listhead";
 import { Menu, useCloseOnEscape } from "./listmenu";
 import { ListSurface, type ListView } from "./listsurface";

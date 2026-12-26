@@ -10,11 +10,7 @@ import type { HomeDealRow } from "../../lib/homedeals";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { BriefScreen } from "./brief";
-
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
+import { loadHomeDrawer } from "./brief.queue";
 
 afterEach(() => {
   cleanup();
@@ -52,6 +48,7 @@ async function openPane(row: HomeDealRow = reviewRow()): Promise<UserEvent> {
         last_activity_at: daysAgo(4),
       }),
   });
+  await loadHomeDrawer();
   render(<BriefScreen />);
   const user = userEvent.setup();
   await user.click(

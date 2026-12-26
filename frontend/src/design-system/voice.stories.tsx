@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { Button } from "./atoms";
-import { Voice, type VoiceKind } from "./voice";
+import { Voice, type VoiceKind, VoicePaper } from "./voice";
 
 const meta: Meta<typeof Voice> = {
   title: "Components/AI and provenance/Voice",
@@ -546,3 +546,19 @@ export const QuietDark: Story = { ...Quiet, globals: { theme: "dark" } };
 export const SentencePhone: Story = {
   globals: { viewport: { value: "phone" } },
 };
+
+// Home's paper: the same words as print, in the page's own ink.
+export const OnPaper: Story = {
+  render: () => (
+    <VoicePaper>
+      <div style={{ display: "grid", gap: "var(--space-3)" }}>
+        <Voice kind="suggestion">Ask Northwind for the signed scope.</Voice>
+        <span>
+          <Voice inline>Waiting for the first reply.</Voice>
+        </span>
+      </div>
+    </VoicePaper>
+  ),
+};
+
+export const OnPaperDark: Story = { ...OnPaper, globals: { theme: "dark" } };

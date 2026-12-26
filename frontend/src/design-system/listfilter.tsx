@@ -1,4 +1,3 @@
-import { ChevronDown, MoreVertical, UserRound } from "lucide-react";
 import {
   type ComponentProps,
   Fragment,
@@ -11,6 +10,7 @@ import { createPortal } from "react-dom";
 import { holdsEveryWord, searchWords } from "../format/collate";
 import { useT } from "../i18n";
 import { Radio } from "./atoms";
+import { ChevronDown, MoreVertical, UserRound } from "./icons";
 import { ChipValueList } from "./listfiltervalues";
 import { Menu, useAnchoredMenu } from "./listmenu";
 import type { FilterRowSegment, ListChip } from "./listsurface.dials";

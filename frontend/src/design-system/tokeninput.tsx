@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { X } from "lucide-react";
 import {
   type ClipboardEvent,
   type KeyboardEvent,
@@ -11,6 +10,7 @@ import {
 } from "react";
 import { isImeCommit } from "../lib/imecommit";
 import { Avatar } from "./avatar";
+import { X } from "./icons";
 import { usePeek } from "./peek";
 import { type Suggestion, SuggestPopup, useSuggestList } from "./suggestlist";
 import { tokenCard } from "./tokencard";

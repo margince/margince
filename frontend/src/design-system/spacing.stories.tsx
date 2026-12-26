@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Plus } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { Button, Field, TextInput } from "./atoms";
+import { Plus } from "./icons";
 import {
   describeLength,
   specimenColumn,

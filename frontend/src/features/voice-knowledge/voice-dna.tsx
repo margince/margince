@@ -1,5 +1,4 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { Lock } from "lucide-react";
 import {
   createContext,
   type ReactNode,
@@ -9,6 +8,7 @@ import {
 } from "react";
 import type { components } from "../../api/schema";
 import { VoiceKinds } from "../../components/voicekinds";
+import { Lock } from "../../design-system/icons";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { SettingList } from "../../design-system/settingrow";

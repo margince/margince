@@ -1,6 +1,6 @@
-import { Braces, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Button, Field, SegmentedControl } from "../../design-system/atoms";
+import { Braces, ChevronDown } from "../../design-system/icons";
 import { JsonField } from "../../design-system/jsonfield";
 import { Popover } from "../../design-system/popover";
 import { WriteRefused } from "../../design-system/querystates";

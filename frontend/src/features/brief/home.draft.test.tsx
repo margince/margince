@@ -33,11 +33,6 @@ import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { CONNECTED_ROSTER } from "../../testing/mailroster.testkit";
 import { BriefScreen } from "./brief";
 
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
-
 beforeEach(() => installComposeClock());
 
 afterEach(() => {

@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { api } from "../../api/client";
 import {
@@ -14,6 +13,7 @@ import { useSettledValue } from "../../design-system/debouncedsearch";
 import { DialogCancel } from "../../design-system/dialogcancel";
 import { Heading } from "../../design-system/heading";
 import { IconAction } from "../../design-system/iconaction";
+import { Trash2 } from "../../design-system/icons";
 import {
   Panel,
   PanelBody,

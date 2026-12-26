@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { SendHorizontal, TriangleAlert } from "lucide-react";
 import { Button } from "../../design-system/atoms";
+import { SendHorizontal, TriangleAlert } from "../../design-system/icons";
 import { StoryProviders } from "../../testing/story-utils";
 import "./scheduledsends.css";
 import { Named, RowNote } from "./scheduledsends.parts";

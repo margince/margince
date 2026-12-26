@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, Clock } from "lucide-react";
 import { useRef, useState } from "react";
 import { PageHeadAction } from "../../components/pageheadaction";
 import { AppLink } from "../../design-system/applink";
@@ -15,6 +14,7 @@ import {
 } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { CalendarClock, Clock } from "../../design-system/icons";
 import { PanelRow } from "../../design-system/panel";
 import { QueryStates, WriteRefused } from "../../design-system/querystates";
 import { VisibilityBadge } from "../../design-system/visibility";

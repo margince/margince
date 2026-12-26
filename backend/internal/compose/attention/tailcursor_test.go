@@ -131,10 +131,14 @@ func isMismatch(err error) bool {
 // laterCount is a task backlog whose count of the later window answers err.
 type laterCount struct {
 	windowRecorder
-	err error
+	calls int
+	err   error
 }
 
-func (c *laterCount) CountTasks(context.Context, TaskWindow) (int, error) { return 9, c.err }
+func (c *laterCount) CountTasks(context.Context, TaskWindow) (int, error) {
+	c.calls++
+	return 9, c.err
+}
 
 // A count that fails publishes no total for its category, which stays a floor
 // the page still says has more. It never publishes the failed count's number.
@@ -248,5 +252,25 @@ func TestCursorsResumeOnAnotherReplicaAndAfterARestart(t *testing.T) {
 	}
 	if string(cursorKeyFrom(nil)) == string(cursorKeyFrom(append([]byte(nil), rootKey...))) {
 		t.Error("a configured root key must sign under its own key, not the shared fallback")
+	}
+}
+
+func TestHomeSectionsDoNotCountTheUpcomingBacklog(t *testing.T) {
+	t.Parallel()
+	due := readInstant.AddDate(0, 0, 3)
+	var later []Task
+	for range upcomingCap {
+		later = append(later, Task{ID: ids.NewV7(), AssigneeID: &pageSeat, Subject: "Later", DueAt: &due})
+	}
+	today := Task{ID: ids.NewV7(), AssigneeID: &pageSeat, Subject: "Due", DueAt: &readInstant}
+	backlog := &laterCount{}
+	svc := NewService(stubApprovals{}, stubDuplicates{}, &stubTasks{rows: []Task{today}, upcoming: later}, stubReceipts{}, stubBriefing{},
+		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, fixedClock).WithTaskBacklog(backlog)
+	day, err := svc.readHomeDay(pageReader(), false)
+	if err != nil || len(day.Queue) != 1 || day.Queue[0].Id != today.ID.String() || backlog.calls != 0 {
+		t.Fatalf("Home read %d tasks with %d count calls: %v", len(day.Queue), backlog.calls, err)
+	}
+	if _, err := svc.Worklist(pageReader(), "", "", ids.UUID{}, 25, ""); err != nil || backlog.calls != 1 {
+		t.Fatalf("Worklist needs the full total, got %d count calls: %v", backlog.calls, err)
 	}
 }

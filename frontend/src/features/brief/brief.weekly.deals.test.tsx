@@ -31,7 +31,6 @@ it("lists won and lost deals with their outcome and amount, and a moved deal wit
     <StoryProviders>
       <Panel title="Closed deals" titleAction={<ClosedTotal review={week} />}>
         <ClosedDeals
-          review={week}
           deals={week.deals.filter((deal) => deal.outcome !== "moved")}
         />
       </Panel>
@@ -52,6 +51,6 @@ it("lists won and lost deals with their outcome and amount, and a moved deal wit
   expect(screen.getByText("lost")).toBeTruthy();
   expect(screen.getByText("€96,500.00")).toBeTruthy();
   expect(screen.getByText("—")).toBeTruthy();
-  expect(screen.getByText("Proposal sent")).toBeTruthy();
+  expect(screen.getByText(/→ Proposal sent$/)).toBeTruthy();
   expect(screen.getByText(/Won .* · Lost /)).toBeTruthy();
 });

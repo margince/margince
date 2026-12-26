@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CalendarDays } from "lucide-react";
 import { ChipFace, chipClass } from "./chipface";
+import { CalendarDays } from "./icons";
 import { Chip } from "./readings";
 
 // Check: a button drawn with the chip's classes and face matches the `Chip`

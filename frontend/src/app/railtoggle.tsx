@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useHoverIntent } from "../design-system/hoverintent";
+import { PanelLeftClose, PanelLeftOpen } from "../design-system/icons";
 import { useT } from "../i18n";
 import { ariaKeyShortcuts, binding } from "../lib/keymap";
 import type { TipState } from "./navrowtip";

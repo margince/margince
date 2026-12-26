@@ -171,7 +171,7 @@
      box and does not stand in for the layer the way a field's glow does. */
   box-shadow: none;
 }
-/* An icon a caller drops into a button arrives from lucide at its own default
+/* An icon a caller drops into a button arrives at a line icon's own default
    of 24px, which is taller than the 13.5px label beside it — 31 call sites
    shipped that way because Button has no icon slot to size one through. The
    size belongs to the control, not to the call site: a button knows how big its
@@ -311,7 +311,7 @@
   color: var(--btnInk);
 }
 /* The mark is another company's logo rather than one of our icons, so it keeps
-   the size `provider-mark.css` gives it. `.btn svg` sizes a lucide glyph to the
+   the size `provider-mark.css` gives it. `.btn svg` sizes a line icon to the
    label beside it, which is right for a glyph and wrong for a brand mark drawn
    to its own proportions. `.busy-mark` is ours and stays at the button's size,
    which is why this is scoped to the mark rather than to every svg. */
@@ -764,6 +764,10 @@ a:not([class]):focus-visible {
 .daily :is(.t-editorial, .heading[data-size].t-editorial) {
   font-family: var(--fontFamilySerif);
   font-weight: var(--fontWeightRegular);
+}
+/* A pane on the paper is a section of it, so its head takes the same face. */
+.daily .panel[data-paper] {
+  --fontFamilyHeading: var(--fontFamilySerif);
 }
 
 /* Mono is for code, and only for code: an element that IS code — `<code>`,

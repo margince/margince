@@ -1,10 +1,14 @@
-import { ClipboardCheck, Handshake, Lightbulb } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
 import { DismissClaimButton } from "../../components/claimdismiss";
 import { OpenTaskRow, openTaskOf } from "../../components/opentaskrow";
 import { TaskDetailDialog, useTaskUpdate } from "../../components/taskactions";
 import { Badge, Button, Checkbox } from "../../design-system/atoms";
+import {
+  ClipboardCheck,
+  Handshake,
+  Lightbulb,
+} from "../../design-system/icons";
 import {
   OverviewCard,
   OverviewList,

@@ -2,19 +2,19 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ExtensionDescriptor } from "@composition/extensions";
+import type { ReactNode } from "react";
+import { ActionRow } from "../design-system/actionrow";
+import { Badge, Button } from "../design-system/atoms";
 import {
   Camera,
   CheckSquare,
   ClipboardList,
   FileText,
-  type LucideIcon,
+  type LineIcon,
   MapPin,
   MessageSquare,
   Plug,
-} from "lucide-react";
-import type { ReactNode } from "react";
-import { ActionRow } from "../design-system/actionrow";
-import { Badge, Button } from "../design-system/atoms";
+} from "../design-system/icons";
 import { translate, useLocale } from "../i18n";
 import { grants } from "../lib/capability";
 import type { EntityKind } from "../lib/entity";
@@ -34,7 +34,7 @@ import { useMe } from "../lib/session";
  * The glyphs an entry may name. Mirrors extension.EntryIcons() in
  * backend/pkg/extension/entry.go, under backend/gates/frontendentryslots_test.go.
  */
-export const ENTRY_ICONS: Readonly<Record<string, LucideIcon>> = {
+export const ENTRY_ICONS: Readonly<Record<string, LineIcon>> = {
   "clipboard-list": ClipboardList,
   "file-text": FileText,
   "map-pin": MapPin,
@@ -49,7 +49,7 @@ export const ENTRY_ICONS: Readonly<Record<string, LucideIcon>> = {
  * Object.hasOwn: the map is an object literal, so a bare index would answer
  * "constructor" from the prototype.
  */
-export function entryIcon(name: string): LucideIcon | undefined {
+export function entryIcon(name: string): LineIcon | undefined {
   return Object.hasOwn(ENTRY_ICONS, name) ? ENTRY_ICONS[name] : undefined;
 }
 

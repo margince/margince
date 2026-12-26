@@ -8,11 +8,10 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { DailyHead } from "./daily";
+import { DailyHead } from "./daily.head";
 import { DailyRefresh } from "./daily.refresh";
 
-// The dateline's refresh: a glyph beside the preparation time on a desktop,
-// the worded button on a phone.
+// The ear's refresh: a glyph beside the preparation time, on a phone too.
 const meta: Meta<typeof DailyRefresh> = {
   title: "Shell/Home/Daily refresh",
   component: DailyRefresh,
@@ -31,7 +30,9 @@ const meta: Meta<typeof DailyRefresh> = {
     ),
   ],
   render: () => (
-    <DailyHead page="front" firstName="Sam" dials={null} data={dailyDay} />
+    <div className="daily">
+      <DailyHead tab="front" firstName="Sam" data={dailyDay} />
+    </div>
   ),
 };
 export default meta;

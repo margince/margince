@@ -1,14 +1,14 @@
+import type { ReactNode } from "react";
 import {
   CalendarDays,
   CheckSquare,
   FileText,
-  type LucideIcon,
+  type LineIcon,
   Mail,
   MessageSquare,
   Phone,
   StickyNote,
-} from "lucide-react";
-import type { ReactNode } from "react";
+} from "../design-system/icons";
 import { useT } from "../i18n";
 import { useProviderLabel } from "../lib/channelproviders";
 
@@ -30,7 +30,7 @@ import { useProviderLabel } from "../lib/channelproviders";
 // because an icon for a kind this build has never heard of can only be a guess
 // about the transport, and the envelope that used to stand there was the wrong
 // guess for every kind but one.
-export function interactionGlyph(kind: string | null | undefined): LucideIcon {
+export function interactionGlyph(kind: string | null | undefined): LineIcon {
   switch (kind) {
     case "email":
       return Mail;

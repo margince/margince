@@ -4,10 +4,10 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Mail } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
 import { stable } from "../format/collate";
 import { BADGE_JOBS, BADGE_TONES, Badge } from "./atoms";
+import { Mail } from "./icons";
 
 const here = dirname(fileURLToPath(import.meta.url));
 

@@ -37,7 +37,7 @@ describe("which changes can reach Home's first load", () => {
   it("does not reach a test or a file outside the frontend", () => {
     expect(
       homeReach([
-        "frontend/src/features/brief/brief.dials.test.tsx",
+        "frontend/src/features/brief/brief.glance.test.tsx",
         "docs/reference/make-targets.md",
       ]),
     ).toBeNull();

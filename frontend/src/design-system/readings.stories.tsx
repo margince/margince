@@ -2,19 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import {
-  Building2,
-  Globe,
-  Hash,
-  Link2,
-  Mail,
-  MapPin,
-  Users,
-} from "lucide-react";
 import { fn } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { Badge } from "./atoms";
 import { Avatar } from "./avatar";
+import { Building2, Globe, Hash, Link2, Mail, MapPin, Users } from "./icons";
 import { ProviderMark } from "./provider-mark";
 import { BarList, Chip, Meter, SparkBars, Sparkline } from "./readings";
 

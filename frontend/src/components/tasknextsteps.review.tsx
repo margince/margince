@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ClipboardCheck } from "lucide-react";
 import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
 import { linkVerb } from "../design-system/callaction";
+import { ClipboardCheck } from "../design-system/icons";
 import { activityDay } from "../format/activitywhen";
 import { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";

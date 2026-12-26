@@ -70,7 +70,6 @@ export function quietWords(
 export function leadKey(
   data: HomeDeals | undefined,
   front: DailyFront,
-  queue: readonly QueueEntry[],
   stale: boolean,
 ): string | undefined {
   const { advice } = front;
@@ -80,5 +79,5 @@ export function leadKey(
   if (lead.says === "pending") return lead.next?.key;
   if (lead.says !== "undelivered") return undefined;
   const key = `deal:${lead.deal.id}`;
-  return queue.find((entry) => namesEntry(entry, key))?.key;
+  return front.queue.find((entry) => namesEntry(entry, key))?.key;
 }

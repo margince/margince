@@ -84,7 +84,7 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 		job.Budget.MaxSteps, job.Budget.MaxOutputTokens = steps, room
 	}
 	job.HomeDraft = new(homereview.Draft)
-	res, err := s.home.Run(ctx, job)
+	res, err := s.home.Run(sellerday.WithoutLeadAdvice(ctx), job)
 	if err != nil && (!errors.Is(err, runner.ErrHomeCorrectionUnavailable) || errors.Is(err, apperrors.ErrConflict)) {
 		return review.Empty(), err
 	}
@@ -129,7 +129,7 @@ func (s *RunnerService) homeReadCheck(ctx context.Context, now time.Time, input 
 	return func(reads []homereview.ReadProof) bool {
 		// Discard aliases learned during verification if a new review is needed.
 		review, err := homereview.Prepare(input, now)
-		return err == nil && s.home != nil && s.home.VerifyHomeReads(ctx, homeJob(review, input.Language), reads)
+		return err == nil && s.home != nil && s.home.VerifyHomeReads(sellerday.WithoutLeadAdvice(ctx), homeJob(review, input.Language), reads)
 	}
 }
 

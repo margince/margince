@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/timeorder"
 )
 
 // HomeLeadSource reads the leads Home lists for the reader.
@@ -43,22 +44,7 @@ func (s *Service) readHomeLeads(ctx context.Context, page *contacts.LeadCardWind
 		leads, err = s.homeLeads.HomeLeads(ctx, page)
 		return err
 	})
-	return withoutShownContacts(leads, page.ShownContacts), err
-}
-
-// withoutShownContacts leaves out the leads whose address belongs to a contact
-// one of the deal rows shows. Such a lead appears under that deal only.
-func withoutShownContacts(leads []contacts.HomeLead, shown []ids.UUID) []contacts.HomeLead {
-	if len(shown) == 0 {
-		return leads
-	}
-	kept := leads[:0]
-	for _, lead := range leads {
-		if !slices.ContainsFunc(lead.ContactIDs, func(id ids.UUID) bool { return slices.Contains(shown, id) }) {
-			kept = append(kept, lead)
-		}
-	}
-	return kept
+	return leads, err
 }
 
 // WithHomeLeads binds the reader of Home's lead rows. Unbound, that section answers failed.
@@ -69,75 +55,79 @@ func (s *Service) WithHomeLeads(src HomeLeadSource) *Service {
 
 // homeLeadDay is the reader's day the lead rows are judged against.
 type homeLeadDay struct {
-	represented map[string]bool
-	asOf        time.Time
-	loc         *time.Location
-	brief       *time.Time
-	review      *briefapi.HomeReview
+	represented  map[string]bool
+	instructions map[string]*string
+	asOf         time.Time
+	loc          *time.Location
+	brief        *time.Time
+	review       *briefapi.HomeReview
 }
 
 // LeadOrder shares the Home and Worklist order with the personal list,
 // including quiet leads beyond the display limit.
 func LeadOrder(leads []contacts.HomeLead, now time.Time, review *briefapi.HomeReview) []ids.UUID {
-	section, folded := rankLeads(leads, homeLeadDay{asOf: now, loc: now.Location(), review: review})
+	ranked := rankLeads(leads, homeLeadDay{asOf: now, loc: now.Location(), review: review})
 	order := make([]ids.UUID, 0, len(leads))
-	for _, row := range section.Rows {
-		order = append(order, ids.UUID(row.Id))
+	for _, entry := range ranked.shown {
+		order = append(order, entry.lead.ID)
 	}
-	if section.Waiting != nil {
-		for _, row := range *section.Waiting {
-			order = append(order, ids.UUID(row.Id))
-		}
+	for _, lead := range ranked.waiting {
+		order = append(order, lead.ID)
 	}
-	for _, entry := range folded {
+	for _, entry := range ranked.folded {
 		order = append(order, entry.lead.ID)
 	}
 	return order
 }
 
-func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) briefapi.HomeLeads {
-	out, _ := rankLeads(leads, day)
-	return out
+type rankedLeads struct {
+	shown, folded []homeLeadEntry
+	waiting       []*contacts.HomeLead
+	dormant       int
 }
 
-func rankLeads(leads []contacts.HomeLead, day homeLeadDay) (briefapi.HomeLeads, []homeLeadEntry) {
-	var shown []homeLeadEntry
-	dormant := 0
+func rankLeads(leads []contacts.HomeLead, day homeLeadDay) rankedLeads {
+	var ranked rankedLeads
 	decisions := leadDecisions(day.review)
 	stale := make(map[string]bool)
-	var folded []homeLeadEntry
-	var waiting []contacts.HomeLead
 	for i := range leads {
-		lead := leads[i]
+		lead := &leads[i]
 		if lead.AssessmentStatus == "dormant" && lead.NextTaskDueAt == nil && lead.NextTaskSubject == nil {
-			dormant++
+			ranked.dormant++
 			continue
 		}
 		d, assessed := decisions[lead.ID.String()]
-		if assessed && leadDecisionExpired(lead, day.review.AsOf) {
+		if assessed && leadDecisionExpired(*lead, day.review.AsOf) {
 			stale[lead.ID.String()] = true
 			d, assessed = briefapi.HomeDecision{}, false
 		}
 		if !lead.HasEmail || lead.OwnerID == nil || lead.LastInboundAt == nil || !contacts.LeadStatus(lead.Status).Open() {
 			d.SuggestDeal = nil
 		}
-		state, due, fresh := reviewedLeadState(lead, day, d, assessed)
+		state, due, fresh := reviewedLeadState(*lead, day, d, assessed)
 		if due {
-			shown = append(shown, homeLeadEntry{lead: lead, state: state, decision: d, fresh: fresh})
+			ranked.shown = append(ranked.shown, homeLeadEntry{lead: lead, state: state, decision: d, fresh: fresh})
 			continue
 		}
-		if repliedToday(lead, day) {
-			waiting = append(waiting, lead)
+		if repliedToday(*lead, day) {
+			ranked.waiting = append(ranked.waiting, lead)
 			continue
 		}
-		folded = append(folded, quietEntry(lead, d, day.asOf))
+		ranked.folded = append(ranked.folded, quietEntry(lead, d, day.asOf))
 	}
 	if len(stale) > 0 {
 		dropDecisions(day.review, "lead:", stale)
 	}
 
-	slices.SortStableFunc(folded, compareFoldedLeads)
-	return presentLeads(day, shown, folded, waiting, dormant), folded
+	ranks := ReviewedRanks(day.review)
+	slices.SortFunc(ranked.shown, func(a, b homeLeadEntry) int {
+		return compareHomeLeads(a, b, ranks)
+	})
+	slices.SortFunc(ranked.waiting, func(a, b *contacts.HomeLead) int {
+		return cmp.Or(a.LastOutboundAt.Compare(*b.LastOutboundAt), slices.Compare(a.ID[:], b.ID[:]))
+	})
+	slices.SortStableFunc(ranked.folded, compareFoldedLeads)
+	return ranked
 }
 
 func reviewedLeadState(lead contacts.HomeLead, day homeLeadDay, d briefapi.HomeDecision, assessed bool) (briefapi.HomeLeadRowState, bool, *time.Time) {
@@ -161,57 +151,35 @@ func reviewedLeadState(lead contacts.HomeLead, day homeLeadDay, d briefapi.HomeD
 	return state, due, fresh
 }
 
-func presentLeads(day homeLeadDay, shown, folded []homeLeadEntry, waiting []contacts.HomeLead, dormant int) briefapi.HomeLeads {
-	slices.SortFunc(shown, compareHomeLeads)
+func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) briefapi.HomeLeads {
+	ranked := rankLeads(leads, day)
 	out := briefapi.HomeLeads{
-		Rows: make([]briefapi.HomeLeadRow, 0, len(shown)), Folded: homeLeadFold(folded, day.loc), Waiting: homeLeadWaiting(waiting),
+		Rows: make([]briefapi.HomeLeadRow, 0, len(ranked.shown)), Folded: homeLeadFold(ranked.folded, day.loc), Waiting: homeLeadWaiting(ranked.waiting),
 	}
-	if len(shown) == 0 {
-		out.Prospects = reviewedProspects(folded, day.loc)
+	if len(ranked.shown) == 0 {
+		out.Prospects = reviewedProspects(ranked.folded, day.loc)
 	}
-	if dormant > 0 {
-		out.DormantCount = &dormant
+	if ranked.dormant > 0 {
+		out.DormantCount = new(ranked.dormant)
 	}
-	for rank, entry := range shown {
-		out.Rows = append(out.Rows, homeLeadRow(entry, rank, day))
-		if day.represented != nil && entry.state == briefapi.HomeLeadRowStateAttemptDue && entry.lead.NextTaskID != nil {
+	for rank, entry := range ranked.shown {
+		row := homeLeadRow(entry, rank, day)
+		out.Rows = append(out.Rows, row)
+		if row.NextAttempt != nil && day.represented != nil && entry.state == briefapi.HomeLeadRowStateAttemptDue && entry.lead.NextTaskID != nil {
 			day.represented[entry.lead.NextTaskID.String()] = true
 		}
-	}
-	// A review cannot displace a newer inquiry with an old recommendation.
-	firstOlder := 0
-	for firstOlder < len(shown) && shown[firstOlder].fresh != nil {
-		firstOlder++
-	}
-	orderReviewedLeads(out.Rows[firstOlder:], day.review)
-	for i := range out.Rows {
-		out.Rows[i].Rank = i
 	}
 	return out
 }
 
 type homeLeadEntry struct {
-	lead     contacts.HomeLead
+	lead     *contacts.HomeLead
 	state    briefapi.HomeLeadRowState
 	decision briefapi.HomeDecision
 	preview  int
 	// engaged says a message, a meeting or confirmed evidence still raises the lead.
 	engaged bool
 	fresh   *time.Time
-}
-
-func quietEntry(lead contacts.HomeLead, d briefapi.HomeDecision, now time.Time) homeLeadEntry {
-	return homeLeadEntry{lead: lead, decision: d, preview: quietLeadPriority(lead, d, now), engaged: lead.CurrentEngagement(now)}
-}
-
-// ReviewLead keeps today's replies for context even when no action is due.
-func ReviewLead(lead contacts.HomeLead, now time.Time) (briefapi.HomeLeadRowState, bool) {
-	day := homeLeadDay{asOf: now, loc: now.Location()}
-	state, due := homeLeadState(lead, day)
-	if !due && freshInquiry(lead, now) != nil {
-		return briefapi.HomeLeadRowStateAnswered, true
-	}
-	return state, due || repliedToday(lead, day)
 }
 
 // homeLeadState says whether the lead owes an action today, and which one.
@@ -249,13 +217,10 @@ func repliedToday(lead contacts.HomeLead, day homeLeadDay) bool {
 }
 
 // homeLeadWaiting lists the leads that wait for an answer, the oldest reply first.
-func homeLeadWaiting(waiting []contacts.HomeLead) *[]briefapi.HomeLeadWaiting {
+func homeLeadWaiting(waiting []*contacts.HomeLead) *[]briefapi.HomeLeadWaiting {
 	if len(waiting) == 0 {
 		return nil
 	}
-	slices.SortFunc(waiting, func(a, b contacts.HomeLead) int {
-		return cmp.Or(a.LastOutboundAt.Compare(*b.LastOutboundAt), slices.Compare(a.ID[:], b.ID[:]))
-	})
 	out := make([]briefapi.HomeLeadWaiting, 0, len(waiting))
 	for _, lead := range waiting {
 		out = append(out, briefapi.HomeLeadWaiting{
@@ -265,36 +230,43 @@ func homeLeadWaiting(waiting []contacts.HomeLead) *[]briefapi.HomeLeadWaiting {
 	return &out
 }
 
-// ReviewLeadOrder gives the review's limited space to first replies and then
-// the same leads Home would show before their assessments arrive.
-func ReviewLeadOrder(leads []contacts.HomeLead, now time.Time) []contacts.HomeLead {
-	latest := func(l contacts.HomeLead) *time.Time {
-		if newestFirst(l.LastInboundAt, l.LastOutboundAt) < 0 {
+// ReviewLead carries the same state that determined the record's place in the prompt.
+type ReviewLead struct {
+	*contacts.HomeLead
+	State   briefapi.HomeLeadRowState
+	Visible bool
+}
+
+// ReviewLeadOrder keeps today's replies for context even when no action is due.
+func ReviewLeadOrder(leads []contacts.HomeLead, now time.Time) []ReviewLead {
+	day := homeLeadDay{asOf: now, loc: now.Location()}
+	out := make([]ReviewLead, 0, len(leads))
+	var folded []homeLeadEntry
+	for i, lead := range leads {
+		state, due := homeLeadState(lead, day)
+		if !due && freshInquiry(lead, now) != nil {
+			state, due = briefapi.HomeLeadRowStateAnswered, true
+		}
+		if due || repliedToday(lead, day) {
+			out = append(out, ReviewLead{&leads[i], state, true})
+		} else {
+			folded = append(folded, quietEntry(&leads[i], briefapi.HomeDecision{}, now))
+		}
+	}
+	latest := func(l ReviewLead) *time.Time {
+		if timeorder.NewestFirst(l.LastInboundAt, l.LastOutboundAt) < 0 {
 			return l.LastInboundAt
 		}
 		return l.LastOutboundAt
 	}
-	pending := func(l contacts.HomeLead) homeLeadEntry { return quietEntry(l, briefapi.HomeDecision{}, now) }
-	out := slices.Clone(leads)
-	slices.SortStableFunc(out, func(a, b contacts.HomeLead) int {
-		_, activeA := ReviewLead(a, now)
-		_, activeB := ReviewLead(b, now)
-		if activeA != activeB {
-			return leadRank(activeA) - leadRank(activeB)
-		}
-		if activeA {
-			return cmp.Or(firstReplyOrder(replyOrder{a.OwesReply, a.Deadline}, replyOrder{b.OwesReply, b.Deadline}), newestFirst(latest(a), latest(b)))
-		}
-		return compareFoldedLeads(pending(a), pending(b))
+	slices.SortStableFunc(out, func(a, b ReviewLead) int {
+		return cmp.Or(firstReplyOrder(replyOrder{a.OwesReply, a.Deadline}, replyOrder{b.OwesReply, b.Deadline}), timeorder.NewestFirst(latest(a), latest(b)))
 	})
-	return out
-}
-
-func leadRank(preferred bool) int {
-	if preferred {
-		return 0
+	slices.SortStableFunc(folded, compareFoldedLeads)
+	for _, entry := range folded {
+		out = append(out, ReviewLead{HomeLead: entry.lead})
 	}
-	return 1
+	return out
 }
 
 type replyOrder struct {
@@ -304,9 +276,15 @@ type replyOrder struct {
 
 func firstReplyOrder(a, b replyOrder) int {
 	if a.owed && b.owed {
-		return compareTimes(a.deadline, b.deadline)
+		return timeorder.SoonestFirst(a.deadline, b.deadline)
 	}
-	return leadRank(a.owed) - leadRank(b.owed)
+	if a.owed {
+		return -1
+	}
+	if b.owed {
+		return 1
+	}
+	return 0
 }
 
 // A repeat inquiry deserves a day in view even when it calls for no sales reply.
@@ -321,16 +299,22 @@ func freshInquiry(l contacts.HomeLead, now time.Time) *time.Time {
 	return at
 }
 
-func compareHomeLeads(a, b homeLeadEntry) int {
-	if c := newestFirst(a.fresh, b.fresh); c != 0 {
+func compareHomeLeads(a, b homeLeadEntry, ranks reviewRanks) int {
+	if c := timeorder.NewestFirst(a.fresh, b.fresh); c != 0 {
 		return c
+	}
+	// A review cannot displace a fresh inquiry, even when two arrived together.
+	if a.fresh == nil {
+		if c := cmp.Compare(ranks[b.decision.Obligation], ranks[a.decision.Obligation]); c != 0 {
+			return c
+		}
 	}
 	waitingA, waitingB := a.state == briefapi.HomeLeadRowStateReplyDue, b.state == briefapi.HomeLeadRowStateReplyDue
 	if c := firstReplyOrder(replyOrder{waitingA, a.lead.Deadline}, replyOrder{waitingB, b.lead.Deadline}); c != 0 {
 		return c
 	}
 	if !waitingA {
-		if c := compareTimes(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt); c != 0 {
+		if c := timeorder.SoonestFirst(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt); c != 0 {
 			return c
 		}
 	}
@@ -339,60 +323,6 @@ func compareHomeLeads(a, b homeLeadEntry) int {
 		a.lead.CreatedAt.Compare(b.lead.CreatedAt),
 		slices.Compare(a.lead.ID[:], b.lead.ID[:]),
 	)
-}
-
-// compareTimes puts the earlier instant first and a missing one last.
-func compareTimes(a, b *time.Time) int {
-	if a == nil || b == nil {
-		return leadRank(a != nil) - leadRank(b != nil)
-	}
-	return a.Compare(*b)
-}
-
-func newestFirst(a, b *time.Time) int {
-	if a == nil || b == nil {
-		return compareTimes(a, b)
-	}
-	return b.Compare(*a)
-}
-
-const sharedThreadPriority = 1
-
-// A shared thread comes after buyer messages and promises. It adds no work.
-func quietLeadPriority(lead contacts.HomeLead, d briefapi.HomeDecision, now time.Time) int {
-	switch {
-	case outsideSales(d.LeadIntent), contacts.LeadNotice(commonapi.LeadAssessmentStatus(lead.AssessmentStatus)):
-		return 0
-	case lead.RecentEnquiry(now) && (lead.LastOutboundAt == nil || lead.WroteAgain()):
-		return 4
-	case lead.NextTaskDueAt != nil, lead.NextTaskSubject != nil, lead.UpcomingMeeting != nil:
-		return 3
-	case lead.RecentEnquiry(now):
-		return 2
-	case lead.SharedEmailAt != nil && d.Action != briefapi.HomeDecisionActionSkip:
-		return sharedThreadPriority
-	}
-	return 0
-}
-
-func compareFoldedLeads(a, b homeLeadEntry) int {
-	if a.preview != b.preview {
-		return cmp.Compare(b.preview, a.preview)
-	}
-	if a.lead.SharedEmailAt != nil && b.lead.SharedEmailAt != nil && a.preview == sharedThreadPriority {
-		if c := b.lead.SharedEmailAt.Compare(*a.lead.SharedEmailAt); c != 0 {
-			return c
-		}
-	}
-	if a.preview > 0 {
-		if c := cmp.Or(compareTimes(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt), newestFirst(a.lead.LastInboundAt, b.lead.LastInboundAt)); c != 0 {
-			return c
-		}
-	}
-	return cmp.Or(quietPriority(a)-quietPriority(b), cmp.Compare(b.lead.Score, a.lead.Score),
-		colleagueLeadRank(a.decision)-colleagueLeadRank(b.decision),
-		newestFirst(a.lead.LastActivityAt, b.lead.LastActivityAt),
-		b.lead.CreatedAt.Compare(a.lead.CreatedAt), slices.Compare(a.lead.ID[:], b.lead.ID[:]))
 }
 
 func homeLeadFold(folded []homeLeadEntry, loc *time.Location) *briefapi.HomeLeadsFolded {
@@ -412,6 +342,9 @@ func homeLeadFold(folded []homeLeadEntry, loc *time.Location) *briefapi.HomeLead
 				row.ActivityYear = new(lead.LastActivityAt.In(loc).Year())
 			}
 			row.PreviewBasis = previewBasis(entry)
+			if row.PreviewBasis != nil && *row.PreviewBasis == briefapi.HomeQuietLeadPreviewBasisTask {
+				row.NextAttempt = homeLeadAttempt(lead, nil)
+			}
 			if entry.preview == sharedThreadPriority {
 				row.SharedEmailAt, row.SharedEmailPrecision = lead.SharedEmailAt, lead.SharedEmailPrecision
 			}
@@ -431,7 +364,7 @@ func leadSummary(entry homeLeadEntry) briefapi.HomeQuietLead {
 	row := briefapi.HomeQuietLead{
 		Id: openapi_types.UUID(lead.ID), Name: lead.Name, Company: lead.Company, Score: lead.Score,
 		ScoreHidden: lead.ScoreHidden, ScoreReason: lead.ScoreReason, ScoreOverrideReason: lead.ScoreOverrideReason, LeadIntent: entry.decision.LeadIntent, LeadEngagement: entry.decision.LeadEngagement,
-		ArrivedAt: &lead.CreatedAt, LastInboundAt: lead.LastInboundAt, LastInboundPrecision: lead.LastInboundPrecision,
+		ArrivedAt: new(lead.CreatedAt), LastInboundAt: lead.LastInboundAt, LastInboundPrecision: lead.LastInboundPrecision,
 	}
 	if status := commonapi.LeadAssessmentStatus(lead.AssessmentStatus); status.Valid() {
 		row.AssessmentStatus = &status

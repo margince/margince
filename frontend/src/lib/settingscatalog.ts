@@ -1,7 +1,7 @@
 // The settings catalog: which pages exist, where each sits, and what a reader
 // must hold to open it.
 //
-// PURE DATA AND PURE FUNCTIONS. No React, no lucide, no imports that reach a
+// Pure data and pure functions. No React, no icons, no imports that reach a
 // card. That is what lets the four surfaces which must agree — the rail, the
 // command palette, search, and the page itself — resolve from one table instead
 // of four opinions. They have disagreed before: the rail and the palette each

@@ -11,6 +11,7 @@ import { MeetingCalendarCard } from "./meeting-calendar";
 import { GuestViewCard } from "./meeting-guest-view";
 import { BookingLinksCard } from "./meeting-links";
 import { MeetingSetupCard } from "./meeting-setup";
+import { TeamLinksCard, TeamRequestsCard } from "./meeting-team";
 
 // Each Meetings card alone, in the states the page composes them in. The
 // whole page is in meeting-settings.stories.tsx.
@@ -207,4 +208,47 @@ export const GuestViewLongName: Story = {
   render: bookingFrame(() => (
     <GuestViewCard profile={{ ...bookingProfile, title: longTitle }} />
   )),
+};
+
+const TEAM_CANDIDATES = [
+  { user_id: "0198f011-bbbb-7000-8000-000000000001", name: "Grace Hopper" },
+  { user_id: "0198f011-bbbb-7000-8000-000000000002", name: "Alan Turing" },
+];
+
+/** A link one colleague has confirmed and one has not, so it takes no bookings. */
+export const TeamLinks: Story = {
+  render: bookingFrame(() => <TeamLinksCard hostName="Ada Lovelace" />, {
+    "GET /scheduling/team-candidates": () => jsonResponse(TEAM_CANDIDATES),
+    "GET /scheduling/team-links": () =>
+      jsonResponse([
+        {
+          id: "0198f011-bbbb-7000-8000-000000000005",
+          title: "Meet Ada Lovelace, Grace Hopper and Alan Turing",
+          enabled: true,
+          slug: "team-slug",
+          public_url: "https://crm.example.com/book/team-slug",
+          blocker: "team_not_ready",
+          team_members: [
+            { ...TEAM_CANDIDATES[0], state: "confirmed" },
+            { ...TEAM_CANDIDATES[1], state: "pending" },
+          ],
+        },
+      ]),
+  }),
+};
+
+/** A colleague's link that waits for this reader's answer. */
+export const TeamRequests: Story = {
+  render: bookingFrame(() => <TeamRequestsCard />, {
+    "GET /scheduling/team-requests": () =>
+      jsonResponse([
+        {
+          page_id: "0198f011-bbbb-7000-8000-000000000004",
+          host_user_id: "0198f011-bbbb-7000-8000-000000000003",
+          host_name: "Ada Lovelace",
+          title: "Discovery call",
+          state: "pending",
+        },
+      ]),
+  }),
 };

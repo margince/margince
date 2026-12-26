@@ -16,9 +16,9 @@ import type { MessageKey } from "../i18n/en";
 import { looksLikeEmail } from "./emailshape";
 import { recordRoute } from "./entity";
 import type { HomeDealRow, HomeDealState } from "./homedeals";
+import { reviewCopy } from "./reviewcopy";
 import { routeHash } from "./router";
 
-/** What colours the row's mark: a deal's state, or Other work. */
 export type HomeMark =
   | "act_now"
   | "suggested"
@@ -34,7 +34,6 @@ export type HomeRowAmount =
 /** A line under the sentence: a colleague's part, or why the action is held. */
 export type HomeRowNote = Readonly<{ tone: "info" | "warning"; text: string }>;
 
-/** The reader's words, clock and zone: what a row's text is made from. */
 export type RowWords = Readonly<{
   t: Translator;
   locale: Locale;
@@ -44,7 +43,6 @@ export type RowWords = Readonly<{
   now: number;
 }>;
 
-/** The five states, in the order Home lists and filters them. */
 export const DEAL_STATES = [
   "act_now",
   "suggested",
@@ -73,7 +71,7 @@ function labelName(label?: string | null) {
 const shortName = (name: string | undefined) =>
   labelName(shortNameOf(labelName(name) ?? "")) ?? "";
 
-function sourceName(row: HomeDealRow) {
+export function sourceName(row: HomeDealRow) {
   const party = row.source.party;
   return (
     labelName(party?.name) ||
@@ -83,7 +81,6 @@ function sourceName(row: HomeDealRow) {
   );
 }
 
-/** The day or the clock a due time reads as: "11:00", "today", "15 Dec". */
 export function whenText(
   at: string,
   hasTime: boolean,
@@ -95,7 +92,6 @@ export function whenText(
   if (sameDay) {
     return hasTime ? formatTimeOfDay(at, locale, zone) : t("home.due.today");
   }
-  // Date and time stay on one line.
   return formatDueCompact(
     at,
     hasTime,
@@ -153,7 +149,6 @@ const SOURCE_KIND: Record<string, MessageKey> = {
   readiness: "home.source.readiness",
 };
 
-/** Today and yesterday are said as the day word and the time, the rest as a date. */
 function sourceWhen(at: string, { locale, zone, now }: RowWords): string {
   const days = calendarDaysUntil(at, zone, new Date(now));
   if (days === 0 || days === -1) {
@@ -166,8 +161,6 @@ function sourceWhen(at: string, { locale, zone, now }: RowWords): string {
   return formatDueCompact(at, true, locale, zone, undefined, new Date(now));
 }
 
-// The source line names the mail, call or meeting a request or exchange rests
-// on. Each has a form with the buyer's name and one without.
 const ACTIVITY_SOURCE: Record<string, readonly [MessageKey, MessageKey]> = {
   email: ["home.source.mailFrom", "home.source.mailFromAnon"],
   message: ["home.source.mailFrom", "home.source.mailFromAnon"],
@@ -189,7 +182,6 @@ function taskSource(source: HomeDealRow["source"], words: RowWords): string[] {
 const present = (facts: readonly (string | undefined)[]): string[] =>
   facts.filter((fact): fact is string => !!fact);
 
-/** The facts of the one source line: what it is, who, and when. */
 export function sourceFacts(row: HomeDealRow, words: RowWords): string[] {
   const { source } = row;
   const { t } = words;
@@ -270,7 +262,6 @@ export type DealWords = Readonly<{
   quote?: string;
 }>;
 
-/** `dealWords` as one line of text. */
 export function dealSentence(
   row: HomeDealRow,
   t: Translator,
@@ -279,7 +270,15 @@ export function dealSentence(
   return [said, plain, quote].filter(Boolean).join(" · ") || undefined;
 }
 
+export function dealTaskInstructions(row: HomeDealRow) {
+  if (row.private_check || row.action?.kind !== "open_task") return;
+  if (row.pause_ends_at || row.source.delivery_issue) return;
+  return row.source.task_instructions?.trim();
+}
+
 export function dealWords(row: HomeDealRow, t: Translator): DealWords {
+  const instructions = dealTaskInstructions(row);
+  if (instructions) return { said: instructions, step: true };
   const { text, made_by } = row.sentence;
   const excerpt = row.source.email_excerpt;
   if (text && excerpt && made_by === "rule") {
@@ -291,7 +290,6 @@ export function dealWords(row: HomeDealRow, t: Translator): DealWords {
   return { said: words, step: asksForAStep(row, words) };
 }
 
-// An absence as the server marks it, or a failed send, which is a fault.
 function isPlainFact({ source, sentence }: HomeDealRow): boolean {
   return (
     sentence.states_absence === true ||
@@ -312,7 +310,10 @@ function asksForAStep(row: HomeDealRow, words: string | undefined): boolean {
 }
 
 function ownWords(row: HomeDealRow): string | undefined {
-  if (!row.sentence.text) return row.source.task_title;
+  const { sentence } = row;
+  const text =
+    sentence.made_by === "model" ? reviewCopy(sentence.text) : sentence.text;
+  if (!text) return row.source.task_title;
   // The live due time outlasts the relative date written in the brief.
   if (
     row.state === "scheduled" &&
@@ -322,8 +323,7 @@ function ownWords(row: HomeDealRow): string | undefined {
     !row.pause_ends_at
   )
     return undefined;
-  // The dated source already explains a review. The rule cannot tell whether
-  // the reader saw it, and the Review chip already names the action.
+  // The dated source and Review chip already explain the action.
   if (
     row.state === "review" &&
     row.source.kind === "review" &&
@@ -334,24 +334,25 @@ function ownWords(row: HomeDealRow): string | undefined {
   )
     return undefined;
   const task = row.source.task_title;
-  if (!task || task === row.sentence.text) return row.sentence.text;
+  if (!task || task === text) return text;
   return row.pause_ends_at || row.sentence.made_by === "model"
-    ? `${task} · ${row.sentence.text}`
+    ? `${task} · ${text}`
     : task;
 }
 
-/**
- * The row for what it says besides its task, or nothing when it says no more.
- * The rule's own line for a task only counts its due day, which the task gives.
- */
+// The task already gives the due date. Keep only additional context.
 export function besideTheTask(row: HomeDealRow): HomeDealRow | undefined {
   const { task_title: task, email_excerpt: excerpt } = row.source;
   if (!task?.trim()) return row;
   const { made_by, text } = row.sentence;
   const own = made_by === "model" || row.pause_ends_at || excerpt;
-  return own && text && text !== task
-    ? { ...row, source: { ...row.source, task_title: undefined } }
-    : undefined;
+  if (!own || !text || text === task) return;
+  const source = {
+    ...row.source,
+    task_title: undefined,
+    task_instructions: undefined,
+  };
+  return { ...row, source };
 }
 
 function colleagueName(row: HomeDealRow, party: { id: string; name: string }) {
@@ -420,10 +421,7 @@ export function softNotes(row: HomeDealRow, t: Translator): HomeRowNote[] {
   return soft ? [{ tone: "info", text: t(`home.soft.${soft.kind}`) }] : [];
 }
 
-// `consent_unread` in the contact's `missing` list: the permission could not be
-// checked. It is not the same as `consent_recorded: false`, which keeps the
-// button. The code reads the list as plain strings, so a value the contract
-// adds later does not need a new type here.
+// An unread permission differs from recorded refusal, which keeps the button.
 export function consentUnread(row: HomeDealRow): boolean {
   const missing: readonly string[] = row.contact?.missing ?? [];
   return missing.includes("consent_unread");

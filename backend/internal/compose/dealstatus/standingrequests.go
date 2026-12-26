@@ -7,8 +7,6 @@ package dealstatus
 // evidence contradicts. Both read stored data only.
 
 import (
-	"bytes"
-	"slices"
 	"time"
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
@@ -17,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/requestkey"
+	"github.com/margince/margince/backend/internal/shared/kernel/timeorder"
 )
 
 // mergeSameRequest keeps one request for a thing the buyer asked twice.
@@ -32,7 +31,7 @@ func mergeSameRequest(list []obligation, open int, x standingExtras) ([]obligati
 			continue
 		}
 		keep, fold := mail, call
-		if newerRequest(list[call], list[mail]) {
+		if timeorder.NewestFirst(list[call].at, list[mail].at) < 0 {
 			keep, fold = call, mail
 		}
 		list[keep].folded = append(append(list[keep].folded, list[fold].id), list[fold].folded...)
@@ -70,23 +69,11 @@ func newestRequestByChannel(list []obligation, x standingExtras) map[sameRequest
 		if newest[k] == nil {
 			newest[k] = map[bool]int{}
 		}
-		if j, seen := newest[k][spoken]; !seen || newerRequest(o, list[j]) {
+		if j, seen := newest[k][spoken]; !seen || timeorder.NewestFirst(o.at, list[j].at) < 0 {
 			newest[k][spoken] = i
 		}
 	}
 	return newest
-}
-
-// newerRequest says a was made after b. A request with no known time is the older one.
-func newerRequest(a, b obligation) bool {
-	switch {
-	case a.at == nil:
-		return false
-	case b.at == nil:
-		return true
-	default:
-		return a.at.After(*b.at)
-	}
 }
 
 // readinessContradicted reports that a signal against a buy was detected after
@@ -103,19 +90,6 @@ func readinessContradicted(x standingExtras, pieces []signals.Readiness) bool {
 		}
 	}
 	return deadline.Passed(&newest, *x.contradictedAt)
-}
-
-// Sort puts standings in the order Home lists them: state first, then Compare's
-// due time or event time. Standings that tie keep the order of their deal ids,
-// so the list is the same on every read. The softer signals of #14868 refine
-// ties later; no amount enters.
-func Sort(list []Standing) {
-	slices.SortStableFunc(list, func(a, b Standing) int {
-		if c := Compare(a, b); c != 0 {
-			return c
-		}
-		return bytes.Compare(a.DealID[:], b.DealID[:])
-	})
 }
 
 // reminderHeldByAnother reports a request whose reminder exists but is not in

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CalendarDays } from "lucide-react";
 import {
   type ComponentPropsWithRef,
   type Dispatch,
@@ -33,6 +32,7 @@ import { useDialogFocus } from "./dialogfocus";
 import { ErrorLine } from "./errorline";
 import { firstRefusedControl } from "./formvalidity";
 import { IconAction } from "./iconaction";
+import { CalendarDays } from "./icons";
 import { spokenLabel } from "./spokenlabel";
 import { useTopLayer } from "./toplayer";
 import "./dateinput.css";

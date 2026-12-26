@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CircleHelp } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge, type ButtonVariant } from "../../design-system/atoms";
+import { CircleHelp } from "../../design-system/icons";
 import { Popover } from "../../design-system/popover";
 import { useT } from "../../i18n";
 import type { ImportFormatColumn } from "./importtypes";

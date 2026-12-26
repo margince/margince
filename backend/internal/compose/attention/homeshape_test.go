@@ -84,3 +84,25 @@ func TestTheSoonestLeadDeadlineIsTheEarliestUnlessTheTasksWereCut(t *testing.T) 
 		t.Errorf("an unread task lane names %v", got)
 	}
 }
+
+func TestHomeSectionsKeepTheFullQueueAndSourceFailures(t *testing.T) {
+	t.Parallel()
+	day := tasksDay(2 * focusLimit)
+	read := func(s *Service, limit int) briefapi.Worklist {
+		failed := &briefapi.WorklistSourceUnavailable{Source: string(sourceMeeting)}
+		return s.worklistFrom(t.Context(), day, scopeAll, "", limit, waitingRead{}, worklistCursor{}, []*briefapi.WorklistSourceUnavailable{failed})
+	}
+	s := &Service{}
+	queue := read(s, len(day.Planned))
+	whole := s.forOtherWork()
+	home := read(&whole, 1)
+	if len(home.Queue) != len(day.Planned) || !reflect.DeepEqual(home.Queue, queue.Queue) {
+		t.Fatal("Home sections lost rows or changed the queue order or explanations")
+	}
+	if len(home.SourcesUnavailable) == 0 || !reflect.DeepEqual(home.SourcesUnavailable, queue.SourcesUnavailable) {
+		t.Fatal("Home sections lost the unavailable source")
+	}
+	if home.NextCursor != nil || home.Focus != nil || queue.Focus == nil {
+		t.Fatal("only a Worklist page should build Focus and paginate")
+	}
+}

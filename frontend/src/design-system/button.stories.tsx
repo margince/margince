@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Bell, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 import { Button, TextInput } from "./atoms";
+import { Bell, Plus, RefreshCw, Trash2 } from "./icons";
 import { ProviderMark } from "./provider-mark";
 import { QuietVerbs } from "./verbvolume";
 

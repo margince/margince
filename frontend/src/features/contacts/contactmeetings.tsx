@@ -1,10 +1,10 @@
-import { Link } from "lucide-react";
 import { type Ref, useCallback, useRef, useState } from "react";
 import type { components } from "../../api/schema";
 import { useActivityGate } from "../../components/activitygate";
 import type { BriefMeeting } from "../../components/meetingbrief/facts";
 import { RecordMeetings } from "../../components/recordmeetings";
 import { Button } from "../../design-system/atoms";
+import { Link } from "../../design-system/icons";
 import { useT } from "../../i18n";
 import { useCopyBookingLink } from "../../lib/bookinglinkcopy";
 import { useCan } from "../../lib/capability";

@@ -19,11 +19,6 @@ import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { BriefScreen } from "./brief";
 
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -161,9 +156,23 @@ it("keeps what was typed in an outcome while the row is settled elsewhere", asyn
   );
   const agreed = within(group).getByLabelText(AGREED);
   await user.type(agreed, "Send the copy");
-  home.settleElsewhere([callRow("b", 2)]);
+  home.settleElsewhere([
+    callRow("a", 1, {
+      state: "waiting",
+      counts_for_today: false,
+      action: undefined,
+      sentence: {
+        text: "Jonas booked a meeting.",
+        made_by: "rule",
+        made_at: "2026-08-31T05:00:00Z",
+      },
+    }),
+    callRow("b", 2),
+  ]);
   await act(() => client.invalidateQueries({ queryKey: homeDealsKey }));
-  expect(await screen.findByText(en["home.pinned.gone"])).not.toBeNull();
+  expect(
+    await screen.findByText(/This changed in the meantime/),
+  ).not.toBeNull();
   expect(
     within(await outcomeGroup()).getByLabelText<HTMLInputElement>(AGREED).value,
   ).toBe("Send the copy");
@@ -236,4 +245,17 @@ it("has let go of the buyer after a look at another tab", async () => {
   ).not.toBeNull();
   await user.click(screen.getByRole("button", { name: /^Decisions/ }));
   expect(window.sessionStorage.getItem("margince.home.pinnedCall")).toBeNull();
+});
+
+it("withdraws the dialled buyer on a narrower successful read", async () => {
+  const home = stubHome([callRow("a", 1), callRow("b", 2)]);
+  const { client } = render(<BriefScreen />);
+  await dialFirst();
+  home.settleElsewhere([callRow("b", 2)]);
+  await act(() => client.invalidateQueries({ queryKey: homeDealsKey }));
+  await waitFor(() => {
+    expect(screen.queryByText("The sentence for a.")).toBeNull();
+    expect(screen.queryByText(/Deal a/)).toBeNull();
+  });
+  expect(home.outcomes()).toEqual([]);
 });

@@ -20,6 +20,7 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/config"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -50,11 +51,12 @@ type HomeLead struct {
 	ScoreOverrideReason *string
 	OwnerID             *ids.UUID
 	// Source is the channel the lead arrived by, Origin the label of its origin.
-	Source    string
-	Origin    *string
-	CreatedAt time.Time
-	HasEmail  bool
-	HasPhone  bool
+	Source         string
+	Origin         *string
+	OriginLabelKey *string
+	CreatedAt      time.Time
+	HasEmail       bool
+	HasPhone       bool
 	// Phone is the lead's number as stored, for the row to show beside the call
 	// control. A field mask on the number blanks it with HasPhone.
 	Phone string
@@ -181,10 +183,16 @@ func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Tim
                     AND (factor.value->>'points')::numeric >= 1), false) AS engaged
             ` + leadScoreFactorsSQL + `
         ) evidence`
+	contactIDs := `ARRAY(SELECT ce.contact_id FROM contact_email ce WHERE ce.email = lead.email AND ce.archived_at IS NULL)`
 	counts := "0, 0"
 	prefix := ""
 	from := source + evidence + " WHERE " + where + " AND " + pool.where(ctx, arg)
 	if page != nil {
+		// Only the full review needs every matching contact as evidence.
+		contactIDs = "NULL::uuid[]"
+		if len(page.ShownContacts) > 0 {
+			from += storekit.SQLf(` AND NOT EXISTS (SELECT 1 FROM contact_email ce WHERE ce.contact_id = ANY($%d::uuid[]) AND ce.archived_at IS NULL AND ce.email = lead.email)`, arg(page.ShownContacts))
+		}
 		masked, err := auth.MasksAnyFieldOf(ctx, leadEntity, []string{maskScore, "score_reason", leadScoreOverrideReasonField})
 		if err != nil {
 			return nil, err
@@ -197,13 +205,12 @@ func readHomeLeads(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Tim
 	}
 	cards := `SELECT id, version,
 			COALESCE(NULLIF(btrim(full_name), ''), NULLIF(company_name, ''), email, ''), NULLIF(company_name, ''),
-			NULLIF(btrim(title), ''), status, score, evidence.reason, evidence.engaged, score_override_reason, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
+			NULLIF(btrim(title), ''), status, score, evidence.reason, evidence.engaged, score_override_reason, owner_id, source, ` + leadOriginLabelSQL + `, (SELECT o.label_key FROM lead_origin o WHERE o.key = lead.origin), created_at,
 			COALESCE(email, '') <> '', COALESCE(phone, '') <> '', COALESCE(phone, ''),
 			` + leadOwesAReplySQL + `, ` + policy.clockSQL() + `, first_response_at,
 			` + leadAssessmentSQL(ctx, true, arg) + `,
 			` + leadTaskSummarySQL(work) + `,
-			ARRAY(SELECT ce.contact_id FROM contact_email ce
-			       WHERE ce.email = lead.email AND ce.archived_at IS NULL), ` + counts
+			` + contactIDs + ", " + counts
 	query := prefix + cards + " FROM " + from + " ORDER BY id"
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
@@ -241,7 +248,7 @@ const (
 
 // homeLeadWithheld blanks what each maskable lead field shows on a Home row.
 var homeLeadWithheld = map[string]func(*HomeLead){
-	leadOriginField: func(l *HomeLead) { l.Origin = nil },
+	leadOriginField: func(l *HomeLead) { l.Origin, l.OriginLabelKey = nil, nil },
 	maskFullName:    func(l *HomeLead) { l.Name = "" },
 	fieldTitle:      func(l *HomeLead) { l.Title = nil },
 	maskCompany:     func(l *HomeLead) { l.Company = nil },
@@ -256,7 +263,7 @@ var homeLeadWithheld = map[string]func(*HomeLead){
 			l.ScoreReason, l.ScoreOverrideReason = nil, nil
 		}
 	},
-	maskSource:      func(l *HomeLead) { l.Source, l.Origin = "", nil },
+	maskSource:      func(l *HomeLead) { l.Source, l.Origin, l.OriginLabelKey = "", nil, nil },
 	maskEmail:       func(l *HomeLead) { l.HasEmail = false },
 	maskPhone:       func(l *HomeLead) { l.HasPhone, l.Phone = false, "" },
 	maskTaskSubject: func(l *HomeLead) { l.NextTaskSubject = nil },
@@ -321,7 +328,7 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 	var openTasks, folded, dormant int
 	var nextTask []byte
 	var dueAt *time.Time
-	if err := rows.Scan(&l.ID, &l.Version, &l.Name, &l.Company, &l.Title, &l.Status, &l.Score, &l.ScoreReason, &l.HasEngagement, &l.ScoreOverrideReason, &l.OwnerID, &l.Source, &l.Origin, &l.CreatedAt,
+	if err := rows.Scan(&l.ID, &l.Version, &l.Name, &l.Company, &l.Title, &l.Status, &l.Score, &l.ScoreReason, &l.HasEngagement, &l.ScoreOverrideReason, &l.OwnerID, &l.Source, &l.Origin, &l.OriginLabelKey, &l.CreatedAt,
 		&l.HasEmail, &l.HasPhone, &l.Phone, &l.OwesReply, &clock.arrived, &clock.handlers, &firstResponseAt, assessment.scan(),
 		pgtype.CompositeFields{&openTasks, &nextTask, &dueAt}, &l.ContactIDs, &folded, &dormant); err != nil {
 		return l, err
@@ -383,7 +390,6 @@ func (page *LeadCardWindow) ReadTx(ctx context.Context, tx pgx.Tx, reader ids.UU
 // window per group so merging with richer leads stays exact.
 func (page *LeadCardWindow) rankedSQL(ctx context.Context, from string, arg func(any) int) string {
 	reviewed := fmt.Sprintf("$%d::text[]", arg(page.Reviewed))
-	shown := fmt.Sprintf("$%d::uuid[]", arg(page.ShownContacts))
 	limit := fmt.Sprintf("$%d::int", arg(QuietCardLimit))
 	return `WITH candidates AS MATERIALIZED (
  SELECT lead.id, score, created_at, evidence.reason, evidence.engaged,
@@ -394,7 +400,6 @@ func (page *LeadCardWindow) rankedSQL(ctx context.Context, from string, arg func
       THEN CASE WHEN score_override_reason IS NULL THEN 'buyer' ELSE 'engaged' END
       ELSE 'quiet' END AS lane
  FROM ` + from + `
- AND NOT EXISTS (SELECT 1 FROM contact_email ce WHERE ce.contact_id = ANY(` + shown + `) AND ce.archived_at IS NULL AND ce.email = lead.email)
 ), ranked AS (
  SELECT id,reason,engaged,lane,
  row_number() OVER (PARTITION BY lane ORDER BY score DESC,created_at DESC,id) AS position,

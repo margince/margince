@@ -9,8 +9,8 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { type BaseText, baseText } from "../base-text";
 import { frontendRoot, git } from "../tree";
-import { type BaseText, baseText } from "./story-play-waivers";
 
 type Pin = Readonly<{ value: string; above: string }>;
 

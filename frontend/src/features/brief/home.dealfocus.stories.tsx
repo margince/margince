@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { browserZone } from "../../format/timezone";
 import type { HomeDealRow } from "../../lib/homedeals";
 import {
   ChannelReplyHost,
@@ -57,12 +56,7 @@ const callRow = dealRow(PANE_DEAL, "act_now", {
 
 function Frame({ row }: Readonly<{ row: HomeDealRow }>) {
   stubPaneComposer();
-  const entry = buildQueue(
-    homeDeals([row]),
-    Date.now(),
-    "en",
-    browserZone(),
-  )[0];
+  const entry = buildQueue(homeDeals([row]))[0];
   return (
     <StoryProviders>
       <ChannelReplyHost>

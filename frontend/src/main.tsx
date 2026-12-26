@@ -8,6 +8,7 @@ import { queryClient } from "./app/queryclient.instance";
 import { startupSessionReady } from "./app/startup-session";
 import { BulkUndoProvider } from "./components/bulkundo";
 import { FilePreviewProvider } from "./design-system/filepreview";
+import { startIconMotion } from "./design-system/icons/startmotion";
 import { ToastProvider, ToastRegion } from "./design-system/toast";
 import { LocaleProvider } from "./i18n";
 import { localeReady } from "./i18n/catalogs";
@@ -39,6 +40,7 @@ import "./app.css";
 startTheme();
 // app.css lights the scrollbar of the element this marks.
 startPointerTarget();
+startIconMotion();
 
 // Before the first render reads the address: a provider sign-in lands bare.
 restoreReturnRoute();

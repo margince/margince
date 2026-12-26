@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Mail, Phone } from "lucide-react";
 import { AssignButton } from "../../components/assigncolleague";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { Button } from "../../design-system/atoms";
+import { Mail, Phone } from "../../design-system/icons";
 import { useT } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";
 import { ACTION_PARAM, CALL_ACTION } from "../../lib/leads.address";

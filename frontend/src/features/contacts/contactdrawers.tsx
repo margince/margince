@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -19,6 +18,7 @@ import {
   DrawerHead,
 } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
+import { ExternalLink } from "../../design-system/icons";
 import { Select } from "../../design-system/select";
 import { useToast } from "../../design-system/toast";
 import { formatNumber, ordinalNumber } from "../../format/format";

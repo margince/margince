@@ -51,6 +51,8 @@ export interface HomeWalkAdapter {
   field(detail: Locator, name: string): Locator;
   /** The element holding Home's main column and right column, without the shell. */
   content(page: Page): Locator;
+  /** Where the look step reads a row, for a front page that sets its names in serif. */
+  look?: { deal: string; serifNames: boolean };
   /** The words of the run's language. A run without them reads English, as the dummy does. */
   words?: HomeWalkWords;
 }
@@ -917,14 +919,15 @@ export const homeWalk: HomeWalkStep[] = [
             .map((b) => Math.round(b.getBoundingClientRect().height)),
         );
       expect(buttonHeights.filter((h) => h !== 32)).toEqual([]);
-      const sentence = a.sentence(a.row(page, "Nordwind pilot"));
-      const title = a
-        .row(page, "Nordwind pilot")
-        .getByText("Nordwind pilot", { exact: true });
+      const deal = a.look?.deal ?? "Nordwind pilot";
+      const sentence = a.sentence(a.row(page, deal));
+      const title = a.row(page, deal).getByText(deal, { exact: true });
       // In the product the bubble inside the sentence sets the face.
       const spoken = sentence.or(sentence.locator(".voice-words")).last();
       await expect(spoken).toHaveCSS("font-family", /Aleo/);
-      await expect(title).not.toHaveCSS("font-family", /Aleo/);
+      if (a.look?.serifNames)
+        await expect(title).toHaveCSS("font-family", /Aleo/);
+      else await expect(title).not.toHaveCSS("font-family", /Aleo/);
       const detail = await select(
         await openDrawer(page, a),
         a,

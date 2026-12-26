@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Plus } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../../api/schema";
 import { useAssignOnPage } from "../../components/assigncolleague";
@@ -15,6 +14,7 @@ import {
   type FocusMore,
   type FocusStep,
 } from "../../design-system/focuscard";
+import { Plus } from "../../design-system/icons";
 import type { RecordTimeline } from "../../design-system/recordtimeline";
 import { StandingDims } from "../../design-system/standingdims";
 import { taskDueOnDay } from "../../format/calendarday";

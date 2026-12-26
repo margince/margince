@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Mail } from "lucide-react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { Button } from "./atoms";
 import { FocusCard } from "./focuscard";
+import { Mail } from "./icons";
 import { SourceLink } from "./sourcelink";
 import { StandingCitations } from "./standingcitations";
 import { StandingDims } from "./standingdims";

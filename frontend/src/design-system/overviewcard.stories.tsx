@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { FileSignature, ReceiptText } from "lucide-react";
 import { Badge, Button } from "./atoms";
 import { CallAction } from "./callaction";
 import { Checkbox } from "./field";
+import { FileSignature, ReceiptText } from "./icons";
 import {
   OverviewCard,
   OverviewList,

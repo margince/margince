@@ -50,11 +50,6 @@ const asOfKey = "as_of"
 // ratesKey names the rate-sheet revision the headline read.
 const ratesKey = "rates"
 
-// reservedDerivationKeys are the query-string names a handle owns. Report
-// vocabularies may not squat on them, or a minted URL would be ambiguous.
-// Derived from here rather than restated, so adding a key updates the gate.
-var reservedDerivationKeys = []string{groupByKey, aggKey, nullPredicateKey, asOfKey, ratesKey, baseCurrencyKey, reservedDerivationColumn, reportingScopeKind, scopeIDKey, reportingHandleVersion}
-
 // groupByKey names the dimensions a handle groups by. Named because a refusal
 // quotes it back, and a refusal naming an argument the caller did not send is
 // the confusion FieldNotAllowedError.Slot exists to prevent.

@@ -1,7 +1,7 @@
-import { Check, Loader } from "lucide-react";
 import type { components } from "../../../api/schema";
 import { Button } from "../../../design-system/atoms";
 import { Heading } from "../../../design-system/heading";
+import { Check, Loader } from "../../../design-system/icons";
 import { formatNumber } from "../../../format/format";
 import { useLocale, usePlural, useT } from "../../../i18n";
 import { labelFor } from "../../../lib/labelfor";

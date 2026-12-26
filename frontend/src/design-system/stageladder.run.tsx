@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   type ReactNode,
   type RefObject,
@@ -13,6 +12,7 @@ import { useT } from "../i18n";
 import { useScrollRegion } from "./atoms";
 import { onFontsLoaded } from "./fontsloaded";
 import { IconAction } from "./iconaction";
+import { ChevronLeft, ChevronRight } from "./icons";
 import { usePrefersReducedMotion } from "./motion";
 import {
   type ClippedEdges,

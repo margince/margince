@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Globe, Mail, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import type { RailEdit } from "../../components/railfield";
 import { useSectionEdit } from "../../components/sectionedit";
 import { ContactLink } from "../../design-system/contactlink";
+import { Globe, Mail, Phone } from "../../design-system/icons";
 import { OffsiteLink } from "../../design-system/offsitelink";
 import { ReachEmail } from "../../design-system/reachemail";
 import type {

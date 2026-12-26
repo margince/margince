@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Copy } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -9,6 +8,7 @@ import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { type Fact, FactList } from "../../design-system/factlist";
 import { Heading } from "../../design-system/heading";
 import { IconAction } from "../../design-system/iconaction";
+import { ChevronLeft, ChevronRight, Copy } from "../../design-system/icons";
 import { QueryStates } from "../../design-system/querystates";
 import { StatusBadge } from "../../design-system/statusbadge";
 import {

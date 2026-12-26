@@ -7,7 +7,6 @@
 // the account's own where it did not — and the split keeps that reasoning and
 // the column it draws in one place a reader can hold at once.
 
-import { CheckSquare, FileText, Send } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { useActivityGate } from "../../components/activitygate";
@@ -17,6 +16,7 @@ import { useClaimSettle } from "../../components/taskactions";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import type { FocusStep } from "../../design-system/focuscard";
+import { CheckSquare, FileText, Send } from "../../design-system/icons";
 import { stable } from "../../format/collate";
 import { useT } from "../../i18n";
 import type { EntityKind } from "../../lib/entity";

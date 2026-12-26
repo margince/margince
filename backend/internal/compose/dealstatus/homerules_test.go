@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 )
 
 func TestHomeOrderPutsStatesInTheOrderTheyWinAndSortsEachByItsRule(t *testing.T) {
@@ -16,26 +16,27 @@ func TestHomeOrderPutsStatesInTheOrderTheyWinAndSortsEachByItsRule(t *testing.T)
 	loc := time.UTC
 	now := time.Date(2026, 12, 14, 9, 0, 0, 0, loc)
 	at := func(h int) *time.Time { v := now.Add(time.Duration(h) * time.Hour); return &v }
-	id := func(n byte) ids.UUID { return ids.UUID{n} }
 	entries := []HomeEntry{
-		{DealID: id(1), Shown: Shown{State: StateWaiting, DueAt: at(48)}},
-		{DealID: id(2), Shown: Shown{State: StateActNow, DueAt: at(5)}},
-		{DealID: id(3), Shown: Shown{State: StateReview, EventAt: at(-5)}},
-		{DealID: id(4), Shown: Shown{State: StateActNow, DueAt: at(1)}},
-		{DealID: id(5), Shown: Shown{State: StateReview, EventAt: at(-1)}},
-		{DealID: id(6), Shown: Shown{State: StateSuggested, DueAt: at(2)}},
-		{DealID: id(7), Shown: Shown{State: StateScheduled, DueAt: at(30)}},
-		{DealID: id(8), Shown: Shown{State: StateWaiting}},
-		{DealID: id(9), Shown: Shown{State: StateWaiting, DueAt: at(24)}},
+		{Row: homeDeal(1), Shown: Shown{State: StateWaiting, DueAt: at(48)}},
+		{Row: homeDeal(2), Shown: Shown{State: StateActNow, DueAt: at(5)}},
+		{Row: homeDeal(3), Shown: Shown{State: StateReview, EventAt: at(-5)}},
+		{Row: homeDeal(4), Shown: Shown{State: StateActNow, DueAt: at(1)}},
+		{Row: homeDeal(5), Shown: Shown{State: StateReview, EventAt: at(-1)}},
+		{Row: homeDeal(6), Shown: Shown{State: StateSuggested, DueAt: at(2)}},
+		{Row: homeDeal(10), Shown: Shown{State: StateSuggested, EventAt: at(-2)}},
+		{Row: homeDeal(11), Shown: Shown{State: StateSuggested, EventAt: at(-1)}},
+		{Row: homeDeal(7), Shown: Shown{State: StateScheduled, DueAt: at(30)}},
+		{Row: homeDeal(8), Shown: Shown{State: StateWaiting}},
+		{Row: homeDeal(9), Shown: Shown{State: StateWaiting, DueAt: at(24)}},
 	}
 	OrderHome(entries, now, loc)
 	var got []byte
 	for _, e := range entries {
-		got = append(got, e.DealID[0])
+		got = append(got, e.Row.Id[0])
 	}
 	// Act now by due time, Suggested, Review newest event first, Scheduled, then
 	// Waiting by next date with the undated one last.
-	want := []byte{4, 2, 6, 5, 3, 7, 9, 1, 8}
+	want := []byte{4, 2, 6, 11, 10, 5, 3, 7, 9, 1, 8}
 	if string(got) != string(want) {
 		t.Errorf("order = %v, want %v", got, want)
 	}
@@ -46,18 +47,17 @@ func TestHomeOrderListsTheReadersOwnDealsBeforeAColleaguesWhateverTheState(t *te
 	loc := time.UTC
 	now := time.Date(2026, 12, 14, 9, 0, 0, 0, loc)
 	at := func(h int) *time.Time { v := now.Add(time.Duration(h) * time.Hour); return &v }
-	id := func(n byte) ids.UUID { return ids.UUID{n} }
 	entries := []HomeEntry{
-		{DealID: id(1), Shown: Shown{State: StateActNow, DueAt: at(1)}, Colleague: true},
-		{DealID: id(2), Shown: Shown{State: StateWaiting, DueAt: at(48)}},
-		{DealID: id(3), Shown: Shown{State: StateActNow, DueAt: at(9)}, Colleague: true},
-		{DealID: id(4), Shown: Shown{State: StateActNow, DueAt: at(5)}},
-		{DealID: id(5), Shown: Shown{State: StateReview, EventAt: at(-1)}},
+		{Row: homeDeal(1), Shown: Shown{State: StateActNow, DueAt: at(1)}, Colleague: true},
+		{Row: homeDeal(2), Shown: Shown{State: StateWaiting, DueAt: at(48)}},
+		{Row: homeDeal(3), Shown: Shown{State: StateActNow, DueAt: at(9)}, Colleague: true},
+		{Row: homeDeal(4), Shown: Shown{State: StateActNow, DueAt: at(5)}},
+		{Row: homeDeal(5), Shown: Shown{State: StateReview, EventAt: at(-1)}},
 	}
 	OrderHome(entries, now, loc)
 	var got []byte
 	for _, e := range entries {
-		got = append(got, e.DealID[0])
+		got = append(got, e.Row.Id[0])
 	}
 	want := []byte{4, 5, 2, 1, 3}
 	if string(got) != string(want) {
@@ -198,5 +198,32 @@ func TestHomeShowsAPastForecastWithoutDisplacingARealRequest(t *testing.T) {
 	}
 	if text := HomeContext("en", now, time.UTC, Shown{State: StateActNow, Source: Source{Kind: SourceRequest}, DueAt: &now}, 0, evidence).Text; strings.Contains(text, "2026-01-05") {
 		t.Fatal(text)
+	}
+}
+
+func homeDeal(n byte) *commonapi.HomeDealRow {
+	var row commonapi.HomeDealRow
+	row.Id[0] = n
+	return &row
+}
+
+func TestHomeOrderUsesTheOwnersDayForUndatedWorkAndKeepsFactualTies(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 9, 14, 9, 0, 0, 0, time.UTC)
+	due := now.Add(10 * time.Hour)
+	entries := []HomeEntry{
+		{Row: homeDeal(3), Shown: Shown{State: StateWaiting}},
+		{Row: homeDeal(2), Shown: Shown{State: StateActNow, DueAt: &due}},
+		{Row: homeDeal(1), Shown: Shown{State: StateActNow}, Loc: time.FixedZone("east", 7*3600)},
+		{Row: homeDeal(4), Shown: Shown{State: StateActNow}},
+		{Row: homeDeal(5), Shown: Shown{State: StateWaiting}, ReviewRank: 1},
+		{Row: homeDeal(6), Shown: Shown{State: StateWaiting}, ReviewRank: 2},
+		{Row: homeDeal(1), Shown: Shown{State: StateWaiting}},
+	}
+	OrderHome(entries, now, time.UTC)
+	for i, want := range []byte{6, 5, 1, 2, 4, 1, 3} {
+		if got := entries[i].Row.Id[0]; got != want {
+			t.Fatalf("position %d got %d, want %d", i, got, want)
+		}
 	}
 }

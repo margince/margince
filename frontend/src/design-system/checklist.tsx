@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Check } from "lucide-react";
 import { createContext, type ReactNode, useContext, useId } from "react";
 import { formatNumber } from "../format/format";
 import { type Translator, useLocale, useT } from "../i18n";
 import { Badge } from "./atoms";
+import { Check } from "./icons";
 import "./checklist.css";
 
 type ChecklistVariant = "list" | "inline";

@@ -68503,6 +68503,12 @@ export interface components {
             /** @enum {string} */
             kind: "advanced" | "won" | "qualified";
         };
+        HomePriorityRef: {
+            /** @description Work identity resolved against the permitted plan or a current row. */
+            obligation: string;
+            /** @enum {string} */
+            origin: "reviewed" | "live";
+        };
         /** @description Display order for Today. Only the items here may be opened independently of a visible Home row. A working plan uses live work without attributing it to AI. */
         HomePlan: {
             /** @enum {string} */
@@ -68521,6 +68527,13 @@ export interface components {
         HomeDeals: {
             review?: components["schemas"]["HomeReview"];
             plan?: components["schemas"]["HomePlan"];
+            /**
+             * @description Latest personal review attempt, independent of the last published briefing.
+             * @enum {string}
+             */
+            refresh_state?: "idle" | "queued" | "running" | "failed" | "unavailable";
+            /** @description Ordered permitted recommendations and urgent live work. An empty list means no recommendations. */
+            priority_order?: components["schemas"]["HomePriorityRef"][];
             /** @description Recent verified sales milestones, separate from operational receipts. No acknowledgement is implied by reading this list. */
             progress?: components["schemas"]["HomeMilestone"][];
             /**
@@ -68684,7 +68697,7 @@ export interface components {
             other_things: number;
             /** @description The length of `system.issues`. Zero for a reader who may not see System health. */
             system_issues: number;
-            /** @description Deals that need the reader, suggested deals and other things. A deal with no permitted channel is not in it. Waiting leads are added by the lead read. */
+            /** @description Steps in today’s queue. An independent check on a deal counts separately from the seller’s task. */
             work_through: number;
             new_since_brief: number;
             by_state: components["schemas"]["HomeDealsStateCounts"];
@@ -68829,12 +68842,12 @@ export interface components {
             expected_close_past?: boolean;
             stage_label?: string | null;
             /**
-             * @description Source of the forecast at review time.
+             * @description Where `win_probability` comes from: `stage` while the deal follows its stage, `human` when a colleague set it, `margince` when Margince set it. Absent when a saved review holds the figure without its source.
              * @enum {string}
              */
             win_probability_source?: "stage" | "human" | "margince";
             win_chance?: components["schemas"]["DealWinChance"];
-            /** @description The Deals forecast at review.as_of. Absent without a reviewed forecast. A later change can make the live Deals figure differ. */
+            /** @description The chance this deal is won, in percent. A saved review gives the Deals figure at `review.as_of`, and a later change can make the live figure differ. A deal the review holds no figure for gets the live Deals figure at this read. Absent when that read failed. */
             win_probability?: number;
             /** @description The deal amount. Null with `amount_masked` true when the reader may not see it. */
             amount?: components["schemas"]["Money"];
@@ -68875,6 +68888,8 @@ export interface components {
              */
             score_band?: "hot" | "warm" | "cool" | null;
             new_since_brief: boolean;
+            /** @description The seller’s task and the reviewed deal check are separate steps in today’s queue. */
+            readonly separate_task?: boolean;
             /** @description True for a private check assigned to the reader or a next action on their own deal with no contact or a permitted channel. */
             counts_for_today: boolean;
             /** @description Names the advice this row gives: its state and the passages it rests on. Send it to `POST /deals/{id}/move/dismiss` with a `reason` to say the advice was not right. It changes when new evidence changes the advice, which ends the set-aside. Null when the reader has no advice to refuse. */
@@ -68942,6 +68957,8 @@ export interface components {
             next_due_has_time?: boolean;
         };
         HomeQuietLead: {
+            /** @description The next visible task for a lead that is not due yet. */
+            next_attempt?: components["schemas"]["HomeLeadAttempt"];
             readonly last_inbound_precision?: components["schemas"]["OccurredPrecision"];
             /**
              * Format: date-time
@@ -69043,6 +69060,8 @@ export interface components {
             source: {
                 /** @description The channel the lead arrived by. */
                 channel: string;
+                /** @description Translation key for a built-in origin with its original label. */
+                origin_label_key?: string;
                 /** @description The label of the lead origin, when one is set. */
                 origin?: string | null;
             };
@@ -69067,6 +69086,8 @@ export interface components {
             at: string | null;
             has_time: boolean;
             subject?: string | null;
+            /** @description Visible instructions from the same open task on the reader’s Worklist. */
+            instructions?: string;
             /** @description True when Margince wrote the subject, such as the follow-up it plans for a new lead. False when somebody typed it. Absent without a subject, and from a server older than this field. */
             subject_by_system?: boolean;
         };
@@ -69106,6 +69127,8 @@ export interface components {
              * @enum {string}
              */
             delivery_issue?: "bounced" | "unsent";
+            /** @description Visible instructions for the exact task on the reader’s Worklist. */
+            task_instructions?: string;
             /** @description Subject of the cited open task when the reader may see it. */
             task_title?: string;
             /** @description Visible name of the team member assigned the cited open task. */
@@ -69307,9 +69330,8 @@ export interface components {
             queue: components["schemas"]["WorklistItem"][];
             /**
              * @description True when the reader's personal review, which a model writes, took part in the
-             *     order of `queue`: its rank separates at least two rows that pins and the urgency
-             *     bands leave level. Those two still come before that rank, and fixed rules
-             *     decide the rest. New website inquiries keep their own order among themselves, so a
+             *     order of `queue`. The review must separate two rows still tied after pins,
+             *     urgency bands and commitments. New website inquiries keep their own order among themselves, so a
              *     rank on them counts only against other work in the same band. Absent
              *     when fixed rules alone gave the order: no review ran, it named none of these rows,
              *     each row it named had no other row to compare with, it could not be read, or the

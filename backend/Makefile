@@ -180,7 +180,7 @@ TEST_SHUFFLE_NOTE = $(if $(TEST_SHUFFLE_SEED),@echo "$@: test order -shuffle=$(T
 
 .DEFAULT_GOAL := help
 
-.PHONY: preflight-gates mcp-inaccessible perfdoc config-gen extdoc-gen extdoc-check messaging-rules-drift policy-refresh help check check-static build fetch-test-deps compile-integration test test-cached test-uncached test-v test-cover test-integration e2e-siteread e2e-ai e2e-ai-mail e2e-ai-report e2e-agent-loop e2e-ai-restamp ai-probe ai-eval test-db-up test-it test-roles test-integration-serial lint lint-base lint-strict lint-untagged lint-modules lint-tool arch-lint vet gen gen-workflow mcp-apps-vocab drift generators-twice composition check-composition test-extensions db-up db-init db-wait seed-reset seed-dev-db migrate migrate-up migrate-down run psql redis-cli tidy dev infra-down infra-logs infra-reset clean vuln tools tools-go hooks
+.PHONY: preflight-gates mcp-inaccessible perfdoc config-gen extdoc-gen extdoc-check messaging-rules-drift policy-refresh help check check-static build fetch-test-deps compile-integration test test-cached test-uncached test-v test-cover test-integration e2e-siteread e2e-ai e2e-ai-mail e2e-ai-report e2e-agent-loop e2e-ai-restamp ai-probe ai-eval test-db-up test-it test-select-map test-roles test-integration-serial lint lint-base lint-strict lint-untagged lint-modules lint-tool arch-lint vet gen gen-workflow mcp-apps-vocab drift generators-twice composition check-composition test-extensions db-up db-init db-wait seed-reset seed-dev-db migrate migrate-up migrate-down run psql redis-cli tidy dev infra-down infra-logs infra-reset clean vuln tools tools-go hooks
 
 help: ## List targets with their descriptions (the default goal)
 	@grep -hE '^[a-zA-Z][a-zA-Z0-9_-]*:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -455,6 +455,14 @@ preflight-gates: composition ## The size gates a small diff trips, in seconds; `
 test-integration: composition ## Integration lane: real Postgres, fails loudly without it (never skips). Parallel — each package on its own throwaway clone db.
 	@bash ../scripts/gate-slot.sh acquire $@
 	@$(GOWORK_COMPOSED) LANE_COVER_FLAGS="$(COVER_FLAGS)" bash ../scripts/test-integration-parallel.sh
+
+# The tool builds in the root workspace, which holds backend/tools, and reads
+# the module's types in the composed one the lane's binaries come from.
+TEST_SELECT_BIN := $(abspath ../build/test-select)
+test-select-map: composition ## Join the per-test-file coverage in COVER=<dir> into the test-select map OUT=<file>
+	@test -n "$(COVER)" -a -n "$(OUT)" || { echo "test-select-map: name the coverage COVER=<dir> and the map OUT=<file>"; exit 1; }
+	$(GOWORK_ROOT) $(GO) build -o $(TEST_SELECT_BIN) ./tools/test-select
+	$(GOWORK_COMPOSED) $(TEST_SELECT_BIN) map -root .. -cover "$(COVER)" -commit "$$(git rev-parse HEAD)" -out "$(OUT)"
 
 # The paid BYOK e2e targets below (e2e-siteread, e2e-ai) call a real cloud model,
 # so they need the provider key (GEMINI_API_KEY, ANTHROPIC_API_KEY, …). `make dev`
@@ -922,6 +930,11 @@ GOLANGCI_LINT ?= $(shell test -x $(GOLANGCI_LINT_BIN) && echo $(GOLANGCI_LINT_BI
 # as the module lane is, so it is guarded in the same place rather than twice.
 CHECK_BASE_REF ?= $(shell ../scripts/check-base-ref.sh)
 
+# Off CI and without CHECK_FULL both passes skip _test.go files. A change in
+# compose then lints in about 1 minute, not 7, and peaks 1.5 GB lower.
+# unused and unparam need the tests as callers, so they stay CI's.
+LOCAL_LINT_FLAGS := $(if $(CI)$(CHECK_FULL),,--tests=false --disable=unused,unparam)
+
 lint: lint-base lint-strict lint-untagged ## golangci-lint: repo-wide baseline, new-code strict set, and the files only the untagged build reads
 
 # Two targets so CI can run the passes on two runners.
@@ -937,20 +950,20 @@ lint-base: composition lint-tool
 ifdef LINT_BASE_PART
 	@patterns="$$($(GOWORK_ROOT) $(GO) run ./tools/lint-parts -part $(LINT_BASE_PART))" && \
 		echo "lint-base: part $(LINT_BASE_PART):" $$patterns && \
-		$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run $$patterns
+		$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run $(LOCAL_LINT_FLAGS) $$patterns
 else ifneq ($(CI)$(CHECK_FULL),)
 	$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run ./...
 else
 	@if ! git rev-parse --verify -q "$(CHECK_BASE_REF)" >/dev/null; then \
 		echo "lint-base: CHECK_BASE_REF=$(CHECK_BASE_REF) does not resolve, so the whole tree is linted"; \
-		$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run ./...; \
+		$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run $(LOCAL_LINT_FLAGS) ./...; \
 	else \
 		pkgs="$$(../scripts/strict-lint-packages.sh "$(CHECK_BASE_REF)")" || exit 1; \
 		if [ -z "$$pkgs" ]; then \
 			echo "SKIP lint-base: no Go package under backend/ changed since the merge base with $(CHECK_BASE_REF) (CHECK_FULL=1 lints the tree)"; \
 		else \
 			echo "lint-base: $$(echo "$$pkgs" | wc -l | tr -d ' ') changed package(s); CI and CHECK_FULL=1 lint the whole tree"; \
-			GOMEMLIMIT=$(LINT_GOMEMLIMIT) $(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run $$pkgs; \
+			GOMEMLIMIT=$(LINT_GOMEMLIMIT) $(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" ../scripts/run-golangci.sh run $(LOCAL_LINT_FLAGS) $$pkgs; \
 		fi; \
 	fi
 endif
@@ -968,7 +981,7 @@ lint-strict: composition lint-tool $(if $(filter lint lint-base,$(MAKECMDGOALS))
 			echo "SKIP strict lint: no Go package under backend/ changed since the merge base with $(CHECK_BASE_REF)"; \
 		else \
 			echo "lint-strict: $$(echo "$$pkgs" | wc -l | tr -d ' ') changed package(s)"; \
-			$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" GOLANGCI_CACHE_PASS=strict ../scripts/run-golangci.sh run --config .golangci.strict.yml --new-from-merge-base="$(CHECK_BASE_REF)" $$pkgs; \
+			$(GOWORK_COMPOSED) GOLANGCI_LINT="$(GOLANGCI_LINT)" GOLANGCI_CACHE_PASS=strict ../scripts/run-golangci.sh run --config .golangci.strict.yml --new-from-merge-base="$(CHECK_BASE_REF)" $(LOCAL_LINT_FLAGS) $$pkgs; \
 		fi; \
 	elif [ "$(origin CHECK_BASE_REF)" = "file" ]; then \
 		echo "SKIP strict lint: $(CHECK_BASE_REF) not found — fetch it to arm the new-code gate"; \

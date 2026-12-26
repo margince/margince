@@ -1,7 +1,7 @@
-import { ArrowDown, ArrowUp } from "lucide-react";
 import { useId } from "react";
 import { type Translator, useT } from "../i18n";
 import { Radio } from "./atoms";
+import { ArrowDown, ArrowUp } from "./icons";
 import {
   nextSortValue,
   type SortControl,

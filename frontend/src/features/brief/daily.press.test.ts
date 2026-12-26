@@ -17,27 +17,22 @@ import { dailyFront } from "./daily.model";
 import { pressEdition } from "./daily.press.edition";
 import { pdfOf } from "./daily.press.pdf";
 import { drawEdition } from "./daily.press.sheet";
-import { buildQueue } from "./home.queue";
 
 const t: Translator = (key, params) => translate("en", key, params);
 const plural: PluralTranslator = (key, count, params) =>
   translatePlural("en", key, count, params);
 
 const editionOf = (data: HomeDeals, stale = false) =>
-  pressEdition(
-    data,
-    dailyFront(data, buildQueue(data, 0, "en", browserZone()), stale),
-    {
-      t,
-      plural,
-      locale: "en",
-      zone: browserZone(),
-      companyZone: browserZone(),
-      now: 0,
-      date: "Monday, 31 August 2026",
-      edition: "Your edition",
-    },
-  );
+  pressEdition(data, dailyFront(data, stale), {
+    t,
+    plural,
+    locale: "en",
+    zone: browserZone(),
+    companyZone: browserZone(),
+    now: 0,
+    date: "Monday, 31 August 2026",
+    edition: "Your edition",
+  });
 
 describe("pressEdition", () => {
   it("prints the same counts and supporting reason for the second choice", () => {
@@ -68,6 +63,28 @@ describe("pressEdition", () => {
     expect(edition.columns[0]?.rows[0]?.[1]).toContain(
       "The site closes on Friday.",
     );
+  });
+
+  it("keeps the review count off a live headline when an AI check follows", () => {
+    const live = dealRow("01a00000-aaaa-7000-8000-000000000001", "act_now");
+    const next = dealRow("01a00000-aaaa-7000-8000-000000000002", "review");
+    const check = {
+      obligation: `deal:${next.id}`,
+      action: "check" as const,
+      why: "Verify the order.",
+    };
+    const edition = editionOf(
+      homeDeals([live, next], [], {
+        plan: { mode: "personal", items: [check] },
+        priority_order: [
+          { origin: "live", obligation: `deal:${live.id}` },
+          { origin: "reviewed", obligation: check.obligation },
+        ],
+      }),
+    );
+    expect(edition.headline).toBe(live.name);
+    expect(edition.dek).not.toContain(t("daily.review.title"));
+    expect(edition.columns[0]?.rows[0]?.[0]).toContain(check.why);
   });
 
   it("prints a masked amount as nothing at all", () => {

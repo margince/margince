@@ -393,7 +393,7 @@ func TestReviewRefusalUsesTheActualRemainingWaitAndTheLocalDay(t *testing.T) {
 	day := reviewDay{local: last.Add(8 * time.Minute), lastRequest: &last, extras: []string{"one", "two"}, requested: 1}
 	check := func(daily bool, want time.Time) {
 		t.Helper()
-		_, err := day.extra()
+		_, err := day.manual(reviewStamp{})
 		limit, ok := err.(*RefreshLimit)
 		if !ok || limit.Daily != daily || limit.RetryAfter != want.Sub(day.local) {
 			t.Fatalf("wanted limit daily=%t until %s, got %#v", daily, want, err)
@@ -401,7 +401,7 @@ func TestReviewRefusalUsesTheActualRemainingWaitAndTheLocalDay(t *testing.T) {
 	}
 	check(false, last.Add(10*time.Minute))
 	day.local = last.Add(10 * time.Minute)
-	if got, err := day.extra(); err != nil || got != "two" {
+	if got, err := day.manual(reviewStamp{}); err != nil || got != "two" {
 		t.Fatalf("at cooldown boundary: %s %v", got, err)
 	}
 	day.requested = 2
@@ -539,5 +539,30 @@ func TestHistoricalLeadNotesAreReviewedOnceWithoutCreatingWork(t *testing.T) {
 	changed, err := homereview.Prepare(in, next)
 	if err != nil || !changed.NeedsModel() {
 		t.Fatalf("change missed: %v", err)
+	}
+}
+
+func TestRollingWindowReservesSupersededRetry(t *testing.T) {
+	now := time.Date(2026, time.January, 10, 12, 0, 0, 0, time.UTC)
+	later := now.Add(time.Minute)
+	window := reviewWindow{limit: later, retryAt: now}
+	trigger, err := window.allowedTrigger(now, "manual", "retry", true)
+	limit, ok := err.(*RefreshLimit)
+	if trigger != "" || !ok || limit.RetryAfter != time.Minute {
+		t.Fatalf("manual refresh got %q, %v, want a one-minute wait", trigger, err)
+	}
+	for _, tc := range []struct {
+		at         time.Time
+		slot, want string
+	}{
+		{now.Add(-time.Second), "regular", ""},
+		{now, "regular", "retry"},
+		{later, "regular", "regular"},
+		{later, "", "retry"},
+	} {
+		got, err := window.allowedTrigger(tc.at, tc.slot, "retry", false)
+		if err != nil || got != tc.want {
+			t.Errorf("at %v with %q got %q, %v, want %q", tc.at, tc.slot, got, err, tc.want)
+		}
 	}
 }

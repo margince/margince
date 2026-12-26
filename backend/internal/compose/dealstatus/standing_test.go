@@ -232,29 +232,6 @@ func TestADealWithNothingDatedIsWaitingAndCitesTheLastExchange(t *testing.T) {
 	}
 }
 
-func TestStandingsListActNowByDueTimeThenSuggestedReviewScheduledWaiting(t *testing.T) {
-	at := func(h int) *time.Time { v := time.Date(2026, 8, 26, h, 0, 0, 0, time.UTC); return &v }
-	list := []Standing{
-		{DealID: ids.NewV7(), State: StateWaiting},
-		{DealID: ids.NewV7(), State: StateScheduled, DueAt: at(15)},
-		{DealID: ids.NewV7(), State: StateReview, EventAt: at(8)},
-		{DealID: ids.NewV7(), State: StateReview, EventAt: at(9)},
-		{DealID: ids.NewV7(), State: StateSuggested, EventAt: at(7)},
-		{DealID: ids.NewV7(), State: StateActNow, DueAt: at(16)},
-		{DealID: ids.NewV7(), State: StateActNow, DueAt: at(11)},
-	}
-	want := []State{StateActNow, StateActNow, StateSuggested, StateReview, StateReview, StateScheduled, StateWaiting}
-	slices.SortStableFunc(list, Compare)
-	for i, state := range want {
-		if list[i].State != state {
-			t.Fatalf("position %d is %s, want %s", i, list[i].State, state)
-		}
-	}
-	if !list[0].DueAt.Before(*list[1].DueAt) || !list[3].EventAt.After(*list[4].EventAt) {
-		t.Fatal("Act now is not soonest first, or Review is not newest first")
-	}
-}
-
 func TestASuggestedCallFallsInsideTheSellersWorkingHours(t *testing.T) {
 	friday := time.Date(2026, 8, 28, 0, 0, 0, 0, time.UTC)
 	for name, c := range map[string]struct{ now, want time.Time }{

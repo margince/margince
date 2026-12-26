@@ -31,17 +31,19 @@ const sideways = (page: Page) =>
       document.documentElement.clientWidth,
   );
 
-test("the deals stack, their summary column follows, nothing scrolls sideways", async ({
+test("the story, what comes next and the deals stack, nothing scrolls sideways", async ({
   page,
 }) => {
-  await expect(page.locator(".daily-deals-side")).toBeVisible();
+  await expect(page.locator(".daily-front-side")).toBeVisible();
   expect(await sideways(page)).toBeLessThanOrEqual(0);
-  const main = await page.locator(".daily-deals-main").boundingBox();
-  const rail = await page.locator(".daily-deals-side").boundingBox();
-  expect(rail?.y).toBeGreaterThanOrEqual(
-    (main?.y ?? 0) + (main?.height ?? 0) - 1,
-  );
-  expect(rail?.x).toBeLessThan(40);
+  let below = 0;
+  for (const part of ["lead", "side", "below"]) {
+    const box = await page.locator(`.daily-front-${part}`).boundingBox();
+    if (!box) throw new Error(`the front page draws no ${part}`);
+    expect(box.y).toBeGreaterThanOrEqual(below - 1);
+    expect(box.x).toBeLessThan(40);
+    below = box.y + box.height;
+  }
 });
 
 async function openDrawer(page: Page) {

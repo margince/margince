@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Copy } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { OAuthAppDrawer } from "../../../components/oauth-app-drawer";
 import { Button } from "../../../design-system/atoms";
 import { useClipboardCopy } from "../../../design-system/clipboardcopy";
+import { Copy } from "../../../design-system/icons";
 import {
   Panel,
   PanelBody,

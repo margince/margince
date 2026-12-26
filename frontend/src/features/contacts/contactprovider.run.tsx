@@ -7,10 +7,10 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Search } from "lucide-react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
+import { Search } from "../../design-system/icons";
 import { useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
 import { canEnrichNow } from "../../lib/provider-status";

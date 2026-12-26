@@ -6,7 +6,7 @@ import { mockApi } from "./seed";
 
 // The window scrolls the summary with the deals. The summary has no separate scrollbar.
 
-const COLUMN = ".daily-deals-side";
+const COLUMN = ".daily-front-side";
 
 // The section's name in every catalog, so the check holds whichever locale the run pins.
 const DONE_FOR_YOU = new RegExp(

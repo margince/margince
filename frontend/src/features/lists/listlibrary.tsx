@@ -232,7 +232,7 @@ function LibraryName({
       <span className="library-name-line">
         <span className="library-name-clip" ref={nameRef} {...nameTrigger}>
           {href ? (
-            <AppLink className="library-name" href={href}>
+            <AppLink className="library-name" data-icons-still href={href}>
               {name}
             </AppLink>
           ) : (

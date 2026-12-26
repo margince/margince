@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ChevronRight } from "lucide-react";
 import { IconAction } from "./iconaction";
+import { ChevronRight } from "./icons";
 
 type RowOpenPress = Readonly<{
   label: string;

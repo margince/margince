@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Hash } from "lucide-react";
 import { useState } from "react";
 import { screen, userEvent, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { Badge, Button } from "./atoms";
+import { Hash } from "./icons";
 import {
   type LinkedProject,
   ProjectLinks,

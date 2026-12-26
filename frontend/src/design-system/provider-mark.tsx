@@ -1,5 +1,5 @@
-import { KeyRound } from "lucide-react";
 import { type CSSProperties, useId } from "react";
+import { KeyRound } from "./icons";
 import "./provider-mark.css";
 
 /*
@@ -13,11 +13,10 @@ import "./provider-mark.css";
  * colour check in `census/rules/conformance.census.ts`, each carrying that
  * reason.
  *
- * Lucide ships no brand logos, so the marks are inline SVG. They live in the
- * design system rather than in the auth screen because the mailbox-connect step
- * needs the same two (Google, Microsoft) and the network-connect step needs
- * LinkedIn: a second copy of any of these palettes is a second place for the
- * rule above to quietly stop holding.
+ * The icon set holds no brand logos, so the marks are inline SVG. They live in
+ * the design system because the auth screen, the mailbox step and the network
+ * step share them. A second copy of a palette is a second place for the rule
+ * above to stop holding.
  *
  * Webflow's and Typeform's marks come from the CC0 sets Simple Icons and SVG
  * Logos. The WhatsApp and Telegram marks are Simple Icons 16.40.0 (CC0), one
@@ -239,7 +238,7 @@ export function ProviderMark({
   ink = false,
 }: Readonly<{
   providerKey: string;
-  /** LinkedIn drawn in the text colour, as a line glyph beside lucide ones. */
+  /** LinkedIn drawn in the text colour, as a line glyph beside our own ones. */
   ink?: boolean;
 }>) {
   if (providerKey === "dispact") {
@@ -339,7 +338,7 @@ export function ProviderMark({
         aria-hidden="true"
         focusable="false"
       >
-        {/* Scaled by 0.8333, the 2.4 stroke draws at lucide's 2. */}
+        {/* Scaled by 0.8333, the 2.4 stroke draws at a line icon's 2. */}
         <rect
           width="24"
           height="24"

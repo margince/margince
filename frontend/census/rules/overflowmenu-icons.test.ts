@@ -42,15 +42,15 @@ describe("a glyph drawn by hand inside an overflow menu", () => {
     const found = (markup: string) =>
       glyphsInMenus(
         "fixture.tsx",
-        `import { Mail } from "lucide-react";\nimport * as Icons from "lucide-react";\nexport const F = () => (${markup});\n`,
+        `import { Mail } from "../design-system/icons";\nimport * as Icons from "../design-system/icons";\nexport const F = () => (${markup});\n`,
       ).map((finding) => finding.why);
 
     expect(found(`<${MENU}><Button><Mail />Write</Button></${MENU}>`)).toEqual([
-      "`Mail` is a glyph from lucide-react",
+      "`Mail` is a glyph from design-system/icons",
     ]);
     expect(
       found(`<${MENU}><Button><Icons.Mail />Write</Button></${MENU}>`),
-    ).toEqual(["`Icons.Mail` is a glyph from lucide-react"]);
+    ).toEqual(["`Icons.Mail` is a glyph from design-system/icons"]);
     expect(found(`<${MENU}><Button><svg /> Write</Button></${MENU}>`)).toEqual([
       "an `<svg>` is drawn here",
     ]);
@@ -61,7 +61,7 @@ describe("a glyph drawn by hand inside an overflow menu", () => {
     // glyph is inside it.
     expect(
       found(`<${MENU}>{ok ? <span><em><Mail /></em></span> : null}</${MENU}>`),
-    ).toEqual(["`Mail` is a glyph from lucide-react"]);
+    ).toEqual(["`Mail` is a glyph from design-system/icons"]);
     // An item of words only is not a finding, nor is a glyph from its key.
     expect(found(`<${MENU}><Button>Write</Button></${MENU}>`)).toEqual([]);
     expect(
@@ -114,11 +114,11 @@ describe("a component that renders its children into an overflow menu", () => {
 describe("the overflowmenu-icons rule", () => {
   it("reports a planted glyph through its own corpus and walk", () => {
     const path = join(srcDir, "features", "planted.tsx");
-    const text = `import { Mail } from "lucide-react";\nexport const F = () => <${MENU} glyphs="action"><Mail /></${MENU}>;\n`;
+    const text = `import { Mail } from "../design-system/icons";\nexport const F = () => <${MENU} glyphs="action"><Mail /></${MENU}>;\n`;
     expect(
       ownFindings(plantedFindings(rule, [{ path, area: "src", text }])),
     ).toEqual([
-      "src/features/planted.tsx:2: `Mail` is a glyph from lucide-react",
+      "src/features/planted.tsx:2: `Mail` is a glyph from design-system/icons",
     ]);
   });
 
@@ -136,12 +136,12 @@ describe("the overflowmenu-icons rule", () => {
           {
             path: screen,
             area: "src",
-            text: `import { Mail } from "lucide-react";\nexport const F = () => (\n  <PlantedMenu><Button><Mail />Write</Button></PlantedMenu>\n);\n`,
+            text: `import { Mail } from "../design-system/icons";\nexport const F = () => (\n  <PlantedMenu><Button><Mail />Write</Button></PlantedMenu>\n);\n`,
           },
         ]),
       ),
     ).toEqual([
-      "src/features/planted.tsx:3: `Mail` is a glyph from lucide-react",
+      "src/features/planted.tsx:3: `Mail` is a glyph from design-system/icons",
     ]);
   });
 });
@@ -154,7 +154,7 @@ describe("the menu prefilter", () => {
           {
             path: join(srcDir, "features", "plant", "a.tsx"),
             area: "src",
-            text: 'import { Trash2 } from "lucide-react";\nexport const A = () => <OverflowMenu glyphs="action"><Trash2 /></OverflowMenu>;\n',
+            text: 'import { Trash2 } from "../design-system/icons";\nexport const A = () => <OverflowMenu glyphs="action"><Trash2 /></OverflowMenu>;\n',
           },
         ]),
       ),

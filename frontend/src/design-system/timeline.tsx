@@ -1,4 +1,3 @@
-import { Lock } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";
 import { useLocale, useT } from "../i18n";
@@ -7,6 +6,7 @@ import { Button } from "./atoms";
 import { CommitmentReviewFlag } from "./commitmentreview";
 import { EmailEntry } from "./emailentry";
 import { GeneratedText } from "./generatedtext";
+import { Lock } from "./icons";
 import { isFilePlaceholder, MessageFiles } from "./messagefiles";
 import { ProvenanceTag } from "./trust";
 import { VisibilityBadge } from "./visibility";

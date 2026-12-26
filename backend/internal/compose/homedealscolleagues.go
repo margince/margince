@@ -8,6 +8,7 @@ package compose
 
 import (
 	"strings"
+	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -16,6 +17,12 @@ import (
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
+
+type homeTouch struct {
+	by   ids.UUID
+	kind commonapi.ActivityKind
+	at   time.Time
+}
 
 // homePartiesNamed lists the colleagues a row may name.
 func homePartiesNamed(f homeFacts) []ids.UUID {
@@ -35,17 +42,15 @@ func homePartiesNamed(f homeFacts) []ids.UUID {
 		add(s.AuthorID)
 		add(s.TaskAssignee)
 	}
-	for _, a := range f.touches {
-		if by, ok := homeColleagueBy(a, ids.UUID{}); ok {
-			set[by] = true
-		}
+	for _, touch := range f.touches {
+		set[touch.by] = true
 	}
 	return homeKeysOf(set)
 }
 
 // homeColleagueBy is the colleague who wrote an exchange. A mail or message counts
 // only when it went out, even when a colleague logged the buyer's words.
-func homeColleagueBy(a commonapi.Activity, _ ids.UUID) (ids.UUID, bool) {
+func homeColleagueBy(a commonapi.Activity) (ids.UUID, bool) {
 	written := a.Kind == commonapi.ActivityKindEmail || a.Kind == commonapi.ActivityKindMessage
 	if ours, _ := activities.WroteItOurSide(a); written && !ours {
 		return ids.UUID{}, false
@@ -90,11 +95,9 @@ func homeColleagueOf(f homeFacts, d deals.HomeDeal, base *commonapi.HomeDealColl
 		}
 		return out
 	}
-	if a, ok := f.touches[d.ID]; ok {
-		if by, found := homeColleagueBy(a, f.reader); found && by != f.reader {
-			if who := homeParty(f, &by); who != nil {
-				ensure().LastContact = &commonapi.HomeColleagueContact{By: *who, Kind: string(a.Kind), At: a.OccurredAt}
-			}
+	if touch, ok := f.touches[d.ID]; ok {
+		if who := homeParty(f, &touch.by); who != nil {
+			ensure().LastContact = &commonapi.HomeColleagueContact{By: *who, Kind: string(touch.kind), At: touch.at}
 		}
 	}
 	holder, held := f.asked[d.ID]

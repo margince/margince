@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { createElement } from "react";
 import {
   AlarmClock,
   Archive,
@@ -40,12 +41,13 @@ import {
   FolderInput,
   Gauge,
   Hand,
-  HeartHandshake,
+  Handshake,
   History,
   Import,
   Kanban,
   KeyRound,
   Languages,
+  type LineIcon,
   Link,
   Link2,
   ListFilterPlus,
@@ -54,7 +56,6 @@ import {
   ListTodo,
   Lock,
   LogOut,
-  type LucideIcon,
   Mail,
   MailX,
   Merge,
@@ -100,8 +101,7 @@ import {
   UsersRound,
   UserX,
   X,
-} from "lucide-react";
-import { createElement } from "react";
+} from "./icons";
 
 // One glyph per verb, read by a verb-row button and its menu row alike, so a
 // verb cannot draw two ways. Two keys may share a glyph across menus, never in
@@ -119,7 +119,7 @@ export const ACTION_ICONS = {
   rename: Pencil,
   importActivities: Import,
   requestLegalReview: Scale,
-  partnerSetup: HeartHandshake,
+  partnerSetup: Handshake,
   projectReading: Gauge,
   send: Send,
   upload: Upload,
@@ -241,7 +241,7 @@ export const ACTION_ICONS = {
   help: CircleHelp,
   finishSetup: ListTodo,
   signOut: LogOut,
-} as const satisfies Readonly<Record<string, LucideIcon>>;
+} as const satisfies Readonly<Record<string, LineIcon>>;
 
 export type ActionKey = keyof typeof ACTION_ICONS;
 

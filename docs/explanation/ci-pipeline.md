@@ -19,8 +19,8 @@ both lanes, plus the craftsmanship gate, the license gate and the frontend lane,
 - an error that code drops without a trace;
 - a UI regression.
 
-Five lanes run without blocking: `vuln`, the SonarCloud scan, `live-boot`, `home-budget` and
-`repeat-changed-tests`. `scheduled.yml` checks `vuln` and the scan again daily on `main`. See
+Six lanes run without blocking: `vuln`, the SonarCloud scan, `live-boot`, `home-budget`,
+`repeat-changed-tests` and `test-select`. `scheduled.yml` checks `vuln` and the scan again daily on `main`. See
 [the workflows beside the merge gate](../reference/ci-workflows.md) for why a gate that does not block needs that
 second check. Why they do not block yet is under [The `ci` aggregate](#the-ci-aggregate-is-the-only-required-build-context).
 
@@ -162,8 +162,7 @@ manifest, and decides which pnpm reads both.
 
 The `deps` scope holds `pnpm-workspace.yaml` for the same reason. It also holds `.github/workflows/**`,
 because syft lists a `uses:` as a package. So a workflow that adds a reference changes what the gate
-judges. A pinned action from outside brings its license, and a local workflow that others call brings
-none.
+judges. A pinned action from outside brings its license, and a local workflow that others call brings none.
 
 What follows from this:
 
@@ -235,12 +234,12 @@ changes ──┬─> deterministic-gates *
  deterministic-gates + integration + frontend ──> sonarcloud
   craft-residue  (every non-draft change, independent)
   secret-scan    (every non-draft change, independent — + the image-pin gate)
-  repeat-changed-tests  (every non-draft pull request, independent, advisory)
+  repeat-changed-tests, test-select  (non-draft pull request, advisory; test-select after the integration lane)
   story-plays *  (`frontend` scope, non-draft pull request or merge queue, independent)
 
   ci  ── the ONE required context. needs: changes, ci-image, deterministic-gates, backend-lint, craftsmanship,
          craft-residue, secret-scan, integration-build, integration, integration-early, frontend, uat, story-plays,
-         license-gate, images, release-scripts (sixteen; vuln, live-boot, home-budget, repeat-changed-tests advisory)
+         license-gate, images, release-scripts (sixteen; vuln, live-boot, home-budget, repeat-changed-tests, test-select advisory)
 ```
 
 ### Two lanes are called, not inlined
@@ -350,6 +349,7 @@ These jobs are not in `needs`:
     baseline, each as its own change, so a regression has one cause.
 - `repeat-changed-tests`: advisory until a week of runs shows which of its reds are real, so a red
   that is wrong stops no merge. It skips on the merge queue, where `scripts/ci-verdict.sh` fails a skip.
+- `test-select`: advisory, as it decides nothing yet ([Integration tests by what they ran](test-select.md)).
 `story-plays` is in the aggregate. A diff of over 1,200 stories skips its captures with a note, to stay inside
 20 minutes. It runs on the merge queue, where a skip fails, and compares with the default branch there.
 

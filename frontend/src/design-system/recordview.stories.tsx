@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CalendarPlus, Ellipsis, Mail, NotebookPen } from "lucide-react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { en } from "../i18n/en";
 import { Badge, Button } from "./atoms";
+import { CalendarPlus, Ellipsis, Mail, NotebookPen } from "./icons";
 import { Panel, PanelBody } from "./panel";
 import { RecordDetails } from "./recorddetails";
 import { RecordView } from "./recordview";

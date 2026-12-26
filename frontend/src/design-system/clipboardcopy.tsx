@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Check, Copy } from "lucide-react";
 import {
   type ReactElement,
   type Ref,
@@ -12,6 +11,7 @@ import {
 import { useT } from "../i18n";
 import { Button } from "./button";
 import { Callout } from "./callout";
+import { Check, Copy } from "./icons";
 import "./clipboardcopy.css";
 import { IconAction } from "./iconaction";
 

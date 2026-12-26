@@ -638,7 +638,6 @@ glyph
 glyphs
 gmbh
 go
-god
 gone
 good
 got
@@ -879,7 +878,6 @@ loudest
 low
 lower
 lowest
-lucide
 m
 machine
 macrotask
@@ -1116,6 +1114,7 @@ pipeline
 pitch
 pixel
 pixels
+pixilui
 place
 placeholder
 placement

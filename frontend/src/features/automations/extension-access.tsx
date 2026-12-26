@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, Info } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
 import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
 import { Badge, Disclosure, EmptyState } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { FactList } from "../../design-system/factlist";
+import { ArrowUpRight, Info } from "../../design-system/icons";
 import { KeyedName } from "../../design-system/keyedname";
 import { Panel, PanelBody } from "../../design-system/panel";
 import {

@@ -36,7 +36,13 @@ func PriorityOrderTx(ctx context.Context, tx pgx.Tx, now time.Time) (homereview.
  WHERE o.user_id=@seller AND g.agent_spec='home_review' AND g.state='granted'
  AND p.revoked_at IS NULL AND 'read'=ANY(p.scopes)`, pgx.NamedArgs{"seller": actor.UserID}).Scan(&revision, &at, &choices)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return legacyOrder(ctx, tx, now)
+		// The first worker confirmation backfills the separate order on upgrade.
+		read, err := HomeReviewTx(ctx, tx, now)
+		if err != nil {
+			return out, err
+		}
+		result, _, err := read.dated(ctx, tx)
+		return result, err
 	}
 	if err != nil {
 		return out, err
@@ -66,18 +72,4 @@ func PriorityOrderTx(ctx context.Context, tx pgx.Tx, now time.Time) (homereview.
 		out.Decisions = append(out.Decisions, homereview.Decision{ID: refs[0], Action: "check", PriorityOnly: true, Why: why, Evidence: choice.Evidence})
 	}
 	return out, nil
-}
-
-func legacyOrder(ctx context.Context, tx pgx.Tx, now time.Time) (homereview.Result, error) {
-	// An existing publication may predate the separate order. Its proof
-	// is usable before the first worker confirmation writes that order.
-	read, readErr := HomeReviewTx(ctx, tx, now)
-	if readErr != nil || !read.Granted() || len(read.body) == 0 {
-		return homereview.Result{}, readErr
-	}
-	result, found, readErr := read.dated(ctx, tx)
-	if !found {
-		return homereview.Result{}, readErr
-	}
-	return result, readErr
 }

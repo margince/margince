@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Upload } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -7,6 +6,7 @@ import { ifMatch, requireVersion } from "../../api/version";
 import { AddDocumentDialog } from "../../components/adddocument";
 import { Button, Field } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { Upload } from "../../design-system/icons";
 import { useFieldFaults } from "../../design-system/savepage";
 import { Select } from "../../design-system/select";
 import { type Translator, useLocale, useT } from "../../i18n";

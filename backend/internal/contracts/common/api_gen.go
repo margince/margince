@@ -3680,7 +3680,7 @@ func (e HomeDealRowWinProbabilitySource) Valid() bool {
 	}
 }
 
-// HomeDealRowWinProbabilitySource Source of the forecast at review time.
+// HomeDealRowWinProbabilitySource Where `win_probability` comes from: `stage` while the deal follows its stage, `human` when a colleague set it, `margince` when Margince set it. Absent when a saved review holds the figure without its source.
 type HomeDealRowWinProbabilitySource string
 
 // Defines values for HomeDealSentenceMadeBy.
@@ -14636,6 +14636,9 @@ type HomeDealRow struct {
 	ScoreBand *HomeDealRowScoreBand `json:"score_band,omitempty"`
 	Sentence  HomeDealSentence      `json:"sentence"`
 
+	// SeparateTask The seller’s task and the reviewed deal check are separate steps in today’s queue.
+	SeparateTask *bool `json:"separate_task,omitempty"`
+
 	// SoftSignal The newest softer readiness signal on this deal, such as a question about the invoice address, the contract terms or the buyer's procurement. It lifts the row among rows of the same state and names the message. It never sets a date and never puts a deal in Act now. Absent when the deal has none, or when the row already says the buyer shows readiness.
 	SoftSignal *HomeDealSoftSignal `json:"soft_signal,omitempty"`
 	Source     HomeDealSource      `json:"source"`
@@ -14648,10 +14651,10 @@ type HomeDealRow struct {
 	// WinChance The parts of one deal's win chance. `explanation` is the same fact as one English line for a tool or a brief; a screen words it from the fields.
 	WinChance *DealWinChance `json:"win_chance,omitempty"`
 
-	// WinProbability The Deals forecast at review.as_of. Absent without a reviewed forecast. A later change can make the live Deals figure differ.
+	// WinProbability The chance this deal is won, in percent. A saved review gives the Deals figure at `review.as_of`, and a later change can make the live figure differ. A deal the review holds no figure for gets the live Deals figure at this read. Absent when that read failed.
 	WinProbability *int `json:"win_probability,omitempty" maximum:"100" minimum:"0"`
 
-	// WinProbabilitySource Source of the forecast at review time.
+	// WinProbabilitySource Where `win_probability` comes from: `stage` while the deal follows its stage, `human` when a colleague set it, `margince` when Margince set it. Absent when a saved review holds the figure without its source.
 	WinProbabilitySource *HomeDealRowWinProbabilitySource `json:"win_probability_source,omitempty"`
 }
 
@@ -14701,6 +14704,9 @@ type HomeDealSource struct {
 
 	// TaskAssigneeId Visible team member assigned the cited open task.
 	TaskAssigneeId *openapi_types.UUID `json:"task_assignee_id,omitempty"`
+
+	// TaskInstructions Visible instructions for the exact task on the reader’s Worklist.
+	TaskInstructions *string `json:"task_instructions,omitempty"`
 
 	// TaskTitle Subject of the cited open task when the reader may see it.
 	TaskTitle *string `json:"task_title,omitempty"`

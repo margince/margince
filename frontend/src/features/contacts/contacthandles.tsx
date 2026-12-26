@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Mail, MessageCircle, MessageSquare, Phone } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
 import { LinkedInLink } from "../../components/linkedinchip";
 import { Badge, Button } from "../../design-system/atoms";
 import { ContactLink } from "../../design-system/contactlink";
 import { IconAction } from "../../design-system/iconaction";
+import {
+  Mail,
+  MessageCircle,
+  MessageSquare,
+  Phone,
+} from "../../design-system/icons";
 import { ProviderMark } from "../../design-system/provider-mark";
 import { ReachEmail } from "../../design-system/reachemail";
 import type { DetailRow } from "../../design-system/recorddetails";

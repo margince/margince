@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { FileText, Mail, Mic } from "lucide-react";
 import { Badge } from "../design-system/atoms";
+import { FileText, Mail, Mic } from "../design-system/icons";
 import { useT } from "../i18n";
 import "./voicekinds.css";
 

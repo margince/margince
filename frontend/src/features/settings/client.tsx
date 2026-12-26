@@ -1,5 +1,4 @@
 import { useMutation } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import { AppLink } from "../../design-system/applink";
@@ -12,6 +11,7 @@ import {
   TextInput,
 } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { ArrowLeft } from "../../design-system/icons";
 import { useFieldFaults } from "../../design-system/savepage";
 import { Row } from "../../design-system/stack";
 import { useLocale, useT } from "../../i18n";

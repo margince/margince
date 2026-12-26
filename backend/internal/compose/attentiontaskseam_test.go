@@ -3,15 +3,6 @@
 
 package compose
 
-// What survives the crossing from a stored activity to a queue task.
-//
-// The seam's failure mode is silent by construction: a field it stops copying
-// costs no rows and raises no error, so the lane still returns the right NUMBER
-// of tasks and each one is quietly missing a fact. The assignee is the case
-// that made this worth a test — dropped, every held task reaches the reader
-// labelled as one nobody has taken, which is the opposite of true and reads as
-// an invitation to pick up a colleague's work.
-
 import (
 	"testing"
 	"time"
@@ -123,5 +114,25 @@ func TestATaskDroppedFromAPageLeavesTheOthersTheirOwnPositions(t *testing.T) {
 	got := positionedTasks(rows, []string{"p1", "p2", "p3"}, tasks)
 	if len(got) != 2 || got[0].After != "p1" || got[1].After != "p3" {
 		t.Fatalf("positions = %+v, want p1 and p3", got)
+	}
+}
+
+func TestPersonalWorkRequiresReadableSourceAndAssignee(t *testing.T) {
+	holder := ids.NewV7()
+	for _, source := range []string{"commitment", "email_request"} {
+		row := storedTask(&holder, &[]commonapi.ActivityLink{{EntityType: entityDeal, EntityId: openapi_types.UUID(ids.NewV7())}})
+		row.SourceSystem = &source
+		row.SourceActivityId = new(openapi_types.UUID(ids.NewV7()))
+		if got := taskFromActivity(row, holder, time.Time{}).PersonalSource; got == nil || *got != source || taskFromActivity(row, ids.NewV7(), time.Time{}).PersonalSource != nil {
+			t.Fatalf("%s must follow its holder", source)
+		}
+		row.ContentState = new(commonapi.ActivityContentStateWithheld)
+		if taskFromActivity(row, holder, time.Time{}).PersonalSource != nil {
+			t.Fatalf("withheld %s promoted", source)
+		}
+		row.ContentState, row.Links = nil, nil
+		if got := taskFromActivity(row, holder, time.Time{}).PersonalSource; (got != nil) != (source == "commitment") {
+			t.Fatalf("%s without a deal: personal source %v", source, got)
+		}
 	}
 }

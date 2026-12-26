@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Pencil, Plus, X } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button, TextInput } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { IconAction } from "../../design-system/iconaction";
+import { Check, Pencil, Plus, X } from "../../design-system/icons";
 import { Panel, PanelBody, PanelGroupHead } from "../../design-system/panel";
 import { QueryStates } from "../../design-system/querystates";
 import { Select, type SelectOption } from "../../design-system/select";

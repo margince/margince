@@ -1,111 +1,90 @@
-/* The Daily edition of Home. Tokens only (make ds-purity). The paper's
+/* The Daily edition of Home. Tokens only (make ds-purity). It reads as a
+   printed paper: ink on one ground, rules between sections and no cards. The
    nameplate, rules and type scale are this page's alone; every control in it
    comes from the design system. */
 
 .daily {
   --daily-ink: var(--textPrimary);
-  --daily-rule: var(--textSecondary);
+  --daily-quiet: var(--textSecondary);
   --daily-hair: var(--borderSubtle);
-  --daily-head-move: var(--dur-enter) var(--ease-out);
+  --daily-rule: var(--borderStrong);
+  /* The gutter between columns; a hairline stands in its middle. */
+  --daily-gutter: var(--space-12);
   --daily-content-in: var(--dur-move);
   container: daily / inline-size;
+  /* A sheet centred on the shell and never wider than 1512px, so a wide
+     screen keeps a readable measure. */
+  inline-size: 100%;
+  max-inline-size: 94.5rem;
+  margin-inline: auto;
+  padding: var(--space-4) var(--pageGutter) var(--space-2);
   color: var(--daily-ink);
 }
+/* No weight of their own, so any class below sets its own space. */
+:where(.daily) :is(p, ul, ol, dl, dd) {
+  margin: 0;
+}
+:where(.daily) :is(ul, ol) {
+  padding: 0;
+  list-style: none;
+}
 
-/* ---- Nameplate, dateline, sections ---- */
+/* ---- Nameplate and sections ---- */
 
 .daily-head {
-  border-top: 3px solid var(--daily-ink);
-  padding-top: calc(var(--space-1) / 2);
+  border-block-start: 3px solid var(--daily-ink);
 }
-
-/* The wordmark sits in the middle between two tracks as wide as the tools
-   (daily.tsx measures them); the period dial and New task hold the right
-   edge, so they never ride on the folding dateline. */
 .daily-plate {
   display: grid;
-  grid-template-columns:
-    var(--daily-side, 1fr) minmax(0, 1fr)
-    var(--daily-side, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-3);
-  border-top: 1px solid var(--daily-ink);
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+}
+/* The left ear: the date, whose edition it is, when it was prepared. */
+.daily-ear {
+  color: var(--daily-quiet);
+  font: var(--fontDailyDateline);
+}
+.daily-ear-date {
+  color: var(--daily-ink);
+  font: var(--fontDailyTab);
 }
 .daily-plate-name {
-  grid-column: 2;
   margin: 0;
   display: flex;
   justify-content: center;
-  padding-block: var(--space-3) var(--space-2);
-  transition: padding var(--daily-head-move);
 }
 .daily-tools {
-  grid-column: 3;
   justify-self: end;
-  inline-size: max-content;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
 }
-
-/* Sized by its width, with the paper: 27.4rem is the drawing at 4rem tall,
-   15.75rem its least on a phone. It also never outgrows the middle track. */
+/* Sized by its width, with the paper: 14.75rem on a phone, 25rem at most. */
 .daily-wordmark {
-  --daily-mark: clamp(15.75rem, 44cqi, 27.4rem);
   display: block;
-  inline-size: min(100%, var(--daily-mark));
+  inline-size: clamp(14.75rem, 32cqi, 25rem);
+  max-inline-size: 100%;
   block-size: auto;
   fill: var(--daily-ink);
-  transition: inline-size var(--daily-head-move);
 }
 
-.daily-head[data-compact] .daily-plate-name {
-  padding-block: var(--space-2) var(--space-1);
-}
-.daily-head[data-compact] .daily-wordmark {
-  --daily-mark: 16.25rem;
-}
-
-/* The dateline folds to nothing on a section page. Its grid child carries no
-   padding, border or gap, so 0fr is 0px; the rules live on the row inside. */
-.daily-dateline {
-  display: grid;
-  grid-template-rows: 1fr;
-  transition: grid-template-rows var(--daily-head-move);
-}
-.daily-dateline-fold {
-  overflow: hidden;
-  min-block-size: 0;
-}
-.daily-head[data-compact] .daily-dateline {
-  grid-template-rows: 0fr;
-}
-
-/* Three columns with equal ends keep the edition on the page's centre line,
-   whatever the date and the preparation time measure. */
-.daily-dateline-row {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-4);
-  margin: 0;
-  border-top: 1px solid var(--daily-ink);
-  border-bottom: 3px double var(--daily-ink);
-  padding-block: var(--space-2);
-  font: var(--fontDailyDateline);
-  color: var(--daily-ink);
-}
-
-.daily-prepared {
-  display: inline-flex;
+.daily-prepared,
+.daily-prepared-row,
+.daily-prepared-at {
+  display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  justify-self: end;
   align-items: center;
-  gap: 0 var(--space-1);
+  column-gap: var(--space-1);
 }
-/* The refresh glyph is part of the dateline's type: no pane and no edge,
-   the accent's ink, and the mint wash only under the pointer or focus. */
+.daily-prepared-row {
+  flex-wrap: nowrap;
+}
+.daily-prepared .sparks-mark,
+.daily-byline .sparks-mark {
+  flex: none;
+  color: var(--ai);
+}
+/* The refresh glyph is part of the ear's type: no pane and no edge, the
+   accent's ink, and the mint wash only under the pointer or focus. */
 .daily-prepared .btn-icon {
   --btnFill: transparent;
   --ghostEdge: transparent;
@@ -117,15 +96,44 @@
   --ghostEdge: transparent;
   background: var(--bgHover);
 }
-/* The square overhangs its line, so the ring is drawn inside it, clear of
-   the double rule under the row. */
 .daily-prepared .btn-icon:focus-visible {
   outline-offset: -2px;
 }
-
 .daily-refresh-error {
   flex-basis: 100%;
-  text-align: end;
+}
+
+/* Too narrow for an ear beside the wordmark: the date and the time of
+   preparation take a line of their own under it. */
+@container daily (inline-size < 44rem) {
+  .daily-plate {
+    padding-block-end: 0;
+  }
+  .daily-plate-name {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .daily-tools {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .daily-ear {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    column-gap: var(--space-3);
+    padding-block: var(--space-1);
+    border-block-start: 1px solid var(--daily-ink);
+  }
+  .daily-ear-date {
+    font: var(--fontDailyDateline);
+  }
+  .daily-edition {
+    display: none;
+  }
 }
 
 /* The sections stay under the shell while the paper scrolls. */
@@ -134,7 +142,15 @@
   inset-block-start: 0;
   z-index: 2;
   background: var(--ground);
-  border-bottom: 1px solid var(--daily-hair);
+  border-block: 1px solid var(--daily-ink);
+}
+/* The second of the two rules under the sections. */
+.daily-tabs::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -4px;
+  border-block-end: 1px solid var(--daily-ink);
 }
 .daily-tabs .recordtabs {
   margin: 0;
@@ -181,7 +197,7 @@
     border-radius: 0;
   }
 }
-/* A phone's paper: the four tabs share the width, on one line. */
+/* A phone's paper: the five tabs share the width, on one line. */
 @container daily (inline-size < 28rem) {
   .daily-tabs .recordtabs-strip {
     --recordtabs-pad: var(--space-2);
@@ -206,32 +222,15 @@
   }
 }
 
-/* Too narrow for the tools beside the wordmark: they take a row of their own
-   at the right, so nothing overlaps it. */
-.daily-plate[data-stack] {
-  grid-template-columns: minmax(0, 1fr);
-}
-.daily-plate[data-stack] :is(.daily-plate-name, .daily-tools) {
-  grid-column: 1;
-}
-.daily-plate[data-stack] .daily-tools {
-  padding-block-end: var(--space-2);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .daily {
-    --daily-head-move: 0s;
     --daily-content-in: 0s;
-  }
-  .daily-plate-name,
-  .daily-wordmark,
-  .daily-dateline {
-    transition: none;
   }
 }
 
-/* A new section page fades in under the settled head. */
+/* A new section page fades in under the head. */
 .daily-page {
+  margin-block-start: var(--space-1);
   animation: daily-page-in var(--daily-content-in) var(--ease-out);
 }
 @keyframes daily-page-in {
@@ -240,22 +239,200 @@
   }
 }
 
-/* ---- The milestone ---- */
+/* ---- Shared type ---- */
+
+/* A section starts on a rule, with its title and one quiet figure. */
+.daily-section {
+  margin-block-start: var(--space-6);
+  padding-block-start: var(--space-3);
+  border-block-start: 2px solid var(--daily-ink);
+}
+.daily-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-4);
+  padding-block-end: var(--space-2);
+}
+.daily .heading[data-size].daily-section-title {
+  margin: 0;
+  margin-inline-end: auto;
+  font: var(--fontDailySection);
+}
+.daily-section-head[data-column] .heading[data-size].daily-section-title {
+  font: var(--fontDailyRow);
+}
+.daily-section-note,
+.daily-count,
+.daily-foot,
+.daily-front-note {
+  color: var(--daily-quiet);
+  font: var(--fontDailyMeta);
+}
+.daily-foot,
+.daily-front-note {
+  margin-block-start: var(--space-2);
+}
+.daily-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-4);
+}
+.daily [data-urgent] {
+  color: var(--warningText);
+}
+
+/* A row's name, and the plain words under it that nobody voiced. */
+.daily-entry-name {
+  --fontPaper: var(--fontDailyRow);
+  font: var(--fontDailyRow);
+  overflow-wrap: anywhere;
+}
+.daily :is(.deal-say-plain, .deal-say-quote),
+.daily-next-reason {
+  color: var(--daily-ink);
+  font: var(--fontDailyText);
+}
+.daily :is(.deal-say-quote, .daily-next-reason[data-quote]) {
+  color: var(--daily-quiet);
+  font-style: italic;
+}
+
+/* Small print that lists a few facts: the space between them is the mark. */
+.daily-entry-meta,
+.daily-lead-context,
+.daily-deal-facts,
+.daily-deal-figures,
+.daily-lead-foot,
+.daily-lead-company {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-4);
+  color: var(--daily-quiet);
+  font: var(--fontDailyMeta);
+}
+.daily-due,
+.daily-yours {
+  white-space: nowrap;
+}
+.daily-due[data-urgent],
+.daily-yours {
+  font-weight: var(--fontWeightMedium);
+}
+.daily-yours:not([data-urgent]) {
+  color: var(--daily-ink);
+}
+.daily-yours svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  margin-inline-end: var(--space-1);
+  vertical-align: -2px;
+}
+
+/* The links that go on, and the quieter ones beside them. */
+.daily-arrow-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accentText);
+  font: var(--fontDailyMeta);
+  font-weight: var(--fontWeightMedium);
+  text-decoration: none;
+}
+.daily-quiet-link {
+  color: var(--daily-quiet);
+  font: var(--fontDailyMeta);
+}
+.daily-arrow-link svg {
+  flex: none;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+.daily-show-more {
+  margin-block-start: var(--space-2);
+}
+.daily-icon-button {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  color: var(--daily-quiet);
+  cursor: pointer;
+}
+.daily-icon-button svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+@media (hover: hover) {
+  .daily-icon-button:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--bgHover);
+    color: var(--daily-ink);
+  }
+  .daily-arrow-link:hover:not(:disabled, [aria-disabled="true"]),
+  .daily-quiet-link:hover:not(:disabled, [aria-disabled="true"]) {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+/* The engraving beside a story, an opening or a milestone. */
+.daily-win-plate {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+/* ---- The milestone, on one line ---- */
 
 .daily-win {
-  display: grid;
-  grid-template-columns: 7.5rem 1fr auto;
+  display: flex;
   align-items: center;
   gap: var(--space-4);
   padding-block: var(--space-2);
-  border-bottom: 1px solid var(--daily-hair);
+  border-block-end: 1px solid var(--daily-rule);
+}
+.daily-win > .daily-win-plate {
+  flex: none;
+  inline-size: 2.75rem;
+}
+.daily-win-text {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+}
+.daily-win-kind {
+  color: var(--accentText);
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+}
+.daily-win-name {
+  font: var(--fontDailyRow);
+  overflow-wrap: anywhere;
+}
+.daily-win-proof {
+  color: var(--daily-quiet);
+  font: var(--fontDailyMeta);
+}
+.daily-win-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.daily-win-title em {
+  font-style: normal;
+  color: var(--accentText);
 }
 .daily-win[data-enter] {
   animation: daily-win-in var(--dur-enter) var(--ease-out);
-}
-.daily-win[data-folded] {
-  grid-template-columns: 1fr auto;
-  padding-block: var(--space-2);
 }
 @keyframes daily-win-in {
   from {
@@ -268,425 +445,311 @@
     animation: none;
   }
 }
-.daily-win-plate {
-  display: block;
-  inline-size: 100%;
-  block-size: auto;
+@container daily (inline-size < 44rem) {
+  .daily-win {
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  .daily-win > .daily-win-plate {
+    display: none;
+  }
+  .daily-win-text,
+  .daily-win-tools {
+    flex-basis: 100%;
+  }
+  .daily-win-tools > .daily-icon-button {
+    margin-inline-start: auto;
+  }
 }
-.daily-win-text {
+
+/* ---- The front: the story, what comes next, the deals under the story ---- */
+
+.daily-front {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: var(--daily-gutter);
+  margin-block-start: var(--space-5);
+}
+.daily-front-lead,
+.daily-front-below {
+  grid-column: 1;
   min-inline-size: 0;
 }
-.daily-win-title {
-  margin: 0;
+.daily-front-side {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1 / -1;
+  min-inline-size: 0;
 }
-.daily-win-title em {
-  font-style: normal;
-  color: var(--accent);
+.daily-front-side::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(-1 * var(--daily-gutter) / 2);
+  border-inline-start: 1px solid var(--daily-rule);
 }
-.daily-win-proof {
+/* The column's first block stands level with the story, so it needs no rule. */
+.daily-front-side > .daily-section:first-child {
+  margin-block-start: 0;
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+.daily-front-side:empty {
+  display: none;
+}
+.daily-front:has(> .daily-front-side:empty) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The story: its text left, the engraving right, both on one top edge. */
+.daily-lead,
+.daily-strip[data-plate] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 14.5rem;
+  grid-template-rows: repeat(6, auto) 1fr;
+  column-gap: var(--space-8);
+  align-items: start;
+}
+.daily-lead > *,
+.daily-strip[data-plate] > * {
+  grid-column: 1;
+}
+.daily-lead > .daily-win-plate,
+.daily-strip[data-plate] > .daily-win-plate {
+  grid-column: 2;
+  grid-row: 2 / -1;
+}
+.daily-lead > .daily-lead-context,
+.daily-strip[data-plate] > .daily-lead-context {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+.daily-lead-next {
+  color: var(--accentText);
+  font-weight: var(--fontWeightBold);
+}
+.daily-lead-context {
+  column-gap: var(--space-3);
+  font: var(--fontBody);
+}
+.daily-kicker a {
+  color: inherit;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .daily-kicker a:hover {
+    color: var(--accentText);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+.daily .heading[data-size].daily-lead-title,
+.daily .heading[data-size].daily-strip-title {
   margin: var(--space-1) 0 0;
+  font: var(--fontDailyHeadline);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.daily .heading[data-size].daily-lead-title[data-long],
+.daily .heading[data-size].daily-strip-title[data-long] {
+  font: var(--fontDailyHeadlineLong);
+}
+.daily-lead-dek {
+  --fontPaper: var(--fontDailyDek);
+  display: block;
+  margin-block-start: var(--space-3);
+  max-inline-size: 38rem;
+  font: var(--fontDailyDek);
+  text-wrap: pretty;
+}
+.daily-lead-dek:empty {
+  display: none;
+}
+.daily-lead-dek :is(.deal-say-plain, .deal-say-quote) {
+  font: var(--fontDailyDek);
+}
+.daily-lead-facts,
+.daily-lead-facts dl {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-3);
-  color: var(--textSecondary);
-  font: var(--fontBody);
-}
-.daily-win-tools {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  align-self: start;
-}
-
-.daily-icon-button {
-  display: inline-grid;
-  place-items: center;
-  inline-size: var(--controlHeight);
-  block-size: var(--controlHeight);
-  border: 0;
-  border-radius: var(--r-xs);
-  background: none;
-  color: var(--textSecondary);
-  cursor: pointer;
-}
-@media (hover: hover) {
-  .daily-icon-button:hover:not(:disabled, [aria-disabled="true"]) {
-    background: var(--bgHover);
-    color: var(--textPrimary);
-  }
-}
-.daily-icon-button svg {
-  inline-size: 1rem;
-  block-size: 1rem;
-}
-
-/* ---- Links that go on ---- */
-
-.daily-arrow-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--accent);
+  gap: var(--space-1) var(--space-6);
   font: var(--fontDailyMeta);
-  font-weight: var(--fontWeightMedium);
-  text-decoration: none;
-  white-space: nowrap;
 }
-.daily-arrow-link svg {
-  inline-size: 0.875rem;
-  block-size: 0.875rem;
-}
-
-/* ---- The lead and Up next ---- */
-
-/* The lead keeps its own height; the list beside it is top-aligned. */
-.daily-front {
-  display: grid;
-  grid-template-columns: minmax(0, 57fr) minmax(0, 43fr);
-  align-items: start;
-  gap: var(--space-5);
-  margin-block-start: var(--space-3);
-}
-.daily-front[data-single] {
-  grid-template-columns: minmax(0, 1fr);
-}
-@container daily (inline-size < 48rem) {
-  .daily-front {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.daily .daily-lead {
-  padding: var(--space-5) calc(var(--space-5) + var(--space-1) / 2);
-}
-/* The deal's facts stand beside the story only where the paper is wide. */
 .daily-lead-facts {
-  display: none;
-}
-@container daily (inline-size >= 80rem) {
-  .daily-lead:has(.daily-lead-facts) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(12rem, 16rem);
-    gap: var(--space-6);
-    align-items: center;
-  }
-  .daily-lead-facts {
-    display: block;
-    padding-inline-start: var(--space-5);
-    border-inline-start: 1px solid var(--daily-hair);
-    font: var(--fontDailyMeta);
-  }
-}
-.daily-lead-facts-deal {
-  color: var(--accent);
-  font: var(--fontBody);
-  font-weight: var(--fontWeightMedium);
-}
-.daily-lead-facts dl {
-  margin: var(--space-3) 0 0;
+  margin-block-start: var(--space-3);
 }
 .daily-lead-facts dl > div {
   display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-block: var(--space-1);
+  gap: var(--space-2);
 }
 .daily-lead-facts dt {
-  color: var(--textSecondary);
+  color: var(--daily-quiet);
 }
 .daily-lead-facts dd {
-  margin: 0;
   font-weight: var(--fontWeightMedium);
-}
-.daily-lead-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-4);
-}
-.daily-lead-context {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  min-inline-size: 0;
-}
-.daily-lead-next {
-  color: var(--textSecondary);
-  font: var(--fontDailyMeta);
-  font-weight: var(--fontWeightMedium);
-}
-.daily-kicker {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2);
-  font: var(--fontBody);
-  font-weight: var(--fontWeightMedium);
-}
-.daily-kicker a {
-  color: var(--accent);
-  text-underline-offset: 0.2em;
-}
-.daily-kicker-rule {
-  color: var(--textSecondary);
-}
-.daily-lead-amount {
-  font: var(--fontBody);
-  font-weight: var(--fontWeightMedium);
-}
-.daily-lead-title {
-  margin: var(--space-2) 0;
-}
-/* A flex line, so the title's tall type adds nothing over the bubble. */
-.daily-lead-step {
-  display: flex;
-}
-.daily-lead-dek {
-  margin: 0;
-  max-inline-size: 35rem;
-  text-wrap: pretty;
 }
 .daily-lead-go {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-2) var(--space-5);
   margin-block-start: var(--space-4);
 }
 .daily-source {
-  color: var(--accent);
-  font: var(--fontDailyMeta);
-  font-weight: var(--fontWeightMedium);
-}
-.daily-front-note {
-  margin: var(--space-2) 0 0;
-  color: var(--textSecondary);
+  color: var(--daily-quiet);
   font: var(--fontDailyMeta);
 }
 
-.heading[data-size].daily-review-summary {
-  margin: var(--space-1) 0 var(--space-2);
+/* What comes next: name, reason and one line of small print a row. */
+.daily-next-list > li {
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--daily-hair);
 }
-.daily-next-reason {
-  display: block;
-  overflow-wrap: anywhere;
-}
-.daily-next {
-  min-inline-size: 0;
-  container: daily-next / inline-size;
-}
-.daily-next {
-  padding-block-start: var(--space-1);
-}
-.daily-next-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-3);
-  padding-block-end: var(--space-1);
-  border-bottom: 1px solid var(--daily-hair);
-}
-.heading[data-size].daily-next-title {
-  margin: 0;
-  font: var(--fontDailyLabel);
-}
-.daily-next-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.daily-next-list li + li {
-  border-top: 1px solid var(--daily-hair);
+.daily-next-list > li:first-child {
+  padding-block-start: 0;
 }
 .daily-next-row {
   display: grid;
   gap: var(--space-1);
   inline-size: 100%;
-  padding: var(--space-2) 0;
+  padding: 0;
   border: 0;
   background: none;
   color: inherit;
   text-align: start;
+  text-decoration: none;
   cursor: pointer;
+}
+.daily-next-reason {
+  display: block;
+  overflow-wrap: anywhere;
 }
 @media (hover: hover) {
   .daily-next-row:hover:not(:disabled, [aria-disabled="true"])
     .daily-entry-name {
-    color: var(--accent);
+    color: var(--accentText);
   }
 }
-/* One entry's line on the front page. A flex line, so the type around a bubble
-   adds nothing to its height. */
-.daily-entry-name {
-  display: flex;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
+
+/* ---- What Margince did ---- */
+
+.daily-done-lines > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--daily-hair);
+}
+.daily-done-name {
+  /* The target reaches 24px into the row's own space, and the row stays as low. */
+  margin-block-start: calc(-1 * var(--space-1));
+  padding: var(--space-1) 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
 }
-/* The headline outweighs the reason that shares its bubble. */
-.daily-next-row strong {
-  font-weight: var(--fontWeightBold);
+/* The name's button covers its row, under the row's own controls. */
+.daily-done-name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
-.daily-entry-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  color: var(--textSecondary);
+.daily-done-line > svg {
+  align-self: center;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  color: var(--accentText);
+}
+.daily-done-when,
+.daily-done-what {
+  color: var(--daily-quiet);
   font: var(--fontDailyMeta);
 }
-.daily-entry-due {
-  flex: none;
-}
-.daily [data-urgent],
-.daily-entry-due[data-urgent] {
-  color: var(--warningText);
-}
-/* Up next folds: five short rows when the column has room, three when it is
-   narrow or the titles run long, the rest behind "Show N more". A list without
-   data-limit, such as the Meetings page, shows every row. */
-.daily-next-list[data-limit]:not([data-open]) > li:nth-child(n + 6),
-.daily-next-list[data-limit="3"]:not([data-open]) > li:nth-child(n + 4) {
-  display: none;
-}
-.daily-next-more[data-at="narrow"] {
-  display: none;
-}
-@container daily-next (inline-size <= 28.4375rem) {
-  .daily-next-list[data-limit]:not([data-open]) > li:nth-child(n + 4) {
-    display: none;
-  }
-  .daily-next-more[data-at="narrow"] {
-    display: inline-flex;
-  }
-  .daily-next-more[data-at="wide"] {
-    display: none;
-  }
-}
-
-/* ---- The sheet ---- */
-
-/* A sheet laid over the shell on the first rung of surfaces.css, centred and
-   never wider than 1512px, so a wide screen keeps a readable measure. */
-.daily {
-  inline-size: 100%;
-  max-inline-size: 94.5rem;
-  margin-inline: auto;
-  padding: var(--space-4) var(--pageGutter) var(--space-2);
-}
-
-/* ---- Sections ---- */
-
-.daily-section {
-  margin-block-start: var(--space-5);
-  border-top: 3px double var(--daily-rule);
-}
-.daily-section-head {
+.daily-done-what {
+  grid-column: 1 / -1;
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-3);
-  padding-block: calc(var(--space-3) + var(--space-1) / 2)
-    calc(var(--space-2) + var(--space-1) / 2);
+  gap: 0 var(--space-4);
+  overflow-wrap: anywhere;
 }
-.daily .heading[data-size].daily-section-title {
-  margin: 0;
-  font: var(--fontDailySection);
+.daily-done-what :is(a, button),
+.daily-done-body {
+  position: relative;
+  z-index: 1;
 }
-.daily-count {
-  margin-inline-start: var(--space-2);
+/* An Undo beside a closed row is there to be found, not to be read first. */
+.daily-done-what .btn {
+  margin-block: calc(
+    -1 *
+    var(--space-2)
+  ); /* ds:ignore a link in running text must not open its line */
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
   color: var(--textSecondary);
   font: var(--fontDailyMeta);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.25em;
+}
+.daily-done-body {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-2) var(--space-1);
+  padding-inline-start: var(--space-4);
+  border-inline-start: 2px solid var(--accent);
+}
+.daily-done-records > li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font: var(--fontDailyMeta);
+}
+@media (hover: hover) {
+  .daily-done-line:hover .daily-done-name {
+    color: var(--accentText);
+  }
 }
 
 /* ---- Deals ---- */
 
-.daily-deals-cols {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  column-gap: var(--space-4);
-  align-items: start;
-}
-.daily-deals-cols > :not(.daily-deals-side) {
-  grid-column: 1;
-}
-/* The column's first box stands level with the first row of deals; a column
-   that opens with its own title stands on the rule beside "Deals". */
-.daily-deals-side {
-  grid-column: 2;
-  grid-row: 2;
-}
-.daily-deals-side:has(> :first-child .daily-section-head) {
-  grid-row: 1 / -1;
-}
-/* A summary column whose blocks all had nothing to say is no column and no
-   landmark: the rows take the paper's width. */
-.daily-deals-side:empty {
-  display: none;
-}
-.daily-deals-cols:has(> .daily-deals-side:empty) {
-  grid-template-columns: minmax(0, 1fr);
-}
-@container daily (inline-size < 48rem) {
-  .daily-deals-cols {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .daily-deals-side,
-  .daily-deals-side:has(> :first-child .daily-section-head) {
-    grid-column: 1;
-    grid-row: auto;
-    margin-block-start: var(--space-4);
-  }
-}
-.daily-deal-group + .daily-deal-group {
-  margin-block-start: var(--space-2);
-}
-.daily-deal-group-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) calc(var(--space-3) + var(--space-1) / 2);
-  background: var(--groundStrip);
-  font: var(--fontDailyMeta);
-}
-.daily-deal-group-head .heading[data-size] {
-  font: var(
-    --fontBody
-  ); /* ds:ignore a group head reads as a table head, at body size */
-  font-weight: var(--fontWeightBold);
-}
-.daily-deal-group[data-group="mine"]
-  .daily-deal-group-head
-  .heading[data-size] {
-  color: var(--accentText);
-}
-.daily-deal-group-head .link-button {
-  font-weight: var(--fontWeightMedium);
-}
-.daily-deal-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 .daily-deal {
   position: relative;
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--daily-hair);
+}
+.daily-deal-list > .daily-deal:first-child {
+  padding-block-start: var(--space-1);
+}
+.daily-deal-line {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-2) var(--space-4);
-  padding: var(--space-3) calc(var(--space-3) + var(--space-1) / 2);
-  border-top: 1px solid var(--daily-hair);
-  cursor: pointer;
-  transition: background-color var(--dur-state) var(--ease-out);
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
 }
-.daily-deal:first-child {
-  border-top: 0;
+.daily .heading[data-size].daily-deal-name {
+  margin: 0;
+  font: var(--fontDailyRow);
+  overflow-wrap: anywhere;
 }
-/* The name's link covers the whole row, so the row opens where the name
-   does; the row's own controls sit above that cover. */
+.daily .daily-deal-name :is(a, button, .btn.btn-link) {
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+/* The name covers its row, so the row opens where the name does; the row's
+   own controls sit above that cover. */
 .daily-deal-name :is(a, button)::after {
   content: "";
   position: absolute;
@@ -696,323 +759,158 @@
   :is(
     .daily-deal-company,
     .daily-deal-more,
-    .daily-deal-forecast,
-    .daily-deal-side a,
-    .daily-deal-side button
+    .daily-deal-verbs,
+    .daily-deal-details,
+    .score-words
   ) {
   position: relative;
   z-index: 1;
 }
-.daily-deal:has(.daily-deal-name :focus-visible) {
-  background: var(--groundHover);
+.daily-deal-more {
+  align-self: center;
 }
-/* A tap leaves no hover behind: only a pointer that hovers lights the row. */
-@media (hover: hover) {
-  .daily-deal:hover {
-    background: var(--groundHover);
-  }
-  .daily-deal:hover .daily-deal-name {
-    color: var(--accent);
-  }
+.daily-deal-amount {
+  font: var(--fontDailyFigure);
+  white-space: nowrap;
 }
-.daily-deals-more {
-  display: flex;
-  justify-content: flex-end;
-  margin: var(--space-2) 0 0;
-  padding-inline: var(--space-3);
-}
-.daily-deal-main {
-  min-inline-size: 0;
-}
-.daily-deal-reason {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-inline-size: 0;
-}
-.daily .heading[data-size].daily-deal-name {
-  margin: 0;
-  font: var(--fontDailyLabel);
-}
-.daily-deal-name a,
-.daily .daily-deal-name .btn.btn-link {
-  color: inherit;
-  font: inherit;
-}
-.daily-deal-name a {
-  text-decoration: none;
-}
-.daily-deal-company {
-  display: inline-block;
-  margin-block-start: var(--space-1);
-  color: var(--accent);
-  font: var(--fontBody);
-  font-weight: var(--fontWeightMedium);
-  text-decoration: none;
-}
-.daily-deal-who {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-1) 0 0;
-  color: var(--textSecondary);
+.daily-deal-amount[data-none] {
+  color: var(--daily-quiet);
   font: var(--fontDailyMeta);
 }
+.daily-deal-company {
+  color: inherit;
+  text-decoration: none;
+}
 .daily-deal-say {
+  margin-block: var(--space-1);
+  max-inline-size: 46rem;
   white-space: pre-line;
 }
-.daily-deal-meta {
+.daily-deal-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 var(--space-5);
+}
+/* The figures end under the amount, short of the button that opens the row. */
+.daily-deal-figures {
+  flex: none;
+  justify-content: flex-end;
+  padding-inline-end: calc(1.5rem + var(--space-3));
+}
+.daily-deal-details {
+  margin-block-start: var(--space-2);
+  color: var(--daily-quiet);
+  font: var(--fontDailyMeta);
+}
+.daily .daily-deals-more {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-  white-space: normal;
-  color: var(--textSecondary);
-  font: var(--fontDailyMeta);
-}
-.daily-deal-more {
-  padding-block: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-.daily-deal-more svg {
-  inline-size: 0.75rem;
-  block-size: 0.75rem;
-}
-.daily-deal-details {
-  margin: 0;
-  padding-inline-start: var(--space-4);
-  color: var(--textSecondary);
-  font: var(--fontDailyMeta);
-}
-/* The money and the way in sit beside the name, and the reason takes the
-   row's whole width under them. */
-.daily-deal-reason {
-  grid-column: 1 / -1;
-}
-.daily-deal-side {
-  grid-column: 2;
-  grid-row: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: end;
-  gap: var(--space-1);
-}
-.daily-deal-side .daily-arrow-link {
+  gap: var(--space-1) var(--space-5);
   margin-block-start: var(--space-2);
-  font: var(--fontBody);
-  font-weight: var(--fontWeightMedium);
 }
-.daily-deal-amount {
-  font: var(--fontBody);
-  font-weight: var(--fontWeightMedium);
+.daily-deals-more > .daily-show-more {
+  margin-block-start: 0;
 }
-.daily-deal-forecast {
-  color: var(--textSecondary);
-  font: var(--fontDailyMeta);
+.daily-deal[aria-current="true"] {
+  background: var(--bgInset);
 }
-
-@container daily (inline-size < 30rem) {
-  .daily-deal {
-    gap: var(--space-2) var(--space-3);
+@media (hover: hover) {
+  .daily-deal:hover .daily-deal-name,
+  .daily-deal-company:hover {
+    color: var(--accentText);
   }
 }
 
-/* The Deals page reads across: who and what, then the reason, then the
-   money and the way in. */
-.daily-deals-main {
-  container: deal-list / inline-size;
-}
-@container deal-list (inline-size >= 48rem) {
-  [data-full] .daily-deal {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 9rem;
-    gap: 0 var(--space-6);
-  }
-  [data-full] .daily-deal-reason {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  [data-full] .daily-deal-side {
-    grid-column: 3;
-    grid-row: 1;
-  }
-}
-.daily-deals-side {
-  min-inline-size: 0;
-  display: grid;
-  gap: var(--space-4);
-}
-.daily .daily-moved {
-  padding: calc(var(--space-3) + var(--space-1) / 2) var(--space-4);
-}
-.daily-moved-eyebrow {
-  margin: 0;
-  color: var(--infoText);
-  font: var(--fontDailyMeta);
-}
-.daily-moved-title {
-  margin: var(--space-1) 0 var(--space-2);
-}
-.daily-moved ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.daily-moved li {
-  padding-block: var(--space-3);
-  border-top: 1px solid var(--groundSeam);
-}
-.daily-moved-when {
-  margin: 0;
-  color: var(--textSecondary);
-  font: var(--fontDailyMeta);
-}
-.daily-moved-line {
+/* ---- Customer payments, on one line ---- */
+
+.daily-pay-line {
   display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin: var(--space-1) 0 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-6);
+}
+.daily .daily-pay-line .heading[data-size].daily-section-title {
+  margin-inline-end: 0;
+}
+.daily-pay-sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  font: var(--fontDailySection);
+  font-weight: var(--fontWeightRegular);
+}
+.daily-pay-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  color: var(--daily-quiet);
   font: var(--fontDailyMeta);
 }
-.daily-moved-kind {
-  flex: none;
-  color: var(--accent);
-  font-weight: var(--fontWeightMedium);
+.daily-pay[data-overdue] .daily-pay-overdue {
+  color: var(--warningText);
 }
-.daily-moved-line + .daily-arrow-link {
-  margin-top: var(--space-1);
+.daily-pay-more {
+  margin-inline-start: auto;
 }
-
-/* Overdue money: the figures read at the size of the words around them. */
-.daily .brief-payments-warning .brief-payments-currencies .factlist-value {
-  font: var(--fontBody);
-  font-weight: var(--fontWeightMedium);
+.daily-pay-details {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
 }
-.daily .brief-payments-warning .brief-payments-currencies .factlist-term {
+.daily-pay-customers {
+  inline-size: 100%;
+  max-inline-size: 46rem;
+}
+.daily-pay-customers > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0 var(--space-4);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--daily-hair);
+  color: var(--daily-quiet);
+  font: var(--fontDailyMeta);
+}
+.daily-pay-customers > li > :is(a, .t-num) {
   color: var(--daily-ink);
-}
-.daily .brief-payments-warning .brief-payments-currencies .factlist-row {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.daily .brief-payments-warning .brief-payments-currencies .factlist-value {
-  text-align: end;
-}
-.daily .brief-payments-warning .disclosure-label {
-  color: var(--accent);
-}
-
-/* A grid column that holds long words lets them wrap instead of widening it. */
-.daily-deals-main,
-.daily-front-lead {
-  min-inline-size: 0;
+  font-weight: var(--fontWeightMedium);
 }
 
 /* ---- Leads ---- */
 
-.daily-leads-quiet-line {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--space-4);
-}
-.daily-leads-quiet-line > p {
-  margin: 0;
-}
-
+/* Three across, a hairline between, as columns of the same page. */
 .daily-lead-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: var(--gapCards);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.daily-lead-cards > li {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--daily-gutter);
+  row-gap: var(--gapCards);
 }
 .daily-lead-card {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  inline-size: 100%;
-  padding: calc(var(--space-3) + var(--space-1) / 2) var(--space-4)
-    var(--space-4); /* ds:ignore the lead card sits its title higher than a card inset */
-  border: 0;
-  border-radius: inherit;
-  background: none;
-  color: inherit;
-  font: var(--fontBody);
-  text-align: start;
-  cursor: pointer;
+  position: relative;
+  min-inline-size: 0;
 }
-.daily-lead-card:not(:last-child) {
-  padding-block-end: 0;
-}
-/* The card's one target reaches the shell's edge, under the verbs of the foot. */
-.daily-lead-card::before {
+.daily-lead-cards:not([data-page]) > :not(:nth-child(3n + 1))::before {
   content: "";
   position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  transition: background-color var(--dur-state) var(--ease-out);
+  inset-block: 0;
+  inset-inline-start: calc(-1 * var(--daily-gutter) / 2);
+  border-inline-start: 1px solid var(--daily-rule);
 }
-.daily-lead-card:focus-visible {
-  outline: none;
+.daily .heading[data-size].daily-lead-name {
+  margin: 0;
+  font: var(--fontDailyRow);
+  overflow-wrap: anywhere;
 }
-.daily-lead-card:focus-visible::before {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
+.daily-lead-name :is(a, button) {
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
 }
-.daily .daily-lead-shell {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  padding: 0;
-  transition: border-color var(--dur-state) var(--ease-out);
-}
-/* A card with its own buttons is no button itself. */
-.daily-lead-card[data-choices] {
-  cursor: default;
-}
-.daily-lead-choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-block-start: auto;
-  padding-block-start: var(--space-4);
-}
-@media (hover: hover) {
-  .daily .daily-lead-shell:hover:not(.daily-lead-held) {
-    border-color: var(--accent);
-  }
-  .daily-lead-card:hover:not(
-    :disabled,
-    [aria-disabled="true"],
-    [data-choices]
-  )::before {
-    background: var(--groundHover);
-  }
-  .daily-lead-card:hover:not(:disabled, [aria-disabled="true"], [data-choices])
-    .daily-lead-name {
-    color: var(--accent);
-  }
-}
-.daily-lead-card-top,
-.daily-lead-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-2);
-  font: var(--fontDailyMeta);
-}
-.daily-lead-card-top {
-  margin-block-end: var(--space-2);
+.daily-lead-say {
+  margin-block: var(--space-1);
+  overflow-wrap: anywhere;
 }
 .daily-lead-state {
   font-weight: var(--fontWeightMedium);
@@ -1020,64 +918,125 @@
 .daily-lead-card[data-tone="danger"] .daily-lead-state {
   color: var(--dangerText);
 }
-.daily-lead-due {
-  color: var(--textSecondary);
-}
-.daily-lead-who {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.daily-lead-name {
-  font: var(--fontDailyLabel);
-}
-.daily-lead-company {
-  color: var(--accent);
-  font: var(--fontBody);
-  font-weight: var(--fontWeightMedium);
-}
-.daily-lead-foot {
-  flex-wrap: wrap;
-  row-gap: 0;
-  padding: var(--space-3) var(--space-4) var(--space-2);
-  color: var(--textSecondary);
-  pointer-events: none;
-}
-.daily-lead-foot :is(a, button) {
-  pointer-events: auto;
-}
-.daily-lead-review {
-  flex-basis: 100%;
-  min-block-size: 24px;
-}
 .daily-lead-verbs {
   display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-block-size: 24px;
-  margin-inline-start: auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-4);
 }
-.daily-lead-verbs .btn.btn-link {
-  min-block-size: 24px;
-  min-inline-size: 24px;
+.daily-lead-verbs .btn {
+  padding: 0;
   color: var(--textSecondary);
   font: var(--fontDailyMeta); /* ds:ignore small print, as the foot it ends */
 }
+.daily-lead-verbs .btn:not(.btn-link) {
+  margin-block: calc(
+    -1 *
+    var(--space-2)
+  ); /* ds:ignore a link in running text must not open its line */
+}
+@media (hover: hover) {
+  .daily-lead-name :is(a, button):hover:not(:disabled, [aria-disabled="true"]) {
+    color: var(--accentText);
+  }
+}
+.daily-leads-quiet-line {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+}
 
-/* ---- Other work ---- */
+/* On the Leads page a lead runs across: who, what they say, where it stands. */
+.daily-lead-cards[data-page] {
+  display: block;
+}
+.daily-lead-card[data-page] {
+  display: grid;
+  grid-template-columns: minmax(0, 15.5rem) minmax(0, 1fr) 13rem;
+  column-gap: var(--space-6);
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--daily-hair);
+}
+.daily-lead-card[data-page] > .daily-lead-who {
+  grid-column: 1;
+  grid-row: 1 / 3;
+}
+.daily-lead-card[data-page] > :is(.daily-lead-say, .daily-lead-foot) {
+  grid-column: 2;
+}
+.daily-lead-card[data-page] > .daily-lead-say {
+  margin-block-start: 0;
+}
+.daily-lead-card[data-page] > .daily-lead-aside {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  color: var(--daily-quiet);
+  font: var(--fontDailyMeta);
+  text-align: end;
+}
 
-.daily-folds {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* ---- The last row: moved forward, sent, other work ---- */
+
+.daily-last {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  column-gap: var(--daily-gutter);
+  row-gap: var(--space-5);
+  margin-block-start: var(--space-6);
+  padding-block-start: var(--space-3);
+  border-block-start: 2px solid var(--daily-ink);
+}
+.daily-last:empty {
+  display: none;
+}
+.daily-last-column {
+  min-inline-size: 0;
+}
+.daily-last-column[data-wide] {
+  grid-column: 1 / -1;
+}
+.daily-last-rows > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--space-4);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--daily-hair);
+}
+.daily-last-rows > li:first-child {
+  padding-block-start: 0;
+}
+.daily-last-title {
+  overflow-wrap: anywhere;
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+}
+.daily-last-title a {
+  color: inherit;
+  text-decoration: none;
+}
+.daily-last-title .emailref > svg {
+  display: none;
+}
+.daily-last-when,
+.daily-last-about {
+  color: var(--daily-quiet);
+  font: var(--fontDailyMeta);
+}
+@media (hover: hover) {
+  .daily-last-title a:hover {
+    color: var(--accentText);
+  }
 }
 .daily-fold + .daily-fold {
-  border-top: 1px solid var(--daily-hair);
+  border-block-start: 1px solid var(--daily-hair);
 }
 .daily-fold-head {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  align-items: baseline;
+  gap: var(--space-2);
   inline-size: 100%;
   padding: var(--space-2) 0;
   border: 0;
@@ -1088,228 +1047,253 @@
   text-align: start;
   cursor: pointer;
 }
-.daily-fold-head svg {
-  inline-size: 1rem;
-  block-size: 1rem;
-  color: var(--accent);
+.daily-folds > .daily-fold:first-child > .daily-fold-head {
+  padding-block-start: 0;
+}
+.daily-fold-head > .daily-count {
+  margin-inline-start: auto;
+}
+.daily-fold-head > svg {
+  align-self: center;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  color: var(--accentText);
+}
+.daily-fold-head.daily-last-fold {
+  font: var(--fontDailyRow);
 }
 .daily-fold-body {
   padding-block-end: var(--space-2);
 }
-.daily-foot {
+
+/* ---- The section pages ---- */
+
+/* Where things stand in one sentence, beside a small engraving. */
+.daily-opening {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10rem;
+  grid-template-rows: 1fr auto auto 1fr;
+  column-gap: var(--space-8);
+  padding-block: var(--space-5) 0;
+}
+.daily-opening > .daily-win-plate {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  align-self: center;
+}
+.daily-opening > .daily-lead-title {
+  grid-column: 1;
+  grid-row: 2;
+}
+.daily-opening-note {
+  grid-column: 1;
+  grid-row: 3;
+  margin-block-start: var(--space-2);
+  font: var(--fontDailyDek);
+  text-wrap: pretty;
+}
+.daily-pages-more {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-2) 0 0;
-  color: var(--textSecondary);
+  justify-content: flex-end;
+}
+.daily-deals-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  column-gap: var(--daily-gutter);
+}
+.daily-deals-main,
+.daily-deals-side {
+  min-inline-size: 0;
+}
+.daily-deals-side:empty {
+  display: none;
+}
+.daily-deals-cols:has(> .daily-deals-side:empty),
+.daily-deals-cols > :only-child {
+  grid-column: 1 / -1;
+}
+.daily-deal[data-page] {
+  display: grid;
+  grid-template-columns: minmax(0, 12.5rem) minmax(0, 1fr) auto;
+  column-gap: var(--space-6);
+}
+.daily-deal[data-page] .daily-deal-company {
+  color: var(--daily-quiet);
   font: var(--fontDailyMeta);
 }
-.daily-foot svg {
-  inline-size: 0.875rem;
-  block-size: 0.875rem;
+.daily-deal[data-page] .daily-deal-say {
+  margin-block-start: 0;
+}
+.daily-deal-side {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  min-inline-size: 7rem;
+  color: var(--daily-quiet);
+  font: var(--fontDailyMeta);
+}
+.daily-deal-side > .daily-deal-amount:not([data-none]) {
+  color: var(--daily-ink);
 }
 
-/* ---- Colophon ---- */
-
-.daily-colophon {
-  margin-block-start: var(--space-10);
-  padding-block: var(--space-5) var(--space-4);
-  border-top: 3px double var(--daily-ink);
-  text-align: center;
+/* The changed deals on their page: rows on hairlines, not cards. */
+.daily-change-cards {
+  scroll-margin-block-start: var(--space-4);
 }
-.daily-colophon-title {
+.daily-change-cards .brief-done-deals {
+  gap: 0;
+}
+.daily-change-cards .brief-done-deal {
+  min-inline-size: 0;
+  padding: var(--space-3) 0;
+  border: 0;
+  border-block-end: 1px solid var(--daily-hair);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.daily-change-cards
+  .brief-done-deal:has(.brief-done-name[aria-current="true"]) {
+  background: var(--bgInset);
+}
+.daily :is(.daily-change-cards, .daily-done-body) .brief-done-quote {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.daily .brief-done-quote blockquote {
+  color: var(--daily-quiet);
+  font: var(--fontDailyText);
+  font-style: italic;
+}
+/* One change needs no spine: its dot and line belong to a list of steps. */
+.daily-done-body .brief-done-changes {
+  margin-block-start: 0;
+}
+.daily-done-body :is(.brief-done-changes::before, .brief-done-change::before) {
+  content: none;
+}
+.daily-done-body .brief-done-change {
+  padding-inline-start: 0;
+}
+
+/* The Meetings page: today's rows on hairlines, the days around it below. */
+.daily-schedule {
+  margin-block-start: var(--space-5);
+}
+.daily-schedule .rail-schedule-next {
   margin: 0;
+  border: 0;
+  border-radius: 0;
 }
-.daily-colophon-meta {
-  margin: var(--space-2) 0 0;
-  font: var(--fontDailyDateline);
+.daily-schedule .rail-schedule-what > .btn.btn-link {
+  font: var(
+    --fontDailyRow
+  ); /* ds:ignore a meeting is named as every other row of the paper */
 }
-.daily-colophon-links {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: var(--space-6);
-  margin: var(--space-5) 0 0;
+.daily-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-5) var(--space-8);
 }
-
-/* ---- Phone ---- */
-
-@media (max-width: 700px) {
-  /* A phone's paper runs edge to edge, with the print's own margin. */
-  .daily {
-    inline-size: auto;
-    margin-inline: calc(-1 * var(--pageGutter));
-    padding-inline: var(--space-4);
-  }
-  .daily-head[data-compact] .daily-wordmark {
-    --daily-mark: 12rem;
-  }
-  .daily-dateline-row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  /* Its own line, so "Review requested" taking the time's place never pulls
-     it up beside the date. */
-  .daily-prepared {
-    flex-basis: 100%;
-    justify-content: center;
-  }
-  .daily-refresh-error {
-    text-align: center;
-  }
-  .daily-edition {
-    display: none;
-  }
-  /* Beside the plate and the tools the headline had a word to a line, so on
-     a phone it takes the card's full width under them. */
-  .daily-win {
-    grid-template-columns: 5rem 1fr;
-    grid-template-areas:
-      "plate tools"
-      "text text";
-    gap: var(--space-2) var(--space-3);
-  }
-  .daily-win[data-folded] {
-    grid-template-columns: 1fr auto;
-    grid-template-areas: "text tools";
-  }
-  .daily-win-plate {
-    grid-area: plate;
-  }
-  .daily-win-text {
-    grid-area: text;
-  }
-  .daily-win-tools {
-    grid-area: tools;
-    justify-self: end;
-  }
-  .daily-front,
-  .daily-deals-cols {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .daily .daily-lead {
-    padding: var(--space-5) var(--space-3);
-  }
-  .daily-kicker {
-    font: var(--fontDailyMeta);
-    font-weight: var(--fontWeightMedium);
-  }
-  .daily-lead-top {
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    gap: var(--space-1) var(--space-2);
-  }
-  .daily-lead-context {
-    display: contents;
-  }
-  .daily-lead-context > :not(.daily-kicker) {
-    order: 1;
-  }
-  .daily-lead-top .daily-lead-amount {
-    font: var(--fontDailyMeta);
-    font-weight: var(--fontWeightMedium);
-  }
+.daily .daily-days-name {
+  margin-block-end: var(--space-1);
+  font: var(--fontBody);
+  font-weight: var(--fontWeightBold);
+}
+.daily-days ul > li + li {
+  border-block-start: 1px solid var(--daily-hair);
 }
 
-/* ---- Empty states ---- */
-
-/* A card in place of rows: what is true, the next step, the way on. */
-.daily .daily-strip {
+/* Last week: the report as sections of the same paper. */
+.daily-weekly-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-8);
+  align-items: center;
+  padding-block: var(--space-5) var(--space-6);
+}
+.daily-weekly-head > .daily-win-plate {
+  inline-size: 12rem;
+}
+.daily-weekly-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4) var(--space-6);
-  margin-block: var(--space-4);
-  padding: var(--space-5) var(--space-6);
+  gap: var(--gapActions);
+}
+.daily-weekly .glance-greeting {
+  font: var(--fontDailyHeadline);
+}
+/* The week in one sentence is the headline, and its dates stand over it. */
+.daily-weekly .glance:has([data-testid="glance-sentence"]) {
+  --fontPaper: var(--fontDailyHeadline);
+}
+.daily-weekly .glance:has([data-testid="glance-sentence"]) .glance-greeting {
+  font: var(--fontDailyText);
+  color: var(--daily-quiet);
+}
+.daily-weekly .brief-report-outcomes > .card {
+  --fontPaper: var(--fontDailyDek);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.daily-weekly .plan-row-meta {
+  color: var(--daily-quiet);
+  font: var(--fontDailyMeta);
+}
+/* The columns stand under one another: what was beside the report ends it. */
+.daily-weekly .page-zones {
+  grid-template-areas: "main" "aside";
+  grid-template-columns: minmax(0, 1fr);
+}
+.daily-weekly .page-zones > .brief-rail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  gap: var(--space-6) var(--space-10);
+  align-items: start;
+}
+.daily-weekly .brief-rail > .brief-report-closing {
+  grid-column: 1 / -1;
 }
 
-/* A front-page section with nothing in it: one ruled line and the way to add. */
-.daily-empty-line > p {
-  margin: 0;
-  color: var(--textSecondary);
-}
+/* ---- Nothing to show ---- */
+
 .daily-empty-line {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--space-2) var(--space-4);
-  padding-block: var(--space-3);
-  border-top: 1px solid var(--daily-hair);
+}
+.daily-empty-line > p {
+  color: var(--daily-quiet);
+}
+.daily-strip {
+  padding-block: var(--space-2);
 }
 
-/* The clear day: the words left, the engraving right, one column on a phone. */
-.daily .daily-clear {
+/* The clear day: a centred headline over the town. */
+.daily-clear {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.17fr);
-  align-items: center;
-  gap: var(--space-3);
-  min-block-size: 18.75rem;
-  margin-block-start: var(--space-5);
-  padding: var(--space-5) 3.5% var(--space-5) 4.5%;
-  overflow: hidden;
+  justify-items: center;
+  padding-block-start: var(--space-6);
+  text-align: center;
 }
-.daily-clear-checked {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+.daily .heading[data-size].daily-clear-title {
   margin: 0;
-  color: var(--accent);
-  font: var(--fontDailyMeta);
-  font-weight: var(--fontWeightMedium);
-}
-.daily-clear-checked svg {
-  inline-size: 1.125rem;
-  block-size: 1.125rem;
-  flex: none;
-}
-.heading[data-size].daily-clear-title {
-  /* The display face hangs lower than its line, so it gives the bubble 4 more. */
-  margin: var(--space-4) 0 var(--space-1);
-  font: var(--fontDisplayMedium);
+  font: var(--fontDailyHeadline);
   text-wrap: balance;
-}
-.daily-clear-note {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-4);
-}
-.daily-clear-note > .daily-foot {
-  margin: 0;
 }
 .daily-city {
   display: block;
   inline-size: 100%;
-  max-inline-size: 40rem;
+  max-inline-size: 37.5rem;
   block-size: auto;
-  justify-self: end;
-}
-.daily-clear-side {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-  gap: var(--gapCards);
-  margin-block-start: var(--space-5);
-}
-.daily-clear-side:empty {
-  display: none;
-}
-@container daily (inline-size < 48rem) {
-  .daily .daily-clear {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-    padding: var(--space-6) var(--space-5) var(--space-3);
-  }
-  .daily-city {
-    align-self: center;
-    max-inline-size: 26.25rem;
-  }
-  .daily .daily-strip {
-    padding: var(--space-4) var(--space-5);
-  }
+  margin-block: var(--space-4);
 }
 
 /* The morning comes up once: the sun rises, the birds settle, the cup steams. */
@@ -1355,6 +1339,41 @@
   }
 }
 
+/* ---- The foot ---- */
+
+.daily-colophon {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-6);
+  margin-block-start: var(--space-8);
+  padding-block: var(--space-3) var(--space-4);
+  border-block-start: 3px double var(--daily-ink);
+  color: var(--daily-quiet);
+  font: var(--fontDailyMeta);
+}
+.daily-byline .sparks-mark {
+  margin-inline-end: var(--space-1);
+}
+/* The second sentence explains a mark, so it stands only where one shows. */
+.daily:not(:has(.daily-yours)) .daily-byline-own {
+  display: none;
+}
+.daily-byline-edition {
+  display: none;
+}
+.daily-colophon-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-6);
+}
+.daily-colophon-links .link-button {
+  color: var(--accentText);
+  font: var(--fontDailyMeta);
+  font-weight: var(--fontWeightMedium);
+}
+
 /* ---- The press: the edition printed to a PDF ---- */
 
 .daily-press {
@@ -1389,100 +1408,163 @@
   gap: var(--space-4);
 }
 
-/* A thumb presses the Daily's text controls through an invisible 44px layer.
-   A deal name stays unpositioned: its cover takes the size of the whole row. */
+/* ---- Narrow papers ---- */
+
+@container daily (inline-size < 64rem) {
+  .daily-front,
+  .daily-deals-cols,
+  .daily-lead-cards {
+    --daily-gutter: var(--space-8);
+  }
+  .daily-lead,
+  .daily-strip[data-plate] {
+    grid-template-columns: minmax(0, 1fr) 9rem;
+    column-gap: var(--space-5);
+  }
+}
+@container daily (inline-size < 44rem) {
+  .daily-byline-edition {
+    display: block;
+  }
+}
+@container daily (inline-size < 48rem) {
+  .daily-front,
+  .daily-deals-cols {
+    display: block;
+  }
+  .daily-front-side::before {
+    content: none;
+  }
+  /* The story ends here, so what comes next starts on a rule again. */
+  .daily-front-side > .daily-section:first-child {
+    margin-block-start: var(--space-6);
+    padding-block-start: var(--space-3);
+    border-block-start: 2px solid var(--daily-ink);
+  }
+  .daily-lead-cards {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+  .daily-lead-cards:not([data-page]) > .daily-lead-card {
+    padding-block: var(--space-3);
+    border-block-end: 1px solid var(--daily-hair);
+  }
+  .daily-lead-cards:not([data-page]) > .daily-lead-card::before {
+    content: none;
+  }
+  .daily-lead-cards:not([data-page]) > .daily-lead-card:first-child {
+    padding-block-start: 0;
+  }
+  .daily-deal[data-page] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-4);
+  }
+  .daily-deal[data-page] > .daily-deal-reason {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-block-start: var(--space-1);
+  }
+  .daily-lead-card[data-page] {
+    display: block;
+  }
+  .daily-lead-card[data-page] > .daily-lead-aside {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-4);
+    margin-block-start: var(--space-1);
+  }
+}
+@container daily (inline-size < 30rem) {
+  .daily-weekly-head {
+    display: flow-root;
+  }
+  .daily-weekly-head > .daily-win-plate {
+    display: none;
+  }
+  .daily-weekly .glance {
+    --fontPaper: var(--fontDailyHeadlineLong);
+  }
+  .daily-lead,
+  .daily-strip[data-plate] {
+    display: block;
+  }
+  .daily-lead > .daily-win-plate,
+  .daily-strip[data-plate] > .daily-win-plate,
+  .daily-opening > .daily-win-plate {
+    float: inline-end;
+    inline-size: 6.5rem;
+    margin: 0 0 var(--space-1) var(--space-3);
+  }
+  .daily-opening {
+    display: flow-root;
+  }
+  .daily .heading[data-size].daily-lead-title,
+  .daily .heading[data-size].daily-strip-title,
+  .daily .heading[data-size].daily-clear-title {
+    font: var(--fontDailyHeadlineLong);
+  }
+  .daily .heading[data-size].daily-lead-title[data-long],
+  .daily .heading[data-size].daily-strip-title[data-long] {
+    font: var(--fontDailyHeadlineLongNarrow);
+  }
+  .daily-lead-dek {
+    --fontPaper: var(--fontDailyDekNarrow);
+    font: var(--fontDailyDekNarrow);
+  }
+  .daily-lead-dek :is(.deal-say-plain, .deal-say-quote),
+  .daily-opening-note {
+    font: var(--fontDailyDekNarrow);
+  }
+  /* A closing day would push the company onto a line of its own. */
+  .daily-deal-foot {
+    flex-wrap: wrap;
+  }
+  .daily-colophon {
+    display: block;
+  }
+}
+
+@media (max-width: 700px) {
+  /* A phone's paper runs edge to edge, with the print's own margin. */
+  .daily {
+    inline-size: auto;
+    margin-inline: calc(-1 * var(--pageGutter));
+    padding-inline: var(--space-4);
+  }
+  .daily-last {
+    row-gap: 0;
+  }
+}
+
+/* A thumb presses the paper's text controls through an invisible 44px layer.
+   A name that covers its row stays unpositioned: its cover is the row. */
 @media (pointer: coarse) {
-  .daily-page .link-button:not(.daily-deal-name .link-button),
-  .daily-fold-head {
+  .daily-page
+    :is(.link-button, .daily-icon-button, .daily-arrow-link):not(
+      .daily-deal-name .link-button
+    ),
+  .daily-colophon .link-button,
+  .daily-fold-head,
+  .daily-cal-row,
+  .daily-done-what .btn {
     position: relative;
   }
-  .daily-page .link-button::before,
-  .daily-page .daily-deal-name .btn.btn-link::before,
+  .daily-page
+    :is(.link-button, .daily-icon-button, .daily-arrow-link):not(
+      .daily-deal-name .link-button
+    )::before,
+  .daily-colophon .link-button::before,
   .daily-fold-head::before,
-  .daily-cal-days button.daily-cal-chip::before {
+  .daily-cal-row::before,
+  .daily-done-what .btn::before,
+  .daily-page .daily-deal-name :is(a, button)::before,
+  .daily-done-name::before {
     content: "";
     position: absolute;
     inset-inline: 0;
     inset-block: calc((100% - max(44px, 100%)) / 2);
   }
-  .daily-week-meeting {
-    padding-block: calc(var(--space-3) + 2px);
+  .daily-icon-button::before {
+    inset-inline: calc((100% - 44px) / 2);
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .daily-deal,
-  .daily .daily-lead-shell,
-  .daily-lead-card::before {
-    transition: none;
-  }
-}
-
-.daily-done,
-.daily-done-lines {
-  min-inline-size: 0;
-}
-.daily-done-lines {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  border-block-start: 1px solid var(--daily-rule);
-}
-.daily-done-line {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-1);
-  padding-block: var(--space-2);
-  color: var(--daily-ink);
-  border-block-end: 1px solid var(--daily-hair);
-}
-/* One word of the bubble's line, after its mark: it leaves the mark its width, and
-   takes on the hover underline, which does not reach into an inline box. */
-.daily-done-parts {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-1);
-  min-inline-size: 0;
-  max-inline-size: calc(100% - var(--space-4));
-  vertical-align: top;
-  text-decoration: inherit;
-}
-.daily-done-parts > span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.daily-done-parts > span:first-child {
-  min-inline-size: 28%;
-}
-.daily-done-parts > span:nth-child(2) {
-  flex-shrink: 0;
-  max-inline-size: 60%;
-}
-.daily-done-parts:has(> span:nth-child(3)) > span:nth-child(2) {
-  max-inline-size: 45%;
-}
-.daily-done-parts > span:nth-child(3) {
-  flex: none;
-  max-inline-size: 22%;
-}
-@container daily (inline-size < 48rem) {
-  .daily-deals-side .daily-done {
-    border-block-start: 3px double var(--daily-rule);
-  }
-}
-
-.daily-change-cards {
-  display: grid;
-  gap: var(--gapCards);
-  scroll-margin-block-start: var(--space-4);
-}
-.daily-change-cards .brief-done-deal {
-  min-inline-size: 0;
-  padding: var(--space-4);
-}
-.daily-change-cards
-  .brief-done-deal:has(.brief-done-name[aria-current="true"]) {
-  border-color: var(--textSecondary);
-  background: var(--bgInset);
 }

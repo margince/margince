@@ -114,6 +114,7 @@ function IdentityCell<Row>({
         // the new tab opens too.
         <AppLink
           className="lt-cellink"
+          data-icons-still
           href={rowHref(row)}
           onClick={(event) => event.stopPropagation()}
         >

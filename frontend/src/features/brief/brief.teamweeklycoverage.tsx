@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Gauge, ShieldCheck } from "lucide-react";
 import { Badge, StatCard } from "../../design-system/atoms";
 import { PanelBody, PanelRow } from "../../design-system/panel";
 import { StatStrip } from "../../design-system/statstrip";
@@ -33,7 +32,7 @@ export function TeamQuality({
     ["teamweekly.quality.reversals", quality.auto_change_reversals],
   ];
   return (
-    <ReportCard icon={ShieldCheck} title={t("teamweekly.quality.title")}>
+    <ReportCard title={t("teamweekly.quality.title")}>
       <PanelBody>
         <StatStrip testId="teamweekly-quality">
           {cards.map(([label, value]) => (
@@ -63,7 +62,6 @@ export function TeamCoverage({
   if (coverage.length === 0) return null;
   return (
     <ReportCard
-      icon={Gauge}
       title={t("teamweekly.coverage.title")}
       aside={
         review.replan_recommended ? (

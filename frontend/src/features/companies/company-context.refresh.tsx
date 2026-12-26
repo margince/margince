@@ -1,4 +1,3 @@
-import { ArrowRight } from "lucide-react";
 import {
   Badge,
   Button,
@@ -7,6 +6,7 @@ import {
   TextInput,
 } from "../../design-system/atoms";
 import { Eyebrow } from "../../design-system/eyebrow";
+import { ArrowRight } from "../../design-system/icons";
 import { Panel, PanelBody, PanelRow } from "../../design-system/panel";
 import { WriteRefused } from "../../design-system/querystates";
 import { FieldDiff } from "../../design-system/trust";

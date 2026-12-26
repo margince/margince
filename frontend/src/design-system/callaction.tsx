@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Phone } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 import {
   groupedPhone,
@@ -15,6 +14,7 @@ import { type CallRecord, useCallStart } from "../lib/callstart";
 import { opensElsewhere } from "../lib/linkclick";
 import { AppLink } from "./applink";
 import { useActionGlyph } from "./button";
+import { Phone } from "./icons";
 import "./callaction.css";
 import { IconAction } from "./iconaction";
 import { ProviderMark } from "./provider-mark";

@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link2, ShieldCheck } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { api } from "../../api/client";
 import { EntityRef } from "../../components/entityref";
@@ -28,6 +27,7 @@ import {
   Textarea,
 } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { Link2, ShieldCheck } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";

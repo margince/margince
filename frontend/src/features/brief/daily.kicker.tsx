@@ -49,16 +49,12 @@ function ItemKicker({ item }: Readonly<{ item: WorklistItem }>) {
       : undefined;
   if (!label && !sent) return null;
   return (
-    <p className="daily-kicker">
+    <span className="daily-kicker">
       {label &&
         (href ? <AppLink href={href}>{label}</AppLink> : <span>{label}</span>)}
-      {label && sent && (
-        <span className="daily-kicker-rule" aria-hidden="true">
-          /
-        </span>
-      )}
+      {label && sent && <span aria-hidden="true">·</span>}
       {sent && <span className="t-num">{sent}</span>}
-    </p>
+    </span>
   );
 }
 
@@ -66,20 +62,18 @@ function DealKicker({ deal }: Readonly<{ deal: HomeDealRow }>) {
   const company = deal.company;
   const companyRoute = company ? recordRoute("company", company.id) : null;
   return (
-    <p className="daily-kicker">
+    <span className="daily-kicker">
       {company &&
         (companyRoute ? (
           <AppLink href={routeHash(companyRoute)}>{company.name}</AppLink>
         ) : (
           <span>{company.name}</span>
         ))}
-      {company && (
-        <span className="daily-kicker-rule" aria-hidden="true">
-          /
-        </span>
-      )}
-      <AppLink href={dealHref(deal)}>{conciseDealName(deal.name)}</AppLink>
-    </p>
+      {company && <span aria-hidden="true">·</span>}
+      <AppLink href={dealHref(deal)}>
+        {conciseDealName(deal.name, deal.company?.name)}
+      </AppLink>
+    </span>
   );
 }
 
@@ -93,28 +87,22 @@ function LeadKicker({ lead }: Readonly<{ lead: HomeLeadRow }>) {
       ? activityDay(lead.arrived_at, "instant", locale, zone, formatDateAbbrev)
       : undefined;
   return (
-    <p className="daily-kicker">
+    <span className="daily-kicker">
       <AppLink href={leadHref(lead)}>{lead.name}</AppLink>
       {lead.company && (
         <>
-          <span className="daily-kicker-rule" aria-hidden="true">
-            /
-          </span>
+          <span aria-hidden="true">·</span>
           <span>{lead.company}</span>
         </>
       )}
-      <span className="daily-kicker-rule" aria-hidden="true">
-        /
-      </span>
+      <span aria-hidden="true">·</span>
       <span>{leadSourceText(lead, t)}</span>
       {arrived && (
         <>
-          <span className="daily-kicker-rule" aria-hidden="true">
-            /
-          </span>
+          <span aria-hidden="true">·</span>
           <span className="t-num">{arrived}</span>
         </>
       )}
-    </p>
+    </span>
   );
 }

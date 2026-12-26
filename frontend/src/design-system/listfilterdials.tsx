@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ListFilter } from "lucide-react";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { useT } from "../i18n";
 import { OptionCount } from "./atoms";
@@ -10,6 +9,7 @@ import { DrawerBody, DrawerFoot, DrawerHead } from "./drawerbands";
 import { type QuickFilter, QuickFilters } from "./filterpills";
 import { useFocusHandoff } from "./focushandoff";
 import { Heading } from "./heading";
+import { ListFilter } from "./icons";
 import { FilterStep, PinnedFilter } from "./listfilter";
 import type { ListSearchControl } from "./listsearch";
 import type { ListChip } from "./listsurface.dials";

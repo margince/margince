@@ -80,6 +80,10 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "A date-only deadline set in Honolulu is read on the company's day: a zone behind Berlin stores an instant still ahead when that day has ended.",
   },
   {
+    file: "features/brief/daily.deals.test.tsx",
+    why: "A deal's reason is dropped or kept by the day it names: UTC for reader and company makes that day the same on every runner.",
+  },
+  {
     file: "features/brief/daily.week.test.ts",
     why: "The strip groups meetings by the viewer's own day: a fixed zone makes the day boundaries exact.",
   },

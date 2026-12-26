@@ -278,7 +278,9 @@ In both bubbles, words that wrap go on under the chip or the mark. A name, a lin
 
 `Aleo` loads weights 400 and 700, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. A rare letter it has no glyph for comes from a system font. Margince's words are 400.
 
-Home also sets its line with the date, its tabs and its large titles in `Aleo`, as a paper does. There the face is only the look of a paper, and Margince does not speak. Of these, the section titles and the open tab are 700.
+On Home, Margince's words are print, as in a paper. The Daily holds more of these sentences than any other page, and a bubble for each made the page hard to read. `VoicePaper` (`voice.tsx`) sets every `Voice` on the page in `Aleo` and the page's own ink, with no bubble, chip or mark. The foot of the page says once that Margince wrote them. A sentence that is the text of the reader's own task says **Your task** beside its date. A drawer opened from Home keeps the bubble, and so does every other screen.
+
+Home also sets its date line, tabs, titles and amounts in `Aleo`, as a paper does. The names of its rows take the same face. There the face is only the look of a paper, and Margince does not speak. Of these, the titles, the names and the open tab are 700. Home keeps the six text sizes of the product. A colour stands for one thing only: the accent for the next meeting and what can be pressed, amber for what is late.
 
 Only `voice.css` reads the token `--fontVoice` (13 on a line of 18); a feature uses the component instead. `census/rules/voice.census.ts` fails a token read or the family's name anywhere else, and `check-font-lock.sh` refuses the family outside the tokens. The product serves the face from its own origin and never loads a font from a third-party host.
 
@@ -318,7 +320,7 @@ target for that new build. The shipped sheet may not match it.
 | Display figure | **Outfit**, tabular | The one figure a report view leads with, such as Sales won, at `--fontDisplayFigure`. It sits beside the line of how it was reached. It stays smaller than the greeting, so the readings and the first action fit the first screen. |
 | Body and UI | **Geist** | Everything else, prose included. |
 | Figures | **Geist**, tabular (`.t-num`) | Every amount, count, share in %, length of time and date in a row or a cell. An id is plain body type. |
-| Margince's words | **Aleo**, weight 400 (700 for Home's section titles and open tab) | What Margince says to the reader, on every screen, through the `Voice` component: at 13 on a line of 18, in a bubble or in the small inline one. Never a number, a label, a button, or typed text that the app only lists. |
+| Margince's words | **Aleo**, weight 400 (700 for Home's titles, row names and open tab) | What Margince says to the reader, on every screen, through the `Voice` component: at 13 on a line of 18, in a bubble or in the small inline one. On Home it is print without a bubble. Never a label, a button, or typed text that the app only lists. |
 | Code | **Geist** `Mono` | `<pre>`, `<code>` and `<samp>` through one rule in `base.css`, and the `.code-block` surface; nothing else. A `<kbd>` is body type. |
 
 ## 5. Space, shape, depth
@@ -1019,7 +1021,7 @@ The current times stay: `--dur-tap` 90ms, `--dur-state` 140ms, `--dur-move` 200m
 - Does not centre a title, a section or a table.
 - Does not use upper case outside an eyebrow, a reading label, the `ai` badge (the chip of a `Voice`) and the kind in the timeline. Does not use
   weight 700 outside a heading and a few cases of emphasis.
-- Does not add a fifth typeface. Does not set a label, a buyer's word or the user's own words in `Aleo`. Does not read a `--fontVoice*` token outside `voice.css`.
+- Does not add a fifth typeface. Does not set a label, a buyer's word or the user's own words in `Aleo`, except on Home's paper. Does not read a `--fontVoice*` token outside `voice.css`.
 - Does not use an emoji glyph, a gradient hero, or a shadow under a shadow.
 - Does not make a component that the catalog already names. Search the tree first.
 

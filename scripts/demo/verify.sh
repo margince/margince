@@ -5,9 +5,9 @@ set -euo pipefail
 dir="$(dev_edition_dir)"
 rm -f "$dir/verified.json"
 database="$(dev_recorded_stack DB)"
-[[ "$database" == "margince_dev_$DEV_SLUG" ]]
+[[ "$database" == "margince_dev_$DEV_SLUG" ]] || exit 1
 bash scripts/dev-psql.sh 15432 "$database" -v anchor="$(cat "$dir/anchor")" < scripts/demo/verify.sql
 port="$(dev_recorded_stack FE_PORT)"
 script="$PWD/scripts/demo/verify.mjs"
 cd "$dir"
-node "$script" "$port"
+DEMO_FE_PORT="$port" node "$script"

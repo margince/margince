@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowDown, ArrowUp, ChevronRight } from "lucide-react";
 import {
   Badge,
   Button,
@@ -10,6 +9,7 @@ import {
   SegmentedControl,
 } from "../design-system/atoms";
 import { Eyebrow } from "../design-system/eyebrow";
+import { ArrowDown, ArrowUp, ChevronRight } from "../design-system/icons";
 import { SparksGlyph } from "../design-system/sparksmark";
 import type { Translator } from "../i18n";
 import { useT } from "../i18n";

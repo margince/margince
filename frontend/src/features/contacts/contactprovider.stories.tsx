@@ -15,6 +15,7 @@ import {
   completedProviderRun,
   providerCompletedProfile,
 } from "./contactprovider.fixtures";
+import { EnrichNow, useEnrichRun } from "./contactprovider.run";
 
 type Profile = components["schemas"]["ContactProviderProfile"];
 
@@ -474,4 +475,34 @@ export const RefusedAfterThePress: Story = {
       403,
     ),
   ),
+};
+
+function LookUp({ recheck }: Readonly<{ recheck: boolean }>) {
+  const enrich = useEnrichRun();
+  return (
+    <EnrichNow
+      contactId="p-1"
+      profile={profile()}
+      enrich={enrich}
+      free={["linkedin_profile", "job_history"]}
+      catalogPending={false}
+      running={false}
+      recheck={recheck}
+    />
+  );
+}
+
+/** The free lookup's button, for a first lookup and for asking again. */
+export const LookUpButtons: Story = {
+  render: () => {
+    installProviderStub({});
+    return (
+      <StoryProviders>
+        <div style={{ display: "flex", gap: "var(--space-2)" }}>
+          <LookUp recheck={false} />
+          <LookUp recheck />
+        </div>
+      </StoryProviders>
+    );
+  },
 };

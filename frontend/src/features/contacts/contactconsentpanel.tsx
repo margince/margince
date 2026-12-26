@@ -1,5 +1,4 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Ban, Check, Download, Mail } from "lucide-react";
 import { useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -7,6 +6,7 @@ import { ContactStops } from "../../components/stops";
 import { Badge, Button, Modal, Skeleton } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
+import { Ban, Check, Download, Mail } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { useLocale, useT } from "../../i18n";
 import { useCanWriteRecord } from "../../lib/capability";

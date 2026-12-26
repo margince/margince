@@ -167,7 +167,7 @@ export function pressEdition(
     (lead): PressRow => [lead.name, t("home.lead.replySent")],
   );
   const dealRows = deals.map((row) => [
-    conciseDealName(row.name),
+    conciseDealName(row.name, row.company?.name),
     row.company?.name ?? "",
     amountText(row, locale) ?? "–",
     dealStateWord(row, t),
@@ -179,7 +179,7 @@ export function pressEdition(
     kicker: first?.deal
       ? joined(
           first.deal.company?.name,
-          conciseDealName(first.deal.name),
+          conciseDealName(first.deal.name, first.deal.company?.name),
           amountText(first.deal, locale),
         )
       : (first?.lead?.name ?? ""),
@@ -220,7 +220,7 @@ export function pressEdition(
           ? t("daily.deals.empty")
           : t("daily.press.unread"),
         rows: deals.map((row) => [
-          conciseDealName(row.name),
+          conciseDealName(row.name, row.company?.name),
           joined(
             row.company?.name,
             amountText(row, locale),

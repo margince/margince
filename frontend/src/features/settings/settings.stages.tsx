@@ -8,7 +8,6 @@
 // pipeline and not the other way round: this file receives the pipeline it
 // draws and never reaches for the catalog around it.
 
-import { ArrowDown, Lock } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { components } from "../../api/schema";
 import {
@@ -18,6 +17,7 @@ import {
 import { EmptyState } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
+import { ArrowDown, Lock } from "../../design-system/icons";
 import { PanelBody, PanelGroupHead } from "../../design-system/panel";
 import { useLastSubject } from "../../design-system/presence";
 import { Meter } from "../../design-system/readings";

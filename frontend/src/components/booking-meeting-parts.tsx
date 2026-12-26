@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Circle, CircleCheck, CircleX } from "lucide-react";
 import type { components } from "../api/schema";
 import { Badge, BusyMark, Button } from "../design-system/atoms";
 import { useClipboardCopy } from "../design-system/clipboardcopy";
 import { type Fact, FactList } from "../design-system/factlist";
+import { Circle, CircleCheck, CircleX } from "../design-system/icons";
 import { OffsiteLink } from "../design-system/offsitelink";
 import { Panel, PanelBody } from "../design-system/panel";
 import { type Translator, useT } from "../i18n";

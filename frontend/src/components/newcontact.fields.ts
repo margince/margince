@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type LucideProps, Mail, Phone } from "lucide-react";
 import { createElement, forwardRef } from "react";
+import { type LineIconProps, Mail, Phone } from "../design-system/icons";
 import { ProviderMark } from "../design-system/provider-mark";
 import type { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
@@ -23,8 +23,8 @@ import {
 import type { CreateField, FormRows, FormSection } from "./create";
 import { repeatedRowValue } from "./createrows";
 
-// A field's glyph is typed as a lucide icon, so LinkedIn's own mark takes that shape.
-const LinkedInGlyph = forwardRef<SVGSVGElement, LucideProps>(
+// A field's glyph is typed as a line icon, so LinkedIn's own mark takes that shape.
+const LinkedInGlyph = forwardRef<SVGSVGElement, LineIconProps>(
   function LinkedInGlyph() {
     return createElement(ProviderMark, { providerKey: "linkedin", ink: true });
   },

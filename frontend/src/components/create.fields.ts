@@ -1,10 +1,10 @@
-import type { LucideIcon } from "lucide-react";
 import {
   type HTMLAttributes,
   type ReactNode,
   useEffect,
   useEffectEvent,
 } from "react";
+import type { LineIcon } from "../design-system/icons";
 import type { RecordPickerCandidate } from "../design-system/recordpicker";
 import { isISODate } from "../format/datepattern";
 import type { Locale } from "../i18n";
@@ -19,7 +19,7 @@ export type CreateFieldOption = { value: string; label: string };
 type BoxHints = {
   autoComplete?: string;
   inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"];
-  icon?: LucideIcon;
+  icon?: LineIcon;
 };
 
 // A run of consecutive fields that read as one group: a fieldset under its

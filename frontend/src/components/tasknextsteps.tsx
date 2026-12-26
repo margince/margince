@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CalendarPlus } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import type { components } from "../api/schema";
 import { Skeleton } from "../design-system/atoms";
 import { useActionGlyph } from "../design-system/button";
 import { CallAction, linkVerb } from "../design-system/callaction";
 import { CopyAction } from "../design-system/clipboardcopy";
+import { CalendarPlus } from "../design-system/icons";
 import { primaryPhone } from "../format/contacturi";
 import { useT } from "../i18n";
 import { intentAbout } from "../lib/compose.intent";

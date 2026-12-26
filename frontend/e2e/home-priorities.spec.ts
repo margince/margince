@@ -34,9 +34,7 @@ for (const width of [1280, 390]) {
     );
     await page.goto("/#/home");
     const lead = page.locator(".daily-front-lead");
-    await expect(
-      lead.getByRole("heading", { name: en["daily.review.saved"] }),
-    ).toBeVisible();
+    await expect(lead.getByText(en["daily.review.saved"])).toBeVisible();
     await expect(lead.getByRole("heading", { name: deal.name })).toBeVisible();
     await expect(lead).toContainText("Priorities from ");
     await expect(lead).not.toContainText(placeholder);

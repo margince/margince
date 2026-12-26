@@ -1,12 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  CircleAlert,
-  Globe,
-  SendHorizontal,
-  ShieldAlert,
-  ShieldQuestion,
-  TriangleAlert,
-} from "lucide-react";
 import { type ReactNode, useId } from "react";
 import {
   decidingRecipient,
@@ -14,6 +6,14 @@ import {
 } from "../../components/sendpermission";
 import { Badge, Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import {
+  CircleAlert,
+  Globe,
+  SendHorizontal,
+  ShieldAlert,
+  ShieldQuestion,
+  TriangleAlert,
+} from "../../design-system/icons";
 import type { RowFocusProps } from "../../design-system/listgrid.rowfocus";
 import { PanelRow } from "../../design-system/panel";
 import { Popover } from "../../design-system/popover";

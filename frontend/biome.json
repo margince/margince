@@ -11,7 +11,12 @@
       "**",
       "!src/api/schema.d.ts",
       "!src/api/public-events.ts",
-      "!src/design-system/material-symbols"
+      "!src/design-system/material-symbols",
+      "!src/design-system/icons/pixilui",
+      "!src/design-system/icons/drawn",
+      "!src/design-system/icons/glyphs",
+      "!src/design-system/icons/index.ts",
+      "!src/design-system/icons/motion.gen.css"
     ]
   },
   "formatter": {

@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { createElement, Fragment, type ReactNode } from "react";
+import { Avatar, Badge, BusyMark } from "../design-system/atoms";
+import { EmailReference } from "../design-system/emailreference";
+import { Heading } from "../design-system/heading";
 import {
   ChevronRight,
   CornerDownLeft,
   DoorOpen,
   FileText,
-  type LucideIcon,
+  type LineIcon,
   Mail,
   MessageSquare,
   Package,
@@ -14,11 +18,7 @@ import {
   Search,
   Settings,
   Tag,
-} from "lucide-react";
-import { createElement, Fragment, type ReactNode } from "react";
-import { Avatar, Badge, BusyMark } from "../design-system/atoms";
-import { EmailReference } from "../design-system/emailreference";
-import { Heading } from "../design-system/heading";
+} from "../design-system/icons";
 import { ListOption } from "../design-system/listoption";
 import type { Glyph } from "../design-system/materialsymbols";
 import { SparksGlyph } from "../design-system/sparksmark";
@@ -243,7 +243,7 @@ function Emphasized({
 }
 
 // The glyph of each kind a hit can be, beside the record chips' own.
-const KIND_ICON: Partial<Record<SearchHitGroup, LucideIcon>> = {
+const KIND_ICON: Partial<Record<SearchHitGroup, LineIcon>> = {
   ...RECORD_CHIP_ICONS,
   deal_room: DoorOpen,
   product: Package,

@@ -29,7 +29,7 @@ func TestReviewedLegacyCorrectionsResumeThroughTheDataTaskEngine(t *testing.T) {
 	var review datatask.ReviewRequest
 	if err := e.DB().Tx(operator, func(tx pgx.Tx) error {
 		var err error
-		review, err = previewHomeRepairAfterTx(operator, tx, ids.Nil, 100, now)
+		review, err = previewHomeRepairSourceTx(operator, tx, repairSourceTask, ids.Nil, 100, now)
 		return err
 	}); err != nil {
 		t.Fatal(err)

@@ -1,4 +1,3 @@
-import { ChevronUp, Clock } from "lucide-react";
 import {
   type ComponentProps,
   memo,
@@ -10,6 +9,7 @@ import {
 } from "react";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
+import { ChevronUp, Clock } from "../../design-system/icons";
 import { Popover } from "../../design-system/popover";
 import { calendarDay, isRealCalendarDay } from "../../format/calendarday";
 import { dateTileParts } from "../../format/datetile";

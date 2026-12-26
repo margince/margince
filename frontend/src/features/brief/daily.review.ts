@@ -10,10 +10,10 @@ export function reviewWords(why: string, headline: string | undefined) {
   const title = headline?.trim();
   if (!title) return { title: why, more: "" };
   // A lead explanation can end with the same next step as its headline.
+  const rest = why.slice(title.length);
   const more =
-    why.startsWith(title) &&
-    (!why[title.length] || /\s/.test(why.charAt(title.length)))
-      ? why.slice(title.length).trim()
+    why.startsWith(title) && /^(?:[.!?]?(?:\s|$))/u.test(rest)
+      ? rest.replace(/^[.!?]?\s*/u, "")
       : why.endsWith(` ${title}`)
         ? why.slice(0, -title.length).trim()
         : why;
@@ -26,7 +26,9 @@ export function reviewSummary(
   plural: PluralTranslator,
   locale: Locale,
 ) {
-  if (advice.state !== "reviewed" || !advice.first) return "";
+  if (advice.state !== "reviewed" || !advice.first || advice.first.live)
+    return "";
+  if (advice.upNext.some((rec) => rec.live)) return t("daily.review.title");
   const picks = [advice.first, ...advice.upNext].filter(
     (rec) => !rec.priorityOnly,
   );

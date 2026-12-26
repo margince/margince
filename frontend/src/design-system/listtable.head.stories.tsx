@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Plus } from "lucide-react";
 import { useState } from "react";
 import { formatNumber } from "../format/format";
 import { Button } from "./atoms";
 import type { QuickFilter } from "./filterpills";
+import { Plus } from "./icons";
 import type { ListView } from "./listsurface";
 import { type ListColumn, ListTable } from "./listtable";
 

@@ -48,7 +48,7 @@ func markCrowding(rows []ranked) []ranked {
 	for i := range order {
 		order[i] = i
 	}
-	sort.SliceStable(order, func(a, b int) bool { return less(rows[order[a]], rows[order[b]]) })
+	sort.SliceStable(order, func(a, b int) bool { return less(&rows[order[a]], &rows[order[b]]) })
 	led := make(map[briefapi.WorklistItemSource]int, len(rows))
 	for _, i := range order {
 		if rows[i].uncrowdable {

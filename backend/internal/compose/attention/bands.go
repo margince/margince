@@ -61,7 +61,7 @@ var bandOrder = []string{bandNow, bandKeepMomentum, bandBuildPipeline, bandRevie
 // long way down. A crowded row leaves the immediate-work band but remains ahead
 // of hygiene. The two agreed-work labels can recur as their facts decide the
 // order.
-func bandOfRow(row ranked) string {
+func bandOfRow(row *ranked) string {
 	if row.pastRanking {
 		return bandMore
 	}
@@ -77,9 +77,9 @@ func bandOfRow(row ranked) string {
 		return bandNow
 	}
 	if row.crowded {
-		return crowdedBelow(bandOfItem(row.item))
+		return crowdedBelow(bandOfItem(&row.item))
 	}
-	return bandOfItem(row.item)
+	return bandOfItem(&row.item)
 }
 
 // crowdedBelow is where a crowded row sits: out of the immediate-work band and
@@ -105,10 +105,7 @@ func crowdedBelow(band string) string {
 }
 
 // bandOfItem is the band a row's own facts put it in, before crowding.
-func bandOfItem(item briefapi.WorklistItem) string {
-	if item.Level <= levelWaiting {
-		return bandNow
-	}
+func bandOfItem(item *briefapi.WorklistItem) string {
 	if item.Level <= levelMaterialRisk {
 		// A promise the product is breaking, and revenue worth interrupting
 		// for. Both are today's work by the level's own definition.
@@ -133,7 +130,7 @@ func bandOfItem(item briefapi.WorklistItem) string {
 		// pair or a broken pipe is review work whatever rank it carries.
 		return bandReview
 	}
-	if buildsPipeline(item) {
+	if buildsPipeline(*item) {
 		return bandBuildPipeline
 	}
 	return bandKeepMomentum

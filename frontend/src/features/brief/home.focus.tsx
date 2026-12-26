@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ChevronLeft } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import type { components } from "../../api/schema";
 import { listedRecord } from "../../components/itemhead";
 import { useTaskUpdate } from "../../components/taskactions";
 import type { TaskHomeLook } from "../../components/taskdetail.home";
 import { WorkText } from "../../components/worktext";
+import { ChevronLeft } from "../../design-system/icons";
 import { type Translator, useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { useCanWrite } from "../../lib/capability";

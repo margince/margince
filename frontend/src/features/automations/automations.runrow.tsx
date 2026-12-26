@@ -1,13 +1,20 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Ban, Check, Clock, type LucideIcon, Minus, X } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
 import { Disclosure } from "../../design-system/disclosure";
+import {
+  Ban,
+  Check,
+  Clock,
+  type LineIcon,
+  Minus,
+  X,
+} from "../../design-system/icons";
 import { AutonomyDot } from "../../design-system/trust";
 import { formatDateTime } from "../../format/format";
 import { formatRelativeTime } from "../../format/relativetime";
@@ -36,7 +43,7 @@ const TIER_DOT: Readonly<Record<AutomationRun["tier"], "auto" | "confirm">> = {
 
 type OutcomeLook = Readonly<{
   tone: "success" | "warning" | "danger";
-  icon: LucideIcon;
+  icon: LineIcon;
   word: MessageKey;
 }>;
 

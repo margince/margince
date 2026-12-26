@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight } from "lucide-react";
 import {
+  type ReactNode,
   type RefObject,
   useEffect,
   useLayoutEffect,
@@ -10,19 +10,26 @@ import {
   useRef,
 } from "react";
 import { Button } from "../../design-system/atoms";
+import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
+import { ArrowRight } from "../../design-system/icons";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { useTooltip } from "../../design-system/tooltip";
 import { useT } from "../../i18n";
 import { markJourney } from "../../lib/journeymarks";
-import { replaceDial, useUrlParams } from "../../lib/urlstate";
+import {
+  replaceDial,
+  useAddressWriters,
+  useUrlParams,
+} from "../../lib/urlstate";
 import { WORKLIST_VIEW_PARAM } from "../../lib/worklistrouting";
+import { withoutQueue } from "./brief.queue";
 import {
   DailyEmptyTab,
   DailyLeftPane,
   DailyRoundHead,
   DrawerFoot,
 } from "./daily.drawer";
-import { beginRound, type Round } from "./daily.round";
+import { beginRound, type Round, useBeginRound } from "./daily.round";
 import {
   type DrawerPlace,
   TASK_KEY,
@@ -30,11 +37,12 @@ import {
   useKeepRow,
 } from "./home.drawerplace";
 import {
+  DRAWER_LISTS,
+  DRAWER_VIEWS,
   type DrawerRead,
   type DrawerView,
-  groupsOf,
+  drawerViewOf,
   type ListView,
-  rowsOf,
   useDrawerRead,
 } from "./home.drawerread";
 import { useAnnounceOutcome } from "./home.outcome.announce";
@@ -42,46 +50,25 @@ import { HomeOutcomeLog } from "./home.outcome.receipt";
 import { useLeaveCall } from "./home.pinned";
 import type { PinnedPanel } from "./home.pinnedpanel";
 import type { QueueEntry } from "./home.queue";
+import { queueGroups } from "./home.queuegroups";
 import { HomeQueueList } from "./home.queuelist";
 import { HomeSystem, useSystemRows } from "./home.system";
 import { FocusPane } from "./home.workpane";
 import "./home.drawer.css";
 
-export type { DrawerView } from "./home.drawerread";
-
-const LISTS: readonly ListView[] = [
-  "focus",
-  "today",
-  "deals",
-  "leads",
-  "decisions",
-  "waiting",
-];
-
-const VIEWS: readonly DrawerView[] = [...LISTS, "system"];
-
-/** The tab the address names, reading an older filter as its tab; anything else is Today. */
-export function drawerViewOf(params: ReadonlyMap<string, string>): DrawerView {
-  const asked = params.get(WORKLIST_VIEW_PARAM);
-  const filter = params.get("filter");
-  if (filter === "system" || filter === "decisions") return filter;
-  return VIEWS.find((view) => view === asked) ?? "today";
-}
-
-/** Focus, Today, Deals, Leads, Decisions, Waiting and System, each with how many it holds. */
-export function HomeDrawerTabs() {
+function HomeDrawerTabs({
+  read,
+  view,
+}: Readonly<{ read: DrawerRead; view: DrawerView }>) {
   const t = useT();
-  const [params] = useUrlParams();
-  const read = useDrawerRead();
   const { data } = read;
-  const view = drawerViewOf(params);
   const leaveCall = useLeaveCall();
   const issues = useSystemRows(data).length;
   // A System read that did not answer in full keeps its tab, so it is not
   // taken for a clear one.
   const system = issues > 0 || (data && data.system.state.state !== "loaded");
-  const options = system ? [...LISTS, "system" as const] : LISTS;
-  const count = (list: ListView) => rowsOf(list, read).length;
+  const options = system ? DRAWER_VIEWS : DRAWER_LISTS;
+  const { lists } = read;
   return (
     <RecordTabs
       options={options}
@@ -101,12 +88,12 @@ export function HomeDrawerTabs() {
         system: t("worklist.view.system"),
       }}
       counts={{
-        focus: count("focus"),
-        today: count("today"),
-        deals: count("deals"),
-        leads: count("leads"),
-        decisions: count("decisions"),
-        waiting: count("waiting"),
+        focus: lists.focus.length,
+        today: lists.today.length,
+        deals: lists.deals.length,
+        leads: lists.leads.length,
+        decisions: lists.decisions.length,
+        waiting: lists.waiting.length,
         system: issues,
       }}
     />
@@ -128,29 +115,7 @@ function arrowStep(event: KeyboardEvent, drawer: HTMLElement | null): number {
 
 const TYPING = "input, textarea, select, [contenteditable='true']";
 
-/**
- * The queue on the left and the selected item on the right. The arrow keys move
- * in the queue and do nothing in a text field. Enter does what the control that
- * has focus does and nothing else.
- */
-export function HomeDrawerBody({
-  view,
-}: Readonly<{
-  view: DrawerView;
-}>) {
-  const [params] = useUrlParams();
-  if (view === "system") return <HomeSystem />;
-  // The list is the tab the tabs mark, so the two never disagree.
-  const listed = drawerViewOf(params);
-  return <HomeQueue view={listed === "system" ? "today" : listed} />;
-}
-
-/**
- * What a sent mail does to the queue: the panel goes to the row below, or above
- * on the last one. Home may list the finished deal again at once. A deal with
- * another open request keeps the panel, and so does a row the seller moved to
- * before the send was known.
- */
+// A late send must not advance a panel the reader already left.
 function afterSend(
   panel: PinnedPanel,
   beside: (step: number) => QueueEntry | undefined,
@@ -165,14 +130,6 @@ function afterSend(
   };
 }
 
-/** A draft starts on the reader's press, for the row the panel shows. */
-function startOn(panel: PinnedPanel, selected: QueueEntry | undefined) {
-  return (generate: boolean) => {
-    if (selected) panel.startDraft(selected, generate);
-  };
-}
-
-/** Skip leaves the row as it is and moves on; nothing is marked done. */
 function DrawerSkip({
   next,
   onSkip,
@@ -261,19 +218,6 @@ function DailyPanel({
       onToday={() => replaceDial(WORKLIST_VIEW_PARAM, undefined)}
     />
   );
-}
-
-/** Opening Focus begins its round from the day's proposal, once. */
-function useBeginRound(
-  on: boolean,
-  round: Round,
-  proposal: readonly string[],
-  day: string,
-) {
-  const begin = on && !round.begun && proposal.length > 0;
-  useEffect(() => {
-    if (begin) beginRound(day, proposal);
-  }, [begin, day, proposal]);
 }
 
 /** The drawer is drawn: the benchmark reads how long that took from the press. */
@@ -422,15 +366,68 @@ function QueuePanel({
       now={now}
       onBack={onBack}
       onOpenTask={showTask}
-      onStartDraft={startOn(panel, selected)}
+      onStartDraft={(generate) => {
+        if (selected) panel.startDraft(selected, generate);
+      }}
     />
   );
 }
 
-function HomeQueue({ view }: Readonly<{ view: ListView }>) {
+export function HomeDrawer({
+  children,
+  body,
+}: Readonly<{ children: ReactNode; body: RefObject<HTMLDivElement | null> }>) {
+  const [params] = useUrlParams();
+  const view = drawerViewOf(params);
   const read = useDrawerRead();
-  const { queue, waiting, round, proposal, day } = read;
-  const shown = rowsOf(view, read);
+  const t = useT();
+  const { replaceParams } = useAddressWriters();
+  const leave = useLeaveCall();
+  useEffect(() => {
+    if (read.withdrawn) {
+      leave();
+      replaceParams(withoutQueue());
+    }
+  }, [read.withdrawn, leave, replaceParams]);
+  return (
+    <>
+      <DrawerHead className="home-drawer-head">
+        {children}
+        <HomeDrawerTabs read={read} view={view} />
+      </DrawerHead>
+      <DrawerBody className="home-drawer-host" ref={body}>
+        {!read.data &&
+          !read.withdrawn &&
+          (read.retry ? (
+            <div role="status">
+              <p>{t("state.failed")}</p>
+              <Button onClick={() => void read.retry?.()}>
+                {t("common.retry")}
+              </Button>
+            </div>
+          ) : (
+            <p role="status">{t("common.loading")}</p>
+          ))}
+        {read.data &&
+          !read.withdrawn &&
+          (view === "system" ? (
+            <HomeSystem />
+          ) : (
+            <AuthorisedQueue read={read} view={view} />
+          ))}
+      </DrawerBody>
+    </>
+  );
+}
+
+function AuthorisedQueue({
+  read,
+  view,
+}: Readonly<{ read: DrawerRead; view: ListView }>) {
+  const { queue, lists, round, proposal, day, startKey } = read;
+  const { waiting } = lists;
+  const groups = queueGroups(view, lists[view], startKey);
+  const shown = groups.flatMap(({ rows }) => rows);
   const known = useMemo(() => [...queue, ...waiting], [queue, waiting]);
   const place = useDrawerPlace(view, shown, known, read.data);
   const { panel, held, selected, viewing, setPicked, setViewKey } = place;
@@ -466,7 +463,7 @@ function HomeQueue({ view }: Readonly<{ view: ListView }>) {
             <DailyRoundHead round={round} />
           ) : undefined
         }
-        groups={groupsOf(view, read)}
+        groups={groups}
         selectedKey={viewing ? undefined : (held?.key ?? selected?.key)}
         onPick={open}
         lane={`home-drawer:${view}`}

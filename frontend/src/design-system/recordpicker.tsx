@@ -1,4 +1,3 @@
-import { Check } from "lucide-react";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   useEffect,
@@ -12,6 +11,7 @@ import { problemMessageOf } from "../lib/problem";
 import { SearchField } from "./atoms";
 import { SEARCH_DEBOUNCE_MS } from "./debouncedsearch";
 import { ErrorLine } from "./errorline";
+import { Check } from "./icons";
 import { ResultStatus, useInlineListbox } from "./inlinelistbox";
 import { spokenLabel } from "./spokenlabel";
 import { SuggestOption } from "./suggestlist";

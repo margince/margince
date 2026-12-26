@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ListTodo, Users } from "lucide-react";
 import type { components } from "../../api/schema";
 import { OpenTaskRow } from "../../components/opentaskrow";
 import type { useTaskUpdate } from "../../components/taskactions";
 import { Button } from "../../design-system/atoms";
+import { ListTodo, Users } from "../../design-system/icons";
 import { OverviewCard, OverviewList } from "../../design-system/overviewcard";
 import { RecordCardList } from "../../design-system/recordcard";
 import { useT } from "../../i18n";

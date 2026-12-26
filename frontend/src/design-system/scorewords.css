@@ -1,0 +1,27 @@
+.score-words {
+  color: var(--textSecondary);
+  font: var(--fontDailyMeta);
+  white-space: nowrap;
+  text-decoration: underline dotted var(--textSecondary);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+.score-words b {
+  color: var(--textPrimary);
+  font-weight: var(--fontWeightBold);
+}
+/* The line under a metered score is its underline. */
+.score-words[data-meter] {
+  display: inline-block;
+  text-decoration: none;
+}
+.score-words-meter {
+  display: block;
+  inline-size: 100%;
+  block-size: 2px;
+  margin-block-start: 2px;
+  fill: var(--borderStrong);
+}
+.score-words-meter rect + rect {
+  fill: var(--textPrimary);
+}

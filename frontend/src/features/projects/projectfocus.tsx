@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   useJustInStep,
@@ -26,6 +25,7 @@ import {
   type FocusStep,
   withDoors,
 } from "../../design-system/focuscard";
+import { Plus } from "../../design-system/icons";
 import { ProvenanceTag } from "../../design-system/provenance";
 import { useRecordTimeline } from "../../design-system/recordtimeline";
 import { StandingCitations } from "../../design-system/standingcitations";

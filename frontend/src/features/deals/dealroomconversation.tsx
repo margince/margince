@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Badge, Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { Trash2 } from "../../design-system/icons";
 import { QueryStates } from "../../design-system/querystates";
 import { useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";

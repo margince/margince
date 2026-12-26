@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Trash2 } from "lucide-react";
 import { useId, useState } from "react";
+import { CellStack } from "../../design-system/cellstack";
 import { DataTable } from "../../design-system/datatable";
 import { ErrorLine } from "../../design-system/errorline";
 import { IconAction } from "../../design-system/iconaction";
+import { Trash2 } from "../../design-system/icons";
 import { formatMoney, formatNumber, ordinalNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";
@@ -27,8 +28,8 @@ import { TAX_CATEGORY_LABEL } from "./taxcategory";
 export type LineRefusals = ReturnType<typeof useLineRefusals>;
 
 /**
- * The server's last refusal per line, shown in that line's row until the line
- * next saves. Each cell keeps the refused value itself, so a refusal never
+ * The server's last refusal per line, shown under that line's row until the
+ * line next saves. Each cell keeps the refused value itself, so a refusal never
  * mounts a cell again.
  */
 export function useLineRefusals() {
@@ -192,7 +193,7 @@ export function EditableLineTable({
       key: "taxRate",
       header: t("offer.taxRate"),
       render: (line: OfferLineItem) => (
-        <>
+        <CellStack>
           {numeric(
             line,
             "tax_rate",
@@ -208,7 +209,7 @@ export function EditableLineTable({
               {t(labelFor(TAX_CATEGORY_LABEL, line.tax_category))}
             </span>
           )}
-        </>
+        </CellStack>
       ),
     },
     {
@@ -238,20 +239,15 @@ export function EditableLineTable({
       key: "remove",
       header: "",
       render: (line: OfferLineItem) => (
-        <>
-          <IconAction
-            icon={<Trash2 />}
-            testId={`remove-line-${line.id}`}
-            label={t("offer.removeLineNamed", {
-              position: ordinalNumber(line.position),
-            })}
-            disabled={removing}
-            onClick={() => onRemove(line.id)}
-          />
-          {refusals.errorOf(line.id) && (
-            <ErrorLine inline>{refusals.errorOf(line.id)}</ErrorLine>
-          )}
-        </>
+        <IconAction
+          icon={<Trash2 />}
+          testId={`remove-line-${line.id}`}
+          label={t("offer.removeLineNamed", {
+            position: ordinalNumber(line.position),
+          })}
+          disabled={removing}
+          onClick={() => onRemove(line.id)}
+        />
       ),
     },
   ];
@@ -267,6 +263,10 @@ export function EditableLineTable({
         rows={offer.line_items}
         rowKey={(line) => line.id}
         rowTestId={(line) => `line-row-${line.id}`}
+        rowNote={(line) => {
+          const reason = refusals.errorOf(line.id);
+          return reason && <ErrorLine>{reason}</ErrorLine>;
+        }}
         reorder={{
           header: t("offer.position"),
           hintId,

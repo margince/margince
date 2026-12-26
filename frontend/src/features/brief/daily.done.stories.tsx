@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import type { Receipt } from "../../lib/handled";
 import type { HomeDone } from "../../lib/homedone";
-import { StoryProviders } from "../../testing/story-utils";
+import { StoryProviders, stubWithSession } from "../../testing/story-utils";
 import { automaticStageReceipt } from "../../testing/worklist.receiptreview.fixtures";
 import { DoneLines } from "./daily.done";
 import "./daily.css";
@@ -49,25 +49,26 @@ const DONE: HomeDone = {
 };
 
 export const Lines: Story = {
-  render: () => (
-    <StoryProviders>
-      <div
-        className="daily"
-        data-testid="column"
-        style={{ inlineSize: "22rem" }}
-      >
-        <DoneLines data={DONE} />
-      </div>
-    </StoryProviders>
-  ),
+  render: () => {
+    stubWithSession({}, { deal: ["read"] });
+    return (
+      <StoryProviders>
+        <div
+          className="daily"
+          data-testid="column"
+          style={{ inlineSize: "22rem" }}
+        >
+          <DoneLines data={DONE} />
+        </div>
+      </StoryProviders>
+    );
+  },
   play: async ({ canvasElement }) => {
-    // browser: layout, a long deal name ends in an ellipsis inside the line
+    // browser: layout, a long deal name wraps inside its line
     const column = await within(canvasElement).findByTestId("column");
-    const lines = await within(column).findAllByRole("link");
+    const lines = await within(column).findAllByRole("listitem");
     await expect(column.scrollWidth).toBeLessThanOrEqual(column.clientWidth);
     for (const line of lines)
-      await expect(
-        line.lastElementChild?.getBoundingClientRect().right,
-      ).toBeLessThanOrEqual(line.getBoundingClientRect().right + 0.5);
+      await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
   },
 };

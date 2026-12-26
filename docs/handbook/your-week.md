@@ -2,22 +2,24 @@
 <!-- describes: frontend/src/features/brief/brief.weekly.tsx frontend/src/features/brief/brief.teamweekly.tsx frontend/src/features/brief/brief.weekly.scorecard.tsx frontend/src/features/brief/brief.plan.tsx frontend/src/features/worklist/brief.teamplan.tsx backend/internal/compose/weekly backend/internal/modules/weeklyplan -->
 # Your week
 
-The **Weekly** view of **Home** looks back on a closed week and plans the next one. The day,
+The **Last week** tab of **Home** looks back on a closed week and plans the next one. The day,
 **Today** and the Worklist are in [Your day](your-day.md).
 
 ## The weekly review
 
-The weekly review in Margince is on **Home → Weekly**, and reads as a report. Margince writes it
+The weekly review in Margince is on **Home → Last week**, and reads as a report. Margince writes it
 once, on the Monday after the week it covers, and marks it **Frozen**. You cannot make it again: the
 counts are what they were.
 
-Its title is the week it covers, under the calendar week. The line under the title says when the
-report was frozen. At the end of the calendar week's line, the two arrows **Earlier week** and
-**Later week** step through the weeks that have a report. When Margince wrote about the week, a
-card first in the report holds those words, in your own language. They stand in a box
-marked **Summary**. The report's parts are:
-- **Closed deals**: the deals won and lost, each with what it closed at, and a bar of won against
-  lost.
+The small line at the top says when the report was frozen, and the calendar week and its dates stand
+with it. Under them, one sentence says how the week went. When Margince wrote about the week, its
+words stand there instead, in your own language. Beside the dates, the two arrows **Earlier week**
+and **Later week** step through the weeks that have a report.
+
+Four figures follow: deals won, commitments kept, leads answered and meetings with a next step. Each
+says how it compares with the week before. The plan for this week stands right under them. Then come
+the report's parts:
+- **Closed deals**: the deals won and lost, each with what it closed at.
 - **Pipeline movement**: the deals that changed stage, and the stage each reached.
 - **Activity this week**: what you did on each day, as columns. It counts emails you sent, calls
   you logged and meetings credited to you, as host or as a guest who took part. Emails you received
@@ -29,7 +31,7 @@ marked **Summary**. The report's parts are:
   **Week 27** and **Week 26**. **How this is counted** opens what the figures rest on.
 - **What the week taught**: what worked in the week and what did not, where Margince found something.
 
-Beside the report, **The week in figures** shows a **Weeks** panel with **Won per week** bars and the list of weeks.
+Under the report, the **Weeks** panel shows **Won per week** bars and the list of weeks.
 
 **Closed deals**, **Pipeline movement** and **What the week taught** are left out when
 they hold nothing. **Forecast** and **Figures** are always there. The last line says when the next report

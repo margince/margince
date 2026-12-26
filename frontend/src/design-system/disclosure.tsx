@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ChevronDown } from "lucide-react";
 import {
   createContext,
   type MouseEvent,
@@ -16,6 +15,7 @@ import {
   useState,
 } from "react";
 import { type FoldEnds, useFocusHandBack, useFold } from "./fold";
+import { ChevronDown } from "./icons";
 import "./atoms.css";
 
 /** A section the reader opens when they want it: a one-off tool, configuration or a deep read, kept to one line until asked for. */

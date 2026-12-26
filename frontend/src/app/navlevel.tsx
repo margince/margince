@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ChevronLeft } from "lucide-react";
 import {
   createContext,
   Fragment,
@@ -16,6 +15,7 @@ import {
 import { AppLink } from "../design-system/applink";
 import { Badge } from "../design-system/atoms";
 import { useHoverIntent } from "../design-system/hoverintent";
+import { ChevronLeft } from "../design-system/icons";
 import { formatNumber } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import { useHiddenCoreFeatures } from "../lib/corefeatures";

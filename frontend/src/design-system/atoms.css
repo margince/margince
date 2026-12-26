@@ -1092,7 +1092,7 @@
 .btn.btn-link:hover:where(:not(:disabled, [aria-disabled="true"])) {
   text-decoration: underline;
 }
-/* A glyph a caller drops in here arrives from lucide at its own default of
+/* A glyph a caller drops in here arrives at a line icon's own default of
    24px, twice the label beside it, and at that size it wrapped ABOVE the label
    instead of leading it. `.btn` and `.iconbtn` each size their own icon for
    exactly this reason; this class carried the same shape and none of the rule,

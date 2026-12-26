@@ -40,7 +40,7 @@ func stageCounterpartyReview(ctx context.Context, svc *approvals.Service, said a
 		Kind:           counterpartyProposalKind,
 		ProposedChange: body,
 		DiffHash:       hex.EncodeToString(digest[:]),
-		TargetType:     counterpartyTargetType,
+		TargetType:     string(recordTypeActivity),
 		TargetID:       row.ActivityID,
 		TargetLabel:    counterpartyLabel(row),
 		Summary:        fmt.Sprintf(said.counterpartyWorthKeeping, row.Email),

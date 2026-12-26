@@ -183,18 +183,11 @@ test.describe("the Brief — page shape", () => {
     const work = await topOf(page.locator(FOCUS));
     expect(date).toBeLessThan(heading);
     expect(heading).toBeLessThan(work);
-    const box = async (selector: string) => {
-      const found = await page.locator(selector).first().boundingBox();
-      if (!found) throw new Error(`${selector} draws no box`);
-      return found;
-    };
-    // The view's dial stands at the end of the head, past the greeting.
-    const title = await box("main h1");
-    const dial = await page
-      .getByRole("group", { name: copy("brief.view.label") })
-      .boundingBox();
-    if (!dial) throw new Error("the view dial draws no box");
-    expect(dial.x).toBeGreaterThanOrEqual(title.x + title.width);
+    // The paper's sections stand under its name.
+    const sections = await topOf(
+      page.getByRole("group", { name: copy("daily.sections") }),
+    );
+    expect(sections).toBeGreaterThan(heading);
   });
 
   // Five slots on every morning, a quiet one too. A slot with nothing to show
@@ -217,9 +210,7 @@ test.describe("the Brief — page shape", () => {
     );
   });
 
-  test("fills the weekly main pane beside its optional rail", async ({
-    page,
-  }) => {
+  test("fills the paper with the weekly report", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openWeekly(page);
     await expectShellRendered(page);
@@ -255,10 +246,10 @@ test.describe("the Brief — page shape", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openBrief(page);
     await expectShellRendered(page);
-    const dial = page.getByRole("group", { name: copy("brief.view.label") });
+    const dial = page.getByRole("group", { name: copy("daily.sections") });
     const before = await dial.boundingBox();
 
-    await page.getByRole("button", { name: copy("brief.view.weekly") }).click();
+    await page.getByRole("button", { name: copy("daily.page.week") }).click();
     await expect(page.locator("#brief-weekly")).toBeVisible();
     await settled(page);
     const after = await dial.boundingBox();
@@ -290,7 +281,7 @@ test.describe("the Brief — page shape", () => {
 
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(
-      page.getByRole("group", { name: copy("brief.view.label") }),
+      page.getByRole("group", { name: copy("daily.sections") }),
     ).toBeVisible();
   });
 
@@ -302,7 +293,7 @@ test.describe("the Brief — page shape", () => {
     await openBrief(page);
     await expectShellRendered(page);
 
-    await page.getByRole("button", { name: copy("brief.view.weekly") }).click();
+    await page.getByRole("button", { name: copy("daily.page.week") }).click();
 
     await expect(page.locator("#brief-weekly")).toBeVisible();
     await expect(page.locator(FOCUS)).toHaveCount(0);

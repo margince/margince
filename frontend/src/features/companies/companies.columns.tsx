@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { EyeOff } from "lucide-react";
 import { ArchivedBadge } from "../../components/archivedbadge";
 import {
   LIFECYCLE_LABELS,
@@ -15,6 +14,7 @@ import {
 } from "../../components/recordlist";
 import { Badge } from "../../design-system/atoms";
 import { AvatarStack } from "../../design-system/avatarstack";
+import { EyeOff } from "../../design-system/icons";
 import {
   AbsentCell,
   CellAside,

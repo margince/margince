@@ -20,6 +20,48 @@ const money = (cents) =>
 		style: "currency",
 		currency: "EUR",
 	}).format(cents / 100);
+async function logo(page, company, i) {
+	const domain = company.domain;
+	if (!/^[a-z]+\.example$/.test(domain)) throw Error("Invalid brand");
+	const bytes = await page.evaluate(
+		({ i, name }) => {
+			const canvas = document.createElement("canvas");
+			canvas.width = canvas.height = 160;
+			const ctx = canvas.getContext("2d");
+			const hue = (i * 137) % 360;
+			ctx.fillStyle = `hsl(${hue} 52% 24%)`;
+			ctx.beginPath();
+			ctx.roundRect(0, 0, 160, 160, 12 + (i % 5) * 12);
+			ctx.fill();
+			ctx.translate(80, 80);
+			ctx.strokeStyle = `hsl(${(hue + 48) % 360} 80% 75%)`;
+			ctx.lineWidth = 9;
+			ctx.lineCap = "round";
+			for (let k = 0; k < 3; k++) {
+				ctx.beginPath();
+				ctx.arc(
+					0,
+					0,
+					62,
+					(k * 2 * Math.PI) / 3,
+					((k + 0.69) * 2 * Math.PI) / 3,
+				);
+				ctx.stroke();
+			}
+			ctx.fillStyle = "white";
+			ctx.font = "bold 54px sans-serif";
+			ctx.textAlign = "center";
+			ctx.fillText(name.slice(0, 2).toUpperCase(), 0, 19);
+			return canvas.toDataURL().split(",")[1];
+		},
+		{ i, name: company.display_name },
+	);
+	await writeFile(
+		join(dir, "logos", domain + ".png"),
+		Buffer.from(bytes, "base64"),
+	);
+}
+
 const browser = await chromium.launch();
 try {
 	const page = await browser.newPage({ viewport: { width: 960, height: 560 } });
@@ -56,14 +98,17 @@ try {
 		await page.screenshot({ path: join(dir, story.id + ".jpg"), quality: 93 });
 		await writeFile(join(dir, story.id + ".txt"), contact.transcript);
 	}
+	await mkdir(join(dir, "logos"), { recursive: true });
 	await mkdir(join(dir, "documents"), { recursive: true });
 	for (const [i, company] of model.accounts.entries()) {
+		await logo(page, company, i);
 		const deal = model.deals.find((d) => d.account === i);
 		let title =
 			model.stories[i]?.document ??
 			tr("Account review|Kundenübersicht|Tổng quan khách hàng");
 		let body = [
-			company.industry,
+			company.description,
+			company.facts[1][2] + " · " + company.facts[2][2],
 			model.contacts[i].title + " · " + model.contacts[i].full_name,
 			model.contacts[i].email,
 		];

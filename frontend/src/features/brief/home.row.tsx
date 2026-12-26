@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Lock, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { DealSay } from "../../components/dealsay";
 import { AppLink } from "../../design-system/applink";
+import { Lock, TriangleAlert } from "../../design-system/icons";
 import { PanelRow } from "../../design-system/panel";
 import { Voice } from "../../design-system/voice";
 import { useT } from "../../i18n";

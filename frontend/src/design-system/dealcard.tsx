@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Mail, Send } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { type ActivityMoment, activityAgo } from "../format/activitywhen";
 import { formatAgeParts } from "../format/format";
@@ -13,6 +12,7 @@ import { Badge } from "./atoms";
 import { DealCardClose } from "./dealcardclose";
 import { DealCardContact } from "./dealcardcontact";
 import { DealOwner, handOnTo } from "./dealowner";
+import { Mail, Send } from "./icons";
 import { OverflowMenu } from "./overflowmenu";
 import type { BoardDeal } from "./pipelineboard";
 import { Popover } from "./popover";
@@ -267,6 +267,7 @@ function DealCardTitle({
         <AppLink
           ref={dealLink}
           className="deal-name deal-open"
+          data-icons-still
           href={href}
           // The press handler rides the ANCHOR: the card would also catch the
           // company link's bubbled click and refuse a navigation asked for.

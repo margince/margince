@@ -6,7 +6,8 @@ from datetime import date, timedelta
 from html import escape
 from pathlib import Path
 
-from edition import LOCALES, build, synthetic_name
+from cast import synthetic_name
+from edition import LOCALES, build
 from guide import guide
 from mail import inbox
 
@@ -26,7 +27,7 @@ def export(locale, day, folder, port=None, records=None):
         f"<h1>{title} · {day}</h1>",
     ]
     html.append("<p>" + tr(
-        "Home uses prepared review examples. No live model is called.|Die Empfehlungen auf der Startseite sind vorbereitete Beispiele. Es läuft kein Live-Modell.|Trang chủ dùng nhận định mẫu đã chuẩn bị. Không gọi mô hình trực tuyến."
+        "The records are fictional. Home recommendations require a connected model.|Die Daten sind fiktiv. Empfehlungen auf der Startseite erfordern ein verbundenes KI-Modell.|Dữ liệu là giả định. Cần kết nối mô hình để nhận đề xuất trên trang chủ."
     ) + "</p>")
     link, checks = guide(data, folder, port, records)
     if records is not None:

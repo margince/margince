@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { TrendingUp } from "lucide-react";
 import { StatCard } from "../../design-system/atoms";
 import { DateInput, isISODate } from "../../design-system/dateinput";
 import { Heading } from "../../design-system/heading";
@@ -129,10 +128,7 @@ function TeamWeek({
         <>
           <TeamAgenda review={review} />
           <Movement review={review} />
-          <ReportCard
-            icon={TrendingUp}
-            title={t("brief.report.chapter.forecast")}
-          >
+          <ReportCard title={t("brief.report.chapter.forecast")}>
             <PanelBody>
               <OutlookPanel
                 outlook={review.outlook ?? []}
@@ -382,7 +378,7 @@ function Movement({ review }: Readonly<{ review: TeamWeeklyReview }>) {
   const max = Math.max(0, ...rows.map((row) => row.value));
   if (max === 0) return null;
   return (
-    <ReportCard icon={TrendingUp} title={t("teamweekly.movement.title")}>
+    <ReportCard title={t("teamweekly.movement.title")}>
       <PanelBody className="teamweekly-movement">
         {rows.map((row) => (
           <div className="teamweekly-movement-row" key={row.key}>

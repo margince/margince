@@ -1,5 +1,5 @@
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import type { LineIcon } from "./icons";
 import "./readings.css";
 import { webUrl } from "../format/weburl";
 import { AppLink } from "./applink";
@@ -279,7 +279,7 @@ export function Chip({
     // lines inside its container instead of running past it.
     wrap?: boolean;
   } & (
-    | { icon: LucideIcon; lead?: never }
+    | { icon: LineIcon; lead?: never }
     // A mark in the icon's place: a record's Avatar, or a company's logo.
     | { icon?: never; lead: ReactNode }
   )
@@ -306,7 +306,7 @@ export function Chip({
   );
   if (appHref) {
     return (
-      <AppLink className={`${shape} chip-link`} href={appHref}>
+      <AppLink className={`${shape} chip-link`} data-icons-still href={appHref}>
         {body}
       </AppLink>
     );
@@ -316,6 +316,7 @@ export function Chip({
     return (
       <a
         className={`${shape} chip-link`}
+        data-icons-still
         href={destination}
         aria-label={label}
         target="_blank"

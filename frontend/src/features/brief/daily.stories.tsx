@@ -4,7 +4,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { INQUIRY_FIRST_SOURCE } from "../../components/websiteinquiry.fixtures";
-import { browserZone } from "../../format/timezone";
 import type { HomeDeals } from "../../lib/homedeals";
 import {
   dailyDay,
@@ -23,7 +22,6 @@ import { systemTask } from "../../testing/systemtext.fixture";
 import { NewTask } from "./brief.newtask";
 import { DailyEdition } from "./daily";
 import { ActivityExcerpt } from "./daily.activityexcerpt";
-import { DailyPlate } from "./daily.art";
 import { DailyCalendar } from "./daily.calendar";
 import { DailyCity } from "./daily.city";
 import { DailyDeals } from "./daily.deals";
@@ -43,7 +41,6 @@ import { DailyWordmark } from "./daily.wordmark";
 import { FoldedLine } from "./home.leads";
 import { rowKey } from "./home.otherdue";
 import { OtherRow } from "./home.otherwork";
-import { buildQueue } from "./home.queue";
 
 // Home's morning as the Daily edition: the nameplate, today's meetings, the
 // newest milestone, the lead and Up next, then deals, leads and other work.
@@ -68,12 +65,7 @@ const meta: Meta<{ day: HomeDeals }> = {
     ),
   ],
   render: () => (
-    <DailyEdition
-      dials={null}
-      firstName="Sam"
-      doneForYou={null}
-      onOpenMeeting={() => {}}
-    />
+    <DailyEdition firstName="Sam" doneForYou={null} onOpenMeeting={() => {}} />
   ),
 };
 export default meta;
@@ -320,19 +312,13 @@ export const NoActionDue: Story = {
 };
 
 const read = { pending: false, refreshFailed: false, onRetry: () => {} };
-const queue = buildQueue(
-  dailyDay,
-  Date.parse(dailyDay.as_of),
-  "en",
-  browserZone(),
-);
 
 export const PartialRefresh: Story = {
   render: ({ day }) => (
     <div className="daily">
       <DailyPriority
         data={day}
-        front={dailyFront(day, queue, true)}
+        front={dailyFront(day, true)}
         pending={false}
         stale
       />
@@ -428,13 +414,13 @@ export const DayPeek: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    // state: the peek opens from the day's chip, which no arg presses
+    // state: the peek opens from the day itself, which no arg presses
     const trigger = await waitFor(() => {
-      const chip = canvasElement.querySelector<HTMLElement>(
-        "button.daily-cal-chip[aria-haspopup='dialog']",
+      const day = canvasElement.querySelector<HTMLElement>(
+        "button.daily-cal-cell[aria-haspopup='dialog']",
       );
-      if (!chip) throw new Error("no day shows more than one meeting");
-      return chip;
+      if (!day) throw new Error("no day shows more than one meeting");
+      return day;
     });
     await expect(trigger).not.toHaveAttribute("title");
     await userEvent.click(trigger);
@@ -454,10 +440,27 @@ export const DayPeek: Story = {
     await waitFor(() => expect(trigger).toHaveFocus());
   },
 };
-export const DayPeekPhone: Story = { ...DayPeek, tags: ["uat-phone"] };
+/** On a phone a press lists the day under the strip. */
+export const DayPeekPhone: Story = {
+  ...DayPeek,
+  tags: ["uat-phone"],
+  play: async ({ canvasElement }) => {
+    // state: the day is picked by a press, which no arg gives
+    const strip = within(canvasElement);
+    await userEvent.click(
+      await strip.findByRole("button", { name: /3 meetings/ }),
+    );
+    await expect(
+      await strip.findByRole("button", { name: /Pilot review/ }),
+    ).toBeVisible();
+    await expect(
+      strip.getAllByRole("button", { name: /Overlap/ }).length,
+    ).toBeGreaterThan(0);
+  },
+};
 
 function InterruptedRound() {
-  const { advice } = dailyFront(dailyDay, queue);
+  const { advice, queue } = dailyFront(dailyDay);
   return (
     <div className="daily">
       <DailyRoundHead
@@ -494,10 +497,7 @@ export const Later: Story = {
 export const ClearWithArtwork: Story = {
   render: () => (
     <div className="daily">
-      <DailyClearDay
-        checkedAt={dailyQuiet.as_of}
-        aside={<DailyPlate scene="bridge" />}
-      />
+      <DailyClearDay checkedAt={dailyQuiet.as_of} />
     </div>
   ),
 };
@@ -521,6 +521,53 @@ const reviewedDay: HomeDeals = {
         why: row.sentence?.text ?? row.name,
       })),
     ],
+  },
+};
+
+const pricing = dailyDay.deals.find((deal) => deal.action?.task_id);
+if (!pricing?.action?.task_id) throw new Error("Expected a deal with a task");
+const pricingTask = `activity:${pricing.action.task_id}`;
+const pricingDeal = `deal:${pricing.id}`;
+
+export const LiveTaskBeforeReview: Story = {
+  args: {
+    day: {
+      ...dailyDay,
+      priority_order: [
+        ...dailyDay.other_work.slice(0, 1).map((item) => ({
+          obligation: `activity:${item.id}`,
+          origin: "live" as const,
+        })),
+        { obligation: pricingTask, origin: "reviewed" },
+      ],
+    },
+  },
+};
+
+export const PromotedCheck: Story = {
+  args: {
+    day: {
+      ...dailyDay,
+      plan: {
+        mode: "personal",
+        items: [
+          {
+            obligation: pricingDeal,
+            action: "act",
+            why: "Send revised pricing.",
+          },
+          {
+            obligation: pricingTask,
+            action: "check",
+            why: "Confirm pricing with finance first.",
+          },
+        ],
+      },
+      priority_order: [
+        { obligation: pricingTask, origin: "reviewed" },
+        { obligation: pricingDeal, origin: "reviewed" },
+      ],
+    },
   },
 };
 
@@ -555,7 +602,7 @@ export const ReviewedFrontPageDark: Story = {
 /** The review's other recommendations, after the one the lead names. */
 export const UpNextList: Story = {
   render: () => {
-    const { advice } = dailyFront(reviewedDay, queue);
+    const { advice } = dailyFront(reviewedDay);
     return (
       <div className="daily">
         {advice.state === "reviewed" && <UpNext recs={advice.upNext} />}
@@ -565,7 +612,7 @@ export const UpNextList: Story = {
 };
 
 function foldedPicks() {
-  const { advice } = dailyFront(reviewedDay, queue);
+  const { advice } = dailyFront(reviewedDay);
   const recs = advice.state === "reviewed" ? advice.upNext : [];
   return [
     ...recs,
@@ -585,10 +632,9 @@ export const UpNextFolded: Story = {
     const closed = shown();
     await expect(closed).toBeGreaterThan(0);
     await expect(closed).toBeLessThan(total);
-    const more = [
-      ...canvasElement.querySelectorAll<HTMLElement>(".daily-next-more"),
-    ].find((button) => button.checkVisibility());
-    if (!more) throw new Error("Up next folds rows but offers no Show more");
+    const more = await within(canvasElement).findByRole("button", {
+      name: /^Show \d+ more/,
+    });
     await userEvent.click(more);
     await waitFor(() => expect(shown()).toBe(total));
     await userEvent.click(more);
@@ -636,7 +682,7 @@ export const MeetingsCalendar: Story = {
       name: /Pilot review|Renewal check-in|Pricing call/,
     });
     await expect(rows).toHaveLength(3);
-    const all = canvasElement.querySelectorAll<HTMLElement>(".daily-next-row");
+    const all = canvasElement.querySelectorAll<HTMLElement>(".daily-cal-row");
     await expect(all).toHaveLength(comingMeetings.length);
     for (const row of all) {
       await expect(row).toBeVisible();

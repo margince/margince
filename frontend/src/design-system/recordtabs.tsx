@@ -16,7 +16,6 @@
 // their props and nothing else, and folding this in as a `variant` would put
 // two unrelated layouts behind one name for the sake of one shared signature.
 
-import { ChevronDown } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { useT } from "../i18n";
 import { offsetShowingStrip, stripPlace } from "../lib/reveal";
@@ -26,6 +25,7 @@ import {
   seekScrollTop,
 } from "../lib/scrollmemory";
 import { Button, OptionCount } from "./atoms";
+import { ChevronDown } from "./icons";
 import { OverflowMenu } from "./overflowmenu";
 import { useFocusKeptOnFold, useFoldedTabs } from "./recordtabs.fold";
 import {

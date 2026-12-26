@@ -3,7 +3,6 @@
 
 import { describe, expect, it } from "vitest";
 import type { components } from "../../api/schema";
-import { browserZone } from "../../format/timezone";
 import { type Translator, translate, translatePlural } from "../../i18n";
 import type { HomeDeals } from "../../lib/homedeals";
 import { homeWithoutRows } from "../../lib/homerows";
@@ -30,12 +29,9 @@ import {
   recordWords,
 } from "./daily.model";
 import { reviewSummary } from "./daily.review";
-import { buildQueue } from "./home.queue";
+import { buildQueue, taskContactMode } from "./home.queue";
 
 const t: Translator = (key, params) => translate("en", key, params);
-const queueOf = (data: HomeDeals) => buildQueue(data, 0, "en", browserZone());
-const frontOf = (data: HomeDeals, stale = false) =>
-  dailyFront(data, queueOf(data), stale);
 
 const id = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -90,7 +86,7 @@ const four: readonly Decision[] = [
 ];
 
 const picks = (data: HomeDeals) => {
-  const { advice } = frontOf(data);
+  const { advice } = dailyFront(data);
   if (advice.state !== "reviewed") return { first: undefined, upNext: [] };
   return {
     first: advice.first?.obligation,
@@ -142,7 +138,7 @@ describe("the front page after a task is done", () => {
       expect(picks(before).first).toBe(`activity:${id(3)}`);
       const after = done(before);
       expect(picks(after)).toEqual({ first: `sent:${id(1)}`, upNext: [] });
-      const front = frontOf(after);
+      const front = dailyFront(after);
       expect(front.advice).toMatchObject({ nextAvailable: true });
       // Focus starts its round on the same row the front page leads with.
       const lead =
@@ -165,7 +161,7 @@ describe("the front page after a task is done", () => {
         deals_need_you: 1,
       },
     };
-    expect(frontOf(live).urgent).toHaveLength(0);
+    expect(dailyFront(live).urgent).toHaveLength(0);
     expect(done(live).counts).toMatchObject({
       work_through: 1,
       other_things: 1,
@@ -175,7 +171,7 @@ describe("the front page after a task is done", () => {
 
   it("does not repeat a reviewed task when the deal opens a separate internal check", () => {
     const before = taskFirst(true);
-    const front = frontOf({
+    const front = dailyFront({
       ...before,
       deals: before.deals.map((row) => ({ ...row, private_check: true })),
       other_work: before.other_work.map((row) =>
@@ -203,7 +199,7 @@ describe("the front page after a task is done", () => {
         first: `sent:${id(1)}`,
       },
     };
-    expect(frontOf(revised).advice).toMatchObject({ nextAvailable: false });
+    expect(dailyFront(revised).advice).toMatchObject({ nextAvailable: false });
     expect(picks(revised).first).toBe(`sent:${id(1)}`);
   });
 
@@ -241,7 +237,7 @@ describe("the front page's recommendations", () => {
 
   it("keeps an internal check that is not on today's list in front", () => {
     const data = morning(four, `deal:${id(4)}`);
-    const { advice } = frontOf(data);
+    const { advice } = dailyFront(data);
     expect(picks(data)).toEqual({
       first: `deal:${id(4)}`,
       upNext: [`sent:${id(1)}`, `sent:${id(2)}`, `activity:${id(3)}`],
@@ -257,7 +253,7 @@ describe("the front page's recommendations", () => {
   it("offers nothing on a complete review that names nothing, though work is left", () => {
     const data = morning([]);
     expect(picks(data)).toEqual({ first: undefined, upNext: [] });
-    expect(frontOf(data).round.length).toBeGreaterThan(0);
+    expect(dailyFront(data).round.length).toBeGreaterThan(0);
   });
 
   it("drops a first pick whose record Home no longer holds, and leads with the next one once", () => {
@@ -266,11 +262,11 @@ describe("the front page's recommendations", () => {
       first: `sent:${id(1)}`,
       upNext: [`sent:${id(2)}`, `activity:${id(3)}`],
     });
-    expect(frontOf(data).advice).toMatchObject({ nextAvailable: true });
+    expect(dailyFront(data).advice).toMatchObject({ nextAvailable: true });
   });
 
   it("marks the review's own first as no stand-in", () => {
-    expect(frontOf(morning(four, `sent:${id(1)}`)).advice).toMatchObject({
+    expect(dailyFront(morning(four, `sent:${id(1)}`)).advice).toMatchObject({
       nextAvailable: false,
     });
   });
@@ -311,7 +307,7 @@ describe("the front page's recommendations", () => {
     const summarize = (items: Decision[]) => {
       const data = morning(items);
       data.plan = { mode: "dated", as_of: data.as_of, items };
-      const front = frontOf(data);
+      const front = dailyFront(data);
       const summary = reviewSummary(
         front.advice,
         t,
@@ -350,6 +346,26 @@ describe("the front page's recommendations", () => {
       quote: "“Can we start in February?”",
     });
     expect(priorityWords(rec, t, "en")).toBe(rec);
+    const request = {
+      ...row,
+      source: { ...row.source, party: { id: id(7), name: "Sam" } },
+    };
+    expect(
+      priorityWords(
+        { ...rec, deal: request, action: "act", priorityOnly: true },
+        t,
+        "en",
+      ),
+    ).toMatchObject({ title: "Review the message from Sam.", named: false });
+    const legacy = {
+      ...rec,
+      title: `${row.name} — No messages yet. Lead in status engaged.`,
+    };
+    expect(priorityWords(legacy, t, "en").title).toBe(row.name);
+    expect(
+      priorityWords({ ...legacy, title: legacy.title + " Call Sam." }, t, "en")
+        .title,
+    ).toBe(`${row.name} — Call Sam.`);
   });
 
   it("names a saved mail by its subject and keeps a saved task's step", () => {
@@ -390,7 +406,7 @@ describe("the front page's recommendations", () => {
       ],
       `sent:${id(1)}`,
     );
-    const { advice } = frontOf(data);
+    const { advice } = dailyFront(data);
     if (advice.state !== "reviewed") throw new Error("expected a review");
     expect(advice.first?.title).toBe("Review the offer.");
     expect(advice.first?.more).toBe("The buyer asked for dates.");
@@ -405,7 +421,7 @@ describe("the front page's recommendations", () => {
       ]),
       [leadRow(id(2))],
     );
-    const { advice } = frontOf(data);
+    const { advice } = dailyFront(data);
     if (advice.state !== "reviewed") throw new Error("expected a review");
     expect(advice.first?.more).toBe(evidence);
   });
@@ -424,7 +440,7 @@ describe("the front page's recommendations", () => {
   it("says when the review is pending, unavailable or being redone", () => {
     const base = morning(four, `sent:${id(1)}`);
     const withReview = (review: Partial<NonNullable<HomeDeals["review"]>>) =>
-      frontOf({
+      dailyFront({
         ...base,
         review: { coverage: "complete", decisions: [...four], ...review },
       }).advice;
@@ -437,11 +453,13 @@ describe("the front page's recommendations", () => {
     expect(redone.state === "reviewed" && redone.previous).toBe(
       "2026-12-16T05:00:00Z",
     );
-    expect(frontOf({ ...base, review: undefined }).advice.state).toBe("none");
+    expect(dailyFront({ ...base, review: undefined }).advice.state).toBe(
+      "none",
+    );
   });
 
   it("keeps the advice, marked stale, when a refresh failed", () => {
-    const { advice } = frontOf(morning(four, `sent:${id(1)}`), true);
+    const { advice } = dailyFront(morning(four, `sent:${id(1)}`), true);
     expect(advice.state === "reviewed" && advice.stale).toBe(true);
   });
 });
@@ -449,7 +467,7 @@ describe("the front page's recommendations", () => {
 describe("the Focus round a front page proposes", () => {
   it("takes the recommended rows first, then the queue's order, five at most", () => {
     const data = morning(four, `deal:${id(4)}`);
-    const { round } = frontOf(data);
+    const { round } = dailyFront(data);
     expect(round).toEqual([
       `deal:${id(4)}`,
       `awaiting_reply:${id(1)}`,
@@ -478,7 +496,7 @@ describe("the Focus round a front page proposes", () => {
       action: undefined,
     });
     const day = { ...data, deals: [...data.deals, associated] };
-    const front = frontOf(day);
+    const front = dailyFront(day);
     expect(front.round).toEqual([
       `awaiting_reply:${id(1)}`,
       `awaiting_reply:${id(2)}`,
@@ -487,7 +505,7 @@ describe("the Focus round a front page proposes", () => {
       `deal:${id(7)}`,
     ]);
     expect(
-      frontOf({
+      dailyFront({
         ...day,
         review: {
           ...data.review,
@@ -499,18 +517,18 @@ describe("the Focus round a front page proposes", () => {
   });
 
   it("follows the queue's own order when no review ranks the day", () => {
-    const queue = queueOf(dailyUnreviewed);
-    expect(dailyFront(dailyUnreviewed, queue).round).toEqual(
+    const queue = buildQueue(dailyUnreviewed);
+    expect(dailyFront(dailyUnreviewed).round).toEqual(
       queue.slice(0, ROUND_ROWS).map((entry) => entry.key),
     );
   });
 
   it("leads the seeded morning with its reviewed follow-up", () => {
-    const { advice } = frontOf(dailyDay);
+    const { advice } = dailyFront(dailyDay);
     expect(advice.state === "reviewed" && advice.first?.title).toContain(
       "Mara has not replied",
     );
-    expect(frontOf(dailyQuiet).advice).toMatchObject({
+    expect(dailyFront(dailyQuiet).advice).toMatchObject({
       state: "reviewed",
       first: undefined,
       upNext: [],
@@ -576,7 +594,7 @@ it("keeps the buyer's quoted words out of Margince's voice", () => {
 
 describe("isClearDay", () => {
   const clear = (data: HomeDeals, stale = false) =>
-    isClearDay(data, frontOf(data, stale), queueOf(data).length, stale);
+    isClearDay(data, dailyFront(data, stale), stale);
   const empty = homeDeals();
 
   it("calls an answered day with nothing in it clear", () => {
@@ -628,12 +646,12 @@ describe("isClearDay", () => {
         ],
       },
     });
-    const front = frontOf(day);
+    const front = dailyFront(day);
     expect(
       front.advice.state === "reviewed" && front.advice.first?.obligation,
     ).toBe(`activity:${id(9)}`);
     // Even with the Worklist count left out, the open recommendation keeps the day busy.
-    expect(isClearDay(day, front, 0, false)).toBe(false);
+    expect(isClearDay(day, { ...front, queue: [] }, false)).toBe(false);
   });
 
   it("is not clear with a recent milestone, a system issue or later work", () => {
@@ -708,8 +726,38 @@ it("keeps routine outcomes and data cleanup in Today without displacing a promis
       task,
     ],
   );
-  expect(queueOf(day)).toHaveLength(3);
-  expect(frontOf(day).round).toEqual([`task:${id(8)}`]);
+  expect(buildQueue(day)).toHaveLength(3);
+  expect(dailyFront(day).round).toEqual([`task:${id(8)}`]);
+});
+
+it("keeps the current lead read authoritative when a previous queue still names it", () => {
+  const lead = leadRow(id(1));
+  const queue = buildQueue(withLeads(homeDeals(), [lead]));
+  expect(queue).toHaveLength(1);
+  const obligation = `lead:${lead.id}`;
+  const withoutLead = homeDeals([], [], {
+    priority_order: [{ obligation, origin: "live" }],
+  });
+  expect(recommendations(withoutLead, queue)).toEqual([]);
+});
+
+it("keeps sent and inbound advice attached to their own work even with the same id", () => {
+  const sent = sentOffer(1, "Follow up");
+  const inbound = {
+    ...taskRow(sent.id, "Answer the buyer"),
+    source: "customer_waiting" as const,
+  };
+  const data = homeDeals([], [sent, inbound]);
+  const decisions: Decision[] = ["mail", "sent"].map((kind) => ({
+    obligation: `${kind}:${sent.id}`,
+    action: "check",
+    why: "Check the reply.",
+  }));
+  const picks = recommendations(
+    { ...data, review: { coverage: "complete", decisions } },
+    buildQueue(data),
+  );
+  expect(picks.map((row) => row.item)).toEqual([inbound, sent]);
 });
 
 it("uses the current task version when an older signal arrives first", () => {
@@ -723,13 +771,15 @@ it("uses the current task version when an older signal arrives first", () => {
       { ...task, version: 4 },
     ],
   );
-  const queue = buildQueue(data, 0, "en", browserZone());
+  const queue = buildQueue(data);
   const picks = recommendations(
-    data,
     {
-      coverage: "complete",
-      first: obligation,
-      decisions: [{ obligation, action: "act", why: "Delivery is due." }],
+      ...data,
+      review: {
+        coverage: "complete",
+        first: obligation,
+        decisions: [{ obligation, action: "act", why: "Delivery is due." }],
+      },
     },
     queue,
   );
@@ -762,7 +812,7 @@ describe("live tasks alongside a saved review", () => {
   );
   it("keeps the reviewed lead and shows only the urgent live task until completion", () => {
     expect(picks(data).first).toBe(four[0].obligation);
-    const rows = nextRows(frontOf(data), t, "en");
+    const rows = nextRows(dailyFront(data), t, "en");
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       worklist: true,
@@ -771,7 +821,7 @@ describe("live tasks alongside a saved review", () => {
     });
     expect(
       nextRows(
-        frontOf(homeWithoutRows([{ id: work.id, source: "task" }], data)),
+        dailyFront(homeWithoutRows([{ id: work.id, source: "task" }], data)),
         t,
         "en",
       ),
@@ -784,10 +834,167 @@ describe("live tasks alongside a saved review", () => {
       { ...work, version: 2 },
     ];
     expect(
-      nextRows(frontOf({ ...reviewed, other_work: rows }), t, "en"),
+      nextRows(dailyFront({ ...reviewed, other_work: rows }), t, "en"),
     ).toEqual([]);
     expect(
-      nextRows(frontOf({ ...data, other_work: rows }), t, "en"),
+      nextRows(dailyFront({ ...data, other_work: rows }), t, "en"),
     ).toHaveLength(1);
   });
 });
+
+it("shows the server's live priority without attributing it to a review", () => {
+  const task = { ...taskRow(id(1), "Submit pricing"), urgent: true };
+  const data = homeDeals([], [task], {
+    priority_order: [{ origin: "live", obligation: `activity:${id(1)}` }],
+  });
+  const front = dailyFront(data);
+  expect(front.advice).toMatchObject({
+    first: { live: true, priorityOnly: true, item: task },
+  });
+  expect(front.urgent).toEqual([]);
+  const empty = dailyFront({ ...data, priority_order: [] });
+  expect(empty.urgent).toEqual([]);
+  expect(empty.advice).not.toHaveProperty("first");
+});
+
+it.each([false, true])(
+  "keeps a restored internal check first and private with explicit order %s",
+  (ordered) => {
+    const promise = {
+      ...taskRow(id(1), "Confirm revised pricing"),
+      promise_recipients: [
+        {
+          claim_id: id(3),
+          contact_id: id(4),
+          display_name: "Jo",
+          status: "open" as const,
+        },
+      ],
+    };
+    const second = act(`activity:${id(2)}`, "Prepare the renewal.");
+    const first: Decision = {
+      obligation: `activity:${promise.id}`,
+      action: "check",
+      why: "Verify pricing with finance.",
+      priority_only: true,
+    };
+    const items = [first, second];
+    const data = homeDeals([], [taskRow(id(2), "Prepare renewal"), promise], {
+      review: {
+        coverage: "complete",
+        first: second.obligation,
+        decisions: [second],
+      },
+      plan: { mode: "dated", as_of: "2026-08-30T04:00:00Z", items },
+      priority_order: ordered
+        ? items.map(({ obligation }) => ({
+            obligation,
+            origin: "reviewed" as const,
+          }))
+        : undefined,
+    });
+    const front = dailyFront(data);
+    expect(front.advice).toMatchObject({
+      first: { action: "check", obligation: first.obligation },
+      previous: data.plan?.as_of,
+    });
+    expect(taskContactMode(data, promise.id)).toBe("none");
+    expect(front.round).toEqual([`task:${id(1)}`, `task:${id(2)}`]);
+  },
+);
+
+it("does not reopen a detached check from an undated fallback", () => {
+  const decision = act(`activity:${id(1)}`, "Confirm delivery.");
+  const day = homeDeals([], [], {
+    plan: { mode: "dated", items: [decision] },
+    priority_order: [{ obligation: decision.obligation, origin: "reviewed" }],
+  });
+  expect(dailyFront(day).advice).toEqual({ state: "pending" });
+});
+
+it("keeps the first decision for a repeated obligation on both Home and Focus", () => {
+  const deal = dealRow(id(1), "act_now", { counts_for_today: true });
+  const obligation = `deal:${deal.id}`;
+  const first: Decision = {
+    obligation,
+    action: "check",
+    why: "Confirm with finance first.",
+  };
+  const day = homeDeals([deal], [], {
+    plan: {
+      mode: "personal",
+      items: [first, act(obligation, "Email the buyer.")],
+    },
+    priority_order: [
+      { obligation, origin: "reviewed" },
+      { obligation, origin: "reviewed" },
+    ],
+  });
+  const front = dailyFront(day);
+  expect(front.queue).toMatchObject([{ reviewAction: "check" }]);
+  expect(front.advice).toMatchObject({
+    first: { action: "check", title: first.why },
+    upNext: [],
+  });
+});
+
+it.each(["act", "check"] as const)(
+  "keeps the deal's reviewed %s and explanation when its task rises above another priority",
+  (action) => {
+    const task = taskRow(id(2), "Revise the quote");
+    const deal = dealRow(id(1), "act_now", {
+      counts_for_today: true,
+      action: { kind: "open_task", task_id: task.id, label: { verb: "Open" } },
+    });
+    const other = taskRow(id(3), "Call another buyer");
+    const advice = {
+      obligation: `deal:${deal.id}`,
+      action,
+      why: "Procurement meets tomorrow.",
+    };
+    const call = act(`activity:${other.id}`, "Call before Friday.");
+    const day = homeDeals([deal], [task, other], {
+      plan: { mode: "personal", items: [call, advice] },
+      priority_order: [
+        { obligation: `activity:${task.id}`, origin: "live" },
+        { obligation: call.obligation, origin: "reviewed" },
+        { obligation: advice.obligation, origin: "reviewed" },
+      ],
+    });
+    const front = dailyFront(day);
+    expect(front.round[0]).toBe(advice.obligation);
+    expect(front.advice).toMatchObject({
+      first: { action, title: advice.why, obligation: advice.obligation },
+      upNext: [{ obligation: call.obligation }],
+    });
+  },
+);
+
+it.each([
+  ["task", "activity"],
+  ["conversation_claim", "activity"],
+  ["customer_waiting", "mail"],
+  ["awaiting_reply", "sent"],
+] as const)(
+  "removes the exact %s recommendation until a refused write restores it",
+  (source, prefix) => {
+    const row = { ...taskRow(id(1), "Review the request"), source };
+    const first = act(`${prefix}:${row.id}`, "The buyer needs a decision.");
+    const other = act(`lead:${row.id}`, "An unrelated prospect replied.");
+    const day = homeDeals([], [row], {
+      plan: { mode: "personal", items: [first, other] },
+      priority_order: [first, other].map(({ obligation }) => ({
+        obligation,
+        origin: "reviewed",
+      })),
+    });
+    const removed = homeWithoutRows([row], day);
+    expect(dailyFront(removed).advice).toMatchObject({
+      first: { obligation: other.obligation },
+      upNext: [],
+    });
+    expect(dailyFront(day).advice).toMatchObject({
+      first: { obligation: first.obligation, item: row },
+    });
+  },
+);

@@ -14,6 +14,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -238,7 +239,14 @@ func (s *Service) waitingCustomers(
 	var cut bool
 	err := s.degradable(ctx, sourceWaiting, laneBudget, func(ctx context.Context) error {
 		var err error
-		rows, cut, err = s.waiting.Unanswered(ctx, asOf, s.waitingFor(ctx))
+		narrow := s.waitingFor(ctx)
+		narrow.ConfirmedOnly = s.homeAllRows
+		rows, cut, err = s.waiting.Unanswered(ctx, asOf, narrow)
+		if narrow.ConfirmedOnly {
+			rows = slices.DeleteFunc(rows, func(row WaitingCustomer) bool {
+				return !row.ConfirmedRequest || row.ContactID.IsZero() && !row.HasOpenDeal || waitingLevel(row, demotionsOf(row, daysSince(row.Since, asOf))) != levelWaiting
+			})
+		}
 		return err
 	})
 	switch {
@@ -260,20 +268,6 @@ func (s *Service) waitingCustomers(
 		read.dealsPastScan = s.dealsWaitingPastTheScan(ctx, day, read)
 		return read, nil
 	}
-}
-
-// WaitingFor is whose waiting mail one read answers. The zero value reads
-// every seat's.
-type WaitingFor struct {
-	// Owner is one seat's own queue, read as that seat.
-	Owner *ids.UUID
-	// Team keeps the read to the mail a seat in Seats answers for, the rows the
-	// team filter keeps. A message that is not mail answers to nobody and stays.
-	Team  bool
-	Seats []ids.UUID
-	// Unowned keeps what no seat answers for, the rows the unassigned scope
-	// keeps: every waiting mail has its one seat, so only other messages.
-	Unowned bool
 }
 
 // waitingFor narrows the scan the way narrowToScope narrows its rows, so the

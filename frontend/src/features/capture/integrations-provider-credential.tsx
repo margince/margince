@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plug } from "lucide-react";
 import { useRef, useState } from "react";
 import { api } from "../../api/client";
 import {
@@ -15,6 +14,7 @@ import {
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ConfirmPhraseBox } from "../../design-system/confirmphrase";
 import { Heading } from "../../design-system/heading";
+import { Plug } from "../../design-system/icons";
 import {
   ProviderMark,
   providerBrandName,

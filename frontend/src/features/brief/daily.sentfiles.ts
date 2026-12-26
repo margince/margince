@@ -16,7 +16,7 @@ export function sentFiles(
   zone: string,
 ) {
   if (!data) return [];
-  const active = new Set(activeDecisions(data.review).map((d) => d.obligation));
+  const active = new Set(activeDecisions(data).map((d) => d.obligation));
   const now = Date.parse(data.as_of);
   const sent = new Map<
     string,

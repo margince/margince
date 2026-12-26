@@ -5,10 +5,10 @@
 // condition, then the rows, with the plain-words box folded above them and a
 // proposal's bar above the rows it marked.
 
-import { Plus } from "lucide-react";
 import { type Dispatch, useLayoutEffect, useRef, useState } from "react";
 import { Button, Card } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
+import { Plus } from "../../design-system/icons";
 import {
   type SectionState,
   SurfaceState,

@@ -1,7 +1,7 @@
-import { ArrowLeft, PenLine } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../../api/schema";
 import { Badge, Button } from "../../design-system/atoms";
+import { ArrowLeft, PenLine } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { formatMoney, formatNumber } from "../../format/format";

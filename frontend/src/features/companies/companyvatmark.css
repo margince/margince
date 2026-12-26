@@ -16,7 +16,7 @@
   align-items: center;
 }
 
-/* The glyph is sized against the text it sits beside, not against lucide's own
+/* The glyph is sized against the text it sits beside, not against an icon's own
    24px default — a mark inside a value that out-measures the value reads as a
    control the row has grown rather than a note on what it says. */
 .vatmark-glyph svg {

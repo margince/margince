@@ -100,7 +100,9 @@ it("reads Home's day once after Done and reads no other Worklist page", async ()
     pages: [{ receipts: [{ id: "r-1" }] }],
     pageParams: [undefined],
   };
-  const homeKey: unknown[] = [...homeDealsKeyFor("seat-a")];
+  const homeKey: unknown[] = [
+    ...homeDealsKeyFor(JSON.stringify(["seat-a", null, null])),
+  ];
   const screenKey = ["worklist", "mine", "all", "", "today"];
   const handledKey = ["worklist", "handled"];
   client.setQueryData(

@@ -180,7 +180,7 @@ func TestMailboxPurgeRechecksAColleagueClaimInsideTheEraseTransaction(t *testing
 		t.Fatal(err)
 	}
 	purger := purgerFor(t, e)
-	check := purger.removedStillPurgeable(sourceCtx, nil, e.Rep1, "gmail", rec.ProviderMessageID)
+	check := removedStillPurgeableBy(sourceCtx, nil, mailboxRemovalSelector(e.Rep1, "gmail", rec.ProviderMessageID))
 	count, err := purger.retention.PurgeActivitiesIf(principal.SystemActing(e.Admin(), "system:capture"), selected.SoleImports, privacy.PurgeMailboxDeletion, check)
 	if err != nil {
 		t.Fatal(err)

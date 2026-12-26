@@ -45,7 +45,6 @@ function currentJourney(): string {
 }
 
 export function markJourney(mark: JourneyMark): void {
-  if (mark === "home:useful" || mark === "home:failed") settleFirstScreen();
   const name = journeyMarkName(mark);
   const journey = currentJourney();
   const reached = performance
@@ -55,6 +54,10 @@ export function markJourney(mark: JourneyMark): void {
     return;
   }
   performance.mark(name, { detail: journey === "" ? null : journey });
+  if (mark === "home:failed") settleFirstScreen();
+  // React can commit before the browser has painted the day.
+  if (mark === "home:useful" && !firstScreenSettled)
+    requestAnimationFrame(() => requestAnimationFrame(settleFirstScreen));
 }
 
 // The shell's side reads wait until Home's day is on screen. They then do not

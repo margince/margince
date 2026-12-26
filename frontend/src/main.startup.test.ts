@@ -8,6 +8,25 @@ vi.mock("react-dom/client", () => ({
   createRoot: vi.fn(() => ({ render: vi.fn() })),
 }));
 
+// Boot starts the screen's code and the icons' motion and waits for neither.
+// Loaded for real, either could still be on its way as the worker closes.
+const screenCodeStarted = vi.hoisted(() => vi.fn());
+vi.mock("./App.screencode", async (original) => {
+  const actual = await original<typeof import("./App.screencode")>();
+  return {
+    ...actual,
+    addressedScreenCode: (
+      ...route: Parameters<typeof actual.addressedScreenCode>
+    ) => {
+      const code = actual.addressedScreenCode(...route);
+      return code && (async () => screenCodeStarted(code));
+    },
+  };
+});
+vi.mock("./design-system/icons/startmotion", () => ({
+  startIconMotion: () => undefined,
+}));
+
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
@@ -28,12 +47,17 @@ afterEach(async () => {
 
 // main.tsx mounts once its language and the startup session settle. Awaiting
 // those promises waits out the module loads behind them instead of timing them.
+// The complete catalog holds up no mount. It is waited out so no case leaves it.
 async function mountGates(): Promise<void> {
   const [{ startupSessionReady }, { localeReady }] = await Promise.all([
     import("./app/startup-session"),
     import("./i18n/catalogs"),
   ]);
-  await Promise.all([startupSessionReady(), localeReady("en", "essential")]);
+  await Promise.all([
+    startupSessionReady(),
+    localeReady("en", "essential"),
+    localeReady("en"),
+  ]);
 }
 
 it("registers the prepared session before mounting when the preparation chunk arrives last", async () => {
@@ -111,7 +135,6 @@ it("starts the shell's reads and the screen's code together, before the language
     return vi.importActual("./i18n/en");
   });
   const { SCREEN_CODE } = await import("./App.screencode");
-  const screenCode = vi.spyOn(SCREEN_CODE, "deals");
   const paths: string[] = [];
   vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
     paths.push(
@@ -130,14 +153,13 @@ it("starts the shell's reads and the screen's code together, before the language
       "/v1/me",
       "/v1/onboarding/state",
     ]);
-    expect(screenCode).toHaveBeenCalledTimes(1);
+    expect(screenCodeStarted.mock.calls).toEqual([[SCREEN_CODE.deals]]);
     await import("./main");
     expect(createRoot).not.toHaveBeenCalled();
     releaseLanguage();
     await mountGates();
     await vi.waitFor(() => expect(createRoot).toHaveBeenCalledTimes(1));
     expect(paths).toHaveLength(4);
-    await screenCode.mock.results[0]?.value;
   } finally {
     vi.doUnmock("./i18n/essential/en_gen.json");
     vi.doUnmock("./i18n/en");
@@ -151,19 +173,17 @@ it("starts the code and the complete catalog of a record link that arrives as a 
     "/r/contacts/018f3a1b-0000-7000-8000-0000000000c1",
   );
   const { SCREEN_CODE } = await import("./App.screencode");
-  const contactPage = vi.spyOn(SCREEN_CODE, "contactPage");
   const { completeRequested } = await import("./i18n/catalogs");
   try {
     await import("./bootstrap");
     expect(location.hash).toBe(
       "#/contacts/018f3a1b-0000-7000-8000-0000000000c1",
     );
-    expect(contactPage).toHaveBeenCalledTimes(1);
+    expect(screenCodeStarted.mock.calls).toEqual([[SCREEN_CODE.contactPage]]);
     expect(completeRequested("en")).toBe(true);
     // Bootstrap's own import of main is the cold load of the whole app. Left to
     // a waiter's clock, a slow runner finishes it inside the next test.
     await import("./main");
-    await contactPage.mock.results[0]?.value;
     await mountGates();
     await vi.waitFor(() => expect(createRoot).toHaveBeenCalledTimes(1));
   } finally {

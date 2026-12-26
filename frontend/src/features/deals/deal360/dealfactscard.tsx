@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ListChecks } from "lucide-react";
 import type { components } from "../../../api/schema";
+import { ListChecks } from "../../../design-system/icons";
 import {
   OverviewCard,
   OverviewList,

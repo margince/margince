@@ -2,6 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { type ReactNode, useState } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import type { components } from "../api/schema";
+import { PageHeadAction } from "../components/pageheadaction";
+import { Button, Card } from "../design-system/atoms";
 import {
   Building2,
   House,
@@ -13,12 +18,7 @@ import {
   UserRound,
   UsersRound,
   Wrench,
-} from "lucide-react";
-import { type ReactNode, useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
-import type { components } from "../api/schema";
-import { PageHeadAction } from "../components/pageheadaction";
-import { Button, Card } from "../design-system/atoms";
+} from "../design-system/icons";
 import { SlotFill } from "../design-system/portalslot";
 import { SparksGlyph } from "../design-system/sparksmark";
 import { ViewTabs } from "../design-system/viewtabs";

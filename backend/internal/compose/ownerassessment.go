@@ -64,10 +64,6 @@ type ownerPass struct {
 	preference string
 }
 
-func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error) (mailResult, error) {
-	return runOwnerAssessmentFor(ctx, brain, s, id, now, check, nil)
-}
-
 // runOwnerAssessmentFor judges one mail under the reader's own guidance, nil for core alone.
 func runOwnerAssessmentFor(ctx context.Context, brain completer, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error, guidance *ai.Guidance) (mailResult, error) {
 	client, ok := brain.(ownerModel)

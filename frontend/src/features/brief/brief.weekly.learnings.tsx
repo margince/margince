@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { EntityRef } from "../../components/entityref";
-import { Badge } from "../../design-system/atoms";
 import { PanelBody, PanelRow } from "../../design-system/panel";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -62,8 +61,10 @@ function LearningItem({ learning }: Readonly<{ learning: Learning }>) {
   return (
     <PanelRow>
       <div className="brief-weekly-learning">
-        <Badge>{t(labelFor(KIND_LABEL, learning.kind))}</Badge>
-        <p>{learning.text}</p>
+        <p className="brief-weekly-learning-text">{learning.text}</p>
+        <span className="t-caption">
+          {t(labelFor(KIND_LABEL, learning.kind))}
+        </span>
         <ul className="weekly-learnings-citations">
           {learning.citations.map((c) => (
             <li key={`${c.subject_type}-${c.subject_id}`}>

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { markdownLines } from "../../design-system/markdown-text";
 import { emailSummaryText } from "../../format/emailtext";
 import { useT } from "../../i18n";
@@ -40,5 +40,35 @@ export function ActivityExcerpt({
       {title && <strong>{t("home.source.task")} · </strong>}
       {points.length > limit ? `${points.slice(0, limit - 1).join("")}…` : text}
     </span>
+  );
+}
+
+// A long Leads page must not fetch every message when it opens.
+export function VisibleExcerpt({
+  id,
+  fallback,
+}: {
+  id: string;
+  fallback: ReactNode;
+}) {
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [shown, setShown] = useState(
+    typeof IntersectionObserver === "undefined",
+  );
+  useEffect(() => {
+    if (shown || !anchor.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setShown(true);
+      },
+      { rootMargin: "240px" },
+    );
+    observer.observe(anchor.current);
+    return () => observer.disconnect();
+  }, [shown]);
+  return shown ? (
+    <ActivityExcerpt id={id} fallback={fallback} />
+  ) : (
+    <span ref={anchor}>{fallback}</span>
   );
 }

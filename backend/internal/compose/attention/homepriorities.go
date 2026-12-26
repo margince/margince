@@ -4,13 +4,15 @@
 package attention
 
 import (
-	"cmp"
+	"context"
 	"log/slog"
-	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -28,6 +30,7 @@ type HomePriorities struct {
 	evidence      map[string]ids.UUID
 	chances       map[string]winprobability.Chance
 	probabilities map[string]int
+	live          map[ids.UUID]winprobability.Chance
 }
 
 // PersonalPriorities leaves unassessed work visible when a review is missing or partial.
@@ -61,7 +64,7 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 		case d.PriorityOnly:
 			d = homereview.Decision{ID: d.ID, Action: d.Action, Why: d.Why, PriorityOnly: true}
 		case strings.HasPrefix(d.ID, "lead:"):
-			d.Why = d.LeadReason()
+			d.Why = leadAdviceText(d)
 		case action == briefapi.HomeDecisionActionSkip:
 			d.Why = ""
 		}
@@ -194,18 +197,21 @@ func reviewKey(row commonapi.HomeDealRow) string {
 	return "deal:" + row.Id.String()
 }
 
-// Order reserves the first rows for actionable decisions and preserves ties.
-func (p HomePriorities) Order(rows []commonapi.HomeDealRow) {
-	ranks := ReviewedRanks(&p.Review)
-	if len(ranks) != 0 {
-		slices.SortStableFunc(rows, func(a, b commonapi.HomeDealRow) int {
-			return cmp.Compare(ranks[reviewKey(b)], ranks[reviewKey(a)])
-		})
-		for i := range rows {
-			rows[i].Rank = i
+// Order ranks the surviving advice after Describe has checked every deal.
+func (p HomePriorities) Order(entries []dealstatus.HomeEntry, now time.Time, loc *time.Location) []commonapi.HomeDealRow {
+	if ranks := ReviewedRanks(&p.Review); len(ranks) != 0 {
+		for i := range entries {
+			entries[i].ReviewRank = ranks[reviewKey(*entries[i].Row)]
 		}
 	}
+	dealstatus.OrderHome(entries, now, loc)
+	rows := make([]commonapi.HomeDealRow, len(entries))
+	for i, e := range entries {
+		rows[i] = *e.Row
+		rows[i].Rank = i
+	}
 	p.omitRepeatedContext(rows)
+	return rows
 }
 
 // A repeated sentence with only the deal name changed adds nothing to a quiet
@@ -264,16 +270,45 @@ func (p *HomePriorities) Describe(row *commonapi.HomeDealRow, received time.Time
 	return p.describeDecision(row, received)
 }
 
-func (p HomePriorities) describeChance(row *commonapi.HomeDealRow) {
-	if chance, ok := p.chances[row.Id.String()]; ok {
-		row.WinProbability = &chance.Percent
-		source := commonapi.HomeDealRowWinProbabilitySource(chance.Source)
-		if source.Valid() {
-			row.WinProbabilitySource = &source
-			row.WinChance = deals.WireWinChance(chance)
+// ReadLiveChances reads, in one call, the win chance the Deals screens show now
+// for each deal the review holds none for. The caller has admitted the deals.
+func (p *HomePriorities) ReadLiveChances(ctx context.Context, tx pgx.Tx, now time.Time, open []deals.HomeDeal, read deals.WinChanceReader) error {
+	var unreviewed []ids.UUID
+	for _, deal := range open {
+		key := deal.ID.String()
+		_, explained := p.chances[key]
+		_, bare := p.probabilities[key]
+		if !explained && !bare {
+			unreviewed = append(unreviewed, deal.ID)
 		}
-	} else if percent, ok := p.probabilities[row.Id.String()]; ok {
-		row.WinProbability = &percent
+	}
+	if len(unreviewed) == 0 {
+		return nil
+	}
+	live, err := read(ctx, tx, now, unreviewed)
+	if err != nil {
+		return err
+	}
+	p.live = live
+	return nil
+}
+
+func (p HomePriorities) describeChance(row *commonapi.HomeDealRow) {
+	chance, ok := p.chances[row.Id.String()]
+	if !ok {
+		if percent, reviewed := p.probabilities[row.Id.String()]; reviewed {
+			row.WinProbability = &percent
+			return
+		}
+		if chance, ok = p.live[ids.UUID(row.Id)]; !ok {
+			return
+		}
+	}
+	row.WinProbability = &chance.Percent
+	source := commonapi.HomeDealRowWinProbabilitySource(chance.Source)
+	if source.Valid() {
+		row.WinProbabilitySource = &source
+		row.WinChance = deals.WireWinChance(chance)
 	}
 }
 
@@ -305,6 +340,11 @@ func (p *HomePriorities) describeDecision(row *commonapi.HomeDealRow, received t
 		return
 	}
 	if !canDescribe(row, d.Action) {
+		return
+	}
+	// A saved position for this exact task carries no new instruction to check the deal.
+	if !contextOnly && d.PriorityOnly != nil && *d.PriorityOnly && row.Action != nil &&
+		row.Action.Kind == commonapi.HomeDealActionKindOpenTask && row.Action.TaskId != nil {
 		return
 	}
 	safeRoutine := d.Action == briefapi.HomeDecisionActionRoutine && colleagueContext(row)

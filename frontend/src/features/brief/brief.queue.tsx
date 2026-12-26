@@ -4,6 +4,7 @@
 import {
   type ComponentProps,
   type ReactNode,
+  Suspense,
   useEffect,
   useId,
   useRef,
@@ -34,13 +35,13 @@ import {
 } from "../../lib/worklistrouting";
 import { drawerScope } from "../worklist/worklist.address";
 import { worklistFilterFrom } from "../worklist/worklist.header";
-import { Pending, Quiet } from "./brief.deferred";
+import { Pending } from "./brief.deferred";
 import { useLeaveCall } from "./home.pinned";
 import "./brief.css";
 
 /** The Worklist screen the drawer holds for team and owner views. */
 
-export const loadWorklistScreen = () => import("../worklist/worklist");
+const loadWorklistScreen = () => import("../worklist/worklist");
 
 /** The reader's own day, drawn from Home's read; loaded when Home mounts. */
 type DayDrawer = typeof import("./home.drawer");
@@ -62,47 +63,27 @@ const WorklistScreen = lazy<
   Pending,
 );
 
-const DeferredTabs = lazy(
-  async () => ({ default: (await loadHomeDrawer()).HomeDrawerTabs }),
-  "complete",
-  Quiet,
-);
+type DayProps = ComponentProps<DayDrawer["HomeDrawer"]>;
+const DeferredDay = lazy<DayProps>(async () => ({
+  default: (await loadHomeDrawer()).HomeDrawer,
+}));
 
-const DeferredBody = lazy<{
-  view: import("./home.drawer").DrawerView;
-}>(
-  async () => ({ default: (await loadHomeDrawer()).HomeDrawerBody }),
-  "complete",
-  Pending,
-);
-
-// React.lazy suspends on first render even for an already imported module.
-// Keep the same component for this opening if the import finishes mid-render.
-function HomeDrawerTabs() {
+// Preserve the same component through an opening, even if the import finishes mid-render.
+function DayQueue(props: DayProps) {
   const [ready] = useState(() => warmedDrawer);
-  return ready ? (
-    <Quiet>
-      <CompleteLocale>
-        <ready.HomeDrawerTabs />
-      </CompleteLocale>
-    </Quiet>
-  ) : (
-    <DeferredTabs />
+  const loading = (
+    <DrawerHead className="home-drawer-head">{props.children}</DrawerHead>
   );
-}
-
-function HomeDrawerBody({
-  view,
-}: Readonly<{ view: import("./home.drawer").DrawerView }>) {
-  const [ready] = useState(() => warmedDrawer);
-  return ready ? (
-    <Pending>
-      <CompleteLocale>
-        <ready.HomeDrawerBody view={view} />
-      </CompleteLocale>
-    </Pending>
-  ) : (
-    <DeferredBody view={view} />
+  return (
+    <Suspense fallback={loading}>
+      {ready ? (
+        <CompleteLocale>
+          <ready.HomeDrawer {...props} />
+        </CompleteLocale>
+      ) : (
+        <DeferredDay {...props} />
+      )}
+    </Suspense>
   );
 }
 
@@ -117,13 +98,17 @@ const DRAWER_DIALS = [
   "selected",
 ];
 
-/** Close the drawer onto Home as it stood under it. */
-export function closeQueue(): void {
+export function withoutQueue() {
   const next = new Map(currentParams());
-  if (!drawerOpen(next)) return;
   next.delete("queue");
   for (const dial of DRAWER_DIALS) next.delete(dial);
-  closeOnto({ screen: "home" }, next);
+  return next;
+}
+
+/** Close the drawer onto Home as it stood under it. */
+export function closeQueue(): void {
+  if (drawerOpen(currentParams()))
+    closeOnto({ screen: "home" }, withoutQueue());
 }
 
 /**
@@ -178,36 +163,21 @@ export function HomeListReturnScope({
   );
 }
 
-// The drawer's own lists. Focus, Deals and Leads are drawn by the Daily
-// edition's drawer alone; the classic one shows Today in their place.
+export type QueueView = Exclude<
+  import("./home.drawerread").ListView,
+  "waiting"
+>;
 
-const LIST_VIEWS = ["focus", "today", "deals", "leads", "decisions"] as const;
-
-/** A tab of the drawer that lists rows, as a Home surface may ask to open on it. */
-export type QueueView = (typeof LIST_VIEWS)[number];
-
-// The reader's own Today, Decisions and System are the new drawer. Someone
-// else's work (team, owner) keeps the Worklist screen.
-function drawerKind(params: ReadonlyMap<string, string>) {
-  const owner = params.get("owner");
-  const scope = params.get("queue_scope");
-  // A filter the drawer has no tab for (a category such as customer_waiting)
-  // opens the Worklist screen with that filter. Decisions has its tab.
+function isOwnDay(params: ReadonlyMap<string, string>) {
+  if (params.get("owner") || params.get("queue_scope")) return false;
   const filter = params.get("filter");
-  const drawerFilter = !filter || filter === "all" || filter === "decisions";
-  // The System tab is Home's own aggregate. A `queue_scope` dial asks for the
-  // Worklist screen, whose System view lists each failure of a folded group.
-  const system =
-    (params.get(WORKLIST_VIEW_PARAM) === "system" || filter === "system") &&
-    !scope &&
-    !owner;
-  const asked = params.get(WORKLIST_VIEW_PARAM);
-  const view: import("./home.drawer").DrawerView = system
-    ? "system"
-    : filter === "decisions"
-      ? "decisions"
-      : (LIST_VIEWS.find((list) => list === asked) ?? "today");
-  return { view, ownDay: system || (!scope && !owner && drawerFilter) };
+  return (
+    !filter ||
+    filter === "all" ||
+    filter === "decisions" ||
+    filter === "system" ||
+    params.get(WORKLIST_VIEW_PARAM) === "system"
+  );
 }
 
 export function BriefQueue() {
@@ -232,7 +202,6 @@ export function BriefQueue() {
     setSpan(next);
     writeStored(STORAGE_KEYS.worklistDrawerWide, next === "window" ? "1" : "0");
   };
-  const { ownDay, view } = drawerKind(params);
   const leaveCall = useLeaveCall();
   return (
     <Modal
@@ -254,40 +223,27 @@ export function BriefQueue() {
       span={span}
       onSpanChange={changeSpan}
     >
-      {/* The BANDED head, not the composer's one scrolling column: the queue is
-          a list a reader pages through, so its title and the dialog's own close
-          have to stay put while the rows move under them. Everything about how
-          the band is spaced is the shared drawer's (atoms.css) — this head adds
-          nothing, because a queue title is not a different kind of title. */}
-      {/* The tabs' head and the plain head are two literal boxes, so each
-          one's spacing is read where it renders. */}
-      {ownDay ? (
-        <DrawerHead className="home-drawer-head">
+      {isOwnDay(params) ? (
+        <DayQueue body={body}>
           <Heading size="large" id={titleId} className="t-h2 modal-title">
             {t("brief.queue.title")}
           </Heading>
-          <HomeDrawerTabs />
-        </DrawerHead>
+        </DayQueue>
       ) : (
-        <DrawerHead>
-          <Heading size="large" id={titleId} className="t-h2 modal-title">
-            {t("brief.queue.title")}
-          </Heading>
-          <p className="t-caption">{t("brief.queue.lead")}</p>
-        </DrawerHead>
+        <>
+          <DrawerHead>
+            <Heading size="large" id={titleId} className="t-h2 modal-title">
+              {t("brief.queue.title")}
+            </Heading>
+            <p className="t-caption">{t("brief.queue.lead")}</p>
+          </DrawerHead>
+          <DrawerBody className="brief-queue-body" ref={body}>
+            <WorklistReturnScope>
+              <WorklistScreen embedded />
+            </WorklistReturnScope>
+          </DrawerBody>
+        </>
       )}
-      <DrawerBody
-        className={ownDay ? "home-drawer-host" : "brief-queue-body"}
-        ref={body}
-      >
-        {ownDay ? (
-          <HomeDrawerBody view={view} />
-        ) : (
-          <WorklistReturnScope>
-            <WorklistScreen embedded />
-          </WorklistReturnScope>
-        )}
-      </DrawerBody>
     </Modal>
   );
 }

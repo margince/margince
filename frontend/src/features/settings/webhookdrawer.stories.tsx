@@ -6,7 +6,9 @@ import {
   jsonResponse,
   StoryProviders,
 } from "../../testing/story-utils";
+import { type HeaderRow, WebhookHeaderRows } from "./webhookheaders";
 import { WebhooksCard } from "./webhooks";
+import "./webhookdrawer.css";
 
 // The subscription drawer, opened from the card the way an operator opens it.
 // The stories cover a new subscription, an edit with sealed headers and a
@@ -142,4 +144,20 @@ export const ReservedHeaderRefused: Story = {
     );
     await screen.findByText(/Webhook-Signature is reserved/);
   },
+};
+
+const HEADER_ROWS: readonly HeaderRow[] = [
+  { key: "tenant", name: "X-Tenant", value: null, stored: true },
+  { key: "region", name: "X-Region", value: "eu-central", stored: false },
+];
+
+/** A sealed header beside a new one. Neither is Authorization, so it is offered. */
+export const SealedAndNewHeaders: Story = {
+  render: () => (
+    <StoryProviders>
+      <div style={{ maxInlineSize: "40rem" }}>
+        <WebhookHeaderRows rows={HEADER_ROWS} onChange={() => {}} />
+      </div>
+    </StoryProviders>
+  ),
 };

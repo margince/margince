@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useUnsavedGuard } from "../../components/unsaved";
 import { Button, EmptyState, TextInput } from "../../design-system/atoms";
@@ -13,6 +12,7 @@ import {
 } from "../../design-system/confirmphrase";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { IconAction } from "../../design-system/iconaction";
+import { X } from "../../design-system/icons";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { Select, type SelectOption } from "../../design-system/select";
 import type { FieldLock } from "../../format/settinglocks";

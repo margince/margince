@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Copy } from "lucide-react";
 import { useRef, useState } from "react";
 import type { components } from "../../api/schema";
 import { Button, EmptyState, OverflowMenu } from "../../design-system/atoms";
@@ -10,6 +9,7 @@ import { CellStack } from "../../design-system/cellstack";
 import { CopyAction } from "../../design-system/clipboardcopy";
 import { DataTable } from "../../design-system/datatable";
 import { ErrorLine } from "../../design-system/errorline";
+import { Copy } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { StatusBadge, type StatusKind } from "../../design-system/statusbadge";

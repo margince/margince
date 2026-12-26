@@ -120,8 +120,8 @@ it("draws checking as busy and never as a resolved answer", () => {
   // the busy mark's presence let the check glyph sit beside it and still pass,
   // which is the exact misreading this guards: a reader glancing at a tick
   // reads "ready" from a state that means "we do not know yet".
-  expect(container.querySelector("svg.lucide-mail-check")).toBeNull();
-  expect(container.querySelector("svg.lucide-mail")).toBeNull();
+  expect(container.querySelector("svg[data-icon='mail-check']")).toBeNull();
+  expect(container.querySelector("svg[data-icon='mail']")).toBeNull();
 });
 
 // The mark sits BESIDE the verbs, never inside one. A button nested in a button

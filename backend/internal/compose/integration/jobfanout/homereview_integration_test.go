@@ -277,6 +277,12 @@ func tickReviewWorkers(t *testing.T, re *runnerEnv, other *compose.RunnerService
 
 func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 	t.Parallel()
+	t.Run("timeline", func(t *testing.T) { checkSharedLeadAdvice(t, false) })
+	t.Run("opened record", func(t *testing.T) { checkSharedLeadAdvice(t, true) })
+}
+
+func checkSharedLeadAdvice(t *testing.T, opened bool) {
+	t.Helper()
 	re := setupRunner(t)
 	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
 	owner := re.sessionUser(t)
@@ -311,6 +317,12 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	wantReads := 0
+	if opened {
+		re.brain.Script(`{"tool":"read_record","args":{"record_type":"lead","id":"r1"}}`)
+		wantReads = 1
+	}
+	wantCalls := 1 + wantReads
 	const advice = "Check delivery dates for Casey."
 	re.brain.Script(`{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"` + advice + `","review":"","lead_intent":"prospect"}]}}`)
 	tick()
@@ -338,17 +350,41 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 	if len(home.Leads.Rows) != 1 || home.Leads.Rows[0].LeadIntent == nil || *home.Leads.Rows[0].LeadIntent != commonapi.LeadIntentProspect || home.Leads.Rows[0].AssessmentReason == nil || *home.Leads.Rows[0].AssessmentReason != advice {
 		t.Fatalf("Home lead rows %+v", home.Leads)
 	}
-	calls := len(re.brain.Calls())
+	assertReview := func() {
+		t.Helper()
+		if got := len(re.brain.Calls()); got != wantCalls {
+			t.Fatalf("at %v got %d calls, want %d", now, got, wantCalls)
+		}
+		ctx := re.asRep(owner)
+		if err := database.WithTx(ctx, re.pool, func(tx pgx.Tx) error {
+			read, err := sellerday.HomeReviewTx(ctx, tx, now)
+			if err != nil {
+				return err
+			}
+			result, found, err := read.Result()
+			if err != nil {
+				return err
+			}
+			if !found || !read.Current() || !result.At.Equal(now) || len(result.Reads) != wantReads || result.LeadEvidence["lead:"+lead.ID] == "" {
+				t.Errorf("at %v found=%t current=%t reviewed=%v reads=%d", now, found, read.Current(), result.At, len(result.Reads))
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	assertReview()
 	now = now.AddDate(0, 0, 1)
 	tick()
 	check(advice)
-	if len(re.brain.Calls()) != calls {
-		t.Fatal("unchanged lead reached model again")
-	}
+	assertReview()
 	now = now.Add(6 * time.Hour)
 	revision := note("Casey needs a revised quote.")
 	re.brain.Script(`{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Send Casey the revision.","review":""}]}}`)
 	tick()
+	if len(re.brain.Calls()) != wantCalls+1 {
+		t.Fatal("changed lead must be reviewed once")
+	}
 	check("Send Casey the revision.")
 	if _, err := re.Owner.Exec(re.wsCtx, "SELECT bump_home_access_version()"); err != nil {
 		t.Fatal(err)
@@ -713,6 +749,9 @@ func TestHomeReviewRefreshReplacesOnlyAfterSuccess(t *testing.T) {
 		read, err := sellerday.HomeReviewTx(seller, tx, failed)
 		if err != nil {
 			return err
+		}
+		if state := read.RefreshState(); state != "failed" {
+			t.Errorf("after failed refresh, state = %q, want failed", state)
 		}
 		got, ok, err := read.Result()
 		if err == nil && (!ok || got.First == "" || !got.At.Equal(now)) {

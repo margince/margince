@@ -1,9 +1,9 @@
-import { ReceiptText } from "lucide-react";
 import { useContext, useId } from "react";
 import type { components } from "../../api/schema";
 import { ChannelPanel } from "../../components/channelpanel";
 import { Badge, Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { ReceiptText } from "../../design-system/icons";
 import {
   OverviewCard,
   OverviewList,

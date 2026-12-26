@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><style>
+:hover .k{animation:swell .4s}
+@keyframes swell{0%{animation-timing-function:cubic-bezier(.23,1,.32,1)}40%{transform:scale(var(--k));animation-timing-function:cubic-bezier(.45,0,.2,1)}}
+</style>
+<path d="M4.8 6.47A1.8 1.8 0 0 1 6.16 3.5L17.84 3.5A1.8 1.8 0 0 1 19.2 6.47L14.61 11.83A1.5 1.5 0 0 0 14.25 12.8L14.25 18.11A1.2 1.2 0 0 1 13.72 19.11L11.62 20.51A1.2 1.2 0 0 1 9.75 19.51L9.75 12.8A1.5 1.5 0 0 0 9.39 11.83Z"/><path class="k" style="--k:.6" d="M19.5 14.25V20.25M16.5 17.25H22.5"/>
+</svg>

@@ -62,7 +62,7 @@ func TestADecisionAboutTheReadersDealStaysInOtherWorkAndCountsToday(t *testing.T
 	if len(other) != 1 || other[0].Id != "approval" {
 		t.Fatalf("other work = %v, want the decision: a deal row has no place to show it", other)
 	}
-	if c := homeCounts(nil, other, 0, 0, now, time.UTC); c.OtherThings != 1 {
+	if c := homeCounts(nil, other, 0, nil, now, time.UTC); c.OtherThings != 1 {
 		t.Errorf("other things = %d, want 1: a decision's date is when it expires, and it is owed now", c.OtherThings)
 	}
 }
@@ -82,7 +82,7 @@ func TestTheCountsAreOnePassOverTheRowsOfTheAnswer(t *testing.T) {
 	}
 	later := now.AddDate(0, 0, 3)
 	other := []briefapi.WorklistItem{{Id: "undated"}, {Id: "today", DueAt: &now}, {Id: "later", DueAt: &later}}
-	c := homeCounts(rows, other, 2, 0, now, time.UTC)
+	c := homeCounts(rows, other, 2, nil, now, time.UTC)
 	if c.DealsNeedYou != 2 || c.Suggested != 1 || c.OpenDeals != 5 || c.OtherThings != 2 || c.SystemIssues != 2 || c.NewSinceBrief != 1 {
 		t.Errorf("counts = %+v", c)
 	}
@@ -125,16 +125,6 @@ func TestHomeOnlyFoldsTheTaskThatTheDealActionOpens(t *testing.T) {
 	}
 }
 
-func TestHomeReviewReordersLeadsWithoutRemovingRoutineWork(t *testing.T) {
-	t.Parallel()
-	rows := []briefapi.HomeLeadRow{{Id: openapi_types.UUID{1}}, {Id: openapi_types.UUID{2}}}
-	key := "lead:" + rows[1].Id.String()
-	orderReviewedLeads(rows, &briefapi.HomeReview{First: &key, Decisions: []briefapi.HomeDecision{{Obligation: key, Action: briefapi.HomeDecisionActionAct}}})
-	if rows[0].Id[0] != 2 || rows[1].Id[0] != 1 || rows[1].Rank != 1 {
-		t.Fatalf("wrong lead order: %+v", rows)
-	}
-}
-
 func TestHomeCarriesOnlyTheRepresentedTasksConversation(t *testing.T) {
 	task := openapi_types.UUID(ids.NewV7())
 	mail := openapi_types.UUID(ids.NewV7())
@@ -167,8 +157,65 @@ func TestUrgentTaskKeepsItsDrawerControlsAndCountsOnce(t *testing.T) {
 		{Source: sourceTask, Id: "call", Subject: aboutRecord(subjectLead, ids.NewV7()), Urgent: new(true)},
 	}
 	other, _, _ := sortHomeDay(queue, map[ids.UUID]bool{deal: true}, map[string]bool{task.String(): true})
-	counts := homeCounts(rows, other, 0, 0, time.Time{}, time.UTC)
+	counts := homeCounts(rows, other, 0, nil, time.Time{}, time.UTC)
 	if len(other) != 2 || counts.OtherThings != 1 || counts.WorkThrough != 2 {
 		t.Fatalf("lost or double-counted task: %+v, %+v", other, counts)
+	}
+}
+
+func TestDealCheckCountsOnlyAnIndependentSellerTaskTwice(t *testing.T) {
+	task := openapi_types.UUID(ids.NewV7())
+	deal := openapi_types.UUID(ids.NewV7())
+	for _, mode := range []briefapi.HomePlanMode{briefapi.HomePlanModePersonal, briefapi.HomePlanModeDated} {
+		row := commonapi.HomeDealRow{
+			Id: deal, State: commonapi.HomeDealRowStateActNow, CountsForToday: true,
+			ReaderRole: commonapi.HomeDealRowReaderRoleDealOwner, Action: &commonapi.HomeDealAction{TaskId: &task},
+			Source: commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindTask},
+		}
+		check := briefapi.HomeDecision{Action: briefapi.HomeDecisionActionCheck, Obligation: "deal:" + deal.String(), Why: "Confirm the dimensions with Sam"}
+		checkTask := briefapi.HomeDecision{Action: briefapi.HomeDecisionActionCheck, Obligation: "activity:" + task.String(), Why: "Review the dimensions"}
+		verify := func(want int, items ...briefapi.HomeDecision) {
+			t.Helper()
+			home := briefapi.HomeDeals{Deals: []commonapi.HomeDealRow{row}, Plan: &briefapi.HomePlan{Mode: mode, Items: items}}
+			home.Counts = homeCounts(home.Deals, nil, 0, nil, time.Time{}, time.UTC)
+			countSeparateTasks(&home, planChecks(items))
+			split := home.Deals[0].SeparateTask
+			if home.Counts.WorkThrough != want || (split != nil && *split) != (want == 2) {
+				t.Fatalf("%s: want %d steps, got %+v", mode, want, home.Counts)
+			}
+		}
+		verify(2, check)
+		verify(1, check, checkTask)
+		verify(1, checkTask)
+		checkTask.PriorityOnly = new(true)
+		verify(2, checkTask, check)
+		row.CountsForToday = false
+		verify(1, check)
+		row.State = commonapi.HomeDealRowStateScheduled
+		verify(0, check)
+		row.State, row.CountsForToday = commonapi.HomeDealRowStateActNow, true
+		row.Source.TaskAssigneeId = &deal
+		verify(1, check)
+		row.Source.TaskAssigneeId = nil
+		row.PauseEndsAt = new(time.Time)
+		verify(0, check)
+	}
+}
+
+func TestHomeGroupsOnlyTheWaitingMessageThatTheDealRepresents(t *testing.T) {
+	mail := openapi_types.UUID(ids.NewV7())
+	deal := commonapi.HomeDealRow{
+		Id: openapi_types.UUID(ids.NewV7()), State: commonapi.HomeDealRowStateActNow, CountsForToday: true,
+		Source: commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindRequest, Ref: &commonapi.AttentionSubject{Id: mail}},
+	}
+	waiting := []briefapi.WorklistItem{{Id: mail.String(), Source: sourceWaiting, Level: levelPinned, Because: []briefapi.WorklistReason{{Kind: briefapi.WorklistReasonKindPinned}}}, {Id: "other", Source: sourceWaiting}}
+	checks := planChecks([]briefapi.HomeDecision{{Obligation: reviewKey(deal), Action: briefapi.HomeDecisionActionCheck}})
+	both, _ := mergeHomeSteps(waiting[:1], []commonapi.HomeDealRow{deal}, nil, checks)
+	if len(both) != 1 || both[0].Id != mail.String() {
+		t.Fatal("a check with a colleague absorbed the buyer reply")
+	}
+	other, pins := mergeHomeSteps(waiting, []commonapi.HomeDealRow{deal}, nil, nil)
+	if len(other) != 1 || other[0].Id != "other" || len(pins) != 1 || pins[0] != reviewKey(deal) {
+		t.Fatalf("want the pin on the deal and the second mail separate, got %+v and %v", other, pins)
 	}
 }

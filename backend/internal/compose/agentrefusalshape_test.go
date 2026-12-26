@@ -120,7 +120,7 @@ func TestAReplacementRuneNamesTheMemberItCameFrom(t *testing.T) {
 		{"in the path", "/v1/contacts/�", []byte(`{}`), "path"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, _, err := canonicalRESTCall("updateContact", tc.path, http.Header{}, tc.body, keySettledByThisCall)
+			_, _, err := canonicalRESTCall("updateContact", tc.path, http.Header{}, tc.body)
 			if err == nil {
 				t.Fatal("a call carrying the replacement character was accepted — two different calls hash alike")
 			}

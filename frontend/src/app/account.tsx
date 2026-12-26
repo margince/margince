@@ -1,7 +1,7 @@
-import { UserRound } from "lucide-react";
 import { Suspense, useCallback, useId, useRef, useState } from "react";
 import { Avatar, Button } from "../design-system/atoms";
 import { CardBoundary } from "../design-system/cardboundary";
+import { UserRound } from "../design-system/icons";
 import { useT } from "../i18n";
 import { lazy } from "../i18n/lazy";
 import { buildRelease } from "../lib/buildrelease";

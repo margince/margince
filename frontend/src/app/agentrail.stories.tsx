@@ -296,7 +296,7 @@ type Story = StoryObj<typeof AgentRail>;
 /** Idle: every source reachable, nothing waiting, a model bound, a valid licence.
  *
  *  Which makes it the QUIET installation, and that is most installations most of
- *  the afternoon: one true reading, and it is "Nothing needs attention". The
+ *  the afternoon: one true reading, and it is "No pending AI requests". The
  *  line holds it; no standing advice rotates in beside it.
  *
  *  It is also the block with no figure under the line: this seat holds no
@@ -404,7 +404,7 @@ export const SameAccountUnreachable: Story = {
 };
 
 /** Idle, but the connections read failed: nobody checked which sources are
- *  reachable, so the line says so instead of "Nothing needs attention", and
+ *  reachable, so the line says so instead of "No pending AI requests", and
  *  keeps saying it beside the approvals that are waiting. */
 export const SourcesUnchecked: Story = {
   render: story({ ...HEALTHY, approvals: 2, connectorsReadFails: true }),

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CalendarDays, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { MayBeDone } from "../../components/maybedone";
@@ -10,6 +9,7 @@ import { RecordLinkChips } from "../../components/recordlinks";
 import { useTaskHolder } from "../../components/taskassignee";
 import { TaskTypeChip } from "../../components/tasktype";
 import { Badge } from "../../design-system/atoms";
+import { CalendarDays, UserRound } from "../../design-system/icons";
 import { PanelBody, PanelRow } from "../../design-system/panel";
 import { Chip } from "../../design-system/readings";
 import { sectionState } from "../../design-system/surfacestate";

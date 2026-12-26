@@ -123,6 +123,10 @@ func newWindow(job Job, offered, known []mcp.ToolSpec) *window {
 		if !job.Home.HasLeads() {
 			job.Goal = strings.Replace(job.Goal, leadInstructions, "", 1)
 		}
+		if !job.Home.CanReadRecord() {
+			offered = nil
+			job.Goal = strings.Replace(job.Goal, "Use at most one read with an r label, only to settle unclear responsibility, delivery or timing. Otherwise return final now.", "Return final now using the supplied evidence.", 1)
+		}
 		w.homeProtocol(offered, job.LanguageRule, job.homeSchema())
 	}
 	w.msgs = append(w.msgs, model.Message{Role: roleUser, Content: goalPrompt(job, fence)})

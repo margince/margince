@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Globe, Mail, Phone } from "lucide-react";
 import { CallStartProvider } from "../lib/callstart";
 import { WriteToProvider } from "../lib/writeto";
 import {
@@ -11,6 +10,7 @@ import {
   StoryProviders,
 } from "../testing/story-utils";
 import { ContactLink } from "./contactlink";
+import { Globe, Mail, Phone } from "./icons";
 import { OffsiteLink } from "./offsitelink";
 import { ReachEmail } from "./reachemail";
 import { RecordDetails } from "./recorddetails";

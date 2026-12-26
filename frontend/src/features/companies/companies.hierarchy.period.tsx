@@ -1,6 +1,6 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { components } from "../../api/schema";
 import { IconAction } from "../../design-system/iconaction";
+import { ChevronLeft, ChevronRight } from "../../design-system/icons";
 import { Select } from "../../design-system/select";
 import { type Translator, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";

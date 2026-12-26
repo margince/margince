@@ -57,7 +57,7 @@ To add a line to an offer in Margince, open the draft offer and fill the **Add l
 
 A line needs a **Unit price** or a picked product; a picked product with no price typed takes its rate card price. Type an amount as 1234.50 or 1234,50, never as 1,234.50. An amount the field cannot use stays in the field with the reason under it.
 
-Each added line keeps its **Billing**, **Billing period** and **Periods** in its row, and you can change them there while the offer is a draft. A line made **Recurring** saves once it has a **Billing period**. A change the offer refuses goes back to the saved value, and the reason shows in that line's row.
+Each added line keeps its **Billing**, **Billing period** and **Periods** in its row, and you can change them there while the offer is a draft. A line made **Recurring** saves once it has a **Billing period**. A change the offer refuses stays in its field, and the reason shows under that line until a change to the line saves.
 You can add or remove lines only while the offer is a draft. After that, and on an offer made from the deal's products, **Line items** lists the lines without controls.
 Also called: line item, position, add an item to a quote.
 

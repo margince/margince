@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/timeorder"
 	"github.com/margince/margince/backend/internal/shared/kernel/workweek"
 )
 
@@ -311,28 +312,12 @@ func dayEnd(t time.Time, loc *time.Location) time.Time {
 
 func sortObligations(list []obligation) {
 	slices.SortStableFunc(list, func(a, b obligation) int {
-		if c := compareTime(a.due, b.due); c != 0 {
-			return c
-		}
-		if a.request != b.request {
-			return -boolInt(a.request) + boolInt(b.request)
-		}
-		return compareTime(a.at, b.at)
+		return cmp.Or(
+			timeorder.SoonestFirst(a.due, b.due),
+			boolInt(b.request)-boolInt(a.request),
+			timeorder.SoonestFirst(a.at, b.at),
+		)
 	})
-}
-
-// compareTime orders instants soonest first, with a missing one last.
-func compareTime(a, b *time.Time) int {
-	switch {
-	case a == nil && b == nil:
-		return 0
-	case a == nil:
-		return 1
-	case b == nil:
-		return -1
-	default:
-		return a.Compare(*b)
-	}
 }
 
 func boolInt(b bool) int {
@@ -354,43 +339,6 @@ func reviewRequest(f facts, openRequests int) *commonapi.Activity {
 		}
 	}
 	return nil
-}
-
-// rank orders the states: lower comes first on Home.
-func (s Standing) rank() int {
-	switch s.State {
-	case StateActNow:
-		return 0
-	case StateSuggested:
-		return 1
-	case StateReview:
-		return 2
-	case StateScheduled:
-		return 3
-	default:
-		return 4
-	}
-}
-
-// Compare orders standings as Home lists them. Act now goes by due time, the
-// soonest first. Suggested and Review go by the time of their event, the
-// newest first. Scheduled and Waiting go by their next date. The amount of a
-// deal never enters. Ties are left to the caller's softer signals.
-func Compare(a, b Standing) int {
-	if c := cmp.Compare(a.rank(), b.rank()); c != 0 {
-		return c
-	}
-	switch a.State {
-	case StateSuggested, StateReview:
-		if c := -compareTime(a.EventAt, b.EventAt); c != 0 && a.EventAt != nil && b.EventAt != nil {
-			return c
-		}
-	default:
-		if c := compareTime(a.DueAt, b.DueAt); c != 0 {
-			return c
-		}
-	}
-	return 0
 }
 
 // focus names the obligation a standing cites. The move engine then acts on

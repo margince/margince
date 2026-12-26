@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Check } from "lucide-react";
 import { Fragment, type ReactNode, useId } from "react";
 import { Checkbox, Radio } from "./atoms";
+import { Check } from "./icons";
 import "./choicelist.css";
 
 /**

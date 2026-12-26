@@ -20,7 +20,7 @@ export function NamePrompt({
 }: Readonly<{
   /** The button that opens it, already translated. */
   trigger: string;
-  /** A lucide glyph naming the write, ahead of the trigger's words. */
+  /** A line icon naming the write, ahead of the trigger's words. */
   icon?: ReactNode;
   title: string;
   label: string;

@@ -12,12 +12,12 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Mail, Phone } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button } from "./atoms";
 import { Heading } from "./heading";
 import { armHoverIntent, takeHoverClock } from "./hoverintent-testing";
 import { IconAction } from "./iconaction";
+import { Mail, Phone } from "./icons";
 import { Modal } from "./modal";
 import { OverflowMenu } from "./overflowmenu";
 import { Popover } from "./popover";

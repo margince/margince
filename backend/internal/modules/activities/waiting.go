@@ -265,7 +265,11 @@ func (s *Store) scanWaitingReplies(ctx context.Context, asOf time.Time, before W
 	var waiting []WaitingReply
 	err := s.readWaitingQueue(ctx, asOf, seats, waitingShape{drawsRows: true},
 		func(slots waitingSlots, arg func(any) int) string {
-			slots.values[waitingKeysetSlot] = olderThan(before, arg)
+			keyset := olderThan(before, arg)
+			if seats.confirmedOnly {
+				keyset += " AND (" + storekit.AsksUsClause("a") + ")"
+			}
+			slots.values[waitingKeysetSlot] = keyset
 			slots.values[waitingCapSlot] = waitingLimitSQL(arg, WaitingScanCap)
 			return "SELECT waiting.*, " + mailAnswerersSQL(slots.identities) + " FROM (" + fmt.Sprintf(waitingRepliesSQL, slots.values...) +
 				") waiting JOIN activity a ON a.id = waiting.id ORDER BY waiting.occurred_at DESC, waiting.id DESC"

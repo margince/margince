@@ -209,5 +209,5 @@ func TestADealSuggestionRanksBelowCustomersAndPromisesAndAboveCleanup(t *testing
 		},
 	)
 
-	assertOrder(t, got, waitActivity.String(), "promise", "scout", "merge")
+	assertOrder(t, got, "promise", waitActivity.String(), "scout", "merge")
 }

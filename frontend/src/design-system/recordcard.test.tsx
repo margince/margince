@@ -3,9 +3,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { cleanup, render, screen } from "@testing-library/react";
-import { MessageSquare } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
 import { StoryProviders } from "../testing/story-utils";
+import { MessageSquare } from "./icons";
 import { RecordCard } from "./recordcard";
 
 afterEach(cleanup);

@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { KeyRound } from "lucide-react";
 import { useState } from "react";
+import { KeyRound } from "../../design-system/icons";
 import { useT } from "../../i18n";
 import { StoryProviders } from "../../testing/story-utils";
 import { MfaCodeField } from "./mfacode";

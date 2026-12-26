@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Search } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { holdsEveryWord, searchWords } from "../format/collate";
 import { translate, useLocale, useT } from "../i18n";
 import { isImeCommit } from "../lib/imecommit";
 import { usePhoneViewport } from "../lib/viewport";
 import { useDebouncedSearch } from "./debouncedsearch";
+import { Search } from "./icons";
 import type { ListChip } from "./listsurface.dials";
 import { SuggestPopup, useSuggestList } from "./suggestlist";
 

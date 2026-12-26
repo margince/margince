@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Camera, FileText, IdCard } from "lucide-react";
 import { type ReactNode, useCallback, useId } from "react";
 import { AppLink } from "../design-system/applink";
 import { Badge, Field } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
 import { FileDropzoneControl } from "../design-system/filedropzone";
+import { Camera, FileText, IdCard } from "../design-system/icons";
 import { formatNumber } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import {

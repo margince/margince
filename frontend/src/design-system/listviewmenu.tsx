@@ -2,12 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import {
-  Check,
-  ChevronDown,
-  ChevronRight,
-  SlidersHorizontal,
-} from "lucide-react";
-import {
   type ReactNode,
   type RefObject,
   useEffect,
@@ -19,6 +13,7 @@ import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { OptionCount } from "./atoms";
 import { coveredByDialog, panelsOpenedFrom } from "./dialogfocus";
+import { Check, ChevronDown, ChevronRight, SlidersHorizontal } from "./icons";
 import { MenuHead } from "./listmenu";
 import { PopoverSheet } from "./popover";
 

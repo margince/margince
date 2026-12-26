@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Mail, Phone } from "lucide-react";
 import { CallStartProvider } from "../lib/callstart";
 import { WriteToProvider } from "../lib/writeto";
 import {
@@ -12,6 +11,7 @@ import {
 } from "../testing/story-utils";
 import { CallAction } from "./callaction";
 import { ContactLink } from "./contactlink";
+import { Mail, Phone } from "./icons";
 
 // An address or a number the reader can act on. The stories document the one
 // decision the component owns: a value in the shape its scheme admits becomes

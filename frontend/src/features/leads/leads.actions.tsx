@@ -1,4 +1,3 @@
-import { Check } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useActivityGate, writableTarget } from "../../components/activitygate";
 import { AddToShortlistAction } from "../../components/addtoshortlist";
@@ -7,6 +6,7 @@ import { EntityRef } from "../../components/entityref";
 import { LogActivityAction } from "../../components/logactivity.action";
 import { Button } from "../../design-system/atoms";
 import { IconAction } from "../../design-system/iconaction";
+import { Check } from "../../design-system/icons";
 import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import { useT } from "../../i18n";
 import { useDealReviewHref } from "../../lib/leaddealreview";

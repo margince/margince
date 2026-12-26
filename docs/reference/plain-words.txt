@@ -4,7 +4,6 @@ abbreviations
 about
 above
 absent
-absorb
 accept
 acceptance
 access
@@ -175,7 +174,6 @@ build
 buildkit
 built
 bundle
-burns
 bus
 business
 but
@@ -1158,7 +1156,6 @@ raise
 ran
 range
 rank
-ratchet
 rate
 rather
 ratify

@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { ProductCandidate } from "../../../components/productsearch";
 import { Button, Field, TextInput } from "../../../design-system/atoms";
 import { Callout } from "../../../design-system/callout";
 import { ConfirmModal } from "../../../design-system/confirmmodal";
 import { IconAction } from "../../../design-system/iconaction";
+import { Trash2 } from "../../../design-system/icons";
 import { MoneyInput } from "../../../design-system/moneyinput";
 import { RecordPicker } from "../../../design-system/recordpicker";
 import { typedNumberFault } from "../../../format/decimalinput";

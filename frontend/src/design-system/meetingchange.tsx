@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Clock, MapPin, UserMinus, UserPlus } from "lucide-react";
 import { activityDay, type OccurredPrecision } from "../format/activitywhen";
 import { dateTileParts } from "../format/datetile";
 import { useLocale, useT } from "../i18n";
@@ -15,6 +14,7 @@ import {
 } from "../lib/calendarchange";
 import { useViewerZone } from "../lib/viewerzone";
 import { Badge } from "./atoms";
+import { Clock, MapPin, UserMinus, UserPlus } from "./icons";
 import "./meetingchange.css";
 
 /** What became of a meeting, on its tile: ahead, held, called off (struck

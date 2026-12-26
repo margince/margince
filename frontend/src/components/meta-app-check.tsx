@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { Clock, Minus, TriangleAlert, X } from "lucide-react";
 import { Badge, Button } from "../design-system/atoms";
 import { Checklist, ChecklistStep } from "../design-system/checklist";
+import { Clock, Minus, TriangleAlert, X } from "../design-system/icons";
 import { WriteRefused } from "../design-system/querystates";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";

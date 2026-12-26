@@ -429,7 +429,7 @@ describe("the picker's marks", () => {
   it.each([...new Set(vendors)])("draws %s's own mark", (mark) => {
     const { container } = render(<ProviderMark providerKey={mark} />);
     const svg = container.querySelector("svg.provider-mark");
-    expect(svg?.classList.contains("lucide")).toBe(false);
+    expect(svg?.classList.contains("line-icon")).toBe(false);
     expect(svg?.querySelector("path")).toBeTruthy();
   });
 
@@ -454,7 +454,7 @@ describe("the picker's marks", () => {
       const option = await screen.findByRole("option", { name });
       const shown = option.querySelector("svg");
       if (plain.has(mark)) {
-        expect(shown?.classList.contains("lucide")).toBe(true);
+        expect(shown?.classList.contains("line-icon")).toBe(true);
         continue;
       }
       const { container } = render(<ProviderMark providerKey={mark} />);
@@ -466,6 +466,6 @@ describe("the picker's marks", () => {
 
   it("keeps the fallback for a provider key an object inherits", () => {
     const { container } = render(<ProviderMark providerKey="constructor" />);
-    expect(container.querySelector("svg.lucide")).toBeTruthy();
+    expect(container.querySelector("svg.line-icon")).toBeTruthy();
   });
 });

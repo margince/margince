@@ -1,9 +1,14 @@
-import { ArrowRight, Ban, FileText, Lightbulb } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../../api/schema";
 import { Voiceprint } from "../../components/voiceprint";
 import { Badge, Card, SegmentedControl } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
+import {
+  ArrowRight,
+  Ban,
+  FileText,
+  Lightbulb,
+} from "../../design-system/icons";
 import { StatCard } from "../../design-system/statcard";
 import { StatStrip } from "../../design-system/statstrip";
 import {

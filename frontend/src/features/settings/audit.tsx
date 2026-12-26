@@ -2,16 +2,16 @@ import { humanizeToken } from "../../format/humanizetoken";
 
 export { humanizeToken } from "../../format/humanizetoken";
 
+import type { components } from "../../api/schema";
+import { Badge } from "../../design-system/atoms";
 import {
   Bot,
   CircleUser,
   Cog,
-  type LucideIcon,
+  type LineIcon,
   Plug,
   UserRoundCheck,
-} from "lucide-react";
-import type { components } from "../../api/schema";
-import { Badge } from "../../design-system/atoms";
+} from "../../design-system/icons";
 import { formatDateTime } from "../../format/format";
 import { type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -117,7 +117,7 @@ export function entityLabel(entityType: string, t: Translator): string {
   return key ? t(key) : humanizeToken(entityType);
 }
 
-export const ACTOR_ICON: Record<AuditLogEntry["actor_type"], LucideIcon> = {
+export const ACTOR_ICON: Record<AuditLogEntry["actor_type"], LineIcon> = {
   human: CircleUser,
   agent: Bot,
   system: Cog,

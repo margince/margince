@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Calendar, Mail, Server } from "lucide-react";
 import { cloneElement, useState } from "react";
 import { Button, Card, OverflowMenu } from "./atoms";
+import { Calendar, Mail, Server } from "./icons";
 import { ProviderMark } from "./provider-mark";
 import {
   ProviderList,

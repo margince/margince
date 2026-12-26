@@ -131,7 +131,7 @@ func TestTheComparisonReportsTheAgeTheRowClaims(t *testing.T) {
 		HasOpenDeal: true,
 	}, rankInstant)
 
-	got := compare(older, newer)
+	got := compare(&older, &newer)
 
 	if got.Comparator != briefapi.WorklistComparisonComparatorWaitingDays {
 		t.Fatalf("the ages decided this pair, and the comparison named %q", got.Comparator)

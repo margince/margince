@@ -4,9 +4,9 @@
 // Search hits as rows: the one reading the ⌘K palette and the results page
 // share, so a hit looks the same in both.
 
-import { MessageSquare } from "lucide-react";
 import type { components } from "../api/schema";
 import { avatarKindOf } from "../design-system/avatarfallback";
+import { MessageSquare } from "../design-system/icons";
 import { TIMELINE_ICON } from "../design-system/timelineicons";
 import { activityDay } from "../format/activitywhen";
 import type { Translator } from "../i18n";

@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -173,9 +174,79 @@ func TestARankOnReorderedLeadsCountsOnlyAgainstOtherWork(t *testing.T) {
 			if (got != nil && *got) != tc.want {
 				t.Fatalf("ordered_by_review = %v, want %t", got, tc.want)
 			}
-			if sortByRank(tc.rows); !tc.want && tc.rows[0].item.Id != other.String() {
+			if !tc.want && tc.rows[0].item.Id != other.String() {
 				t.Error("the review rank moved a lead above its own position")
 			}
 		})
+	}
+}
+
+func TestReviewCreditFollowsTheRankingDecision(t *testing.T) {
+	t.Parallel()
+	promise := candidate("promise", levelPromise)
+	promise.imminentPromise = true
+	buyer := candidate("buyer", levelWaiting)
+	buyer.confirmedBuyer = true
+	rows := append(orderingCorpus(), promise, buyer)
+	for i := range rows {
+		for j := range rows {
+			if i == j {
+				continue
+			}
+			pair := []ranked{rows[i], rows[j]}
+			pair[0].reviewRank, pair[1].reviewRank = 0, 1
+			_, step := rankDecision(&pair[0], &pair[1], rankSteps)
+			if step == nil {
+				t.Fatal("different review ranks were never compared")
+			}
+			if got := sortByRank(pair); got != (step.name == "order") {
+				t.Fatalf("%s and %s separated by %s, ordered_by_review = %t", pair[0].item.Id, pair[1].item.Id, step.name, got)
+			}
+		}
+	}
+}
+
+func TestWorklistCreditsTheReviewOnlyUntilAPromiseTakesPrecedence(t *testing.T) {
+	t.Parallel()
+	ctx := readerAt(principal.RowScopeAll)
+	owner := readerOf(ctx)
+	promise, later := ids.NewV7(), ids.NewV7()
+	svc := &Service{homeDeals: reviewSaying{review: briefapi.HomeReview{
+		Coverage:  briefapi.HomeReviewCoverageComplete,
+		Decisions: []briefapi.HomeDecision{{Obligation: "activity:" + later.String(), Action: briefapi.HomeDecisionActionAct}},
+	}}}
+	task := func(id ids.UUID, due time.Time) briefapi.AttentionItem {
+		return taskItem(Task{ID: id, AssigneeID: &owner, PersonalSource: new("commitment"), Commitment: true, DueAt: &due, DueHasTime: true},
+			rankInstant, rankInstant.Add(24*time.Hour), time.UTC)
+	}
+	due := rankInstant.Add(promiseWindow)
+	day := briefapi.Attention{Planned: []briefapi.AttentionItem{task(later, due.Add(time.Hour)), task(promise, due)}}
+	for _, tc := range []struct {
+		now    time.Time
+		first  ids.UUID
+		credit bool
+	}{
+		{rankInstant.Add(-time.Second), later, true},
+		{rankInstant, promise, false},
+	} {
+		day.AsOf = tc.now
+		out := svc.worklistFrom(ctx, day, scopeMine, "", 10, waitingRead{}, worklistCursor{}, nil)
+		if len(out.Queue) != 2 || out.Queue[0].Id != tc.first.String() || (out.OrderedByReview != nil) != tc.credit {
+			t.Fatalf("at %v want %v first and review credit %v, got %v with %d rows", tc.now, tc.first, tc.credit, out.OrderedByReview, len(out.Queue))
+		}
+	}
+}
+
+func TestLeadOrderRespectsAPinInTheSameUrgencyBand(t *testing.T) {
+	t.Parallel()
+	rows := []ranked{
+		websiteReply(commonapi.Lead{Id: openapi_types.UUID(ids.NewV7())}, rankInstant),
+		websiteReply(commonapi.Lead{Id: openapi_types.UUID(ids.NewV7())}, rankInstant),
+	}
+	rows[0].leadPosition, rows[1].leadPosition = 1, 2
+	rows = applyPins(rows, map[RowRef]bool{refOf(rows[1]): true})
+	sortByRank(rows)
+	if !rows[0].pinned {
+		t.Fatal("the personal lead order displaced the reader's pin")
 	}
 }

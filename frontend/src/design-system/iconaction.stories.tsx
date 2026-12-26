@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { Button } from "./atoms";
+import { IconAction } from "./iconaction";
 import {
   CalendarDays,
   Info,
@@ -6,10 +9,7 @@ import {
   MoreHorizontal,
   PenLine,
   Phone,
-} from "lucide-react";
-import { useState } from "react";
-import { Button } from "./atoms";
-import { IconAction } from "./iconaction";
+} from "./icons";
 import { ProviderMark } from "./provider-mark";
 
 // The verb whose glyph is its whole label, and the row it belongs to. Hover or

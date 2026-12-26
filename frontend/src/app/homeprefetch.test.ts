@@ -4,6 +4,7 @@
 import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 import { homeDealsOptions } from "../lib/homedeals";
+import { homeDeals } from "../testing/home.fixtures";
 import { meFixture, READS_RECORDS } from "../testing/mefixture";
 import { mayReadHomeDeals, prefetchHome } from "./homeprefetch";
 import { createQueryClient, liveOnMount } from "./queryclient";
@@ -12,12 +13,7 @@ afterEach(() => vi.restoreAllMocks());
 
 const SEAT = "seat-a";
 
-const homeAnswer = {
-  as_of: "2026-11-01T08:00:00Z",
-  deals: [],
-  other_work: [],
-  meetings: [],
-};
+const homeAnswer = homeDeals();
 
 function dealsQuery(client: ReturnType<typeof createQueryClient>) {
   const query = client
@@ -119,3 +115,31 @@ it("keeps one seat's prefetched read out of the next seat's key", async () => {
     client.getQueryData(homeDealsOptions("seat-b").queryKey),
   ).toBeUndefined();
 });
+
+it.each([403, 503])(
+  "shares a failed Home read (%i) until the next visit",
+  async (status) => {
+    const fetched = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => Response.json({ status }, { status }));
+    const client = createQueryClient();
+    const leave = prefetchHome(client, new Map(), SEAT);
+    await vi.waitFor(() =>
+      expect(dealsQuery(client).state.status).toBe("error"),
+    );
+    const view = new QueryObserver(client, homeDealsOptions(SEAT));
+    const stop = view.subscribe(() => undefined);
+    expect(view.getCurrentResult().isError).toBe(true);
+    expect(fetched).toHaveBeenCalledTimes(1);
+    stop();
+    leave();
+    fetched.mockImplementation(async () => Response.json(homeAnswer));
+    const exit = prefetchHome(client, new Map(), SEAT);
+    await vi.waitFor(() =>
+      expect(dealsQuery(client).state.data).toEqual(homeAnswer),
+    );
+    expect(fetched).toHaveBeenCalledTimes(2);
+    exit();
+    client.clear();
+  },
+);

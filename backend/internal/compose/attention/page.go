@@ -40,42 +40,56 @@ func pageFrom(
 	return rows, false, from + len(rows)
 }
 
-// sortByRank puts the day in the order the comparator decides.
-//
-// Its own function because two pagers now need it and neither may skip it: a
-// fresh page cuts this order, and a frozen walk's stored sequence IS a previous
-// run of it, so the identities it holds were minted from a ranking rather than
-// from whatever the lanes returned.
-func sortByRank(rows []ranked) {
-	sort.SliceStable(rows, func(i, j int) bool { return less(rows[i], rows[j]) })
-	// Preserve the positions of other work and the urgency bands. Comparing
-	// lead positions inside less would make a mixed order non-transitive.
-	slots := reorderedLeads(rows)
+// The steps before review settle which rows may still trade places.
+// A personal lead order can only exchange lead slots inside that tie.
+func sortByRank(rows []ranked) bool {
+	sort.SliceStable(rows, func(i, j int) bool { return less(&rows[i], &rows[j]) })
+	reviewed := false
+	var slots []int
+	for start := 0; start < len(rows); {
+		// Review ranks descend within each tie. Unranked work before
+		// its first lead cannot affect either the lead order or review credit.
+		if rows[start].reviewRank == 0 && rows[start].leadPosition == 0 {
+			start++
+			continue
+		}
+		slots = slots[:0]
+		end := start
+		for {
+			if rows[end].leadPosition > 0 {
+				slots = append(slots, end)
+			}
+			end++
+			if end == len(rows) {
+				break
+			}
+			if _, step := rankDecision(&rows[start], &rows[end], beforeReview); step != nil {
+				break
+			}
+		}
+		// A review rank between leads alone disappears when their own order returns.
+		if len(slots) < end-start && rows[start].reviewRank != rows[end-1].reviewRank {
+			reviewed = true
+		}
+		if len(slots) > 1 {
+			restoreLeadOrder(rows, slots)
+		}
+		start = end
+	}
+	return reviewed
+}
+
+func restoreLeadOrder(rows []ranked, slots []int) {
 	leads := make([]ranked, len(slots))
 	for i, slot := range slots {
 		leads[i] = rows[slot]
 	}
 	slices.SortFunc(leads, func(a, b ranked) int {
-		return cmp.Or(cmp.Compare(bandRank(bandOfRow(a)), bandRank(bandOfRow(b))), cmp.Compare(a.leadPosition, b.leadPosition))
+		return cmp.Compare(a.leadPosition, b.leadPosition)
 	})
 	for i, slot := range slots {
 		rows[slot] = leads[i]
 	}
-}
-
-// reorderedLeads is where the leads stand that sortByRank puts back in their
-// own order. One lead alone has no other to trade places with.
-func reorderedLeads(rows []ranked) []int {
-	var slots []int
-	for i := range rows {
-		if rows[i].leadPosition > 0 {
-			slots = append(slots, i)
-		}
-	}
-	if len(slots) < 2 {
-		return nil
-	}
-	return slots
 }
 
 // The two filter values that are not a category.

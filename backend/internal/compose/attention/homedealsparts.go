@@ -19,13 +19,11 @@ import (
 
 // homeParts is what only a Home read sets on its copy of the service.
 type homeParts struct {
-	// homeShape answers only what Home draws (cut).
+	// Neither Home read walks the backlog or asks for counts beyond the page.
 	homeShape bool
 	// homeAllRows answers every ranked row, with no page and no cursor, for the
 	// read that sorts the day into Home's sections.
 	homeAllRows bool
-	// homeSystemRows keeps the System health rows no reader owns, for Home's System tab.
-	homeSystemRows bool
 	// homeDeals reads the deal rows of GET /home/deals. Nil answers that section as failed.
 	homeDeals HomeDealSource
 	// homeLeads reads the lead rows of GET /home/deals. Nil answers that section as failed.
@@ -78,41 +76,34 @@ func sortHomeDay(
 	queue []briefapi.WorklistItem, owned map[ids.UUID]bool, represented map[string]bool,
 ) (other, meetings, system []briefapi.WorklistItem) {
 	for _, item := range queue {
-		if isSystemRow(item) {
+		switch {
+		case isSystemRow(item):
 			system = append(system, item)
-			continue
-		}
-		if item.Source == briefapi.WorklistItemSourceMeeting {
+		case item.Source == briefapi.WorklistItemSourceMeeting:
 			meetings = append(meetings, item)
-			continue
-		}
-		// Home needs the live task's urgency and controls even when the
-		// review describes its parent. The drawer groups exact task IDs.
-		if item.Source == sourceTask && item.Urgent != nil && *item.Urgent {
-			if item.Subject != nil && item.Subject.Type == subjectLead && represented[item.Id] {
-				continue
-			}
+		case separateWork(item, owned, represented):
 			other = append(other, item)
-			continue
 		}
-		if item.Source == sourceTask && item.Subject != nil && item.Subject.Type == subjectDeal {
-			if !represented[item.Id] {
-				other = append(other, item)
-			}
-			continue
-		}
-		if ownedByDealRow(item, owned) {
-			continue
-		}
-		if item.Subject != nil && item.Subject.Type == subjectLead {
-			continue
-		}
-		if dealOnly(item.Source) {
-			continue
-		}
-		other = append(other, item)
 	}
 	return other, meetings, system
+}
+
+// The drawer groups exact task IDs. Keep personal controls even when a
+// deal already represents the same task.
+func separateWork(item briefapi.WorklistItem, owned map[ids.UUID]bool, represented map[string]bool) bool {
+	if pinnedWork(item) && workObligation(item) != "" || waitingBuyer(item) {
+		return true
+	}
+	lead := item.Subject != nil && item.Subject.Type == subjectLead
+	if item.Source == sourceTask {
+		if hasReason(item, "promised") || urgentTask(item) {
+			return !lead || !represented[item.Id]
+		}
+		if item.Subject != nil && item.Subject.Type == subjectDeal {
+			return !represented[item.Id]
+		}
+	}
+	return !lead && !ownedByDealRow(item, owned) && !dealOnly(item.Source)
 }
 
 // DueOnHomeDay says other work is due by the end of the reader's day. A decision
@@ -138,9 +129,9 @@ func hasLaterWork(queue []briefapi.WorklistItem, asOf time.Time, loc *time.Locat
 
 // homeCounts names every count once, from the rows of the answer.
 func homeCounts(
-	rows []commonapi.HomeDealRow, other []briefapi.WorklistItem, systemIssues, leads int, asOf time.Time, loc *time.Location,
+	rows []commonapi.HomeDealRow, other []briefapi.WorklistItem, systemIssues int, leads []briefapi.HomeLeadRow, asOf time.Time, loc *time.Location,
 ) briefapi.HomeDealsCounts {
-	c := briefapi.HomeDealsCounts{OpenDeals: len(rows), SystemIssues: systemIssues, LeadsNeedYou: leads}
+	c := briefapi.HomeDealsCounts{OpenDeals: len(rows), SystemIssues: systemIssues, LeadsNeedYou: len(leads)}
 	needs, suggested := 0, 0
 	counted := map[string]bool{}
 	for _, row := range rows {
@@ -170,13 +161,17 @@ func homeCounts(
 			}
 		}
 	}
+	replies := leadReplies(leads)
 	for _, item := range other {
+		if item.Source == sourceWaiting && replies[item.Id] != "" {
+			continue
+		}
 		if (item.Source != sourceTask || !counted[item.Id]) && DueOnHomeDay(item, asOf, loc) {
 			c.OtherThings++
 		}
 	}
 	c.DealsNeedYou, c.Suggested = needs, suggested
-	c.WorkThrough = needs + suggested + c.OtherThings + leads
+	c.WorkThrough = needs + suggested + c.OtherThings + len(leads)
 	return c
 }
 
@@ -230,4 +225,22 @@ func (s *Service) homeCut(rows []ranked, asOf time.Time) []ranked {
 		}
 	}
 	return drawn
+}
+
+// Use only the task text the reader's Worklist already returned. A second
+// task on the same account can have a different owner and deadline.
+func homeTaskInstructions(queue []briefapi.WorklistItem, deals []commonapi.HomeDealRow) map[string]*string {
+	instructions := make(map[string]*string)
+	for _, item := range queue {
+		if item.Source == sourceTask && item.Batch == nil && item.Why != nil && item.Why.Text != "" && item.Id != "" {
+			instructions[item.Id] = &item.Why.Text
+		}
+	}
+	for i := range deals {
+		row := &deals[i]
+		if row.Source.TaskTitle != nil && row.Action != nil && row.Action.TaskId != nil && row.Source.Ref != nil && row.Source.Ref.Id == *row.Action.TaskId {
+			row.Source.TaskInstructions = instructions[row.Action.TaskId.String()]
+		}
+	}
+	return instructions
 }

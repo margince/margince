@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ChevronDown } from "lucide-react";
 import {
   type ComponentProps,
   type ReactNode,
@@ -12,6 +11,7 @@ import type { components } from "../api/schema";
 import { AppLink } from "../design-system/applink";
 import { Button, OverflowMenu } from "../design-system/atoms";
 import { type Fact, FactList } from "../design-system/factlist";
+import { ChevronDown } from "../design-system/icons";
 import { MenuGroup } from "../design-system/overflowmenu";
 import { Voice } from "../design-system/voice";
 import { VoiceBlock } from "../design-system/voiceblock";

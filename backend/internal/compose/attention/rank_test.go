@@ -15,6 +15,7 @@ import (
 
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // rankInstant is the moment every case below is judged against, so a test that
@@ -404,7 +405,7 @@ func TestTheOrderingIsAStrictWeakOrdering(t *testing.T) {
 	rows := orderingCorpus()
 
 	for _, a := range rows {
-		if less(a, a) {
+		if less(&a, &a) {
 			t.Fatalf("%q sorts before itself", a.item.Id)
 		}
 	}
@@ -413,14 +414,14 @@ func TestTheOrderingIsAStrictWeakOrdering(t *testing.T) {
 			if a.item.Id == b.item.Id {
 				continue
 			}
-			if less(a, b) && less(b, a) {
+			if less(&a, &b) && less(&b, &a) {
 				t.Fatalf("%q and %q each sort before the other", a.item.Id, b.item.Id)
 			}
 		}
 	}
 	// Transitivity of the "neither is less" relation, which is the half a
 	// comparator built from independent fields most easily breaks.
-	equivalent := func(x, y ranked) bool { return !less(x, y) && !less(y, x) }
+	equivalent := func(x, y ranked) bool { return !less(&x, &y) && !less(&y, &x) }
 	for _, a := range rows {
 		for _, b := range rows {
 			for _, c := range rows {
@@ -480,7 +481,7 @@ func TestEveryRowNamesTheStepThatActuallyDecidedIt(t *testing.T) {
 		}
 		deciding := "order"
 		for _, step := range rankSteps {
-			if decided, _ := step.decides(a, b); decided {
+			if decided, _ := step.decides(&a, &b); decided {
 				deciding = step.name
 				break
 			}
@@ -498,6 +499,8 @@ func TestEveryRowNamesTheStepThatActuallyDecidedIt(t *testing.T) {
 // pin though it orders on the level.
 func namesStep(comparator briefapi.WorklistComparisonComparator, step string) bool {
 	switch step {
+	case "commitment":
+		return comparator == briefapi.WorklistComparisonComparatorDeadline || comparator == briefapi.WorklistComparisonComparatorLevel
 	case "occurrence":
 		// The contract's word for "the older one leads".
 		return comparator == briefapi.WorklistComparisonComparatorWaitingDays
@@ -729,7 +732,7 @@ func TestAPinnedRowHeadsTheBandItLeads(t *testing.T) {
 	pinned := candidate("pinned", levelPinned)
 	pinned.crowded = true
 
-	if got := bandOfRow(pinned); got != bandNow {
+	if got := bandOfRow(&pinned); got != bandNow {
 		t.Fatalf("a pinned row is headed %q, want %q — it sorts first, so any other "+
 			"heading is drawn above the band it belongs to", got, bandNow)
 	}
@@ -743,7 +746,7 @@ func TestCrowdingStillDemotesAnUnpinnedRow(t *testing.T) {
 	crowded := candidate("crowded", levelWaiting)
 	crowded.crowded = true
 
-	if got := bandOfRow(crowded); got != bandKeepMomentum {
+	if got := bandOfRow(&crowded); got != bandKeepMomentum {
 		t.Fatalf("a crowded waiting row is headed %q, want %q", got, bandKeepMomentum)
 	}
 }
@@ -772,4 +775,148 @@ func TestAPinRaisesTheRowItNamesAndNoOther(t *testing.T) {
 	if rows[1].item.Level == levelPinned {
 		t.Error("pinning a waiting message also raised the task sharing its id")
 	}
+}
+
+func TestImminentCommitmentAndConfirmedBuyer(t *testing.T) {
+	buyer := candidate("buyer", levelWaiting)
+	buyer.item.Source = sourceWaiting
+	buyer.item.Consequence = "buyer_waits"
+	buyer.confirmedBuyer = true
+	buyer.reviewRank = 10
+	for _, delta := range []time.Duration{-time.Minute, 30 * time.Minute, 30*time.Minute + time.Second, 6 * time.Hour} {
+		due := rankInstant.Add(delta)
+		promise := classifyCommitment(briefapi.AttentionItem{Id: "promise", Source: "conversation_claim", DueAt: &due}, rankInstant)
+		want := delta <= 30*time.Minute
+		if less(&promise, &buyer) != want || less(&buyer, &promise) == want {
+			t.Fatalf("commitment due in %v lost precedence", delta)
+		}
+		home := briefapi.HomeDeals{AsOf: rankInstant, OtherWork: []briefapi.WorklistItem{buyer.item, promise.item}}
+		if changesBeforeBackstop(home) != (delta > promiseWindow && delta <= promiseWindow+HomeVersionBackstop) {
+			t.Fatalf("unexpected conditional cache eligibility at %v", delta)
+		}
+		order := homeOrder(home)
+		if len(order) == 0 || (order[0].Obligation == "activity:promise") != want {
+			t.Fatalf("order at %v: %+v", delta, order)
+		}
+	}
+}
+
+func TestPersonalPromiseInPlannedTasks(t *testing.T) {
+	due := rankInstant.Add(30 * time.Minute)
+	task := Task{PersonalSource: new("commitment"), Commitment: true, DueAt: &due, DueHasTime: true}
+	check := func(now time.Time, want bool) {
+		t.Helper()
+		row := classifyTask(taskItem(task, now, now.Add(24*time.Hour), time.UTC), now)
+		order := homeOrder(briefapi.HomeDeals{AsOf: now, OtherWork: []briefapi.WorklistItem{row.item}})
+		if row.imminentPromise != want || (len(order) > 0) != want {
+			t.Fatalf("at %v: promotion %t order %v, want %t", now, row.imminentPromise, order, want)
+		}
+	}
+	check(rankInstant.Add(-time.Second), false)
+	check(rankInstant, true)
+	task.MayBeDone = &commonapi.WorklistMayBeDone{}
+	check(rankInstant, false)
+	task.MayBeDone = nil
+	task.DueHasTime = false
+	task.DueIntent = &commonapi.IntentTime{WallClock: "2026-08-25"}
+	check(rankInstant.Add(time.Hour), false)
+	check(rankInstant.AddDate(0, 0, 1), true)
+	task.PersonalSource = nil
+	check(rankInstant.AddDate(0, 0, 1), false)
+}
+
+func TestPinnedWorkLeadsBothOrders(t *testing.T) {
+	t.Parallel()
+	due := rankInstant.Add(10 * time.Minute)
+	promise := classifyCommitment(briefapi.AttentionItem{Id: "promise", Source: "conversation_claim", DueAt: &due}, rankInstant)
+	buyer := candidate("buyer", levelWaiting)
+	buyer.item.Source = sourceWaiting
+	buyer.item.Consequence = buyerWaits
+	buyer.confirmedBuyer = true
+	task := candidate("draft", levelAgreed)
+	task.item.Source = sourceTask
+	for _, tc := range []struct {
+		row ranked
+		key string
+	}{{buyer, "mail:buyer"}, {task, "activity:draft"}} {
+		deal := ids.UUID{1}
+		tc.row.item.Subject = aboutRecord(subjectDeal, deal)
+		pinned := applyPins([]ranked{tc.row}, map[RowRef]bool{refOf(tc.row): true})[0]
+		if !less(&pinned, &promise) || less(&promise, &pinned) {
+			t.Fatal("worklist moved a pin behind a promise")
+		}
+		for _, reviewed := range []bool{false, true} {
+			other, _, _ := sortHomeDay([]briefapi.WorklistItem{promise.item, pinned.item}, map[ids.UUID]bool{deal: true}, map[string]bool{pinned.item.Id: true})
+			home := briefapi.HomeDeals{AsOf: rankInstant, OtherWork: other}
+			if reviewed {
+				home.Plan = &briefapi.HomePlan{Items: []briefapi.HomeDecision{{Obligation: "activity:promise"}, {Obligation: tc.key}}}
+			}
+			order := homeOrder(home)
+			if len(order) != 2 || order[0].Obligation != tc.key || order[1].Obligation != "activity:promise" || (order[0].Origin == briefapi.HomePriorityRefOriginReviewed) != reviewed {
+				t.Errorf("pin %s reviewed=%t got %+v", tc.key, reviewed, order)
+			}
+		}
+	}
+}
+
+func TestPersonalPromiseAcrossWorklistAndHome(t *testing.T) {
+	t.Parallel()
+	buyer := classifyWaiting(WaitingCustomer{
+		Since: rankInstant.Add(-time.Minute), ConfirmedRequest: true, Engaged: true, ActivityID: ids.NewV7(),
+	}, rankInstant)
+	for _, link := range []string{"lead", "contact"} {
+		for _, delta := range []time.Duration{-time.Minute, 30 * time.Minute, 30*time.Minute + time.Second} {
+			due := rankInstant.Add(delta)
+			task := Task{ID: ids.NewV7(), PersonalSource: new("commitment"), Commitment: true, DueAt: &due, DueHasTime: true, LinkType: link, LinkID: ids.NewV7()}
+			promise := classifyTask(taskItem(task, rankInstant, rankInstant.Add(24*time.Hour), time.UTC), rankInstant)
+			rows := []ranked{buyer, promise}
+			sortByRank(rows)
+			queue := renderInOrder(stampAsOf(rows, rankInstant), ids.Nil)
+			other, _, _ := sortHomeDay(queue, nil, nil)
+			order := homeOrder(briefapi.HomeDeals{AsOf: rankInstant, OtherWork: other})
+			want := delta <= 30*time.Minute
+			if len(order) == 0 || (order[0].Obligation == "activity:"+task.ID.String()) != want || (queue[0].Id == task.ID.String()) != want {
+				t.Errorf("%s due in %v: Worklist first %s, Home %v, want promise first %t", link, delta, queue[0].Source, order, want)
+			}
+		}
+	}
+}
+
+func TestConfirmedRequestKeepsItsPlaceAfterTaskCreation(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 1, 10, 10, 50, 0, 0, time.UTC)
+	request := Task{ID: ids.NewV7(), PersonalSource: new("email_request"), SourceActivityID: new(ids.NewV7()), DueHasTime: true, LinkType: "deal", LinkID: ids.NewV7()}
+	promise := Task{ID: ids.NewV7(), PersonalSource: new("commitment"), Commitment: true, DueHasTime: true}
+	classify := func(task Task) ranked {
+		return classifyTask(taskItem(task, now, now.Add(24*time.Hour), time.UTC), now)
+	}
+	routine := promise
+	routine.ID, routine.DueAt = ids.NewV7(), new(now.Add(370*time.Minute))
+	promise.DueAt = new(now.Add(10 * time.Minute))
+	check := func(promoted bool) {
+		t.Helper()
+		rows := []ranked{classify(routine), classify(request), classify(promise)}
+		if rows[1].confirmedBuyer != promoted {
+			t.Fatalf("wrong request priority at %v", request.DueAt)
+		}
+		sortByRank(rows)
+		queue := renderInOrder(stampAsOf(rows, now), ids.Nil)
+		home := briefapi.HomeDeals{AsOf: now, OtherWork: slices.Clone(queue), Plan: &briefapi.HomePlan{Items: []briefapi.HomeDecision{{Obligation: "activity:" + routine.ID.String()}}}}
+		order := homeOrder(home)
+		second := routine.ID.String()
+		if promoted {
+			second = request.ID.String()
+		}
+		if len(order) < 2 || order[0].Obligation != "activity:"+promise.ID.String() || order[1].Obligation != "activity:"+second || queue[0].Id != promise.ID.String() || queue[1].Id != second || home.OtherWork[1].Id != second {
+			t.Fatalf("request due %v: order %v, queue %s, %s", request.DueAt, order, queue[0].Id, queue[1].Id)
+		}
+	}
+	check(true)
+	request.DueAt = new(now.Add(70 * time.Minute))
+	check(true)
+	request.DueAt = new(now.Add(25 * time.Hour))
+	check(false)
+	request.DueAt = nil
+	request.RequestCheck = &briefapi.TaskRequestCheck{}
+	check(false)
 }

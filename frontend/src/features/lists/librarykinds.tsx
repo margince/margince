@@ -4,16 +4,16 @@
 // The library's marks: the record type's glyph before each name, and the
 // three ways a filter is kept.
 
+import { RECORD_CHIP_ICONS } from "../../components/recordlinks";
 import {
   Bookmark,
   Box,
   Building2,
+  type LineIcon,
   ListChecks,
-  type LucideIcon,
   Radar,
   Users,
-} from "lucide-react";
-import { RECORD_CHIP_ICONS } from "../../components/recordlinks";
+} from "../../design-system/icons";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import type { LibraryType } from "../../lib/filtersaddress";
@@ -21,7 +21,7 @@ import "./library.css";
 
 // Contacts and companies come from the sidebar's set. A record chip draws
 // those two as an avatar, so the chip map holds no glyph for them.
-const TYPE_GLYPHS: Partial<Record<LibraryType, LucideIcon>> = {
+const TYPE_GLYPHS: Partial<Record<LibraryType, LineIcon>> = {
   contacts: Users,
   companies: Building2,
   deals: RECORD_CHIP_ICONS.deal,
@@ -37,7 +37,7 @@ export function TypeGlyph({ type }: Readonly<{ type: LibraryType }>) {
 }
 
 type KeptAs = Readonly<{
-  glyph: LucideIcon;
+  glyph: LineIcon;
   name: MessageKey;
   says: MessageKey;
 }>;

@@ -5,9 +5,9 @@
 // work sits behind one button at the tab row's end. The kind of work is one menu
 // over the list. The page keeps its own head (worklist.header.tsx).
 
-import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { SegmentedControl } from "../../design-system/atoms";
+import { ChevronDown } from "../../design-system/icons";
 import { Popover } from "../../design-system/popover";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { Select } from "../../design-system/select";

@@ -1,13 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  FileSignature,
-  Handshake,
-  ListTodo,
-  type LucideIcon,
-  Users,
-} from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import type { components } from "../../api/schema";
 import {
@@ -16,6 +9,13 @@ import {
 } from "../../components/contractterms";
 import { EntityRef } from "../../components/entityref";
 import { Badge, Button } from "../../design-system/atoms";
+import {
+  FileSignature,
+  Handshake,
+  type LineIcon,
+  ListTodo,
+  Users,
+} from "../../design-system/icons";
 import {
   OverviewCard,
   OverviewList,
@@ -74,7 +74,7 @@ export function OverviewSection({
 }: Readonly<{
   title: string;
   // The section's subject, drawn beside its empty sentence.
-  glyph: LucideIcon;
+  glyph: LineIcon;
   action?: ReactNode;
   state: SectionState;
   // Absent, a successful empty read draws no body: the head's own verbs are

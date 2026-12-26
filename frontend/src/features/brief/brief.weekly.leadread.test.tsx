@@ -12,11 +12,6 @@ import {
 import { BriefScreen } from "./brief";
 import "../../testing/homepieces";
 
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

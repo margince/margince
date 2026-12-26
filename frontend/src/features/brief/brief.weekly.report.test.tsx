@@ -14,11 +14,6 @@ import {
 import { BriefScreen } from "./brief";
 import "../../testing/homepieces";
 
-vi.mock("./brief.deferred", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./brief.deferred")>()),
-  warmWhenIdle: () => {},
-}));
-
 // The weekly report's own shape: its head, its sections, the stepper and the
 // last line. What the figures say is in brief.weekly.test.tsx.
 
@@ -121,10 +116,8 @@ describe("BriefScreen — the weekly report", () => {
     const lost = screen.getByText("Aster Handel").closest(".brief-report-deal");
     expect(lost?.textContent).toContain(en["brief.weekly.outcome.lost"]);
     expect(
-      lost
-        ?.querySelector(".brief-report-deal-amount")
-        ?.getAttribute("data-outcome"),
-    ).toBe("lost");
+      lost?.querySelector(".brief-report-deal-amount")?.textContent,
+    ).toMatch(/€31,000\.00/);
   });
 
   // A section with nothing to say is left out rather than drawn empty.

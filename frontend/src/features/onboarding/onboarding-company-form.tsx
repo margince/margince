@@ -1,8 +1,8 @@
-import { Bot, Circle, ShieldCheck } from "lucide-react";
 import type { components } from "../../api/schema";
 import { Field, Textarea, TextInput } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
 import { Heading } from "../../design-system/heading";
+import { Bot, Circle, ShieldCheck } from "../../design-system/icons";
 import { collapseSpace } from "../../design-system/markdown-highlight";
 import {
   ConfidenceMeter,

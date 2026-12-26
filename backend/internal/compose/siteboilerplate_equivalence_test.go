@@ -135,16 +135,16 @@ func TestTheRuneWindowsMatchTheOldConversions(t *testing.T) {
 		breakers := i%2 == 1
 		head := chromeWords(r, r.Intn(120), breakers)
 		other := chromeWords(r, r.Intn(10), breakers) + " " + head[:r.Intn(len(head)+1)] + chromeWords(r, r.Intn(80), breakers)
-		if got, want := longestSharedRun(head, other), legacyLongestSharedRun(head, other); got != want {
-			t.Fatalf("longestSharedRun(%q, %q) = %q, the old code said %q", head, other, got, want)
+		if got, want := longestSharedRunOf(head, other, false), legacyLongestSharedRun(head, other); got != want {
+			t.Fatalf("longestSharedRunOf(%q, %q, false) = %q, the old code said %q", head, other, got, want)
 		}
 		got := chromeStarts(other)
 		var want []int
 		if !legacyPanicked(func() { want = legacyChromeStarts(other) }) && !slices.Equal(got, want) {
 			t.Fatalf("chromeStarts(%q) = %v, the old code said %v", other, got, want)
 		}
-		if got, want := commonPrefix(head, other), legacyCommonPrefix(head, other); got != want {
-			t.Fatalf("commonPrefix(%q, %q) = %q, the old code said %q", head, other, got, want)
+		if got, want := commonPrefixOf(head, other, false), legacyCommonPrefix(head, other); got != want {
+			t.Fatalf("commonPrefixOf(%q, %q, false) = %q, the old code said %q", head, other, got, want)
 		}
 		// The fast path blockFrom takes for a page already validated must
 		// give the same answer as the path that re-validates.

@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { components } from "../../api/schema";
+import { ActionRow } from "../../design-system/actionrow";
+import { Button } from "../../design-system/atoms";
+import { FactList } from "../../design-system/factlist";
 import {
   Activity,
   ArchiveRestore,
@@ -10,11 +14,7 @@ import {
   Mail,
   RefreshCw,
   Search,
-} from "lucide-react";
-import type { components } from "../../api/schema";
-import { ActionRow } from "../../design-system/actionrow";
-import { Button } from "../../design-system/atoms";
-import { FactList } from "../../design-system/factlist";
+} from "../../design-system/icons";
 import type { Glyph } from "../../design-system/materialsymbols";
 import { OffsiteLink } from "../../design-system/offsitelink";
 import { Panel, PanelBody } from "../../design-system/panel";

@@ -147,9 +147,29 @@
   inset-inline-start: var(--padPanel);
 }
 
+/* On a newspaper page (`VoicePaper`) a pane is a section of the page: a rule
+   over it, no card and no inset. The page sets the face of its heads. */
+.panel[data-paper] {
+  --padPanel: 0px;
+  overflow: visible;
+  border: 0;
+  border-block-start: 2px solid var(--textPrimary);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.panel[data-paper] > .panel-head {
+  min-height: 0;
+  padding-block: var(--space-3) var(--space-1);
+  border-bottom: 0;
+}
 .panel-body {
   position: relative;
   padding: var(--padPanel);
+}
+
+.panel[data-paper] > :is(.panel-body, .panel-foot) {
+  padding-block: var(--space-2);
 }
 
 /* The panel's own descriptive line, opening a body. Its interval to whatever it

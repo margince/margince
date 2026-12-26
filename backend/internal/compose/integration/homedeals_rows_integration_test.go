@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -25,8 +26,10 @@ import (
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
+	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -313,6 +316,48 @@ func TestHomeDealsKeepsEveryDealRowWhenALaneFails(t *testing.T) {
 	}
 }
 
+// With no saved review a row shows the chance the deal's own page shows. That
+// includes a probability a colleague set. A failed read costs only the chance.
+func TestHomeShowsTheDealPagesWinChanceWithoutAReview(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	staged := e.SeedDeal(t, "Follows its stage", pipeline, open, &e.Rep1)
+	typed := e.SeedDeal(t, "Set by a colleague", pipeline, open, &e.Rep1)
+	e.WsExec(t, `UPDATE deal SET win_probability_override = 70, win_probability_set_by = 'human' WHERE id = $1`, typed)
+
+	rows := homeRowsOf(homeDealsAt(t, e, integration.AccountRepPerms, clocktest.Now(t)))
+	store := deals.NewStore(e.DB(), compose.DealsInstallation())
+	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	for id, source := range map[ids.UUID]commonapi.HomeDealRowWinProbabilitySource{
+		staged: commonapi.HomeDealRowWinProbabilitySourceStage, typed: commonapi.HomeDealRowWinProbabilitySourceHuman,
+	} {
+		page, err := store.GetDeal(reader, ids.From[ids.DealKind](id), storekit.LiveOnly)
+		if err != nil {
+			t.Fatal(err)
+		}
+		row := rows[id]
+		if row.WinProbability == nil || row.WinProbabilitySource == nil || row.WinChance == nil {
+			t.Fatalf("%s: the row lacks its chance: %+v", row.Name, row)
+		}
+		if *row.WinProbability != *page.WinProbability || !reflect.DeepEqual(row.WinChance, page.WinChance) || *row.WinProbabilitySource != source {
+			t.Errorf("%s: Home shows %d%% from %s (%+v), the deal page %d%% (%+v)", row.Name,
+				*row.WinProbability, *row.WinProbabilitySource, row.WinChance, *page.WinProbability, page.WinChance)
+		}
+	}
+
+	if _, err := integration.OwnerConn(t).Exec(context.Background(), `ALTER TABLE forecast_contribution RENAME TO forecast_contribution_broken`); err != nil {
+		t.Fatal(err)
+	}
+	broken := homeDealsAt(t, e, integration.AccountRepPerms, clocktest.Now(t))
+	if len(broken.Deals) != 2 || broken.Deals[0].WinProbability != nil || broken.Deals[1].WinProbability != nil {
+		t.Errorf("with the chance unreadable Home lists %+v, want both deals without a chance", broken.Deals)
+	}
+	if failed := broken.Sections.Deals.FailedSources; failed == nil || !slices.Contains(*failed, "win_chances") {
+		t.Errorf("the Deals section names %v, want win_chances as the failed source", failed)
+	}
+}
+
 func TestHomeDistinguishesTheTaskAssigneeFromTheAccountOwner(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
@@ -337,4 +382,55 @@ func TestHomeDistinguishesTheTaskAssigneeFromTheAccountOwner(t *testing.T) {
 	if hidden.Source.TaskTitle != nil || hidden.Source.TaskAssignee != nil || hidden.Source.Ref != nil || strings.Contains(hidden.Sentence.Text, "Check delivery dates") {
 		t.Errorf("a hidden task reached Home: %+v", hidden.Source)
 	}
+}
+
+func TestHomePromotesBothBuyerRequestsOnOneDeal(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	mail := newHomeMail(t, e, e.Rep1)
+	at := time.Date(2026, 9, 14, 8, 0, 0, 0, time.UTC)
+	deal := e.SeedDeal(t, "Expansion", pipeline, open, &e.Rep1)
+	quote := mail.ask(deal, "Can you send the revised quote by 12:00?", at)
+	references := mail.ask(deal, "Please send two reference customers by 15:00.", at.Add(time.Minute))
+	now := at.Add(2 * time.Hour)
+	stored := newStoredEnv(t, e, now)
+	check := func(stage string) {
+		t.Helper()
+		home := homeDealsAt(t, e, stored.perms, now)
+		row := homeRowsOf(home)[deal]
+		if home.Counts.WorkThrough != 2 {
+			t.Errorf("%s: want two buyer replies, got counts %+v and %d other rows", stage, home.Counts, len(home.OtherWork))
+		}
+		sources := map[string]string{}
+		for _, item := range home.OtherWork {
+			if item.Source == briefapi.WorklistItemSourceTask && item.SourceRecord != nil {
+				sources["activity:"+item.Id] = "mail:" + item.SourceRecord.Id.String()
+			}
+		}
+		if home.PriorityOrder == nil {
+			t.Fatalf("missing priorities or source for the deal: %+v", row.Source)
+		}
+		seen := map[string]int{}
+		for _, priority := range *home.PriorityOrder {
+			key := priority.Obligation
+			if key == "deal:"+deal.String() && row.Source.Ref != nil {
+				key = "mail:" + row.Source.Ref.Id.String()
+			}
+			if source, ok := sources[key]; ok {
+				key = source
+			}
+			seen[key]++
+		}
+		for _, id := range []ids.UUID{quote, references} {
+			if seen["mail:"+id.String()] != 1 {
+				t.Errorf("%s: want one priority for request %s, got %v", stage, id, seen)
+			}
+		}
+	}
+	check("confirmed")
+	mail.classify(now)
+	check("classified")
+	stored.recompute(t, []ids.UUID{deal})
+	check("stored")
 }

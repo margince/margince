@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Hash } from "lucide-react";
 import { LocaleProvider } from "../i18n";
 import { Badge } from "./atoms";
 import type { AvatarKind } from "./avatarfallback";
+import { Hash } from "./icons";
 import { type ListColumn, ListName, ListTable } from "./listtable";
 
 // One record of each kind, as each record list draws its identity cell. The

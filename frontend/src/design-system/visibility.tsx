@@ -1,19 +1,18 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { ReactNode } from "react";
+import { useT } from "../i18n";
+import type { MessageKey } from "../i18n/en";
 import {
   ChevronDown,
   Eye,
   EyeOff,
+  type LineIcon,
   Lock,
-  type LucideIcon,
   UserRoundCheck,
   Users,
-} from "lucide-react";
-import type { ReactNode } from "react";
-
-import { useT } from "../i18n";
-import type { MessageKey } from "../i18n/en";
+} from "./icons";
 import "./visibility.css";
 
 // Who may read a thing, as one mark the whole product draws the same way.
@@ -66,7 +65,7 @@ const WORD: Record<Visibility, MessageKey> = {
 // glyph per state would be six shapes to learn for a question with three
 // answers — open, sealed, or not yours. `Users` twice for the same reason:
 // `team` and `workspace` are both open, and the word is what separates them.
-const ICON: Record<Visibility, LucideIcon> = {
+const ICON: Record<Visibility, LineIcon> = {
   team: Users,
   workspace: Users,
   participants: Lock,

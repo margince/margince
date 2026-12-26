@@ -99,7 +99,7 @@ export const companyZoneSites: { file: string; why: string }[] = [
     "features/leads/leadtimeline.tsx",
   ].map((file) => ({ file, why: MEETING_DAY })),
   {
-    file: "features/brief/daily.deals.tsx",
+    file: "features/brief/daily.dealrows.tsx",
     why: "The expected close date is a calendar day on the deal. It passes at midnight in the company zone for all readers.",
   },
   { file: "features/brief/brief.plan.tsx", why: SERVER_WEEK },

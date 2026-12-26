@@ -2,12 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
-import type { Locale } from "../../i18n";
 import { readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
-import { dueToday } from "../../lib/homerows";
+import { dueToday, isFullRow, leadReplies, workKey } from "../../lib/homerows";
+import { reviewCopy } from "../../lib/reviewcopy";
 import { viewOfCategory } from "../../lib/worklistviews";
-import { isFullRow } from "./home.model";
 import { rowKey } from "./home.otherdue";
 import { type HomeLeadRow, leadQueueAt, leadsInHomeOrder } from "./homeleadrow";
 
@@ -37,12 +36,16 @@ export type QueueEntry =
       key: string;
       kind: "other";
       item: WorklistItem;
+      leadKey?: string;
       at?: string;
     }>;
 
 /** A decision is Other work in the category the Worklist files under Decisions, whatever its source. */
 export const isDecision = (entry: QueueEntry): boolean =>
   entry.kind === "other" && viewOfCategory(entry.item.category) === "decisions";
+
+export const isSeparateDealTask = (entry: QueueEntry) =>
+  entry.kind === "deal" && entry.key.startsWith("activity:");
 
 export function housekeeping(item: WorklistItem) {
   if (item.source === "meeting_outcome") return "outcomes";
@@ -51,101 +54,239 @@ export function housekeeping(item: WorklistItem) {
   return undefined;
 }
 
-/** Both surfaces start with the published first pick, even if its decision came later. */
-export function activeDecisions(review: HomeDeals["review"]) {
-  if (
-    !review ||
-    review.coverage === "unavailable" ||
-    (review.coverage === "pending" && !review.as_of)
-  )
-    return [];
-  return review.decisions
-    .filter(
-      ({ action, why }) =>
-        (action === "act" || action === "check") && why.trim(),
-    )
-    .sort(
-      (a, b) =>
-        Number(b.obligation === review.first) -
-        Number(a.obligation === review.first),
+// Only older responses need a display mode inferred from the raw review.
+export function planMode(data: HomeDeals) {
+  if (data.plan?.mode === "dated" && !data.plan.as_of) return "working";
+  if (data.plan) return data.plan.mode;
+  if (data.priority_order) return "working";
+  const review = data.review;
+  if (!review) return;
+  if (review.coverage === "unavailable") return "unavailable";
+  if (review.coverage === "pending") return review.as_of ? "dated" : "working";
+  return "personal";
+}
+
+type Decision = components["schemas"]["HomeDecision"];
+export type ActiveDecision = Decision & { action: "act" | "check" };
+
+function actionable(d: Decision): d is ActiveDecision {
+  return (d.action === "act" || d.action === "check") && !!d.why.trim();
+}
+
+export function activeDecisions(data: HomeDeals | undefined): ActiveDecision[] {
+  if (!data) return [];
+  const mode = planMode(data);
+  if (mode !== "personal" && mode !== "dated") return [];
+  const rows = (data.plan?.items ?? data.review?.decisions ?? []).filter(
+    actionable,
+  );
+  const first = data.review?.first;
+  if (!data.plan && first)
+    rows.sort(
+      (a, b) => Number(b.obligation === first) - Number(a.obligation === first),
     );
+  return rows;
 }
 
 /** A paused deal, or one booked to wait, asks nothing of the reader today. */
 export const dealDeferred = (deal: HomeDealRow) =>
   deal.pause_ends_at || (deal.state === "scheduled" && !deal.private_check);
 
-export function dealReviewAction(
+type Priority = { rank: number; decision?: ActiveDecision };
+export type Priorities = ReadonlyMap<string, Priority>;
+
+// A live promotion can put a task ahead of the deal that carries it.
+export function homePriorities(data: HomeDeals | undefined): Priorities {
+  const active = activeDecisions(data);
+  // Match the server's first valid decision for repeated obligations.
+  const saved = new Map(
+    active.map((d) => [d.obligation, d] as const).reverse(),
+  );
+  const priorities = new Map<string, Priority>();
+  for (const ref of data?.priority_order ?? active) {
+    const key = ref.obligation;
+    const live = "origin" in ref && ref.origin === "live";
+    const decision = live ? undefined : saved.get(key);
+    if (!priorities.has(key) && (live || decision))
+      priorities.set(key, {
+        rank: priorities.size,
+        decision,
+      });
+  }
+  return priorities;
+}
+
+function hasSellerTask(deal: HomeDealRow) {
+  return (
+    !deal.private_check &&
+    deal.action?.task_id &&
+    (deal.source.kind === "task" || deal.due?.owner === "seller") &&
+    !deal.source.task_assignee_id
+  );
+}
+
+export function dealPriority(deal: HomeDealRow, priorities: Priorities) {
+  if (dealDeferred(deal)) return;
+  const own = priorities.get(`deal:${deal.id}`);
+  const task = deal.action?.task_id
+    ? priorities.get(`activity:${deal.action.task_id}`)
+    : undefined;
+  if (
+    own?.decision?.action === "check" &&
+    hasSellerTask(deal) &&
+    (task?.decision?.action !== "check" || task.decision.priority_only)
+  )
+    return {
+      rank: own.rank,
+      action: own.decision.action,
+      independent: own.decision,
+    };
+  const rank = Math.min(own?.rank ?? Infinity, task?.rank ?? Infinity);
+  // A live signal changes position without cancelling a supported check.
+  const decision =
+    task?.rank === rank
+      ? (task.decision ?? own?.decision)
+      : (own?.decision ?? task?.decision);
+  if (
+    decision?.priority_only &&
+    decision === task?.decision &&
+    deal.action?.kind === "open_task" &&
+    !deal.private_check
+  )
+    return {
+      rank,
+      action:
+        own?.decision?.action === "check" ? own.decision.action : undefined,
+    };
+  return {
+    rank,
+    action: deal.private_check ? ("check" as const) : decision?.action,
+  };
+}
+
+// A colleague check must not carry the seller's task, instructions or deadline.
+function independentCheck(
   deal: HomeDealRow,
-  active: ReturnType<typeof activeDecisions>,
-) {
-  if (dealDeferred(deal)) return undefined;
-  if (deal.private_check) return "check";
-  const task = deal.action?.task_id;
-  return active.find(
-    (d) =>
-      d.obligation === `deal:${deal.id}` ||
-      (task && d.obligation === `activity:${task}`),
-  )?.action;
+  check: ActiveDecision,
+): HomeDealRow {
+  return {
+    ...deal,
+    due: undefined,
+    action: undefined,
+    private_check: true,
+    source: { kind: "review" },
+    sentence: check.priority_only
+      ? { ...deal.sentence, text: "", made_by: "rule" }
+      : {
+          ...deal.sentence,
+          text:
+            reviewCopy(check.why, deal.name) ??
+            reviewCopy(check.headline, deal.name) ??
+            "",
+          made_by: "model",
+        },
+  };
+}
+
+function sellerTaskRow(deal: HomeDealRow, check: ActiveDecision) {
+  return deal.sentence.text === check.why ||
+    `${deal.name} — ${deal.sentence.text}` === check.why
+    ? { ...deal, sentence: { ...deal.sentence, text: "" } }
+    : deal;
 }
 
 function dealEntries(
   rows: HomeDeals["deals"],
-  active: ReturnType<typeof activeDecisions>,
+  priorities: Priorities,
+  tasks: ReadonlySet<string>,
 ) {
   const deals: QueueEntry[] = [];
   for (const deal of [...rows].sort((a, b) => a.rank - b.rank)) {
-    if (dealDeferred(deal)) continue;
+    const pick = dealPriority(deal, priorities);
+    if (!pick) continue;
     const key = `deal:${deal.id}`;
-    const action = dealReviewAction(deal, active);
+    const { action } = pick;
+    const sellerAction =
+      isFullRow(deal.state) && deal.counts_for_today && readersOwn(deal);
     // An internal check needs no permission to contact the buyer.
+    if (action !== "check" && !sellerAction) continue;
+    const check = pick.independent;
+    // A task covered by a deal can be absent from Other work.
+    const task = deal.action?.task_id;
     if (
-      action !== "check" &&
-      !(isFullRow(deal.state) && deal.counts_for_today && readersOwn(deal))
+      check &&
+      task &&
+      deal.separate_task !== false &&
+      !tasks.has(`task:${task}`) &&
+      sellerAction
     )
-      continue;
+      deals.push({
+        kind: "deal",
+        key: `activity:${task}`,
+        deal: sellerTaskRow(deal, check),
+        at: deal.due?.at,
+        reviewAction: "act",
+      });
+    const shown = check ? independentCheck(deal, check) : deal;
     deals.push({
       key,
       kind: "deal",
-      deal,
-      at: deal.due?.at,
-      reviewAction: action === "check" || action === "act" ? action : undefined,
+      deal: shown,
+      at: shown.due?.at,
+      reviewAction: action,
     });
   }
   return deals;
 }
 
-export function buildQueue(
-  data: HomeDeals | undefined,
-  _now: number,
-  _locale: Locale,
-  _zone: string,
-): QueueEntry[] {
-  if (!data) return [];
-  const active = activeDecisions(data.review);
-  const ranks = new Map<string, number>();
-  for (const { obligation } of active) {
-    if (!ranks.has(obligation)) ranks.set(obligation, ranks.size);
-  }
-  const deals = dealEntries(data.deals, active);
-  const leads: QueueEntry[] = leadsInHomeOrder(data.leads.rows).map((lead) => ({
+export function leadEntries(data: HomeDeals) {
+  return leadsInHomeOrder(data.leads.rows).map((lead) => ({
     key: `lead:${lead.id}`,
     kind: "lead" as const,
     lead,
     at: leadQueueAt(lead),
   }));
-  const others: QueueEntry[] = currentRows(data.other_work)
+}
+
+export function buildQueue(
+  data: HomeDeals | undefined,
+  priorities = homePriorities(data),
+): QueueEntry[] {
+  if (!data) return [];
+  const position = (key: string) => priorities.get(key)?.rank ?? Infinity;
+  const leads = leadEntries(data);
+  const replies = leadReplies(data);
+  const others = currentRows(data.other_work)
     .filter((item) => dueToday(item))
-    .map((item) => ({
-      key: rowKey(item),
-      kind: "other" as const,
-      item,
-      at: item.due_at ?? undefined,
-    }));
-  const entries = groupWork([...deals, ...leads, ...others]);
-  const rank = (entry: QueueEntry) =>
-    Math.min(...queueKeys(entry).map((key) => ranks.get(key) ?? Infinity));
-  return byDeadline(entries).sort((a, b) => rank(a) - rank(b));
+    .map((item) => {
+      const lead =
+        item.source === "customer_waiting" ? replies.get(item.id) : undefined;
+      return {
+        key: rowKey(item),
+        leadKey: lead ? `lead:${lead.id}` : undefined,
+        kind: "other" as const,
+        item,
+        at: earliest(item.due_at ?? undefined, lead && leadQueueAt(lead)),
+      };
+    });
+  const deals = dealEntries(
+    data.deals,
+    priorities,
+    new Set(others.map(({ key }) => key)),
+  );
+  const covered = new Set(others.map(({ leadKey }) => leadKey));
+  return groupWork([
+    ...deals,
+    ...leads.filter((lead) => !covered.has(lead.key)),
+    ...others,
+  ])
+    .map((entry) => ({
+      entry,
+      rank: Math.min(...queueKeys(entry).map(position)),
+      at: entry.at ? Date.parse(entry.at) : Infinity,
+    }))
+    .sort((a, b) => a.rank - b.rank || a.at - b.at)
+    .map(({ entry }) => entry);
 }
 
 // A reschedule supersedes the previous deadline even when the task left Today.
@@ -164,10 +305,11 @@ export function currentRows(rows: readonly WorklistItem[]) {
   );
 }
 
-function queueKeys(entry: QueueEntry) {
+export function queueKeys(entry: QueueEntry) {
   return [
     entry.key,
     reviewKey(entry),
+    ...(entry.kind === "other" && entry.leadKey ? [entry.leadKey] : []),
     ...(entry.kind === "deal" ? (entry.aliases ?? []) : []),
   ];
 }
@@ -242,20 +384,8 @@ export function reviewKey(entry: QueueEntry): string {
     entry.deal.action?.task_id
   )
     return `activity:${entry.deal.action.task_id}`;
-  if (entry.kind === "other") {
-    const { source, id } = entry.item;
-    if (source === "awaiting_reply") return `sent:${id}`;
-    if (source === "customer_waiting") return `mail:${id}`;
-    if (source === "task") return `activity:${id}`;
-  }
+  if (entry.kind === "other") return workKey(entry.item) || entry.key;
   return entry.key;
-}
-
-function byDeadline(all: readonly QueueEntry[]): QueueEntry[] {
-  const dated = all
-    .filter((entry) => entry.at)
-    .sort((a, b) => Date.parse(a.at ?? "") - Date.parse(b.at ?? ""));
-  return [...dated, ...all.filter((entry) => !entry.at)];
 }
 
 /** What comes next once the queue is done. */
@@ -311,8 +441,14 @@ export function nextCommitment(
 // A promise names the contact who heard it. The next action can involve someone else.
 export function taskContactMode(data: HomeDeals | undefined, id: string) {
   if (
-    activeDecisions(data?.review).some(
-      (d) => d.obligation === `activity:${id}` && d.action === "check",
+    activeDecisions(data).some(
+      (d) =>
+        d.obligation === `activity:${id}` &&
+        d.action === "check" &&
+        (!d.priority_only ||
+          !data?.deals.some(
+            (row) => row.action?.task_id === id && row.separate_task,
+          )),
     )
   )
     return "none";

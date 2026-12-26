@@ -2,7 +2,8 @@
 # The workflows next to the merge gate
 
 `ci.yml` is the merge gate, and the `_lane-*.yml` workflows are part of it.
-`ci.yml` calls them, `main-health.yml` calls the integration lanes, and nothing else starts them (see
+`ci.yml` calls them, `main-health.yml` calls the integration lanes, `test-select-map.yml` calls the
+integration build, and nothing else starts them (see
 [Two lanes are called](../explanation/ci-pipeline.md#two-lanes-are-called-not-inlined)). Every other
 workflow is outside the gate:
 
@@ -18,6 +19,7 @@ workflow is outside the gate:
 | `ai-records-stale.yml` | pull request events that touch `backend/`, `config/presets/`, this workflow or `.github/actions/go-build-cache/`; it comments which AI records the change makes stale, and never fails | No |
 | `issue-closed.yml` | issue `closed`, a daily check, manual dispatch | No |
 | `main-health.yml` | `pace.yml`, `main` every six hours, manual dispatch | No |
+| `test-select-map.yml` | `main` every night, manual dispatch | No |
 | `pace.yml` | every push to `main` or `develop` | No (runs after the merge) |
 | `scheduled.yml` | daily and weekly on `main` | No |
 | `mcp-sweep.yml` | manual dispatch only | No |
