@@ -3,8 +3,21 @@
 
 import { formatMoneyWhole, formatNumber } from "../../format/format";
 import type { Locale, PluralTranslator } from "../../i18n";
+import {
+  dealTaskInstructions,
+  dealWords,
+  exchangeNotes,
+  heldText,
+  type RowWords,
+  softNotes,
+  sourceFacts,
+} from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { openValue } from "../../lib/openvalue";
+import { germanReviewDates, reviewCopy } from "../../lib/reviewcopy";
+import { reviewWords } from "./daily.review";
+import type { DealTasks } from "./daily.tasks";
+import type { Priorities } from "./home.queue";
 
 // Keep the region in the display name so otherwise identical opportunities stay distinct.
 export function conciseDealName(name: string, shownCompany?: string): string {
@@ -52,4 +65,82 @@ export function pipelineValue(
         count: formatNumber(rows.length, locale),
         amount,
       });
+}
+
+function reviewedSentence(
+  row: HomeDealRow,
+  words: RowWords,
+  priorities: Priorities,
+) {
+  const sentence = dealWords(row, words.t);
+  const decision = priorities.get(`deal:${row.id}`)?.decision;
+  const headline = decision?.headline?.trim();
+  if (
+    !sentence.said ||
+    row.sentence.made_by !== "model" ||
+    dealTaskInstructions(row)
+  )
+    return sentence;
+  const local = (text: string) =>
+    words.locale === "de" ? germanReviewDates(text) : text;
+  const said =
+    row.source.kind === "request" ? local(sentence.said) : sentence.said;
+  // A task and a check can coexist. Only expand the exact published headline.
+  if (
+    row.pause_ends_at ||
+    row.source.delivery_issue ||
+    row.private_check ||
+    row.assessment_pending ||
+    !decision ||
+    decision.priority_only ||
+    !headline ||
+    row.sentence.text !== headline ||
+    !sentence.said.endsWith(headline)
+  )
+    return { ...sentence, said };
+  const why = reviewCopy(reviewWords(decision.why, headline).more, row.name);
+  if (!why || sentence.said.includes(why)) return { ...sentence, said };
+  const separator = /[.!?]$/u.test(said) ? " " : ". ";
+  return { ...sentence, said: `${said}${separator}${local(why)}` };
+}
+
+export function dealCopy(
+  row: HomeDealRow,
+  words: RowWords,
+  priorities: Priorities,
+  tasks?: DealTasks,
+) {
+  const related = tasks?.get(row.id);
+  const sentence = reviewedSentence(row, words, priorities);
+  const instructions = related?.why?.text.trim();
+  const repeated =
+    instructions &&
+    (row.sentence.text === instructions ||
+      sentence.said?.includes(instructions) ||
+      (words.locale === "de" &&
+        sentence.said?.includes(germanReviewDates(instructions))));
+  const source = [
+    ...sourceFacts(row, words),
+    ...exchangeNotes(row, words).map((note) => note.text),
+  ];
+  const notes = [
+    ...softNotes(row, words.t).map((note) => note.text),
+    heldText(row, words),
+  ].filter((note): note is string => !!note);
+  const lines = [source, ...[...new Set(notes)].map((note) => [note])];
+  const spoken = sentence.said ?? sentence.plain;
+  const details = lines.filter(
+    (facts) => facts.length > 0 && facts.join(" · ") !== spoken,
+  );
+  // The dated source stays current when a meeting's relative date has expired.
+  const speaks = sentence.said || sentence.plain || sentence.quote;
+  return {
+    related,
+    said:
+      instructions && !repeated
+        ? { ...sentence, plain: instructions }
+        : sentence,
+    bare: speaks && notes.length ? undefined : details.shift(),
+    details,
+  };
 }

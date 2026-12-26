@@ -17,25 +17,19 @@ import {
   amountOf,
   dealStateWord,
   dealTaskInstructions,
-  dealWords,
   displayState,
   dueText,
-  exchangeNotes,
-  heldText,
   isUrgent,
   ownerText,
   type RowWords,
   readersOwn,
-  softNotes,
-  sourceFacts,
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
-import { germanReviewDates } from "../../lib/reviewcopy";
 import { useRowWords } from "../../lib/rowwords";
 import { DealCompany, DealGo, DealName } from "./daily.dealactions";
 import { useShownDeals } from "./daily.deals.shown";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
-import { pipelineValue } from "./daily.pipeline";
+import { dealCopy, pipelineValue } from "./daily.pipeline";
 import { SectionHead, SeeSection } from "./daily.section";
 import type { DealTasks } from "./daily.tasks";
 import { useSectionView } from "./home.currency";
@@ -44,43 +38,6 @@ import { HomeForecast } from "./home.forecast";
 import { dealPriority, homePriorities, type Priorities } from "./home.queue";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
-
-function dealCopy(row: HomeDealRow, words: RowWords, tasks?: DealTasks) {
-  const related = tasks?.get(row.id);
-  const sentence = { ...dealWords(row, words.t) };
-  if (
-    sentence.said &&
-    row.source.kind === "request" &&
-    row.sentence.made_by === "model" &&
-    words.locale === "de"
-  )
-    sentence.said = germanReviewDates(sentence.said);
-  const source = sourceFacts(row, words);
-  const notes = [
-    ...exchangeNotes(row, words).map((note) => note.text),
-    ...softNotes(row, words.t).map((note) => note.text),
-    heldText(row, words),
-  ].filter((note): note is string => !!note);
-  const lines = [source, ...[...new Set(notes)].map((note) => [note])];
-  const spoken = sentence.said ?? sentence.plain;
-  const details = lines.filter(
-    (facts) => facts.length > 0 && facts.join(" · ") !== spoken,
-  );
-  // The dated source stays current when a meeting's relative date has expired.
-  const speaks = sentence.said || sentence.plain || sentence.quote;
-  return {
-    related,
-    said: related
-      ? {
-          ...sentence,
-          plain:
-            related.why?.text === sentence.said ? undefined : related.why?.text,
-        }
-      : sentence,
-    bare: speaks && notes.length ? undefined : details.shift(),
-    details,
-  };
-}
 
 type RowKit = Readonly<{
   priorities: Priorities;
@@ -181,7 +138,7 @@ function DealMeta({
 function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
   const { t } = kit.words;
   const { said, bare, details } =
-    kit.facts.get(row.id) ?? dealCopy(row, kit.words);
+    kit.facts.get(row.id) ?? dealCopy(row, kit.words, kit.priorities);
   const task =
     row.source.task_title &&
     !dealTaskInstructions(row) &&
@@ -306,7 +263,7 @@ function useRowKit(
   const words = useRowWords();
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
   const facts = new Map(
-    rows.map((row) => [row.id, dealCopy(row, words, tasks)]),
+    rows.map((row) => [row.id, dealCopy(row, words, priorities, tasks)]),
   );
   const expandable = rows
     .filter((row) => (facts.get(row.id)?.details.length ?? 0) > 0)

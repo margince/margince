@@ -6,13 +6,15 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 import { wholeEnd } from "../../design-system/voiceend";
+import { translate } from "../../i18n";
 import { en } from "../../i18n/en";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { germanReviewDates } from "../../lib/reviewcopy";
 import { removeStored, STORAGE_KEYS } from "../../lib/storage";
 import { render } from "../../testing/brief.testkit";
-import { dealRow, homeDeals } from "../../testing/home.fixtures";
+import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import { DailyDeals } from "./daily.deals";
+import { dealCopy } from "./daily.pipeline";
 import { DailyMoved, DailyWin } from "./daily.win";
 import { drawerDeals } from "./home.drawerread";
 
@@ -435,4 +437,81 @@ it("spells out dated German review text and leaves ambiguous names alone", () =>
     "Angebot vor dem 27. Dezember. Treffen am 3. März.",
   );
   expect(germanReviewDates("Sam May am 31 Feb.")).toBe("Sam May am 31 Feb.");
+});
+
+it("shows the reason for a matching headline and keeps contact dates inline", () => {
+  const row = bare("a");
+  const headline = "Confirm the installation date";
+  const why = "The buyer needs the team on site before the audit.";
+  row.sentence = { ...row.sentence, made_by: "model", text: headline };
+  row.colleague = {
+    last_contact: {
+      kind: "call",
+      by: { id: "sam", name: "Sam May" },
+      at: "2026-08-28T09:00:00Z",
+    },
+  };
+  const data = homeDeals([row], [], {
+    review: {
+      coverage: "complete",
+      decisions: [{ obligation: "deal:a", action: "check", headline, why }],
+    },
+  });
+  const { rerender } = render(<DailyDeals data={data} read={read} full />);
+  expect(
+    screen.getByText(/before the audit/).textContent?.replace(/\s+/gu, " "),
+  ).toBe(`${headline}. ${why}`);
+  expect(screen.getByText(/Called by Sam May/)).toBeTruthy();
+  expect(detailsButtons()).toHaveLength(0);
+  const other = {
+    ...row,
+    sentence: { ...row.sentence, text: "Check the contract." },
+  };
+  rerender(<DailyDeals data={{ ...data, deals: [other] }} read={read} full />);
+  expect(screen.queryByText(/before the audit/)).toBeNull();
+});
+
+it("formats paused request dates and includes a shared reason only once", () => {
+  const headline = "Lieferung am 12 Dec bestätigen";
+  const row = dealRow("a", "act_now", {
+    source: { kind: "request" },
+    sentence: {
+      made_by: "model",
+      text: headline,
+      made_at: "2026-08-28T09:00:00Z",
+    },
+  });
+  const now = "2026-09-01T09:00:00Z";
+  const words: Parameters<typeof dealCopy>[1] = {
+    locale: "de",
+    t: (key, params) => translate("de", key, params),
+    zone: "UTC",
+    companyZone: "UTC",
+    now: Date.parse(now),
+  };
+  const why = "Der Kunde hat am 11 Dec zugesagt.";
+  const priorities = new Map([
+    [
+      "deal:a",
+      {
+        rank: 1,
+        decision: {
+          action: "act" as const,
+          headline,
+          why,
+          obligation: "deal:a",
+        },
+      },
+    ],
+  ]);
+  const tasks = new Map([
+    ["a", { ...taskRow("t", "Bestätigen"), why: { text: why } }],
+  ]);
+  const paused = dealCopy({ ...row, pause_ends_at: now }, words, priorities);
+  expect(paused.said.said).toBe("Lieferung am 12. Dezember bestätigen");
+  const copy = dealCopy(row, words, priorities, tasks);
+  expect(copy.said.said).toBe(
+    "Lieferung am 12. Dezember bestätigen. Der Kunde hat am 11. Dezember zugesagt.",
+  );
+  expect(copy.said.plain).toBeUndefined();
 });
