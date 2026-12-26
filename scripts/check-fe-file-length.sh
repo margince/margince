@@ -1,21 +1,14 @@
 #!/usr/bin/env bash
-# Frontend file-length gate with a ratchet, the counterpart to
+# Frontend file-length gate, the counterpart to
 # scripts/check-go-file-length.sh. The craftsmanship ceilings CLAUDE.md states
 # were enforced on the Go half of the product and on nothing else, so a screen
 # could grow without limit while a package of the same size failed a push.
-#
-# The ratchet: scripts/fe-file-length-waivers.txt records each pre-existing
-# offender with its frozen line count. A waived file may shrink but never grow
-# past its recorded count; once it drops to the cap or below, its entry must be
-# REMOVED so the file is back under the hard cap for good.
 #
 # THE CAPS ARE THE GO ONES — 500 for product code, 1000 for a test or a story.
 # JSX is more verbose per unit of logic than Go, which is an argument for a
 # higher number and not a good one: the ceiling asks how much a reader must hold
 # at once, and that is a property of the reader. A 900-line component is 900
-# lines to read whichever language wrote it. The waiver list is what admits the
-# tree as it stands, and its length is the measure of the debt rather than an
-# argument for a laxer cap.
+# lines to read whichever language wrote it.
 #
 # EXEMPT, and why each is not a loophole:
 #   *.d.ts, *.gen.ts and src/api/public-events.ts — generated, the same
@@ -29,10 +22,8 @@ cd "$(dirname "$0")/.."
 
 CAP="${FE_FILE_LINE_CAP:-500}"
 TEST_CAP="${FE_TEST_FILE_LINE_CAP:-1000}"
-# The tree and the ledger, overridable for the gate's own test. A ratchet that
-# has never been shown to refuse a grown file is a ratchet nobody has tested —
-# and it cannot be tested against the real tree, where every case it must catch
-# would be a real failure. The defaults are the product's.
+# The tree, overridable for the gate's own test: against the real one, every
+# case the gate must catch would be a real failure.
 ROOT="${FE_FILE_LENGTH_ROOT:-frontend/src}"
 # The build scripts take the same ceilings as the screens they build. They are
 # read by the same colleagues, and a gate reading only the screens let one of
@@ -41,7 +32,6 @@ SCRIPTS_ROOT="${FE_FILE_LENGTH_SCRIPTS_ROOT:-frontend/scripts}"
 # The browser specs and the helpers they share are test code, so every file
 # there takes the test ceiling.
 E2E_ROOT="${FE_FILE_LENGTH_E2E_ROOT:-frontend/e2e}"
-WAIVERS="${FE_FILE_LENGTH_WAIVERS:-scripts/fe-file-length-waivers.txt}"
 
 # A missing root is refused rather than walked past. `find` answers nothing for
 # a directory that is not there, and nothing is what a clean census looks like:
@@ -61,16 +51,8 @@ find "$ROOT" "$SCRIPTS_ROOT" "$E2E_ROOT" \( -name "*.ts" -o -name "*.tsx" -o -na
     ! -path "$ROOT/i18n/de.ts" \
     ! -path "$ROOT/i18n/vi.ts" \
     -exec wc -l {} + \
-| awk -v cap="$CAP" -v testcap="$TEST_CAP" -v waivers="$WAIVERS" -v e2e="$E2E_ROOT/" '
+| awk -v cap="$CAP" -v testcap="$TEST_CAP" -v e2e="$E2E_ROOT/" '
 # early-pipe-ok: this program exits only in END, after it has read all its input
-BEGIN {
-  while ((getline line < waivers) > 0) {
-    if (line ~ /^[[:space:]]*#/ || line ~ /^[[:space:]]*$/) continue
-    split(line, a, " ")
-    waived[a[2]] = a[1] + 0
-  }
-  close(waivers)
-}
 # A test, a story or a fixture reads as a spec and carries its own data, so it
 # takes the wider ceiling — the same split the Go gate makes.
 #
@@ -91,33 +73,17 @@ function istest(f) {
 }
 $2 == "total" { next }
 {
-  lines = $1 + 0
-  file = $2
-  limit = istest(file) ? testcap : cap
-  if (file in waived) {
-    seen[file] = 1
-    if (lines > waived[file]) {
-      printf "FAIL: %s grew to %d lines (waiver froze it at %d) — shrink it, never grow it\n", file, lines, waived[file]
-      fail = 1
-    } else if (lines <= limit) {
-      printf "FAIL: %s is down to %d lines (<= %d) — remove its stale entry from %s so the cap re-arms\n", file, lines, limit, waivers
-      fail = 1
-    }
-  } else if (lines > limit) {
-    printf "FAIL: %s is %d lines (> %d) — split it into one concept per file\n", file, lines, limit
+  limit = istest($2) ? testcap : cap
+  if ($1 + 0 > limit) {
+    printf "FAIL: %s is %d lines (> %d) — split it into one concept per file\n", $2, $1, limit
     fail = 1
   }
 }
 END {
-  for (f in waived) if (!(f in seen)) {
-    printf "FAIL: waiver entry for missing file %s — remove it from %s\n", f, waivers
-    fail = 1
-  }
   if (fail) {
-    printf "FAIL: fe-file-length — the %d-LOC cap (%d for a test or story), ratcheted via %s\n", cap, testcap, waivers
+    printf "FAIL: fe-file-length — the %d-LOC cap (%d for a test or story)\n", cap, testcap
     exit 1
   }
-  n = 0; for (f in waived) n++
-  printf "OK: fe-file-length — no frontend source file exceeds %d LOC (%d for a test or story) (waivers: %d)\n", cap, testcap, n
+  printf "OK: fe-file-length — no frontend source file exceeds %d LOC (%d for a test or story)\n", cap, testcap
 }
 '

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { readFileSync } from "node:fs";
 import { relative, sep } from "node:path";
 import ts from "typescript";
 import { isPlayProperty } from "../../scripts/lib/story-play-keys";
@@ -12,23 +11,12 @@ import {
   StoryPlays,
   type Unread,
 } from "../../scripts/lib/story-plays";
-import { stable } from "../../src/format/collate";
 import {
   type CensusFile,
   type CensusRule,
   type CensusTree,
   repoRoot,
 } from "../tree";
-import {
-  type BaseList,
-  baseFindings,
-  baseList,
-  counted,
-  pinFindings,
-  readWaivers,
-  WAIVER_FILE,
-  waiverPath,
-} from "./story-play-waivers";
 
 // A story play runs in a real browser, the dearest layer a check can sit in.
 // Its first line says what only a browser shows it. A check a lower layer can
@@ -109,6 +97,9 @@ export function openingComment(fn: PlayFunction): string | undefined {
     ? text.slice(first.pos, first.end).trimEnd()
     : undefined;
 }
+
+const counted = (count: number, noun: string) =>
+  `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 const fromRepo = (path: string) =>
   relative(repoRoot, path).split(sep).join("/");
@@ -201,47 +192,17 @@ function nodesIn(source: ts.Node, test: (node: ts.Node) => boolean): ts.Node[] {
   return found;
 }
 
-/** The keys of the stories whose play opens with no tag: the waiver list's
- * whole possible content. */
-export const untaggedKeys = (census: PlayCensus): string[] =>
-  census.stories
-    .filter(
-      ({ play }) =>
-        play.kind === "function" &&
-        play.fns.some((fn) => tagOf(openingComment(fn)) === "untagged"),
-    )
-    .map(({ key }) => key)
-    .sort(stable);
-
-// The waiver list's length. It may only fall: a change that tags a play
-// removes its line and lowers this number with it.
-export const WAIVED_PLAYS = 0;
-
-/** Every finding over a census, once the waiver list's text is applied. */
-export function playFindings(
-  census: PlayCensus,
-  waiverText: string,
-  pinned = WAIVED_PLAYS,
-  base: BaseList = { kind: "absent" },
-): string[] {
-  const waivers = readWaivers(waiverText);
-  const untagged = new Set(untaggedKeys(census));
-  // A wrong tag or an unresolved play fails on its own; its waiver stays
-  // until the play is followed and tagged.
-  const held = new Set<string>();
+/** Every finding over a census. */
+export function playFindings(census: PlayCensus): string[] {
   const out = new Set<string>([
     ...census.missing.map(
       (path) =>
         `${path}: the checked program holds no source for this story file`,
     ),
     ...census.shortWalks,
-    ...waivers.problems,
-    ...pinFindings(waivers.lines.size, pinned),
-    ...baseFindings(waivers, base),
   ]);
   for (const { key, play } of census.stories) {
     if (play.kind === "unresolved") {
-      held.add(key);
       out.add(
         `${key} (${where(play.at)}): its play is ${play.why}, which this rule cannot follow to a function; name the function, or a call that returns one`,
       );
@@ -250,29 +211,14 @@ export function playFindings(
       for (const fn of play.fns) {
         const tag = tagOf(openingComment(fn));
         if (typeof tag === "object") {
-          held.add(key);
           out.add(`${where(fn)}: the play's first line ${tag.problem}`);
-        } else if (tag === "untagged" && !waivers.lines.has(key)) {
+        } else if (tag === "untagged") {
           out.add(
             `${key} (${where(fn)}): make the play's first body line \`// browser: <behavior>\` or \`// state: <why>\`, or move its check to a lower layer`,
           );
         }
       }
     }
-  }
-  const played = new Set(
-    census.stories
-      .filter(({ play }) => play.kind !== "none")
-      .map(({ key }) => key),
-  );
-  for (const [key, line] of waivers.lines) {
-    if (untagged.has(key) || held.has(key)) continue;
-    const state = played.has(key)
-      ? "its play is tagged now"
-      : "it has no play now";
-    out.add(
-      `${WAIVER_FILE}:${line} ${key}: ${state}, so remove the waiver line`,
-    );
   }
   for (const member of census.unreached) {
     out.add(
@@ -345,14 +291,8 @@ export const rule: CensusRule = {
     corpus.some((file) => file.source && scannedPlays(file.source) > 0)
       ? []
       : ["a scan of the story files finds no play"],
-  across: (corpus, tree) =>
-    playFindings(
-      playCensus(corpus, tree),
-      readFileSync(waiverPath, "utf8"),
-      WAIVED_PLAYS,
-      baseList(),
-    ),
+  across: (corpus, tree) => playFindings(playCensus(corpus, tree)),
   advice:
     "A story play's first body line says why it needs a browser. " +
-    "frontend/AGENTS.md, Where a frontend test goes, holds the tags and the waiver list's rule.",
+    "frontend/AGENTS.md, Where a frontend test goes, holds the tags.",
 };
