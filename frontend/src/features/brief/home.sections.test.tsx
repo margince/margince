@@ -4,11 +4,13 @@
 /** @vitest-environment happy-dom */
 import type { ExtensionDescriptor } from "@composition/extensions";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import { meFixture } from "../../testing/mefixture";
+import { DailyOther } from "./daily.other";
 import { HomeSections } from "./home.sections";
 
 afterEach(cleanup);
@@ -48,17 +50,15 @@ const TAILORED: ExtensionDescriptor = {
 function drawn(
   allow: Parameters<typeof meFixture>[0],
   components: Parameters<typeof HomeSections>[0]["components"],
+  unit = TAILORED,
+  parts = PARTS,
 ) {
   const client = new QueryClient();
   client.setQueryData(["me"], meFixture(allow));
   return render(
     <QueryClientProvider client={client}>
       <LocaleProvider>
-        <HomeSections
-          parts={PARTS}
-          registry={[TAILORED]}
-          components={components}
-        />
+        <HomeSections parts={parts} registry={[unit]} components={components} />
       </LocaleProvider>
     </QueryClientProvider>,
   );
@@ -109,3 +109,54 @@ describe("Home's front page", () => {
     vi.restoreAllMocks();
   });
 });
+
+it.each([
+  ["pipeline", true, false, true],
+  ["work_queue", false, true, true],
+  ["pipeline", true, true, false],
+  ["work_queue", true, true, false],
+  ["both", true, true, true],
+  ["neither", true, true, false],
+] as const)(
+  "keeps one task reachable when hiding %s (deal %s, featured %s)",
+  (hidden, linked, featured, expected) => {
+    const task = taskRow("t", "Send the quote");
+    const row = dealRow("quote", "act_now", {
+      counts_for_today: true,
+      action: {
+        kind: "create_task",
+        label: { verb: "Quote" },
+        task_id: task.id,
+      },
+    });
+    const unit = {
+      ...TAILORED,
+      home: {
+        changes: (["pipeline", "work_queue"] as const)
+          .filter((section) => hidden === "both" || hidden === section)
+          .map((section) => ({
+            action: "hide" as const,
+            section,
+            reason: "Use a custom overview",
+          })),
+      },
+    };
+    const read = { pending: false, refreshFailed: false, onRetry: vi.fn() };
+    drawn({ allow: {} }, {}, unit, {
+      ...PARTS,
+      other_work: (
+        <DailyOther
+          data={homeDeals(linked ? [row] : [], [task])}
+          read={read}
+          featured={new Set(featured ? [task.id] : [])}
+        />
+      ),
+    });
+    if (!expected) {
+      expect(screen.queryByText(en["daily.other.title"])).toBeNull();
+      return;
+    }
+    fireEvent.click(screen.getByRole("button", { expanded: false }));
+    expect(screen.getByRole("group", { name: task.title })).toBeTruthy();
+  },
+);

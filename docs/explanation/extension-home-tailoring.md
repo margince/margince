@@ -9,6 +9,8 @@ Every business starts its day from a different page. One team wants its open quo
 
 Home is now an ordered list of named sections. The core draws each section and reads its data. A unit says which sections to hide, where to put them, and which of its own to add. It may also offer one screen in place of the whole of Home.
 
+If a unit hides the pipeline, a task due today can still appear in **Other work**. Home leaves it out there only when a section still on the page already shows it. For example, a task shown in both the pipeline and the work queue stays in **Other work** when a unit hides both sections.
+
 ## What keeps the core's Home in charge
 
 | Limit | How it holds |
