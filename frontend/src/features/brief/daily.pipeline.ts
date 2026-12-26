@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { formatMoney, formatNumber } from "../../format/format";
+import { formatMoneyWhole, formatNumber } from "../../format/format";
 import type { Locale, PluralTranslator } from "../../i18n";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { openValue } from "../../lib/openvalue";
@@ -42,7 +42,7 @@ export function pipelineValue(
   for (const group of groups.values()) {
     const sum = openValue(group, true);
     if (sum.kind !== "sum") return undefined;
-    totals.push(formatMoney(sum.minor, sum.currency, locale));
+    totals.push(formatMoneyWhole(sum.minor, sum.currency, locale));
   }
   const amount = totals.join(" · ");
   return amounts.length === rows.length

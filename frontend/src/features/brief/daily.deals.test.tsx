@@ -8,6 +8,7 @@ import { afterEach, expect, it } from "vitest";
 import { wholeEnd } from "../../design-system/voiceend";
 import { en } from "../../i18n/en";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { germanReviewDates } from "../../lib/reviewcopy";
 import { removeStored, STORAGE_KEYS } from "../../lib/storage";
 import { render } from "../../testing/brief.testkit";
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
@@ -26,6 +27,7 @@ const read = { pending: false, refreshFailed: false, onRetry: () => {} };
 // A colleague's deal with a dated follow-up: it has a fact to show.
 const withFacts = (id: string, over: Partial<HomeDealRow> = {}) =>
   dealRow(id, "review", {
+    soft_signal: { kind: "start_date_asked", ref: { type: "activity", id } },
     name: `Deal ${id}`,
     reader_role: "account_owner",
     source: { kind: "follow_up", at: "2026-08-28T09:00:00Z" },
@@ -291,12 +293,14 @@ it("keeps associated deals out of the personal total in the section header", () 
     bare("f"),
   ]);
   const { rerender } = render(<DailyDeals data={data} read={read} />);
-  expect(screen.getByText(/My deals · €12,000/)).toBeTruthy();
+  expect(document.querySelector(".daily-foot.t-num")?.textContent).toBe(
+    "€12,000",
+  );
   expect(screen.queryByText(/My deals · .*\$/)).toBeNull();
   expect(screen.getByRole("button", { name: "DE · Renewal" })).toBeTruthy();
   expect(mine.name).toBe("Deal - DE- Renewal");
   rerender(<DailyDeals data={data} read={{ ...read, refreshFailed: true }} />);
-  expect(screen.queryByText(/My deals · €12,000/)).toBeNull();
+  expect(document.querySelector(".daily-foot.t-num")).toBeNull();
 });
 
 it("places a colleague check first and keeps background advice in the full section", () => {
@@ -424,4 +428,11 @@ it("does not infer a past close from the reader's clock", () => {
     text.startsWith(en["daily.deals.close"].split("{date}")[0] ?? ""),
   );
   expect(label.hasAttribute("data-urgent")).toBe(false);
+});
+
+it("spells out dated German review text and leaves ambiguous names alone", () => {
+  expect(germanReviewDates("Angebot vor dem 27 Dec. Treffen am 3 Mar.")).toBe(
+    "Angebot vor dem 27. Dezember. Treffen am 3. März.",
+  );
+  expect(germanReviewDates("Sam May am 31 Feb.")).toBe("Sam May am 31 Feb.");
 });

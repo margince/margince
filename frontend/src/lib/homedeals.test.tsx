@@ -135,7 +135,10 @@ it.each(["deal", "folded", "prospects", "waiting"])(
     const after = homeDeals([keep]);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json(after)));
     client.setQueryData(options.queryKey, before);
-    client.setQueryData(board.queryKey, { deals: before.deals });
+    client.setQueryData(board.queryKey, {
+      as_of: before.as_of,
+      deals: before.deals,
+    });
     await client.fetchQuery(options);
     expect(client.getQueryData(board.queryKey)).toBeUndefined();
     expect(client.getQueryData(options.queryKey)).toEqual(after);

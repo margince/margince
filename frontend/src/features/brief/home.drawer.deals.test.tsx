@@ -62,9 +62,10 @@ async function dealWithDetails(name: string) {
     ".daily-deal",
   );
   if (!row) throw new Error(`no row for ${name}`);
-  fireEvent.click(
-    within(row).getByRole("button", { name: en["daily.deals.details"] }),
-  );
+  const details = within(row).queryByRole("button", {
+    name: en["daily.deals.details"],
+  });
+  expect(details).toBeNull();
   return within(row);
 }
 

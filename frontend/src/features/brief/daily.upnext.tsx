@@ -86,7 +86,7 @@ function UpNextRow({
   const label = rec.worklist
     ? t("nav.worklist")
     : rec.action === "act"
-      ? t("daily.review.act")
+      ? undefined
       : t("daily.review.check");
   const about = contextOf(rec);
   const context = [label, about !== rec.title && about]

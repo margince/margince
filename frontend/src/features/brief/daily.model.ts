@@ -7,17 +7,17 @@ import { looksLikeEmail } from "../../lib/emailshape";
 import {
   actionText,
   type DealWords,
-  dealTaskInstructions,
   dealWords,
   sourceName,
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { workKey } from "../../lib/homerows";
-import { reviewCopy } from "../../lib/reviewcopy";
+import { germanReviewDates, reviewCopy } from "../../lib/reviewcopy";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
 import { detailWords, titleByMargince } from "../../lib/worklistvoice";
 import { reviewWords } from "./daily.review";
+import { type DealTasks, groupDealStories, storyWords } from "./daily.tasks";
 import { everySourceAnswered } from "./home.model";
 import {
   type ActiveDecision,
@@ -48,11 +48,6 @@ type Target = {
   item?: WorklistItem;
 };
 
-/**
- * One published recommendation the reader may act on: its obligation, its
- * words, and where it leads. `entry` is the Worklist row that holds the same
- * obligation; without one, the record, message or task it names is the way in.
- */
 export type Recommendation = Readonly<
   Target & {
     obligation: string;
@@ -77,12 +72,6 @@ export type Recommendation = Readonly<
   }
 >;
 
-/**
- * What the review says about today. `reviewed` carries the first
- * recommendation only while it holds, and every other one after it in the
- * server's order. `previous` dates a review being redone; `stale` marks an
- * answer a later refresh could not replace.
- */
 export type DailyAdvice =
   | Readonly<{ state: "none" | "unavailable" }>
   | Readonly<{ state: "pending"; next?: QueueEntry }>
@@ -275,36 +264,30 @@ export type NextRow = Pick<
       }
   );
 
-function taskWords(rec: Recommendation) {
-  // A check may concern a colleague on the same deal.
-  if (rec.action !== "act" && !rec.priorityOnly) return;
-  if (rec.item?.source === "task" && rec.item.why?.text.trim())
-    return rec.item.why.text.trim();
-  if (rec.lead?.state === "attempt_due" && rec.lead.next_attempt?.subject)
-    return rec.lead.next_attempt?.instructions?.trim();
-  if (rec.deal && rec.kind === "activity")
-    return dealTaskInstructions(rec.deal);
-}
-
 // A saved order can outlive the text. Describe it from the current permitted row.
 export function priorityWords(
   rec: Recommendation,
   t: Translator,
   locale: Locale,
 ): Recommendation {
-  const instructions = taskWords(rec);
-  if (instructions)
-    return { ...rec, title: instructions, more: "", named: true, step: true };
+  const story = storyWords(rec, t, locale);
+  if (story) return story;
   const name = rec.lead?.name ?? rec.deal?.name;
-  const title = reviewCopy(rec.title, name);
+  const reviewed = (text: string) => {
+    const copy = reviewCopy(text, name);
+    return copy && locale === "de" && !rec.priorityOnly
+      ? germanReviewDates(copy)
+      : copy;
+  };
+  const title = reviewed(rec.title);
   if (!rec.priorityOnly) {
     if (!title) {
-      const reason = reviewCopy(rec.more, name);
+      const reason = reviewed(rec.more);
       return reason
         ? { ...rec, title: reason, more: "" }
         : currentWords(rec, t, locale);
     }
-    const more = reviewCopy(rec.more, name) ?? "";
+    const more = reviewed(rec.more) ?? "";
     return title === rec.title && more === rec.more
       ? rec
       : { ...rec, title, more };
@@ -380,6 +363,7 @@ export function dailyFront(
   data: HomeDeals | undefined,
   /** The last refresh failed, so the answer on screen may be old. */
   stale = false,
+  tasks?: DealTasks,
 ): DailyFront {
   const priorities = homePriorities(data);
   const queue = buildQueue(data, priorities);
@@ -397,7 +381,12 @@ export function dailyFront(
     )
     .slice(0, ROUND_ROWS);
   const advice: DailyAdvice = data
-    ? adviceOf(data, active, stale, round[0])
+    ? adviceOf(
+        data,
+        tasks ? groupDealStories(active, tasks) : active,
+        stale,
+        round[0],
+      )
     : { state: "none" };
   if (advice.state === "pending") picked.add(advice.next?.key);
   return {

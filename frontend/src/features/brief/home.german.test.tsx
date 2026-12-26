@@ -143,7 +143,7 @@ it("shows a German seller no English sentence on Home or in the drawer, except t
     return line;
   });
   expect(lead.textContent).toBe(de["daily.priority.quiet"]);
-  expect(document.body.textContent).toContain("Mira wollte:");
+  expect(document.body.textContent).toContain("Wunschtermin von Mira:");
   expectNoEnglish(document.body);
   const article = lead.closest("section");
   if (!article) throw new Error("the lead is not a section");

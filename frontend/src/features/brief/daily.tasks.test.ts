@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { expect, it } from "vitest";
+import { translate } from "../../i18n";
+import { taskRow } from "../../testing/brief.fixtures";
+import { dealRow, homeDeals } from "../../testing/home.fixtures";
+import { dailyFront, priorityWords } from "./daily.model";
+import { dealTasks, featuredTasks } from "./daily.tasks";
+
+const deal = "00000000-0000-4000-8000-000000000001";
+const task = "00000000-0000-4000-8000-000000000002";
+const request = dealRow(deal, "act_now", {
+  counts_for_today: true,
+  source: { kind: "request", ref: { type: "activity", id: "mail" } },
+  action: { kind: "create_task", label: { verb: "Plan a task" } },
+});
+const own = {
+  ...taskRow(task, "Send the quote"),
+  owner: { kind: "user" as const, id: "me", label: "Reader" },
+  subject: { id: deal, type: "deal" as const },
+  why: { text: "Quote 25 annual seats." },
+};
+
+it("keeps both Worklist steps while showing the seller's task once in the briefing", () => {
+  const data = homeDeals([request], [own], {
+    plan: {
+      mode: "personal",
+      items: [
+        {
+          action: "act",
+          obligation: `activity:${task}`,
+          why: "Send the quote.",
+        },
+      ],
+    },
+    priority_order: [
+      { origin: "live", obligation: `deal:${deal}` },
+      { origin: "reviewed", obligation: `activity:${task}` },
+    ],
+  });
+  const front = dailyFront(data, false, dealTasks(data, "me"));
+  expect(front.queue).toHaveLength(2);
+  expect(front.advice).toMatchObject({
+    state: "reviewed",
+    first: { deal: request, item: own },
+    upNext: [],
+  });
+  if (front.advice.state !== "reviewed" || !front.advice.first)
+    throw Error("No story");
+  expect(
+    priorityWords(
+      front.advice.first,
+      (key, params) => translate("en", key, params),
+      "en",
+    ),
+  ).toMatchObject({
+    title: own.title,
+    more: request.sentence.text,
+    plain: own.why.text,
+  });
+  expect(featuredTasks(front)).toEqual(new Set([task]));
+});
+it("does not guess between tasks or borrow another seller's instructions or an unrelated email", () => {
+  for (const items of [
+    [own, { ...own, id: "other" }],
+    [{ ...own, owner: { ...own.owner, id: "colleague" } }],
+    [{ ...own, source_record: { type: "activity" as const, id: "unrelated" } }],
+  ]) {
+    expect(dealTasks(homeDeals([request], items), "me").size).toBe(0);
+  }
+});

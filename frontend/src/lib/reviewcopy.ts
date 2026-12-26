@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { dateTimeFormat } from "../format/formatters";
+
 // Drop only complete stock lines from older reviews. A qualification or a date can change an instruction.
 const internal = [
   /^(?:no (?:inbound |incoming )?messages (?:yet|available|found)|lead (?:is )?in (?:the )?(?:state|status) [a-z_]+|establish contact and assess needs)\.?$/iu,
@@ -21,4 +23,27 @@ export function reviewCopy(text?: string | null, name?: string) {
   if (lines.every(keep)) return copy;
   const kept = lines.filter(keep).join(" ");
   return kept ? prefix + kept : undefined;
+}
+
+// Only normalize dates embedded in German model prose. Quotes and seller notes are verbatim.
+export function germanReviewDates(text: string) {
+  const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+  return text.replace(
+    /\b(am|dem|bis zum|zum|vom) ([1-9]|[12]\d|3[01]) ([A-Z][a-z]{2})\b/gu,
+    (whole, prefix: string, day: string, short: string) => {
+      const month = months.indexOf(short);
+      if (month < 0) return whole;
+      const date = new Date(Date.UTC(2000, month, Number(day)));
+      if (date.getUTCMonth() !== month) return whole;
+      return (
+        prefix +
+        " " +
+        dateTimeFormat("de", {
+          timeZone: "UTC",
+          day: "numeric",
+          month: "long",
+        }).format(date)
+      );
+    },
+  );
 }

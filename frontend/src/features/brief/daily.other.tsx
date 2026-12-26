@@ -3,7 +3,7 @@
 
 import { useId, useState } from "react";
 import type { components } from "../../api/schema";
-import { ArrowRight, Minus, Plus } from "../../design-system/icons";
+import { Minus, Plus } from "../../design-system/icons";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -16,7 +16,7 @@ import { useRowWords } from "../../lib/rowwords";
 import { worklistLaneTarget } from "../../lib/worklistrouting";
 import { viewOfCategory } from "../../lib/worklistviews";
 import { itemDueWhen } from "../../lib/worktime";
-import { openQueue } from "./brief.queue";
+
 import { SectionHead } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import { earliest, rowKey } from "./home.otherdue";
@@ -98,9 +98,14 @@ function OtherFold({
  * the same rows, with the same verbs, as the classic Home.
  */
 export function DailyOther({
+  featured,
   data,
   read,
-}: Readonly<{ data: HomeDeals | undefined; read: SectionRead }>) {
+}: Readonly<{
+  data: HomeDeals | undefined;
+  read: SectionRead;
+  featured?: ReadonlySet<string>;
+}>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
@@ -126,7 +131,11 @@ export function DailyOther({
   const today = items.filter(
     (item) =>
       dueToday(item) &&
-      !(item.source === "task" && !item.batch && covered.has(item.id)),
+      !(
+        item.source === "task" &&
+        !item.batch &&
+        (covered.has(item.id) || featured?.has(item.id))
+      ),
   );
   const rows = withHeld(today, held);
   const later = items.filter((item) => !dueToday(item));
@@ -150,53 +159,46 @@ export function DailyOther({
   // partial one says so where the rows would be.
   const nothing = rows.length === 0 && later.length === 0 && issues === 0;
   if (!data || (nothing && view.answered)) return null;
+  const systemOnly = !rows.length && !later.length && view.answered;
   return (
     <section
       className="daily-section"
       id="home-other"
-      aria-labelledby={titleId}
+      aria-labelledby={systemOnly ? undefined : titleId}
     >
-      <SectionHead
-        id={titleId}
-        title={t("daily.other.title")}
-        more={
-          <button
-            type="button"
-            className="link-button daily-arrow-link"
-            onClick={() => openQueue()}
+      {!systemOnly && (
+        <>
+          {" "}
+          <SectionHead id={titleId} title={t("daily.other.title")} />
+          <SurfaceState
+            state={view.state}
+            emptyLabel={view.emptyLabel}
+            loadingLabel={t("daily.other.title")}
+            detail={view.detail}
           >
-            {t("daily.other.today")}
-            <ArrowRight aria-hidden="true" />
-          </button>
-        }
-      />
-      <SurfaceState
-        state={view.state}
-        emptyLabel={view.emptyLabel}
-        loadingLabel={t("daily.other.title")}
-        detail={view.detail}
-      >
-        <ul className="daily-folds">
-          {GROUPS.map((group) => {
-            const inGroup = rows.filter((item) => groupOf(item) === group);
-            return inGroup.length > 0 ? (
-              <OtherFold
-                key={group}
-                group={group}
-                open={expanded[group] ?? false}
-                onToggle={() =>
-                  setExpanded((previous) => ({
-                    ...previous,
-                    [group]: !previous[group],
-                  }))
-                }
-                rows={inGroup}
-                onHold={hold}
-              />
-            ) : null;
-          })}
-        </ul>
-      </SurfaceState>
+            <ul className="daily-folds">
+              {GROUPS.map((group) => {
+                const inGroup = rows.filter((item) => groupOf(item) === group);
+                return inGroup.length > 0 ? (
+                  <OtherFold
+                    key={group}
+                    group={group}
+                    open={expanded[group] ?? false}
+                    onToggle={() =>
+                      setExpanded((previous) => ({
+                        ...previous,
+                        [group]: !previous[group],
+                      }))
+                    }
+                    rows={inGroup}
+                    onHold={hold}
+                  />
+                ) : null;
+              })}
+            </ul>
+          </SurfaceState>
+        </>
+      )}
       {later.length > 0 && next && (
         <p className="daily-foot">
           {plural("home.other.later", later.length, {

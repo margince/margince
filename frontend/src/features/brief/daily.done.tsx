@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useId } from "react";
+import { api } from "../../api/client";
 import { bundleKinds } from "../../components/marginchanges";
 import { AppLink } from "../../design-system/applink";
 import { Voice } from "../../design-system/voice";
-import { formatNumber } from "../../format/format";
+import { formatDateTime, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { Receipt } from "../../lib/handled";
 import type { HomeDone } from "../../lib/homedone";
+import { homeDoneKey } from "../../lib/homedone";
+import { unwrap } from "../../lib/problem";
+import { useViewerId } from "../../lib/session";
+import { useViewerZone } from "../../lib/viewerzone";
 import { worklistHistoryHref } from "../../lib/worklistrouting";
 import { ChangeWhat } from "./brief.doneforyou.change";
 import { dailyChangeHref } from "./daily.pages";
@@ -77,41 +83,147 @@ export function DailyDone({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
+// Only the first group gets an inline preview. The history holds every record.
+function useChangedNames({
+  line,
+  since,
+}: Readonly<{
+  line: Receipt["completed_change"];
+  since: string;
+}>) {
+  const seat = useViewerId();
+  const id = line?.id ?? "";
+  const records = useQuery({
+    queryKey: [...homeDoneKey, seat, "records", id, since, line?.receipt_ids],
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/magic/lines/{id}/records", {
+          params: { path: { id }, query: { since, limit: 10 } },
+          signal,
+        }),
+      ),
+    enabled: !!seat && !!id,
+    retry: false,
+    gcTime: 0,
+  });
+  if (!line || !seat || records.isError || !records.data) return null;
+  const ids = new Set(line.receipt_ids);
+  const names = new Map<string, { name: string; count: number }>();
+  for (const { entity, receipt_id } of records.data.data) {
+    if (
+      receipt_id &&
+      ids.has(receipt_id) &&
+      entity.type === "deal" &&
+      entity.label
+    ) {
+      ids.delete(receipt_id);
+      names.set(entity.id, {
+        name: entity.label,
+        count: 1 + (names.get(entity.id)?.count ?? 0),
+      });
+    }
+  }
+  if (!names.size || ids.size) return null;
+  return (
+    <ul className="daily-done-records">
+      {[...names].map(([id, { name, count }]) => (
+        <li key={id}>
+          <span>{name}</span>
+          <span className="t-num"> ×{count}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ChangeLabel({
+  receipt,
+  group,
+}: Readonly<{ receipt: Receipt; group: boolean }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  if (receipt.review?.reversed || receipt.undo?.reversed)
+    return <>· {t("brief.changes.undone")}</>;
+  const line = receipt.completed_change;
+  if (
+    group &&
+    line?.summary.key === "magic.action.create_assignment" &&
+    line.count &&
+    !line.count_is_floor
+  )
+    return t("brief.done.assignments", {
+      count: formatNumber(line.count, locale),
+    });
+  return <ChangeWhat receipt={receipt} inline={!group} />;
+}
 export function DoneLines({ data }: Readonly<{ data: HomeDone }>) {
   const t = useT();
   const { locale } = useLocale();
   const plural = usePlural();
+  const zone = useViewerZone();
   const rows = changedDeals(data);
+  const preview = rows.find(({ latest }) => {
+    const line = latest?.completed_change;
+    return (
+      line?.count &&
+      line.count > 1 &&
+      !line.count_is_floor &&
+      line.count <= 10 &&
+      line.receipt_ids?.length === line.count &&
+      !latest?.review?.reversed &&
+      !latest?.undo?.reversed
+    );
+  })?.latest;
+  const names = useChangedNames({
+    line: preview?.completed_change,
+    since: data.since,
+  });
   if (!rows.length) return <p>{t("worklist.handled.hiddenRecord")}</p>;
   return (
     <ul className="daily-done-lines" aria-label={t("brief.done.dealsLabel")}>
-      {rows.map(({ id, name, latest, kinds, count }) => (
-        <li key={id}>
-          <AppLink className="daily-done-line" href={dailyChangeHref(id)}>
-            <Voice inline>
-              <span className="daily-done-parts">
-                <span title={name}>{name}</span>{" "}
-                <span>
-                  {latest?.review?.reversed || latest?.undo?.reversed ? (
-                    <>· {t("brief.changes.undone")}</>
-                  ) : latest ? (
-                    <ChangeWhat receipt={latest} inline />
-                  ) : (
-                    <>· {bundleKinds(kinds, t)}</>
-                  )}
-                </span>{" "}
-                {count > 1 && (
+      {rows.map(({ id, name, latest, kinds, count }) => {
+        const group = (latest?.completed_change?.count ?? 1) > 1;
+        return (
+          <li key={id}>
+            <AppLink
+              className="daily-done-line"
+              href={
+                group && count === 1
+                  ? worklistHistoryHref()
+                  : dailyChangeHref(id)
+              }
+            >
+              <Voice inline>
+                <span className="daily-done-parts">
+                  {(latest !== preview || !names || count > 1) && (
+                    <span>{name}</span>
+                  )}{" "}
                   <span>
-                    {plural("lists.changes.more", count - 1, {
-                      count: formatNumber(count - 1, locale),
-                    })}
-                  </span>
-                )}
-              </span>
-            </Voice>
-          </AppLink>
-        </li>
-      ))}
+                    {latest ? (
+                      <ChangeLabel receipt={latest} group={group} />
+                    ) : (
+                      <>· {bundleKinds(kinds, t)}</>
+                    )}
+                  </span>{" "}
+                  {count > 1 && (
+                    <span>
+                      {plural("lists.changes.more", count - 1, {
+                        count: formatNumber(count - 1, locale),
+                      })}
+                    </span>
+                  )}
+                </span>
+              </Voice>
+              {latest && (
+                <time className="daily-foot" dateTime={latest.occurred_at}>
+                  {formatDateTime(latest.occurred_at, locale, zone)}
+                </time>
+              )}
+            </AppLink>
+            {latest === preview && names}
+          </li>
+        );
+      })}
     </ul>
   );
 }

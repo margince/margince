@@ -204,8 +204,10 @@ func TestDealCheckCountsOnlyAnIndependentSellerTaskTwice(t *testing.T) {
 
 func TestHomeGroupsOnlyTheWaitingMessageThatTheDealRepresents(t *testing.T) {
 	mail := openapi_types.UUID(ids.NewV7())
-	deal := commonapi.HomeDealRow{Id: openapi_types.UUID(ids.NewV7()), State: commonapi.HomeDealRowStateActNow, CountsForToday: true,
-		Source: commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindRequest, Ref: &commonapi.AttentionSubject{Id: mail}}}
+	deal := commonapi.HomeDealRow{
+		Id: openapi_types.UUID(ids.NewV7()), State: commonapi.HomeDealRowStateActNow, CountsForToday: true,
+		Source: commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindRequest, Ref: &commonapi.AttentionSubject{Id: mail}},
+	}
 	waiting := []briefapi.WorklistItem{{Id: mail.String(), Source: sourceWaiting, Level: levelPinned, Because: []briefapi.WorklistReason{{Kind: briefapi.WorklistReasonKindPinned}}}, {Id: "other", Source: sourceWaiting}}
 	checks := planChecks([]briefapi.HomeDecision{{Obligation: reviewKey(deal), Action: briefapi.HomeDecisionActionCheck}})
 	both, _ := mergeHomeSteps(waiting[:1], []commonapi.HomeDealRow{deal}, nil, checks)

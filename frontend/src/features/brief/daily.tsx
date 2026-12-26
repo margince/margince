@@ -22,6 +22,7 @@ import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
 import { markJourney, useFirstScreenSettled } from "../../lib/journeymarks";
+import { useViewerId } from "../../lib/session";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { NewTask } from "./brief.newtask";
@@ -37,6 +38,7 @@ import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
 import { DailyPreparation } from "./daily.refresh";
 import { SectionHead } from "./daily.section";
+import { type DealTasks, dealTasks, featuredTasks } from "./daily.tasks";
 import { DailyWeek } from "./daily.week";
 import { diaryNote, useCalendarRange } from "./daily.week.range";
 import { DailyMoved, DailyWin } from "./daily.win";
@@ -80,6 +82,8 @@ export function DailyEdition({
 }>) {
   const query = useHomeDeals();
   const { data } = query;
+  const viewer = useViewerId();
+  const tasks = useMemo(() => dealTasks(data, viewer), [data, viewer]);
   const idle = useFirstScreenSettled() && !query.isPending;
   useEffect(() => {
     if (data) markJourney("home:useful");
@@ -102,6 +106,7 @@ export function DailyEdition({
       <div className="daily-page" key={page}>
         {page === "front" && (
           <FrontPage
+            tasks={tasks}
             data={data}
             read={read}
             idle={idle}
@@ -110,7 +115,13 @@ export function DailyEdition({
           />
         )}
         {page === "deals" && (
-          <DailyDeals data={data} read={read} full aside={idle && doneForYou} />
+          <DailyDeals
+            tasks={tasks}
+            data={data}
+            read={read}
+            full
+            aside={idle && doneForYou}
+          />
         )}
         {page === "leads" && <DailyLeads data={data} read={read} full />}
         {page === "meetings" && (
@@ -139,6 +150,7 @@ export function DailyEdition({
 }
 
 function FrontPage({
+  tasks,
   data,
   read,
   idle,
@@ -147,13 +159,14 @@ function FrontPage({
 }: Readonly<{
   data: HomeDeals | undefined;
   read: SectionRead;
+  tasks: DealTasks;
   idle: boolean;
   doneForYou: ReactNode;
   onOpenMeeting: (activityId: string) => void;
 }>) {
   const front = useMemo(
-    () => dailyFront(data, read.refreshFailed),
-    [data, read.refreshFailed],
+    () => dailyFront(data, read.refreshFailed, tasks),
+    [data, read.refreshFailed, tasks],
   );
   const aside = (
     <>
@@ -198,12 +211,15 @@ function FrontPage({
           <DailyDeals
             data={data}
             read={read}
+            tasks={tasks}
             priorities={front.priorities}
             aside={aside}
           />
         ),
         leads: quiet ? null : <DailyLeads data={data} read={read} />,
-        other_work: quiet ? null : <DailyOther data={data} read={read} />,
+        other_work: quiet ? null : (
+          <DailyOther data={data} read={read} featured={featuredTasks(front)} />
+        ),
       }}
     />
   );
