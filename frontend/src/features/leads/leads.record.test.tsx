@@ -12,6 +12,8 @@ import {
   it,
   vi,
 } from "vitest";
+// Loaded while the file is collected, so no case times the form's first import.
+import "../../components/logactivity";
 import { pickOption } from "../../design-system/select-testing";
 import { translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";

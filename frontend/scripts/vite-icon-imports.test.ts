@@ -79,7 +79,9 @@ describe("a dev server", () => {
       root,
       configFile: false,
       logLevel: "silent",
-      server: { middlewareMode: true, ws: false },
+      // The case sends each change itself. A real watcher reports the write as
+      // well, and its second restart refuses the request under test.
+      server: { middlewareMode: true, ws: false, watch: null },
       optimizeDeps: { noDiscovery: true },
       plugins: [iconImports(root)],
     });
