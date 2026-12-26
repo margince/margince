@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, userEvent } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en } from "../../i18n/en";
 import {
   emptyPage,
   installFetchStub,
@@ -119,7 +120,7 @@ export const MoveALineUp: Story = {
   },
 };
 
-/** One line's save was refused, and its row gives the reason. */
+/** One line's save was not confirmed, and the reason stands under its row. */
 export const RefusedLine: Story = {
   render: () => {
     installFetchStub({ "GET /products": () => jsonResponse(emptyPage) });
@@ -131,7 +132,9 @@ export const RefusedLine: Story = {
             refuse: () => {},
             settle: () => {},
             errorOf: (id) =>
-              id === "li-2" ? "The unit price cannot be negative." : undefined,
+              id === "li-2"
+                ? en["connectivity.uncertain.unreachable"]
+                : undefined,
           }}
           onSave={() => Promise.resolve(draftOffer)}
           onMove={() => {}}
@@ -141,12 +144,5 @@ export const RefusedLine: Story = {
         />
       </StoryProviders>
     );
-  },
-  play: async () => {
-    // state: the reason is in the last column, which shows only after a scroll
-    const reason = await screen.findByText(
-      "The unit price cannot be negative.",
-    );
-    reason.scrollIntoView({ inline: "end", block: "nearest" });
   },
 };
