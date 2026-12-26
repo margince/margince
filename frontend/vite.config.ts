@@ -139,6 +139,7 @@ const testExclude = ["**/node_modules/**", "e2e/**", "census/**"];
 // context, and the font test redefines the document global.
 const nodeRealm = [
   "scripts/vite-entry-chunks.test.ts",
+  "scripts/vite-icon-imports.test.ts",
   "scripts/vite-precompress.test.ts",
   "scripts/vite-startup-styles.test.ts",
   "src/app/webtier.test.ts",

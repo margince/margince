@@ -12,6 +12,8 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { CompanyContextCard } from "./company-context";
+import { RefreshReview as RefreshReviewPanel } from "./company-context.refresh";
+import { CompanySourceCard } from "./company-context.source";
 
 // CompanyContextCard sits above the rollout gate: it renders null once the
 // capability answer comes back `read_enabled: false`, so a granted rollout has
@@ -317,4 +319,41 @@ export const RefreshReview: Story = {
     );
     await canvas.findByText(englishCopy["settings.companyRefreshReady"]);
   },
+};
+
+/** Every conflict answered, so the read can be applied. */
+export const ReviewReadyToApply: Story = {
+  render: () => (
+    <StoryProviders>
+      <RefreshReviewPanel
+        read={REVIEW_READ}
+        selected={new Set(["offer_summary"])}
+        resolutions={{ icp: { key: "icp", action: "keep_current" } }}
+        onToggle={() => {}}
+        onResolve={() => {}}
+        onConfirm={() => {}}
+        canApply
+        confirming={false}
+      />
+    </StoryProviders>
+  ),
+};
+
+/** Where the profile was read from, after a read that failed. */
+export const SourceAfterAFailedRead: Story = {
+  render: () => (
+    <StoryProviders>
+      <CompanySourceCard
+        form={{
+          display_name: "Nordlicht Logistics GmbH",
+          website: "nordlicht-logistics.example",
+        }}
+        canEdit
+        refreshing={false}
+        failure="The website did not answer in time."
+        onEdit={() => {}}
+        onRefresh={() => {}}
+      />
+    </StoryProviders>
+  ),
 };
