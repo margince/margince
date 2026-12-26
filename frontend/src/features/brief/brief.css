@@ -279,11 +279,10 @@
 /* ── The queue drawer ────────────────────────────────────────────────────── */
 /* Worklist rows are immediate targets, including the first tap on a phone. */
 @media (prefers-reduced-motion: no-preference) {
-  .overlay-right[data-state="open"]:has(> .modal > .home-drawer-head) {
-    &,
-    & > .modal-drawer {
-      animation-duration: var(--dur-move);
-    }
+  .overlay-right[data-state="open"]:has(> .modal > .home-drawer-head),
+  .overlay-right[data-state="open"]:has(> .modal > .home-drawer-head)
+    > .modal-drawer {
+    animation-duration: var(--dur-move);
   }
 }
 

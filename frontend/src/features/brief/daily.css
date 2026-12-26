@@ -1444,7 +1444,7 @@
   vertical-align: top;
 }
 .daily-done-parts > span:first-child {
-  font-weight: 600;
+  font-weight: var(--fontWeightBold);
 }
 .daily-done-records .t-num {
   white-space: nowrap;
