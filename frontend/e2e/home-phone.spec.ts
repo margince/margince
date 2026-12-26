@@ -47,6 +47,7 @@ test("the deals stack, their summary column follows, nothing scrolls sideways", 
 test("the masthead stands in two rows of 44-pixel presses", async ({
   page,
 }) => {
+  test.skip(!!process.env.BASE_URL, "The review is a mock fixture.");
   await mockCallHome(page, {
     deals,
     review: {
@@ -81,6 +82,7 @@ test("the masthead stands in two rows of 44-pixel presses", async ({
   expect(await sideways(page)).toBeLessThanOrEqual(0);
 
   await weekly.tap();
+  await expect(page.locator("#brief-weekly")).toBeVisible();
   await head.getByRole("button", { name: "Today" }).tap();
   await expect(weekly).toBeVisible();
 });

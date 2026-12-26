@@ -50,7 +50,7 @@ import * as insight from "./insight";
 import * as lists from "./lists";
 import * as records from "./records";
 import { recordReferences } from "./references";
-import { type MockRoute, nothingYet, page, reply } from "./server";
+import { type MockRoute, notFound, nothingYet, page, reply } from "./server";
 import * as session from "./session";
 import * as work from "./work";
 
@@ -383,6 +383,14 @@ export const routes: readonly MockRoute[] = [
     handle: reply(calls.callTasksWorklist),
   },
   { method: "GET", path: "/worklist", handle: reply(work.worklist) },
+  // Weekly for a rep with no closed week and no plan yet. An empty list page is
+  // no answer to either read, and the plan panel would take the page down.
+  { method: "GET", path: "/weekly-reviews/latest", handle: nothingYet },
+  {
+    method: "GET",
+    path: "/weekly-plans/current",
+    handle: reply(notFound, 404),
+  },
   {
     method: "GET",
     path: "/home/deals",
