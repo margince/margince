@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { X } from "lucide-react";
 import { useId } from "react";
 import { ActionRow } from "../../design-system/actionrow";
 import { Button, Field } from "../../design-system/atoms";
 import { IconAction } from "../../design-system/iconaction";
+import { X } from "../../design-system/icons";
 import { Panel, PanelBody, PanelGroupHead } from "../../design-system/panel";
 import { MultiSelect, Select } from "../../design-system/select";
 import { forReader } from "../../format/collate";

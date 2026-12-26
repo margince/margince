@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Check } from "lucide-react";
 import {
   Fragment,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -17,6 +16,7 @@ import {
   useAnchoredPopup,
   useDismissOnOutsidePress,
 } from "./anchoredpopup";
+import { Check } from "./icons";
 import {
   type ComboboxAria,
   comboboxAria,

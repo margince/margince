@@ -1,8 +1,8 @@
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button, Textarea, TextInput } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
+import { ArrowLeft, ArrowRight } from "../../design-system/icons";
 import { useFieldFaults } from "../../design-system/savepage";
 import { ordinalNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";

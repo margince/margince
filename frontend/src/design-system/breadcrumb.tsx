@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { LucideIcon } from "lucide-react";
 import type { JSX } from "react";
 import { AppLink } from "./applink";
+import type { LineIcon } from "./icons";
 import { useTruncationTooltip } from "./tooltip";
 import "./breadcrumb.css";
 
@@ -22,7 +22,7 @@ import "./breadcrumb.css";
 export type Crumb = {
   readonly label: string;
   readonly href?: string;
-  readonly icon?: LucideIcon;
+  readonly icon?: LineIcon;
   readonly lang?: string;
 };
 

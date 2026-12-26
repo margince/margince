@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { X } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -9,6 +8,7 @@ import { ChoiceList } from "../../design-system/choicelist";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { IconAction } from "../../design-system/iconaction";
+import { X } from "../../design-system/icons";
 import { useT } from "../../i18n";
 import { contactQuery } from "../../lib/contact.queries";
 import { closeOnto } from "../../lib/navigatefrom";

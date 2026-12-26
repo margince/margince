@@ -2,12 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, FileText, Mail, Send } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { CalendarDays, FileText, Mail, Send } from "../../design-system/icons";
 import { MenuGroup } from "../../design-system/overflowmenu";
 import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderRow } from "../../design-system/providerrow";

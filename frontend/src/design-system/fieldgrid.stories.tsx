@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Building2, Globe, Landmark, MapPin, User, Users } from "lucide-react";
 import { LocaleProvider } from "../i18n";
 import { FieldGrid, FieldRow } from "./fieldgrid";
+import { Building2, Globe, Landmark, MapPin, User, Users } from "./icons";
 import { InlineChoice } from "./inlinechoice";
 import { InlineText } from "./inlinetext";
 

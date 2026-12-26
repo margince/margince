@@ -4,7 +4,6 @@
 // A month of days: `DateInput`'s popup, and shown open where the month must stay
 // in view while the rest of a choice is read. Month and chosen day are the caller's.
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { isoDay } from "../format/calendarday";
 import type { ISODate } from "../format/datepattern";
@@ -19,6 +18,7 @@ import { type Weekday, weekStart } from "../format/weekstart";
 import type { Locale } from "../i18n";
 import { useT } from "../i18n";
 import { Button } from "./atoms";
+import { ChevronLeft, ChevronRight } from "./icons";
 import "./calendar.css";
 
 export type ISODay = ISODate;

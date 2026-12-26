@@ -5,11 +5,11 @@
 // as one sentence above what it selects, and edits in place, saving back over
 // the view held to the version it was read at.
 
-import { Pencil } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useGuardedLeave } from "../../components/unsaved";
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { Pencil } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";

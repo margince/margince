@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowUpRight } from "lucide-react";
 import { IconAction } from "../../design-system/iconaction";
+import { ArrowUpRight } from "../../design-system/icons";
 import {
   Panel,
   PanelBody,

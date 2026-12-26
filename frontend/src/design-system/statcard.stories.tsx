@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Info } from "lucide-react";
 import type { CSSProperties } from "react";
 import { expect, within } from "storybook/test";
 import { formatMoney } from "../format/format";
 import { Badge, StatCard } from "./atoms";
 import { FactList } from "./factlist";
 import { IconAction } from "./iconaction";
+import { Info } from "./icons";
 import { StatStrip } from "./statstrip";
 
 // StatCard — one reading with the basis it was drawn from.

@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { Webhook } from "lucide-react";
 import { useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -10,6 +9,7 @@ import {
   EmptyState,
   OverflowMenu,
 } from "../../design-system/atoms";
+import { Webhook } from "../../design-system/icons";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { SettingList, SettingRow } from "../../design-system/settingrow";

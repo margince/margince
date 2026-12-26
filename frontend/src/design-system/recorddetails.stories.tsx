@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Globe, Mail, Phone } from "lucide-react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { en } from "../i18n/en";
 import { Badge } from "./atoms";
+import { Globe, Mail, Phone } from "./icons";
 import { RecordDetails } from "./recorddetails";
 
 const meta: Meta<typeof RecordDetails> = {

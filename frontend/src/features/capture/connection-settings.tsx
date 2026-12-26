@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { useCaptureSettings } from "../../components/capture-settings";
 import { Button, Checkbox, Disclosure } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
+import { ArrowRight } from "../../design-system/icons";
 import { useSaveDraft } from "../../design-system/savepage";
 import { Select } from "../../design-system/select";
 import { SettingList, SettingRow } from "../../design-system/settingrow";

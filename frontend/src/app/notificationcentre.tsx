@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Bell } from "lucide-react";
 import {
   type ReactNode,
   type RefObject,
@@ -23,6 +22,7 @@ import { FilterPills } from "../design-system/filterpills";
 import { useFocusHandoff } from "../design-system/focushandoff";
 import { Heading } from "../design-system/heading";
 import { IconAction } from "../design-system/iconaction";
+import { Bell } from "../design-system/icons";
 import {
   LoadMoreButton,
   QueryStates,

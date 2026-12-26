@@ -1,4 +1,3 @@
-import { Lock, Send } from "lucide-react";
 import { useId, useState } from "react";
 import { formatNumber } from "../format/format";
 import { translatePlural, useLocale, useT } from "../i18n";
@@ -14,6 +13,7 @@ import {
   outboundState,
   troubleReason,
 } from "./emailentry";
+import { Lock, Send } from "./icons";
 import { isFilePlaceholder, MessageFiles } from "./messagefiles";
 import { type Visibility, VisibilityBadge } from "./visibility";
 import "./composed.css";

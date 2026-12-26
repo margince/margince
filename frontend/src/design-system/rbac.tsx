@@ -1,8 +1,8 @@
-import { EyeOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { Badge } from "./atoms";
+import { EyeOff } from "./icons";
 import { useDetailTooltip } from "./tooltip";
 import "./atoms.css";
 

@@ -1,8 +1,8 @@
 /** @vitest-environment happy-dom */
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { House } from "lucide-react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { House } from "../design-system/icons";
 import { en } from "../i18n/en";
 import { findExtension, unitTitle } from "../lib/extensions";
 import {
@@ -22,6 +22,8 @@ import {
   stubPhoneViewport,
 } from "../testing/shellharness";
 import { currentAgentEdge } from "./agent-edge-signal";
+// Loaded while the file is collected, so no case times the rail's first import.
+import "./agentrail";
 import { PageTitle, Shell } from "./shell";
 
 // A composed installation, because the vanilla registry is empty by
@@ -107,6 +109,9 @@ afterEach(() => {
   // storage rather than a stub that is about to be thrown away.
   window.localStorage.clear();
 });
+
+// A shell loads the edge's animation behind the case that drew it.
+afterAll(() => vi.dynamicImportSettled());
 
 // The page's own name, standing INSIDE the scroller above the content it names.
 // A heading, the one line under it that some screens need, and whatever the

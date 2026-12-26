@@ -11,6 +11,10 @@ vi.mock("./App.screencode", async (original) => ({
   ...(await original<typeof import("./App.screencode")>()),
   addressedScreenCode: () => undefined,
 }));
+// Its timer outlives the file, and then imports into the closed worker.
+vi.mock("./design-system/icons/startmotion", () => ({
+  startIconMotion: () => undefined,
+}));
 
 const roots = vi.hoisted((): Root[] => []);
 vi.mock("react-dom/client", async (original) => {

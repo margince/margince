@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CircleCheck, CircleX } from "lucide-react";
 import type { HTMLAttributes, ReactNode } from "react";
 import { formatPercent } from "../format/format";
 import { useLocale, useT } from "../i18n";
+import { CircleCheck, CircleX } from "./icons";
 import { ProbabilityRing } from "./probabilityring";
 import { useTooltip, useTruncationTooltip } from "./tooltip";
 

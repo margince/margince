@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Pencil } from "lucide-react";
 import { type MouseEvent, type ReactNode, useId, useRef } from "react";
+import { Pencil } from "./icons";
 import "./editablevalue.css";
 
 // A press on one of these inside a link value keeps its own action.

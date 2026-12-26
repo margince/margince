@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Box, Check, Copy } from "lucide-react";
 import { api, FIRST_PAGE } from "../../api/client";
 import { NAV } from "../../app/nav";
 import { EntityRef } from "../../components/entityref";
@@ -13,6 +12,7 @@ import { useClipboardCopy } from "../../design-system/clipboardcopy";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { useSettledValue } from "../../design-system/debouncedsearch";
 import { IconAction } from "../../design-system/iconaction";
+import { Box, Check, Copy } from "../../design-system/icons";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { LoadMoreButton, QueryStates } from "../../design-system/querystates";
 import { Chip } from "../../design-system/readings";

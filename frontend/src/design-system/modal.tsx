@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Maximize2, Minimize2, X } from "lucide-react";
 import {
   createContext,
   type ReactNode,
@@ -21,6 +20,7 @@ import { ConfirmModal } from "./confirmmodal";
 import { useDialogFocus } from "./dialogfocus";
 import { submitDialogForm } from "./dialogsubmit";
 import { IconAction } from "./iconaction";
+import { Maximize2, Minimize2, X } from "./icons";
 import { usePresence } from "./presence";
 import "./atoms.css";
 

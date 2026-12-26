@@ -1,7 +1,7 @@
-import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { Button, Field, TextInput } from "../../design-system/atoms";
 import { IconAction } from "../../design-system/iconaction";
+import { ArrowDown, ArrowUp, X } from "../../design-system/icons";
 import { Select } from "../../design-system/select";
 import { SortableList } from "../../design-system/sortablelist";
 import { formatNumber, ordinalNumber } from "../../format/format";

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { TrendingUp } from "lucide-react";
+import { TrendingUp } from "../../design-system/icons";
 import { PanelRow } from "../../design-system/panel";
 import { ReportCard } from "./brief.reportcard";
 

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { ReactNode } from "react";
+import { AiTag } from "../../design-system/aitag";
+import { Button, Card, Disclosure } from "../../design-system/atoms";
 import {
   Activity,
   Check,
@@ -8,10 +11,7 @@ import {
   ChevronRight,
   Table2,
   TrendingUp,
-} from "lucide-react";
-import type { ReactNode } from "react";
-import { AiTag } from "../../design-system/aitag";
-import { Button, Card, Disclosure } from "../../design-system/atoms";
+} from "../../design-system/icons";
 import type { Glyph } from "../../design-system/materialsymbols";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { SparksGlyph } from "../../design-system/sparksmark";

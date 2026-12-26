@@ -1,10 +1,10 @@
-import { KeyRound, Lock, Plus, Trash2 } from "lucide-react";
 import { useId } from "react";
 import { Button, TextInput } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { HelpPopover } from "../../design-system/helppopover";
 import { IconAction } from "../../design-system/iconaction";
+import { KeyRound, Lock, Plus, Trash2 } from "../../design-system/icons";
 import { useT } from "../../i18n";
 
 // One header row as the drawer edits it. `stored` marks a name the server

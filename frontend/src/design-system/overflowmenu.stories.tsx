@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Bell, ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { expect, screen, userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../i18n/en";
 import { ActionGlyph } from "./actionicons";
 import { Button, Modal, OverflowMenu } from "./atoms";
 import { Heading } from "./heading";
+import { Bell, ChevronDown } from "./icons";
 import { ListPopover } from "./listpopover";
 import { MenuGroup, useCloseOverflowMenu } from "./overflowmenu";
 

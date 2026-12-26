@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight, Printer } from "lucide-react";
 import {
   type ReactNode,
   type RefObject,
@@ -14,6 +13,7 @@ import {
   useState,
 } from "react";
 import { Heading } from "../../design-system/heading";
+import { ArrowRight, Printer } from "../../design-system/icons";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { calendarDay } from "../../format/calendarday";
 import { formatDayLong } from "../../format/format";

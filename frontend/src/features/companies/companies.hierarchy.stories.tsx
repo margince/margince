@@ -9,6 +9,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { HierarchyRollupPanel } from "./companies.hierarchy";
+import { RollupPeriodControl } from "./companies.hierarchy.period";
 
 type Rollup = components["schemas"]["CompanyHierarchyRollup"];
 
@@ -81,3 +82,25 @@ export default meta;
 
 export const QuarterUnderWay = story(underWay);
 export const EarlierQuarter = story(earlier);
+
+/** The control alone, at an earlier quarter: both steps are open. */
+export const PeriodSteps: StoryObj = {
+  render: () => (
+    <StoryProviders>
+      <div
+        style={{
+          display: "flex",
+          gap: "var(--space-2)",
+          maxInlineSize: "20rem",
+        }}
+      >
+        <RollupPeriodControl
+          rollup={earlier}
+          period={{ field: "period_quarter", label: "2026-Q3" }}
+          loading={false}
+          onChange={() => {}}
+        />
+      </div>
+    </StoryProviders>
+  ),
+};

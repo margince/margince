@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { api } from "../../api/client";
 import { ActionRow } from "../../design-system/actionrow";
@@ -24,6 +23,7 @@ import {
 } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
 import { IconAction } from "../../design-system/iconaction";
+import { ArrowDown, ArrowUp, Trash2 } from "../../design-system/icons";
 import { WriteRefused } from "../../design-system/querystates";
 import { type FieldFaults, useFieldFaults } from "../../design-system/savepage";
 import { Select } from "../../design-system/select";

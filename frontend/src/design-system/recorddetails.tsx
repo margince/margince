@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Plus } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useT } from "../i18n";
 import { readStored, STORAGE_KEYS, writeStored } from "../lib/storage";
@@ -10,6 +9,7 @@ import { Button } from "./atoms";
 import { Disclosure } from "./disclosure";
 import { FactList } from "./factlist";
 import { Heading } from "./heading";
+import { Plus } from "./icons";
 import { Panel, SectionHelp } from "./panel";
 import "./recorddetails.css";
 

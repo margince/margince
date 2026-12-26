@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { RotateCcw } from "lucide-react";
 import type { components } from "../../api/schema";
 import { IconAction } from "../../design-system/iconaction";
+import { RotateCcw } from "../../design-system/icons";
 import {
   installFetchStub,
   meRoute,

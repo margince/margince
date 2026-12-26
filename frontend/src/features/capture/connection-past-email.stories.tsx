@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { History } from "lucide-react";
 import type { components } from "../../api/schema";
+import { History } from "../../design-system/icons";
 import { ServiceList, ServiceRow } from "../../design-system/servicerow";
 import { StoryProviders } from "../../testing/story-utils";
 import { usePastEmail } from "./connection-past-email";

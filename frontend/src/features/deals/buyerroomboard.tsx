@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download } from "lucide-react";
 import { useEffect } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -10,6 +9,7 @@ import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { previewMediaType } from "../../design-system/filechip";
 import { useFilePreview } from "../../design-system/filepreview";
+import { Download } from "../../design-system/icons";
 import { QueryStates } from "../../design-system/querystates";
 import { useT } from "../../i18n";
 import { downloadBytes } from "../../lib/download";

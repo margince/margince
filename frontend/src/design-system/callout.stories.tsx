@@ -2,12 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MailX } from "lucide-react";
 import type { ReactNode } from "react";
 import { LocaleProvider } from "../i18n";
 import { Button } from "./atoms";
 import { Callout } from "./callout";
 import { FactList } from "./factlist";
+import { MailX } from "./icons";
 
 const meta: Meta = {
   title: "Components/Messaging/Callout",

@@ -5,7 +5,6 @@
 // stopped room's notice, what the room still lacks, and the attendance line.
 // The tab draws all four; the room's own page draws the notice and the line.
 
-import { DoorOpen } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import type { components } from "../../../api/schema";
 import { requireVersion } from "../../../api/version";
@@ -17,6 +16,7 @@ import { Checklist, ChecklistStep } from "../../../design-system/checklist";
 import { ErrorLine } from "../../../design-system/errorline";
 import { Eyebrow } from "../../../design-system/eyebrow";
 import { Heading } from "../../../design-system/heading";
+import { DoorOpen } from "../../../design-system/icons";
 import { Panel, PanelBody } from "../../../design-system/panel";
 import { formatDateAbbrev, formatNumber } from "../../../format/format";
 import { useLocale, useT } from "../../../i18n";

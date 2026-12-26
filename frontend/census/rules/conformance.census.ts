@@ -230,7 +230,7 @@ export function inlineCopy(rel: string, source: ts.SourceFile): string[] {
 
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 
-/** Emoji glyphs in a string or JSX text: an icon is a lucide or Material glyph. */
+/** Emoji glyphs in a string or JSX text: an icon is a line icon or a Material glyph. */
 export function emojiIn(rel: string, source: ts.SourceFile): string[] {
   const found: string[] = [];
   const visit = (node: ts.Node) => {
@@ -318,6 +318,6 @@ export const rule: CensusRule = {
   advice:
     "Type families are Outfit, Geist, Geist Mono and Aleo. Colours read a token; " +
     "literal colours live only in tokens.css. Copy comes from the i18n " +
-    "catalogs. No emoji: use a lucide or Material glyph. Buttons render " +
+    "catalogs. No emoji: use a line icon or a Material glyph. Buttons render " +
     "through Button and cards through Card.",
 };

@@ -1,4 +1,3 @@
-import { ScrollText } from "lucide-react";
 import { useState } from "react";
 import type { CreateField } from "../../../components/create";
 import { type RailEdit, useRailText } from "../../../components/railfield";
@@ -7,6 +6,7 @@ import {
   FieldEditDialog,
   useFieldEditor,
 } from "../../../design-system/fieldeditdialog";
+import { ScrollText } from "../../../design-system/icons";
 import { InlineTextControl } from "../../../design-system/inlinetext";
 import {
   OverviewCard,

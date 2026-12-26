@@ -8,6 +8,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { OfferLineEditor } from "./offers.lines";
+import { EditableLineTable } from "./offers.linetable";
 
 type Offer = components["schemas"]["Offer"];
 
@@ -115,5 +116,37 @@ export const MoveALineUp: Story = {
     grip.focus();
     await userEvent.keyboard("{ArrowUp}");
     await screen.findByText("Old contract, typed rate is now line 1 of 2");
+  },
+};
+
+/** One line's save was refused, and its row gives the reason. */
+export const RefusedLine: Story = {
+  render: () => {
+    installFetchStub({ "GET /products": () => jsonResponse(emptyPage) });
+    return (
+      <StoryProviders>
+        <EditableLineTable
+          offer={draftOffer}
+          refusals={{
+            refuse: () => {},
+            settle: () => {},
+            errorOf: (id) =>
+              id === "li-2" ? "The unit price cannot be negative." : undefined,
+          }}
+          onSave={() => Promise.resolve(draftOffer)}
+          onMove={() => {}}
+          moving={false}
+          onRemove={() => {}}
+          removing={false}
+        />
+      </StoryProviders>
+    );
+  },
+  play: async () => {
+    // state: the reason is in the last column, which shows only after a scroll
+    const reason = await screen.findByText(
+      "The unit price cannot be negative.",
+    );
+    reason.scrollIntoView({ inline: "end", block: "nearest" });
   },
 };

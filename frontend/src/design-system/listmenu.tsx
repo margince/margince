@@ -1,4 +1,3 @@
-import { ChevronLeft } from "lucide-react";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
@@ -15,6 +14,7 @@ import {
   panelsOpenedFrom,
   pressedOnToast,
 } from "./dialogfocus";
+import { ChevronLeft } from "./icons";
 
 export function Menu({
   open,

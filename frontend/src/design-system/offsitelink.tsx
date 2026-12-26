@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ExternalLink } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { webUrl } from "../format/weburl";
 import { useT } from "../i18n";
+import { ExternalLink } from "./icons";
 
 // A destination OFF our origin, drawn as a link when the address is one we may
 // follow and as plain text when it is not.

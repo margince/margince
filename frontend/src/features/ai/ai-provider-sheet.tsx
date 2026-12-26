@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Pencil, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { components } from "../../api/schema";
 import {
@@ -12,6 +11,7 @@ import { Badge, Button, Modal } from "../../design-system/atoms";
 import { DataTable } from "../../design-system/datatable";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
+import { Pencil, Trash2 } from "../../design-system/icons";
 import { StatusBadge, type StatusKind } from "../../design-system/statusbadge";
 import { todayIn } from "../../format/calendarday";
 import { stable } from "../../format/collate";

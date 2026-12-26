@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Code, Download, Plug, SquareTerminal } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Button, SegmentedControl } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
 import { CopyableRow, useClipboardCopy } from "../design-system/clipboardcopy";
 import { Field } from "../design-system/field";
+import { Code, Download, Plug, SquareTerminal } from "../design-system/icons";
 import { OffsiteLink } from "../design-system/offsitelink";
 import { Panel, PanelBody } from "../design-system/panel";
 import { ProviderMark } from "../design-system/provider-mark";

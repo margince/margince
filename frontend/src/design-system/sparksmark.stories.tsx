@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Bot, Mail } from "lucide-react";
 import { expect, within } from "storybook/test";
 import { Button } from "./atoms";
+import { Bot, Mail } from "./icons";
 import { SparksGlyph, SparksMark } from "./sparksmark";
 
 const meta: Meta<typeof SparksMark> = {

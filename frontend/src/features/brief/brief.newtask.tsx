@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
 import { LogActivityAction } from "../../components/logactivity.action";
+import { Plus } from "../../design-system/icons";
 import { useCanWrite } from "../../lib/capability";
 import { worklistKey } from "../../lib/workkeys";
 
