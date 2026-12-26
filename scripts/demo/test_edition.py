@@ -106,9 +106,11 @@ class Editions(unittest.TestCase):
                 ]
                 data = build(locale, date(2028, 2, 29))
                 correspondence = {e["body"] for e in history(data) if e["kind"] == "email"}
-                self.assertTrue(correspondence.isdisjoint(data["inbox"][3:6]))
+                self.assertTrue(correspondence.isdisjoint(data["inbox"][1:6]))
                 self.assertIn(data["inbox"][0], correspondence)
                 self.assertEqual(8, len(messages))
+                for i in range(1, 6):
+                    self.assertIn(f"<exercise-{i}@lattice.example>", [m["Message-ID"] for m in messages])
                 self.assertEqual(0, messages[0]["Date"].datetime.hour)
                 self.assertEqual(date(2028, 2, 29), messages[0]["Date"].datetime.date())
                 self.assertEqual(8, len(set(m["Message-ID"] for m in messages)))

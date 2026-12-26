@@ -76,6 +76,19 @@ def _events(data, replay):
         )
 
     for i, body in enumerate(data["inbox"]):
+        if i in (1, 2) and not replay:
+            # Keep the dispatch and bulletin out of the subscription and hiring deals.
+            account = {1: 58, 2: 59}[i]
+            text = tr(
+                "Thanks, the annual subscription terms are clear.|Danke, die Konditionen für das Jahresabo sind klar.|Cảm ơn, tôi đã hiểu các điều khoản của gói thuê bao năm."
+                if i == 1
+                else "Both engineers have confirmed the interviews. Thank you.|Beide Ingenieure haben die Gespräche bestätigt. Vielen Dank.|Cả hai kỹ sư đã xác nhận lịch phỏng vấn. Cảm ơn bạn."
+            )
+            yield activity(
+                "email", i, account, -1, text + "\n\n" + data["contacts"][account]["full_name"],
+                subject=data["accounts"][account]["product"],
+            )
+            continue
         # Delivery reports, absence notices and invitations are capture inputs.
         # Filing them as buyer correspondence would manufacture engagement.
         if i in (3, 4, 5) and not replay:
@@ -93,7 +106,7 @@ def _events(data, replay):
         row = activity(
             "email",
             i,
-            [40, 58, 59, 60, 61, 62, 4, 40][i],
+            [40, 325, 328, 60, 61, 62, 4, 40][i],
             0 if i == 0 else -1,
             body,
             i == 7,

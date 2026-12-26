@@ -71,7 +71,7 @@ def inbox(data, folder, tr):
         msg["From"], msg["To"] = addresses(data, event)
         if n == 4:
             msg.replace_header("From", "postmaster@" + data["accounts"][event["account"]]["domain"])
-        local = f"exercise-{n}" if n in (3, 4, 5) else f"m{n}"
+        local = f"exercise-{n}" if 1 <= n <= 5 else f"m{n}"
         msg["Message-ID"] = f"<{local}@lattice.example>"
         msg["Date"] = format_datetime(timestamp(data, event))
         msg["Subject"] = event["body"].split(".")[0] if n in (3, 4, 5) else event["subject"]
