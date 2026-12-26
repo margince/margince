@@ -55,7 +55,7 @@ the linked lead, deal or contact where you can inspect its history.
 The last seat starts at setup.
 
 A clean build uses the edition's local date. German uses Berlin. English and
-Vietnamese use Ho Chi Minh City. A resumed load requires the same local date
+Vietnamese use Ho Chi Minh City. A resumed load requires the same generator version, local date
 and administrator identity. On a failed write, check the last record before
 retrying. A server can commit a write even when the connection drops before
 the checkpoint. For an ambiguous write, start a new stack. Stop a finished

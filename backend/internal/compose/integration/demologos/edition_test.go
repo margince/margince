@@ -75,7 +75,7 @@ func TestEditionLogos(t *testing.T) {
 		if err := blobs.Put(ctx, key, bytes.NewReader(raw), int64(len(raw)), "image/png"); err != nil {
 			t.Fatal(err)
 		}
-		written, _, err := store.SetCompanyLogo(ctx, id, key, "https://"+domain+"/logo.png")
+		written, _, err := store.SetCompanyLogo(ctx, id, key, "urn:demo:artwork:"+domain)
 		if err != nil || !written {
 			t.Fatalf("logo for %s: %v", domain, err)
 		}

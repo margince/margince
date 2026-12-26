@@ -140,6 +140,14 @@ def build(locale, day):
     deals += [(42 + j, stage) for j, stage in enumerate(stages)]
     deals += [(i, "Won") for i in list(range(3, 40, 5)) + list(range(90, 187))]
     deals += [(i, "Lost") for i in range(187, 257)]
+    opportunities = {
+        40: "Two inspection lines with installation|Zwei Prüflinien mit Montage|Lắp đặt hai dây chuyền kiểm tra",
+        41: "Cloud migration at the first site|Cloud-Migration am ersten Standort|Chuyển đổi đám mây tại cơ sở đầu tiên",
+        42: "Annual plan for 25 editors|Jahresabo für 25 Nutzer mit Schreibrechten|Gói năm cho 25 người có quyền chỉnh sửa",
+        43: "Two engineers with German B2|Zwei Ingenieure mit Deutschkenntnissen auf B2-Niveau|Hai kỹ sư có tiếng Đức B2",
+        44: "Pilot with 100 credit checks|Pilot mit 100 Bonitätsprüfungen|Thử nghiệm 100 lượt thẩm định tín dụng",
+        45: "Delivery options for 80 spare parts kits|Lieferoptionen für 80 Ersatzteilsets|Phương án giao 80 bộ phụ tùng",
+    }
     portfolio = []
     for n, (i, stage) in enumerate(deals):
         closed = n >= 75
@@ -158,7 +166,9 @@ def build(locale, day):
                 else 0
                 if n in (0, 3, 75)
                 else 1 + n % 7,
-                name=accounts[i]["display_name"]
+                name=tr(opportunities[i])
+                if i in opportunities
+                else accounts[i]["display_name"]
                 + " · "
                 + product(i)
                 + (

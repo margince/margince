@@ -106,24 +106,23 @@ try {
 				}
 			}
 		}
-		if (!live) {
-			await api.post(app + "/v1/auth/logout", { data: {} });
-			await page.close();
-			continue;
-		}
-		const home = await read("home/deals");
-		assert.equal(
-			home.review?.coverage,
-			"complete",
-			"Request a live Home review for " + seat,
-		);
-		assert.equal(home.plan.mode, "personal");
-		const first = home.plan.items[0];
-		assert.ok(first?.obligation && first.why?.trim());
 		await visit(
 			"home",
 			edition.deals[seat === "admin" ? 34 : seat === 0 ? 0 : 32].name,
 		);
+		if (live) {
+			const home = await read("home/deals");
+			assert.equal(
+				home.review?.coverage,
+				"complete",
+				"Request a live Home review for " + seat,
+			);
+			assert.equal(home.plan.mode, "personal");
+			const first = home.plan.items[0];
+			assert.ok(first?.obligation && first.why?.trim());
+			const parts = first.why.split("\n").filter(Boolean);
+			await visibleText(parts.at(-1), false).waitFor({ timeout: 10000 });
+		}
 		if (seat === "admin") {
 			for (const deal of edition.deals.filter((d) => d.owner === "admin"))
 				await visibleText(deal.name).waitFor();
@@ -231,20 +230,21 @@ try {
 			checked: [
 				"each company and unique logo",
 				"all website inquiries and the admin's lead pages",
+
+				"default Home and nine distinct tasks in the Worklist",
 				...(live
 					? [
-							"default Home and nine distinct tasks in the Worklist",
-							"personal review with a first recommendation for all three accounts",
-							"seller Home",
-							"website lead",
-							"dormant lead",
-							"quiet proposal",
-							"forecast Home",
-							"weighted value calculated from API probabilities",
-							"seller board shows 42000 and 16000",
-							"offer total",
+							"personal review with a visible recommendation for all three accounts",
 						]
 					: []),
+				"seller Home",
+				"website lead",
+				"dormant lead",
+				"quiet proposal",
+				"forecast Home",
+				"weighted value calculated from API probabilities",
+				"seller board shows 42000 and 16000",
+				"offer total",
 			],
 		}),
 	);

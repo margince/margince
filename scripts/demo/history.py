@@ -19,18 +19,22 @@ SUBJECTS = {
 
 EXCHANGES = [
     (
+        "Two locations|Zwei Standorte|Hai cơ sở",
         "Can we split delivery between our sites?|Können Sie an beide Standorte liefern?|Có thể giao hàng đến hai cơ sở không?",
         "Yes. Please send the addresses.|Ja. Bitte schicken Sie die Adressen.|Được. Xin gửi địa chỉ.",
     ),
     (
+        "Site access|Zutritt|Quyền vào cơ sở",
         "Our team needs a list of prerequisites.|Unser Team braucht die Voraussetzungen.|Nhóm cần danh sách yêu cầu.",
         "We need site access for two engineers.|Zwei Techniker benötigen Zutritt.|Hai kỹ sư cần quyền vào cơ sở.",
     ),
     (
+        "Support costs|Supportkosten|Phí hỗ trợ",
         "Please separate the support costs.|Bitte den Support getrennt ausweisen.|Xin tách chi phí hỗ trợ.",
         "Support appears on the last line.|Support steht in der letzten Zeile.|Chi phí hỗ trợ ở dòng cuối.",
     ),
     (
+        "First team|Erstes Team|Nhóm đầu tiên",
         "Could we start with one team?|Können wir mit einem Team starten?|Ta có thể bắt đầu với một nhóm không?",
         "Yes, the second team can join later.|Ja, das zweite Team kann später folgen.|Được, nhóm thứ hai có thể tham gia sau.",
     ),
@@ -75,7 +79,7 @@ def _events(data, replay):
         # Delivery reports, absence notices and invitations are capture inputs.
         # Filing them as buyer correspondence would manufacture engagement.
         if i in (3, 4, 5) and not replay:
-            yield activity("email", i, 300 + i, -120 - i, tr(EXCHANGES[i - 3][0]))
+            yield activity("email", i, 300 + i, -120 - i, tr(EXCHANGES[i - 3][1]))
             continue
         topics = [
             "Installation and drawings|Montage und Zeichnungen|Lắp đặt và bản vẽ",
@@ -239,7 +243,10 @@ def _events(data, replay):
         yield dict(activity("email", n, account, -age - 1, body, subject=deal["name"]), deal=index)
         n += 1
 
-    cutoff = {d["account"]: closed_age(d) for d in data["deals"]}
+    cutoff = {}
+    for deal in data["deals"]:
+        account = deal["account"]
+        cutoff[account] = max(cutoff.get(account, 0), closed_age(deal))
 
     def before_decision(account, c):
         return cutoff.get(account, 0) + (112 if account in range(1, 40, 5) else 18) + c % 43
@@ -252,20 +259,14 @@ def _events(data, replay):
         account = person["account"]
         company = data["accounts"][account]
         age = before_decision(account, c) + pair // len(contacts) * 50
-        rounds = [QUESTIONS[company["sector"]], *EXCHANGES]
-        question, answer = rounds[
+        rounds = [(None, *QUESTIONS[company["sector"]]), *EXCHANGES]
+        title, question, answer = rounds[
             (pair // len(contacts) + (0 if c < 350 else 1 if c < 700 else 2)) % len(rounds)
         ]
         outbound = j % 2 == 1
         name = person["full_name"]
         qty = 4 + pair * 7 % 53
-        topic = [
-            company["product"],
-            tr("Two locations|Zwei Standorte|Hai cơ sở"),
-            tr("Site access|Zutritt|Quyền vào cơ sở"),
-            tr("Support costs|Supportkosten|Phí hỗ trợ"),
-            tr("First team|Erstes Team|Nhóm đầu tiên"),
-        ][rounds.index((question, answer))]
+        topic = tr(title) if title else company["product"]
         subject = topic + " · " + company["display_name"] + " · " + at(-age)
         text = tr(answer if outbound else question).format(qty=qty)
         body = (

@@ -27,7 +27,14 @@ def timestamp(data, event):
     day = date.fromisoformat(event["day"])
     if event["kind"] == "email" and event["index"] == 0:
         return datetime.combine(day, time(tzinfo=ZoneInfo(zone(data["locale"]))))
-    return datetime.combine(day, time(10 if event["outbound"] else 8, tzinfo=timezone.utc))
+    if event["kind"] == "meeting" and 8 <= event["index"] < 12:
+        slot = [(9, 30), (14, 0), (10, 30), (11, 0)][event["index"] - 8]
+        return datetime.combine(day, time(*slot, tzinfo=ZoneInfo(zone(data["locale"]))))
+    instant = datetime.combine(day, time(10 if event["outbound"] else 8, tzinfo=timezone.utc))
+    if event["kind"] == "email" and "lead" in event["links"]:
+        # A batch of imported inquiries should preserve distinct arrival times.
+        instant += timedelta(minutes=event["index"] * 43 % 114)
+    return instant
 
 
 def addresses(data, event):

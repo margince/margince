@@ -13,21 +13,25 @@ BEGIN
  END IF;
 END $$;
 WITH first_mail AS (
- SELECT l.id, min(a.occurred_at) AS arrived,
+ SELECT l.id, min(a.occurred_at) AS arrived, max(a.occurred_at) AS latest,
         min(a.occurred_at) FILTER (WHERE a.direction='outbound') AS replied
  FROM lead l JOIN activity_link x ON x.lead_id=l.id OR x.contact_id=l.promoted_contact_id
  JOIN activity a ON a.id=x.activity_id AND a.source_system='edition' AND a.kind='email'
  GROUP BY l.id
 ), arrivals AS (
- SELECT id, arrived, replied FROM first_mail
+ SELECT id, arrived, latest, replied FROM first_mail
  UNION ALL
- SELECT id, :'anchor'::date - (120 + substring(source_id FROM '^lead([0-9]+)')::int % 490) * interval '1 day', NULL
+ SELECT id, :'anchor'::date - (120 + substring(source_id FROM '^lead([0-9]+)')::int % 490) * interval '1 day', NULL, NULL
  FROM lead WHERE source='import' AND status='new'
 )
 UPDATE lead l SET created_at = a.arrived, entered_at = a.arrived,
- first_response_at = CASE WHEN l.first_response_at=l.created_at
-   THEN coalesce(a.replied,l.first_response_at) ELSE l.first_response_at END
+ promoted_at = CASE WHEN l.status='promoted' THEN a.latest + interval '1 hour' ELSE l.promoted_at END,
+ archived_at = CASE WHEN l.status IN ('promoted','disqualified') THEN a.latest + interval '1 hour' ELSE l.archived_at END,
+ updated_at = CASE WHEN l.status IN ('promoted','disqualified') THEN a.latest + interval '1 hour' ELSE l.updated_at END,
+ first_response_at = CASE WHEN l.first_response_at=l.created_at THEN a.replied ELSE l.first_response_at END
 FROM arrivals a WHERE a.id=l.id;
+UPDATE contact c SET created_at=l.promoted_at
+ FROM lead l WHERE l.status='promoted' AND c.id=l.promoted_contact_id;
 -- Do not send historical imports for thousands of paid standing-line
 -- retries when the developer connects a model after loading the edition.
 UPDATE river_job j SET state='cancelled', finalized_at=now()
