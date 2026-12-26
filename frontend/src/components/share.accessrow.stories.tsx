@@ -11,6 +11,7 @@ import {
   StoryProviders,
 } from "../testing/story-utils";
 import { ShareAccessRow } from "./share.accessrow";
+import { COLLEAGUE_GRANT } from "./share.fixtures";
 import type { RecordGrant } from "./share.parts";
 import "./share.css";
 
@@ -22,22 +23,8 @@ export default meta;
 
 type Story = StoryObj;
 
-const COLLEAGUE: RecordGrant = {
-  id: "g-1",
-  record_type: "deal",
-  record_id: "d-1",
-  subject_type: "user",
-  subject_id: "u-2",
-  access: "read",
-  granted_by: "u-1",
-  reason: "Compliance review",
-  expires_at: null,
-  created_at: "2026-06-22T14:08:00Z",
-  version: 1,
-};
-
 const TEAM_UNTIL_AUGUST: RecordGrant = {
-  ...COLLEAGUE,
+  ...COLLEAGUE_GRANT,
   id: "g-2",
   subject_type: "team",
   subject_id: "t-1",
@@ -90,8 +77,8 @@ function accessRow(grant: RecordGrant, mayRevoke: boolean): Story {
   };
 }
 
-export const ColleagueWithRead = accessRow(COLLEAGUE, true);
+export const ColleagueWithRead = accessRow(COLLEAGUE_GRANT, true);
 
 export const TeamWithWriteAndAnEndDate = accessRow(TEAM_UNTIL_AUGUST, true);
 
-export const ReaderWhoMayNotRevoke = accessRow(COLLEAGUE, false);
+export const ReaderWhoMayNotRevoke = accessRow(COLLEAGUE_GRANT, false);

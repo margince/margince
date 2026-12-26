@@ -80,7 +80,7 @@ export const LeadsScreen = lazy(() =>
   SCREEN_CODE.leads().then((m) => ({ default: m.LeadsScreen })),
 );
 
-// The shared history panel an archived project's page shows, loaded on first draw.
+// The shared history panel, which the shell passes to an archived project's page.
 export const ArchivedRecordHistory = lazy(() =>
   SCREEN_CODE.recordHistory().then((m) => ({
     default: m.ArchivedRecordHistory,

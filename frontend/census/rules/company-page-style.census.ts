@@ -4,8 +4,8 @@
 // The company page writes a date one way and money one way. Then two panels
 // never show one value in two spellings. A date reads "16 Nov 2026", with the
 // time after it where a row needs one. Money reads as on the deal page: €20,000,
-// cents only when there are some. The compact form stays for tiles. The history
-// files in components/ draw on that page, so they are in the corpus too.
+// cents only when there are some. The compact form stays for tiles. History
+// shows on that page, so the history files in components/ are in the corpus too.
 
 import { basename } from "node:path";
 import ts from "typescript";

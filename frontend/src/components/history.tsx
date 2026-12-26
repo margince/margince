@@ -11,10 +11,7 @@ import { invalidateRecord } from "../lib/recordwritekeys";
 // two projections of the same audit spine, never fetched simultaneously.
 //
 // The two panels live in their own files; this one owns the strip and which
-// panel it shows. Their hooks and the timeline projection are re-exported
-// here because "./history" is the name every record screen already reaches
-// for, and a split that renamed the door would touch six screens to say
-// nothing.
+// panel it shows. It re-exports their hooks, so a record screen imports one file.
 export { useRecordHistory } from "../lib/recordhistory";
 export { RecordHistory, type RecordRestore } from "./historyentries";
 export {

@@ -12,10 +12,7 @@ import { navigate } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { ProjectKeyTag } from "./projects";
 
-/**
- * The shared full history with its restore. The shell passes it in, so its code
- * loads on first draw.
- */
+/** The shared full history with its restore, passed in by the shell. */
 export type ArchivedHistory = ComponentType<
   Readonly<{ kind: "project"; id: string; version: Project["version"] }>
 >;

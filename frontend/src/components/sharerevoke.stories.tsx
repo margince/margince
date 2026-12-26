@@ -10,7 +10,7 @@ import {
   meRoute,
   StoryProviders,
 } from "../testing/story-utils";
-import type { RecordGrant } from "./share.parts";
+import { COLLEAGUE_GRANT } from "./share.fixtures";
 import { RevokeGrantDialog } from "./sharerevoke";
 
 const meta: Meta = {
@@ -20,20 +20,6 @@ const meta: Meta = {
 export default meta;
 
 type Story = StoryObj;
-
-const GRANT: RecordGrant = {
-  id: "g-1",
-  record_type: "deal",
-  record_id: "d-1",
-  subject_type: "user",
-  subject_id: "u-2",
-  access: "read",
-  granted_by: "u-1",
-  reason: "Compliance review",
-  expires_at: null,
-  created_at: "2026-06-22T14:08:00Z",
-  version: 1,
-};
 
 export const Question: Story = {
   render: () => {
@@ -48,7 +34,7 @@ export const Question: Story = {
     return (
       <StoryProviders>
         <RevokeGrantDialog
-          grants={[GRANT]}
+          grants={[COLLEAGUE_GRANT]}
           revoking={{ id: "g-1", subjectName: "Mor Adler" }}
           grantsKey={["record-grants", "deal", "d-1"]}
           recordName="BÄR Pharma — Packaging QA"
