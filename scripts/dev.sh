@@ -1149,6 +1149,10 @@ drop_stray_dev_dbs() { # every margince_dev_<slug> database an isolated env left
 
 case "$cmd" in
 up)
+  if [[ "$slug" =~ ^fictional-demo-(en|de|vi)- && ( "$MARGINCE_BLOBSTORE_BUCKET" != "$(dev_bucket_for_slug "$slug")" || "$MARGINCE_BLOBSTORE_ENDPOINT" != localhost:29000 ) ]]; then
+    echo "A fictional edition needs its own local bucket. Remove the storage overrides before starting it." >&2
+    exit 1
+  fi
   # `make dev` starts THIS worktree's stack and touches nobody else's. It used
   # to sweep the machine first — every margince process, every recorded stack,
   # every per-slug database — which made one engineer's routine command destroy

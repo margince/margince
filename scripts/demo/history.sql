@@ -32,10 +32,4 @@ UPDATE lead l SET created_at = a.arrived,
 FROM arrivals a WHERE a.id=l.id;
 UPDATE contact c SET created_at=l.promoted_at
  FROM lead l WHERE l.status='promoted' AND c.id=l.promoted_contact_id;
--- Do not send historical imports for thousands of paid standing-line
--- retries when the developer connects a model after loading the edition.
-UPDATE river_job j SET state='cancelled', finalized_at=now()
- FROM activity a WHERE j.kind='standing_line_check'
- AND j.state IN ('available','retryable','scheduled','pending') AND j.args->>'activity_id'=a.id::text
- AND a.source_system IN ('edition','transcript');
 COMMIT;

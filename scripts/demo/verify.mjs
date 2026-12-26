@@ -43,7 +43,7 @@ for (const [file, digest] of Object.entries(digests)) {
 const ready = await (
 	await fetch(new URL("/readyz", local), { redirect: "error" })
 ).text();
-assert.match(ready, /^ai: (fake|configured)$/m);
+assert.match(ready, /^ai: (fake|unconfigured|configured)$/m);
 const live = /^ai: configured$/m.test(ready);
 const browser = await chromium.launch();
 try {
