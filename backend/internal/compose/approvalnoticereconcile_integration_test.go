@@ -256,7 +256,7 @@ func TestNoticeReconciliationRetractsASenderQuestionAnnouncedToAnotherMember(t *
 	}
 	id, staged := a.stage(a.proposerCtx(ids.Nil), t, approvals.StageInput{
 		Kind: approvalsubject.KindCounterparty, ProposedChange: body, DiffHash: "gail",
-		TargetType: counterpartyTargetType, TargetID: mail, Summary: "Add gail@sender.example",
+		TargetType: string(recordTypeActivity), TargetID: mail, Summary: "Add gail@sender.example",
 	})
 	a.deliver(t, staged)
 	if got := a.unreadFor(t, a.e.Rep1); got != 1 {

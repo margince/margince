@@ -34,7 +34,7 @@ func TestSignatureEnrichRequestFencesEveryUntrustedFieldUnderTheMarkerItDeclares
 		ActivityID: ids.NewV7(),
 		Body:       "Thanks!\nBest,\nBob Contact\nCTO, Acme GmbH\n+49 30 1234567",
 	}
-	lines := signatureBlock(cand.Body)
+	lines := signatureBlockFor(cand)
 
 	req := signatureEnrichRequest(cand, lines)
 
@@ -110,7 +110,7 @@ func TestSignatureEnrichRequestMintsAFreshBoundaryPerCall(t *testing.T) {
 func TestSignatureBlockWindow(t *testing.T) {
 	t.Run("quoted history is excluded", func(t *testing.T) {
 		body := "Thanks!\n> On Tue, Alice wrote:\n> old text\nBest,\nBob Contact\nCTO, Acme GmbH\n+49 30 1234567"
-		got := signatureBlock(body)
+		got := signatureBlockFor(contacts.SignatureCandidate{Body: body})
 		if strings.Contains(got, "old text") {
 			t.Fatalf("quoted history leaked into the window: %q", got)
 		}
@@ -125,7 +125,7 @@ func TestSignatureBlockWindow(t *testing.T) {
 			fmt.Fprintf(&b, "prose line %d\n", i)
 		}
 		b.WriteString("Jane Doe\nHead of Ops\n")
-		got := signatureBlock(b.String())
+		got := signatureBlockFor(contacts.SignatureCandidate{Body: b.String()})
 		if lines := strings.Count(got, "\n") + 1; lines > signatureLineCount {
 			t.Fatalf("window holds %d lines, cap is %d", lines, signatureLineCount)
 		}
@@ -135,7 +135,7 @@ func TestSignatureBlockWindow(t *testing.T) {
 	})
 
 	t.Run("an all-quoted body yields nothing", func(t *testing.T) {
-		if got := signatureBlock("> a\n> b\n"); got != "" {
+		if got := signatureBlockFor(contacts.SignatureCandidate{Body: "> a\n> b\n"}); got != "" {
 			t.Fatalf("all-quoted body produced %q, want empty", got)
 		}
 	})
@@ -153,7 +153,7 @@ func TestSignatureBlockIgnoresAnUnmarkedQuotedReply(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			block := signatureBlock(envelope + "Thanks, works for me.\n\nBest\nAlex\n\n" + header + quoted)
+			block := signatureBlockFor(contacts.SignatureCandidate{Body: envelope + "Thanks, works for me.\n\nBest\nAlex\n\n" + header + quoted})
 			if block != "Best\nAlex" {
 				t.Fatalf("window = %q, want only what Alex wrote", block)
 			}
@@ -168,7 +168,7 @@ func TestSignatureBlockOfAForwardHoldsNoneOfTheInnerSignature(t *testing.T) {
 	t.Parallel()
 	body := "From: Alex Buyer <contact@example.com>\nTo: Sam Seller <sam@example.org>\n\n" +
 		"FYI\n\n---------- Forwarded message ---------\nFrom: Kim Vendor <kim@example.net>\n\nKim Vendor\nCEO\n+44 20 7946 0000"
-	if got := signatureBlock(body); got != "FYI" {
+	if got := signatureBlockFor(contacts.SignatureCandidate{Body: body}); got != "FYI" {
 		t.Fatalf("window = %q, want the forwarder's own line only", got)
 	}
 }
@@ -211,7 +211,7 @@ func TestSignatureEnrichSpellsOneVocabularyEverywhere(t *testing.T) {
 		ActivityID: ids.NewV7(),
 		Body:       "Best,\nBob Contact\nCTO, Acme GmbH",
 	}
-	req := signatureEnrichRequest(cand, signatureBlock(cand.Body))
+	req := signatureEnrichRequest(cand, signatureBlockFor(cand))
 
 	for _, spelling := range []struct {
 		where string

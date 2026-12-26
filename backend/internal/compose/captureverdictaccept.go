@@ -26,10 +26,6 @@ import (
 const (
 	// counterpartyProposalKind names the staged offer in the review queue.
 	counterpartyProposalKind = approvalsubject.KindCounterparty
-	// counterpartyTargetType is what the proposal points at: the captured
-	// message, not the sender — the sender has no record yet, which is the
-	// whole question being asked.
-	counterpartyTargetType = "activity"
 	// counterpartyExecutorActor is the principal the accept executes as, in the
 	// contract's declared grammar for captured_by.
 	counterpartyExecutorActor = contacts.CaptureAcceptActor

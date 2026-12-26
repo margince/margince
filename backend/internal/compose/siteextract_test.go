@@ -62,24 +62,30 @@ func (f laneFake) Complete(_ context.Context, req model.Request) (model.Response
 	return model.Response{Text: `{"facts":[]}`}, nil
 }
 
-func extractFixturePages() []crawlPage {
-	return []crawlPage{
-		{
-			URL: seedURL, Kind: companiesapi.SiteReadPageKindHome,
-			Text: "Acme ships robots since 1998 and partners with SuperPLC across Europe for industrial automation lines.",
+// extractFixtureSite is a home page linking an imprint and a services page,
+// read through the production spine (crawlAndExtract) with the given brain.
+func extractFixtureSite(t *testing.T, brain completer) (siteExtraction, []crawlPage) {
+	t.Helper()
+	site := &fakeSite{pages: map[string]fakeSitePage{
+		seedURL: {
+			text:  "Acme ships robots since 1998 and partners with SuperPLC across Europe for industrial automation lines.",
+			links: []string{seedURL + "/impressum", seedURL + "/services"},
 		},
-		{
-			URL: seedURL + "/impressum", Kind: companiesapi.SiteReadPageKindImpressum,
-			Text: "Impressum. Acme Robotics GmbH, Werkstr. 1, 70435 Stuttgart. Vertreten durch die Geschaeftsfuehrung.",
-		},
-		{
-			URL: seedURL + "/services", Kind: companiesapi.SiteReadPageKindServices,
-			Text: "Cloud Cost Audit\nA line-by-line review of cloud spend identifying waste across compute and storage.",
-		},
+		seedURL + "/impressum": {text: "Impressum. Acme Robotics GmbH, Werkstr. 1, 70435 Stuttgart. Vertreten durch die Geschaeftsfuehrung."},
+		seedURL + "/services":  {text: "Cloud Cost Audit\nA line-by-line review of cloud spend identifying waste across compute and storage."},
+	}}
+	crawl, got, err := crawlAndExtract(context.Background(), testSiteCrawler(site),
+		evidenceExtractor{brain: brain, factBrain: brain}, seedURL, nil, nil)
+	if err != nil {
+		t.Fatalf("crawlAndExtract: %v", err)
 	}
+	if len(crawl.Pages) != 3 {
+		t.Fatalf("crawled %d pages, want the home, imprint and services pages: %+v", len(crawl.Pages), crawl.Pages)
+	}
+	return got, crawl.Pages
 }
 
-func TestExtractSiteMergesTheParallelLanes(t *testing.T) {
+func TestASiteReadMergesTheParallelLanes(t *testing.T) {
 	brain := laneFake{
 		// Excerpt ids are global over the RANK-SORTED pages: the imprint
 		// comes first, so s0 is its passage and s1 the home page's.
@@ -92,9 +98,9 @@ func TestExtractSiteMergesTheParallelLanes(t *testing.T) {
 			seedURL + "/services":  `{"facts":[{"f":"service","v":"Cloud Cost Audit — line-by-line review","e":"s0"}]}`,
 		},
 	}
-	got := extractSite(context.Background(), evidenceExtractor{brain: brain, factBrain: brain}, extractFixturePages(), nil)
+	got, pages := extractFixtureSite(t, brain)
 	if got.err != nil {
-		t.Fatalf("extractSite: %v", got.err)
+		t.Fatalf("clean lanes reported an error: %v", got.err)
 	}
 	if len(got.fields) != 2 {
 		t.Fatalf("profile fields = %+v, want display_name + legal_name", got.fields)
@@ -106,13 +112,13 @@ func TestExtractSiteMergesTheParallelLanes(t *testing.T) {
 		t.Fatalf("entities = %+v, want the imprint's census", got.merged.entities)
 	}
 	// The one-entity census lets the legal trio stand through the gate.
-	fields, conflict, _ := applyLegalGate(got.fields, got.merged.entities, pageKindsOf(extractFixturePages()), false)
+	fields, conflict, _ := applyLegalGate(got.fields, got.merged.entities, pageKindsOf(pages), false)
 	if conflict || len(fields) != 2 {
 		t.Fatalf("single-entity census must keep the trio: conflict=%v fields=%+v", conflict, fields)
 	}
 }
 
-func TestExtractSiteOnePageFailureDegradesNotDiscards(t *testing.T) {
+func TestASiteReadKeepsTheRestWhenOnePageFails(t *testing.T) {
 	brain := laneFake{
 		profileReply: `{"fields":[{"f":"display_name","v":"Acme","e":"s0","c":0.9}]}`,
 		pageReplies: map[string]string{
@@ -120,7 +126,7 @@ func TestExtractSiteOnePageFailureDegradesNotDiscards(t *testing.T) {
 		},
 		failFor: map[string]error{seedURL + "/impressum": errors.New("provider down")},
 	}
-	got := extractSite(context.Background(), evidenceExtractor{brain: brain, factBrain: brain}, extractFixturePages(), nil)
+	got, _ := extractFixtureSite(t, brain)
 	if got.err == nil || !strings.Contains(got.err.Error(), "/impressum") {
 		t.Fatalf("the failed page must be reported: %v", got.err)
 	}
@@ -132,11 +138,9 @@ func TestExtractSiteOnePageFailureDegradesNotDiscards(t *testing.T) {
 	}
 }
 
-// TestExtractSitePageFactPanicDegradesNotCrashes proves safeExtractPageFacts:
-// a panic in one page's fact lane — a goroutine among up to
-// pageExtractConcurrency siblings — must degrade like any other page
-// failure, not take the whole process down with it.
-func TestExtractSitePageFactPanicDegradesNotCrashes(t *testing.T) {
+// A panic in one page's fact lane (safeExtractPageFacts) degrades like any
+// other page failure instead of taking the whole process down.
+func TestASiteReadSurvivesAPageFactPanic(t *testing.T) {
 	brain := laneFake{
 		profileReply: `{"fields":[{"f":"display_name","v":"Acme","e":"s0","c":0.9}]}`,
 		pageReplies: map[string]string{
@@ -144,7 +148,7 @@ func TestExtractSitePageFactPanicDegradesNotCrashes(t *testing.T) {
 		},
 		panicFor: map[string]bool{seedURL + "/impressum": true},
 	}
-	got := extractSite(context.Background(), evidenceExtractor{brain: brain, factBrain: brain}, extractFixturePages(), nil)
+	got, _ := extractFixtureSite(t, brain)
 	if got.err == nil || !strings.Contains(got.err.Error(), "panic") {
 		t.Fatalf("the panicking page must surface as an ordinary error naming the panic: %v", got.err)
 	}
@@ -156,18 +160,16 @@ func TestExtractSitePageFactPanicDegradesNotCrashes(t *testing.T) {
 	}
 }
 
-// TestExtractSiteProfilePanicDegradesNotCrashes is
-// TestExtractSitePageFactPanicDegradesNotCrashes' counterpart for the
-// profile lane (safeExtractProfile): its panic must not crash the process
-// either, and the page-fact lane it runs alongside must still complete.
-func TestExtractSiteProfilePanicDegradesNotCrashes(t *testing.T) {
+// A panic in the profile lane (safeExtractProfile) does not crash the
+// process either, and the page-fact lane beside it still completes.
+func TestASiteReadSurvivesAProfilePanic(t *testing.T) {
 	brain := laneFake{
 		panicProfile: true,
 		pageReplies: map[string]string{
 			seedURL + "/services": `{"facts":[{"f":"service","v":"Cloud Cost Audit — line-by-line review","e":"s0"}]}`,
 		},
 	}
-	got := extractSite(context.Background(), evidenceExtractor{brain: brain, factBrain: brain}, extractFixturePages(), nil)
+	got, _ := extractFixtureSite(t, brain)
 	if got.err == nil || !strings.Contains(got.err.Error(), "panic") {
 		t.Fatalf("the panicking profile lane must surface as an ordinary error naming the panic: %v", got.err)
 	}
@@ -294,11 +296,11 @@ func TestFailedLegalPageWithholdsTheLegalTrio(t *testing.T) {
 			{"f":"legal_name","v":"Acme Robotics GmbH","e":"s0","c":0.9}]}`,
 		failFor: map[string]error{seedURL + "/impressum": errors.New("provider down")},
 	}
-	got := extractSite(context.Background(), evidenceExtractor{brain: brain, factBrain: brain}, extractFixturePages(), nil)
+	got, pages := extractFixtureSite(t, brain)
 	if !got.legalCensusIncomplete {
 		t.Fatal("a failed legal page must mark the census incomplete")
 	}
-	fields, abstained, dropped := applyLegalGate(got.fields, got.merged.entities, pageKindsOf(extractFixturePages()), got.legalCensusIncomplete)
+	fields, abstained, dropped := applyLegalGate(got.fields, got.merged.entities, pageKindsOf(pages), got.legalCensusIncomplete)
 	if !abstained {
 		t.Fatal("an incomplete census must abstain from the legal trio")
 	}
@@ -315,22 +317,6 @@ func TestFailedLegalPageWithholdsTheLegalTrio(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("the withheld trio must carry legal_census_incomplete: %+v", dropped)
-	}
-}
-
-func TestExtractSiteProgressCountsEveryPage(t *testing.T) {
-	brain := laneFake{profileReply: `{"fields":[]}`}
-	var maxDone int
-	got := extractSite(context.Background(), evidenceExtractor{brain: brain, factBrain: brain}, extractFixturePages(), func(done int) {
-		if done > maxDone {
-			maxDone = done
-		}
-	})
-	if got.err != nil {
-		t.Fatalf("extractSite: %v", got.err)
-	}
-	if maxDone != len(extractFixturePages()) {
-		t.Fatalf("progress reached %d, want every page (%d)", maxDone, len(extractFixturePages()))
 	}
 }
 

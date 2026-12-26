@@ -22,7 +22,7 @@ func TestOfferCreationRequiresTheCanonicalParentRoute(t *testing.T) {
 			t.Errorf("path %q: %v", path, err)
 		}
 	}
-	raw, _, err := canonicalRESTCall("createOffer", "/v1/deals/"+parent.String()+"/offers", nil, []byte(`{"currency":"EUR","source":"manual"}`), keyBindsTheRetry)
+	raw, _, err := canonicalRESTCall("createOffer", "/v1/deals/"+parent.String()+"/offers", nil, []byte(`{"currency":"EUR","source":"manual"}`))
 	if err != nil {
 		t.Fatal(err)
 	}

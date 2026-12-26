@@ -203,7 +203,7 @@ func TestWithGmailCaptureWiresOrSkips(t *testing.T) {
 	var s Server
 	s.vault = fakeVault{}
 	WithGmailCapture(full, CaptureConfig{})(&s, nil)
-	if !s.wired() {
+	if !connectorsWired(&s) {
 		t.Error("WithGmailCapture(full) with a vault did not wire the connector handlers")
 	}
 	// The one Google app mounts BOTH connectors: gcal must resolve through the
@@ -227,7 +227,7 @@ func TestWithGmailCaptureWiresOrSkips(t *testing.T) {
 	// Fully configured but NO vault → no-op (can't seal the refresh token).
 	var s2 Server
 	WithGmailCapture(full, CaptureConfig{})(&s2, nil)
-	if s2.wired() {
+	if connectorsWired(&s2) {
 		t.Error("WithGmailCapture without a vault should be a no-op")
 	}
 
@@ -235,7 +235,7 @@ func TestWithGmailCaptureWiresOrSkips(t *testing.T) {
 	var s3 Server
 	s3.vault = fakeVault{}
 	WithGmailCapture(GmailConfig{ClientID: "id", ClientSecret: "sec"}, CaptureConfig{})(&s3, nil)
-	if s3.wired() {
+	if connectorsWired(&s3) {
 		t.Error("WithGmailCapture without a state key/base URL should be a no-op")
 	}
 }
@@ -344,4 +344,9 @@ func TestAStoredAppInstallationRefusesConnectRatherThanSigningBlankCredentials(t
 			}
 		})
 	}
+}
+
+// connectorsWired reports whether the Gmail OAuth app is composed for this role.
+func connectorsWired(s *Server) bool {
+	return s.connectorHandlers.registry != nil && s.oauth != nil
 }

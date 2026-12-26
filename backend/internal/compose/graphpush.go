@@ -40,12 +40,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/jobs"
 )
 
-// errNoClientState marks a notification carrying no clientState. Every
-// subscription this system creates sets one, so its absence means the
-// notification belongs to a subscription somebody else made against this URL —
-// unroutable, and nothing a redelivery would fix.
-var errNoClientState = errors.New("graph push: notification carries no clientState")
-
 // errUnroutableDelivery is a delivery that named no mailbox at all — an empty
 // batch, or one whose every entry lacked clientState. Distinct from the
 // single-notification case so a log says which of the two arrived.

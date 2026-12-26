@@ -342,3 +342,14 @@ func TestAMergedThreadKeepsTheHoldEitherHalfCarried(t *testing.T) {
 		t.Fatalf("the merged thread's verdicts are %v, want the hold alone on the surviving key", statuses)
 	}
 }
+
+// threadMergedTables names every table mergeThreadsTx rewrites, for the
+// schema check above to compare against.
+var threadMergedTables = []string{
+	"activity",
+	"activity_sales_state",
+	"capture_thread_verdict",
+	"comms_outbound",
+	"communication_basis",
+	"signal_thread_scan",
+}

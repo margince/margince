@@ -624,3 +624,11 @@ func namesAStage(receipts []deals.CorrectionReceipt) bool {
 	}
 	return false
 }
+
+func wireUUIDs(in []ids.UUID) []openapi_types.UUID {
+	out := make([]openapi_types.UUID, 0, len(in))
+	for _, id := range in {
+		out = append(out, openapi_types.UUID(id))
+	}
+	return out
+}
