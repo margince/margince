@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { mayHoldLiteral } from "../../scripts/lib/literal-text";
+import type { BaseText } from "../base-text";
 import {
   baseWithRenames,
   ledgerFindings as countedFindings,
@@ -23,7 +24,6 @@ import {
 import { type CensusFile, type CensusRule, frontendRoot, git } from "../tree";
 import { badgeNames, isBadgeTag, uncast } from "./badge-spelling.census";
 import { pinnedCountFindings } from "./pinned-count";
-import type { BaseText } from "./story-play-waivers";
 
 export const LEDGER_FILE = "census/badge-jobless-waivers.txt";
 

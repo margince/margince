@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Environment-read gate with a ratchet (plus a waiver list). OPS-CFG-2: config
+# Environment-read gate. OPS-CFG-2: config
 # is read ONCE at the composition root into a typed, validated struct, and
 # everything below it receives its slice by dependency injection rather than
 # reaching for the environment itself. A read under backend/internal is
@@ -19,14 +19,8 @@
 #                       that every package below the root can take a Lookup
 #                       instead of reaching for the environment. Exempting it is
 #                       what makes the rule satisfiable at all
-#
-# The ratchet: scripts/env-read-waivers.txt records each pre-existing offender
-# with its frozen count of reads. A waived file may shrink but never grow; once
-# it reaches zero, its entry must be REMOVED so the file is covered for good.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-
-WAIVERS="scripts/env-read-waivers.txt"
 
 # Files behind the integration tag are the test lane's own composition roots.
 # Detected by the tag rather than by directory name, so a harness that moves
@@ -42,57 +36,23 @@ tagged_integration() {
 #
 # The leading boundary keeps the match to the `os` package itself. Without it a
 # receiver whose name merely ENDS in os — myos.Getenv(, _os.LookupEnv( — is read
-# as a violation, and a gate that cries wolf gets waived rather than fixed.
+# as a violation, and a gate that cries wolf gets ignored rather than fixed.
 ENV_READ='(^|[^[:alnum:]_.])os\.(Getenv|LookupEnv|Environ)\('
 
-report=""
+fail=0
 while IFS= read -r file; do
     case "$file" in
         backend/internal/platform/config/*) continue ;;
     esac
     tagged_integration "$file" && continue
-    # -o counts CALLS, not matching lines: two reads on one physical line are
-    # two reads, and a frozen count must not be satisfiable by joining them.
+    # -o counts CALLS, not matching lines: two reads can share one physical line.
     count=$(grep -oE "$ENV_READ" "$file" | grep -c '' || true)
-    report="${report}${count} ${file}
-"
+    echo "FAIL: $file reads the environment ($count call(s)) below the composition root — OPS-CFG-2: take the value as a parameter and let cmd/ resolve it"
+    fail=1
 done < <(grep -rlE "$ENV_READ" backend/internal --include='*.go' | grep -v '_test\.go$' | sort)
 
-printf '%s' "$report" | awk -v waivers="$WAIVERS" '
-# early-pipe-ok: this program exits only in END, after it has read all its input
-BEGIN {
-  while ((getline line < waivers) > 0) {
-    if (line ~ /^[[:space:]]*#/ || line ~ /^[[:space:]]*$/) continue
-    split(line, a, " ")
-    waived[a[2]] = a[1] + 0
-  }
-  close(waivers)
-}
-NF == 0 { next }
-{
-  reads = $1 + 0
-  file = $2
-  if (file in waived) {
-    seen[file] = 1
-    if (reads > waived[file]) {
-      printf "FAIL: %s now makes %d environment reads (waiver froze it at %d) — OPS-CFG-2 wants fewer, never more\n", file, reads, waived[file]
-      fail = 1
-    }
-  } else {
-    printf "FAIL: %s reads the environment (%d call(s)) below the composition root — OPS-CFG-2: take the value as a parameter and let cmd/ resolve it\n", file, reads
-    fail = 1
-  }
-}
-END {
-  for (f in waived) if (!(f in seen)) {
-    printf "FAIL: waiver entry for %s, which no longer reads the environment — delete its line from %s so the rule re-arms\n", f, waivers
-    fail = 1
-  }
-  if (fail) {
-    printf "FAIL: env-reads — configuration belongs to the composition root (ratcheted via %s)\n", waivers
+if [[ "$fail" -ne 0 ]]; then
+    echo "FAIL: env-reads — configuration belongs to the composition root"
     exit 1
-  }
-  n = 0; for (f in waived) n++
-  printf "OK: env-reads — no new environment read below the composition root (waivers: %d)\n", n
-}
-'
+fi
+echo "OK: env-reads — no environment read below the composition root"

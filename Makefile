@@ -1718,8 +1718,7 @@ test-census-changed-packages:
 	@bash scripts/census-changed-packages.test.sh
 
 ## env-reads — OPS-CFG-2: configuration is read once at the composition root,
-## never by a package below it (ratcheted via scripts/env-read-waivers.txt;
-## pre-existing offenders may shrink, never grow).
+## never by a package below it. Any such read fails.
 env-reads:
 	@./scripts/check-env-reads.sh
 
@@ -1749,14 +1748,12 @@ test-strict-lint-packages:
 test-golangci-guard:
 	@./scripts/test-run-golangci.sh
 
-## go-file-length — hard 500-LOC cap on hand-written Go files, ratcheted via
-## scripts/go-file-length-waivers.txt (pre-existing offenders may shrink,
-## never grow).
+## go-file-length — hard 500-LOC cap on hand-written Go files.
 go-file-length:
 	@./scripts/check-go-file-length.sh
 
 ## fe-file-length — the same cap on frontend sources (1000 for a test or a
-## story), ratcheted via scripts/fe-file-length-waivers.txt. Its counterpart
+## story). Its counterpart
 ## above held one half of the product while the other could grow without limit.
 fe-file-length:
 	@./scripts/check-fe-file-length.sh
@@ -1809,11 +1806,8 @@ test-ci-test-budget:
 	@./scripts/test-ci-test-budget.sh
 
 ## test-fe-file-length — the length gate's own test, a separate target like
-## every other gate-plus-test pair here. The RATCHET is what it holds: a waived
-## file that grew, one that came back under the cap with its entry standing,
-## and an entry for a file that is gone are three refusals nobody meets until
-## they fire, and none can be exercised against the real tree, where each would
-## be a real failure.
+## every other gate-plus-test pair here. No refusal can be exercised against the
+## real tree, where each would be a real failure.
 test-fe-file-length:
 	@./scripts/check-fe-file-length.test.sh
 

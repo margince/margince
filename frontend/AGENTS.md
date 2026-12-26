@@ -148,8 +148,7 @@ When you write or touch a screen test:
 - A test that passes only when it has the machine to itself is not ready. Run the file by itself and
   inside `make fe-unit`, and check the two against each other.
 - Test files split at 1000 lines, the same limit the Go test trees hold. `make fe-file-length` holds
-  it: a file already over the limit keeps its fixed count in `../scripts/fe-file-length-waivers.txt`,
-  and that count may only go down.
+  it, with no list of allowed files.
 
 ## Where a frontend test goes
 
@@ -174,9 +173,8 @@ A `play` that only opens a state says `// state: <why no prop reaches it>`. Each
 |---|---|---|---|---|---|---|
 | a box, scroll, overflow, wrap | focus through a portal or the top layer | what a key does | real positions or a `DataTransfer` | `contentEditable`, the selection | `:hover`, `:focus-within` | `var()`, `color-mix()` |
 
-`census/rules/story-play-tags.census.ts` fails a `play` with no tag or a wrong one. Older plays wait
-in `census/story-play-tags-waivers.txt`, which only shrinks. Tag one you touch, or move its check
-down a layer; remove its line and lower `WAIVED_PLAYS` by one.
+`census/rules/story-play-tags.census.ts` fails a `play` with no tag or a wrong one. Tag it, or move
+its check down a layer.
 
 ## Build for the browsers in `.browserslistrc`
 
