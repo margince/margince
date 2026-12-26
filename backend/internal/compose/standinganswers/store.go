@@ -53,6 +53,8 @@ func (a Store) MyAnswerTx(ctx context.Context, tx pgx.Tx, spec string) (agentgra
 	}, true, nil
 }
 
+// RecordAnswerTx writes the acting rep's answer, and settles what they were told
+// once nothing of theirs is stopped.
 func (a Store) RecordAnswerTx(ctx context.Context, tx pgx.Tx, answer agentgrant.Answer) error {
 	if err := runner.RecordStandingGrantTx(ctx, tx, answer); err != nil {
 		return err
@@ -60,10 +62,13 @@ func (a Store) RecordAnswerTx(ctx context.Context, tx pgx.Tx, answer agentgrant.
 	return a.ResumedTx(ctx, tx)
 }
 
+// RenewAnswerTx names the credential that replaces the one a yes lost.
 func (a Store) RenewAnswerTx(ctx context.Context, tx pgx.Tx, spec string, passport ids.PassportID) error {
 	return runner.RenewGrantTx(ctx, tx, spec, passport)
 }
 
+// ResumedTx settles what the acting rep was told about a stop, once nothing of
+// theirs is stopped.
 func (a Store) ResumedTx(ctx context.Context, tx pgx.Tx) error {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID.IsZero() {
@@ -72,6 +77,7 @@ func (a Store) ResumedTx(ctx context.Context, tx pgx.Tx) error {
 	return overnightnotice.SettleTx(ctx, tx, ids.From[ids.UserKind](actor.UserID), a.specs)
 }
 
+// DeclineNamingTx turns off what the acting rep allowed with one credential of theirs.
 func (a Store) DeclineNamingTx(ctx context.Context, tx pgx.Tx, passport ids.PassportID) error {
 	if err := runner.DeclineGrantsNamingTx(ctx, tx, passport); err != nil {
 		return err
@@ -79,6 +85,7 @@ func (a Store) DeclineNamingTx(ctx context.Context, tx pgx.Tx, passport ids.Pass
 	return a.ResumedTx(ctx, tx)
 }
 
+// WithdrawMemberTx turns off every yes of a member who leaves.
 func (a Store) WithdrawMemberTx(ctx context.Context, tx pgx.Tx, member ids.UserID) error {
 	return runner.WithdrawMemberGrantsTx(ctx, tx, member)
 }

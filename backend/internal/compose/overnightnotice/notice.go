@@ -156,8 +156,8 @@ func SettleTx(ctx context.Context, tx pgx.Tx, member ids.UserID, specs []string)
 }
 
 // WriteMail is the body of the notice's email, in the reader's language.
-func WriteMail(body *emailview.Content, notice notices.Notice, base string, copy mailcopy.Copy) {
-	body.Paragraph(notice.InLanguage(textlang.Lang(copy.Language)).Body)
-	body.Paragraph(copy.OvernightStoppedStart)
-	body.Action(copy.OvernightStoppedOpen, mailcopy.Destination(base, mailcopy.BriefMorningFragment))
+func WriteMail(body *emailview.Content, notice notices.Notice, base string, text mailcopy.Copy) {
+	body.Paragraph(notice.InLanguage(textlang.Lang(text.Language)).Body)
+	body.Paragraph(text.OvernightStoppedStart)
+	body.Action(text.OvernightStoppedOpen, mailcopy.Destination(base, mailcopy.BriefMorningFragment))
 }
