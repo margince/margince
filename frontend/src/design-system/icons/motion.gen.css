@@ -2253,7 +2253,7 @@
   }
 }
 @keyframes icon-calendar-remove-u {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -2276,7 +2276,7 @@
   }
 }
 @keyframes icon-calendar-remove-v {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -2398,7 +2398,7 @@
   }
 }
 @keyframes icon-checkbox-k {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -2421,7 +2421,7 @@
   }
 }
 @keyframes icon-checklist-k {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -2507,7 +2507,7 @@
   }
 }
 @keyframes icon-clipboard-check-t {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -2624,7 +2624,7 @@
   }
 }
 @keyframes icon-cloud-off-l {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -2792,7 +2792,7 @@
   }
 }
 @keyframes icon-contract-s {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -3673,7 +3673,7 @@
   }
 }
 @keyframes icon-heading-2-l {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -3696,7 +3696,7 @@
   }
 }
 @keyframes icon-heading-2-n {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -3744,7 +3744,7 @@
   }
 }
 @keyframes icon-heart-pulse-l {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -3919,7 +3919,7 @@
   }
 }
 @keyframes icon-id-card-l {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -4007,7 +4007,7 @@
   }
 }
 @keyframes icon-integration-u {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -4030,7 +4030,7 @@
   }
 }
 @keyframes icon-integration-v {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -4232,7 +4232,7 @@
   }
 }
 @keyframes icon-mail-block-u {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -4255,7 +4255,7 @@
   }
 }
 @keyframes icon-mail-block-v {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -4379,7 +4379,7 @@
   }
 }
 @keyframes icon-note-l {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -5064,7 +5064,7 @@
   }
 }
 @keyframes icon-report-chart-t {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -5535,7 +5535,7 @@
   }
 }
 @keyframes icon-shield-off-l {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -5623,7 +5623,7 @@
   }
 }
 @keyframes icon-sticky-note-l {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);
@@ -5824,7 +5824,7 @@
   }
 }
 @keyframes icon-table-a {
-  0%,0% {
+  0% {
     stroke-dashoffset: 0;
     opacity: 1;
     animation-timing-function: var(--ease-icon-leave);

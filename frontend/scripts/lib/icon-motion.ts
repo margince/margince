@@ -121,7 +121,9 @@ function frameText(id: string, body: string): string {
           property === "animation-timing-function" ? curve(id, value) : value;
         return `    ${property}: ${written};\n`;
       });
-      return `  ${head} {\n${lines.join("")}  }\n`;
+      // A copied file may name one step twice, as in `0%,0%`.
+      const steps = [...new Set(split(head, ","))].join(",");
+      return `  ${steps} {\n${lines.join("")}  }\n`;
     })
     .join("");
 }

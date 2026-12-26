@@ -119,6 +119,18 @@ describe("reading one SVG", () => {
     );
   });
 
+  it("names a step of a motion once where the file repeats it", () => {
+    const { frames } = readIcon(
+      "probe",
+      "drawn",
+      svg(
+        ":hover .a{animation:pxi-go .5s}@keyframes pxi-go{0%,0%{opacity:.5}40%,60%{opacity:1}}",
+        line,
+      ),
+    );
+    expect(frames.get("icon-go")).toMatch(/^ {2}0% \{[^}]+\}\n {2}40%,60% \{/);
+  });
+
   it.each([
     ["a script", svg("", "<script>alert(1)</script>")],
     ["an event handler", svg("", '<path onclick="x()" d="M1 1"/>')],
