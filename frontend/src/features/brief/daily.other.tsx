@@ -25,6 +25,8 @@ import { earliest, rowKey } from "./home.otherdue";
 import { OtherRow, withHeld } from "./home.otherwork";
 import { currentRows, housekeeping } from "./home.queue";
 
+import { useHomeSectionVisible } from "./home.sections";
+
 type WorklistItem = components["schemas"]["WorklistItem"];
 
 type SectionRead = Parameters<typeof useSectionView>[2];
@@ -119,8 +121,10 @@ export function DailyOther({
   const [expanded, setExpanded] = useState<Partial<Record<Group, boolean>>>({});
   const [held, setHeld] = useState<Held>(new Map());
   const [params] = useUrlParams();
+  const queueVisible = useHomeSectionVisible("work_queue");
+  const pipelineVisible = useHomeSectionVisible("pipeline");
   const shown = frontDeals(
-    ownDeals(data?.deals ?? []),
+    pipelineVisible ? ownDeals(data?.deals ?? []) : [],
     params.get(DEAL_PARAM) ?? undefined,
   );
   const covered = new Set(
@@ -142,7 +146,7 @@ export function DailyOther({
       !(
         item.source === "task" &&
         !item.batch &&
-        (covered.has(item.id) || featured?.has(item.id))
+        (covered.has(item.id) || (queueVisible && featured?.has(item.id)))
       ),
   );
   const rows = withHeld(today, held);

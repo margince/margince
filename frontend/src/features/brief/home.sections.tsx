@@ -2,14 +2,35 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ExtensionDescriptor } from "@composition/extensions";
-import { type ComponentType, Fragment, type ReactNode, Suspense } from "react";
+import {
+  type ComponentType,
+  createContext,
+  Fragment,
+  type ReactNode,
+  Suspense,
+  useContext,
+} from "react";
 import { PendingBody } from "../../design-system/atoms";
 import { CardBoundary } from "../../design-system/cardboundary";
 import { useT } from "../../i18n";
-import { type ExtensionHomeSection, homeLayout } from "../../lib/extensionhome";
+import {
+  type ExtensionHomeSection,
+  type HomeSlot,
+  homeLayout,
+} from "../../lib/extensionhome";
 import type { ExtensionHomeRegistry } from "../../lib/extensions";
 import { composedHomes } from "../../lib/extensionscreens";
 import { useMe } from "../../lib/session";
+
+const Layout = createContext<readonly HomeSlot[] | null>(null);
+
+export function useHomeSectionVisible(section: ExtensionHomeSection) {
+  const slots = useContext(Layout);
+  return (
+    slots === null ||
+    slots.some((slot) => slot.kind === "core" && slot.section === section)
+  );
+}
 
 /**
  * A section a unit adds to Home, drawn as the core draws its own. A render
@@ -47,9 +68,10 @@ export function HomeSections({
   components?: ExtensionHomeRegistry;
 }>) {
   const me = useMe();
+  const slots = homeLayout(me.data, components, registry);
   return (
-    <>
-      {homeLayout(me.data, components, registry).map((slot) =>
+    <Layout.Provider value={slots}>
+      {slots.map((slot) =>
         slot.kind === "core" ? (
           <Fragment key={slot.section}>{parts[slot.section]}</Fragment>
         ) : (
@@ -60,7 +82,7 @@ export function HomeSections({
           />
         ),
       )}
-    </>
+    </Layout.Provider>
   );
 }
 
