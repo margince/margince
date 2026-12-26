@@ -212,10 +212,10 @@ class Editions(unittest.TestCase):
     def test_evidence(self):
         for locale in LOCALES:
             data = build(locale, date(2028, 2, 27))
-            people = data["contacts"] + data["leads"]
-            names = [p["full_name"] for p in people] + [s["display_name"] for s in data["seats"]]
+            identities = data["contacts"] + data["leads"]
+            names = [p["full_name"] for p in identities] + [s["display_name"] for s in data["seats"]]
             self.assertEqual(len(names), len({name.split()[-1].casefold() for name in names}))
-            for p in people:
+            for p in identities:
                 self.assertEqual(data["accounts"][p["account"]]["domain"], p["email"].split("@")[1])
                 self.assertTrue(p["title"])
             for company in data["accounts"]:

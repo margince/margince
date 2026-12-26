@@ -11,7 +11,7 @@ WITH counts(name,actual,wanted) AS (
     ('distinct contact surnames',(SELECT count(DISTINCT lower(last_name)) FROM contact),1200),
     ('distinct mailboxes',(SELECT count(DISTINCT lower(email)) FROM (
        SELECT email FROM contact_email WHERE is_primary UNION ALL SELECT email FROM lead WHERE status<>'promoted'
-    ) people),1850),
+    ) identities),1850),
     ('employers',(SELECT count(DISTINCT contact_id) FROM relationship WHERE company_id IS NOT NULL),1200),
     ('contacts with mail',(SELECT count(DISTINCT x.contact_id) FROM activity_link x JOIN activity a
       ON a.id=x.activity_id WHERE a.kind='email' AND a.source_system='edition'),1200),

@@ -85,8 +85,8 @@ def stakeholders(seed, uid, deal):
     # The silent accounts intentionally have no confirmed decision maker.
     if account not in range(1, 40, 5):
         roles.append((350 + account, "economic_buyer"))
-    for person, role in roles:
-        contact = seed.keys[f"contact{person}"]
+    for contact_index, role in roles:
+        contact = seed.keys[f"contact{contact_index}"]
         row = existing.get(contact)
         if not row:
             seed.request(
@@ -103,23 +103,23 @@ def customer_words(seed, data):
     # A rep records the buyer's own words. No extraction result or model
     # attribution is supplied, and every quote opens its source activity.
     for event in history(data):
-        person = event["links"].get("contact")
-        if event["kind"] != "email" or event["outbound"] or person is None:
+        contact_index = event["links"].get("contact")
+        if event["kind"] != "email" or event["outbound"] or contact_index is None:
             continue
-        key = f"priority{person}"
+        key = f"priority{contact_index}"
         if key in seed.keys or event["index"] in (1, 2, 3, 4, 5):
             continue
         quote = event["body"].split("\n")[0]
         kind = "priority"
-        if event["index"] == 6 or (person < 40 and person % 5 == 4):
+        if event["index"] == 6 or (contact_index < 40 and contact_index % 5 == 4):
             kind = "decision_process"
-        elif person < 40 and person % 5 == 2 and event["index"] < 48:
+        elif contact_index < 40 and contact_index % 5 == 2 and event["index"] < 48:
             kind = "decision"
         elif "deal" in event["links"] and data["deals"][event["links"]["deal"]]["stage"] in ("Won", "Lost"):
-            kind = "decision" if person < 350 else "priority"
+            kind = "decision" if contact_index < 350 else "priority"
         source = seed.keys["email" + str(event["index"])]
         seed.create(
             key,
-            "contacts/" + seed.keys[f"contact{person}"] + "/claims",
+            "contacts/" + seed.keys[f"contact{contact_index}"] + "/claims",
             dict(kind=kind, body=quote, source_activity_id=source, source_quote=quote),
         )

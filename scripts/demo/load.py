@@ -275,7 +275,7 @@ class Seed:
             contact = self.request(path)
             first, last = lead["full_name"].split()
             if contact["full_name"] != lead["full_name"]:
-                raise ValueError("Promotion linked a different person")
+                raise ValueError("Promotion linked a different contact")
             self.request(path, dict(first_name=first, last_name=last), "PATCH", contact["version"])
             self.save(key, uid)
 

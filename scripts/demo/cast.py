@@ -13,7 +13,7 @@ Ines Lasse Maja Vân Theo Ánh Jule Nora Jana Elias Noah Lara Vy Khôi Amelie
 Luis Jonas Frida Anja Mira Tâm Armin Isabel Thảo Silas Amira David Zoë Iris
 Layla Owen Mai Simon Alma Pablo Finn Mina Oanh Lucien Oliver Jan Lâm Ken""".split()
 
-# Story dialogue addresses these people by their given names.
+# Story dialogue addresses these buyers by their given names.
 CAST = {
     40: "Ada",
     41: "Elin",

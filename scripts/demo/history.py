@@ -182,13 +182,13 @@ def _events(data, replay):
         greetings[key] = greetings.get(key, 0) + 1
     n = 48
     for lead, age, lines in lead_mail(data, tr, at):
-        person = data["leads"][lead]
-        account = person["account"]
+        buyer = data["leads"][lead]
+        account = buyer["account"]
         company = data["accounts"][account]
         subject = company["display_name"] + " · " + company["product"]
         first = n
         for offset, (outbound, text) in enumerate(lines):
-            name = person["full_name"]
+            name = buyer["full_name"]
             body = (
                 tr("Hello |Hallo |Chào ")
                 + (name if greetings[account, name.split()[0]] > 1 else name.split()[0])
@@ -255,8 +255,8 @@ def _events(data, replay):
     for j in range(COUNTS["email"] - n):
         pair = j // 2
         c = pair % len(contacts)
-        person = contacts[c]
-        account = person["account"]
+        buyer = contacts[c]
+        account = buyer["account"]
         company = data["accounts"][account]
         age = before_decision(account, c) + pair // len(contacts) * 50
         rounds = [(None, *QUESTIONS[company["sector"]]), *EXCHANGES]
@@ -264,7 +264,7 @@ def _events(data, replay):
             (pair // len(contacts) + (0 if c < 350 else 1 if c < 700 else 2)) % len(rounds)
         ]
         outbound = j % 2 == 1
-        name = person["full_name"]
+        name = buyer["full_name"]
         qty = 4 + pair * 7 % 53
         topic = tr(title) if title else company["product"]
         subject = topic + " · " + company["display_name"] + " · " + at(-age)
@@ -319,12 +319,12 @@ def _events(data, replay):
             # The chat books the meeting, the call confirms it and the note records its result.
             sequence = j // 2 - 3 if kind == "message" else j - start
             c = (sequence * 37 + 12) % len(contacts)
-            person = contacts[c]
-            account = person["account"]
+            buyer = contacts[c]
+            account = buyer["account"]
             company = data["accounts"][account]
             question, answer = [tr(line).format(qty=4 + c * 7 % 53) for line in QUESTIONS[company["sector"]]]
             age = before_decision(account, c)
-            name = person["full_name"]
+            name = buyer["full_name"]
             city = company["address"]["city"]
             subject = company["product"] + " · " + name
             outbound = kind == "message" and j % 2 == 1
