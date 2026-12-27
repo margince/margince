@@ -276,6 +276,7 @@ export function priorityWords(
   if (story) return story;
   const name = rec.lead?.name ?? rec.deal?.name;
   const reviewed = (text: string) => {
+    if (rec.item?.source === "task" && text === rec.item.title) return text;
     const copy = reviewCopy(text, name, rec.deal?.company?.name);
     return copy && !rec.priorityOnly ? reviewDates(copy, locale) : copy;
   };
