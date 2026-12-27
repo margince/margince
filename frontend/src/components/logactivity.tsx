@@ -95,7 +95,9 @@ export function LogActivityForm({
   onlyNotes?: boolean;
   initialDraft?: Readonly<
     Pick<ActivityDraft, "subject" | "body"> &
-      Partial<Pick<ActivityDraft, "taskType" | "aiAssisted" | "assigneeId">>
+      Partial<
+        Pick<ActivityDraft, "taskType" | "aiAssisted" | "assigneeId" | "day">
+      >
   >;
 
   sourceActivityId?: string;
@@ -314,8 +316,6 @@ export function LogActivityForm({
           value={draft.taskType}
           onChange={(taskType) => setField({ taskType })}
         />
-        {/* One date box, prefilled with today: a task's due date, otherwise the
-          day it happened (occurredFields), whose hint explains the cap. */}
         <Field
           label={draft.kind === "task" ? t("log.dueAt") : t("log.date")}
           hint={draft.kind === "task" ? undefined : t("log.dateHint")}

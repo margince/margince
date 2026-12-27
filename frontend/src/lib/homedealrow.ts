@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { instantAgo } from "../format/activitywhen";
 import { calendarDay, taskDueZone } from "../format/calendarday";
 import { calendarDaysUntil } from "../format/daysuntil";
 import {
@@ -10,7 +11,6 @@ import {
 } from "../format/format";
 import { relativeTimeFormat } from "../format/formatters";
 import { shortNameOf } from "../format/nametitle";
-import { formatRelativeTime } from "../format/relativetime";
 import type { Locale, Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { looksLikeEmail } from "./emailshape";
@@ -312,7 +312,9 @@ function asksForAStep(row: HomeDealRow, words: string | undefined): boolean {
 function ownWords(row: HomeDealRow): string | undefined {
   const { sentence } = row;
   const text =
-    sentence.made_by === "model" ? reviewCopy(sentence.text) : sentence.text;
+    sentence.made_by === "model"
+      ? reviewCopy(sentence.text, undefined, row.company?.name)
+      : sentence.text;
   if (!text) return row.source.task_title;
   // The live due time outlasts the relative date written in the brief.
   if (
@@ -390,16 +392,17 @@ export function colleagueNotes(
 /** What a colleague has done on the deal, said without their content. */
 export function exchangeNotes(
   row: HomeDealRow,
-  { t, locale, now }: RowWords,
+  words: RowWords,
 ): HomeRowNote[] {
   const notes: HomeRowNote[] = [];
+  const { t } = words;
   const last = row.colleague?.last_contact;
   if (last) {
     notes.push({
       tone: "info",
       text: t(CONTACT_KIND[last.kind] ?? "home.colleague.contacted", {
         name: colleagueName(row, last.by) ?? t("deal.facts.colleague"),
-        when: formatRelativeTime(last.at, locale, new Date(now)),
+        when: instantAgo(last.at, words),
       }),
     });
   }
@@ -409,7 +412,7 @@ export function exchangeNotes(
       tone: "info",
       text: t("home.colleague.holder", {
         name: colleagueName(row, holder.by) ?? t("magic.by.colleague"),
-        when: formatRelativeTime(holder.at, locale, new Date(now)),
+        when: instantAgo(holder.at, words),
       }),
     });
   }

@@ -16,14 +16,39 @@ function keep(line: string) {
   return !internal.some((pattern) => pattern.test(line));
 }
 
-export function reviewCopy(text?: string | null, name?: string) {
+// Only a verified account name is safe to move. "Check with Alex" names a person to ask.
+export function decisionTitle(
+  text: string,
+  company?: string,
+  subject = company,
+) {
+  const prefix = `Check ${company} whether to `;
+  if (!company || !text.startsWith(prefix)) return text;
+  const [choice, ...reason] = text.slice(prefix.length).split("\n");
+  if (!choice?.includes(" or ") || /[.!?]/u.test(choice)) return text;
+  return [`${subject} — should we ${choice}?`, ...reason].join("\n");
+}
+
+export function reviewCopy(
+  text?: string | null,
+  name?: string,
+  company?: string,
+) {
   const copy = text?.trim();
   if (!copy) return;
   const prefix = name && copy.startsWith(`${name} — `) ? `${name} — ` : "";
-  const lines = copy.slice(prefix.length).split(/\n+|(?<=[.!?])\s+(?=\p{Lu})/u);
-  if (lines.every(keep)) return copy;
-  const kept = lines.filter(keep).join(" ");
-  return kept ? prefix + kept : undefined;
+  const kept = copy
+    .slice(prefix.length)
+    .split("\n")
+    .map((line) => {
+      const parts = line.split(/(?<=[.!?])\s+(?=\p{Lu})/u);
+      return parts.every(keep) ? line : parts.filter(keep).join(" ");
+    })
+    .join("\n")
+    .trim();
+  if (!kept) return;
+  const title = decisionTitle(kept, company, prefix ? name : company);
+  return title === kept ? prefix + kept : title;
 }
 
 // Only normalize dates embedded in German model prose. Quotes and seller notes are verbatim.

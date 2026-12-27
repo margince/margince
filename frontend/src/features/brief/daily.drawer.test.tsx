@@ -339,6 +339,10 @@ it("offers no customer draft for a recommendation to check a deal", async () => 
   expect(
     within(drawer).queryByRole("button", { name: en["daily.draft.self"] }),
   ).toBeNull();
+  await user.click(
+    within(drawer).getByRole("button", { name: en["daily.check.history"] }),
+  );
+  expect(window.location.hash).toContain(`/deals/${A}?tab=history`);
   expect(modelAsks(calls)).toEqual([]);
 });
 

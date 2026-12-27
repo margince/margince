@@ -19,6 +19,7 @@ import { dealHref, dealWords, readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { homeDealsKey } from "../../lib/homedeals";
 import { useOpenTasks } from "../../lib/opentasks";
+import { reviewCopy } from "../../lib/reviewcopy";
 import { useViewerId } from "../../lib/session";
 import { useWorkWords } from "../../lib/workrow";
 import { conciseDealName } from "./daily.pipeline";
@@ -39,7 +40,9 @@ function taskDraft(
   question: string | undefined,
 ) {
   const suggested =
-    row.sentence.made_by === "model" ? row.sentence.text.trim() : "";
+    row.sentence.made_by === "model"
+      ? (reviewCopy(row.sentence.text, undefined, row.company?.name) ?? "")
+      : "";
   const who = check && colleague(row);
   if (who && check && question)
     return {
@@ -47,6 +50,7 @@ function taskDraft(
       body: question,
       assigneeId: who.id,
       taskType: "review" as const,
+      ...(!row.due && { day: "" }),
     };
   const [headline, ...details] = suggested.split("\n");
   return suggested
@@ -58,6 +62,7 @@ function taskDraft(
             : suggested,
         aiAssisted: true,
         taskType: "review" as const,
+        ...(!row.due && { day: "" }),
       }
     : undefined;
 }
