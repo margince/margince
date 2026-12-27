@@ -37,7 +37,6 @@ export type RowKit = Readonly<{
   toggle: (id: string) => void;
   /** The deal a mailed link selects. */
   linked: string | undefined;
-  /** Deals the story or the list beside it already tells. */
 }>;
 
 type RowProps = Readonly<{ row: HomeDealRow; kit: RowKit }>;
