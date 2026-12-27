@@ -64,6 +64,7 @@
   padding: var(--padPanel);
   border-block-start: 1px solid var(--borderSubtle);
   border-inline-start: 1px solid var(--borderSubtle);
+  background: transparent;
 }
 .brief-report-tile-label {
   color: var(--textSecondary);
@@ -262,7 +263,7 @@
 /* The rep's own work per day: stacked columns beside a key that totals each kind. */
 .brief-weekly-activity {
   display: grid;
-  margin-block-end: var(--space-4);
+  margin-block-end: var(--space-3);
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: var(--space-5);

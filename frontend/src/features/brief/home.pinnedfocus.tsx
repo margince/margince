@@ -3,7 +3,6 @@
 
 import { WorkDetailHead } from "../../components/workdetail";
 import { Voice } from "../../design-system/voice";
-import { VoiceBlock } from "../../design-system/voiceblock";
 import { colleagueNotes, dealStateWord } from "../../lib/homedealrow";
 import { useRowWords } from "../../lib/rowwords";
 import type { LiveEntry, Pinned } from "./home.pinned";
@@ -28,9 +27,9 @@ export function HomePinnedFocus({
   return (
     <>
       <WorkDetailHead above={pinned.contact} title={pinned.target.name} />
-      <VoiceBlock>
+      <div className="home-lead-say">
         <Voice kind="insight">{pinned.said}</Voice>
-      </VoiceBlock>
+      </div>
       <div className="work-detail-captions" role="status">
         <p className="home-row-held">
           {reads

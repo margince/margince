@@ -84,9 +84,11 @@ it("tells a website form lead's source and arrival day, and marks the advice as 
   expect(kicker).toContain(
     activityDay(arrivedAt, "instant", "en", browserZone(), formatDateAbbrev),
   );
-  // The paper draws no bubble, so the badge is the one mark of the AI.
-  expect(screen.getByText(en["daily.priority.suggestedByAi"])).toBeTruthy();
-  expect(document.querySelectorAll(".daily-lead .badge-ai")).toHaveLength(1);
+  // The paper draws no bubble, so this plain label is the one mark of the AI.
+  expect(screen.getAllByText(en["daily.priority.suggestedByAi"])).toHaveLength(
+    1,
+  );
+  expect(document.querySelector(".daily-lead .badge-ai")).toBeNull();
   expect(screen.queryByText(en["trust.agentUnnamed"])).toBeNull();
 });
 

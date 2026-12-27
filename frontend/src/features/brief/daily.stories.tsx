@@ -383,7 +383,7 @@ export const MorningStrip: Story = {
         <div className="daily-plate">
           <DailyCity />
           <DailyWordmark />
-          <NewTask />
+          <NewTask variant="link" />
         </div>
       </header>
       <DailyWeek

@@ -7,7 +7,6 @@ import { LeadArrival } from "../../components/leadinquiry";
 import { LeadSpam } from "../../components/leadspam";
 import { TheirMessage } from "../../components/theirmessage";
 import {
-  WorkDetailDue,
   WorkDetailFold,
   WorkDetailHead,
   WorkDetailVerbs,
@@ -78,12 +77,12 @@ export function LeadFocus({
           }
           title={<AppLink href={leadHref(lead)}>{lead.name}</AppLink>}
           mark={score.mark}
+          due={due}
         />
       </div>
-      <DealSay
-        words={lineSaysIt ? {} : leadWords(lead, t)}
-        label={due && <WorkDetailDue due={due} />}
-      />
+      <div className="home-lead-say">
+        <DealSay words={lineSaysIt ? {} : leadWords(lead, t)} />
+      </div>
       {waits && <LeadMessage lead={lead} />}
       <WorkDetailVerbs>
         {/* An unassigned lead is kept or handed on first, which LeadAction offers. */}

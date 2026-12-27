@@ -218,7 +218,7 @@ it("offers an unassigned lead to be opened first and handed on second, on its ca
     expect(
       within(card).getByRole("button", { name: `Open lead: ${name}` })
         .classList,
-    ).toContain("btn-ghost");
+    ).toContain("btn-primary");
   }
   await user.click(
     screen.getByRole("button", { name: "Open lead: Phone Lead" }),

@@ -5,23 +5,19 @@ import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
 import { api } from "../../api/client";
 import { bundleKinds } from "../../components/marginchanges";
-import { ReceiptVerbs } from "../../components/receiptverbs";
 import { AppLink } from "../../design-system/applink";
 import { ArrowRight, ChevronDown, ChevronUp } from "../../design-system/icons";
-import { formatDateTime, formatNumber } from "../../format/format";
+import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { Receipt } from "../../lib/handled";
 import type { HomeDone } from "../../lib/homedone";
 import { homeDoneKey } from "../../lib/homedone";
 import { unwrap } from "../../lib/problem";
-import { isOpenReceipt } from "../../lib/receiptstate";
 import { useViewerId } from "../../lib/session";
-import { useViewerZone } from "../../lib/viewerzone";
-import { usePhoneViewport } from "../../lib/viewport";
 import { worklistHistoryHref } from "../../lib/worklistrouting";
-import { ChangeRow, ChangeWhat, changeWhen } from "./brief.doneforyou.change";
+import { ChangeRow, ChangeWhat } from "./brief.doneforyou.change";
 import { dailyChangeHref } from "./daily.pages";
-import { SectionHead, ShowMore } from "./daily.section";
+import { SectionHead } from "./daily.section";
 
 type ChangedDeal = {
   id: string;
@@ -71,12 +67,12 @@ export function DailyDone({ children }: Readonly<{ children: ReactNode }>) {
   const t = useT();
   const title = useId();
   return (
-    <section aria-labelledby={title}>
+    <section className="daily-done" aria-labelledby={title}>
       <SectionHead
         id={title}
         title={t("brief.done.title")}
         more={
-          <AppLink className="daily-arrow-link" href={worklistHistoryHref()}>
+          <AppLink className="daily-foot" href={worklistHistoryHref()}>
             {t("brief.done.history")}
           </AppLink>
         }
@@ -181,44 +177,25 @@ const nameable = (receipt: Receipt | undefined) => {
   );
 };
 
-/** How many changed deals show before "Show N more"; a phone starts with one fewer. */
-const SHOWN = 3;
-const SHOWN_ON_PHONE = 2;
-
-/** Each deal Margince changed: what moved, its Undo, and behind it why. */
+/** Each deal Margince changed, on one line; behind it the reason, Undo and the way to all of them. */
 export function DoneLines({ data }: Readonly<{ data: HomeDone }>) {
   const t = useT();
-  const listId = useId();
   const [openId, setOpenId] = useState<string>();
-  const [whole, setWhole] = useState(false);
-  const limit = usePhoneViewport() ? SHOWN_ON_PHONE : SHOWN;
   const rows = changedDeals(data);
   if (!rows.length)
     return <p className="daily-foot">{t("worklist.handled.hiddenRecord")}</p>;
   return (
-    <>
-      <ul
-        className="daily-done-lines"
-        id={listId}
-        aria-label={t("brief.done.dealsLabel")}
-      >
-        {(whole ? rows : rows.slice(0, limit)).map((row) => (
-          <DoneLine
-            key={row.id}
-            row={row}
-            data={data}
-            open={openId === row.id}
-            onToggle={() => setOpenId(openId === row.id ? undefined : row.id)}
-          />
-        ))}
-      </ul>
-      <ShowMore
-        hidden={rows.length - limit}
-        open={whole}
-        controls={listId}
-        onToggle={() => setWhole(!whole)}
-      />
-    </>
+    <ul className="daily-done-lines" aria-label={t("brief.done.dealsLabel")}>
+      {rows.map((row) => (
+        <DoneLine
+          key={row.id}
+          row={row}
+          data={data}
+          open={openId === row.id}
+          onToggle={() => setOpenId(openId === row.id ? undefined : row.id)}
+        />
+      ))}
+    </ul>
   );
 }
 
@@ -236,56 +213,41 @@ function DoneLine({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const zone = useViewerZone();
   const bodyId = useId();
   const { name, latest, kinds, count } = row;
   const group = (latest?.completed_change?.count ?? 1) > 1;
   return (
-    <li className="daily-done-line" data-open={open || undefined}>
+    <li>
       <button
         type="button"
-        className="daily-done-name"
+        className="daily-done-line"
         aria-expanded={open}
         aria-controls={open ? bodyId : undefined}
         onClick={onToggle}
       >
-        {name}
-      </button>
-      {latest && (
-        <time
-          className="daily-done-when t-num"
-          dateTime={latest.occurred_at}
-          title={formatDateTime(latest.occurred_at, locale, zone)}
-        >
-          {changeWhen(latest.occurred_at, data.as_of, locale, zone)}
-        </time>
-      )}
-      {open ? (
-        <ChevronUp aria-hidden="true" />
-      ) : (
-        <ChevronDown aria-hidden="true" />
-      )}
-      <div className="daily-done-what">
+        <span title={name}>{name}</span>{" "}
         <span>
-          {group && !undone(latest) && <>{t("brief.done.group")}, </>}
+          · {group && !undone(latest) && <>{t("brief.done.group")}, </>}
           {latest ? (
             <ChangeLabel receipt={latest} group={group} />
           ) : (
             bundleKinds(kinds, t)
           )}
-          {count > 1 && (
-            <>
-              ,{" "}
-              {plural("daily.done.more", count - 1, {
-                count: formatNumber(count - 1, locale),
-              })}
-            </>
-          )}
-        </span>
-        {!open && !group && latest && isOpenReceipt(latest) && (
-          <ReceiptVerbs receipt={latest} />
+        </span>{" "}
+        {count > 1 && (
+          <span>
+            ·{" "}
+            {plural("daily.done.more", count - 1, {
+              count: formatNumber(count - 1, locale),
+            })}
+          </span>
         )}
-      </div>
+        {open ? (
+          <ChevronUp aria-hidden="true" />
+        ) : (
+          <ChevronDown aria-hidden="true" />
+        )}
+      </button>
       {open && <DoneBody id={bodyId} row={row} data={data} group={group} />}
     </li>
   );

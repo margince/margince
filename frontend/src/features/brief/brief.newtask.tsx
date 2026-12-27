@@ -9,7 +9,7 @@ import { worklistKey } from "../../lib/workkeys";
 
 /**
  * Add task: a task of the reader's own, into their Worklist. Primary where it
- * is the only thing a clear day offers, a link on a phone's masthead.
+ * is the only thing a clear day offers, a plain link in the paper's head.
  */
 export function NewTask({
   variant,

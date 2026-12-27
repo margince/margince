@@ -253,9 +253,7 @@ function LeadStory({
             )}
             <Kicker rec={rec} />
             {!own && !rec.priorityOnly && !rec.named && (
-              <Badge job="category" tone="ai">
-                {t("daily.priority.suggestedByAi")}
-              </Badge>
+              <Badge job="category">{t("daily.priority.suggestedByAi")}</Badge>
             )}
           </div>
           {amount?.kind === "amount" && (
@@ -314,6 +312,7 @@ function QuietLead({
         titleId="brief-loading"
         loading
         title={t("common.loading")}
+        words={{ said: t("homeReview.steps"), step: true }}
         action={
           <AppLink href={routeHash({ screen: "worklist" })}>
             {t("home.workThrough")}
@@ -326,7 +325,12 @@ function QuietLead({
     <DailyStrip
       titleId="brief-today"
       title={quietWords(t, plural, locale, data, front, stale)}
-      words={stale ? undefined : pendingWords(next, t)}
+      words={
+        (stale ? undefined : pendingWords(next, t)) ??
+        (data?.plan?.mode === "quiet"
+          ? undefined
+          : { said: t("homeReview.steps"), step: true })
+      }
       action={
         work > 0 ? (
           <>

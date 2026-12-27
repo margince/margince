@@ -5,6 +5,7 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { wholeEnd } from "../../design-system/voiceend";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { meFixture } from "../../testing/mefixture";
 import { HomeTaskPane, loadTaskPanes } from "./home.focus";
@@ -40,8 +41,7 @@ it.each([
       subject: { type: "deal", id: "d1", label: "Phase 2" },
       deal_company: { id: "co1", name: "Arvato" },
     }),
-    head: "Phase 2",
-    company: "Arvato",
+    records: "ArvatoPhase 2",
     links: [{ entity_type: "deal", entity_id: "d1" }],
   },
   {
@@ -54,16 +54,15 @@ it.each([
         employer: { company_id: "co1", company_name: "Arvato" },
       },
     }),
-    head: "Ana Kessler",
-    company: "Arvato",
+    records: "ArvatoAna Kessler",
     links: [
       { entity_type: "deal", entity_id: "d1" },
       { entity_type: "contact", entity_id: "c1" },
     ],
   },
 ])(
-  "heads a task about $about with the list's words before and after it loads",
-  async ({ item, head, company, links }) => {
+  "heads a task about $about with its words, under its records, before and after it loads",
+  async ({ item, records, links }) => {
     let answer = (_: Response) => {};
     const read = new Promise<Response>((resolve) => {
       answer = resolve;
@@ -84,8 +83,10 @@ it.each([
       screen.getByRole("heading", { level: 2 }).textContent,
       document.querySelector(".work-detail-above")?.textContent,
     ];
-    await screen.findByRole("heading", { level: 2, name: head });
-    expect(drawn()).toEqual([head, company]);
+    const words = wholeEnd("Send the offer");
+    const title = await screen.findByRole("heading", { level: 2, name: words });
+    expect(drawn()).toEqual([words, records]);
+    title.focus();
 
     answer(
       jsonResponse({
@@ -106,6 +107,8 @@ it.each([
     await vi.waitFor(() =>
       expect(document.querySelector(".work-detail-facts")).not.toBeNull(),
     );
-    expect(drawn()).toEqual([head, company]);
+    expect(drawn()).toEqual([words, records]);
+    // The heading takes the focus when the row opens, and keeps it.
+    expect(document.activeElement).toBe(title);
   },
 );

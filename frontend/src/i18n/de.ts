@@ -14047,10 +14047,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die KI darf meine Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten jede Nacht lesen. Während meiner Arbeitszeit prüft sie höchstens einmal pro Stunde auf Änderungen, bis zu 8-mal pro Tag. Dabei kann die KI weder Nachrichten senden noch Einträge ändern. Wenn du die Funktion ausschaltest, entfallen Kontaktvorschläge. Deine Aufgaben und manuellen Aktionen bleiben verfügbar.",
   "homeReview.renew":
     "Der Zugriff ist abgelaufen oder hat sich geändert. Schalte die Funktion aus und wieder ein, um den Lesezugriff auf Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten zu erneuern.",
-  "homeReview.unavailable": "Derzeit ist keine KI-Einschätzung verfügbar.",
+  "homeReview.steps":
+    "Prüfe zuerst die Zusagen für heute und dann offene Kundenanfragen. Wenn beides erledigt ist, sieh dir den offenen Lead mit der höchsten Bewertung an.",
+  "homeReview.unavailable": "Keine aktuelle Einschätzung der Prioritäten.",
   "homeReview.messageFrom": "Prüfe die Nachricht von {name}.",
   "homeReview.prepared": "KI-Einschätzung vom {when}",
-  "homeReview.pending": "Es gibt noch keine Empfehlung.",
+  "homeReview.pending": "Noch keine Priorität ausgewählt.",
   "homeReview.partial":
     "Die KI hat nicht alles geprüft. Einzelne Deals, Leads oder Aufgaben können fehlen.",
   "overnightGrant.title": "Vorbereitung über Nacht",
@@ -28070,7 +28072,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Das Konto wartet in seiner Zeile auf die Freigabe durch einen Admin.",
   "home.system.messaging.polling_stopped":
     "Der Bot prüft nicht mehr auf neue Nachrichten. Prüfe die Einrichtung in der Zeile des Bots.",
-  "home.workThrough": "Liste öffnen",
+  "home.workThrough": "Worklist öffnen",
   "home.sentence.unread": "Ein Teil von heute konnte nicht gelesen werden.",
   "home.drawer.left_one": "{count} noch offen heute",
   "home.drawer.left_other": "{count} noch offen heute",
@@ -28427,7 +28429,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.priority.unassessed_other": "{count} Deals sind noch nicht bewertet.",
   "home.workThrough.count_one": "Öffnet {count} Eintrag",
   "home.workThrough.count_other": "Öffnet {count} Einträge",
-  "home.refresh.request": "KI-Einschätzung aktualisieren",
+  "home.refresh.request": "KI-Bewertung aktualisieren",
   "home.refresh.queued": "Wird aktualisiert",
   "home.refresh.limit":
     "Aktualisierung nicht möglich. Versuche es später erneut.",
@@ -28463,7 +28465,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.review.check": "Prüfen",
   "daily.review.outsideSales":
     "Anfragen außerhalb des Vertriebs stehen unter Leads.",
-  "daily.upNext": "Wichtig",
+  "daily.upNext": "Als Nächstes",
   "daily.lead.stage": "Phase",
   "daily.lead.value": "Wert",
   "daily.lead.probability": "Gewinnwahrscheinlichkeit",
@@ -28516,6 +28518,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.leads.recipient":
     "Die E-Mail ging an diesen Lead. Eine spätere Antwort ist nicht erfasst.",
   "daily.leads.seeAll": "Alle Leads",
+  "daily.other.today": "Heutige Liste ansehen",
   "daily.other.title": "Weitere Arbeit",
   "daily.other.outcomes": "Terminergebnisse",
   "daily.other.cleanup": "Datenpflege",

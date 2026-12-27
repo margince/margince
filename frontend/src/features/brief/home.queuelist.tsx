@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useEffect, useRef } from "react";
-import { useCompanyMarksByID } from "../../components/companymarks";
 import { WorkText } from "../../components/worktext";
+import { Voice } from "../../design-system/voice";
 import {
   WORK_GROUP_FOLD,
   WorkGroup,
@@ -15,6 +15,7 @@ import { useMailsOut } from "../../lib/mailsending";
 import { useHash } from "../../lib/router";
 import { useScrollMemory } from "../../lib/scrollmemory";
 import { itemTitle } from "../../lib/worklistcopy";
+import { titleByMargince } from "../../lib/worklistvoice";
 import { entryWords, useWorkWords, type WorkRowWords } from "../../lib/workrow";
 import { checkLabel, colleague } from "./home.check";
 import type { QueueEntry } from "./home.queue";
@@ -48,25 +49,28 @@ function rowState(
     : undefined;
 }
 
-const rowText = (entry: QueueEntry, text: string) =>
-  entry.kind === "other" ? <WorkText item={entry.item} text={text} /> : text;
-
-/** Each row's words, with the logo of the company it is about. */
-function useRowWords(groups: readonly QueueGroup[]) {
-  const words = useWorkWords();
-  const rows = new Map<string, WorkRowWords>(
-    groups.flatMap((group) =>
-      group.rows.map((entry) => [entry.key, entryWords(entry, words)] as const),
+/**
+ * A step Margince names leads its row in the serif, over the record it is for.
+ * A deal, a lead and somebody's own subject go by their name.
+ */
+function rowLines(
+  entry: QueueEntry,
+  { who, step, what, beside, mark }: WorkRowWords,
+): Readonly<{ title: ReactNode; detail?: string }> {
+  if (entry.kind !== "other") return { title: who, detail: what };
+  const { item } = entry;
+  const asked = mark ? step : who;
+  // The subject of a mail the reader sent is their own.
+  const sent = item.source === "awaiting_reply";
+  if (!asked || sent || !titleByMargince(item, asked))
+    return { title: who, detail: what };
+  return {
+    title: (
+      <Voice inline>
+        <WorkText item={item} text={asked} />
+      </Voice>
     ),
-  );
-  const companies = [...rows.values()].flatMap(({ mark }) =>
-    mark?.kind === "company" ? [mark.identity] : [],
-  );
-  const { marks } = useCompanyMarksByID(companies);
-  return (entry: QueueEntry): WorkRowWords => {
-    const row = rows.get(entry.key) ?? entryWords(entry, words);
-    const logo = row.mark && marks.get(row.mark.identity)?.logoUrl;
-    return row.mark && logo ? { ...row, mark: { ...row.mark, logo } } : row;
+    detail: mark ? [who, beside].filter(Boolean).join(" · ") : what,
   };
 }
 
@@ -97,7 +101,7 @@ export function HomeQueueList({
 }>) {
   const t = useT();
   const mails = useMailsOut();
-  const wordsOf = useRowWords(groups);
+  const words = useWorkWords();
   const box = useRef<HTMLDivElement>(null);
   useScrollMemory(box, useHash(), { lane, span: "load" });
   // A row selected from outside the list is brought into view.
@@ -108,16 +112,15 @@ export function HomeQueueList({
       ?.scrollIntoView?.({ block: "nearest" });
   }, [selectedKey]);
   const row = (entry: QueueEntry) => {
-    const { who, what, mark, time } = wordsOf(entry);
+    const said = entryWords(entry, words);
     return (
       <WorkRow
         key={entry.key}
         rowKey={entry.key}
-        mark={mark}
-        title={rowText(entry, who)}
-        detail={what && rowText(entry, what)}
+        mark={null}
+        {...rowLines(entry, said)}
         {...rowState(entry, mails, t)}
-        time={time}
+        time={said.time}
         current={entry.key === selectedKey}
         onPress={() => onPick(entry)}
       />

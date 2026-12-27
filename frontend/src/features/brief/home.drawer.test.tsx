@@ -84,9 +84,13 @@ async function openDrawer() {
   return { user, button, queue };
 }
 
-/** Each row's first line: who or which record it is about. */
+/** A line of a row as it is read, without the breaks the serif adds. */
+const read = (line: Element | null) =>
+  line?.textContent?.replace(/\s+/g, " ").trim();
+
+/** Each row's first line: the step Margince names, or the record it is about. */
 const titles = (queue: HTMLElement) =>
-  [...queue.querySelectorAll(".work-row-title")].map((row) => row.textContent);
+  [...queue.querySelectorAll(".work-row-title")].map(read);
 
 it("lists the earliest deadline first, then the rest in Home's order, and none of the waiting", async () => {
   answer(
@@ -112,7 +116,7 @@ it("lists the earliest deadline first, then the rest in Home's order, and none o
   expect(within(queue).queryByText("€12,000")).toBeNull();
 });
 
-it("sets each row as its record, then what to do, and the time at the end, with no bubble", async () => {
+it("leads a row with the step Margince names in print, else with its record, and draws no mark", async () => {
   answer(
     homeDeals(
       [
@@ -133,16 +137,21 @@ it("sets each row as its record, then what to do, and the time at the end, with 
   render(<BriefScreen />);
   const { queue } = await openDrawer();
   const lines = [...queue.querySelectorAll(".work-row")].map((row) => [
-    row.querySelector(".work-row-title")?.textContent,
-    row.querySelector(".work-row-detail")?.textContent,
+    read(row.querySelector(".work-row-title")),
+    read(row.querySelector(".work-row-detail")),
     row.querySelector(".work-row-time") !== null,
   ]);
   expect(lines).toEqual([
     ["Deal a", "Send the revised offer", true],
-    ["Northlake Energy", "Book the room", false],
+    ["Book the room", "Northlake Energy", false],
     ["Update the forecast", undefined, false],
   ]);
-  expect(queue.querySelector("[data-voice]")).toBeNull();
+  const said = [...queue.querySelectorAll("[data-voice]")];
+  expect(said.map(read)).toEqual(["Book the room", "Update the forecast"]);
+  expect(said.every((words) => words.hasAttribute("data-paper"))).toBe(true);
+  expect(
+    queue.querySelector(".badge, .sparks-mark, .work-row-mark"),
+  ).toBeNull();
 });
 
 it("holds as many rows as the button counts and sends no read when it opens", async () => {

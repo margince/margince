@@ -11,6 +11,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { wholeEnd } from "../../design-system/voiceend";
 import { formatTimeOfDay } from "../../format/format";
 import { formatDateTime } from "../../format/format.dates";
 import { browserZone } from "../../format/timezone";
@@ -65,7 +66,8 @@ async function dealWithDetails(name: string) {
   const details = within(row).queryByRole("button", {
     name: en["daily.deals.details"],
   });
-  expect(details).toBeNull();
+  if (!details) throw new Error(`nothing behind Details for ${name}`);
+  fireEvent.click(details);
   return within(row);
 }
 
@@ -618,7 +620,9 @@ it("keeps another holder’s task read-only even when the reader may update acti
   render(<BriefScreen />);
   const drawer = within(await screen.findByRole("dialog"));
   expect(
-    await drawer.findByRole("heading", { name: "Confirm revised scope" }),
+    await drawer.findByRole("heading", {
+      name: wholeEnd("Confirm revised scope"),
+    }),
   ).toBeTruthy();
   expect(
     drawer.queryByRole("button", { name: en["tasks.complete"] }),

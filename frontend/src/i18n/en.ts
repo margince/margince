@@ -13897,6 +13897,8 @@ export const en = {
     "Let AI read my deals, leads, tasks and excerpts from emails and other activities each night. During my working hours it checks for changes at most once an hour, up to 8 times a day. It cannot send messages or edit records. Turning this off stops outreach suggestions. Your tasks and manual actions stay available.",
   "homeReview.renew":
     "Access has expired or changed. Turn this off and back on to renew read access to my deals, leads, tasks and excerpts from emails and other activities.",
+  "homeReview.steps":
+    "Check what’s due today, then reply to customers still waiting. If both are clear, review your highest-ranked open lead.",
   "homeReview.unavailable": "No current priority review.",
   "homeReview.messageFrom": "Review the message from {name}.",
   "homeReview.prepared": "AI review from {when}",
@@ -27956,6 +27958,7 @@ export const en = {
   "daily.leads.recipient":
     "This lead was a recipient. No later reply from them is on record.",
   "daily.leads.seeAll": "See all leads",
+  "daily.other.today": "View today’s list",
   "daily.other.title": "Other work",
   "daily.other.outcomes": "Meeting outcomes",
   "daily.other.cleanup": "Record cleanup",

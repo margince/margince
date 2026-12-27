@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useId, useState } from "react";
-import { DealSay } from "../../components/dealsay";
+import { DealSay, inPrint } from "../../components/dealsay";
 import { Badge } from "../../design-system/atoms";
 import { FactLine } from "../../design-system/factline";
 import { GeneratedText } from "../../design-system/generatedtext";
@@ -135,20 +135,9 @@ function DealMeta({
   );
 }
 
-/** Whether a row says its state: not for work due now, or for a wait the sentence tells. */
-function needsStateWord(row: HomeDealRow): boolean {
-  const waitingSaid =
-    row.state === "waiting" &&
-    !row.due &&
-    row.sentence.made_by === "model" &&
-    !!row.sentence.text;
-  return (
-    (displayState(row) !== "act_now" && !waitingSaid) ||
-    !!row.pause_ends_at ||
-    !!row.assessment_pending ||
-    !!row.source.delivery_issue
-  );
-}
+/** Work due now is green. Every other state is a quiet word. */
+const stateTone = (row: HomeDealRow) =>
+  displayState(row) === "act_now" ? "accent" : "default";
 
 function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
   const { t } = kit.words;
@@ -164,7 +153,6 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
   const opens = details.length > 0;
   const open = opens && kit.opened.has(row.id);
   const detailsId = useId();
-  const showStatus = needsStateWord(row);
   const owner = ownerText(row, t);
   return (
     <li
@@ -176,18 +164,14 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
           <DealName row={row} check={checkOnTask(row, kit.priorities)} />
         </Heading>
         <DealCompany row={row} />
-        {(owner || showStatus) && (
-          <p className="daily-deal-who">
-            {showStatus && (
-              <Badge job="status" tone="default">
-                {dealStateWord(row, t)}
-              </Badge>
-            )}
-            {owner && <span>{owner}</span>}
-          </p>
-        )}
+        <p className="daily-deal-who">
+          <Badge job="status" tone={stateTone(row)}>
+            {dealStateWord(row, t)}
+          </Badge>
+          {owner && <span>{owner}</span>}
+        </p>
         <div className="daily-deal-say">
-          <DealSay words={said} source={bare} inline>
+          <DealSay words={inPrint(said)} source={bare} inline>
             {task && said.said && <TaskTitle id={task} title={said.said} />}
           </DealSay>
         </div>
@@ -370,7 +354,17 @@ export function DailyDeals({
     >
       <div className={aside ? "daily-deals-cols" : undefined}>
         <div className="daily-deals-main">
-          <SectionHead id={titleId} title={t("daily.page.deals")} />
+          <SectionHead
+            id={titleId}
+            title={t("daily.page.deals")}
+            more={
+              value && (
+                <span className="daily-foot t-num">
+                  {t("daily.deals.mine")} · {value}
+                </span>
+              )
+            }
+          />
           {none ? (
             <EmptyDeals full={full} />
           ) : (
@@ -386,12 +380,7 @@ export function DailyDeals({
                 rows={shownMine}
                 total={mine.length}
                 kit={kit}
-                tools={
-                  <>
-                    {value && <span className="daily-foot t-num">{value}</span>}
-                    {detailsToggle}
-                  </>
-                }
+                tools={shownMine.length > 0 && detailsToggle}
               />
               <DealGroup
                 group="other"

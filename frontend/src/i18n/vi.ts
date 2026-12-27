@@ -13646,6 +13646,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Cho phép AI đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác của tôi mỗi đêm. Trong giờ làm việc của tôi, AI kiểm tra thay đổi tối đa một lần mỗi giờ và tối đa 8 lần mỗi ngày. AI không thể gửi tin nhắn hay sửa hồ sơ. Khi tắt tính năng này, bạn sẽ không nhận được đề xuất liên hệ nữa. Bạn vẫn có thể xem nhiệm vụ và tự thực hiện các thao tác.",
   "homeReview.renew":
     "Quyền truy cập đã hết hạn hoặc thay đổi. Tắt rồi bật lại để cấp lại quyền đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác.",
+  "homeReview.steps":
+    "Kiểm tra các cam kết đến hạn hôm nay rồi xem các yêu cầu đang chờ trả lời. Nếu đã xong, hãy xem lead đang mở có điểm cao nhất.",
   "homeReview.unavailable": "Chưa có bản đánh giá mới.",
   "homeReview.messageFrom": "Xem tin nhắn của {name}.",
   "homeReview.prepared": "AI đã đánh giá lúc {when}",
@@ -27749,6 +27751,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.leads.recipient":
     "Email này được gửi đến lead. Chưa ghi nhận phản hồi nào sau đó.",
   "daily.leads.seeAll": "Xem mọi lead",
+  "daily.other.today": "Xem danh sách hôm nay",
   "daily.other.title": "Công việc khác",
   "daily.other.outcomes": "Kết quả cuộc họp",
   "daily.other.cleanup": "Dọn dẹp dữ liệu",

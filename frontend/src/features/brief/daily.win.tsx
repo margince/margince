@@ -12,7 +12,7 @@ import {
 import { EmailReference } from "../../design-system/emailreference";
 import { Heading } from "../../design-system/heading";
 import { ArrowRight, Check, Minus, X } from "../../design-system/icons";
-import { Voice } from "../../design-system/voice";
+import { Voice, VoicePaper } from "../../design-system/voice";
 import { formatMoneyWhole } from "../../format/format";
 import { formatDayMonth } from "../../format/format.dates";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
@@ -208,59 +208,64 @@ function WinStory({
         labelledBy={titleId}
         intent="drawer"
       >
-        <DrawerHead
-          className="daily-story-head"
-          mark={
-            <time className="t-num" dateTime={milestone.occurred_at}>
-              {formatDayMonth(milestone.occurred_at, locale, zone)}
-            </time>
-          }
-        >
-          <Heading size="medium" id={titleId} className="modal-title">
-            {t(milestone.words.kind)}
-          </Heading>
-        </DrawerHead>
-        <DrawerBody className="daily-story">
-          <DailyPlate scene={sceneOf(milestone)} />
-          <div className="daily-win-title">
-            <Voice kind="update">
-              <em>{said.name}</em> {said.outcome}
-            </Voice>
-          </div>
-          <p className="daily-story-title">{t("daily.win.trailTitle")}</p>
-          <ol className="daily-win-trail-steps">
-            {trail.map((step) => (
-              <li
-                key={step.event_id}
-                data-latest={step === trail.at(-1) || undefined}
-              >
-                {step === trail.at(-1) && <Check aria-hidden="true" />}
-                <span className="daily-win-trail-kind">
-                  {t(step.words.kind)}
-                </span>
-                <time
-                  className="daily-win-trail-when t-num"
-                  dateTime={step.occurred_at}
+        <VoicePaper>
+          <DrawerHead
+            className="daily-story-head"
+            mark={
+              <time className="t-num" dateTime={milestone.occurred_at}>
+                {formatDayMonth(milestone.occurred_at, locale, zone)}
+              </time>
+            }
+          >
+            <Heading size="medium" id={titleId} className="modal-title">
+              {t(milestone.words.kind)}
+            </Heading>
+          </DrawerHead>
+          <DrawerBody className="daily-story">
+            <DailyPlate scene={sceneOf(milestone)} />
+            <div className="daily-win-title" data-story="">
+              <Voice kind="update">
+                <em>{said.name}</em> {said.outcome}
+              </Voice>
+            </div>
+            <p className="daily-story-title">{t("daily.win.trailTitle")}</p>
+            <ol className="daily-win-trail-steps">
+              {trail.map((step) => (
+                <li
+                  key={step.event_id}
+                  data-latest={step === trail.at(-1) || undefined}
                 >
-                  {formatDayMonth(step.occurred_at, locale, zone)}
-                </time>
-                <span className="daily-win-trail-detail">
-                  {[stagesOf(step, t), milestoneAmount(step, row, locale, true)]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </DrawerBody>
-        {href && (
-          <DrawerFoot className="daily-story-foot">
-            <AppLink className="daily-arrow-link" href={href}>
-              {viewWord(milestone, t)}
-              <ArrowRight aria-hidden="true" />
-            </AppLink>
-          </DrawerFoot>
-        )}
+                  {step === trail.at(-1) && <Check aria-hidden="true" />}
+                  <span className="daily-win-trail-kind">
+                    {t(step.words.kind)}
+                  </span>
+                  <time
+                    className="daily-win-trail-when t-num"
+                    dateTime={step.occurred_at}
+                  >
+                    {formatDayMonth(step.occurred_at, locale, zone)}
+                  </time>
+                  <span className="daily-win-trail-detail">
+                    {[
+                      stagesOf(step, t),
+                      milestoneAmount(step, row, locale, true),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </DrawerBody>
+          {href && (
+            <DrawerFoot className="daily-story-foot">
+              <AppLink className="daily-arrow-link" href={href}>
+                {viewWord(milestone, t)}
+                <ArrowRight aria-hidden="true" />
+              </AppLink>
+            </DrawerFoot>
+          )}
+        </VoicePaper>
       </Modal>
     </>
   );

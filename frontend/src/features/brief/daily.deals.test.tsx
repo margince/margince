@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 import { wholeEnd } from "../../design-system/voiceend";
@@ -298,7 +298,7 @@ it("keeps associated deals out of the personal total in the section header", () 
   ]);
   const { rerender } = render(<DailyDeals data={data} read={read} />);
   expect(document.querySelector(".daily-foot.t-num")?.textContent).toBe(
-    "€12,000",
+    "My deals · €12,000",
   );
   expect(screen.queryByText(/My deals · .*\$/)).toBeNull();
   expect(screen.getByRole("button", { name: "DE · Renewal" })).toBeTruthy();
@@ -350,7 +350,7 @@ it("places a colleague check first and keeps background advice in the full secti
     screen.getAllByRole("heading", { level: 4 }).map((el) => el.textContent),
   ).toEqual(["Supplier quote", "Old renewal"]);
   expect(screen.getByText(background)).toBeTruthy();
-  expect(screen.queryByText(en["home.state.quiet"])).toBeNull();
+  expect(screen.getByText(en["home.state.quiet"])).toBeTruthy();
 });
 
 it("celebrates once, then lets the reader reopen or dismiss the story without losing history", async () => {
@@ -473,8 +473,9 @@ it("shows the reason for a matching headline and keeps contact dates inline", ()
   expect(
     screen.getByText(/before the audit/).textContent?.replace(/\s+/gu, " "),
   ).toBe(`${headline}. ${why}`);
+  expect(screen.queryByText(/Called by Sam May/)).toBeNull();
+  fireEvent.click(detailsButtons()[0] as HTMLElement);
   expect(screen.getByText(/Called by Sam May/)).toBeTruthy();
-  expect(detailsButtons()).toHaveLength(0);
   const other = {
     ...row,
     sentence: { ...row.sentence, text: "Check the contract." },
@@ -494,7 +495,7 @@ const wordsAt = (
   now: Date.parse(now),
 });
 
-it("names a colleague who holds a task, and keeps the reader's own task behind Details", () => {
+it("keeps a task's holder behind Details, and names nobody for the reader's own", () => {
   const copy = (holder: Partial<HomeDealRow["source"]>) =>
     dealCopy(
       dealRow("a", "act_now", {
@@ -514,7 +515,8 @@ it("names a colleague who holds a task, and keeps the reader's own task behind D
   expect(mine.details[0]).toHaveLength(1);
   expect(mine.details[0]?.[0]).toMatch(/^Task created /);
   const theirs = copy({ task_assignee: "Sam May", task_assignee_id: "sam" });
-  expect(theirs.bare?.[0]).toBe("Assigned to Sam May");
+  expect(theirs.bare).toBeUndefined();
+  expect(theirs.details[0]?.[0]).toBe("Assigned to Sam May");
 });
 
 it("formats paused request dates and includes a shared reason only once", () => {

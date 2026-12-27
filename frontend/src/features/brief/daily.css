@@ -115,7 +115,7 @@
 /* The period, the sections and Add task share one row. Equal ends keep the
    sections under the name. */
 .daily-bar {
-  --daily-bar-row: max(var(--controlHeight), 44px);
+  --daily-bar-row: 3.25rem;
   display: grid;
   grid-template-columns: 1fr minmax(0, 30rem) 1fr;
   align-items: center;
@@ -131,6 +131,7 @@
 }
 .daily-tabs {
   grid-column: 2;
+  align-self: end;
   min-inline-size: 0;
 }
 .daily-bar-add {
@@ -138,9 +139,28 @@
   justify-self: end;
   white-space: nowrap;
 }
+/* Words on the paper, clear of the rules above and below. A thumb presses 44px
+   through an invisible layer. */
+.daily-bar :is(.brief-dials button, .daily-bar-add .btn) {
+  position: relative;
+}
+.daily-bar-add .btn {
+  min-block-size: var(--controlHeight);
+}
+.daily-bar :is(.brief-dials button, .daily-bar-add .btn)::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block: calc((100% - 44px) / 2);
+}
+.daily-bar-add .btn-link {
+  --btnInk: var(--daily-ink);
+  color: var(--daily-ink);
+  gap: var(--controlGap);
+}
 /* Too narrow for all three on one line: the period and Add task go above the
    sections. */
-@container daily (inline-size < 50rem) {
+@container daily (inline-size < 51rem) {
   .daily-bar {
     grid-template-columns: 1fr auto;
     grid-template-rows: var(--daily-bar-row) auto;
@@ -165,11 +185,16 @@
 /* The paper's section tabs: serif words, the open one in accent and Bold,
    on a 44px target, its rule as wide as the tab. */
 .daily-tabs .recordtabs-strip {
-  --recordtabs-face: calc(44px - var(--recordtabs-band));
+  --recordtabs-face: 44px;
   --recordtabs-pad: var(--space-4);
   gap: var(
     --space-1
   ); /* ds:ignore the paper's tabs sit closer than a record's tabs */
+}
+@media (pointer: coarse) {
+  .daily-tabs .recordtabs-strip {
+    --recordtabs-face: calc(44px - var(--recordtabs-band));
+  }
 }
 .daily-tabs .recordtabs-tab {
   font: var(--fontDailyTab);
@@ -285,6 +310,9 @@
 }
 .daily-win-title[data-lead] {
   --fontPaper: var(--fontDailyDek);
+}
+.daily-win-title[data-story] {
+  --fontPaper: var(--fontDailyHeadline);
 }
 .daily-win-title em {
   font-style: normal;
@@ -454,6 +482,11 @@
 }
 .daily .heading[data-size].daily-lead-headline {
   font: var(--fontDailyHeadline);
+}
+@container daily (inline-size < 40rem) {
+  .daily .heading[data-size].daily-lead-headline {
+    font: var(--fontDailyHeadlineNarrow);
+  }
 }
 .daily-lead-dek {
   margin: 0;
@@ -720,8 +753,7 @@
   margin: 0;
   font: var(--fontDailyLabel);
 }
-.daily-deal-name a,
-.daily-deal-name button {
+.daily-deal-name :is(a, .btn.btn-link) {
   color: inherit;
   font: inherit;
   text-decoration: none;
@@ -953,8 +985,8 @@
   list-style: none;
 }
 .daily-lead-cards > li {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: 1fr;
   gap: var(--space-1);
 }
 .daily-lead-card {
@@ -980,7 +1012,7 @@
 .daily-lead-choices {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-3) var(--space-2);
   margin-block-start: var(--space-3);
 }
 .daily-lead-card {
@@ -1034,9 +1066,49 @@
   margin-block-start: var(--space-1);
   flex: 1;
 }
+.daily-lead-source {
+  color: var(--textSecondary);
+  font: var(--fontDailyMeta);
+}
 .daily-lead-foot {
+  justify-content: flex-end;
   margin-block-start: var(--space-3);
   color: var(--textSecondary);
+}
+/* Spam shares the card's last line with the way in, at its other end. It
+   stands over the card, because a button cannot hold a button. */
+.daily-lead-cards > li > :is(.daily-lead-card, .daily-lead-spam) {
+  grid-area: 1 / 1;
+}
+.daily-lead-cards > li > .daily-lead-spam {
+  align-self: end;
+  justify-self: start;
+  margin-inline-start: calc(var(--space-4) + 1px);
+  /* The word's box is a control high, so its middle meets the way in's line. */
+  margin-block-end: var(--space-1);
+}
+.daily-lead-choices .daily-lead-spam {
+  align-self: center;
+  margin-inline-start: var(--space-2);
+}
+/* The deal a lead suggests stands clear of Spam's press layer above it. */
+.daily-lead-deal {
+  justify-self: start;
+  margin-block-start: var(--space-2);
+}
+.daily-lead-spam .btn {
+  --btnInk: var(--textSecondary);
+  position: relative;
+  min-block-size: var(--controlHeight);
+  padding: 0;
+  color: var(--textSecondary);
+  font: var(--fontDailyMeta);
+}
+.daily-lead-spam .btn::before {
+  content: "";
+  position: absolute;
+  inset-inline: calc(-1 * var(--space-2));
+  inset-block: calc((100% - 44px) / 2);
 }
 
 /* ---- Other work ---- */
@@ -1077,6 +1149,10 @@
   gap: var(--space-2);
   margin: var(--space-2) 0 0;
   color: var(--textSecondary);
+  font: var(--fontDailyMeta);
+}
+.daily .home-foot {
+  padding-inline: 0;
   font: var(--fontDailyMeta);
 }
 .daily-foot svg {
@@ -1151,6 +1227,9 @@
     justify-content: space-between;
     gap: var(--space-2);
     min-block-size: 44px;
+  }
+  .daily-tools:has(select) {
+    min-block-size: 3.75rem;
   }
   .daily-tools .brief-dials {
     flex: 1;
@@ -1251,9 +1330,6 @@
   .daily-front,
   .daily-deals-cols {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .daily .heading[data-size].daily-lead-headline {
-    font: var(--fontDailyHeadlineNarrow);
   }
   .daily-lead {
     padding: var(--space-5) var(--space-3);
@@ -1471,13 +1547,10 @@
    A deal name stays unpositioned: its cover takes the size of the whole row. */
 @media (pointer: coarse) {
   .daily-page .link-button:not(.daily-deal-name .link-button),
-  .daily-done-what .btn,
   .daily-fold-head {
     position: relative;
   }
   .daily-page .link-button::before,
-  .daily-done-what .btn::before,
-  .daily-done-name::before,
   .daily-fold-head::before,
   .daily-cal-days button.daily-cal-chip::before {
     content: "";
@@ -1508,77 +1581,67 @@
   border-block-start: 1px solid var(--daily-rule);
 }
 .daily-done-lines > li {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: baseline;
-  column-gap: var(--space-2);
-  padding-block: var(--space-2);
   border-block-end: 1px solid var(--daily-hair);
 }
-.daily-done-name {
-  /* The target reaches 24px into the row's own space, and the row stays as low. */
-  margin-block-start: calc(-1 * var(--space-1));
-  padding: var(--space-1) 0 0;
+/* One line each in the paper's print: the deal, what moved, how many more. */
+.daily-done-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  inline-size: 100%;
+  padding: var(--space-2) 0;
   border: 0;
   background: none;
-  color: inherit;
-  font: var(--fontBody);
-  font-weight: var(--fontWeightMedium);
+  color: var(--daily-ink);
+  font: var(--fontPaper);
   text-align: start;
-  overflow-wrap: anywhere;
   cursor: pointer;
 }
-/* The name's button covers its row, under the row's own controls. */
-.daily-done-name::after {
-  content: "";
-  position: absolute;
-  inset: 0;
+.daily-done-line > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.daily-done-line[aria-expanded="false"] > span:first-child {
+  min-inline-size: 28%;
+}
+.daily-done-line[aria-expanded="false"] > span:nth-child(2) {
+  flex-shrink: 0;
+  max-inline-size: 60%;
+}
+.daily-done-line[aria-expanded="false"]:has(> span:nth-child(3))
+  > span:nth-child(2) {
+  max-inline-size: 45%;
+}
+.daily-done-line[aria-expanded="false"] > span:nth-child(3) {
+  flex: none;
+  max-inline-size: 22%;
 }
 .daily-done-line > svg {
+  flex: none;
   align-self: center;
   inline-size: 0.875rem;
   block-size: 0.875rem;
-  color: var(--accentText);
-}
-.daily-done-when,
-.daily-done-what {
+  margin-inline-start: auto;
   color: var(--textSecondary);
-  font: var(--fontDailyMeta);
 }
-.daily-done-what {
-  grid-column: 1 / -1;
-  display: flex;
+/* Open, the line has nothing left to hide. */
+.daily-done-line[aria-expanded="true"] {
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--space-4);
-  overflow-wrap: anywhere;
 }
-.daily-done-what :is(a, button),
-.daily-done-body {
-  position: relative;
-  z-index: 1;
+.daily-done-line[aria-expanded="true"] > span {
+  min-inline-size: 0;
+  white-space: normal;
 }
-/* An Undo beside a closed row is there to be found, not to be read first. */
-.daily-done-what .btn {
-  margin-block: calc(
-    -1 *
-    var(--space-2)
-  ); /* ds:ignore a link in running text must not open its line */
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--textSecondary);
-  font: var(--fontDailyMeta);
-  text-decoration: underline dotted;
-  text-underline-offset: 0.25em;
+@media (pointer: coarse) {
+  .daily-done-line {
+    padding-block: calc(var(--space-2) + 2px);
+  }
 }
 .daily-done-body {
-  grid-column: 1 / -1;
   display: grid;
   gap: var(--space-2);
-  margin-block: var(--space-2) var(--space-1);
+  margin-block: var(--space-1) var(--space-3);
   padding-inline-start: var(--space-4);
   border-inline-start: 2px solid var(--accent);
 }
@@ -1589,7 +1652,7 @@
   font: var(--fontDailyMeta);
 }
 @media (hover: hover) {
-  .daily-done-line:hover .daily-done-name {
+  .daily-done-line:hover:not(:disabled, [aria-disabled="true"]) {
     color: var(--accentText);
   }
 }

@@ -307,7 +307,7 @@ export function DailyHead({
   const phone = usePhoneViewport();
   const narrow = useViewportUnder(SHORT_WEEKDAY_MAX_WIDTH);
   const folded = weekly || page !== "front";
-  const add = !weekly && <NewTask variant={phone ? "link" : undefined} />;
+  const add = !weekly && <NewTask variant="link" />;
   return (
     <header className="daily-head" data-compact={folded || undefined}>
       <div className="daily-plate">

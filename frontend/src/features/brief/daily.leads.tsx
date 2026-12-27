@@ -90,6 +90,7 @@ function LeadCardWords({
   const assessment = leadAssessment(row, t);
   const said = <DealSay words={leadWords(row, t)} inline />;
   const unread = leadExcerpt(row);
+  const source = leadSourceText(row, t);
   const Excerpt = front ? ActivityExcerpt : VisibleExcerpt;
   return (
     <>
@@ -114,11 +115,18 @@ function LeadCardWords({
       <span className="daily-lead-say">
         {unread ? <Excerpt key={unread} id={unread} fallback={said} /> : said}
       </span>
-      <span className="daily-lead-foot">
-        <span>{leadSourceText(row, t)}</span>
-        {opens}
-      </span>
+      {source && <span className="daily-lead-source">{source}</span>}
+      {opens && <span className="daily-lead-foot">{opens}</span>}
     </>
+  );
+}
+
+/** Rare and undoable, so it is one quiet word across from the way in. */
+function LeadSpamLink({ row }: Readonly<{ row: HomeLeadRow }>) {
+  return (
+    <span className="daily-lead-spam">
+      <LeadSpam id={row.id} name={row.name} variant="link" />
+    </span>
   );
 }
 
@@ -146,7 +154,8 @@ function LeadCard({
         <div className="daily-lead-card" data-choices data-tone={tone}>
           <LeadCardWords front={front} row={row} mark={score.mark} />
           <span className="daily-lead-choices">
-            <LeadAction row={row} quiet />
+            <LeadAction row={row} />
+            <LeadSpamLink row={row} />
           </span>
         </div>
       ) : (
@@ -171,9 +180,11 @@ function LeadCard({
           />
         </button>
       )}
-      <LeadSpam id={row.id} name={row.name} />
+      {!row.unassigned && <LeadSpamLink row={row} />}
       {!row.unassigned && row.suggest_deal && (
-        <LeadDealReview lead={row} className="link-button" />
+        <span className="daily-lead-deal">
+          <LeadDealReview lead={row} className="link-button" />
+        </span>
       )}
     </li>
   );
@@ -387,18 +398,11 @@ export function DailyLeads({
   } = leadCards(data, rows, full, view.currency);
   if (view.currency === "confirmed_empty" && none && full)
     return (
-      <section
-        className="daily-section"
-        id="home-leads"
-        aria-labelledby={titleId}
-      >
-        <SectionHead id={titleId} title={t("daily.page.leads")} />
-        <DailyStrip
-          title={t("daily.leads.empty")}
-          words={{ said: t("daily.leads.emptyNote"), step: true }}
-          action={<DailyAdd kind="lead" />}
-        />
-      </section>
+      <DailyStrip
+        title={t("daily.leads.empty")}
+        words={{ said: t("daily.leads.emptyNote"), step: true }}
+        action={<DailyAdd kind="lead" />}
+      />
     );
   if (
     !full &&

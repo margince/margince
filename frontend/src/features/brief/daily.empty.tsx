@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useEffect } from "react";
-import { DealSay } from "../../components/dealsay";
+import { DealSay, inPrint } from "../../components/dealsay";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { CircleCheck, Plus } from "../../design-system/icons";
@@ -56,7 +56,7 @@ export function DailyStrip({
         </Heading>
         {(words.said || words.plain || words.quote) && (
           <div className="daily-strip-note">
-            <DealSay words={words} inline />
+            <DealSay words={inPrint(words)} inline />
           </div>
         )}
       </div>

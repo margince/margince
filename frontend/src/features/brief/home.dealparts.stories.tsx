@@ -37,3 +37,11 @@ export const AmountWithheld: Story = {
 export const NewSinceTheBrief: Story = {
   args: { deal: { ...DEAL, new_since_brief: true } },
 };
+
+/** A suggestion is a plain pill, and a passed deadline ends the line in red. */
+export const SuggestedAndLate: Story = {
+  args: {
+    deal: { ...DEAL, state: "suggested" },
+    due: { text: "Your follow-up: 21 Dec · 4 days late", late: true },
+  },
+};

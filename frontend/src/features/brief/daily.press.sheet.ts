@@ -54,7 +54,7 @@ export function pressLook(root: Element): {
       tint: read("--printTint"),
       band: read("--printBand"),
     },
-    faces: { serif: read("--fontFamilySerif"), sans: read("--fontFamilyBody") },
+    faces: { serif: read("--fontFamilyPaper"), sans: read("--fontFamilyBody") },
   };
 }
 

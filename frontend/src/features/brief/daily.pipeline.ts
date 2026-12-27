@@ -151,15 +151,13 @@ export function dealCopy(
   );
   // The dated source stays current when a meeting's relative date has expired.
   const speaks = sentence.said || sentence.plain || sentence.quote;
-  // When the reader's own task was created waits behind Details.
-  const folded = notes.length > 0 || holdsTask(row);
   return {
     related,
     said:
       instructions && !repeated
         ? { ...sentence, plain: instructions }
         : sentence,
-    bare: speaks && folded ? undefined : details.shift(),
+    bare: speaks ? undefined : details.shift(),
     details,
   };
 }

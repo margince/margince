@@ -4,7 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef } from "react";
 import type { components } from "../api/schema";
-import { Voice } from "../design-system/voice";
+import { Voice, VoicePaper } from "../design-system/voice";
 import { recordNamesRoutes } from "../testing/recordnames.testkit";
 import {
   installFetchStub,
@@ -120,6 +120,19 @@ export const QueueTaskWithoutARecord: Story = {
       ...LOOK,
       story: <Voice kind="insight">Alice has the draft since Monday.</Voice>,
     },
+  ),
+};
+
+/** In Home's drawer the task's words are the title, in print, over the story. */
+export const PrintedTask: Story = {
+  render: (args, context) => (
+    <VoicePaper>
+      {frame(TASK, {
+        ...LOOK,
+        print: true,
+        story: <Voice kind="insight">Alice has the draft since Monday.</Voice>,
+      })?.(args, context)}
+    </VoicePaper>
   ),
 };
 

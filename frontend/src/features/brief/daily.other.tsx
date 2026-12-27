@@ -3,7 +3,7 @@
 
 import { useId, useState } from "react";
 import type { components } from "../../api/schema";
-import { Minus, Plus } from "../../design-system/icons";
+import { ArrowRight, Minus, Plus } from "../../design-system/icons";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -16,6 +16,7 @@ import { useUrlParams } from "../../lib/urlstate";
 import { worklistLaneTarget } from "../../lib/worklistrouting";
 import { viewOfCategory } from "../../lib/worklistviews";
 import { itemDueWhen } from "../../lib/worktime";
+import { openQueue } from "./brief.queue";
 import { frontDeals, ownDeals } from "./daily.deals.shown";
 import { SectionHead } from "./daily.section";
 import { type DealTasks, displayedTask } from "./daily.tasks";
@@ -169,7 +170,20 @@ export function DailyOther({
     >
       {!systemOnly && (
         <>
-          <SectionHead id={titleId} title={t("daily.other.title")} />
+          <SectionHead
+            id={titleId}
+            title={t("daily.other.title")}
+            more={
+              <button
+                type="button"
+                className="link-button daily-arrow-link"
+                onClick={() => openQueue()}
+              >
+                {t("daily.other.today")}
+                <ArrowRight aria-hidden="true" />
+              </button>
+            }
+          />
           <SurfaceState
             state={view.state}
             emptyLabel={view.emptyLabel}
