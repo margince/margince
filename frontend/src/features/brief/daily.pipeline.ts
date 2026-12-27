@@ -14,7 +14,11 @@ import {
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { openValue } from "../../lib/openvalue";
-import { germanReviewDates, reviewCopy } from "../../lib/reviewcopy";
+import {
+  decisionTitle,
+  germanReviewDates,
+  reviewCopy,
+} from "../../lib/reviewcopy";
 import { reviewWords } from "./daily.review";
 import type { DealTasks } from "./daily.tasks";
 import type { Priorities } from "./home.queue";
@@ -85,6 +89,7 @@ function reviewedSentence(
     words.locale === "de" ? germanReviewDates(text) : text;
   const said =
     row.source.kind === "request" ? local(sentence.said) : sentence.said;
+  const display = headline && decisionTitle(headline, row.company?.name);
   // A task and a check can coexist. Only expand the exact published headline.
   if (
     row.pause_ends_at ||
@@ -93,12 +98,12 @@ function reviewedSentence(
     row.assessment_pending ||
     !decision ||
     decision.priority_only ||
-    !headline ||
+    !display ||
     row.sentence.text !== headline ||
-    !sentence.said.endsWith(headline)
+    !sentence.said.endsWith(display)
   )
     return { ...sentence, said };
-  const lead = sentence.said.slice(0, -headline.length) + local(headline);
+  const lead = sentence.said.slice(0, -display.length) + local(display);
   const why = reviewCopy(reviewWords(decision.why, headline).more, row.name);
   if (!why || sentence.said.includes(why)) return { ...sentence, said: lead };
   const separator = /[.!?]$/u.test(lead) ? " " : ". ";

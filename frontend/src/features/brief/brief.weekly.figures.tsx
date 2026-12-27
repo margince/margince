@@ -247,8 +247,9 @@ function HeadlineTile({
   const pipeline = figure.key === "won" ? review.pipeline : undefined;
   // Counted, the reading's qualifier goes under the figure; not counted, its
   // words do, then the reason.
-  const first = counted ? reading.detail : reading.value;
-  const second = counted ? undefined : reading.detail;
+  const detailOnly = counted || (state.kind === "unrecorded" && !state.since);
+  const first = detailOnly ? reading.detail : reading.value;
+  const second = detailOnly ? undefined : reading.detail;
   return (
     <div className="brief-report-tile">
       <span className="brief-report-tile-figure">

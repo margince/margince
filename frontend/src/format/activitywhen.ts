@@ -431,3 +431,15 @@ export function movedActivityStart(
 export function dayOccurredAt(day: string): string {
   return `${day}T12:00:00Z`;
 }
+
+export function instantAgo(
+  at: string,
+  {
+    now,
+    t,
+    locale,
+    zone,
+  }: Readonly<{ now: number; t: Translator; locale: Locale; zone: string }>,
+) {
+  return activityAgo({ at, precision: "instant" }, now, t, locale, zone);
+}

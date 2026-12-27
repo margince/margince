@@ -287,11 +287,26 @@ function QuietLeadLabel({
       : assessment?.word;
 }
 
+function needsQualification(row: Prospects[number]) {
+  return (
+    missingAssessment(row) &&
+    !row.preview_basis &&
+    !row.shared_email_at &&
+    !row.next_attempt
+  );
+}
+
 function QuietLeadCard({
   row,
   full,
+  groupLabel,
   prospect = false,
-}: Readonly<{ row: Prospects[number]; full: boolean; prospect?: boolean }>) {
+}: Readonly<{
+  row: Prospects[number];
+  full: boolean;
+  groupLabel: boolean;
+  prospect?: boolean;
+}>) {
   const t = useT();
   const assessment = leadAssessment(row, t);
   const arrived = useArrivalText()(row)?.text;
@@ -304,6 +319,7 @@ function QuietLeadCard({
   const clock = useRowWords();
   const attempt = row.preview_basis === "task" ? row.next_attempt : undefined;
   const deadline = attempt?.at && whenText(attempt.at, attempt.has_time, clock);
+  const arrivalOnly = groupLabel && arrived;
   const words = attemptWords(attempt) ?? quietLeadWords(row, assessment, t);
   return (
     <LeadRow
@@ -319,14 +335,18 @@ function QuietLeadCard({
           <span className="daily-lead-state">
             {prospect ? (
               t("daily.leads.revisit")
-            ) : (
+            ) : arrivalOnly ? null : (
               <QuietLeadLabel row={row} assessment={assessment} />
             )}
           </span>
         </>
       }
     >
-      <DealSay words={words} inline />
+      {arrivalOnly ? (
+        <LeadArrival lead={row} />
+      ) : (
+        <DealSay words={words} inline />
+      )}
     </LeadRow>
   );
 }
@@ -344,6 +364,8 @@ export function QuietLeads({
 }>) {
   const { locale } = useLocale();
   const plural = usePlural();
+  const t = useT();
+  const groupLabel = !full && shown.every(needsQualification);
   const uncertain = !full || shown.some(missingAssessment);
   if (!shown.length) return folded ? <FoldedLine folded={folded} /> : null;
   return (
@@ -359,14 +381,19 @@ export function QuietLeads({
             })}
           </p>
         ))}
+      {groupLabel && <p className="daily-foot">{t("daily.leads.qualify")}</p>}
       <ul className="daily-lead-cards" data-page={full || undefined}>
         {shown.map((row) => (
           <QuietLeadCard
             key={row.id}
             row={row}
             full={full}
+            groupLabel={groupLabel}
             prospect={prospects.some(
-              (p) => p.id === row.id && reviewCopy(p.assessment_reason),
+              (p) =>
+                p.id === row.id &&
+                row.lead_engagement === "commercial" &&
+                reviewCopy(row.assessment_reason),
             )}
           />
         ))}

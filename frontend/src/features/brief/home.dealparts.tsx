@@ -7,8 +7,8 @@ import { DealAmountMark, WorkDetailHead } from "../../components/workdetail";
 import { AppLink } from "../../design-system/applink";
 import { FactLine } from "../../design-system/factline";
 import type { Fact } from "../../design-system/factlist";
+import { instantAgo } from "../../format/activitywhen";
 import { formatDateTime } from "../../format/format";
-import { formatElapsed } from "../../format/now";
 import { type Translator, useT } from "../../i18n";
 import {
   amountOf,
@@ -104,7 +104,7 @@ function sourceAge(deal: HomeDealRow, words: RowWords): string | undefined {
   const since = words.now - new Date(at).getTime();
   if (since < 0) return undefined;
   return words.t("home.focus.sourceAge", {
-    age: formatElapsed(since, words.t, words.locale),
+    age: instantAgo(at, words),
   });
 }
 

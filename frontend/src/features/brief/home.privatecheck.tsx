@@ -6,6 +6,7 @@ import { AppLink } from "../../design-system/applink";
 import { Button, Textarea } from "../../design-system/atoms";
 import { useClipboardCopy } from "../../design-system/clipboardcopy";
 import { type Translator, useT } from "../../i18n";
+import { openDealTab } from "../../lib/dealtab";
 import { dealHref, readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { conciseDealName } from "./daily.pipeline";
@@ -122,6 +123,9 @@ export function PrivateCheck({
     <>
       {!draft && (
         <div className="home-verbs">
+          <Button onClick={() => openDealTab(row.id, "history")}>
+            {t("daily.check.history")}
+          </Button>
           <DealTasks
             key={row.id}
             row={row}

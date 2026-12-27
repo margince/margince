@@ -273,6 +273,17 @@ it("only recommends reviewed commercial history and explains the suggested actio
       leads: {
         rows: [],
         dormant_count: 1000,
+        folded: {
+          count: 1,
+          entries: [
+            {
+              id: "team",
+              name: "Team history",
+              score: 70,
+              lead_engagement: "colleague",
+            },
+          ],
+        },
         prospects: [
           {
             id: "older",
@@ -302,10 +313,16 @@ it("only recommends reviewed commercial history and explains the suggested actio
   expect(card.textContent).toContain("VP Sales");
   expect(card.textContent).toContain(wholeEnd("Ask if it is still planned."));
   expect(screen.queryByText("Title only")).toBeNull();
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: en["daily.leads.seeAll"] }));
+  await screen.findByRole("link", { name: "Team history" });
+  expect(screen.getAllByRole("link", { name: "Ari Example" })).toHaveLength(1);
 });
 
 it("gives a reviewed lead a place before job titles and keeps room for the rest", async () => {
   const entries = ["First", "Second", "Third"].map((name) => ({
+    arrived_at: "2026-06-01T00:00:00Z",
     id: name,
     name,
     score: 15,
@@ -332,12 +349,12 @@ it("gives a reviewed lead a place before job titles and keeps room for the rest"
   );
   renderHome();
   await screen.findByRole("link", { name: "Pilot buyer" });
-  expect(screen.getByRole("link", { name: "First" })).toBeTruthy();
+  expect(leadCard("First")).toHaveTextContent(en["lead.assessment.reviewWhy"]);
   expect(screen.getByRole("link", { name: "Second" })).toBeTruthy();
   expect(screen.queryByRole("link", { name: "Third" })).toBeNull();
 });
 
-it("shows reviewed team history before bare titles without suggesting outreach", async () => {
+it("keeps team history off the front page even when there is no priority buyer", async () => {
   const history = {
     id: "team",
     name: "Past contact",
@@ -370,12 +387,9 @@ it("shows reviewed team history before bare titles without suggesting outreach",
     }),
   );
   renderHome();
-  await screen.findByRole("link", { name: "Past contact" });
-  expect(leadCard("Past contact").textContent).toContain(
-    wholeEnd("Leave it with Alex."),
-  );
+  await screen.findByRole("link", { name: "Three" });
   expect(screen.queryByRole("link", { name: "Supplier" })).toBeNull();
-  expect(screen.queryByRole("link", { name: "Three" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Past contact" })).toBeNull();
 });
 
 it("keeps networking in the lead directory and uses front page space for prospects", async () => {
@@ -424,6 +438,7 @@ it("keeps networking in the lead directory and uses front page space for prospec
       (node) => node.textContent,
     ),
   ).toEqual(["Director", "One", "Two"]);
+  expect(screen.getAllByText(en["daily.leads.qualify"])).toHaveLength(1);
   expect(leadCard("Director")).toHaveTextContent(
     en["lead.assessment.reviewWhy"],
   );
