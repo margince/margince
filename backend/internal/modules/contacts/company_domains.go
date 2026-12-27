@@ -11,9 +11,7 @@ import (
 	"slices"
 
 	"github.com/jackc/pgx/v5"
-	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -455,45 +453,10 @@ func archiveRemovedDomains(ctx context.Context, tx pgx.Tx, companyID ids.Company
 }
 
 // domainSummaries renders the desired set as audit-after rows.
-func attachCompanyDomains(ctx context.Context, tx pgx.Tx, companies []companiesapi.Company) error {
-	if len(companies) == 0 {
-		return nil
+func domainSummaries(domains []CompanyDomainInput) []map[string]any {
+	out := make([]map[string]any, 0, len(domains))
+	for _, d := range domains {
+		out = append(out, map[string]any{"domain": d.Domain, "is_primary": d.IsPrimary})
 	}
-	idx := make(map[openapi_types.UUID]*companiesapi.Company, len(companies))
-	companyIDs := make([]ids.UUID, len(companies))
-	for i := range companies {
-		idx[companies[i].Id] = &companies[i]
-		companyIDs[i] = ids.UUID(companies[i].Id)
-	}
-
-	rows, err := tx.Query(ctx,
-		`SELECT company_id, id, domain, is_primary, source, captured_by
-		 FROM company_domain WHERE company_id = ANY($1) AND archived_at IS NULL
-		 ORDER BY is_primary DESC, created_at`, companyIDs)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var companyID, domainID ids.UUID
-		var d companiesapi.CompanyDomain
-		if err := rows.Scan(&companyID, &domainID, &d.Domain, &d.IsPrimary, &d.Source, &d.CapturedBy); err != nil {
-			return err
-		}
-		d.Id = openapi_types.UUID(domainID)
-		o := idx[openapi_types.UUID(companyID)]
-		if o.Domains == nil {
-			o.Domains = &[]companiesapi.CompanyDomain{}
-		}
-		*o.Domains = append(*o.Domains, d)
-		// website_url is DERIVED, never stored (ADR-0085): the primary domain
-		// row is the canonical fact and a second column for it would be the
-		// duplication that decision closes. The query already orders primary
-		// first, so the first row for a company is the one to render.
-		if o.WebsiteUrl == nil && d.IsPrimary {
-			website := "https://" + d.Domain
-			o.WebsiteUrl = &website
-		}
-	}
-	return rows.Err()
+	return out
 }

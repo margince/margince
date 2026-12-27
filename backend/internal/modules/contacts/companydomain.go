@@ -182,11 +182,3 @@ func companyDomainWouldChange(ctx context.Context, tx pgx.Tx, companyID ids.Comp
 	}
 	return !strings.EqualFold(current, host), nil
 }
-
-func domainSummaries(domains []CompanyDomainInput) []map[string]any {
-	out := make([]map[string]any, 0, len(domains))
-	for _, d := range domains {
-		out = append(out, map[string]any{"domain": d.Domain, "is_primary": d.IsPrimary})
-	}
-	return out
-}

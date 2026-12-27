@@ -157,8 +157,8 @@ const (
 	// Raised by 1 for the narrowed classification review cases.
 	// Raised by 1 for the upgrade that copies the Default decision model to Premium.
 	// Raised by 2 for the reply re-classification of reviewed mail. Raised by 1 for the mail route case tests. Raised by 1 for the check that the deal topic answer schema stored for overrides matches the one sent.
-	// Raised by 1 for the cases of the Home boot check. Raised by 1 for the stakeholder-mail cases of the stalled rule. Raised by 3 for mail worker, replay and certification tests. Raised by 1 for the cases of those notes, which drive the unexported provider. Raised by 2 for the title name task and hidden mail across thread merges. Raised by 1 for the route tests of the reviewed deal re-run. Raised by 1 for the chat label filing test. Raised by 1 for the check that each Home case rules only on facts the model is sent. Raised by 1 for the self-made sign-in client ceiling case.
-	composeRootTestFiles = 1_980
+	// Raised by 1 for the cases of the Home boot check. Raised by 1 for the stakeholder-mail cases of the stalled rule. Raised by 3 for mail worker, replay and certification tests. Raised by 1 for the cases of those notes, which drive the unexported provider. Raised by 2 for the title name task and hidden mail across thread merges. Raised by 1 for the route tests of the reviewed deal re-run. Raised by 1 for the chat label filing test. Raised by 1 for the check that each Home case rules only on facts the model is sent. Raised by 1 for the self-made sign-in client ceiling case. Raised by 1 for the client ceiling test file.
+	composeRootTestFiles = 1_981
 	// Earlier raises below give production and test lines for private compose code.
 	// Shared figure floor (+107) and attention zone lookup import (+1).
 	// Two capture certification paths (+249, +62), health footer (+58 tests).
