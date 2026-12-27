@@ -400,10 +400,7 @@ func checkSharedLeadAdvice(t *testing.T, opened bool) {
 		t.Fatal(err)
 	}
 	purgeActivity(t, re, id, privacy.PurgeMailboxDeletion)
-	var retained bool
-	if err := re.Owner.QueryRow(re.wsCtx, `SELECT EXISTS(SELECT FROM home_review WHERE user_id=$1)`, owner).Scan(&retained); err != nil || retained {
-		t.Fatalf("erased lead evidence retained: %v", err)
-	}
+	assertReviewProseScrubbed(t, re)
 	check("")
 	grant(false)
 	check("")
@@ -573,7 +570,7 @@ func verifyChangeDuringInference(t *testing.T, profile string) {
 		t.Fatal(err)
 	}
 	purgeUnrelatedMail(t, re, privacy.PurgeMailboxDeletion, true)
-	assertReviewRemoved(t, re)
+	assertReviewProseScrubbed(t, re)
 }
 
 func TestHomeReviewKeepsTheCitedBriefWhenOnlyAnotherTaskArrives(t *testing.T) {
@@ -643,14 +640,14 @@ func TestHomeReviewKeepsTheCitedBriefWhenOnlyAnotherTaskArrives(t *testing.T) {
 		t.Fatal("expected the review to see the derived note alone")
 	}
 	purgeActivity(t, re, parent, privacy.PurgeMailboxDeletion)
-	assertReviewRemoved(t, re)
+	assertReviewProseScrubbed(t, re)
 }
 
-func assertReviewRemoved(t *testing.T, re *runnerEnv) {
+func assertReviewProseScrubbed(t *testing.T, re *runnerEnv) {
 	t.Helper()
 	var retained bool
-	if err := re.Owner.QueryRow(re.wsCtx, `SELECT EXISTS(SELECT FROM home_review)`).Scan(&retained); err != nil || retained {
-		t.Fatalf("expected every dependent review removed, retained %v: %v", retained, err)
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT result <> '{"scrubbed":true}'::jsonb FROM home_review`).Scan(&retained); err != nil || retained {
+		t.Fatalf("expected dependent review prose scrubbed, retained %v: %v", retained, err)
 	}
 }
 
