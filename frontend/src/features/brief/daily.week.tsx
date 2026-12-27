@@ -18,6 +18,7 @@ import { itemTitle } from "../../lib/worklistcopy";
 import {
   type CalendarDay,
   type CalendarMeeting,
+  calendarClearToday,
   calendarDays,
   diaryNote,
   nextMeeting,
@@ -108,6 +109,7 @@ export function DailyWeek({
             now={now}
             nextId={next?.id}
             marksUnread={range !== undefined && !note}
+            free={day.day === today && calendarClearToday(range, today, zone)}
             onOpenMeeting={onOpenMeeting}
           />
         ))}
@@ -123,6 +125,7 @@ function CalendarDayCell({
   now,
   nextId,
   marksUnread,
+  free,
   onOpenMeeting,
 }: Readonly<{
   day: CalendarDay;
@@ -131,6 +134,8 @@ function CalendarDayCell({
   nextId: string | undefined;
   /** Off while the calendar loads, and when the strip's note says why its days are unread. */
   marksUnread: boolean;
+  /** Today, once the reader's own calendar says that nothing is on. */
+  free: boolean;
   onOpenMeeting: (activityId: string) => void;
 }>) {
   const t = useT();
@@ -169,10 +174,11 @@ function CalendarDayCell({
           onOpenMeeting={onOpenMeeting}
         />
       )}
-      {!lead && marksUnread && (isToday || !day.meetings) && (
-        <span className="daily-cal-unread">
-          {t(day.meetings ? "daily.week.free" : "daily.week.dayUnread")}
-        </span>
+      {!day.meetings && marksUnread && (
+        <span className="daily-cal-unread">{t("daily.week.dayUnread")}</span>
+      )}
+      {free && !lead && (
+        <span className="daily-cal-unread">{t("daily.week.free")}</span>
       )}
     </li>
   );

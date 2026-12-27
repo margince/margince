@@ -149,6 +149,20 @@ export function calendarClearToday(
   return rangeLookup(range, zone)(today)?.length === 0;
 }
 
+/** How many meetings today holds, those already begun too; undefined while the calendar has not said. */
+export function meetingsToday(
+  range: RangeRead | "failed" | undefined,
+  today: ISODate,
+  zone: string,
+  home: readonly Readonly<{ id: string }>[],
+): number | undefined {
+  if (range === undefined || range === "failed") return undefined;
+  const read = rangeLookup(range, zone)(today);
+  return read
+    ? new Set([...read, ...home].map(({ id }) => id)).size
+    : undefined;
+}
+
 /** Whether a meeting is still ahead: a timed one by its start, a dated one by its day. */
 const ahead = (
   meeting: CalendarMeeting,

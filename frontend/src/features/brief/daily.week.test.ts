@@ -7,6 +7,7 @@ import {
   calendarClearToday,
   calendarDays,
   calendarSpan,
+  meetingsToday,
   nextMeeting,
   overlapping,
 } from "./daily.week.range";
@@ -190,5 +191,35 @@ describe("a cut page", () => {
     });
     expect(days.find((day) => day.day === "2026-06-09")?.meetings).toEqual([]);
     expect(days.find((day) => day.day === "2026-06-10")?.meetings).toBeNull();
+  });
+});
+
+describe("meetingsToday", () => {
+  const range = {
+    cutAt: undefined,
+    diary: "connected" as const,
+    stale: false,
+    meetings: [
+      meeting("held", "2026-12-16T07:00:00Z"),
+      meeting("next", "2026-12-16T15:00:00Z"),
+      meeting("tomorrow", "2026-12-17T15:00:00Z"),
+    ],
+  };
+
+  it("counts the day's meetings once, those already held too", () => {
+    const home = [{ id: "next" }, { id: "fresh" }];
+    expect(meetingsToday(range, "2026-12-16", ZONE, home)).toBe(3);
+  });
+
+  it("gives no count while the calendar has not said", () => {
+    expect(meetingsToday("failed", "2026-12-16", ZONE, [])).toBeUndefined();
+    expect(
+      meetingsToday(
+        { ...range, diary: undefined, meetings: [] },
+        "2026-12-16",
+        ZONE,
+        [{ id: "next" }],
+      ),
+    ).toBeUndefined();
   });
 });

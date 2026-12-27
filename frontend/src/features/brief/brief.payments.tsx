@@ -101,7 +101,8 @@ function PaymentsCard({
   const listed = !failed && summary.invoice_count > 0;
   // Only a current sync proves money overdue now; an older answer keeps the
   // plain card under its own notice.
-  const warning = listed && summary.state === "connected" && proven(summary);
+  const healthy = summary.state === "connected";
+  const warning = listed && healthy && proven(summary);
   return (
     <OverviewCard
       className={warning ? "brief-payments-warning" : undefined}
@@ -115,10 +116,10 @@ function PaymentsCard({
         ) : undefined
       }
       foot={
-        failed ? undefined : (
+        failed || (!summary.last_synced_at && !healthy) ? undefined : (
           <>
             {syncedLine(summary, t, locale, zone)}{" "}
-            {summary.state === "connected" && (
+            {healthy && (
               <Button
                 variant="link"
                 pending={query.isRefetching}

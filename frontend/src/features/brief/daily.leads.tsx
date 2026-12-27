@@ -436,7 +436,9 @@ export function DailyLeads({
         title={t("daily.page.leads")}
         more={<LeadsMore full={full} rows={rows} />}
       />
-      {full && view.answered && <LeadsDue count={rows.length} />}
+      {full && view.answered && !(waiting && !rows.length) && (
+        <LeadsDue count={rows.length} />
+      )}
       {showActive && (
         <SurfaceState
           state={view.state}

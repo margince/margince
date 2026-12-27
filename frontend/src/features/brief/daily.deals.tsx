@@ -228,6 +228,7 @@ function DealGroup({
   total,
   kit,
   tools,
+  note,
 }: Readonly<{
   /** The reader's own deals, or the deals at companies they own. */
   group: "mine" | "other";
@@ -236,6 +237,8 @@ function DealGroup({
   total: number;
   kit: RowKit;
   tools?: ReactNode;
+  /** One line under the title about all of the group's deals. */
+  note?: ReactNode;
 }>) {
   const plural = usePlural();
   const { locale } = useLocale();
@@ -256,6 +259,7 @@ function DealGroup({
         </Heading>
         {tools}
       </div>
+      {note}
       <ul className="daily-deal-list">
         {rows.map((row) => (
           <DealRow key={row.id} row={row} kit={kit} />
@@ -399,9 +403,6 @@ export function DailyDeals({
               loadingLabel={t("daily.page.deals")}
               detail={view.detail}
             >
-              {full && view.answered && (
-                <DealsLate rows={mine} now={kit.words.now} />
-              )}
               <div id={listId}>
                 <DealGroup
                   group="mine"
@@ -410,6 +411,7 @@ export function DailyDeals({
                   total={mine.length}
                   kit={kit}
                   tools={shownMine.length > 0 && detailsToggle}
+                  note={full && <DealsLate rows={mine} now={kit.words.now} />}
                 />
                 <DealGroup
                   group="other"

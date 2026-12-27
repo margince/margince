@@ -41,6 +41,7 @@
   padding: 0 var(--space-1);
   background: var(--ground);
   color: var(--textSecondary);
+  white-space: nowrap;
 }
 .daily-cal-day[data-busy] {
   flex: 1.65 0 13.5rem;

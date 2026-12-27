@@ -67,7 +67,10 @@ export function DealsMore({
   );
 }
 
-/** Over the Deals page's rows: on how many of the reader's own deals something is overdue. */
+/**
+ * Under "My deals" on the Deals page: on how many of them something is overdue.
+ * It says that nothing is only when no row asks about a passed close date either.
+ */
 export function DealsLate({
   rows,
   now,
@@ -76,7 +79,7 @@ export function DealsLate({
   const plural = usePlural();
   const { locale } = useLocale();
   const late = rows.filter((row) => dealOverdue(row, now)).length;
-  if (rows.length === 0) return null;
+  if (!late && rows.some((row) => row.expected_close_past)) return null;
   return (
     <p className="daily-foot">
       {late

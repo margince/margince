@@ -47,7 +47,7 @@ import {
   recordWords,
 } from "./daily.model";
 import { dailySourceFacts } from "./daily.pipeline";
-import { quietWords } from "./daily.quiet";
+import { pendingEntry, quietWords } from "./daily.quiet";
 import { reviewEmail, reviewSummary } from "./daily.review";
 import { EntryDue, LeadFacts, StripFacts } from "./daily.storyfacts";
 import { UpNext } from "./daily.upnext";
@@ -284,13 +284,12 @@ function QuietLead({
         }
       />
     );
-  const next = front.advice.state === "pending" ? front.advice.next : undefined;
+  const next = pendingEntry(data, front, stale);
   return (
     <DailyStrip
       titleId="brief-today"
       above={
-        next &&
-        !stale && (
+        next && (
           <>
             <span className="daily-lead-next">
               {t("daily.priority.noReview")}
@@ -299,17 +298,17 @@ function QuietLead({
           </>
         )
       }
-      facts={next && !stale && <StripFacts entry={next} />}
+      facts={next && <StripFacts entry={next} />}
       title={quietWords(t, plural, locale, data, front, stale)}
       words={
-        (stale ? undefined : pendingWords(next, t, locale)) ??
+        pendingWords(next, t, locale) ??
         (data?.plan?.mode === "quiet"
           ? undefined
           : { said: t("homeReview.steps"), step: true })
       }
       action={
         work > 0 ? (
-          <>
+          <div className="daily-strip-go">
             <button
               type="button"
               className="link-button daily-arrow-link"
@@ -319,12 +318,12 @@ function QuietLead({
               {t("home.workThrough")}
               <ArrowRight aria-hidden="true" />
             </button>
-            <span className="daily-foot" id={countId}>
+            <span className="daily-lead-next" id={countId}>
               {plural("home.workThrough.count", work, {
                 count: formatNumber(work, locale),
               })}
             </span>
-          </>
+          </div>
         ) : !data ? (
           <AppLink href={routeHash({ screen: "worklist" })}>
             {t("home.workThrough")}

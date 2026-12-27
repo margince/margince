@@ -339,8 +339,12 @@ it("shows a shared account's deadline and task without assigning the reader work
   expect(
     shared.queryByText(/Act now|Your follow-up|is answering|Mail is captured/),
   ).toBeNull();
-  // No entry of the reader's Worklist stands for it.
-  expect(shared.queryByRole("button", { name: /Deal team/ })).toBeNull();
+  // No entry of the reader's Worklist stands for it: only its details open here.
+  expect(
+    shared
+      .getAllByRole("button", { name: /Deal team/ })
+      .map((button) => button.getAttribute("aria-label")),
+  ).toEqual([en["daily.deals.detailsOf"].replace("{name}", "Deal team")]);
 });
 
 it("dates the review from its email even if it predates the brief", async () => {

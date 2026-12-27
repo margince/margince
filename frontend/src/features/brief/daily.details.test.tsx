@@ -351,3 +351,64 @@ it.each([
     expect(await screen.findByText(words)).toBeTruthy();
   },
 );
+
+it("shows no figures before the first review when a source could not be read", () => {
+  const data = homeDeals([deal(1, { due: LATE })], [], UNREVIEWED);
+  drawLead({
+    ...data,
+    sections: { ...data.sections, leads: { state: "failed" } },
+  });
+  expect(screen.getByText(en["home.sentence.unread"])).toBeTruthy();
+  expect(screen.queryByText(en["daily.priority.noReview"])).toBeNull();
+  expect(document.querySelector(".daily-strip-facts")).toBeNull();
+});
+
+it("does not call today free while the calendar's own state is unknown", async () => {
+  stubApi({
+    "GET /activities": () =>
+      jsonResponse({ data: [], page: { has_more: false } }),
+  });
+  drawn(
+    <DailyWeek
+      meetings={[]}
+      section={{ state: "loaded" }}
+      read={{ pending: false, refreshFailed: false, onRetry: () => undefined }}
+      onOpenMeeting={() => undefined}
+    />,
+  );
+  await screen.findAllByText(en["daily.week.dayUnread"]);
+  expect(screen.queryByText(en["daily.week.free"])).toBeNull();
+});
+
+it("does not say that nothing is overdue over a deal whose close date has passed", async () => {
+  window.location.hash = "#/?daily=deals";
+  answer(
+    homeDeals([
+      deal(1, { expected_close_past: true, expected_close_date: "2020-01-05" }),
+    ]),
+  );
+  renderHome();
+  await screen.findByText(en["daily.end.title"]);
+  await waitFor(() =>
+    expect(document.querySelectorAll(".daily-deal")).toHaveLength(1),
+  );
+  expect(screen.queryByText(en["daily.deals.noneLate"])).toBeNull();
+});
+
+it("keeps a meeting of today that is still ahead out of the past", async () => {
+  const noon = new Date();
+  noon.setHours(12, 0, 0, 0);
+  vi.spyOn(Date, "now").mockReturnValue(noon.getTime());
+  const hours = (n: number, by: number) => booked(n, by / 24);
+  stubApi({
+    "GET /activities": () => calendar([hours(1, -2), hours(2, 2)]),
+  });
+  drawn(<DailyCalendar meetings={[]} onOpenMeeting={() => undefined} />);
+  await screen.findByText("Meeting 2");
+  const under = (key: "daily.calendar.ahead" | "daily.calendar.past") =>
+    screen.getByRole("heading", { name: en[key] }).closest("section")
+      ?.textContent;
+  expect(under("daily.calendar.ahead")).toContain("Meeting 2");
+  expect(under("daily.calendar.past")).toContain("Meeting 1");
+  expect(under("daily.calendar.past")).not.toContain("Meeting 2");
+});

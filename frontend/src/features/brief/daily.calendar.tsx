@@ -5,15 +5,17 @@ import { useId } from "react";
 import type { components } from "../../api/schema";
 import { activityTimeOfDay } from "../../format/activitywhen";
 import { calendarDay } from "../../format/calendarday";
-import { formatDayLong } from "../../format/format";
+import { formatDayLong, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
-import { useLocale, useT } from "../../i18n";
+import { useLocale, usePlural, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
 import { SectionHead } from "./daily.section";
 import {
   type CalendarDay,
+  type CalendarMeeting,
   calendarDays,
   overlapping,
+  startOf,
   useCalendarRange,
 } from "./daily.week.range";
 
@@ -37,30 +39,37 @@ export function DailyCalendar({
     return <p className="daily-foot">{t("common.error")}</p>;
   if (!range) return <p className="daily-foot">{t("common.loading")}</p>;
   const days = calendarDays(today, zone, undefined, range, true);
+  const clash = new Set(
+    days.flatMap((day) => [...overlapping(day.meetings ?? [])]),
+  );
   // Today's list stands above, so today adds only what that list left out.
+  // What is still ahead joins the coming days, and what has begun the past.
   const listed = new Set(meetings.map((m) => m.id));
-  const past = days
-    .filter((day) => day.day <= today)
-    .map((day) =>
-      day.day === today
-        ? {
-            day: today,
-            meetings: day.meetings?.filter((m) => !listed.has(m.id)) ?? null,
-          }
-        : day,
-    )
-    .filter((day) => day.day < today || !!day.meetings?.length);
+  const rest = days
+    .find((day) => day.day === today)
+    ?.meetings?.filter((m) => !listed.has(m.id));
+  const begun = (m: CalendarMeeting) => startOf(m) <= now;
+  const part = (shown: CalendarMeeting[] | undefined) =>
+    shown?.length ? [{ day: today, meetings: shown }] : [];
+  const past = [
+    ...days.filter((day) => day.day < today),
+    ...part(rest?.filter(begun)),
+  ];
+  const common = { clash, onOpenMeeting };
   return (
     <>
       <DayColumns
         title={t("daily.calendar.ahead")}
-        days={days.filter((day) => day.day > today)}
-        onOpenMeeting={onOpenMeeting}
+        days={[
+          ...part(rest?.filter((m) => !begun(m))),
+          ...days.filter((day) => day.day > today),
+        ]}
+        {...common}
       />
       <DayColumns
         title={t("daily.calendar.past")}
-        days={past}
-        onOpenMeeting={onOpenMeeting}
+        days={past.some((day) => day.meetings?.length) ? past : []}
+        {...common}
       />
       {range.cutAt !== undefined && (
         <p className="daily-foot">{t("daily.calendar.partial")}</p>
@@ -70,21 +79,38 @@ export function DailyCalendar({
   );
 }
 
+/** Over today's list: how many meetings the day holds, those already begun too. */
+export function TodayCount({ count }: Readonly<{ count: number | undefined }>) {
+  const plural = usePlural();
+  const { locale } = useLocale();
+  if (!count) return null;
+  return (
+    <p className="daily-foot">
+      {plural("daily.meetings.today", count, {
+        count: formatNumber(count, locale),
+      })}
+    </p>
+  );
+}
+
 /** A few days side by side. A day with nothing on it says so, and one not read says that. */
 function DayColumns({
   title,
   days,
+  clash,
   onOpenMeeting,
 }: Readonly<{
   title: string;
   days: readonly CalendarDay[];
+  /** The meetings that start before an earlier one of their day has ended. */
+  clash: ReadonlySet<string>;
   onOpenMeeting: (id: string) => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const titleId = useId();
-  if (!days.some((day) => day.meetings?.length)) return null;
+  if (!days.some((day) => day.meetings)) return null;
   return (
     <section className="daily-section" aria-labelledby={titleId}>
       <SectionHead id={titleId} title={title} />
@@ -99,6 +125,7 @@ function DayColumns({
             {day.meetings?.length ? (
               <DayMeetings
                 meetings={day.meetings}
+                clash={clash}
                 onOpenMeeting={onOpenMeeting}
               />
             ) : (
@@ -115,15 +142,16 @@ function DayColumns({
 
 function DayMeetings({
   meetings,
+  clash,
   onOpenMeeting,
 }: Readonly<{
   meetings: NonNullable<CalendarDay["meetings"]>;
+  clash: ReadonlySet<string>;
   onOpenMeeting: (id: string) => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const clash = overlapping(meetings);
   return (
     <ul className="daily-next-list">
       {meetings.map((row) => (

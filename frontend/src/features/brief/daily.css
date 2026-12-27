@@ -1224,6 +1224,17 @@
   margin: var(--space-2) 0 0;
   font: var(--fontDailyMeta);
 }
+/* The section pages renew the AI review here, centred like the foot. */
+.daily-colophon .daily-prepared {
+  display: inline-flex;
+  justify-content: center;
+}
+.daily-colophon-meta:has(> .daily-prepared:empty) {
+  display: none;
+}
+.daily-colophon .daily-refresh-error {
+  text-align: center;
+}
 .daily-colophon-links {
   display: flex;
   justify-content: center;
@@ -1287,6 +1298,7 @@
   }
   .daily-tools > .btn-link,
   .daily-dateline-row .btn-link,
+  .daily-prepared .btn-link,
   .daily-refresh-queued {
     gap: var(--controlGap);
   }
@@ -1314,10 +1326,12 @@
   .daily-prepared {
     display: contents;
   }
-  .daily-dateline-row .btn-link {
+  .daily-dateline-row .btn-link,
+  .daily-prepared .btn-link {
     font: inherit;
   }
-  .daily-dateline-row .btn-link .busy-mark {
+  .daily-dateline-row .btn-link .busy-mark,
+  .daily-prepared .btn-link .busy-mark {
     order: 1;
   }
   .daily-refresh-queued {
@@ -1336,10 +1350,12 @@
   }
   /* A thumb presses each through an invisible layer as tall as its row. */
   .daily-tools .btn-link,
+  .daily-prepared .btn-link,
   .daily-dateline-row .btn-link {
     position: relative;
   }
   .daily-tools .btn-link::before,
+  .daily-prepared .btn-link::before,
   .daily-dateline-row .btn-link::before {
     content: "";
     position: absolute;
@@ -1430,12 +1446,21 @@
 .daily-strip-above {
   margin: 0 0 var(--space-1);
 }
+.daily-strip-go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
 .daily-strip-facts {
   margin-block-start: var(--space-2);
   font: var(--fontDailyMeta);
 }
 .daily-strip-facts dl {
   margin: 0;
+}
+.daily-strip-facts:has(> dl:empty) {
+  display: none;
 }
 
 /* A front-page section with nothing in it: one ruled line and the way to add. */

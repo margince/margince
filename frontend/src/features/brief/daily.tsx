@@ -6,9 +6,9 @@ import { Heading } from "../../design-system/heading";
 import { ArrowRight, Printer } from "../../design-system/icons";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { calendarDay } from "../../format/calendarday";
-import { formatDayLong, formatNumber } from "../../format/format";
+import { formatDayLong } from "../../format/format";
 import { useNow } from "../../format/now";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
 import { markJourney, useFirstScreenSettled } from "../../lib/journeymarks";
@@ -19,7 +19,7 @@ import { usePhoneViewport, useViewportUnder } from "../../lib/viewport";
 import { NewTask } from "./brief.newtask";
 import { CustomerPaymentsCard } from "./brief.payments";
 import { openQueue } from "./brief.queue";
-import { DailyCalendar } from "./daily.calendar";
+import { DailyCalendar, TodayCount } from "./daily.calendar";
 import { DailyDeals } from "./daily.deals";
 import { DailyClearDay, DailyStrip } from "./daily.empty";
 import { DailyLeads } from "./daily.leads";
@@ -32,7 +32,7 @@ import { leadKey } from "./daily.quiet";
 import { DailyPreparation } from "./daily.refresh";
 import { type DealTasks, dealTasks, featuredTasks } from "./daily.tasks";
 import { DailyWeek } from "./daily.week";
-import { diaryNote, useCalendarRange } from "./daily.week.range";
+import { diaryNote, meetingsToday, useCalendarRange } from "./daily.week.range";
 import { DailyWin } from "./daily.win";
 import { DailyWordmark } from "./daily.wordmark";
 import { useSectionView } from "./home.currency";
@@ -238,18 +238,13 @@ function MeetingsPage({
   onOpenMeeting: (activityId: string) => void;
 }>) {
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
   const { replaceDial } = useAddressWriters();
   const meetings = data?.meetings ?? [];
   const view = useSectionView(data?.sections.meetings, meetings.length, read);
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const range = useCalendarRange(
-    calendarDay(new Date(now), zone),
-    zone,
-    data !== undefined,
-  );
+  const today = calendarDay(new Date(now), zone);
+  const range = useCalendarRange(today, zone, data !== undefined);
   // The calendar is clear only when the reader's own calendar says so.
   const clear =
     range !== "failed" && range?.diary === "connected" && !range.stale
@@ -274,13 +269,7 @@ function MeetingsPage({
     );
   return (
     <div className="daily-meetings">
-      {view.answered && meetings.length > 0 && (
-        <p className="daily-foot">
-          {plural("daily.meetings.today", meetings.length, {
-            count: formatNumber(meetings.length, locale),
-          })}
-        </p>
-      )}
+      <TodayCount count={meetingsToday(range, today, zone, meetings)} />
       <HomeMeetings
         items={meetings}
         section={data?.sections.meetings}
