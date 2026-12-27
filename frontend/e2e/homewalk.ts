@@ -51,6 +51,8 @@ export interface HomeWalkAdapter {
   field(detail: Locator, name: string): Locator;
   /** The element holding Home's main column and right column, without the shell. */
   content(page: Page): Locator;
+  /** The look the product has of its own: its sentence's face and its main action's height. */
+  look?: { serif: RegExp; mainHeight: number };
   /** The words of the run's language. A run without them reads English, as the dummy does. */
   words?: HomeWalkWords;
 }
@@ -888,7 +890,7 @@ export const homeWalk: HomeWalkStep[] = [
   {
     id: "W23",
     kind: "look",
-    title: "Six text sizes, 32-high buttons, Margince's sentences in serif",
+    title: "Six text sizes, one button height, Margince's sentences in serif",
     async run(page, a, info) {
       await a.open(page, desktop);
       const sizes = await a.content(page).evaluate((root) => {
@@ -921,10 +923,11 @@ export const homeWalk: HomeWalkStep[] = [
       const title = a
         .row(page, "Nordwind pilot")
         .getByText("Nordwind pilot", { exact: true });
+      const { serif, mainHeight } = a.look ?? { serif: /Aleo/, mainHeight: 32 };
       // In the product the words inside the sentence carry the paper's face.
       const spoken = sentence.or(sentence.locator(".voice-words")).last();
-      await expect(spoken).toHaveCSS("font-family", /Newsreader/);
-      await expect(title).not.toHaveCSS("font-family", /Newsreader/);
+      await expect(spoken).toHaveCSS("font-family", serif);
+      await expect(title).not.toHaveCSS("font-family", serif);
       const detail = await select(
         await openDrawer(page, a),
         a,
@@ -933,7 +936,9 @@ export const homeWalk: HomeWalkStep[] = [
       const main = detail.getByRole("link", {
         name: (a.words ?? englishWords).call("Mira"),
       });
-      expect(Math.round((await main.boundingBox())?.height ?? 0)).toBe(32);
+      expect(Math.round((await main.boundingBox())?.height ?? 0)).toBe(
+        mainHeight,
+      );
       await shoot(page, info, "W23", desktop);
     },
   },

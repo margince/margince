@@ -64,6 +64,11 @@
   white-space: normal;
 }
 
+/* The record and the time are the paper's small print, on one 18px line. */
+.home-queue .work-row-press > :is(.work-row-detail, .work-row-time) {
+  font: var(--fontDailyMeta); /* ds:ignore the drawer is the paper's */
+}
+
 .home-queue .work-row-press > .work-row-detail {
   grid-area: 2 / 1;
 }

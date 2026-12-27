@@ -66,7 +66,7 @@ export const Lines: Story = {
   play: async ({ canvasElement }) => {
     // browser: layout, a long deal name ends in an ellipsis inside the line
     const column = await within(canvasElement).findByTestId("column");
-    const lines = await within(column).findAllByRole("link");
+    const lines = await within(column).findAllByRole("button");
     await expect(column.scrollWidth).toBeLessThanOrEqual(column.clientWidth);
     for (const line of lines)
       await expect(
