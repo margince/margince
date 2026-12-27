@@ -53,7 +53,7 @@ type StandingTarget struct {
 	Live bool
 }
 
-// Rechecking a move changes its evaluation time, not the buyer's evidence.
+// SetStandingTx ignores the clock when the buyer evidence has not changed.
 // Writing that timestamp alone would invalidate an in-flight Home review.
 func (s *Store) SetStandingTx(ctx context.Context, tx pgx.Tx, standing StoredStanding) (bool, *string, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
