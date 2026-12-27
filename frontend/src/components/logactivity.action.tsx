@@ -35,7 +35,6 @@ export function LogActivityAction({
   openOnMount,
   triggerIcon,
   triggerVariant,
-  triggerIconOnly = false,
   disabled,
   disabledReasonId,
   onClose,
@@ -55,8 +54,6 @@ export function LogActivityAction({
   // verb is found by its shape first. Optional: `openOnMount` draws no trigger.
   triggerIcon?: ReactNode;
   triggerVariant?: ButtonVariant;
-  // The glyph alone, with the verb as its name, where the row has no room.
-  triggerIconOnly?: boolean;
   // Blocks the press with no explanation, for a caller whose grant has not
   // resolved yet. A refusal the server has not decided is worse than a quiet
   // control. It is apart from `disabledReasonId` so a caller can tell the two.
@@ -90,13 +87,12 @@ export function LogActivityAction({
       {!openOnMount && (
         <Button
           variant={triggerVariant}
-          aria-label={triggerIconOnly ? t(verb) : undefined}
           disabled={disabled}
           reasonId={disabledReasonId}
           onClick={() => setOpen(true)}
         >
           {triggerIcon}
-          {!triggerIconOnly && t(verb)}
+          {t(verb)}
         </Button>
       )}
       <Modal

@@ -837,7 +837,7 @@ it("reads /home/done again on Home's cadence", async () => {
   }
 });
 
-it("lists a line per deal with its Undo, and opens the reason and the change card under it", async () => {
+it("lists one line per deal, and opens the reason, its Undo and the change card under it", async () => {
   const calls = routes(
     [
       change(1, 0, {
@@ -866,13 +866,13 @@ it("lists a line per deal with its Undo, and opens the reason and the change car
   expect(lines[0]?.textContent).toContain("Moved from Discovery to Proposal");
   expect(lines[0]?.textContent).toContain("1 more");
   expect(lines[1]?.textContent).toContain(en["brief.done.markedLost"]);
-  expect(within(list).getAllByRole("button", { name: "Undo" })).toHaveLength(2);
   expect(screen.queryByText("reason 2.0")).toBeNull();
   const user = userEvent.setup();
-  const name = within(list).getByRole("button", { name: "Deal 2" });
+  const name = within(list).getByRole("button", { name: /^Deal 2 / });
   await user.click(name);
   expect(name.getAttribute("aria-expanded")).toBe("true");
   expect(within(list).getByText("reason 2.0")).toBeTruthy();
+  expect(within(list).getByRole("button", { name: "Undo" })).toBeTruthy();
   await user.click(within(list).getByRole("link", { name: "View 1 change" }));
   expect(window.location.hash).toBe(
     `#/home?daily=deals&done_deal=${dealId(2)}`,
@@ -896,8 +896,7 @@ it.each([true, false])(
     const front = within(
       await screen.findByRole("list", { name: en["brief.done.dealsLabel"] }),
     );
-    await user.click(screen.getByRole("button", { name: "Show 4 more" }));
-    await user.click(front.getByRole("button", { name: "Deal 7" }));
+    await user.click(front.getByRole("button", { name: /^Deal 7 / }));
     await user.click(front.getByRole("link", { name: "View 1 change" }));
     const aside = await screen.findByRole("complementary", {
       name: en["brief.done.title"],
@@ -948,7 +947,7 @@ it("counts assignment receipts per visible deal and ignores unrelated records", 
   render(<DoneForYou compact />);
   await userEvent
     .setup()
-    .click(await screen.findByRole("button", { name: "Deal 1" }));
+    .click(await screen.findByRole("button", { name: /^Deal 1 / }));
   expect(screen.getByText(/3 assignments made/)).toBeTruthy();
   const times = await screen.findByText("×2");
   expect(times.closest("li")?.textContent).toBe("Deal 1 ×2");
@@ -987,9 +986,11 @@ it("keeps the known names for failed, large, later and undone groups", async () 
   });
   render(<DoneForYou compact />);
   const user = userEvent.setup();
-  await user.click(await screen.findByRole("button", { name: "Show 1 more" }));
+  await screen.findByRole("list", { name: en["brief.done.dealsLabel"] });
   for (const i of [1, 2, 3, 4])
-    await user.click(screen.getByRole("button", { name: `Deal ${i}` }));
+    await user.click(
+      screen.getByRole("button", { name: new RegExp(`^Deal ${i} `) }),
+    );
   await waitFor(() =>
     expect(calls.filter((c) => c.path.endsWith("/records"))).toHaveLength(2),
   );

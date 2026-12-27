@@ -125,7 +125,7 @@ function IssueRow({
         </p>
       </div>
       <AppLink
-        className="btn btn-ghost"
+        className="btn btn-primary"
         href={href}
         aria-label={t("home.row.verbFor", {
           verb: t("home.system.fix"),

@@ -3,19 +3,13 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useAssignableUserOptions } from "../../components/assigneepicker";
-import { DealSay } from "../../components/dealsay";
 import { LogActivityAction } from "../../components/logactivity.action";
-import {
-  WorkDetailDue,
-  WorkDetailFacts,
-  WorkDetailFold,
-  WorkDetailVerbs,
-} from "../../components/workdetail";
+import { WorkDetailFacts, WorkDetailVerbs } from "../../components/workdetail";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { useT } from "../../i18n";
 import { useCan, useCanWrite } from "../../lib/capability";
-import { dealHref, dealWords, readersOwn } from "../../lib/homedealrow";
+import { dealHref, readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { homeDealsKey } from "../../lib/homedeals";
 import { useOpenTasks } from "../../lib/opentasks";
@@ -24,13 +18,7 @@ import { useViewerId } from "../../lib/session";
 import { useWorkWords } from "../../lib/workrow";
 import { conciseDealName } from "./daily.pipeline";
 import { checkLabel, colleague } from "./home.check";
-import {
-  DealHead,
-  DealPaneFacts,
-  dealReasons,
-  SourceLine,
-  sourceOnFace,
-} from "./home.dealparts";
+import { DealHead, DealPaneFacts, DealWhy } from "./home.dealparts";
 import { notRightNote } from "./home.notright";
 import { dealDue } from "./home.panedue";
 
@@ -149,18 +137,11 @@ export function HomeDealDetail({
 }: Readonly<{ row: HomeDealRow; onOpenTask?: (id: string) => void }>) {
   const t = useT();
   const words = useWorkWords();
-  const due = dealDue(row, words);
   const refused = notRightNote(row, t);
-  const onFace = sourceOnFace(row, t);
-  const reasons = dealReasons(row, words, !onFace, false);
   return (
     <div className="work-detail">
-      <DealHead deal={row} />
-      <DealSay
-        words={dealWords(row, t, words.locale)}
-        label={due && <WorkDetailDue due={due} />}
-        meta={onFace && <SourceLine deal={row} words={words} />}
-      />
+      <DealHead deal={row} due={dealDue(row, words)} />
+      <DealWhy deal={row} words={words} age={false} />
       {refused && <p className="home-held-note">{refused}</p>}
       <WorkDetailVerbs>
         <AppLink className="btn btn-primary" href={dealHref(row)}>
@@ -173,7 +154,6 @@ export function HomeDealDetail({
       <WorkDetailFacts>
         <DealPaneFacts deal={row} words={words} />
       </WorkDetailFacts>
-      {reasons && <WorkDetailFold>{reasons}</WorkDetailFold>}
     </div>
   );
 }

@@ -762,12 +762,8 @@ a:not([class]):focus-visible {
    line) in the serif, as a paper does. It is not Margince speaking, so it is no
    Voice, and it holds only inside the edition. */
 .daily :is(.t-editorial, .heading[data-size].t-editorial) {
-  font-family: var(--fontFamilySerif);
+  font-family: var(--fontFamilyPaper);
   font-weight: var(--fontWeightRegular);
-}
-/* A pane on the paper is a section of it, so its head takes the same face. */
-.daily .panel[data-paper] {
-  --fontFamilyHeading: var(--fontFamilySerif);
 }
 
 /* Mono is for code, and only for code: an element that IS code — `<code>`,

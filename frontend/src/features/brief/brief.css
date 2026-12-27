@@ -56,6 +56,23 @@
 .glance-title > .brief-report-stepper {
   font: var(--fontBody);
 }
+/* The counted sentence stands close under its title. It names records of any
+   length, so it is cut rather than pushing the page down. */
+.glance-opening {
+  display: grid;
+  gap: var(--space-1);
+}
+.glance-sentence {
+  --fontPaper: var(--fontDailyDek);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  margin: 0;
+  color: var(--textSecondary);
+  text-wrap: pretty;
+}
 /* The day's facts on one caption line, split by a dot. */
 .glance-facts {
   display: flex;
@@ -264,6 +281,11 @@
 .rail-schedule-next + .panel-row::before {
   content: none;
 }
+/* Beside the week strip the paper is the only ground, so the plate is its line. */
+.daily .rail-schedule-next {
+  border-color: var(--daily-hair);
+  background: transparent;
+}
 .rail-schedule-next .rail-schedule-what > :first-child {
   font: var(--fontHeadingSmall);
   color: var(--textPrimary);
@@ -412,9 +434,6 @@
   align-items: baseline;
   gap: var(--space-2) var(--space-3);
 }
-.brief-done-fold-wrap:not(:last-child) {
-  margin-block-end: var(--space-2);
-}
 @container (max-width: 32rem) {
   .brief-done-fold-wrap {
     grid-template-columns: minmax(0, 1fr);
@@ -460,7 +479,10 @@
 .brief-done-name {
   margin: 0;
   overflow-wrap: anywhere;
-  font-weight: var(--fontWeightMedium);
+  font: var(--fontPaper);
+}
+.brief-done-name .entity-link {
+  color: var(--textPrimary);
 }
 /* The tick that puts the deal in the review list's Undo, before its name. */
 .brief-done-pick {
@@ -506,11 +528,11 @@
   align-items: baseline;
   padding-inline-start: var(--space-6);
 }
-/* The dot stands level with the first line of the bubble beside it. */
+/* The dot stands level with the first line of print beside it. */
 .brief-done-change::before {
   content: "";
   position: absolute;
-  inset-block-start: 9px;
+  inset-block-start: 7px;
   inset-inline-start: 0;
   inline-size: 11px;
   block-size: 11px;
@@ -523,10 +545,14 @@
   border-color: var(--borderStrong);
 }
 .brief-done-change strong {
-  font-weight: var(--fontWeightBold);
+  font-weight: var(--fontWeightMedium);
 }
-.brief-done-reason {
+.brief-done-change[data-state="replaced"] {
+  color: var(--textSecondary);
+}
+.brief-done-change .brief-done-reason {
   display: block;
+  color: var(--textSecondary);
 }
 .brief-done-change > .brief-done-quote,
 .brief-done-change > .brief-done-controls {

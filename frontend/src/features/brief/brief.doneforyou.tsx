@@ -24,6 +24,7 @@ import {
 import { Heading } from "../../design-system/heading";
 import { useJumpTo } from "../../design-system/jumpbar";
 import { SurfaceState } from "../../design-system/surfacestate";
+import { VoicePaper } from "../../design-system/voice";
 import { stable } from "../../format/collate";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { calendarDaysBetween } from "../../format/format.dates";
@@ -304,65 +305,69 @@ function AllChangesDrawer({
       returnFocusTo={() => document.getElementById(triggerId)}
       onClose={() => replaceDial(DONE_REVIEW_PARAM, undefined)}
     >
-      <DrawerHead>
-        <Heading id={titleId} size="medium" as="h2" className="modal-title">
-          {snap.truncated
-            ? plural("brief.done.drawerSome", snap.deals.length, {
-                count: formatNumber(snap.deals.length, locale),
-                total: formatNumber(count, locale),
-              })
-            : plural("brief.done.drawerTitle", count, {
-                count: formatNumber(count, locale),
-              })}
-        </Heading>
-      </DrawerHead>
-      <DrawerBody>
-        {changedSince(snap.deals, data.deals) && (
-          <Button
-            variant="link"
-            onClick={() => {
-              setChosen(undoableBundles(data.deals));
-              setSnap(data);
-            }}
-          >
-            {t("brief.done.showNew")}
-          </Button>
-        )}
-        <DealChangeList
-          deals={snap.deals}
-          currency={snap.base_currency}
-          asOf={snap.as_of}
-          pick={(dealId) =>
-            offered.has(dealId)
-              ? { on: !left.has(dealId), onChange: (on) => tick(dealId, on) }
-              : undefined
-          }
-        />
-        {snap.truncated && (
-          <p className="t-caption">{t("worklist.handled.truncated")}</p>
-        )}
-      </DrawerBody>
-      {(chosen.length > 0 || remembered) && (
-        <DrawerFoot className="brief-done-foot">
-          {chosen.length > 1 && (
-            <Checkbox
-              label={t("bulk.selectAll")}
-              checked={ticked.length === chosen.length}
-              indeterminate={ticked.length > 0 && ticked.length < chosen.length}
-              onChange={(event) =>
-                setLeft(event.target.checked ? new Set() : offered)
-              }
-            />
+      <VoicePaper>
+        <DrawerHead>
+          <Heading id={titleId} size="medium" as="h2" className="modal-title">
+            {snap.truncated
+              ? plural("brief.done.drawerSome", snap.deals.length, {
+                  count: formatNumber(snap.deals.length, locale),
+                  total: formatNumber(count, locale),
+                })
+              : plural("brief.done.drawerTitle", count, {
+                  count: formatNumber(count, locale),
+                })}
+          </Heading>
+        </DrawerHead>
+        <DrawerBody>
+          {changedSince(snap.deals, data.deals) && (
+            <Button
+              variant="link"
+              onClick={() => {
+                setChosen(undoableBundles(data.deals));
+                setSnap(data);
+              }}
+            >
+              {t("brief.done.showNew")}
+            </Button>
           )}
-          <BundleUndo
-            bundles={ticked}
-            remember
-            label={plural("changes.undoDeals", ticked.length, {
-              count: formatNumber(ticked.length, locale),
-            })}
+          <DealChangeList
+            deals={snap.deals}
+            currency={snap.base_currency}
+            asOf={snap.as_of}
+            pick={(dealId) =>
+              offered.has(dealId)
+                ? { on: !left.has(dealId), onChange: (on) => tick(dealId, on) }
+                : undefined
+            }
           />
-        </DrawerFoot>
-      )}
+          {snap.truncated && (
+            <p className="t-caption">{t("worklist.handled.truncated")}</p>
+          )}
+        </DrawerBody>
+        {(chosen.length > 0 || remembered) && (
+          <DrawerFoot className="brief-done-foot">
+            {chosen.length > 1 && (
+              <Checkbox
+                label={t("bulk.selectAll")}
+                checked={ticked.length === chosen.length}
+                indeterminate={
+                  ticked.length > 0 && ticked.length < chosen.length
+                }
+                onChange={(event) =>
+                  setLeft(event.target.checked ? new Set() : offered)
+                }
+              />
+            )}
+            <BundleUndo
+              bundles={ticked}
+              remember
+              label={plural("changes.undoDeals", ticked.length, {
+                count: formatNumber(ticked.length, locale),
+              })}
+            />
+          </DrawerFoot>
+        )}
+      </VoicePaper>
     </Modal>
   );
 }

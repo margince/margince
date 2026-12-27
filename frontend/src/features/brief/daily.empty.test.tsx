@@ -16,15 +16,6 @@ import { homeDeals, taskRow } from "../../testing/home.fixtures";
 import { answer, renderHome } from "../../testing/home.testkit";
 import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 
-/** The card a lead's name stands on. */
-function leadCard(name: string) {
-  const card = screen
-    .getByRole("link", { name })
-    .closest<HTMLElement>(".daily-lead-card");
-  if (!card) throw new Error(`no card for ${name}`);
-  return card;
-}
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -39,9 +30,9 @@ it("says the day is clear, with the time it was checked, only when nothing is in
     await screen.findByRole("heading", { name: en["daily.clear.title"] }),
   ).toBeTruthy();
   const time = formatTimeOfDay(day.as_of, "en", browserZone());
-  expect(document.querySelector(".daily-clear")?.textContent).toContain(
-    wholeEnd(en["daily.clear.checked"].replace("{time}", time)),
-  );
+  expect(
+    screen.getByText(en["daily.clear.checked"].replace("{time}", time)),
+  ).toBeTruthy();
   expect(document.getElementById("home-deals")).toBeNull();
   expect(document.getElementById("home-leads")).toBeNull();
 });
@@ -54,14 +45,14 @@ it("keeps the sections, each with one line and the way to add, when only work is
       jsonResponse(meFixture({ rowScope: "all", allow: WRITES_RECORDS })),
   });
   renderHome();
-  const deals = await screen.findByText(new RegExp(en["daily.deals.empty"]));
+  const deals = await screen.findByText(en["daily.deals.empty"]);
   const dealLine = deals.closest<HTMLElement>(".daily-empty-line");
   if (!dealLine) throw new Error("the deals line is not drawn");
   const add = await within(dealLine).findByRole("link", {
     name: en["daily.add.deal"],
   });
   expect(add.getAttribute("href")).toBe("/#/deals/new");
-  const leads = screen.getByText(new RegExp(en["daily.leads.empty"]));
+  const leads = screen.getByText(en["daily.leads.empty"]);
   expect(leads.closest(".daily-empty-line")).toBeTruthy();
   expect(
     screen.queryByRole("heading", { name: en["daily.clear.title"] }),
@@ -80,7 +71,7 @@ it("answers an empty Meetings page with a band back to the front page", async ()
   const title = await screen.findByRole("heading", {
     name: en["daily.empty.meetings"],
   });
-  const band = title.closest<HTMLElement>("section");
+  const band = title.closest<HTMLElement>(".daily-strip");
   if (!band) throw new Error("the band is not drawn");
   expect(
     within(band).getByRole("button", { name: en["daily.page.back"] }),
@@ -117,10 +108,12 @@ it("shows why a contact is non-sales and distinguishes a lead with no saved asse
     }),
   );
   renderHome();
-  const host = await screen.findByRole("link", { name: "Host" });
+  const host = await screen.findByRole("link", { name: /Host/ });
   expect(host.getAttribute("href")).toContain("leads/a");
-  expect(leadCard("Host")).toHaveTextContent("An invitation to speak.");
-  expect(leadCard("Other")).toHaveTextContent("2024");
+  expect(host.textContent).toContain(wholeEnd("An invitation to speak."));
+  expect(screen.getByRole("link", { name: /Other/ }).textContent).toContain(
+    "2024",
+  );
 });
 
 it("counts an outside-sales lead on the front and keeps its story on Leads", async () => {
@@ -150,8 +143,9 @@ it("counts an outside-sales lead on the front and keeps its story on Leads", asy
   await userEvent
     .setup()
     .click(screen.getByRole("button", { name: en["daily.leads.seeAll"] }));
-  await screen.findByRole("link", { name: "Guest host" });
-  expect(leadCard("Guest host")).toHaveTextContent("An invitation to speak.");
+  expect(
+    await screen.findByRole("link", { name: /Guest host/ }),
+  ).toHaveTextContent("An invitation to speak.");
   expect(screen.queryByText("Old import")).toBeNull();
 });
 
@@ -196,12 +190,12 @@ it("explains each open lead in the order supplied by the server", async () => {
     await screen.findByText(/Without assessment: 2 · Outside sales: 1/),
   ).toBeTruthy();
   expect(screen.getByText("Guest host")).toBeTruthy();
-  expect(leadCard("Old import")).toHaveTextContent(
+  expect(screen.getByRole("link", { name: /Old import/ })).toHaveTextContent(
     en["lead.assessment.reviewWhy"],
   );
-  expect(document.querySelectorAll("#home-leads .daily-lead-who")).toHaveLength(
-    3,
-  );
+  expect(
+    document.querySelectorAll("#home-leads .daily-lead-name"),
+  ).toHaveLength(3);
   expect(screen.getByRole("link", { name: /Recent inquiry/ })).toBeTruthy();
   expect(screen.getByText(en["daily.leads.inquiry"])).toBeTruthy();
 });
@@ -220,10 +214,12 @@ it.each([
     });
     renderHome();
     await screen.findByRole("heading", { name: en["daily.clear.title"] });
+    const note = document.querySelector(".daily-clear-note");
     if (notice) expect(await screen.findByText(notice)).toBeTruthy();
     else await screen.findByText(new RegExp(en["daily.clear.calendar"]));
-    const note = document.querySelector(".daily-clear .daily-lead-dek");
-    expect(note?.textContent?.includes(en["daily.clear.calendar"])).toBe(clear);
+    expect(
+      note?.textContent?.includes(wholeEnd(en["daily.clear.calendar"])),
+    ).toBe(clear);
   },
 );
 
@@ -256,14 +252,13 @@ it("opens a shared thread without implying a reply or commercial interest", asyn
     }),
   );
   renderHome();
-  const link = await screen.findByRole("link", { name });
-  expect(link.getAttribute("href")).toContain("#/leads/a");
-  const card = leadCard(name);
+  const card = await screen.findByRole("link", { name: /Sam Example/ });
+  expect(card.getAttribute("href")).toContain("#/leads/a");
   expect(card.textContent).toContain(
     formatDayMonth("2026-12-10T12:00:00Z", "en", UTC_ZONE),
   );
   expect(within(card).getByText(en["daily.leads.recipient"])).toBeTruthy();
-  expect(card).toHaveTextContent("Potential 15 of 100");
+  expect(within(card).getByRole("img", { name: /Potential 15/ })).toBeTruthy();
   expect(screen.queryByRole("link", { name: /Older example/ })).toBeNull();
 });
 
@@ -306,9 +301,8 @@ it("only recommends reviewed commercial history and explains the suggested actio
     }),
   );
   renderHome();
-  const link = await screen.findByRole("link", { name: "Ari Example" });
-  expect(link.getAttribute("href")).toContain("#/leads/older");
-  const card = leadCard("Ari Example");
+  const card = await screen.findByRole("link", { name: /Ari Example/ });
+  expect(card.getAttribute("href")).toContain("#/leads/older");
   expect(card.textContent).toContain(en["daily.leads.revisit"]);
   expect(card.textContent).toContain("VP Sales");
   expect(card.textContent).toContain(wholeEnd("Ask if it is still planned."));
@@ -316,8 +310,8 @@ it("only recommends reviewed commercial history and explains the suggested actio
   await userEvent
     .setup()
     .click(screen.getByRole("button", { name: en["daily.leads.seeAll"] }));
-  await screen.findByRole("link", { name: "Team history" });
-  expect(screen.getAllByRole("link", { name: "Ari Example" })).toHaveLength(1);
+  await screen.findByRole("link", { name: /Team history/ });
+  expect(screen.getAllByRole("link", { name: /Ari Example/ })).toHaveLength(1);
 });
 
 it("keeps the lead count and directory available when every import is bare", async () => {
@@ -334,8 +328,10 @@ it("keeps the lead count and directory available when every import is bare", asy
   );
   renderHome();
   await screen.findByText(/Without assessment: 1/);
-  expect(screen.queryByRole("link", { name: "No signal" })).toBeNull();
-  expect(screen.getByRole("button", { name: "See all leads" })).toBeEnabled();
+  expect(screen.queryByRole("link", { name: /No signal/ })).toBeNull();
+  expect(
+    screen.getByRole("button", { name: en["daily.leads.seeAll"] }),
+  ).toBeEnabled();
 });
 
 it.each([
@@ -364,8 +360,8 @@ it.each([
       }),
     );
     renderHome();
-    await screen.findByRole("link", { name: "Buyer" });
-    expect(screen.queryByRole("link", { name: "No signal" })).toBeNull();
+    await screen.findByRole("link", { name: /Buyer/ });
+    expect(screen.queryByText("No signal")).toBeNull();
   },
 );
 
@@ -397,10 +393,12 @@ it("gives a reviewed lead a place before job titles and keeps room for the rest"
     }),
   );
   renderHome();
-  await screen.findByRole("link", { name: "Pilot buyer" });
-  expect(leadCard("First")).toHaveTextContent(en["lead.assessment.reviewWhy"]);
-  expect(screen.getByRole("link", { name: "Second" })).toBeTruthy();
-  expect(screen.queryByRole("link", { name: "Third" })).toBeNull();
+  await screen.findByRole("link", { name: /Pilot buyer/ });
+  expect(screen.getByRole("link", { name: /First/ })).toHaveTextContent(
+    en["lead.assessment.reviewWhy"],
+  );
+  expect(screen.getByRole("link", { name: /Second/ })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: /Third/ })).toBeNull();
 });
 
 it("keeps team history off the front page even when there is no priority buyer", async () => {
@@ -436,9 +434,9 @@ it("keeps team history off the front page even when there is no priority buyer",
     }),
   );
   renderHome();
-  await screen.findByRole("link", { name: "Three" });
-  expect(screen.queryByRole("link", { name: "Supplier" })).toBeNull();
-  expect(screen.queryByRole("link", { name: "Past contact" })).toBeNull();
+  await screen.findByRole("link", { name: /Three/ });
+  expect(screen.queryByRole("link", { name: /Supplier/ })).toBeNull();
+  expect(screen.queryByRole("link", { name: /Past contact/ })).toBeNull();
 });
 
 it("keeps networking in the lead directory and uses front page space for prospects", async () => {
@@ -478,7 +476,7 @@ it("keeps networking in the lead directory and uses front page space for prospec
     }),
   );
   renderHome();
-  await screen.findByRole("link", { name: "Director" });
+  await screen.findByRole("link", { name: /Director/ });
   expect(screen.queryByText("Network contact")).toBeNull();
   expect(screen.queryByText(en["daily.leads.revisit"])).toBeNull();
   expect(
@@ -488,7 +486,7 @@ it("keeps networking in the lead directory and uses front page space for prospec
     ),
   ).toEqual(["Director", "One", "Two"]);
   expect(screen.getAllByText(en["daily.leads.qualify"])).toHaveLength(1);
-  expect(leadCard("Director")).toHaveTextContent(
+  expect(screen.getByRole("link", { name: /Director/ })).toHaveTextContent(
     en["lead.assessment.reviewWhy"],
   );
   for (const card of document.querySelectorAll("#home-leads .daily-lead-card"))
@@ -530,9 +528,12 @@ it("keeps the vendor and waiting labels when a review mentions networking", asyn
   );
   window.location.hash = "#/?daily=leads";
   renderHome();
-  await screen.findByRole("link", { name: "Morgan" });
-  expect(leadCard("Morgan")).toHaveTextContent(en["lead.intent.vendor"]);
-  expect(leadCard("Taylor")).toHaveTextContent(en["lead.assessment.waiting"]);
+  expect(await screen.findByRole("link", { name: /Morgan/ })).toHaveTextContent(
+    en["lead.intent.vendor"],
+  );
+  expect(screen.getByRole("link", { name: /Taylor/ })).toHaveTextContent(
+    en["lead.assessment.waiting"],
+  );
   expect(screen.queryByText(en["lead.engagement.networking"])).toBeNull();
 });
 
@@ -562,14 +563,18 @@ it.each([false, true])(
     );
     renderHome();
     const label = "Potential 15/100 · Fit · Decision-maker title";
-    await screen.findByRole("link", { name: "Morgan" });
-    expect(leadCard("Robin").querySelector(".score-words")).toBeNull();
-    const score =
-      leadCard("Morgan").querySelector<HTMLElement>(".readonly-value");
-    if (!score) throw new Error("the score is not drawn");
-    if (focus) act(() => score.focus());
-    else await user.hover(score);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(label);
+    const ring = await screen.findByRole("img", { name: label });
+    expect(
+      within(screen.getByRole("link", { name: /Robin/ })).queryByRole("img"),
+    ).toBeNull();
+    if (focus) {
+      const link = screen.getByRole("link", { name: /Morgan/ });
+      act(() => link.focus());
+      expect(within(link).getByRole("status")).toHaveTextContent(label);
+    } else {
+      await user.hover(ring);
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(label);
+    }
   },
 );
 
@@ -609,8 +614,7 @@ it("dates the next task on a future lead card", async () => {
     }),
   );
   renderHome();
-  await screen.findByRole("link", { name: "Sam" });
-  const card = leadCard("Sam");
+  const card = await screen.findByRole("link", { name: /Sam/ });
   expect(card).toHaveTextContent("Confirm volume");
   expect(card).toHaveTextContent(/Aug.*13|13.*Aug/);
 });

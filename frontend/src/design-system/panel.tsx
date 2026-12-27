@@ -18,7 +18,6 @@ import {
   type SectionState,
   SurfaceState,
 } from "./surfacestate";
-import { OnPaper } from "./voiceend";
 import "./panel.css";
 
 /**
@@ -102,10 +101,6 @@ export const FlatPanelHeads = FlatHeads.Provider;
 // own h2, such as a chapter, sets 3 for every panel inside it.
 const TitleLevel = createContext<2 | 3>(2);
 export const PanelTitleLevel = TitleLevel.Provider;
-
-/** A newspaper page's sections are its largest heads; a flat or sheeted pane's the smallest. */
-const titleSize = (paper: boolean, small: boolean) =>
-  paper ? "large" : small ? "small" : "medium";
 
 // The head holds a title and its verbs, never a description; padded text goes
 // in `PanelBody` and edge-to-edge rows in `PanelRow`, as siblings.
@@ -191,8 +186,6 @@ export function Panel({
   // chosen not to name, and a nameless region in the list is worse than none.
   const titleId = useId();
   const edge = useRef<HTMLElement>(null);
-  // On a newspaper page a pane is a section under a rule, and no card.
-  const paper = useContext(OnPaper);
   const sheet = useContext(FlatHeads);
   const defaultLevel = useContext(TitleLevel);
   const flat = flatHead || (sheet && tone !== "ai");
@@ -202,7 +195,6 @@ export function Panel({
       className={["panel", tone ? `panel-${tone}` : "", className ?? ""]
         .filter(Boolean)
         .join(" ")}
-      data-paper={paper || undefined}
       aria-labelledby={title ? titleId : undefined}
     >
       <PanelEdge.Provider value={edge}>
@@ -214,7 +206,7 @@ export function Panel({
               a titleAction lands at the end of the band whatever the title's
               length. */}
             <Heading
-              size={titleSize(paper, flat || sheet)}
+              size={flat || sheet ? "small" : "medium"}
               as={TITLE_ELEMENT[titleLevel ?? defaultLevel]}
               className="panel-title"
               id={titleId}

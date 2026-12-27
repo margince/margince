@@ -6,35 +6,89 @@
   overflow: hidden;
 }
 
+/* On paper no mark is violet: what the connected AI draws takes the brand's ink. */
+.daily,
 .home-drawer {
-  /* The list lies a shade off the pane beside it, in either theme. */
-  --queueGround: color-mix(in srgb, var(--groundStrip) 15%, var(--ground));
+  --ai: var(--accentText);
+  --aiLight: var(--accentLight);
+  --aiMed: var(--accentMed);
+  --aiChip: var(--accentLight);
+  --aiChipGround: var(--accentLight);
+  --focus-glow-ai: var(--focus-glow);
+  --focus-field-ai: 0 0 0 1px var(--ai), var(--focus-glow);
+}
+.home-drawer {
   display: grid;
-  grid-template-columns: 20rem minmax(0, 1fr);
+  grid-template-columns: 18rem minmax(0, 1fr);
   block-size: 100%;
   min-block-size: 0;
 }
 
 .home-queue {
-  /* A head that sticks to the top hides rows with this same ground. */
-  --ground: var(--queueGround);
   position: relative;
   padding-block-end: var(--space-4);
   overflow: auto;
   border-inline-end: 1px solid var(--borderSubtle);
-  background: var(--ground);
   scroll-padding-block-start: var(--space-10);
 }
 
 .home-queue-rows {
   margin: 0;
-  padding: 0 var(--space-2);
+  padding: 0;
   list-style: none;
 }
 
-/* Rows with no heading over them keep off the top edge themselves. */
-.home-queue-rows > li:first-child > .work-row {
-  margin-block-start: var(--space-2); /* ds:ignore no heading above it */
+/* A row: what to do on line one, its record and the time on line two. */
+.home-queue .work-row-press {
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 3px solid transparent;
+  border-block-end: 1px solid var(--borderSubtle);
+  border-radius: 0;
+}
+
+.home-queue .work-row-press[aria-current="true"] {
+  border-inline-start-color: var(--accent);
+}
+
+/* One size for every title, in the serif or the sans, and never cut. */
+.home-queue .work-row.work-row-press > .work-row-title {
+  display: block;
+  grid-area: 1 / 1 / auto / -1;
+  margin: 0;
+  font: var(
+    --fontBodyLarge
+  ); /* ds:ignore a step in the serif and a name in the sans keep one size */
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* The record and the time are the paper's small print, on one 18px line. */
+.home-queue .work-row-press > :is(.work-row-detail, .work-row-time) {
+  font: var(--fontDailyMeta); /* ds:ignore the drawer is the paper's */
+}
+
+.home-queue .work-row-press > .work-row-detail {
+  grid-area: 2 / 1;
+}
+
+.home-queue .work-row.work-row-press > .work-row-time {
+  grid-area: 2 / 2;
+  margin-block-start: 0;
+}
+
+@media (hover: hover) {
+  .home-queue
+    .work-row-press:hover:not(:disabled, [aria-disabled="true"])
+    > .work-row-title {
+    color: var(--accentText);
+  }
+}
+
+/* With no mark on the rows, a heading and the fold start where the words do. */
+.home-queue :is(.work-group-head, .work-group-more) {
+  padding-inline: calc(var(--space-4) + 3px) var(--space-4);
 }
 
 .home-focus {
@@ -67,6 +121,19 @@
   display: none;
 }
 
+/* The one sentence a pane leads with; every other one keeps a row's size. */
+.home-lead-say {
+  --fontPaper: var(--fontDailyDek);
+}
+
+:is(.home-lead-say, .task-home-story):empty {
+  display: none;
+}
+
+.task-home-story {
+  max-inline-size: 54ch;
+}
+
 /* Centred apart from its heading, so it takes no `VoiceBlock` label. */
 .home-focus-empty > .home-focus-say {
   margin-block-start: var(--space-2);
@@ -82,6 +149,35 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
+}
+
+/* The one main action of the pane stands taller than the rest. */
+.home-focus .work-detail-verbs .home-main {
+  --controlHeight: var(--space-10);
+}
+
+/* A task's own step is taller still, and every other verb is a quiet word. */
+.home-task .work-detail-verbs {
+  gap: var(--space-2) var(--space-4);
+}
+
+.home-task .work-detail-verbs .btn-primary {
+  --controlHeight: var(--space-12);
+}
+
+.home-task .work-detail-verbs .btn-ghost {
+  min-inline-size: 0;
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--textSecondary);
+}
+
+.home-task
+  .work-detail-verbs
+  .btn-ghost:hover:not(:disabled, [aria-disabled="true"]) {
+  color: var(--textPrimary);
 }
 
 /* Skip at the start, the full list at the end, what is left between them. */
@@ -117,6 +213,10 @@
 
   .home-focus-back {
     display: inline-flex;
+  }
+
+  .home-task .work-detail-verbs > .btn-primary {
+    flex-basis: 100%;
   }
 
   .home-focus-body,
@@ -230,7 +330,7 @@
 
 /* The progress bar's own top margin spaces it from the line above. */
 .daily-round-head {
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--borderSubtle);
   background: var(--bgPage);
 }

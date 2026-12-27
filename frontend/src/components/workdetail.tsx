@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { Disclosure } from "../design-system/disclosure";
 import { FactLine } from "../design-system/factline";
 import { Heading } from "../design-system/heading";
@@ -19,17 +19,32 @@ export function WorkDetailHead({
   title,
   titleId,
   mark,
+  due,
+  said = false,
 }: Readonly<{
   above?: ReactNode;
   title: ReactNode;
   titleId?: string;
   /** The deal's amount or the lead's score. */
   mark?: ReactNode;
+  /** The deadline at the end of the small line, on Home's paper. */
+  due?: WorkDue;
+  /** The title is a sentence, so it takes the lead sentence's type. */
+  said?: boolean;
 }>) {
+  const line = above && (
+    <div className="work-detail-above t-caption">{above}</div>
+  );
   return (
-    <div className="work-detail-head">
-      <div className="work-detail-name">
-        {above && <div className="work-detail-above t-caption">{above}</div>}
+    <div className="work-detail-head" data-due={due ? "" : undefined}>
+      {due && (
+        <div className="work-detail-topline">
+          {line}
+          <WorkDetailDue due={due} />
+        </div>
+      )}
+      <div className="work-detail-name" data-said={said ? "" : undefined}>
+        {!due && line}
         <Heading size="large" as="h2" id={titleId} tabIndex={-1}>
           {title}
         </Heading>
@@ -94,6 +109,20 @@ export function WorkDetailVerbs({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return <div className="work-detail-verbs">{children}</div>;
+}
+
+/** Why the work is listed, in sight under its own heading. */
+export function WorkDetailWhy({ children }: Readonly<{ children: ReactNode }>) {
+  const t = useT();
+  const headingId = useId();
+  return (
+    <section className="work-detail-why" aria-labelledby={headingId}>
+      <Heading size="medium" as="h3" id={headingId}>
+        {t("home.pane.why")}
+      </Heading>
+      {children}
+    </section>
+  );
 }
 
 /** The facts under a rule. */

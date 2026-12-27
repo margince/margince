@@ -38,9 +38,9 @@ export function TaskHomeFold({
   const count = (look.sourceCount ?? 0) + (task.source_activity_id ? 1 : 0);
   return (
     <WorkDetailFold>
-      {look.reasons}
+      {!look.print && look.reasons}
       {/* Without a record the story is already the bubble under the title. */}
-      {headed && look.story}
+      {!look.print && headed && look.story}
       {look.why}
       {origin ? (
         <p className="t-caption">{t(origin)}</p>

@@ -64,11 +64,14 @@ async function openToday(day = longDay()) {
   return { queue, user: userEvent.setup() };
 }
 
+// The serif ties a short last word to the one before it.
+const read = (line: Element | null) => line?.textContent?.replace(/\s+/g, " ");
+
 const names = (queue: HTMLElement) =>
-  [...queue.querySelectorAll(".work-row-title")].map((row) => row.textContent);
+  [...queue.querySelectorAll(".work-row-title")].map(read);
 
 const current = (queue: HTMLElement) =>
-  queue.querySelector('[aria-current="true"] .work-row-title')?.textContent;
+  read(queue.querySelector('[aria-current="true"] .work-row-title'));
 
 const headings = (queue: HTMLElement) =>
   within(queue)

@@ -57,7 +57,8 @@ const NOTE: ReadonlySet<VoiceElement> = new Set(["p", "div"]);
 /**
  * A page set as a newspaper. Every `Voice` on it is print: the serif in the
  * page's own ink, with no bubble, chip or mark. The page says once, in its own
- * words, that Margince wrote them. A dialog opened from it keeps the bubble.
+ * words, that Margince wrote them. A dialog resets it, so one that belongs to
+ * the paper wraps its own content again.
  */
 export function VoicePaper({ children }: Readonly<{ children: ReactNode }>) {
   return <OnPaper value={true}>{children}</OnPaper>;

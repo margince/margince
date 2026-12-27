@@ -188,6 +188,7 @@ export function HomeTaskPane({
   const item = entry?.item;
   // The queue's own words for the row, so the list and the detail read alike.
   const home: TaskHomeLook = {
+    print: true,
     ...(entry && {
       title: (
         <WorkText
@@ -207,7 +208,7 @@ export function HomeTaskPane({
     ),
   };
   return (
-    <div className="work-detail">
+    <div className="work-detail home-task">
       <TaskDetailPane
         personal
         contactMode={taskContactMode(data, activityId)}

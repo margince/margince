@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { IconAction } from "../../design-system/iconaction";
 import { RefreshCcw } from "../../design-system/icons";
-import { SparksMark } from "../../design-system/sparksmark";
 import { calendarDay } from "../../format/calendarday";
 import { formatNumber } from "../../format/format";
 import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";
@@ -14,14 +14,17 @@ import { useLocale, useT } from "../../i18n";
 import { type HomeDeals, useRefreshHomeReview } from "../../lib/homedeals";
 import { problemDetailsOf, problemStatus } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
+import { usePhoneViewport } from "../../lib/viewport";
 
-/** When the edition was prepared, and the button that asks for a new one. */
-export function DailyPreparation({ data }: Readonly<{ data: HomeDeals }>) {
+export function DailyPreparation({
+  data,
+  folded,
+}: Readonly<{ data: HomeDeals; folded: boolean }>) {
+  const prepared = usePrepared(data);
   const available = data.refresh_state
     ? data.refresh_state !== "unavailable"
     : data.review && data.review.coverage !== "unavailable";
-  const prepared = <DailyPrepared data={data} />;
-  if (!available) return prepared;
+  if (folded || !available) return <PreparedTime words={prepared} />;
   return (
     <DailyRefresh
       key={data.review?.as_of}
@@ -31,11 +34,31 @@ export function DailyPreparation({ data }: Readonly<{ data: HomeDeals }>) {
   );
 }
 
+/** What the server does with a request already made, in words. */
+function useRefreshStatus(
+  state: HomeDeals["refresh_state"],
+  { isSuccess, submittedAt }: ReturnType<typeof useRefreshHomeReview>,
+): string | undefined {
+  const t = useT();
+  // A server that names no state leaves the page to count from the request.
+  const legacy = state === undefined && isSuccess;
+  const now = useNow(legacy ? 15_000 : 0);
+  if (state === "running") return t("agent.activity.homeReview.running");
+  const queued =
+    state === "queued" || (legacy && now - submittedAt < 10 * 60_000);
+  return queued ? t("home.refresh.queued") : undefined;
+}
+
+/** `prepared` is the time's own words (`usePrepared`), or null where none is due. */
 export function DailyRefresh({
   prepared,
   state,
-}: Readonly<{ prepared: ReactNode; state?: HomeDeals["refresh_state"] }>) {
+}: Readonly<{
+  prepared: string | null;
+  state?: HomeDeals["refresh_state"];
+}>) {
   const t = useT();
+  const phone = usePhoneViewport();
   const refresh = useRefreshHomeReview();
   const error = refresh.error;
   const conflict = problemStatus(error) === 409;
@@ -43,12 +66,11 @@ export function DailyRefresh({
   const wait = details?.retry_after_ms;
   const timed = typeof wait === "number" && wait > 0;
 
-  const legacy = state === undefined && refresh.isSuccess;
-  const now = useNow(legacy ? 15_000 : 0);
+  const status = useRefreshStatus(state, refresh);
   if (timed) {
     return (
       <>
-        {prepared}
+        {!phone && <PreparedTime words={prepared} />}
         <RefreshWait
           daily={details?.daily_limit === true}
           wait={wait}
@@ -57,34 +79,16 @@ export function DailyRefresh({
       </>
     );
   }
-  const queued =
-    state === "queued" ||
-    state === "running" ||
-    (legacy && now - refresh.submittedAt < 10 * 60_000);
+  const Control = phone ? RefreshLink : RefreshGlyph;
   return (
     <>
-      <span className="daily-prepared-row">
-        {prepared}
-        <IconAction
-          inline
-          icon={<RefreshCcw aria-hidden />}
-          label={t("home.refresh.request")}
-          tipSide="below-end"
-          pending={refresh.isPending}
-          disabled={queued}
-          onClick={() => refresh.mutate()}
-        />
-      </span>
-      {queued && (
-        <span role="status">
-          {state === "running"
-            ? t("agent.activity.homeReview.running")
-            : t("home.refresh.queued")}
-        </span>
-      )}
-      {state === "failed" && !refresh.isError && (
-        <span role="status">{t("agent.activity.homeReview.failed")}</span>
-      )}
+      <Control
+        prepared={prepared}
+        status={status}
+        failed={state === "failed" && !refresh.isError}
+        pending={refresh.isPending}
+        onRefresh={() => refresh.mutate()}
+      />
       {refresh.isError && (
         <span className="daily-refresh-error">
           <ErrorLine inline>
@@ -98,6 +102,86 @@ export function DailyRefresh({
       )}
     </>
   );
+}
+
+type RefreshControl = Readonly<{
+  prepared: string | null;
+  /** What the server does with a request already made. */
+  status: string | undefined;
+  failed: boolean;
+  pending: boolean;
+  onRefresh: () => void;
+}>;
+
+/** The time, what the last request came to, then the glyph that renews it. */
+function RefreshGlyph({
+  prepared,
+  status,
+  failed,
+  pending,
+  onRefresh,
+}: RefreshControl) {
+  const t = useT();
+  return (
+    <>
+      <PreparedTime words={prepared} />
+      {status && <span role="status">{status}</span>}
+      {failed && <RefreshFailed />}
+      <IconAction
+        inline
+        icon={<RefreshCcw aria-hidden />}
+        label={t("home.refresh.request")}
+        tipSide="below-end"
+        pending={pending}
+        disabled={!!status}
+        onClick={onRefresh}
+      />
+    </>
+  );
+}
+
+/** On a phone the time and its glyph are one press, as wide as the words. */
+function RefreshLink({
+  prepared,
+  status,
+  failed,
+  pending,
+  onRefresh,
+}: RefreshControl) {
+  const t = useT();
+  if (status)
+    return (
+      <span role="status" className="daily-refresh-queued">
+        {status}
+        <RefreshCcw aria-hidden />
+      </span>
+    );
+  return (
+    <>
+      <Button variant="link" pending={pending} onClick={onRefresh}>
+        {prepared && (
+          <>
+            {prepared}
+            <span className="sr-only">, </span>
+          </>
+        )}
+        <span className={prepared ? "sr-only" : undefined}>
+          {t("home.refresh.request")}
+        </span>
+        {!pending && <RefreshCcw aria-hidden />}
+      </Button>
+      {failed && <RefreshFailed />}
+    </>
+  );
+}
+
+function RefreshFailed() {
+  const t = useT();
+  return <span role="status">{t("agent.activity.homeReview.failed")}</span>;
+}
+
+function PreparedTime({ words }: Readonly<{ words: string | null }>) {
+  return words === null ? null : <span>{words}</span>;
 }
 
 function RefreshWait({
@@ -129,13 +213,13 @@ function RefreshWait({
   );
 }
 
-/** When the edition was prepared, or when its next review is due. */
-export function DailyPrepared({ data }: Readonly<{ data: HomeDeals }>) {
+/** When the edition was prepared, or when its next review is due, in words. */
+export function usePrepared(data: HomeDeals | undefined): string | null {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const review = data.review;
+  const review = data?.review;
   if (!review || review.coverage === "unavailable") return null;
   const waiting = review.coverage === "pending" && !review.as_of;
   const at = waiting ? review.next_review : review.as_of;
@@ -147,10 +231,5 @@ export function DailyPrepared({ data }: Readonly<{ data: HomeDeals }>) {
     ? clock
     : [formatDayMonth(at, locale, zone), clock].join(" · ");
   const label = waiting ? "home.meta.retry" : "home.meta.prepared";
-  return (
-    <span className="daily-prepared-at">
-      <SparksMark />
-      {t(label, { time })}
-    </span>
-  );
+  return t(label, { time });
 }
