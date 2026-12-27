@@ -115,21 +115,6 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 	return r, nil
 }
 
-// Retain ordering only. Prior prose can describe sources the reader lost.
-func (r *Review) previous() []string {
-	p := r.input.Prior
-	if p == nil || p.Reader != r.input.Reader || p.Day != r.input.Day || p.Partial {
-		return nil
-	}
-	var order []string
-	for _, d := range p.Decisions {
-		if ref, ok := r.ids.RefOf(d.ID); ok {
-			order = append(order, ref)
-		}
-	}
-	return order
-}
-
 func (r *Review) redact(text string) string {
 	if r.records == nil {
 		return text

@@ -41,6 +41,21 @@ const termsRunes = 240
 // newestKept is how far down a history received words and notes count as new.
 const newestKept = 3
 
+// Retain ordering only. Prior prose can describe sources the reader lost.
+func (r *Review) previous() []string {
+	p := r.input.Prior
+	if p == nil || p.Reader != r.input.Reader || p.Day != r.input.Day || p.Partial {
+		return nil
+	}
+	var order []string
+	for _, d := range p.Decisions {
+		if ref, ok := r.ids.RefOf(d.ID); ok {
+			order = append(order, ref)
+		}
+	}
+	return order
+}
+
 func (r *Review) priorAdvice() map[string]*Decision {
 	if !r.input.priorEligible(r.now) {
 		return nil
@@ -303,6 +318,12 @@ func entryRoom(f Fact, j int, space room, beside map[string]bool) int {
 	case e.Keep && j < newestKept:
 		return space.newest
 	case e.Archived && space != rooms[0] && !beside[f.ID] && !f.Obligation && f.Due == "" && f.ReaderRole != "" && f.WaitingUntil == "":
+		if f.ReaderRole == "account_owner" {
+			if j == 0 {
+				return min(space.newest, 360)
+			}
+			return min(space.rest, 120)
+		}
 		if j < newestKept {
 			return min(space.newest, 800)
 		}

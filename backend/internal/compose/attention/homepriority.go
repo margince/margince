@@ -4,6 +4,7 @@
 package attention
 
 import (
+	"cmp"
 	"math"
 	"slices"
 	"strings"
@@ -36,8 +37,10 @@ const (
 	protectedWork = iota
 	duePromise
 	buyerRequest
+	unreviewedInquiry
 	reviewedWork
 	otherUrgent
+	afterUrgent
 	priorityBands
 )
 
@@ -74,7 +77,9 @@ func (bands *priorityGroups) collectWork(home briefapi.HomeDeals) map[string]boo
 			continue
 		}
 		reason := urgency{imminent: promiseDue(item, home.AsOf), buyer: waitingBuyer(item)}
-		if !reason.buyer && !reason.imminent && !urgentTask(item) && !pinnedWork(item) {
+		band := workPriority(&item, reason)
+		legal := band == protectedWork && hasReason(item, "legal_deadline")
+		if !reason.buyer && !reason.imminent && !urgentTask(item) && !pinnedWork(item) && !legal {
 			continue
 		}
 		if reason.buyer {
@@ -84,7 +89,6 @@ func (bands *priorityGroups) collectWork(home briefapi.HomeDeals) map[string]boo
 			}
 			requests[id] = true
 		}
-		band := workPriority(&item, reason)
 		bands[band] = append(bands[band], key)
 	}
 	return requests
@@ -97,8 +101,15 @@ func (bands *priorityGroups) collectBuyers(home briefapi.HomeDeals, requests map
 		}
 	}
 	for _, lead := range home.Leads.Rows {
-		if !lead.Unassigned && lead.State == briefapi.HomeLeadRowStateReplyDue && lead.Reply != nil && lead.LeadIntent != nil && *lead.LeadIntent == commonapi.LeadIntentBuyer && (lead.LastInboundId == nil || !requests[lead.LastInboundId.String()]) {
-			bands[buyerRequest] = append(bands[buyerRequest], "lead:"+lead.Id.String())
+		if lead.Unassigned || lead.State != briefapi.HomeLeadRowStateReplyDue || lead.Reply == nil || lead.LastInboundId != nil && requests[lead.LastInboundId.String()] {
+			continue
+		}
+		key := "lead:" + lead.Id.String()
+		switch {
+		case lead.LeadIntent != nil && *lead.LeadIntent == commonapi.LeadIntentBuyer:
+			bands[buyerRequest] = append(bands[buyerRequest], key)
+		case lead.LeadIntent == nil && lead.NewSinceBrief && lead.LastInboundId != nil:
+			bands[unreviewedInquiry] = append(bands[unreviewedInquiry], key)
 		}
 	}
 }
@@ -114,7 +125,7 @@ func leadReplies(rows []briefapi.HomeLeadRow) map[string]string {
 	return replies
 }
 
-func replyAliases(home briefapi.HomeDeals, reviewed map[string]bool) map[string]string {
+func replyAliases(home briefapi.HomeDeals, reviewed reviewRanks) map[string]string {
 	replies := leadReplies(home.Leads.Rows)
 	aliases := map[string]string{}
 	for _, item := range home.OtherWork {
@@ -123,7 +134,7 @@ func replyAliases(home briefapi.HomeDeals, reviewed map[string]bool) map[string]
 			continue
 		}
 		mail := workObligation(item)
-		if reviewed[lead] && !reviewed[mail] {
+		if reviewed[lead] > 0 && reviewed[mail] == 0 {
 			aliases[mail] = lead
 		} else {
 			aliases[lead] = mail
@@ -177,14 +188,28 @@ func homeOrder(home briefapi.HomeDeals, pins ...string) []briefapi.HomePriorityR
 	bands[protectedWork] = pins
 	requests := bands.collectWork(home)
 	bands.collectBuyers(home, requests)
-	reviewed := map[string]bool{}
+	reviewed := reviewRanks{}
 	if home.Plan != nil {
-		for _, d := range home.Plan.Items {
-			reviewed[d.Obligation] = true
-			bands[reviewedWork] = append(bands[reviewedWork], d.Obligation)
+		band := reviewedWork
+		for i, d := range home.Plan.Items {
+			// Leave the plan intact except where a live urgent task must precede a check.
+			if planCheck(d) {
+				band = afterUrgent
+			}
+			reviewed[d.Obligation] = len(home.Plan.Items) - i
+			bands[band] = append(bands[band], d.Obligation)
 		}
 	}
 	aliases := replyAliases(home, reviewed)
+	for alias, key := range aliases {
+		reviewed[key] = max(reviewed[key], reviewed[alias])
+		reviewed[alias] = reviewed[key]
+	}
+	for _, band := range []int{buyerRequest, otherUrgent} {
+		slices.SortStableFunc(bands[band], func(a, b string) int {
+			return cmp.Compare(reviewed[b], reviewed[a])
+		})
+	}
 	order := []briefapi.HomePriorityRef{}
 	ranks := reviewRanks{}
 	for _, band := range bands {
@@ -197,7 +222,7 @@ func homeOrder(home briefapi.HomeDeals, pins ...string) []briefapi.HomePriorityR
 			}
 			ranks[key] = math.MaxInt - len(order)
 			origin := briefapi.HomePriorityRefOriginLive
-			if reviewed[key] {
+			if reviewed[key] > 0 {
 				origin = briefapi.HomePriorityRefOriginReviewed
 			}
 			order = append(order, briefapi.HomePriorityRef{Obligation: key, Origin: origin})
@@ -255,12 +280,16 @@ func countSeparateTasks(home *briefapi.HomeDeals, checks map[string]bool) {
 	}
 }
 
+func planCheck(item briefapi.HomeDecision) bool {
+	position := item.PriorityOnly != nil && *item.PriorityOnly && strings.HasPrefix(item.Obligation, "activity:")
+	return item.Action == briefapi.HomeDecisionActionCheck && !position
+}
+
 func planChecks(items []briefapi.HomeDecision) map[string]bool {
 	checks := make(map[string]bool)
 	for _, item := range items {
 		if _, seen := checks[item.Obligation]; !seen {
-			position := item.PriorityOnly != nil && *item.PriorityOnly && strings.HasPrefix(item.Obligation, "activity:")
-			checks[item.Obligation] = item.Action == briefapi.HomeDecisionActionCheck && !position
+			checks[item.Obligation] = planCheck(item)
 		}
 	}
 	return checks

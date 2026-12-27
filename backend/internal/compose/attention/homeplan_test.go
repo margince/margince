@@ -302,3 +302,71 @@ func TestHomeWorkFollowsLivePromotionsAndKeepsAdvice(t *testing.T) {
 		}
 	}
 }
+
+func TestHomeOrdersBuyersByTheLivePlanAcrossSources(t *testing.T) {
+	t.Parallel()
+	mail := briefapi.WorklistItem{Id: "mail", Source: sourceWaiting, Level: levelWaiting, Consequence: buyerWaits}
+	deal := commonapi.HomeDealRow{Id: openapi_types.UUID(ids.NewV7()), CountsForToday: true, Source: commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindRequest, Ref: &commonapi.AttentionSubject{Id: openapi_types.UUID(ids.NewV7())}}}
+	lead := briefapi.HomeLeadRow{Id: openapi_types.UUID(ids.NewV7()), State: briefapi.HomeLeadRowStateReplyDue, Reply: &briefapi.HomeLeadReply{}, LeadIntent: new(commonapi.LeadIntentBuyer)}
+	home := briefapi.HomeDeals{OtherWork: []briefapi.WorklistItem{mail}, Deals: []commonapi.HomeDealRow{deal}, Leads: briefapi.HomeLeads{Rows: []briefapi.HomeLeadRow{lead}}}
+	keys := []string{"lead:" + lead.Id.String(), reviewKey(deal), workObligation(mail)}
+	for first := range keys {
+		plan := &briefapi.HomePlan{}
+		for i := range keys {
+			plan.Items = append(plan.Items, briefapi.HomeDecision{Obligation: keys[(first+i)%len(keys)], Action: briefapi.HomeDecisionActionAct})
+		}
+		home.Plan = plan
+		order := homeOrder(home, "activity:pin")
+		if len(order) != 4 || order[0].Obligation != "activity:pin" {
+			t.Fatalf("lost pin or buyer: %+v", order)
+		}
+		for i, item := range plan.Items {
+			if order[i+1].Obligation != item.Obligation || order[i+1].Origin != briefapi.HomePriorityRefOriginReviewed {
+				t.Fatalf("buyer order: %+v, plan %+v", order, plan.Items)
+			}
+		}
+	}
+}
+
+func TestNewInquiryAndUrgentTaskCanInterruptAQuietCheck(t *testing.T) {
+	t.Parallel()
+	lead := briefapi.HomeLeadRow{Id: openapi_types.UUID(ids.NewV7()), NewSinceBrief: true, LastInboundId: new(openapi_types.UUID(ids.NewV7())), State: briefapi.HomeLeadRowStateReplyDue, Reply: &briefapi.HomeLeadReply{}}
+	task := briefapi.WorklistItem{Id: "due", Source: sourceTask, Level: levelAgreed, Urgent: new(true)}
+	plan := &briefapi.HomePlan{Items: []briefapi.HomeDecision{
+		{Obligation: "activity:delivery", Action: briefapi.HomeDecisionActionAct},
+		{Obligation: "deal:check", Action: briefapi.HomeDecisionActionCheck},
+	}}
+	home := briefapi.HomeDeals{Plan: plan, OtherWork: []briefapi.WorklistItem{task}, Leads: briefapi.HomeLeads{Rows: []briefapi.HomeLeadRow{lead}}}
+	order := homeOrder(home)
+	want := []string{"lead:" + lead.Id.String(), "activity:delivery", "activity:due", "deal:check"}
+	if len(order) != len(want) {
+		t.Fatalf("missing work: %+v", order)
+	}
+	for i, key := range want {
+		if order[i].Obligation != key {
+			t.Fatalf("order: %+v", order)
+		}
+	}
+	for _, intent := range []commonapi.LeadIntent{commonapi.LeadIntentSpam, commonapi.LeadIntentVendor} {
+		home.Leads.Rows[0].LeadIntent = &intent
+		if got := homeOrder(home); len(got) != 3 || got[0].Obligation != "activity:delivery" {
+			t.Fatalf("promoted %s: %+v", intent, got)
+		}
+	}
+}
+
+func TestUrgentTasksKeepTheirReviewedOrderWhenPassingACheck(t *testing.T) {
+	t.Parallel()
+	plan := &briefapi.HomePlan{Items: []briefapi.HomeDecision{{Obligation: "deal:check", Action: briefapi.HomeDecisionActionCheck}}}
+	home := briefapi.HomeDeals{Plan: plan}
+	for _, id := range []string{"later", "first"} {
+		home.OtherWork = append(home.OtherWork, briefapi.WorklistItem{Id: id, Source: sourceTask, Level: levelAgreed, Urgent: new(true)})
+	}
+	for _, id := range []string{"first", "later"} {
+		plan.Items = append(plan.Items, briefapi.HomeDecision{Obligation: "activity:" + id, Action: briefapi.HomeDecisionActionAct})
+	}
+	order := homeOrder(home)
+	if len(order) != 3 || order[0].Obligation != "activity:first" || order[1].Obligation != "activity:later" || order[2].Obligation != "deal:check" || home.OtherWork[0].Id != "first" {
+		t.Fatalf("urgent work reordered: %+v", order)
+	}
+}

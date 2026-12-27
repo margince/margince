@@ -48,7 +48,13 @@ func TestArchiveLeavesLiveRequestsAndRelatedWorkIntact(t *testing.T) {
 		t.Fatal("shortened a message that fits")
 	}
 	out := withRoom([]Fact{shared, linked}, rooms[1], map[string]bool{"linked": true})
-	if out[0].Entries[0].Text != long || len(out[0].Entries[1].Text) >= len(long) || out[0].Entries[2].Text != long || out[1].Entries[1].Text != long {
+	if out[0].Entries[0].Text != long || out[0].Entries[2].Text != long || out[1].Entries[1].Text != long {
 		t.Fatal("only the unrelated old entry should shrink")
+	}
+	own := shared
+	own.ReaderRole = "deal_owner"
+	mine := withRoom([]Fact{own}, rooms[1], nil)
+	if team, personal := len(out[0].Entries[1].Text), len(mine[0].Entries[1].Text); team == 0 || team >= personal || personal >= len(long) {
+		t.Fatalf("old background on team and personal deals kept %d and %d bytes", team, personal)
 	}
 }
