@@ -13,6 +13,7 @@ import (
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
@@ -143,17 +144,107 @@ func replyAliases(home briefapi.HomeDeals, reviewed reviewRanks) map[string]stri
 	return aliases
 }
 
+func actionableRequest(row *commonapi.HomeDealRow, checks map[string]bool) bool {
+	return needsReaderNow(*row) && row.NotRight == nil &&
+		(row.PrivateCheck == nil || !*row.PrivateCheck) && !checks["deal:"+row.Id.String()] && !checks[reviewKey(*row)]
+}
+
 func dealRequestKeys(deals []commonapi.HomeDealRow, checks map[string]bool) map[string]string {
 	requests := map[string]string{}
 	for _, row := range deals {
-		if checks["deal:"+row.Id.String()] || row.PrivateCheck != nil && *row.PrivateCheck {
-			continue
-		}
-		if row.Source.Kind == commonapi.HomeDealSourceKindRequest && row.Source.Ref != nil && row.NotRight == nil && needsReaderNow(row) {
+		if row.Source.Kind == commonapi.HomeDealSourceKindRequest && row.Source.Ref != nil && actionableRequest(&row, checks) {
 			requests[row.Source.Ref.Id.String()] = reviewKey(row)
 		}
 	}
 	return requests
+}
+
+func responseTask(item *briefapi.WorklistItem) bool {
+	return item.Source == sourceTask && item.Batch == nil && item.Subject != nil && item.Subject.Type == subjectDeal &&
+		item.SourceRecord != nil && item.SourceRecord.Type == activityScope && item.MayBeDone == nil && item.RequestCheck == nil &&
+		item.TaskType != nil && (*item.TaskType == commonapi.TaskTypeReply || *item.TaskType == commonapi.TaskTypeReachOut)
+}
+
+func useResponseTask(deal *commonapi.HomeDealRow, item *briefapi.WorklistItem) bool {
+	a := deal.Action
+	if a.TaskId != nil {
+		return MayCarryConversation(*deal) && a.TaskId.String() == item.Id
+	}
+	ref := deal.Source.Ref
+	if a.Kind != commonapi.HomeDealActionKindCreateTask || deal.Source.Kind != commonapi.HomeDealSourceKindRequest ||
+		ref == nil || ref.Type != activityScope || ref.Id != item.SourceRecord.Id {
+		return false
+	}
+	id, err := ids.Parse(item.Id)
+	if err != nil || id == (ids.UUID{}) {
+		return false
+	}
+	action := *a
+	action.Kind = commonapi.HomeDealActionKindOpenTask
+	action.Label.Verb = string(action.Kind)
+	action.TaskId, action.TaskSubject = optionalID(id), item.Title
+	deal.Action = &action
+	return true
+}
+
+// Another task on the same deal can cover a separate promise.
+func linkRequestTasks(home *briefapi.HomeDeals, checks map[string]bool, loc *time.Location) {
+	deals := map[string]*commonapi.HomeDealRow{}
+	for i := range home.Deals {
+		row := &home.Deals[i]
+		if row.Action != nil && row.Source.DeliveryIssue == nil && actionableRequest(row, checks) {
+			deals[row.Id.String()] = row
+		}
+	}
+	covered := map[string]*commonapi.HomeDealRow{}
+	for _, item := range home.OtherWork {
+		if !responseTask(&item) || !DueOnHomeDay(item, home.AsOf, loc) || checks[workObligation(item)] {
+			continue
+		}
+		mail := item.SourceRecord.Id.String()
+		deal := deals[item.Subject.Id.String()]
+		if deal != nil && !checks["mail:"+mail] && useResponseTask(deal, &item) {
+			covered[mail] = deal
+		}
+	}
+	home.OtherWork = slices.DeleteFunc(home.OtherWork, func(item briefapi.WorklistItem) bool {
+		return foldWaiting(item, covered[item.Id], home.Plan)
+	})
+}
+
+func foldWaiting(item briefapi.WorklistItem, deal *commonapi.HomeDealRow, plan *briefapi.HomePlan) bool {
+	if item.Source != sourceWaiting || deal == nil || item.Subject == nil || item.Subject.Type != subjectDeal || item.Subject.Id != deal.Id || pinnedWork(item) {
+		return false
+	}
+	retainRequestRank(plan, workObligation(item), reviewKey(*deal))
+	return true
+}
+
+func retainRequestRank(plan *briefapi.HomePlan, mail, task string) {
+	if plan == nil {
+		return
+	}
+	message, response := -1, -1
+	for i, d := range plan.Items {
+		switch d.Obligation {
+		case mail:
+			message = i
+		case task:
+			response = i
+		}
+	}
+	if message < 0 {
+		return
+	}
+	plan.Items = slices.Clone(plan.Items)
+	if response < 0 {
+		plan.Items[message].Obligation = task
+		plan.Items[message].PriorityOnly = new(true)
+		return
+	}
+	plan.Items[min(message, response)] = plan.Items[response]
+	later := max(message, response)
+	plan.Items = slices.Delete(plan.Items, later, later+1)
 }
 
 // A waiting message can also be the request on a deal. A pinned lead task
@@ -165,7 +256,7 @@ func mergeHomeSteps(other []briefapi.WorklistItem, deals []commonapi.HomeDealRow
 	for _, item := range other {
 		var key string
 		switch {
-		case item.Source == sourceWaiting:
+		case item.Source == sourceWaiting && !checks[workObligation(item)]:
 			key = requests[item.Id]
 		case item.Source == sourceTask && buildsPipeline(item) && represented[item.Id]:
 			key = "lead:" + item.Subject.Id.String()

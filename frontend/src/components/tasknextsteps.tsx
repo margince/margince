@@ -195,6 +195,20 @@ function typeWays(ways: Ways): readonly Way[] {
 function reachOutWays(ways: Ways): readonly Way[] {
   const { task, pending, phone } = ways;
   const target = task.email_target;
+  // An email can ask for a call. Require the task to name the linked contact,
+  // so “Call notes” and “Call for proposals” keep their normal email action.
+  const name = phone?.full_name.trim().split(/\s+/)[0]?.toLowerCase();
+  const title = task.subject?.trim().toLowerCase().replace(/[.!]$/, "");
+  if (
+    name &&
+    title &&
+    !/\bnicht\b/u.test(title) &&
+    ([`call ${name}`, `gọi ${name}`].some(
+      (prefix) => title === prefix || title.startsWith(prefix + " "),
+    ) ||
+      (title.startsWith(name + " ") && title.endsWith(" anrufen")))
+  )
+    return ["call"];
   if (task.reply_channel === "email" && target && !target.refusal) {
     return ["mail"];
   }

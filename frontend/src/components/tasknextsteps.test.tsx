@@ -8,13 +8,14 @@ import { afterEach, expect, it } from "vitest";
 import type { components } from "../api/schema";
 import { en } from "../i18n/en";
 import { routeHash } from "../lib/router";
+import { WriteToProvider } from "../lib/writeto";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
 } from "../testing/story-utils";
-import { TaskNextSteps } from "./tasknextsteps";
+import { TaskNextSteps, useTaskNextSteps } from "./tasknextsteps";
 
 type Activity = components["schemas"]["Activity"];
 
@@ -87,3 +88,51 @@ it("a task to do has no step: Done is the whole of it", async () => {
   expect(screen.queryByRole("button")).toBeNull();
   expect(screen.queryByRole("link")).toBeNull();
 });
+
+function PrimaryStep({ task }: { task: Activity }) {
+  return useTaskNextSteps(task, false, true).steps;
+}
+
+it.each([
+  ["Call Alice about the rollout", true],
+  ["Alice zum Rollout anrufen", true],
+  ["Gọi Alice về triển khai", true],
+  ["Call notes: send to Alice", false],
+  ["Call for proposals: reply to Alice", false],
+  ["Call off the review", false],
+  ["Alice nicht anrufen", false],
+  ["Call Ben", false],
+] as const)(
+  "the primary action follows the named contact in %s",
+  async (subject, callback) => {
+    const task: Activity = {
+      ...TASK,
+      subject,
+      task_type: "reach_out",
+      reply_channel: "email",
+      email_target: { entity_type: "contact", entity_id: "c-1" },
+    };
+    installFetchStub({
+      "GET /me": meRoute({ activity: ["read"] }),
+      "GET /contacts/c-1": () =>
+        jsonResponse({
+          id: "c-1",
+          full_name: "Alice Brandt",
+          primary_email: "alice@example.com",
+          phones: [{ phone: "+12025550141", is_primary: true }],
+        }),
+    });
+    render(
+      <StoryProviders>
+        <WriteToProvider writeTo={() => undefined}>
+          <PrimaryStep task={task} />
+        </WriteToProvider>
+      </StoryProviders>,
+    );
+    expect(
+      await screen.findByText(
+        en[callback ? "record.verb.call" : "task.next.draftEmail"],
+      ),
+    ).toBeTruthy();
+  },
+);
