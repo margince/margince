@@ -141,3 +141,41 @@ it("keeps a task visible when the headline only opens the buyer request", () => 
     false,
   );
 });
+
+it("localizes the review next to the task without rewriting the seller's words", () => {
+  const text = "Angebot vom 3 Mar prüfen";
+  const item = { ...own, why: { text } };
+  const shown = priorityWords(
+    {
+      item,
+      id: task,
+      obligation: `activity:${task}`,
+      kind: "activity",
+      action: "act",
+      title: "Angebot prüfen",
+      more: "Die Anfrage kam am 2 Mar 2026.",
+      suggestDeal: false,
+    },
+    (key, params) => translate("de", key, params),
+    "de",
+  );
+  expect(shown).toMatchObject({
+    title: text,
+    more: "Die Anfrage kam am 2. März 2026.",
+  });
+});
+
+it("keeps a recorded task title when a check has no linked activity", () => {
+  const title = "Call Ana 2 Dec 2026";
+  const saved = {
+    obligation: `activity:${task}`,
+    kind: "activity" as const,
+    id: task,
+    action: "check" as const,
+    title,
+    more: "",
+    item: taskRow(task, title),
+    suggestDeal: false,
+  };
+  expect(priorityWords(saved, (key) => key, "vi").title).toBe(title);
+});

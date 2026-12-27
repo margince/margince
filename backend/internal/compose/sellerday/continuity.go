@@ -119,6 +119,13 @@ func (r Read) Priorities(ctx context.Context, tx pgx.Tx) (attention.HomePrioriti
 	result, found, err := r.Result()
 	if !r.stamp.readable() {
 		result, found, err = r.dated(ctx, tx)
+		if err == nil && !found && r.Granted() && len(r.body) > 0 && !r.stamp.proof.Advice {
+			result, err = savedOrder(ctx, tx)
+			if errors.Is(err, pgx.ErrNoRows) {
+				err = nil
+			}
+			found = !result.At.IsZero()
+		}
 	}
 	priorities := attention.PersonalPriorities(result, found)
 	if err == nil && r.Granted() && (!found || !r.Current()) {

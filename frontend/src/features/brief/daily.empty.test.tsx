@@ -320,6 +320,57 @@ it("only recommends reviewed commercial history and explains the suggested actio
   expect(screen.getAllByRole("link", { name: "Ari Example" })).toHaveLength(1);
 });
 
+it("keeps the lead count and directory available when every import is bare", async () => {
+  answer(
+    homeDeals([], [], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 1,
+          entries: [{ id: "import", name: "No signal", score: 0 }],
+        },
+      },
+    }),
+  );
+  renderHome();
+  await screen.findByText(/Without assessment: 1/);
+  expect(screen.queryByRole("link", { name: "No signal" })).toBeNull();
+  expect(
+    screen.getByRole("button", { name: en["daily.leads.seeAll"] }),
+  ).toBeEnabled();
+});
+
+it.each([
+  { preview_basis: "inquiry" },
+  { lead_engagement: "commercial" },
+  { shared_email_at: "2026-12-10T12:00:00Z" },
+  { score_hidden: true },
+] as const)(
+  "keeps a zero-score prospect with %o and leaves a bare import in the directory",
+  async (signal) => {
+    const inquiry = {
+      id: "mail",
+      name: "Buyer",
+      score: 0,
+      ...signal,
+    } as const;
+    answer(
+      homeDeals([], [], {
+        leads: {
+          rows: [],
+          folded: {
+            count: 2,
+            entries: [{ id: "import", name: "No signal", score: 0 }, inquiry],
+          },
+        },
+      }),
+    );
+    renderHome();
+    await screen.findByRole("link", { name: "Buyer" });
+    expect(screen.queryByRole("link", { name: "No signal" })).toBeNull();
+  },
+);
+
 it("gives a reviewed lead a place before job titles and keeps room for the rest", async () => {
   const entries = ["First", "Second", "Third"].map((name) => ({
     arrived_at: "2026-06-01T00:00:00Z",

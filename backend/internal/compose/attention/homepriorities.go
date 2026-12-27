@@ -25,6 +25,7 @@ import (
 // HomePriorities keeps the review and the deal rows in the same order.
 type HomePriorities struct {
 	workVersions  map[string]string
+	deferred      map[string]string
 	Review        briefapi.HomeReview
 	position      map[string]int
 	evidence      map[string]ids.UUID
@@ -53,6 +54,7 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 		p.Review.Coverage = briefapi.HomeReviewCoveragePartial
 	}
 	p.position = make(map[string]int, len(result.Decisions))
+	p.deferred = make(map[string]string)
 	p.evidence = make(map[string]ids.UUID)
 	for _, d := range result.Decisions {
 		action := briefapi.HomeDecisionAction(d.Action)
@@ -72,6 +74,9 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 			if source, err := ids.Parse(d.Evidence); err == nil {
 				p.evidence[d.ID] = source
 			}
+		}
+		if d.Review != "" && (action == briefapi.HomeDecisionActionWait || action == briefapi.HomeDecisionActionRoutine) {
+			p.deferred[d.ID] = d.Review
 		}
 		decision := briefapi.HomeDecision{Obligation: d.ID, Action: action, Why: d.Why}
 		if d.PriorityOnly {
@@ -207,8 +212,44 @@ func reviewKey(row commonapi.HomeDealRow) string {
 	return "deal:" + row.Id.String()
 }
 
+func singleBuyerRequest(row *commonapi.HomeDealRow) bool {
+	return row.Source.Kind == commonapi.HomeDealSourceKindRequest && row.Source.Ref != nil &&
+		row.Action != nil && row.Action.Kind == commonapi.HomeDealActionKindCreateTask && row.Action.TaskId == nil &&
+		row.Due != nil && row.Due.Owner == commonapi.HomeDealDueOwnerBuyer && row.MoreRequests == 0 && !row.MoreRequestsAtLeast &&
+		row.NotRight == nil && row.Source.DeliveryIssue == nil && row.PauseEndsAt == nil
+}
+
+// A buyer asking us to wait can also look like a fresh request. Only defer
+// that exact message when both decisions agree and no other work is due.
+func (p HomePriorities) deferRequest(row *commonapi.HomeDealRow, today string) bool {
+	if !singleBuyerRequest(row) {
+		return false
+	}
+	key := reviewKey(*row)
+	until := p.deferred[key]
+	if until <= today || until != p.deferred["mail:"+row.Source.Ref.Id.String()] {
+		return false
+	}
+	d := p.Review.Decisions[p.position[key]-1]
+	if d.Action != briefapi.HomeDecisionActionWait || !hasReviewReason(d) {
+		return false
+	}
+	applyReviewAction(row, d.Action)
+	row.Due = nil
+	row.Sentence = commonapi.HomeDealSentence{Text: d.Why, MadeBy: commonapi.HomeDealSentenceMadeByModel, MadeAt: *p.Review.AsOf}
+	return true
+}
+
 // Order ranks the surviving advice after Describe has checked every deal.
 func (p HomePriorities) Order(entries []dealstatus.HomeEntry, now time.Time, loc *time.Location) []commonapi.HomeDealRow {
+	if p.Review.Coverage == briefapi.HomeReviewCoverageComplete && len(p.deferred) != 0 {
+		today := now.In(loc).Format(time.DateOnly)
+		for i := range entries {
+			if p.deferRequest(entries[i].Row, today) {
+				entries[i].Shown.State, entries[i].Shown.DueAt = dealstatus.StateWaiting, nil
+			}
+		}
+	}
 	if ranks := ReviewedRanks(&p.Review); len(ranks) != 0 {
 		for i := range entries {
 			entries[i].ReviewRank = ranks[reviewKey(*entries[i].Row)]

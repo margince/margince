@@ -199,7 +199,7 @@ export function DealFocus(props: DealFocusProps) {
     <>
       {head}
       <DealSay
-        words={dealWords(deal, words.t)}
+        words={dealWords(deal, words.t, words.locale)}
         label={due && <WorkDetailDue due={due} />}
         meta={
           (onFace || deal.soft_signal) && (
@@ -247,7 +247,7 @@ function TaskReasons({
   const row = cites ? besideTheTask(deal) : deal;
   return (
     <>
-      {row && <DealSay words={dealWords(row, words.t)} />}
+      {row && <DealSay words={dealWords(row, words.t, words.locale)} />}
       {dealReasons(deal, words, !cites, !cites)}
     </>
   );

@@ -53,10 +53,8 @@ type StandingTarget struct {
 	Live bool
 }
 
-// SetStandingTx stores a standing, and reports the state it replaced and whether the stored document
-// changed. A document equal to the stored one leaves the audit trail alone and
-// only moves the boundary and the computed time. An archived deal is left as it
-// is.
+// SetStandingTx ignores the clock when the buyer evidence has not changed.
+// Writing that timestamp alone would invalidate an in-flight Home review.
 func (s *Store) SetStandingTx(ctx context.Context, tx pgx.Tx, standing StoredStanding) (bool, *string, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return false, nil, err
@@ -66,17 +64,18 @@ func (s *Store) SetStandingTx(ctx context.Context, tx pgx.Tx, standing StoredSta
 		priorState *string
 	)
 	err := tx.QueryRow(ctx, `WITH prior AS (
-			SELECT id, standing, standing_state, standing_due_at, standing_version, standing_boundary_at
+			SELECT id, standing_state, standing_boundary_at,
+			       standing_version IS DISTINCT FROM $7 OR
+			       (standing #- '{move,basis,evaluated_at}') IS DISTINCT FROM
+			       ($2::jsonb #- '{move,basis,evaluated_at}') AS changed
 			  FROM deal WHERE id = $1 AND archived_at IS NULL FOR UPDATE
 		), written AS (
 			UPDATE deal d SET standing = $2::jsonb, standing_state = $3, standing_due_at = $4,
 				standing_due_has_time = $5, standing_event_at = $6, standing_version = $7, standing_computed_at = $8,
 				standing_boundary_at = $9
 			FROM prior WHERE d.id = prior.id
-			  AND (prior.standing IS DISTINCT FROM $2::jsonb OR prior.standing_version IS DISTINCT FROM $7
-			       OR prior.standing_boundary_at IS DISTINCT FROM $9)
-			RETURNING prior.standing IS DISTINCT FROM $2::jsonb OR prior.standing_version IS DISTINCT FROM $7,
-				prior.standing_state
+			  AND (prior.changed OR prior.standing_boundary_at IS DISTINCT FROM $9)
+			RETURNING prior.changed, prior.standing_state
 		) SELECT * FROM written`,
 		standing.DealID, string(standing.Document), standing.State, standing.DueAt, standing.DueHasTime,
 		standing.EventAt, standing.Version, standing.ComputedAt, standing.BoundaryAt).

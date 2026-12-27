@@ -13,7 +13,13 @@ import { Heading } from "../../design-system/heading";
 import { Voice } from "../../design-system/voice";
 import { formatNumber } from "../../format/format";
 import { formatDateTime } from "../../format/format.dates";
-import { type Translator, useLocale, usePlural, useT } from "../../i18n";
+import {
+  type Locale,
+  type Translator,
+  useLocale,
+  usePlural,
+  useT,
+} from "../../i18n";
 import {
   amountOf,
   dealHref,
@@ -279,18 +285,19 @@ function LeadStory({
   );
 }
 
-function pendingWords(next: QueueEntry | undefined, t: Translator) {
+function pendingWords(
+  next: QueueEntry | undefined,
+  t: Translator,
+  locale: Locale,
+) {
   if (!next || next.kind === "other") return;
-  if (next.kind === "lead") return recordWords({ lead: next.lead }, t);
+  if (next.kind === "lead") return recordWords({ lead: next.lead }, t, locale);
   const { deal } = next;
   const { source } = deal;
   const name = sourceName(deal);
   if (source.kind === "review" && source.activity_kind === "email" && name)
-    return {
-      said: t("homeReview.messageFrom", { name }),
-      step: true,
-    };
-  return recordWords({ deal }, t);
+    return { said: t("homeReview.messageFrom", { name }), step: true };
+  return recordWords({ deal }, t, locale);
 }
 
 /** What stands in the lead's place when no recommendation leads, with the way to the list. */
@@ -341,7 +348,7 @@ function QuietLead({
         )
       }
       title={quietWords(t, plural, locale, data, front, stale)}
-      words={stale ? undefined : pendingWords(next, t)}
+      words={stale ? undefined : pendingWords(next, t, locale)}
       action={
         work > 0 ? (
           <>

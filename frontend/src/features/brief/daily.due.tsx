@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { User } from "../../design-system/icons";
-import { type Translator, useT } from "../../i18n";
+import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import { dealTaskInstructions, readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { titleByMargince } from "../../lib/worklistvoice";
@@ -16,9 +16,9 @@ const typedTask = (item: WorklistItem | undefined, title: string) =>
   item?.source === "task" && !titleByMargince(item, title);
 
 /** Whether the title is the lead's own dated step, and not a review's words. */
-function leadStep(lead: HomeLeadRow, t: Translator) {
+function leadStep(lead: HomeLeadRow, t: Translator, locale: Locale) {
   const step = attemptWords(lead.next_attempt)?.said;
-  return !!step && step === leadWords(lead, t).said;
+  return !!step && step === leadWords(lead, t, locale).said;
 }
 
 /** The records behind a recommendation, whether it names them or a queue row does. */
@@ -35,12 +35,13 @@ function recordsOf({ deal, lead, item, entry }: Partial<Recommendation>) {
  * the server sends the row alone, so the page sets the task's text as it is.
  */
 export function useOwnWords() {
+  const { locale } = useLocale();
   const t = useT();
   return (rec: Partial<Recommendation>) => {
     if (!rec.live || !rec.title) return false;
     const { deal, lead, item } = recordsOf(rec);
     if (deal && dealTaskInstructions(deal)) return true;
-    return lead ? leadStep(lead, t) : typedTask(item, rec.title);
+    return lead ? leadStep(lead, t, locale) : typedTask(item, rec.title);
   };
 }
 

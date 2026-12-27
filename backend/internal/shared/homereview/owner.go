@@ -195,6 +195,11 @@ func (r *Review) recordedTask(d Decision, f Fact) Decision {
 	d.Why = textcut.RunesMarked(strings.Join(strings.Fields(title), " "), longestReason, "…")
 	err := r.validateDecision(d, f)
 	slog.Info("Home replaced an unverified task handoff", "used_title", err == nil)
+	// The recorded title retains the task's place, but gives no independent
+	// reason to open a private deal check instead of that same task.
+	if err == nil && recorded && d.Action == checkFirst && f.Owner == "me" && f.Obligation && f.WaitingUntil <= r.input.Day && f.SourceActivity != "" {
+		d.PriorityOnly = true
+	}
 	if err != nil {
 		d.Why = langcopy.For(r.input.Language).Say(handoffWords.Check)
 	}

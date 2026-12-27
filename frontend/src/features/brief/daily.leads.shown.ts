@@ -37,7 +37,16 @@ function quietCards(
       lead.preview_basis ||
       reviewCopy(lead.assessment_reason),
   );
-  const rest = candidates.filter((lead) => !priority.includes(lead));
+  // Keep bare imports in Leads. A score can fill a quiet day, but a
+  // name alone gives the seller no reason to start a conversation.
+  const rest = candidates.filter(
+    (lead) =>
+      !priority.includes(lead) &&
+      (lead.lead_engagement === "commercial" ||
+        lead.score_hidden ||
+        lead.score > 0 ||
+        lead.shared_email_at),
+  );
   return [...priority, ...rest].slice(0, LEADS_ON_FRONT);
 }
 

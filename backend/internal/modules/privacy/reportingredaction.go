@@ -110,7 +110,8 @@ func clearedReportingEdition(edition reportsapi.ReportingEdition) reportsapi.Rep
 }
 
 func (*RetentionService) eraseReportEdition(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
-	if err := storekit.FenceReportProjection(ctx, tx); err != nil {
+	// Expiring a copy must serialize with publication without changing reader permissions.
+	if err := storekit.FenceMessagePurge(ctx, tx); err != nil {
 		return err
 	}
 	p := storekit.Placeholders([]ids.UUID{id})

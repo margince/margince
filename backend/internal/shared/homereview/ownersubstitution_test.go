@@ -5,6 +5,7 @@ package homereview
 
 import (
 	"bytes"
+	"encoding/json"
 	"log/slog"
 	"testing"
 
@@ -70,6 +71,26 @@ func TestATitleIsNoPartOfAColleaguesName(t *testing.T) {
 		}
 		if err != nil || len(got.Decisions) != 1 || got.Decisions[0].Why != want {
 			t.Errorf("%q held by %q beside %q: want %q, got %+v, %v", tc.why, tc.owner, tc.members, want, got.Decisions, err)
+		}
+	}
+}
+
+func TestUnverifiedHandoffKeepsTheLinkedTaskWithoutCreatingAPrivateCheck(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		source, pause, reason string
+		positionOnly          bool
+	}{
+		{"mail", "", "Ask Sara Lindqvist for the delivery date.", true},
+		{"mail", "", "Check the agreed terms first.", false},
+		{"", "", "Ask Sara Lindqvist for the delivery date.", false},
+		{"mail", "2026-06-20", "Ask Sara Lindqvist for the delivery date.", false},
+	} {
+		task := Fact{ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Call about delivery", Due: "2026-06-17", SourceActivity: tc.source, WaitingUntil: tc.pause}
+		r := taskReview(t, Input{Members: []string{"Sara Lindqvist"}, TaskTitles: map[string]string{task.ID: task.Summary}, Facts: []Fact{task}})
+		got, err := r.Accept(json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"check","why":"` + tc.reason + `"}]}`))
+		if err != nil || len(got.Decisions) != 1 || got.Decisions[0].PriorityOnly != tc.positionOnly {
+			t.Errorf("%+v: got %+v, %v", tc, got.Decisions, err)
 		}
 	}
 }
