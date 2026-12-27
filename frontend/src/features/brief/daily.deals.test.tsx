@@ -49,7 +49,7 @@ const bare = (id: string) =>
   });
 
 const detailsButtons = () =>
-  screen.queryAllByRole("button", { name: en["daily.deals.details"] });
+  screen.queryAllByRole("button", { name: /^Details of / });
 
 const milestone = {
   event_id: "ev-1",
@@ -265,7 +265,7 @@ it("says since when a deal is overdue, its stage behind Details, and that an amo
   ).not.toBeNull();
   expect(screen.getByText(en["daily.deals.amountHidden"])).toBeTruthy();
   expect(screen.queryByText("Stage: Proposal")).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: "Details" }));
+  await userEvent.click(screen.getByRole("button", { name: /^Details of / }));
   expect(screen.getByText("Stage: Proposal")).toBeTruthy();
 });
 

@@ -69,7 +69,7 @@ export const DealsHeldBack: Story = {
     <DealsMore
       total={12}
       others={4}
-      fold={{ open: false, toggle: () => {} }}
+      fold={{ open: false, toggle: () => {}, hidden: 2, mine: 0 }}
       controls="others"
     />
   ),

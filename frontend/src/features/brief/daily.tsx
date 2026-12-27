@@ -19,12 +19,12 @@ import { usePhoneViewport, useViewportUnder } from "../../lib/viewport";
 import { NewTask } from "./brief.newtask";
 import { CustomerPaymentsCard } from "./brief.payments";
 import { openQueue } from "./brief.queue";
-import { DailyCalendar } from "./daily.calendar";
+import { DailyCalendar, TodayCount } from "./daily.calendar";
 import { DailyDeals } from "./daily.deals";
 import { DailyClearDay, DailyStrip } from "./daily.empty";
 import { DailyLeads } from "./daily.leads";
 import { dailyFront, isClearDay } from "./daily.model";
-import { DailyMoved } from "./daily.moved";
+import { DailyMoved, DailyMovedAlone } from "./daily.moved";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
@@ -32,7 +32,7 @@ import { leadKey } from "./daily.quiet";
 import { DailyPreparation } from "./daily.refresh";
 import { type DealTasks, dealTasks, featuredTasks } from "./daily.tasks";
 import { DailyWeek } from "./daily.week";
-import { diaryNote, useCalendarRange } from "./daily.week.range";
+import { diaryNote, meetingsToday, useCalendarRange } from "./daily.week.range";
 import { DailyWin } from "./daily.win";
 import { DailyWordmark } from "./daily.wordmark";
 import { useSectionView } from "./home.currency";
@@ -136,6 +136,7 @@ export function DailyEdition({
         firstName={firstName}
         data={data}
         stale={read.refreshFailed}
+        review={page !== "front"}
       />
     </div>
   );
@@ -205,16 +206,21 @@ function FrontPage({
           />
         ),
         leads: quiet ? null : <DailyLeads data={data} read={read} />,
-        other_work: quiet ? null : (
-          <DailyOther
-            tasks={tasks}
-            data={data}
-            read={read}
-            featured={featuredTasks(
-              front,
-              leadKey(data, front, read.refreshFailed),
+        other_work: (
+          <>
+            {!quiet && (
+              <DailyOther
+                tasks={tasks}
+                data={data}
+                read={read}
+                featured={featuredTasks(
+                  front,
+                  leadKey(data, front, read.refreshFailed),
+                )}
+              />
             )}
-          />
+            <DailyMovedAlone data={data} />
+          </>
         ),
       }}
     />
@@ -237,11 +243,8 @@ function MeetingsPage({
   const view = useSectionView(data?.sections.meetings, meetings.length, read);
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const range = useCalendarRange(
-    calendarDay(new Date(now), zone),
-    zone,
-    data !== undefined,
-  );
+  const today = calendarDay(new Date(now), zone);
+  const range = useCalendarRange(today, zone, data !== undefined);
   // The calendar is clear only when the reader's own calendar says so.
   const clear =
     range !== "failed" && range?.diary === "connected" && !range.stale
@@ -266,6 +269,7 @@ function MeetingsPage({
     );
   return (
     <div className="daily-meetings">
+      <TodayCount count={meetingsToday(range, today, zone, meetings)} />
       <HomeMeetings
         items={meetings}
         section={data?.sections.meetings}
@@ -396,11 +400,14 @@ export function DailyColophon({
   firstName,
   data,
   stale = false,
+  review = false,
 }: Readonly<{
   firstName: string | null;
   /** Today's read, for the printed edition; the weekly page has none. */
   data?: HomeDeals;
   stale?: boolean;
+  /** The section pages fold the dateline away, so their foot renews the review. */
+  review?: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -424,6 +431,13 @@ export function DailyColophon({
         {" · "}
         {formatDayLong(new Date(now).toISOString(), locale, zone)}
       </p>
+      {review && data && (
+        <p className="daily-colophon-meta">
+          <span className="daily-prepared">
+            <DailyPreparation data={data} folded={false} />
+          </span>
+        </p>
+      )}
       {/* The paper marks no text by itself, so its foot says once who writes. */}
       <p className="daily-colophon-meta">{t("daily.end.byline")}</p>
       <p className="daily-colophon-links">

@@ -29,12 +29,18 @@ import { HOME_DAY_TIMING } from "./elementtiming";
 export function DailyStrip({
   title,
   words = {},
+  above,
+  facts,
   action,
   titleId,
   loading = false,
 }: Readonly<{
   title: string;
   words?: DealWords;
+  /** A line over the title: where it comes from, and when it is due. */
+  above?: ReactNode;
+  /** The figures of what the title names. */
+  facts?: ReactNode;
   action?: ReactNode;
   /** The front page's lead keeps its anchor and paint mark on this title. */
   titleId?: string;
@@ -44,6 +50,7 @@ export function DailyStrip({
   return (
     <section className="daily-strip" aria-labelledby={titleId}>
       <div className="daily-strip-words">
+        {above && <p className="daily-strip-above">{above}</p>}
         <Heading
           size="large"
           as="h2"
@@ -59,6 +66,7 @@ export function DailyStrip({
             <DealSay words={inPrint(words)} inline />
           </div>
         )}
+        {facts}
       </div>
       {action}
     </section>

@@ -14,9 +14,10 @@ import { taskHref } from "../../lib/taskreminders";
 import { waitingMessageHref } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
 import { ActivityExcerpt, VisibleExcerpt } from "./daily.activityexcerpt";
-import { dealAbout, entryAbout, useEntryWhen } from "./daily.entry";
+import { dealAbout, entryAbout } from "./daily.entry";
 import type { NextRow } from "./daily.model";
 import { reviewEmail } from "./daily.review";
+import { EntryDue } from "./daily.storyfacts";
 import { leadExcerpt, leadHref } from "./homeleadrow";
 
 /** Where an Up next row's work sits, worded as the Worklist words its entry. */
@@ -64,13 +65,9 @@ function NextText({ rec }: Readonly<{ rec: NextRow }>) {
 /**
  * The reason stays with its headline even when there is no matching Worklist row.
  */
-function UpNextRow({
-  rec,
-  when,
-}: Readonly<{ rec: NextRow; when: ReturnType<typeof useEntryWhen> }>) {
+function UpNextRow({ rec }: Readonly<{ rec: NextRow }>) {
   const t = useT();
   const openSource = useOpenSource();
-  const due = rec.entry ? when(rec.entry) : undefined;
   const label = rec.worklist
     ? t("nav.worklist")
     : rec.action === "act"
@@ -85,14 +82,7 @@ function UpNextRow({
       <NextText rec={rec} />
       <span className="daily-entry-meta">
         <span>{context}</span>
-        {due?.text && (
-          <span
-            className="daily-entry-due t-num"
-            data-urgent={due.urgent || undefined}
-          >
-            {due.text}
-          </span>
-        )}
+        <EntryDue entry={rec.entry} className="daily-entry-due" />
       </span>
     </>
   );
@@ -167,7 +157,6 @@ export function UpNext({ recs }: Readonly<{ recs: readonly NextRow[] }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const when = useEntryWhen();
   const titleId = useId();
   const listId = useId();
   const [open, setOpen] = useState(false);
@@ -220,7 +209,7 @@ export function UpNext({ recs }: Readonly<{ recs: readonly NextRow[] }>) {
       >
         {(open ? recs : recs.slice(0, limit)).map((rec) => (
           <li key={rec.obligation}>
-            <UpNextRow rec={rec} when={when} />
+            <UpNextRow rec={rec} />
           </li>
         ))}
       </ol>
