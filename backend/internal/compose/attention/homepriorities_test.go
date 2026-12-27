@@ -529,10 +529,12 @@ func TestOnlyTheBuyersMatchingDeferredRequestCanWait(t *testing.T) {
 		{ID: "deal:" + id.String(), Action: "wait", Why: "Wait until tomorrow.", Review: later},
 		{ID: "mail:" + mail.String(), Action: "routine", Review: later},
 	}}, true)
-	row := commonapi.HomeDealRow{Id: id, CountsForToday: true, State: commonapi.HomeDealRowStateActNow,
+	row := commonapi.HomeDealRow{
+		Id: id, CountsForToday: true, State: commonapi.HomeDealRowStateActNow,
 		Source: commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindRequest, Ref: &commonapi.AttentionSubject{Id: mail}},
 		Due:    &commonapi.HomeDealDue{Owner: commonapi.HomeDealDueOwnerBuyer},
-		Action: &commonapi.HomeDealAction{Kind: commonapi.HomeDealActionKindCreateTask}}
+		Action: &commonapi.HomeDealAction{Kind: commonapi.HomeDealActionKindCreateTask},
+	}
 	got := orderedDeals(p, []commonapi.HomeDealRow{row})[0]
 	if got.CountsForToday || got.Action != nil || got.Due != nil || got.Sentence.Text != "Wait until tomorrow." || got.State != commonapi.HomeDealRowStateWaiting {
 		t.Fatalf("buyer deferred the request: %+v", got)
