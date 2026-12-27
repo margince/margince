@@ -105,7 +105,11 @@ function DealFacts({ row, kit }: RowProps) {
   const own = ownDealTask(row);
   const overdue = dealOverdue(row, now);
   const status =
-    displayState(row) !== "act_now" ||
+    (displayState(row) !== "act_now" &&
+      (row.state !== "waiting" ||
+        !!row.due ||
+        row.sentence.made_by !== "model" ||
+        !row.sentence.text)) ||
     !!row.pause_ends_at ||
     row.assessment_pending ||
     !!row.source.delivery_issue;
