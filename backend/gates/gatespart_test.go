@@ -59,11 +59,11 @@ var memoryHeavyGates = []string{
 // selectGatesPart narrows the run to one part by setting -test.run or
 // -test.skip to the heavy gates. An empty part runs them all.
 func selectGatesPart(part string) error {
-	if part == "" {
+	if part == "" || part == "all" {
 		return nil
 	}
 	if part != "heavy" && part != "rest" {
-		return fmt.Errorf("GATES_PART=%q names no part; use heavy or rest, or leave it unset to run every gate", part)
+		return fmt.Errorf("GATES_PART=%q names no part; use heavy, rest or all", part)
 	}
 	if flag.Lookup("test.run").Value.String() != "" || flag.Lookup("test.skip").Value.String() != "" {
 		return errors.New("GATES_PART picks the gates itself, so drop -run and -skip or unset GATES_PART")

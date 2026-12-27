@@ -150,6 +150,7 @@ UNCACHED_TEST_PKGS := ./gates
 # their own. test-cached leaves them out, from this one list.
 SOLO_TEST_PKGS := ./internal/compose
 GATES_GOMEMLIMIT ?= 3GiB
+GATES_PARTS ?= heavy rest
 LINT_GOMEMLIMIT ?= 3GiB
 
 # TEST_EXEC=<wrapper> runs every cached test binary through a `go test -exec`
@@ -434,13 +435,13 @@ test-uncached: composition
 	# which fails a pull request for the lane's own size rather than for
 	# anything in the diff. The perf lanes below name theirs for the same
 	# reason.
-	# GATES_PART runs the memory-heavy gates apart from the rest.
-	# In one run both held a live heap near 4 GB, above any limit worth setting.
+	# GATES_PARTS runs the memory-heavy gates apart from the rest: in one run
+	# both held a live heap near 4 GB. CI's runner has the memory, so it runs `all`.
 	# GOMEMLIMIT, because the gates binary reaches about 10 GB with no limit and
 	# check runs beside other legs. A CI job with a runner to itself passes 6GiB.
 	# CHECK_BASE_REF, because the citation gate diffs against it and reads no
 	# make variable: unset, it judges a develop branch against main.
-	@status=0; for part in heavy rest; do \
+	@status=0; for part in $(GATES_PARTS); do \
 	  echo "test-uncached: GATES_PART=$$part"; \
 	  CHECK_BASE_REF="$(CHECK_BASE_REF)" GATES_PART=$$part GOMEMLIMIT=$(GATES_GOMEMLIMIT) $(GOWORK_COMPOSED) $(GO) test -count=1 -timeout 25m $(TEST_SHUFFLE_FLAGS) $(UNCACHED_TEST_PKGS) || status=1; \
 	done; exit $$status
