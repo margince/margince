@@ -181,7 +181,7 @@ export function LeadCard({
           <DueMark
             text={leadDueText(row, words)}
             urgent={replyOverdue(row, now)}
-            own={!!task && task === leadWords(row, t, locale).said}
+            own={!!task && task === leadWords(row, t, words.locale).said}
           />
           <span className="daily-lead-verbs">
             {row.unassigned ? (

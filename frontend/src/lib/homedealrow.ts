@@ -314,8 +314,8 @@ function asksForAStep(row: HomeDealRow, words: string | undefined): boolean {
   );
 }
 
-export function dealText({ sentence }: HomeDealRow, locale: Locale) {
-  return sentence.made_by === "model"
+export function dealText({ sentence, source }: HomeDealRow, locale: Locale) {
+  return sentence.made_by === "model" && sentence.text !== source.task_title
     ? reviewDates(sentence.text, locale)
     : sentence.text;
 }

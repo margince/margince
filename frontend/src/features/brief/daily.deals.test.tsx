@@ -472,6 +472,8 @@ it("spells out dated German review text and leaves ambiguous names alone", () =>
   expect(reviewDates("Angebot vor dem 27 Dec. Treffen am 3 Mar.", "de")).toBe(
     "Angebot vor dem 27. Dezember. Treffen am 3. März.",
   );
+  const local = "Termin am 3. Apr. 2026, am 3. Nov. anrufen.";
+  expect(reviewDates(local, "de")).toBe(local);
   expect(reviewDates("Sam May am 31 Feb.", "de")).toBe("Sam May am 31 Feb.");
 });
 

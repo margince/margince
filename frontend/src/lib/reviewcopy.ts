@@ -60,7 +60,7 @@ const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 export function reviewDates(text: string, locale: Locale) {
   if (locale === "en") return text;
   return text.replace(
-    /\b(?:(am|dem|bis zum|zum|vom) )?([1-9]|[12]\d|3[01])\.? ([A-Z][a-z]{2})(?: ([12]\d{3}))?\b/gu,
+    /\b(?:(am|dem|bis zum|zum|vom) )?([1-9]|[12]\d|3[01])(?:\.(?! [A-Z][a-z]{2}\.))? ([A-Z][a-z]{2})(?: ([12]\d{3}))?\b/gu,
     (
       whole,
       prefix: string | undefined,
