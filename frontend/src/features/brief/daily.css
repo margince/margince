@@ -396,9 +396,26 @@
   border-radius: var(--r-xs);
   padding: var(--space-5) calc(var(--space-5) + var(--space-1) / 2);
 }
-/* The deal's facts stand beside the story only where the paper is wide. */
+/* The deal's facts are one line under the story, and stand beside it, with
+   the deal's name and value, where the paper is wide. */
 .daily-lead-facts {
-  display: none;
+  font: var(--fontDailyMeta);
+}
+.daily-lead-facts dl {
+  margin: 0;
+}
+@container daily (inline-size < 80rem) {
+  .daily-lead-facts dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-4);
+  }
+  .daily-lead-facts dl > div {
+    padding-block: var(--space-3) 0;
+  }
+  .daily-lead-facts :is(.daily-lead-facts-deal, [data-wide]) {
+    display: none;
+  }
 }
 @container daily (inline-size >= 80rem) {
   .daily-lead:has(.daily-lead-facts) {
@@ -408,19 +425,17 @@
     align-items: center;
   }
   .daily-lead-facts {
-    display: block;
     padding-inline-start: var(--space-5);
     border-inline-start: 1px solid var(--daily-hair);
-    font: var(--fontDailyMeta);
+  }
+  .daily-lead-facts dl {
+    margin-block-start: var(--space-3);
   }
 }
 .daily-lead-facts-deal {
   color: var(--accent);
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
-}
-.daily-lead-facts dl {
-  margin: var(--space-3) 0 0;
 }
 .daily-lead-facts dl > div {
   display: flex;
@@ -631,6 +646,11 @@
   padding-block: calc(var(--space-3) + var(--space-1) / 2)
     calc(var(--space-2) + var(--space-1) / 2);
 }
+.daily-head-more {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
 .daily .heading[data-size].daily-section-title {
   margin: 0;
   font: var(--fontDailySection);
@@ -742,7 +762,9 @@
 }
 .daily-deals-more {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: var(--space-1) var(--space-4);
   margin: var(--space-2) 0 0;
   padding-inline: var(--space-3);
 }

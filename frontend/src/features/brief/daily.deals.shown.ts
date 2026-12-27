@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 
@@ -27,7 +27,8 @@ function withLinked(
 
 /**
  * The rows each group shows. The Deals page shows all, the front page the
- * first few. A deal a link points at joins them and scrolls into view.
+ * first few, and the other deals in full once their fold is open. A deal a link
+ * points at joins them and scrolls into view.
  */
 export function useShownDeals(
   mine: readonly HomeDealRow[],
@@ -36,6 +37,7 @@ export function useShownDeals(
   background: ReadonlySet<string>,
   linked: string | undefined,
 ) {
+  const [open, setOpen] = useState(false);
   const shownMine = full ? mine : frontDeals(mine, linked);
   const shownOthers = full
     ? others
@@ -55,8 +57,13 @@ export function useShownDeals(
   // The reader may own none and every other deal may sit in the background.
   // The front page then still lists the first few, not an empty group.
   const fallback = !shownMine.length && !shownOthers.length;
+  const first = fallback ? others.slice(0, DEALS_ON_FRONT) : shownOthers;
   return {
     shownMine,
-    shownOthers: fallback ? others.slice(0, DEALS_ON_FRONT) : shownOthers,
+    shownOthers: open ? others : first,
+    fold:
+      others.length > first.length
+        ? { open, toggle: () => setOpen(!open) }
+        : undefined,
   };
 }

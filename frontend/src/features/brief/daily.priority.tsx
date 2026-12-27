@@ -5,6 +5,7 @@ import { useEffect, useId } from "react";
 import { DealSay } from "../../components/dealsay";
 import { dealConversation } from "../../components/homedealaction";
 import { LeadDealReview } from "../../components/leaddealreview";
+import { LeadScoreMark } from "../../components/leadscoremark";
 import { AppLink } from "../../design-system/applink";
 import { Badge, Button } from "../../design-system/atoms";
 import { FactLine } from "../../design-system/factline";
@@ -23,6 +24,7 @@ import {
 import { amountOf, dealHref, sourceName } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
+import { isLeadNotice } from "../../lib/leadassessment";
 import { useOpenSource } from "../../lib/opensource";
 import { routeHash } from "../../lib/router";
 import { useRowWords } from "../../lib/rowwords";
@@ -34,6 +36,7 @@ import { openQueue } from "./brief.queue";
 import { ActivityExcerpt } from "./daily.activityexcerpt";
 import { useOwnWords } from "./daily.due";
 import { DailyStrip } from "./daily.empty";
+import { lateWords, openWords, useEntryWhen } from "./daily.entry";
 import { Kicker } from "./daily.kicker";
 import {
   type DailyAdvice,
@@ -48,25 +51,9 @@ import { quietWords } from "./daily.quiet";
 import { reviewEmail, reviewSummary } from "./daily.review";
 import { UpNext } from "./daily.upnext";
 import { HOME_DAY_TIMING } from "./elementtiming";
-import { checkLabel } from "./home.check";
 import { HomeForecast } from "./home.forecast";
 import type { QueueEntry } from "./home.queue";
-import { leadExcerpt, leadHref, leadOpenLabel } from "./homeleadrow";
-
-/** The words on the button that opens a recommendation's Worklist entry. */
-function openWords(entry: QueueEntry, t: Translator): string {
-  if (entry.kind === "lead") return leadOpenLabel(entry.lead, t);
-  if (entry.kind === "deal") {
-    if (entry.reviewAction === "check") return checkLabel(entry.deal, t);
-    const kind = entry.deal.action?.kind;
-    return kind === "call" || kind === "email"
-      ? t("daily.priority.followUp")
-      : t("daily.priority.open");
-  }
-  if (entry.item.source === "awaiting_reply")
-    return t("daily.priority.followUp");
-  return t("daily.priority.open");
-}
+import { leadExcerpt, leadHref } from "./homeleadrow";
 
 /** The source a deal recommendation stands on, linked when it can be opened. */
 function DealSource({ deal }: Readonly<{ deal: HomeDealRow }>) {
@@ -148,7 +135,27 @@ function RecommendationGo({ rec }: Readonly<{ rec: Recommendation }>) {
   }
 }
 
-/** The lead deal's stage, value and forecast, beside the story on a wide paper. */
+/** When the story is due. A late one says since when. */
+function StoryDue({ rec }: Readonly<{ rec: Recommendation }>) {
+  const t = useT();
+  const when = useEntryWhen();
+  const due = rec.entry ? when(rec.entry) : undefined;
+  if (!due?.text) return null;
+  const late = "overdue" in due && due.overdue;
+  return (
+    <span
+      className="daily-lead-when t-num"
+      data-urgent={due.urgent || late || undefined}
+    >
+      {late ? lateWords(due.text, t) : due.text}
+    </span>
+  );
+}
+
+/**
+ * The lead deal's stage and forecast under the story. A wide paper sets them
+ * beside it, with the deal's name and value.
+ */
 function LeadFacts({ deal }: Readonly<{ deal: HomeDealRow }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -166,7 +173,7 @@ function LeadFacts({ deal }: Readonly<{ deal: HomeDealRow }>) {
           </div>
         )}
         {amount?.kind === "amount" && (
-          <div>
+          <div data-wide>
             <dt>{t("daily.lead.value")}</dt>
             <dd className="t-num">{amount.text}</dd>
           </div>
@@ -260,12 +267,16 @@ function LeadStory({
               </span>
             )}
             <Kicker rec={rec} />
+            <StoryDue rec={rec} />
             {!own && !rec.priorityOnly && !rec.named && (
               <Badge job="category">{t("daily.priority.suggestedByAi")}</Badge>
             )}
           </div>
           {amount?.kind === "amount" && (
             <span className="daily-lead-amount t-num">{amount.text}</span>
+          )}
+          {!deal && lead && !isLeadNotice(lead) && (
+            <LeadScoreMark lead={lead} tabStop />
           )}
         </div>
         <LeadText rec={rec} titleId={titleId} />

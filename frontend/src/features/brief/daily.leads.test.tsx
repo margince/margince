@@ -84,3 +84,17 @@ it("keeps the source and the way in on a card without Spam", async () => {
   expect(within(card()).getByText(en["daily.priority.inquiry"])).toBeTruthy();
   expect(screen.queryByText(en["lead.spam"])).toBeNull();
 });
+
+it("counts the leads without an owner beside the title", () => {
+  render(
+    <DailyLeads
+      data={withLeads(homeDeals(), [
+        lead,
+        leadRow("lead-2", { unassigned: true }),
+        leadRow("lead-3", { unassigned: true }),
+      ])}
+      read={{ pending: false, refreshFailed: false, onRetry: () => {} }}
+    />,
+  );
+  expect(screen.getByText("2 unassigned")).toBeTruthy();
+});

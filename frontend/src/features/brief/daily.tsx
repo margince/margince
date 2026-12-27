@@ -24,6 +24,7 @@ import { DailyDeals } from "./daily.deals";
 import { DailyClearDay, DailyStrip } from "./daily.empty";
 import { DailyLeads } from "./daily.leads";
 import { dailyFront, isClearDay } from "./daily.model";
+import { DailyMoved } from "./daily.moved";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
@@ -32,7 +33,7 @@ import { DailyPreparation } from "./daily.refresh";
 import { type DealTasks, dealTasks, featuredTasks } from "./daily.tasks";
 import { DailyWeek } from "./daily.week";
 import { diaryNote, useCalendarRange } from "./daily.week.range";
-import { DailyMoved, DailyWin } from "./daily.win";
+import { DailyWin } from "./daily.win";
 import { DailyWordmark } from "./daily.wordmark";
 import { useSectionView } from "./home.currency";
 import { HomeMeetings } from "./home.meetings";
@@ -307,7 +308,7 @@ export function DailyHead({
   const phone = usePhoneViewport();
   const narrow = useViewportUnder(SHORT_WEEKDAY_MAX_WIDTH);
   const folded = weekly || page !== "front";
-  const add = !weekly && <NewTask variant="link" />;
+  const add = <NewTask variant="link" />;
   return (
     <header className="daily-head" data-compact={folded || undefined}>
       <div className="daily-plate">
@@ -378,7 +379,7 @@ export function DailyHead({
               />
             </div>
           )}
-          {!phone && add && <div className="daily-bar-add">{add}</div>}
+          {!phone && <div className="daily-bar-add">{add}</div>}
         </div>
       )}
     </header>
@@ -391,14 +392,15 @@ const DailyPress = lazy(async () => ({
 }));
 
 /** The foot of the paper: the edition's end, the ways on from it, and its PDF. */
-function DailyColophon({
+export function DailyColophon({
   firstName,
   data,
-  stale,
+  stale = false,
 }: Readonly<{
   firstName: string | null;
-  data: HomeDeals | undefined;
-  stale: boolean;
+  /** Today's read, for the printed edition; the weekly page has none. */
+  data?: HomeDeals;
+  stale?: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -436,15 +438,13 @@ function DailyColophon({
         >
           {t("daily.end.top")}
         </button>
-        {data && (
-          <button
-            type="button"
-            className="link-button"
-            onClick={() => openQueue(undefined, "focus")}
-          >
-            {t("daily.end.worklist")}
-          </button>
-        )}
+        <button
+          type="button"
+          className="link-button"
+          onClick={() => openQueue(undefined, "focus")}
+        >
+          {t("daily.end.worklist")}
+        </button>
         {data && (
           <button
             type="button"

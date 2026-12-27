@@ -135,6 +135,7 @@ export function dealCopy(
   const notes = [
     ...softNotes(row, words.t).map((note) => note.text),
     heldText(row, words),
+    row.stage_label && `${words.t("daily.lead.stage")}: ${row.stage_label}`,
   ].filter((note): note is string => !!note);
   const lines = [source, ...[...new Set(notes)].map((note) => [note])];
   const spoken = sentence.said ?? sentence.plain;

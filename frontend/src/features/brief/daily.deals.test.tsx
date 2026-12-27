@@ -14,10 +14,11 @@ import { removeStored, STORAGE_KEYS } from "../../lib/storage";
 import { render } from "../../testing/brief.testkit";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import { DailyDeals } from "./daily.deals";
+import { DailyMoved } from "./daily.moved";
 import { DailyOther } from "./daily.other";
 import { dealCopy } from "./daily.pipeline";
 import { dealTasks } from "./daily.tasks";
-import { DailyMoved, DailyWin } from "./daily.win";
+import { DailyWin } from "./daily.win";
 import { drawerDeals } from "./home.drawerread";
 
 afterEach(() => {
@@ -44,6 +45,7 @@ const bare = (id: string) =>
     name: `Deal ${id}`,
     reader_role: "account_owner",
     source: { kind: "none" },
+    stage_label: "",
   });
 
 const detailsButtons = () =>
@@ -230,6 +232,41 @@ it("titles the recap by what the reader moved forward", () => {
   });
   expect(within(recap).getByText("Fleet renewal")).not.toBeNull();
   expect(within(recap).getByText("Scoping to Proposal")).toBeTruthy();
+});
+
+it("opens the deals at the reader's companies in place when their own fill the front page", async () => {
+  const mine = [1, 2, 3, 4, 5].map((rank) => ({
+    ...bare(`own-${rank}`),
+    reader_role: "deal_owner" as const,
+    rank,
+  }));
+  const theirs = dealRow("theirs", "waiting", {
+    rank: 6,
+    reader_role: "account_owner",
+  });
+  render(<DailyDeals data={homeDeals([...mine, theirs])} read={read} />);
+  expect(screen.queryByText("Deal theirs")).toBeNull();
+  const fold = screen.getByRole("button", {
+    name: en["daily.deals.othersCount_one"].replace("{count}", "1"),
+  });
+  await userEvent.click(fold);
+  expect(screen.getByText("Deal theirs")).toBeTruthy();
+});
+
+it("says since when a deal is overdue, its stage behind Details, and that an amount is hidden", async () => {
+  const row = dealRow("late", "waiting", {
+    due: { owner: "seller", at: "2020-01-06T09:00:00Z", has_time: false },
+    amount: undefined,
+    amount_masked: true,
+  });
+  render(<DailyDeals data={homeDeals([row])} read={read} />);
+  expect(
+    screen.getByText(/^overdue since /).closest("[data-urgent]"),
+  ).not.toBeNull();
+  expect(screen.getByText(en["daily.deals.amountHidden"])).toBeTruthy();
+  expect(screen.queryByText("Stage: Proposal")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Details" }));
+  expect(screen.getByText("Stage: Proposal")).toBeTruthy();
 });
 
 it("separates the seller’s expired forecast from a date the owner must confirm", () => {
@@ -510,6 +547,7 @@ it("keeps a task's holder behind Details, and names nobody for the reader's own"
           made_at: "2026-08-28T09:00:00Z",
         },
         source: { kind: "task", at: "2026-08-28T09:00:00Z", ...holder },
+        stage_label: undefined,
       }),
       wordsAt("en", "2026-09-01T09:00:00Z"),
       new Map(),

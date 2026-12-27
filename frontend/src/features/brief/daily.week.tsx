@@ -155,6 +155,9 @@ function CalendarDayCell({
           onOpenMeeting={onOpenMeeting}
         />
       )}
+      {!day.meetings && (
+        <span className="daily-cal-unread">{t("daily.week.dayUnread")}</span>
+      )}
     </li>
   );
 }
@@ -200,6 +203,7 @@ function DayChip({
   past: boolean;
   onOpenMeeting: (activityId: string) => void;
 }>) {
+  const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -238,6 +242,9 @@ function DayChip({
       label={
         <span className="daily-cal-face" {...flags}>
           <ChipFace meeting={lead} extra={extra} />
+          {overlapping(meetings).size > 0 && (
+            <span className="daily-cal-clash">{t("daily.week.overlap")}</span>
+          )}
           <span className="sr-only">
             {plural("daily.week.moreLabel", extra, {
               count: formatNumber(extra, locale),

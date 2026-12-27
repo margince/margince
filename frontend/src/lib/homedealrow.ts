@@ -126,6 +126,10 @@ export function dueText(row: HomeDealRow, words: RowWords): string | undefined {
   return when;
 }
 
+/** Whether a deal's deadline has passed. */
+export const dealOverdue = ({ due }: HomeDealRow, now: number) =>
+  !!due && due.owner !== "margince" && Date.parse(due.at) < now;
+
 export function isUrgent(row: HomeDealRow, now: number): boolean {
   return (
     readersOwn(row) &&

@@ -15,6 +15,7 @@ import { useActivity } from "../../lib/activityread";
 import { useCompanyZone } from "../../lib/companyzone";
 import {
   amountOf,
+  dealOverdue,
   dealStateWord,
   dealTaskInstructions,
   displayState,
@@ -23,14 +24,17 @@ import {
   ownerText,
   type RowWords,
   readersOwn,
+  whenText,
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { useRowWords } from "../../lib/rowwords";
 import { DealCompany, DealGo, DealName } from "./daily.dealactions";
+import { DealsMore } from "./daily.deals.more";
 import { ownDeals, useShownDeals } from "./daily.deals.shown";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
+import { lateWords } from "./daily.entry";
 import { dealCopy, pipelineValue } from "./daily.pipeline";
-import { SectionHead, SeeSection } from "./daily.section";
+import { SectionHead } from "./daily.section";
 import type { DealTasks } from "./daily.tasks";
 import { useSectionView } from "./home.currency";
 import { useLinkedDeal } from "./home.focuslink";
@@ -60,6 +64,11 @@ function DealSide({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
     <div className="daily-deal-side">
       {amount?.kind === "amount" && (
         <span className="daily-deal-amount t-num">{amount.text}</span>
+      )}
+      {row.amount_masked && (
+        <span className="daily-foot">
+          {kit.words.t("daily.deals.amountHidden")}
+        </span>
       )}
       {row.win_probability != null && (
         <span className="daily-deal-forecast">
@@ -114,11 +123,23 @@ function DealMeta({
   controls: string;
 }>) {
   const { t, now } = kit.words;
-  const due = dueText(row, kit.words);
+  const late = dealOverdue(row, now);
+  const due =
+    late && row.due?.owner === "seller"
+      ? lateWords(whenText(row.due.at, row.due.has_time, kit.words), t)
+      : dueText(row, kit.words);
   return (
     <p className="daily-deal-meta">
       <CloseDate row={row} words={kit.words} />
-      {due && <span data-urgent={isUrgent(row, now) || undefined}>{due}</span>}
+      {due && (
+        <span
+          data-urgent={
+            isUrgent(row, now) || (late && readersOwn(row)) || undefined
+          }
+        >
+          {due}
+        </span>
+      )}
       {opens && (
         <button
           type="button"
@@ -321,7 +342,8 @@ export function DailyDeals({
   const deals = data?.deals ?? [];
   const { mine, others, background } = pipelineGroups(data, priorities);
   const linked = useLinkedDeal(data);
-  const { shownMine, shownOthers } = useShownDeals(
+  const othersId = useId();
+  const { shownMine, shownOthers, fold } = useShownDeals(
     mine,
     others,
     full,
@@ -382,23 +404,23 @@ export function DailyDeals({
                 kit={kit}
                 tools={shownMine.length > 0 && detailsToggle}
               />
-              <DealGroup
-                group="other"
-                title={t("daily.deals.others")}
-                rows={shownOthers}
-                total={others.length}
-                kit={kit}
-                tools={shownMine.length === 0 && detailsToggle}
-              />
+              <div id={othersId}>
+                <DealGroup
+                  group="other"
+                  title={t("daily.deals.others")}
+                  rows={shownOthers}
+                  total={others.length}
+                  kit={kit}
+                  tools={shownMine.length === 0 && detailsToggle}
+                />
+              </div>
               {!full && deals.length > 0 && (
-                <p className="daily-deals-more">
-                  <SeeSection
-                    page="deals"
-                    label={plural("daily.deals.seeAll", deals.length, {
-                      count: formatNumber(deals.length, locale),
-                    })}
-                  />
-                </p>
+                <DealsMore
+                  total={deals.length}
+                  others={others.length}
+                  fold={fold}
+                  controls={othersId}
+                />
               )}
             </SurfaceState>
           )}

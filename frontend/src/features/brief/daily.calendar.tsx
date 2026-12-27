@@ -9,7 +9,7 @@ import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
 import { SectionHead } from "./daily.section";
-import { useCalendarRange } from "./daily.week.range";
+import { overlapping, useCalendarRange } from "./daily.week.range";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -33,6 +33,7 @@ export function DailyCalendar({
   if (!range) return <p className="daily-foot">{t("common.loading")}</p>;
   const shown = new Set(meetings.map((m) => m.id));
   const rows = range.meetings.filter((row) => !shown.has(row.id));
+  const clash = overlapping(range.meetings);
   if (!rows.length && range.cutAt === undefined)
     return range.stale ? (
       <p className="daily-foot">{t("state.stale")}</p>
@@ -48,7 +49,17 @@ export function DailyCalendar({
               className="daily-next-row"
               onClick={() => onOpenMeeting(row.id)}
             >
-              <span className="daily-entry-name">{row.title}</span>
+              <span className="daily-entry-name">
+                {row.title}
+                {clash.has(row.id) && (
+                  <>
+                    {" "}
+                    <span className="daily-cal-clash">
+                      {t("daily.week.overlap")}
+                    </span>
+                  </>
+                )}
+              </span>
               <span className="daily-entry-due t-num">
                 {formatActivityWhen(row.at, row.precision, locale, zone)}
               </span>

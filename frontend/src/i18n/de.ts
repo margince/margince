@@ -28379,6 +28379,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.week.label": "Heutige Termine",
   "daily.week.today": "Heute",
   "daily.week.none": "Heute keine externen Termine mehr",
+  "daily.week.dayUnread": "Nicht bekannt",
   "daily.week.moreLabel_one": "{count} weiterer Termin",
   "daily.week.moreLabel_other": "{count} weitere Termine",
   "daily.week.stripLabel": "Deine Termine nach Tagen",
@@ -28467,6 +28468,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Anfragen außerhalb des Vertriebs stehen unter Leads.",
   "daily.upNext": "Als Nächstes",
   "daily.lead.stage": "Phase",
+  "daily.overdueSince": "überfällig seit {when}",
   "daily.lead.value": "Wert",
   "daily.lead.probability": "Gewinnwahrscheinlichkeit",
   "daily.deals.chance": "Chance",
@@ -28477,6 +28479,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.upNext.less": "Weniger zeigen",
   "daily.deals.mine": "Meine Deals",
   "daily.deals.others": "Weitere Deals bei meinen Unternehmen",
+  "daily.deals.othersCount_one":
+    "Weiterer Deal bei meinen Unternehmen ({count})",
+  "daily.deals.othersCount_other":
+    "Weitere Deals bei meinen Unternehmen ({count})",
   "daily.deals.seeAll_one": "{count} Deal ansehen",
   "daily.deals.seeAll_other": "Alle {count} Deals ansehen",
   "daily.deals.shown_one": "{shown} von {count}",
@@ -28484,6 +28490,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.deals.openRequest": "Anfrage öffnen",
   "daily.deals.preview": "Vorschau",
   "daily.deals.details": "Details",
+  "daily.deals.amountHidden": "Betrag ausgeblendet",
   "daily.deals.allDetails": "Alle Details zeigen",
   "daily.deals.hideDetails": "Details ausblenden",
   "daily.deals.empty": "Keine offenen Deals.",
@@ -28518,6 +28525,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.leads.recipient":
     "Die E-Mail ging an diesen Lead. Eine spätere Antwort ist nicht erfasst.",
   "daily.leads.seeAll": "Alle Leads",
+  "daily.leads.unassigned_one": "{count} nicht zugewiesen",
+  "daily.leads.unassigned_other": "{count} nicht zugewiesen",
   "daily.other.today": "Heutige Liste ansehen",
   "daily.other.title": "Weitere Arbeit",
   "daily.other.outcomes": "Terminergebnisse",

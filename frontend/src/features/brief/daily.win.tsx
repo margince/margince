@@ -9,7 +9,6 @@ import {
   DrawerFoot,
   DrawerHead,
 } from "../../design-system/drawerbands";
-import { EmailReference } from "../../design-system/emailreference";
 import { Heading } from "../../design-system/heading";
 import { ArrowRight, Check, Minus, X } from "../../design-system/icons";
 import { Voice, VoicePaper } from "../../design-system/voice";
@@ -23,9 +22,7 @@ import { valueFor } from "../../lib/labelfor";
 import { routeHash } from "../../lib/router";
 import { readStoredJson, STORAGE_KEYS, writeStored } from "../../lib/storage";
 import { useViewerZone } from "../../lib/viewerzone";
-import { waitingMessageHref } from "../../lib/worklistrouting";
 import { DailyPlate, sceneOf } from "./daily.art";
-import { sentFiles } from "./daily.sentfiles";
 import "./daily.win.css";
 
 type Milestone = NonNullable<HomeDeals["progress"]>[number];
@@ -71,7 +68,7 @@ function markSeen(id: string) {
   );
 }
 
-const newestFirst = (progress: readonly Milestone[]) =>
+export const newestFirst = (progress: readonly Milestone[]) =>
   progress
     .flatMap(withWords)
     .sort((a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at));
@@ -102,7 +99,10 @@ export function milestoneAmount(
  * Home answer. A record the reader may not read comes without a name and is
  * named by its kind. So no milestone sends a read of its own.
  */
-function useMilestoneRecord(milestone: Milestone, data: HomeDeals | undefined) {
+export function useMilestoneRecord(
+  milestone: Milestone,
+  data: HomeDeals | undefined,
+) {
   const { locale } = useLocale();
   const id = milestone.record_id;
   if (milestone.record_type !== "deal") {
@@ -128,7 +128,7 @@ const WORDS = {
   qualified: { outcome: "daily.win.qualified", kind: "daily.moved.qualified" },
 } as const;
 
-type Known = Milestone & { words: (typeof WORDS)[keyof typeof WORDS] };
+export type Known = Milestone & { words: (typeof WORDS)[keyof typeof WORDS] };
 
 /** A kind this build has no words for is left out rather than named as another. */
 const withWords = (milestone: Milestone): Known[] => {
@@ -137,7 +137,11 @@ const withWords = (milestone: Milestone): Known[] => {
 };
 
 /** The milestone as one sentence, its outcome set apart. */
-function headline(milestone: Known, name: string | undefined, t: Translator) {
+export function headline(
+  milestone: Known,
+  name: string | undefined,
+  t: Translator,
+) {
   const outcome = t(milestone.words.outcome);
   const unnamed =
     milestone.record_type === "lead" ? "daily.win.lead" : "daily.win.deal";
@@ -145,7 +149,7 @@ function headline(milestone: Known, name: string | undefined, t: Translator) {
 }
 
 /** The stages a deal moved between, when the server named both. */
-const stagesOf = (milestone: Milestone, t: Translator) =>
+export const stagesOf = (milestone: Milestone, t: Translator) =>
   milestone.from_stage && milestone.to_stage
     ? t("daily.win.stages", {
         from: milestone.from_stage,
@@ -271,7 +275,7 @@ function WinStory({
   );
 }
 
-const viewWord = (milestone: Milestone, t: Translator) =>
+export const viewWord = (milestone: Milestone, t: Translator) =>
   milestone.record_type === "deal"
     ? t("daily.win.viewDeal")
     : t("daily.win.viewLead");
@@ -392,99 +396,5 @@ function WinStrip({
         </button>
       </div>
     </section>
-  );
-}
-
-/** How many milestones the Deals column looks back on. */
-const MOVED_ROWS = 3;
-
-/** The look back beside the deals: the newest milestones, each linked to its record. */
-export function DailyMoved({
-  data,
-}: Readonly<{ data: HomeDeals | undefined }>) {
-  const t = useT();
-  const recent = newestFirst(data?.progress ?? []).slice(0, MOVED_ROWS);
-  const titleId = useId();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const files = recent.length
-    ? []
-    : sentFiles(data, locale, zone).slice(0, MOVED_ROWS);
-  if (!recent.length && !files.length) return null;
-  return (
-    <section className="daily-moved" aria-labelledby={titleId}>
-      <p className="daily-moved-eyebrow">
-        {t(files.length ? "daily.moved.work" : "daily.moved.eyebrow")}
-      </p>
-      <Heading
-        size="medium"
-        as="h3"
-        id={titleId}
-        className="daily-moved-title t-editorial"
-      >
-        {t(files.length ? "daily.moved.awaiting" : "daily.moved.title")}
-      </Heading>
-      <ul>
-        {recent.map((milestone) => (
-          <MovedRow
-            key={milestone.event_id}
-            milestone={milestone}
-            data={data}
-          />
-        ))}
-        {files.map(([id, file]) => (
-          <li key={id}>
-            <p className="daily-moved-when t-num">
-              {[file.date, file.recipient].filter(Boolean).join(" · ")}
-            </p>
-            <p className="daily-moved-line">
-              <EmailReference subject={file.subject} />
-              <span className="daily-moved-kind">{t("daily.moved.sent")}</span>
-            </p>
-            <AppLink className="daily-arrow-link" href={waitingMessageHref(id)}>
-              {t("daily.moved.mail")}
-              <ArrowRight aria-hidden="true" />
-            </AppLink>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function MovedRow({
-  milestone,
-  data,
-}: Readonly<{
-  milestone: Known;
-  data: HomeDeals | undefined;
-}>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const record = useMilestoneRecord(milestone, data);
-  const said = headline(milestone, record.name, t);
-  return (
-    <li>
-      <p className="daily-moved-when t-num">
-        {[formatDayMonth(milestone.occurred_at, locale, zone), record.amount]
-          .filter(Boolean)
-          .join(" · ")}
-      </p>
-      <p className="daily-moved-line">
-        <b>{said.name}</b>
-        <span className="daily-moved-kind">
-          {milestone.kind === "advanced"
-            ? (stagesOf(milestone, t) ?? t(milestone.words.kind))
-            : t(milestone.words.kind)}
-        </span>
-      </p>
-      {record.href && (
-        <AppLink className="daily-arrow-link" href={record.href}>
-          {viewWord(milestone, t)}
-          <ArrowRight aria-hidden="true" />
-        </AppLink>
-      )}
-    </li>
   );
 }

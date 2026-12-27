@@ -276,3 +276,36 @@ it("sets the AI review's headline large, and a task that leads by itself light",
     }),
   ).toBe("t-editorial");
 });
+
+it("shows a lead's potential on the lead story", () => {
+  renderLeadPriority(
+    leadRow("lead-1", { score: 90, score_reason: "Asked for prices." }),
+  );
+  expect(screen.getByText("90")).toBeTruthy();
+});
+
+it("says on the lead story since when its deal is overdue", () => {
+  const deal = dealRow("late", "act_now", {
+    due: { owner: "seller", at: "2020-01-06T09:00:00Z", has_time: false },
+  });
+  render(
+    <DailyPriority
+      data={undefined}
+      front={frontWith({
+        obligation: "o1",
+        kind: "deal",
+        id: deal.id,
+        action: "act",
+        title: "Send the offer",
+        more: "",
+        deal,
+        entry: { kind: "deal", key: "deal:late", deal },
+        suggestDeal: false,
+      })}
+      pending={false}
+      stale={false}
+    />,
+  );
+  const due = screen.getByText(/^overdue since /);
+  expect(due.closest("[data-urgent]")).not.toBeNull();
+});

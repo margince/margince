@@ -34,6 +34,10 @@
   font: var(--fontDailyMeta);
   text-align: center;
 }
+/* A day whose calendar could not be read says so, and does not look free. */
+.daily-cal-unread {
+  color: var(--textSecondary);
+}
 .daily-cal-day[data-busy] {
   flex: 1.65 0 13.5rem;
 }

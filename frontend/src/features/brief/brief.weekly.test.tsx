@@ -22,6 +22,7 @@ import {
   run,
   stubApi,
 } from "../../testing/brief.testkit";
+import { meFixture } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
 import "../../testing/homepieces";
 
@@ -112,6 +113,30 @@ describe("BriefScreen — the weekly retrospective", () => {
     // own deal is absent from the deals payload, where only Fleet retrofit is.
     await screen.findByText("Weber Rahmenvertrag");
     expect(screen.getByText(en["brief.weekly.tasksDelivered"])).toBeTruthy();
+  });
+
+  it("keeps Add task and the foot's ways on, as on Today", async () => {
+    stubApi({
+      "GET /me": () =>
+        jsonResponse(
+          meFixture({
+            rowScope: "all",
+            allow: { activity: ["read", "create"] },
+          }),
+        ),
+      "GET /weekly-reviews/latest": () => jsonResponse(review),
+      "GET /weekly-reviews": () => jsonResponse({ weeks: ["2026-06-29"] }),
+      "GET /deals": () => jsonResponse({ data: [fleetDeal] }),
+    });
+    render(<BriefScreen />);
+
+    await screen.findByText("Weber Rahmenvertrag");
+    for (const name of [
+      en["log.addTask"],
+      en["daily.end.top"],
+      en["daily.end.worklist"],
+    ])
+      expect(screen.getByRole("button", { name })).toBeTruthy();
   });
 
   // What the wins were WORTH, beside how many there were.

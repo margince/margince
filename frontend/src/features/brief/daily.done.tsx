@@ -8,12 +8,14 @@ import { bundleKinds } from "../../components/marginchanges";
 import { AppLink } from "../../design-system/applink";
 import { ArrowRight, ChevronDown, ChevronUp } from "../../design-system/icons";
 import { formatNumber } from "../../format/format";
+import { formatDateTime } from "../../format/format.dates";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { Receipt } from "../../lib/handled";
 import type { HomeDone } from "../../lib/homedone";
 import { homeDoneKey } from "../../lib/homedone";
 import { unwrap } from "../../lib/problem";
 import { useViewerId } from "../../lib/session";
+import { useViewerZone } from "../../lib/viewerzone";
 import { worklistHistoryHref } from "../../lib/worklistrouting";
 import { ChangeRow, ChangeWhat } from "./brief.doneforyou.change";
 import { dailyChangeHref } from "./daily.pages";
@@ -268,6 +270,7 @@ function DoneBody({
   const t = useT();
   const { locale } = useLocale();
   const plural = usePlural();
+  const zone = useViewerZone();
   const { latest, count } = row;
   const inHistory = group && count === 1;
   return (
@@ -276,6 +279,11 @@ function DoneBody({
         <ol className="brief-done-changes">
           <ChangeRow receipt={latest} asOf={data.as_of} showHeadline={false} />
         </ol>
+      )}
+      {latest && group && (
+        <p className="daily-foot t-num">
+          {formatDateTime(latest.occurred_at, locale, zone)}
+        </p>
       )}
       {latest && nameable(latest) && (
         <GroupNames receipt={latest} since={data.since} />

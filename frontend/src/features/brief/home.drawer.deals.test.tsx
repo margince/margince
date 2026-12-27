@@ -317,7 +317,7 @@ it("shows a shared account's deadline and task without assigning the reader work
           task_assignee_id: "sam",
           at: "2026-09-15T15:40:00Z",
         },
-        due: { owner: "seller", at: "2026-12-03T12:30:00Z", has_time: false },
+        due: { owner: "seller", at: "2099-12-03T12:30:00Z", has_time: false },
       }),
     ]),
   );
