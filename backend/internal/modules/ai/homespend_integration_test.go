@@ -85,7 +85,7 @@ func TestHomeSpendFollowsTheReaderAcrossAttempts(t *testing.T) {
 	if err := outage.settle(ctx, model.Response{}, ErrProviderUnavailable); err != nil {
 		t.Fatal(err)
 	}
-	checkHomeFallback(t, other, now, route, req)
+	checkHomeFallback(other, t, now, route, req)
 	refuse(other, now)
 	late := WithHomeAccount(ctx, rates, reader("lee@example.org"), true)
 	for range 2 {
@@ -159,7 +159,7 @@ func TestHomeRouterStopsBeforeAnUnaffordableDispatch(t *testing.T) {
 	}
 }
 
-func checkHomeFallback(t *testing.T, account context.Context, now time.Time, route routeMeta, req model.Request) {
+func checkHomeFallback(account context.Context, t *testing.T, now time.Time, route routeMeta, req model.Request) {
 	t.Helper()
 	calls := 0
 	traces := &fakeCallStore{}
