@@ -16,10 +16,9 @@ import (
 )
 
 const (
-	homeFraming       = 2048
-	homeMonthMicroUSD = 3_000_000
-	homeReaderParam   = "reader"
-	homeMonthParam    = "month"
+	homeFraming     = 2048
+	homeReaderParam = "reader"
+	homeMonthParam  = "month"
 )
 
 type homeAccountKey struct{}
@@ -27,44 +26,14 @@ type homeAccountKey struct{}
 type homeAccount struct {
 	rates  *RateStore
 	reader string
-	limit  int64
 }
 
 // WithHomeAccount charges the reader even when a worker runs the review.
-func WithHomeAccount(ctx context.Context, s *RateStore, reader string, historyOnly bool) context.Context {
-	limit := int64(homeMonthMicroUSD)
-	if historyOnly {
-		limit = 2_000_000
-	}
-	return context.WithValue(ctx, homeAccountKey{}, homeAccount{s, reader, limit})
+func WithHomeAccount(ctx context.Context, s *RateStore, reader string) context.Context {
+	return context.WithValue(ctx, homeAccountKey{}, homeAccount{s, reader})
 }
 
 func homeMonth(now time.Time) string { return now.UTC().Format("2006-01") + "-01" }
-
-// Near the ceiling ask for an answer on the first turn. The atomic reservation
-// still decides whether that call fits when another worker spends concurrently.
-func homeTurns(ctx context.Context, now time.Time, steps int, cost int64) (int, error) {
-	a, ok := ctx.Value(homeAccountKey{}).(homeAccount)
-	if !ok || cost == 0 {
-		return steps, nil
-	}
-	var spent int64
-	err := a.rates.db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT COALESCE((
-			SELECT charged_microusd FROM home_review_spend
-			WHERE reader_id = @reader AND billing_month = @month), 0)`, pgx.NamedArgs{homeReaderParam: a.reader, homeMonthParam: homeMonth(now)}).Scan(&spent)
-	})
-	if err != nil {
-		return 0, fmt.Errorf("read Home balance: %w", err)
-	}
-	if spent >= a.limit {
-		return 0, ErrBudgetDeferred
-	}
-	if a.limit-spent < cost {
-		return 1, nil
-	}
-	return steps, nil
-}
 
 var errHomeReservation = errors.New("cannot reserve Home review cost")
 
@@ -102,7 +71,7 @@ func (r *Router) reserveHome(ctx context.Context, task Task, route routeMeta, re
 		}
 		hold.rate = *rate
 		hold.amount = homeReservation(*rate, req)
-		if hold.amount < 0 || hold.amount > account.limit {
+		if hold.amount < 0 {
 			return ErrBudgetDeferred
 		}
 		if hold.amount == 0 {
@@ -115,9 +84,8 @@ func (r *Router) reserveHome(ctx context.Context, task Task, route routeMeta, re
 				billing_month = EXCLUDED.billing_month,
 				charged_microusd = EXCLUDED.charged_microusd +
 					CASE WHEN s.billing_month = EXCLUDED.billing_month THEN s.charged_microusd ELSE 0 END
-			WHERE s.billing_month < EXCLUDED.billing_month OR
-				(s.billing_month = EXCLUDED.billing_month AND s.charged_microusd <= @balance)`,
-			pgx.NamedArgs{homeReaderParam: account.reader, homeMonthParam: hold.month, "amount": hold.amount, "balance": account.limit - hold.amount})
+			WHERE s.billing_month <= EXCLUDED.billing_month`,
+			pgx.NamedArgs{homeReaderParam: account.reader, homeMonthParam: hold.month, "amount": hold.amount})
 		if err != nil {
 			return fmt.Errorf("reserve Home spend: %w", err)
 		}
