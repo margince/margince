@@ -123,9 +123,6 @@ func (r *Review) selectFacts(in Input) ([]Fact, error) {
 	return rows, nil
 }
 
-// HistoryOnly lets the budget reserve the last dollars for active work.
-func (r *Review) HistoryOnly() bool { return r.fillingHistory }
-
 // An unchanged day can finish an import without re-ranking work. Only past
 // notes may remain: they cannot create priorities or change another decision.
 func (r *Review) historyOnlyUpdate(prior map[string]*Decision, quiet []string) bool {
