@@ -16,7 +16,7 @@ function keep(line: string) {
   return !internal.some((pattern) => pattern.test(line));
 }
 
-// Only a verified account name is safe to move. "Check with Alex" names a person to ask.
+// Matching the company keeps an instruction like "Check with Alex" intact.
 export function decisionTitle(
   text: string,
   company?: string,
