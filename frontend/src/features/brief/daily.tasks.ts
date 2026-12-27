@@ -155,7 +155,12 @@ export function storyWords(rec: Recommendation, t: Translator, locale: Locale) {
   const instructions = taskWords(rec);
   if (!instructions) return;
   if (rec.deal?.source.kind !== "request" || !rec.item?.title) {
-    const more = !rec.priorityOnly && reviewCopy(rec.more, rec.deal?.name);
+    const explanation =
+      !rec.priorityOnly && reviewCopy(rec.more, rec.deal?.name);
+    const more =
+      explanation && locale === "de"
+        ? germanReviewDates(explanation)
+        : explanation;
     return {
       ...rec,
       title: instructions,

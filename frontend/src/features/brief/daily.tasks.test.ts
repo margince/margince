@@ -141,3 +141,26 @@ it("keeps a task visible when the headline only opens the buyer request", () => 
     false,
   );
 });
+
+it("localizes the review next to the task without rewriting the seller's words", () => {
+  const text = "Angebot vom 3 Mar prüfen";
+  const item = { ...own, why: { text } };
+  const shown = priorityWords(
+    {
+      item,
+      id: task,
+      obligation: `activity:${task}`,
+      kind: "activity",
+      action: "act",
+      title: item.title,
+      more: "Die Anfrage kam am 2 Mar 2026.",
+      suggestDeal: false,
+    },
+    (key, params) => translate("de", key, params),
+    "de",
+  );
+  expect(shown).toMatchObject({
+    title: text,
+    more: "Die Anfrage kam am 2. März 2026.",
+  });
+});
