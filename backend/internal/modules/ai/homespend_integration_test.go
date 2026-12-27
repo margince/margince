@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -34,7 +36,7 @@ func TestHomeSpendFollowsTheReaderAcrossAttempts(t *testing.T) {
 	now := clocktest.Now(t).UTC()
 	now = time.Date(now.Year(), now.Month()+1, 1, 0, 0, 0, 0, time.UTC).Add(-time.Minute)
 	req := model.Request{MaxTokens: 50000, System: "Review open work."}
-	active := WithHomeAccount(ctx, rates, first, false)
+	active := WithHomeAccount(ctx, rates, first)
 	if _, err := router.reserveHome(active, TaskHomeReview, route, req, now); err == nil {
 		t.Fatal("unpriced provider admitted")
 	}
@@ -46,12 +48,13 @@ func TestHomeSpendFollowsTheReaderAcrossAttempts(t *testing.T) {
 		}
 		return h
 	}
-	refuse := func(account context.Context, at time.Time) {
-		if _, err := router.reserveHome(account, TaskHomeReview, route, req, at); !errors.Is(err, ErrBudgetDeferred) {
-			t.Fatalf("wanted budget refusal, got %v", err)
+	check := func(reader string, want int64) {
+		t.Helper()
+		var spent int64
+		if err := e.owner.QueryRow(ctx, `SELECT charged_microusd FROM home_review_spend WHERE reader_id=@reader`, pgx.NamedArgs{"reader": reader}).Scan(&spent); err != nil || spent != want {
+			t.Fatalf("charged %d, want %d: %v", spent, want, err)
 		}
 	}
-	history := WithHomeAccount(ctx, rates, first, true)
 	for _, reason := range []error{providerRefusal(&http.Response{StatusCode: http.StatusTooManyRequests}, "", errors.New("throttled")), ErrProviderUnauthorized, ErrProviderQuota, model.ErrRequestRejected} {
 		rejected := take(active, now)
 		if err := rejected.settle(ctx, model.Response{}, reason); err != nil {
@@ -65,62 +68,51 @@ func TestHomeSpendFollowsTheReaderAcrossAttempts(t *testing.T) {
 	if err := hold.settle(ctx, model.Response{InputTokens: 10, OutputTokens: 5000}, nil); err != nil {
 		t.Fatal(err)
 	}
-	partial := take(history, now)
-	refuse(history, now)
+	check(first, 100_000)
+	partial := take(active, now)
 	if err := partial.settle(ctx, model.Response{InputTokens: 45, OutputTokens: 1}, context.DeadlineExceeded); err != nil {
 		t.Fatal(err)
 	}
-	for _, price := range []int64{0, 50_000} {
-		if turns, err := homeTurns(history, now, 3, price); err != nil || turns != 3 {
-			t.Fatalf("affordable review at %d: %d %v", price, turns, err)
-		}
-	}
-	if turns, err := homeTurns(history, now, 3, reviewCeilingMicroUSD); err != nil || turns != 1 {
-		t.Fatalf("last affordable turn: %d %v", turns, err)
-	}
 	last := take(active, now)
-	refuse(active, now)
-	other := WithHomeAccount(ctx, rates, second, true)
+	check(first, 2_100_000)
+	other := WithHomeAccount(ctx, rates, second)
 	outage := take(other, now)
 	if err := outage.settle(ctx, model.Response{}, ErrProviderUnavailable); err != nil {
 		t.Fatal(err)
 	}
 	checkHomeFallback(other, t, now, route, req)
-	refuse(other, now)
-	late := WithHomeAccount(ctx, rates, reader("lee@example.org"), true)
+	check(second, 3_000_000)
+	third := reader("lee@example.org")
+	late := WithHomeAccount(ctx, rates, third)
 	for range 2 {
 		held := take(late, now)
 		if err := held.settle(ctx, model.Response{}, refusedAs(refusalThrottle, errors.New("stream interrupted"))); err != nil {
 			t.Fatal(err)
 		}
 	}
-	refuse(late, now)
+	check(third, 2_000_000)
 	next := now.Add(time.Minute)
 	take(active, next)
-	refuse(active, now)
+	if _, err := router.reserveHome(active, TaskHomeReview, route, req, now); !errors.Is(err, ErrBudgetDeferred) {
+		t.Fatalf("previous month: %v", err)
+	}
 	if err := last.settle(ctx, model.Response{InputTokens: 1, OutputTokens: 1}, nil); err != nil {
 		t.Fatal(err)
 	}
-	// The two remaining slots must be shared by overlapping workers.
+	check(first, 1_000_000)
 	results := make(chan error, 6)
 	for range cap(results) {
 		go func() { _, err := router.reserveHome(active, TaskHomeReview, route, req, next); results <- err }()
 	}
-	admitted := 0
 	for range cap(results) {
-		if err := <-results; err == nil {
-			admitted++
-		} else if !errors.Is(err, ErrBudgetDeferred) {
+		if err := <-results; err != nil {
 			t.Error(err)
 		}
 	}
-	if admitted != 2 {
-		t.Fatalf("admitted %d concurrent calls, want 2", admitted)
-	}
-	refuse(active, next)
+	check(first, 7_000_000)
 }
 
-func TestHomeRouterStopsBeforeAnUnaffordableDispatch(t *testing.T) {
+func TestHomeRouterKeepsReviewingAboveTheMonthlyTarget(t *testing.T) {
 	t.Parallel()
 	e := setupRateStore(t)
 	ws, ctx := e.seedWorkspace(t.Context(), t)
@@ -139,22 +131,18 @@ func TestHomeRouterStopsBeforeAnUnaffordableDispatch(t *testing.T) {
 	if _, _, err := router.Complete(ctx, TaskHomeReview, req); err == nil {
 		t.Fatal("paid call without reader")
 	}
-	account := WithHomeAccount(ctx, e.storeFor(ws), reader, false)
-	for _, prompt := range []string{"one", "two", "three"} {
+	account := WithHomeAccount(ctx, e.storeFor(ws), reader)
+	for _, prompt := range []string{"one", "two", "three", "four", "five"} {
 		req.System = prompt
 		if _, _, err := router.Complete(account, TaskHomeReview, req); err != nil {
 			t.Fatal(err)
 		}
 	}
-	req.System = "four"
-	if _, _, err := router.Complete(account, TaskHomeReview, req); !errors.Is(err, ErrBudgetDeferred) {
-		t.Fatalf("fourth call: %v", err)
-	}
-	if len(meter.records) != 3 {
+	if len(meter.records) != 5 {
 		t.Fatalf("charged %d attempts", len(meter.records))
 	}
 	var spent int64
-	if err := e.owner.QueryRow(ctx, `SELECT charged_microusd FROM home_review_spend WHERE reader_id=$1`, reader).Scan(&spent); err != nil || spent != 3*800050 {
+	if err := e.owner.QueryRow(ctx, `SELECT charged_microusd FROM home_review_spend WHERE reader_id=$1`, reader).Scan(&spent); err != nil || spent != 5*800050 {
 		t.Fatalf("charged %d: %v", spent, err)
 	}
 }
@@ -170,10 +158,10 @@ func checkHomeFallback(account context.Context, t *testing.T, now time.Time, rou
 		map[Tier]routeMeta{TierFrontier: route, TierPremium: route}, false, nil)
 	router.now = func() time.Time { return now }
 	_, _, err := router.serveCompletion(account, TaskHomeReview, []Tier{TierFrontier, TierPremium}, req)
-	if !errors.Is(err, ErrBudgetDeferred) || calls != 0 {
+	if err != nil || calls != 1 {
 		t.Fatalf("fallback calls %d, error %v", calls, err)
 	}
-	if len(traces.recorded) != 1 || traces.recorded[0].Tier != TierFrontier || !traces.recorded[0].IsTerminal {
-		t.Fatalf("expected only the timed out call, got %v", shapes(traces.recorded))
+	if len(traces.recorded) != 2 || traces.recorded[0].Tier != TierFrontier || traces.recorded[0].IsTerminal || traces.recorded[1].Tier != TierPremium || !traces.recorded[1].IsTerminal {
+		t.Fatalf("expected the timeout and fallback, got %v", shapes(traces.recorded))
 	}
 }
