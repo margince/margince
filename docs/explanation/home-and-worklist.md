@@ -49,6 +49,8 @@ The audit keeps the order of actions and why an action left the last review. It 
 
 The Worklist mail reader checks who owes a reply, includes messages filed on a contact alone and leaves snoozed work out. Account owners can reuse routine briefs that day if the same cited evidence is over a week old. A new task on a different deal leaves that brief in place. A task on the same thread brings the deal back into the review. New deal activity replaces old advice even without a summary. Home keeps the last review time.
 
+Home gives current work room before [older lead notes](../../backend/internal/shared/homereview/fit.go). When only old notes are left, the next review keeps the same order and reads the next notes. This requires the same reader, day, evidence and access, no extra record reads and no deadline crossed. A new message or a change of permission makes Home check the work again.
+
 The reviewer reads a lead without its own advice. Otherwise its last answer would look like new evidence. Home checks the lead facts and opens each saved record again with current permissions. Each [batch of leads](../../backend/internal/shared/homereview/leads.go) needs every record the reviewer opened for it. A changed record leaves other batches alone. If the saved review lacks that link, Home checks all its reads together.
 
 When the app archives or hides mail, Home checks the saved sources of each review at commit. The same check covers notes, changes to links and the loss of a participant. It follows records made from the message, such as a task. If the review used none of those records, the advice stays visible without a model call. The page still checks for new work.
@@ -59,15 +61,13 @@ A change to access can hide a shared answer because it can quote several records
 
 The worker can restore the words beside new work if the earlier facts still match and the reader can open every source. Partial reviews, tool reads and words from an earlier review still need the full check. If a privacy change clears the review, Home reads direct commitments again from visible sent mail. A reader or the worker can use the next available [review slot](../../backend/internal/compose/sellerday/slots.go).
 
-The briefing and its work list share [one order](../../backend/internal/compose/attention/homepriority.go). A promise you owe that is due soon comes before a buyer waiting for your reply. When a deal request becomes your task, it keeps its place if you can read it and the reply still needs action now. Home checks access again when a grant ends. Your own deals keep the full row even while waiting. A deal with no action has a link to open it.
+The briefing and its work list share [one order](../../backend/internal/compose/attention/homepriority.go). A promise you owe that is due soon comes before a buyer waiting for your reply. For two buyers Home uses the order in the plan. A new lead due a reply can come before the plan, and an urgent task can come before a check.
 
-The reviewer reads every time on the reader's clock. A "Not right" on a deal reaches it only while the row still gives
-the advice that was marked. `homeNotRight` in `homedealsseam.go` reads it as the row does. Later reviews the same day
-reuse each fact's short label, kept in the stored result, and the next day numbers from 1.
+When a deal request becomes your task, it keeps its place if you can read it and the reply still needs action now. Home checks access again when a grant ends. Your own deals keep the full row even while waiting. A deal with no action has a link to open it.
 
-A deal shows its newest three messages, the last of each kind, two notes and two tasks. In the 25 entries read
-(`historyDepth`), our later mail never hides the last one received. `entryLabel` in `sellerday/entries.go` names each
-from stored fields, not its words. A mail that bounced or never left says so. Leads owed a first reply come first.
+The reviewer reads every time on the reader's clock. A "Not right" on a deal reaches it only while the row still gives the advice that was marked. `homeNotRight` in `homedealsseam.go` reads it as the row does. Later reviews the same day reuse each fact's short label, kept in the stored result, and the next day numbers from 1.
+
+A deal shows its newest three messages, the last of each kind, two notes and two tasks. In the 25 entries read (`historyDepth`), our later mail never hides the last one received. `entryLabel` in `sellerday/entries.go` names each from stored fields, not its words. A mail that bounced or never left says so. Leads owed a first reply come first.
 
 A day too full for one turn is still reviewed. `fit` in `shared/homereview` first cuts older entries, then the newest. A
 mail still to answer and a meeting held this week are cut last. Then it drops the quietest facts and marks the review

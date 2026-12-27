@@ -41,6 +41,21 @@ const termsRunes = 240
 // newestKept is how far down a history received words and notes count as new.
 const newestKept = 3
 
+// Retain ordering only. Prior prose can describe sources the reader lost.
+func (r *Review) previous() []string {
+	p := r.input.Prior
+	if p == nil || p.Reader != r.input.Reader || p.Day != r.input.Day || p.Partial {
+		return nil
+	}
+	var order []string
+	for _, d := range p.Decisions {
+		if ref, ok := r.ids.RefOf(d.ID); ok {
+			order = append(order, ref)
+		}
+	}
+	return order
+}
+
 func (r *Review) priorAdvice() map[string]*Decision {
 	if !r.input.priorEligible(r.now) {
 		return nil
@@ -84,26 +99,68 @@ func (r *Review) selectFacts(in Input) ([]Fact, error) {
 		if r.reuse(f, prior[f.ID]) {
 			continue
 		}
-		delete(prior, f.ID)
 		if f.Kind == leadKind && !f.Obligation && f.Due == "" {
 			quiet = append(quiet, f.ID)
 		}
+	}
+	if r.historyOnlyUpdate(prior, quiet) {
+		r.fillingHistory = true
+		r.reused = in.Prior.Decisions
+		r.dealEvidence = nil
+	}
+	reused := make(map[string]bool, len(r.reused))
+	for _, d := range r.reused {
+		reused[d.ID] = true
 	}
 	r.limitLeads(quiet)
 	// Only materialise the admitted prompt, even when every prior fact changed.
 	rows := make([]Fact, 0, len(r.input.Facts)-len(r.reused))
 	for _, f := range r.input.Facts {
-		if prior[f.ID] == nil {
+		if !reused[f.ID] {
 			rows = append(rows, f)
 		}
 	}
 	return rows, nil
 }
 
+// An unchanged day can finish an import without re-ranking work. Only past
+// notes may remain: they cannot create priorities or change another decision.
+func (r *Review) historyOnlyUpdate(prior map[string]*Decision, quiet []string) bool {
+	in, p := r.input, r.input.Prior
+	if in.Partial || p == nil || !p.Partial || len(p.Unassessed) > 0 || !p.Next.After(r.now) || !in.CanDisplay(r.now, nil) {
+		return false
+	}
+	if len(quiet) == 0 || len(prior)+len(quiet) != len(in.Facts) {
+		return false
+	}
+	for _, id := range quiet {
+		if !r.facts[id].HistoryOnly || prior[id] != nil {
+			return false
+		}
+	}
+	for _, d := range p.Decisions {
+		if _, ok := r.facts[d.ID]; !ok || d.Action == unknownAction {
+			return false
+		}
+	}
+	return len(prior) == len(p.Decisions)
+}
+
 // Keep priority and incoming order for most slots. Rotate four slots through
 // the full stable roster so edits and reuse cannot keep resetting the queue.
 func (r *Review) limitLeads(quiet []string) {
-	const limit = 24
+	const batch = 24
+	current := 0
+	for _, id := range quiet {
+		if !r.facts[id].HistoryOnly {
+			current++
+		}
+	}
+	other := len(r.input.Facts) - len(r.reused) - len(quiet)
+	// Fill at most half a batch with old imports. On a full day let live work
+	// take the space first, while still advancing through the archive.
+	const minHistory = 2
+	limit := min(batch, max(current+minHistory, min(batch/2, batch-other-minHistory)))
 	if len(quiet) <= limit {
 		return
 	}
@@ -127,8 +184,16 @@ func (r *Review) limitLeads(quiet []string) {
 			}
 		}
 		if p.Partial {
-			reserved = 4
+			reserved = limit - min(current, batch-4)
 			r.leadOffset = max(0, p.LeadOffset)
+		}
+	}
+	for _, id := range quiet {
+		if left <= reserved {
+			break
+		}
+		if !r.facts[id].HistoryOnly {
+			take(id)
 		}
 	}
 	for _, id := range quiet {
@@ -249,8 +314,21 @@ func entryRoom(f Fact, j int, space room, beside map[string]bool) int {
 	case e.Open:
 		return space.open
 	case f.HistoryOnly:
-		return min(space.rest, 480)
-	case e.Keep && j < newestKept, j == 0 && f.Kind != leadKind:
+		return min(space.rest, 320)
+	case e.Keep && j < newestKept:
+		return space.newest
+	case e.Archived && space != rooms[0] && !beside[f.ID] && !f.Obligation && f.Due == "" && f.ReaderRole != "" && f.WaitingUntil == "":
+		if f.ReaderRole == "account_owner" {
+			if j == 0 {
+				return min(space.newest, 360)
+			}
+			return min(space.rest, 120)
+		}
+		if j < newestKept {
+			return min(space.newest, 800)
+		}
+		return min(space.rest, termsRunes)
+	case j == 0 && f.Kind != leadKind:
 		return space.newest
 	case beside[f.ID] && j < newestKept:
 		return max(space.rest, termsRunes)

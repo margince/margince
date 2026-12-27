@@ -36,6 +36,7 @@ const (
 
 // Review holds the temporary aliases for one private assessment.
 type Review struct {
+	fillingHistory bool
 	leadOffset     int
 	dealEvidence   map[string]string
 	hasLeads       bool
@@ -112,21 +113,6 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 	r.records.mintIn(string(body))
 	r.Evidence = r.redact(string(body))
 	return r, nil
-}
-
-// Retain ordering only. Prior prose can describe sources the reader lost.
-func (r *Review) previous() []string {
-	p := r.input.Prior
-	if p == nil || p.Reader != r.input.Reader || p.Day != r.input.Day || p.Partial {
-		return nil
-	}
-	var order []string
-	for _, d := range p.Decisions {
-		if ref, ok := r.ids.RefOf(d.ID); ok {
-			order = append(order, ref)
-		}
-	}
-	return order
 }
 
 func (r *Review) redact(text string) string {
@@ -223,6 +209,9 @@ func (r *Review) acceptDecoded(answer homeAnswer) (Result, error) {
 		if out.First == "" && d.priority() {
 			out.First = d.ID
 		}
+	}
+	if r.fillingHistory {
+		out.First = r.input.Prior.First
 	}
 	for _, f := range r.input.Facts {
 		if f.WorkVersion != "" {
