@@ -264,7 +264,7 @@ func (r *Review) linkedActions(rows []Decision) (map[actionKey]int, map[actionKe
 
 // The same record may carry two promises. Only collapse the same action
 // title on linked records, never two tasks or a check and its buyer reply.
-func (r *Review) consolidate(out *Result) {
+func (r *Review) consolidate(out *Result, answers []modelDecision) {
 	rows, first := out.Decisions, out.First
 	tasks, mails := r.linkedActions(rows)
 	for i, d := range rows {
@@ -273,7 +273,7 @@ func (r *Review) consolidate(out *Result) {
 			continue
 		}
 		task, hasTask := tasks[d.keyFor(fact.Record)]
-		hasTask = hasTask && task >= 0 && d.matchesTask(rows[task], r.facts[rows[task].ID])
+		hasTask = hasTask && task >= 0 && r.matchesTask(d, rows[task], answers)
 		mail, hasMail := mails[d.keyFor(d.Evidence)]
 		if !hasTask && !hasMail {
 			continue
@@ -291,8 +291,37 @@ func (r *Review) consolidate(out *Result) {
 	out.restoreFirst(first)
 }
 
-func (d Decision) matchesTask(task Decision, f Fact) bool {
-	return task.Why == d.Why || d.Evidence != "" && (d.Evidence == f.SourceActivity || f.ID == "activity:"+d.Evidence)
+func (r *Review) matchesTask(deal, task Decision, answers []modelDecision) bool {
+	if task.Why == deal.Why {
+		return true
+	}
+	if deal.Evidence == "" {
+		return false
+	}
+	f := r.facts[task.ID]
+	if f.ID == "activity:"+deal.Evidence || f.SourceActivity == deal.Evidence {
+		return true
+	}
+	if f.SourceActivity != "" {
+		return false
+	}
+	// A manually entered task may have no source link. Require a shared
+	// citation on top of the matching deal, title and action.
+	label, ok := r.ids.RefOf(task.ID)
+	if !ok {
+		return false
+	}
+	for _, a := range answers {
+		if a.ID != label {
+			continue
+		}
+		for ref := range strings.SplitSeq(a.Evidence, ",") {
+			if record, known := r.Record(strings.TrimSpace(ref)); known && record == deal.Evidence {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (out *Result) restoreFirst(first string) {

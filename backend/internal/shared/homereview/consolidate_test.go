@@ -92,3 +92,78 @@ func TestColdOutreachWithoutADateStaysRoutine(t *testing.T) {
 		t.Fatal("discarded an explicit pause")
 	}
 }
+
+func TestSupportingDealCanReferToItsTaskWithoutRepeatingTheAction(t *testing.T) {
+	const answer = `{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Send the certificate."},{"id":"f2","action":"routine","why":"The certificate is tracked in f1. Approval follows inspection."}]}`
+	for _, record := range []string{"matching", "another"} {
+		r := taskReview(t, Input{Facts: []Fact{{ID: "task", Kind: taskKind, Owner: "me", Record: record, Obligation: true}, {ID: "deal", Kind: dealKind, Record: "matching"}}})
+		got, err := r.Accept(json.RawMessage(answer))
+		if record == "another" {
+			if err == nil {
+				t.Fatal("accepted an unrelated reference")
+			}
+			continue
+		}
+		if err != nil || got.First != "task" || len(got.Decisions) != 2 || got.Decisions[1].Why != "The certificate is tracked in the linked task. Approval follows inspection." || got.Decisions[1].priority() {
+			t.Fatalf("lost context: %+v %v", got, err)
+		}
+	}
+}
+
+func TestMatchingHeadlinesRequireThePrimaryDealCitationToSuppressWork(t *testing.T) {
+	const quote = "0198f3a1-7c42-7e0b-9d51-000000000012"
+	const approval = "0198f3a1-7c42-7e0b-9d51-000000000013"
+	for _, test := range []struct {
+		citation string
+		distinct bool
+	}{{"r2", true}, {"r1", false}, {"r2, r1", false}} {
+		r := taskReview(t, Input{Facts: []Fact{
+			{ID: "task", Record: "order", Kind: taskKind, Owner: "me", Obligation: true},
+			{ID: "deal", Record: "order", Kind: dealKind, Entries: []Entry{{Record: quote}, {Record: approval}}},
+		}})
+		raw := json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Call Ana\nThe promised call is due.","evidence":"` + test.citation + `"},{"id":"f2","action":"act","why":"Call Ana\nConfirm the quote.","evidence":"r1, r2"}]}`)
+		out, err := r.Accept(raw)
+		if err != nil || len(out.Decisions) != 2 || out.Decisions[1].priority() != test.distinct || out.Decisions[0].Evidence != "" {
+			t.Fatalf("citation %s: %+v %v", test.citation, out, err)
+		}
+	}
+}
+
+func TestTaskCitationMatchesEvenWhenTheTaskAlsoHasAnOrigin(t *testing.T) {
+	const id = "0198f3a1-7c42-7e0b-9d51-000000000012"
+	r := taskReview(t, Input{Facts: []Fact{{ID: "activity:" + id, Record: "order", SourceActivity: "email", Owner: "me", Kind: taskKind, Obligation: true}, {ID: "order", Record: "order", Kind: dealKind, Entries: []Entry{{Record: id}}}}})
+	out, err := r.Accept(json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Send the quote\nThe buyer asked."},{"id":"f2","action":"act","why":"Send the quote\nPricing is ready.","evidence":"r1"}]}`))
+	if err != nil || len(out.Decisions) != 2 || out.Decisions[1].priority() {
+		t.Fatalf("task repeated: %+v %v", out, err)
+	}
+}
+
+func TestHomeLinksOnlyVisibleWorkToItsRecord(t *testing.T) {
+	const mail = "0198f3a1-7c42-7e0b-9d51-000000000012"
+	r := taskReview(t, Input{Facts: []Fact{
+		{ID: "deal", Kind: dealKind, Record: "order", Entries: []Entry{{Record: mail}}},
+		{ID: "call", Kind: taskKind, Record: "order", SourceActivity: mail},
+		{ID: "message", Kind: "email", Record: mail},
+		{ID: "other", Kind: taskKind, Record: "elsewhere"},
+	}})
+	var prompt struct{ LinkedWork map[string][]string }
+	if err := json.Unmarshal([]byte(r.Evidence), &prompt); err != nil {
+		t.Fatal(err)
+	}
+	linked := prompt.LinkedWork["f1"]
+	if len(prompt.LinkedWork) != 1 || len(linked) != 2 || linked[0] != "f2" || linked[1] != "f3" {
+		t.Fatal(prompt.LinkedWork)
+	}
+}
+
+func TestLinkedTaskAsGermanSubject(t *testing.T) {
+	r := taskReview(t, Input{Language: "de", Facts: []Fact{{ID: "task", Record: "deal", Kind: taskKind}, {ID: "deal", Record: "deal", Kind: dealKind}}})
+	got := r.supportingNote(Decision{Action: routineAction, Why: "f1 ist noch offen."}, r.facts["deal"])
+	const ambiguous = "Damit ist f1 erledigt."
+	if r.supportingNote(Decision{Action: routineAction, Why: ambiguous}, r.facts["deal"]) != ambiguous {
+		t.Fatal("an ambiguous reference must go through validation")
+	}
+	if got != "Die verknüpfte Aufgabe ist noch offen." {
+		t.Fatal(got)
+	}
+}

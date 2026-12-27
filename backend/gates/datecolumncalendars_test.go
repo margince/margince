@@ -50,7 +50,8 @@ type dateColumnCalendar struct {
 }
 
 var dateColumnCalendars = map[string]dateColumnCalendar{
-	"ai_model_rate.effective_date": {calendar: installationDay},
+	"home_review_spend.billing_month": {calendar: utcDay, why: "Review limits reset with AI usage at the start of each UTC month."},
+	"ai_model_rate.effective_date":    {calendar: installationDay},
 	"ai_usage.day": {
 		calendar: utcDay,
 		why:      "a metering counter: written and windowed on the UTC calendar, the monthly AI budget included, so every reader of one day's spend sums the same rows",

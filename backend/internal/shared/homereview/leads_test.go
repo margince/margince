@@ -399,7 +399,7 @@ func TestHistoryBackfillKeepsThePlanOnlyWhileEvidenceMatches(t *testing.T) {
 	for i := range 20 {
 		in.Facts = append(in.Facts, Fact{ID: fmt.Sprintf("task:%d", i), Kind: "task", Summary: "Prepare the offer.", Obligation: true})
 	}
-	for i := range 14 {
+	for i := range 30 {
 		in.Facts = append(in.Facts, Fact{ID: fmt.Sprintf("lead:%d", i), Kind: leadKind, Summary: "Former supplier.", HistoryOnly: true})
 	}
 	for batch := range 2 {
@@ -461,5 +461,27 @@ func TestHistoryBackfillKeepsThePlanOnlyWhileEvidenceMatches(t *testing.T) {
 	}
 	if len(in.Prior.Decisions) != len(in.Facts) || !in.Unchanged(now, nil) {
 		t.Fatal("the full import should be reusable")
+	}
+}
+
+func TestShortHistoriesShareTheReviewWithActiveWork(t *testing.T) {
+	now := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+	in := Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "one"}
+	for i := range 20 {
+		in.Facts = append(in.Facts, Fact{ID: fmt.Sprintf("task:%d", i), Kind: taskKind, Obligation: true, Summary: "Reply to customer."}, Fact{ID: fmt.Sprintf("lead:%d", i), Kind: leadKind, HistoryOnly: true, Summary: "Supplier."})
+	}
+	r, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var prompt struct {
+		Facts   []Fact
+		Partial bool
+	}
+	if err := json.Unmarshal([]byte(r.Evidence), &prompt); err != nil {
+		t.Fatal(err)
+	}
+	if prompt.Partial || len(prompt.Facts) != len(in.Facts) {
+		t.Fatalf("sent %d of %d records", len(prompt.Facts), len(in.Facts))
 	}
 }
