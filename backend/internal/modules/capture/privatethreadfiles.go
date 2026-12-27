@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/originalstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/retentionscope"
 )
 
 // PrivateThreadMessage is one message whose files are due, and the stored
@@ -121,6 +122,7 @@ func privateThreadFilesDue(windows PersonalPurgeWindows, floor StatutoryFloor) (
 		   AND a.counterparty_email = ANY (v.seen_addresses)
 		   AND a.kind = 'email' AND a.captured_by LIKE 'connector:%'
 		   AND a.archived_at IS NULL AND a.restricted_at IS NULL
+		   AND NOT ` + retentionscope.HeldThroughAnyLink("a.id") + `
 		   AND NOT (` + shielded + `)
 		   AND NOT ` + underAnOpenRequest + `
 		   AND greatest(a.created_at, v.resolved_at)

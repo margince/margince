@@ -385,31 +385,15 @@ func (s *Store) legalReviewVisibleTo(ctx context.Context, reviewID ids.UUID) (bo
 	})
 }
 
-// commissionVisibleTo gates a commission subject on commission.read, then on the
-// deal it was accrued on being visible AND worked by the subscriber — the two
-// arms commissions.VisibleClause composes. An absent entry reads as not-visible.
-func (s *Store) commissionVisibleTo(ctx context.Context, entryID ids.UUID) (bool, error) {
-	readable, err := objectReadable(ctx, "commission")
-	if err != nil || !readable {
-		return false, err
+func requireRow(ctx context.Context, tx pgx.Tx, query string, args []any) error {
+	var found bool
+	if err := tx.QueryRow(ctx, query, args...).Scan(&found); err != nil {
+		return err
 	}
-	var dealID ids.UUID
-	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx,
-			`SELECT deal_id FROM commission_entry WHERE id = $1`, entryID).Scan(&dealID)
-	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
+	if !found {
+		return apperrors.ErrNotFound
 	}
-	if err != nil {
-		return false, err
-	}
-	return s.rowScopedVisible(ctx, "deal", func(c context.Context, tx pgx.Tx) error {
-		if err := auth.EnsureVisible(c, tx, "deal", dealID); err != nil {
-			return err
-		}
-		return dealWorkedBy(c, tx, dealID)
-	})
+	return nil
 }
 
 // dealWorkedBy is the owner arm of a commission's visibility: the deal must be

@@ -130,6 +130,55 @@ func TestOneSeatsOwnImportAndCaptureAreOneMessage(t *testing.T) {
 	}
 }
 
+// A create that files a known message under another record moves who reads it. It
+// therefore binds only for a caller who may change the message. One who may not
+// gets a row of their own.
+func TestFilingAKnownMessageElsewhereNeedsAuthorityToChangeIt(t *testing.T) {
+	t.Parallel()
+	for name, mayUpdate := range map[string]bool{"cannot update": false, "can update": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			e := setupFacts(t)
+			seat, company := ids.NewV7(), ids.NewV7()
+			e.exec(t, `INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Seat')`,
+				seat, "seat-"+seat.String()+"@oracle.test")
+			e.exec(t, `INSERT INTO company (id, display_name, owner_id, source, captured_by)
+				VALUES ($1, 'Target', $2, 'manual', 'human:seed')`, company, seat)
+			actor, _ := principal.Actor(seatCtx(e, seat))
+			// Changing the first message takes a seat that writes.
+			actor.SeatType = principal.SeatFull
+			actor.Permissions.Objects = map[string]principal.ObjectGrant{
+				"activity": {Read: true, Create: true, Update: mayUpdate},
+				"company":  {Read: true, Update: true},
+			}
+			ctx := principal.WithActor(seatCtx(e, seat), actor)
+
+			first, _, err := e.store.LogActivity(ctx, importedEmail("import-1", "filed@example.test"))
+			if err != nil {
+				t.Fatalf("the first arrival: %v", err)
+			}
+			again := importedEmail("import-2", "filed@example.test")
+			again.Links = []ActivityLinkInput{{EntityType: "company", EntityID: company}}
+			second, created, err := e.store.LogActivity(ctx, again)
+			if err != nil {
+				t.Fatalf("the second arrival: %v", err)
+			}
+			if bound := second.Id == first.Id; bound != mayUpdate || created == mayUpdate {
+				t.Errorf("bound = %v, created = %v for a caller whose update grant is %v", bound, created, mayUpdate)
+			}
+			var onFirst int
+			if err := e.owner.QueryRow(context.Background(),
+				`SELECT count(*) FROM activity_link WHERE activity_id = $1 AND company_id = $2`,
+				ids.UUID(first.Id), company).Scan(&onFirst); err != nil {
+				t.Fatalf("reading the first message's links: %v", err)
+			}
+			if (onFirst == 1) != mayUpdate {
+				t.Errorf("the first message carries %d company links with update grant %v", onFirst, mayUpdate)
+			}
+		})
+	}
+}
+
 // seatCtx is one colleague acting, with authority to log and read activities.
 func seatCtx(e *factsEnv, userID ids.UUID) context.Context {
 	return principal.WithActor(

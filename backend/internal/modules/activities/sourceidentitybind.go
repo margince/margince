@@ -38,7 +38,7 @@ func identityOf(in LogActivityInput) (kind, key string) {
 // boundToKnownMessage answers the activity this message already is, when the
 // other door filed it first.
 //
-// Three refusals, and each one falls through to an ordinary create rather than
+// Four refusals, and each one falls through to an ordinary create rather than
 // failing the write. A duplicate row is a visible annoyance; the alternatives
 // here are worse:
 //
@@ -50,6 +50,9 @@ func identityOf(in LogActivityInput) (kind, key string) {
 //     the capture door alike, so neither can drift from the other.
 //   - The kinds disagree → a Message-ID on a note and the same one on an email
 //     are not one message.
+//   - The create files it under records the incumbent is not on, and the
+//     importer may not change the incumbent. Filing it there would widen who
+//     reads a message they could only read.
 func boundToKnownMessage(ctx context.Context, tx pgx.Tx, in LogActivityInput) (commonapi.Activity, bool, error) {
 	kind, key := identityOf(in)
 	if key == "" {
@@ -79,7 +82,26 @@ func boundToKnownMessage(ctx context.Context, tx pgx.Tx, in LogActivityInput) (c
 	if err != nil {
 		return commonapi.Activity{}, false, err
 	}
+	if len(unfiledLinks(out, in.Links)) > 0 {
+		may, err := importerMayChange(ctx, tx, incumbent)
+		if err != nil || !may {
+			return commonapi.Activity{}, false, err
+		}
+	}
 	return out, true, nil
+}
+
+// unfiledLinks are the links a create asks for that bound does not carry.
+func unfiledLinks(bound commonapi.Activity, asked []ActivityLinkInput) []ActivityLinkInput {
+	var missing []ActivityLinkInput
+	for _, link := range asked {
+		if bound.Links == nil || !slices.ContainsFunc(*bound.Links, func(existing commonapi.ActivityLink) bool {
+			return string(existing.EntityType) == link.EntityType && ids.UUID(existing.EntityId) == link.EntityID
+		}) {
+			missing = append(missing, link)
+		}
+	}
+	return missing
 }
 
 // replayLanding is the row a log lands on when its source key is already
@@ -155,22 +177,16 @@ func sameKindAs(ctx context.Context, tx pgx.Tx, incumbent ids.ActivityID, kind s
 }
 
 func attachImportedIdentityLinks(ctx context.Context, tx pgx.Tx, bound commonapi.Activity, in LogActivityInput) error {
-	var missing []ActivityLinkInput
-	for _, link := range in.Links {
-		if bound.Links != nil && slices.ContainsFunc(*bound.Links, func(existing commonapi.ActivityLink) bool {
-			return string(existing.EntityType) == link.EntityType && ids.UUID(existing.EntityId) == link.EntityID
-		}) {
-			continue
-		}
+	missing := unfiledLinks(bound, in.Links)
+	for _, link := range missing {
 		if err := mayAttach(ctx, tx, link); err != nil {
 			return err
 		}
 		if err := CheckActivityLinkKind(in.Kind, link); err != nil {
 			return err
 		}
-		missing = append(missing, link)
 	}
-	// Ownership was proved before binding; each destination still needs the importer's attach authority.
+	// The importer's authority over the message was checked before binding; each destination needs its attach authority.
 	binding := principal.SystemActing(ctx, "system:import-identity-links")
 	for _, link := range projectLinksFirst(missing) {
 		if _, err := RelinkActivityInTx(binding, tx, ids.From[ids.ActivityKind](ids.UUID(bound.Id)), RelinkActivityInput{EntityType: link.EntityType, EntityID: link.EntityID}); err != nil {
@@ -229,18 +245,18 @@ func importAuthorHoldsMeeting(ctx context.Context, tx pgx.Tx, incumbent ids.Acti
 	if actingHumanOf(stamp) != author.String() {
 		return false, nil
 	}
-	return importerMayChangeMeeting(ctx, tx, incumbent)
+	return importerMayChange(ctx, tx, incumbent)
 }
 
-// importerMayChangeMeeting is the one check an import passes before it lands on
-// a meeting it did not file. The importer acting in ctx must be able to change
+// importerMayChange is the one check an import passes before it moves or files a
+// row it did not create. The importer acting in ctx must be able to change
 // it: a seat that writes, a role that updates activities, and the row in scope.
 // The live bind and the imported-copies task both ask it.
-func importerMayChangeMeeting(ctx context.Context, tx pgx.Tx, meeting ids.ActivityID) (bool, error) {
+func importerMayChange(ctx context.Context, tx pgx.Tx, incumbent ids.ActivityID) (bool, error) {
 	if !auth.AllowsWrite(ctx, "activity", principal.ActionUpdate) {
 		return false, nil
 	}
-	err := auth.EnsureActivityWritableIn(ctx, tx, meeting.UUID, true)
+	err := auth.EnsureActivityWritableIn(ctx, tx, incumbent.UUID, true)
 	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return false, nil
 	}

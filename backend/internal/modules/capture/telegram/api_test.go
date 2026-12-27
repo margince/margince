@@ -10,10 +10,12 @@ package telegram
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -472,5 +474,42 @@ func TestGetBusinessConnectionPassesTheProvidersRefusalOn(t *testing.T) {
 
 	if _, err := api.GetBusinessConnection(context.Background(), "1:x", "bc-gone"); !errors.Is(err, ErrRequestRejected) {
 		t.Fatalf("GetBusinessConnection on a 400: got %v, want ErrRequestRejected", err)
+	}
+}
+
+// A batch too long to read is asked for again in fewer updates, at the same
+// offset, so the poll moves on.
+func TestAPollTooLongToReadIsAskedForInFewerUpdates(t *testing.T) {
+	var mu sync.Mutex
+	var limits []float64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Offset int64   `json:"offset"`
+			Limit  float64 `json:"limit"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Offset != 7 {
+			t.Errorf("poll body: offset %d, err %v", body.Offset, err)
+		}
+		mu.Lock()
+		limits = append(limits, body.Limit)
+		mu.Unlock()
+		text := "hi"
+		if body.Limit > 5 {
+			text = strings.Repeat("x", maxResponseBytes)
+		}
+		if _, err := io.WriteString(w, `{"ok":true,"result":[{"update_id":7,"message":{"text":"`+text+`"}}]}`); err != nil {
+			t.Logf("writing the answer: %v", err)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	batch, highest, err := NewAPI(srv.Client(), srv.URL).GetUpdates(context.Background(), "1:x", 7, 0, nil)
+	if err != nil || len(batch) != 1 || highest != 7 {
+		t.Fatalf("GetUpdates = %d updates, highest %d, err %v", len(batch), highest, err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if !slices.Equal(limits, []float64{100, 25, 5}) {
+		t.Errorf("asked for %v, want 100, 25 then 5", limits)
 	}
 }

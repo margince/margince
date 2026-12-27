@@ -16,6 +16,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -24,12 +25,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// exportReadGrants grants read on every object the bundle members gate on
-// — the shared searchReadGrants omits relationship, which the export
-// exercises, so this suite carries its own.
+// exportReadGrants grants read on every object the bundle members gate on. The
+// shared searchReadGrants omits relationship, which the export exercises, so this
+// suite carries its own. audit_log is a grant of its own.
 func exportReadGrants() map[string]principal.ObjectGrant {
 	grants := map[string]principal.ObjectGrant{}
-	for _, object := range []string{"contact", "company", "deal", "lead", "activity", "relationship"} {
+	for _, object := range []string{"contact", "company", "deal", "lead", "activity", "relationship", "audit_log"} {
 		grants[object] = principal.ObjectGrant{Read: true}
 	}
 	return grants
@@ -499,4 +500,27 @@ func TestARepsOwnAuditTrailStopsAtALimitedMessage(t *testing.T) {
 			"not the fact that a row names an attachment")
 	}
 	_ = f
+}
+
+// The bundle carries the audit log only to a caller who may read the trail.
+func TestExportOmitsTheAuditLogWithoutItsReadGrant(t *testing.T) {
+	t.Parallel()
+	e := setupTeams(t)
+	e.seedExportFixture(t)
+
+	ctx := e.exportAdmin()
+	actor, _ := principal.Actor(ctx)
+	delete(actor.Permissions.Objects, "audit_log")
+
+	var buf bytes.Buffer
+	summary, err := compose.NewExportWriter(e.Pool).WriteBundle(principal.WithActor(ctx, actor), &buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, present := BundleEntries(t, buf.Bytes())["audit_log.csv"]; present || !slices.Contains(summary.Omitted, "audit_log") {
+		t.Fatalf("a caller without audit_log read got the trail, omitted = %v", summary.Omitted)
+	}
+	if summary.RowCounts["contact"] != 2 {
+		t.Fatalf("the other members are still carried: %v", summary.RowCounts)
+	}
 }

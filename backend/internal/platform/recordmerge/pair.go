@@ -6,6 +6,7 @@ package recordmerge
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -26,6 +27,7 @@ import (
 //
 // The target must be live and writable too (ensureTarget). An archived end
 // answers 409 record_archived, and a target merged away 422 merged_target.
+// A source under legal hold answers HeldSourceError.
 func Pair[T any, K ids.EntityKind](ctx context.Context, tx pgx.Tx, kind string, sourceID, targetID ids.ID[K],
 	ifVersion *int64,
 	read func(context.Context, pgx.Tx, ids.ID[K]) (T, *ids.UUID, error),
@@ -61,7 +63,24 @@ func Pair[T any, K ids.EntityKind](ctx context.Context, tx pgx.Tx, kind string, 
 			return zero, zero, err
 		}
 	}
+	if err := refuseHeldSource(ctx, tx, kind, sourceID.UUID); err != nil {
+		return zero, zero, err
+	}
 	return source, target, nil
+}
+
+// refuseHeldSource is the one hold check every merge passes. The pair lock keeps
+// the answer true until the merge commits.
+func refuseHeldSource(ctx context.Context, tx pgx.Tx, kind string, sourceID ids.UUID) error {
+	var held bool
+	err := tx.QueryRow(ctx, "SELECT legal_hold FROM "+pgx.Identifier{kind}.Sanitize()+" WHERE id = $1", sourceID).Scan(&held)
+	if err != nil {
+		return fmt.Errorf("recordmerge: reading the legal hold on a merge source: %w", err)
+	}
+	if held {
+		return &HeldSourceError{Kind: kind}
+	}
+	return nil
 }
 
 // archivedOr answers ErrArchived when read refused a row the caller was already
