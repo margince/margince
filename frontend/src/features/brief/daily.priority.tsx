@@ -191,15 +191,17 @@ function LeadText({
       </div>
     ) : null;
   const record = rec.named && !rec.task;
+  // Only the AI review's own headline is set large and Bold. A task that leads
+  // without one has the light title of the band it stands in for.
+  const print =
+    rec.task || rec.priorityOnly ? "t-editorial" : "daily-lead-headline";
   return (
     <>
       <Heading
         size="large"
         as="h3"
         id={titleId}
-        className={
-          record ? "daily-lead-title" : "daily-lead-title daily-lead-headline"
-        }
+        className={record ? "daily-lead-title" : `daily-lead-title ${print}`}
         elementtiming={HOME_DAY_TIMING}
       >
         {record ? rec.title : <Voice inline>{rec.title}</Voice>}

@@ -232,3 +232,43 @@ it("opens the reviewed deal email in its reply drawer and keeps the coverage war
   );
   expect(opened).toEqual(["letter"]);
 });
+
+it("sets the AI review's headline large, and a task that leads by itself light", () => {
+  const drawn = (rec: Partial<Recommendation>) => {
+    render(
+      <DailyPriority
+        data={undefined}
+        front={frontWith({
+          obligation: "activity:t1",
+          kind: "activity",
+          id: "t1",
+          action: "act",
+          title: "Send the delivery options",
+          more: "",
+          suggestDeal: false,
+          ...rec,
+        })}
+        pending={false}
+        stale={false}
+      />,
+    );
+    const title = document.querySelector(".daily-lead-title")?.classList;
+    const look = title && [...title].slice(-1)[0];
+    cleanup();
+    return look;
+  };
+  expect(drawn({})).toBe("daily-lead-headline");
+  expect(
+    drawn({
+      priorityOnly: true,
+      live: true,
+      deal: dealRow("d1", "act_now", {
+        action: { kind: "open_task", task_id: "t1" },
+        source: {
+          kind: "task",
+          task_instructions: "Compare two part deliveries.",
+        },
+      }),
+    }),
+  ).toBe("t-editorial");
+});
