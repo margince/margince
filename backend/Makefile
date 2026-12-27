@@ -441,6 +441,7 @@ test-uncached: composition
 	# check runs beside other legs. A CI job with a runner to itself passes 6GiB.
 	# CHECK_BASE_REF, because the citation gate diffs against it and reads no
 	# make variable: unset, it judges a develop branch against main.
+	@test -n "$(strip $(GATES_PARTS))" || { echo "test-uncached: GATES_PARTS is empty; use heavy rest or all" >&2; exit 1; }
 	@status=0; for part in $(GATES_PARTS); do \
 	  echo "test-uncached: GATES_PART=$$part"; \
 	  CHECK_BASE_REF="$(CHECK_BASE_REF)" GATES_PART=$$part GOMEMLIMIT=$(GATES_GOMEMLIMIT) $(GOWORK_COMPOSED) $(GO) test -count=1 -timeout 25m $(TEST_SHUFFLE_FLAGS) $(UNCACHED_TEST_PKGS) || status=1; \
