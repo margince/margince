@@ -15,6 +15,7 @@ import (
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/labeltranslation"
 	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -193,7 +194,8 @@ func homeDealColumns(ctx context.Context, tx pgx.Tx, base string, arg func(any) 
 	if err != nil {
 		return "", err
 	}
-	label, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, stageIDColumn, "d", "st.name", arg)
+	stage := labeltranslation.SQL(ctx, "st.name", "st.name_translations", arg)
+	label, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, stageIDColumn, "d", stage, arg)
 	if err != nil {
 		return "", err
 	}
