@@ -296,10 +296,7 @@ function pendingWords(
   const { source } = deal;
   const name = sourceName(deal);
   if (source.kind === "review" && source.activity_kind === "email" && name)
-    return {
-      said: t("homeReview.messageFrom", { name }),
-      step: true,
-    };
+    return { said: t("homeReview.messageFrom", { name }), step: true };
   return recordWords({ deal }, t, locale);
 }
 
