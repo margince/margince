@@ -52,9 +52,13 @@ func (s *Store) changesSinceVisit(ctx context.Context, l listRow) (changeSummary
 	if l.ListType != listTypeDynamic || !ok || p.UserID == (ids.UUID{}) {
 		return changeSummary{}, false, nil
 	}
+	withheld, err := s.withheldFilterFields(ctx, l.EntityType)
+	if err != nil {
+		return changeSummary{}, false, err
+	}
 	var out changeSummary
 	found := false
-	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var since *time.Time
 		err := tx.QueryRow(ctx, `SELECT `+visitBaseline+` FROM list_visit v WHERE v.user_id = @user_id AND v.list_id = @list_id`,
 			pgx.StrictNamedArgs{"user_id": p.UserID, listIDField: l.ID}).Scan(&since)
@@ -65,7 +69,7 @@ func (s *Store) changesSinceVisit(ctx context.Context, l listRow) (changeSummary
 			return err
 		}
 		out, found = changeSummary{Since: *since}, true
-		if err := movedSince(ctx, tx, l, *since, &out); err != nil {
+		if err := movedSince(ctx, tx, l, withheld, *since, &out); err != nil {
 			return err
 		}
 		return tx.QueryRow(ctx, `
@@ -79,10 +83,10 @@ func (s *Store) changesSinceVisit(ctx context.Context, l listRow) (changeSummary
 
 // movedSince counts the distinct records the reader can see that joined and
 // that left since, naming the most recent few of each.
-func movedSince(ctx context.Context, tx pgx.Tx, l listRow, since time.Time, out *changeSummary) error {
+func movedSince(ctx context.Context, tx pgx.Tx, l listRow, withheld []string, since time.Time, out *changeSummary) error {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	visible, err := observedVisibleClause(ctx, l.EntityType, arg)
+	visible, err := listEventClause(ctx, tx, l, withheld, arg)
 	if err != nil {
 		return err
 	}

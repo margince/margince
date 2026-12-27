@@ -3,7 +3,13 @@
 
 package webhooks
 
-import "testing"
+import (
+	"context"
+	"testing"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
 
 func TestTargetOriginKeepsOnlySchemeAndHost(t *testing.T) {
 	for target, want := range map[string]string{
@@ -16,5 +22,23 @@ func TestTargetOriginKeepsOnlySchemeAndHost(t *testing.T) {
 		if got := targetOrigin(target); got != want {
 			t.Errorf("targetOrigin(%q) = %q, want %q", target, got, want)
 		}
+	}
+}
+
+func TestADeliveryFailureQuotesTheAddressOnlyToWhoCanManageIt(t *testing.T) {
+	stored := requestFailedPrefix + `Post "https://hooks.example.com/services/stands-in-for-a-token": EOF`
+	as := func(grant principal.ObjectGrant) context.Context {
+		return principal.WithActor(context.Background(), principal.Principal{
+			Type: principal.PrincipalHuman, ID: "human:x", UserID: ids.NewV7(), SeatType: principal.SeatFull,
+			Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{rbacObject: grant}},
+		})
+	}
+	reader := deliveryForReader(as(principal.ObjectGrant{Read: true}), Delivery{LastError: &stored})
+	if *reader.LastError != "request failed" {
+		t.Errorf("reader sees %q, want the failure without its detail", *reader.LastError)
+	}
+	manager := deliveryForReader(as(principal.ObjectGrant{Read: true, Update: true}), Delivery{LastError: &stored})
+	if *manager.LastError != stored {
+		t.Errorf("manager sees %q, want the stored failure whole", *manager.LastError)
 	}
 }

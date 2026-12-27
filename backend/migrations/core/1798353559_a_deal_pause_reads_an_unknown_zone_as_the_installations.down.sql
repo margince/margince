@@ -1,0 +1,11 @@
+-- SPDX-License-Identifier: BUSL-1.1
+-- SPDX-FileCopyrightText: 2026 Gradion
+
+-- Restores the pause read that takes the stored zone as it stands.
+SET LOCAL lock_timeout = '3s';
+
+CREATE OR REPLACE FUNCTION deal_pause_ends_at(d deal) RETURNS timestamptz
+    LANGUAGE sql STABLE
+    AS $$SELECT (LEAST(((d.wait_until)::timestamp AT TIME ZONE COALESCE((SELECT NULLIF(pause_owner.timezone, '') FROM app_user pause_owner WHERE pause_owner.id = d.owner_id), COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC'))), CASE WHEN ((((d.wait_until)::timestamp AT TIME ZONE COALESCE((SELECT NULLIF(pause_owner.timezone, '') FROM app_user pause_owner WHERE pause_owner.id = d.owner_id), COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC'))) - interval '1 hour') AT TIME ZONE COALESCE((SELECT NULLIF(pause_owner.timezone, '') FROM app_user pause_owner WHERE pause_owner.id = d.owner_id), COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')))::date = (d.wait_until)::date THEN ((d.wait_until)::timestamp AT TIME ZONE COALESCE((SELECT NULLIF(pause_owner.timezone, '') FROM app_user pause_owner WHERE pause_owner.id = d.owner_id), COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC'))) - interval '1 hour' END, CASE WHEN ((((d.wait_until)::timestamp AT TIME ZONE COALESCE((SELECT NULLIF(pause_owner.timezone, '') FROM app_user pause_owner WHERE pause_owner.id = d.owner_id), COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC'))) - interval '30 minutes') AT TIME ZONE COALESCE((SELECT NULLIF(pause_owner.timezone, '') FROM app_user pause_owner WHERE pause_owner.id = d.owner_id), COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')))::date = (d.wait_until)::date THEN ((d.wait_until)::timestamp AT TIME ZONE COALESCE((SELECT NULLIF(pause_owner.timezone, '') FROM app_user pause_owner WHERE pause_owner.id = d.owner_id), COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC'))) - interval '30 minutes' END))$$;
+
+DROP FUNCTION known_time_zone(text);

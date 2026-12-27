@@ -10,6 +10,8 @@ package identity
 
 import (
 	"context"
+	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -33,6 +35,43 @@ func insertSession(ctx context.Context, tx pgx.Tx, lifetimes SessionLifetimes, u
 			"idle": lifetimes.Idle.String(), "absolute": lifetimes.Absolute.String(), "provider": providerAuthenticated,
 		})
 	return err
+}
+
+// callingSession is what a replacement session inherits from the one it replaces.
+type callingSession struct {
+	// remaining is how long the session has left, by the database clock.
+	remaining             time.Duration
+	providerAuthenticated bool
+}
+
+// lockCallingSession reads and locks the live session the caller was
+// authenticated from. held is false when the caller has none.
+func lockCallingSession(ctx context.Context, tx pgx.Tx, userID ids.UserID) (callingSession, bool, error) {
+	var out callingSession
+	var seconds float64
+	id, ok := identityFrom(ctx)
+	if !ok || id.sessionHash == "" {
+		return out, false, nil
+	}
+	err := tx.QueryRow(ctx,
+		`SELECT floor(extract(epoch FROM expires_at - now()))::float8, provider_authenticated FROM session
+		  WHERE token_hash = $1 AND user_id = $2 AND revoked_at IS NULL
+		    AND now() < idle_expires_at AND now() < expires_at
+		  FOR UPDATE`,
+		id.sessionHash, userID).Scan(&seconds, &out.providerAuthenticated)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return out, false, nil
+	}
+	// Never zero: a session must end after it begins.
+	out.remaining = max(time.Duration(seconds)*time.Second, time.Second)
+	return out, err == nil, err
+}
+
+// continueSession inserts a session that ends no later than prior did.
+func continueSession(ctx context.Context, tx pgx.Tx, lifetimes SessionLifetimes, userID ids.UserID, tokenHash string, prior callingSession) error {
+	lifetimes.Absolute = min(lifetimes.Absolute, prior.remaining)
+	lifetimes.Idle = min(lifetimes.Idle, prior.remaining)
+	return insertSession(ctx, tx, lifetimes, userID, tokenHash, prior.providerAuthenticated)
 }
 
 // mintSessionToken returns the raw cookie value and the hash the database

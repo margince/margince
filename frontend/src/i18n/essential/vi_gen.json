@@ -3295,7 +3295,7 @@
   "homeReview.messageFrom": "Xem tin nhắn của {name}.",
   "homeReview.prepared": "AI đã đánh giá lúc {when}",
   "homeReview.pending": "Chưa chọn việc ưu tiên.",
-  "homeReview.partial": "AI chưa xem xét hết. Một số deal, lead hoặc công việc có thể chưa được liệt kê.",
+  "homeReview.partial": "AI chưa xem xét hết. Một số giao dịch, lead hoặc công việc có thể chưa được liệt kê.",
   "hiddenMail.badge": "Đã ẩn",
   "connectors.provGmail": "Gmail",
   "connectors.provGcal": "Google Calendar",

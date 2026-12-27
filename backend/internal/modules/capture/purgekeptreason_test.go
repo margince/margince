@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/retentionscope"
 )
 
 // Each reason files its message under its own head.
@@ -56,6 +57,14 @@ func TestTheReasonClauseRanksTheMostSpecificActFirst(t *testing.T) {
 	}
 	if hold >= statute || statute >= request {
 		t.Fatalf("precedence is hold, then statute, then request; got %s", clause)
+	}
+}
+
+// A hold reaching a message through any link keeps it, not only a restriction.
+func TestTheHoldArmReadsTheLinkedRecords(t *testing.T) {
+	clause := withheldReason("SHIELD", withheldByStatute)
+	if !strings.Contains(clause, retentionscope.HeldThroughAnyLink("a.id")) {
+		t.Fatalf("the clause does not read the holds on linked records: %s", clause)
 	}
 }
 

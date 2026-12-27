@@ -108,13 +108,8 @@ type Fetcher struct {
 	client *http.Client
 
 	mu     sync.Mutex
-	robots map[string]robotsEntry // per scheme://host
+	robots robotsCache // per scheme://host
 	now    func() time.Time
-}
-
-type robotsEntry struct {
-	policy  robotsPolicy
-	fetched time.Time
 }
 
 // New builds the guarded fetcher.
@@ -136,8 +131,7 @@ func New() *Fetcher {
 // redirect/robots behavior, so what the tests prove is what production does.
 func newFetcher(transport http.RoundTripper) *Fetcher {
 	f := &Fetcher{
-		robots: map[string]robotsEntry{},
-		now:    time.Now,
+		now: time.Now,
 	}
 	f.client = &http.Client{
 		Timeout:   fetchTimeout,
@@ -340,7 +334,7 @@ func (f *Fetcher) pathAllowed(ctx context.Context, page *url.URL) (bool, error) 
 	origin := page.Scheme + "://" + page.Host
 
 	f.mu.Lock()
-	entry, cached := f.robots[origin]
+	entry, cached := f.robots.get(origin)
 	fresh := cached && f.now().Sub(entry.fetched) < robotsTTL
 	f.mu.Unlock()
 
@@ -351,7 +345,7 @@ func (f *Fetcher) pathAllowed(ctx context.Context, page *url.URL) (bool, error) 
 		}
 		entry = robotsEntry{policy: policy, fetched: f.now()}
 		f.mu.Lock()
-		f.robots[origin] = entry
+		f.robots.put(origin, policy, entry.fetched)
 		f.mu.Unlock()
 	}
 	return entry.policy.allows(robotsTarget(page)), nil
@@ -371,7 +365,7 @@ func (f *Fetcher) CrawlDelay(rawURL string) (time.Duration, bool) {
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	entry, cached := f.robots[parsed.Scheme+"://"+parsed.Host]
+	entry, cached := f.robots.get(parsed.Scheme + "://" + parsed.Host)
 	if !cached || entry.policy.crawlDelay <= 0 {
 		return 0, false
 	}

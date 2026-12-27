@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/settings"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/retentionscope"
 	"github.com/margince/margince/backend/internal/shared/ports/jurisdiction"
 )
 
@@ -59,22 +60,26 @@ func (s *RetentionService) WithCountry(country CountryReader) *RetentionService 
 }
 
 // errKeptByFloor reports that a row selected for destruction is shielded by
-// the floor in force now. A destructive executor returns it and its caller
+// the floor in force now, or by a legal hold. A destructive executor returns it and its caller
 // keeps the row.
 var errKeptByFloor = errors.New("privacy: the statutory floor in force now keeps this record")
 
-// refuseIfShieldedNow re-asks the floor for one activity inside the
+// refuseIfShieldedNow re-asks the holds and the floor for one activity inside the
 // destroying transaction. Selection and destruction run in different
 // transactions, so a jurisdiction change between them could otherwise destroy
-// mail the floor now in force protects.
+// mail the floor now in force protects. A hold placed since is read the same way.
 func (s *RetentionService) refuseIfShieldedNow(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
 	floor, err := ResolveFloorPolicy(ctx, tx, s.eraser.country)
 	if err != nil {
 		return err
 	}
 	floorCurrent, floorCarried := floor.sqlArgs()
+	if _, err := tx.Exec(ctx, retentionscope.LockHeldLinks("$1"), id); err != nil {
+		return fmt.Errorf("privacy: locking the records that can hold an activity: %w", err)
+	}
 	var shielded bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM activity a WHERE a.id = $1 AND `+handelsbriefShielded(2, 3)+`)`,
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM activity a WHERE a.id = $1 AND (`+handelsbriefShielded(2, 3)+
+		` OR `+retentionscope.HeldThroughAnyLink("a.id")+`))`,
 		id, floorCurrent, floorCarried).Scan(&shielded); err != nil {
 		return fmt.Errorf("privacy: re-checking the statutory floor before destroying a record: %w", err)
 	}

@@ -386,7 +386,7 @@ func SelectPurgeableContactsTx(
 		  FROM contact p
 		  JOIN contact_email pe ON pe.contact_id = p.id AND pe.archived_at IS NULL
 		 WHERE `+match+`
-		   AND p.archived_at IS NULL
+		   AND p.archived_at IS NULL AND NOT p.legal_hold
 		   AND EXISTS (
 		     SELECT 1 FROM activity a
 		       JOIN capture_import i ON i.activity_id = a.id AND i.user_id = $1

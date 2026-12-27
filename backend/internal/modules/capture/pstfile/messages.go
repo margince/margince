@@ -111,6 +111,11 @@ func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip, limit int, 
 		if *emitted++; *emitted > r.lim.MaxMessages {
 			return fmt.Errorf("%w: more than %d messages", ErrTooLarge, r.lim.MaxMessages)
 		}
+		// Past the budget each remaining message counts as damaged, undecoded,
+		// so a run over the file still ends.
+		if err := r.overread(); err != nil {
+			return fn(Message{FolderID: uint64(f.id), FolderPath: f.path, FolderSpecial: f.special, Damaged: fmt.Errorf("message %#x: %w", id, err)})
+		}
 		m, err := r.message(f, id)
 		if errors.Is(err, ErrDamaged) && !errors.Is(err, errShared) {
 			return fn(Message{FolderID: uint64(f.id), FolderPath: f.path, FolderSpecial: f.special, Damaged: fmt.Errorf("message %#x: %w", id, err)})

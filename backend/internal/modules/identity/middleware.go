@@ -174,6 +174,9 @@ func isOneSegmentCallback(path, prefix string) bool {
 // company, but they need no session.
 func (h Handlers) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if refuseForeignCookieWrite(w, r) {
+			return
+		}
 		ctx := r.Context()
 
 		_, err := h.svc.InstallationWorkspace(ctx)

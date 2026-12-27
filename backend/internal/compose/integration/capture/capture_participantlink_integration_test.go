@@ -101,6 +101,38 @@ func TestACcdContactIsFiledUnderTheirOwnRecord(t *testing.T) {
 	}
 }
 
+// The sender's copy carries the Bcc line, and a link is shown to every reader of
+// the message. So a blind-copied contact is filed under nothing, while a copied
+// one is.
+func TestABlindCopiedContactIsNotFiledUnder(t *testing.T) {
+	t.Parallel()
+	env := newCaptureEnv(t)
+	e, sync := env.e, env.sync
+	store := contacts.NewStore(e.DB())
+	cc, err := store.EnsureContactByEmail(contactCreator(e), "Cc Contact", "cc@partner.example", "manual", storekit.RefuseErased)
+	if err != nil {
+		t.Fatalf("seeding the cc'd contact: %v", err)
+	}
+	blind, err := store.EnsureContactByEmail(contactCreator(e), "Blind Contact", "blind@partner.example", "manual", storekit.RefuseErased)
+	if err != nil {
+		t.Fatalf("seeding the blind-copied contact: %v", err)
+	}
+
+	sync(t, []byte(strings.Join([]string{
+		"From: " + captureOwner, "To: buyer@partner.example", "Cc: cc@partner.example", "Bcc: blind@partner.example",
+		"Subject: offer", "Date: Wed, 04 Jun 2026 08:00:00 +0000", "Message-ID: <bcc1@myco.example>",
+		"Content-Type: text/plain", "", "hello", "",
+	}, "\r\n")))
+
+	filed := contactsFiledUnder(t, e, "bcc1@myco.example")
+	if !filedUnder(filed, cc) {
+		t.Fatalf("filed under %v, want the cc'd contact %s", filed, cc)
+	}
+	if filedUnder(filed, blind) {
+		t.Fatalf("filed under %v, which names the blind-copied contact %s to every reader", filed, blind)
+	}
+}
+
 // A SUPPRESSED sender is filed under nobody, whoever is copied on it.
 //
 // The ladder judged this sender infrastructure. Filing the message anyway would
