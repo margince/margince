@@ -248,6 +248,8 @@ func entryRoom(f Fact, j int, space room, beside map[string]bool) int {
 	switch {
 	case e.Open:
 		return space.open
+	case f.HistoryOnly:
+		return min(space.rest, 480)
 	case e.Keep && j < newestKept, j == 0 && f.Kind != leadKind:
 		return space.newest
 	case beside[f.ID] && j < newestKept:

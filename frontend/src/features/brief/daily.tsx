@@ -24,14 +24,13 @@ import { DailyDeals, DealsPage } from "./daily.deals";
 import { DailyClearDay } from "./daily.empty";
 import { DailyHead } from "./daily.head";
 import { DailyLeads, LeadsPage } from "./daily.leads";
-import { dailyFront, isClearDay, nextRows } from "./daily.model";
+import { dailyFront, isClearDay } from "./daily.model";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM, type DailyTab, dailyPageOf } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
 import { leadKey } from "./daily.quiet";
 import { PageOpening } from "./daily.section";
 import { type DealTasks, dealTasks, featuredTasks } from "./daily.tasks";
-import { useNextShown } from "./daily.upnext";
 import { DailyWeek } from "./daily.week";
 import { diaryNote, useCalendarRange } from "./daily.week.range";
 import { DailyMoved, DailyWin } from "./daily.win";
@@ -168,23 +167,7 @@ function FrontStory({
   front,
   doneForYou,
 }: FrontProps & Readonly<{ front: ReturnType<typeof dailyFront> }>) {
-  const t = useT();
-  const { locale } = useLocale();
   const paired = useHomeSectionFollows("pipeline", "work_queue");
-  const shown = useNextShown();
-  // A deal the lead already tells keeps its row and leaves its sentence out.
-  const told = useMemo(() => {
-    const { advice } = front;
-    const first = advice.state === "reviewed" ? advice.first : undefined;
-    return new Set(
-      [first, ...nextRows(front, t, locale).slice(0, shown)].flatMap((rec) => {
-        const deal =
-          rec?.deal ??
-          (rec?.entry?.kind === "deal" ? rec.entry.deal : undefined);
-        return deal ? [deal.id] : [];
-      }),
-    );
-  }, [front, shown, t, locale]);
   return (
     <DailyPriority
       data={data}
@@ -199,7 +182,6 @@ function FrontStory({
             read={read}
             tasks={tasks}
             priorities={front.priorities}
-            told={told}
           />
         )
       }

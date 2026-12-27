@@ -38,7 +38,6 @@ export type RowKit = Readonly<{
   /** The deal a mailed link selects. */
   linked: string | undefined;
   /** Deals the story or the list beside it already tells. */
-  told: ReadonlySet<string>;
 }>;
 
 type RowProps = Readonly<{ row: HomeDealRow; kit: RowKit }>;
@@ -152,10 +151,9 @@ function DealWords({ row, kit }: RowProps) {
 /** Whether a closed row leaves anything out, so that opening it shows more. */
 export function hasDetails(
   row: HomeDealRow,
-  { facts, told }: Pick<RowKit, "facts" | "told">,
+  { facts }: Pick<RowKit, "facts">,
 ): boolean {
   return (
-    told.has(row.id) ||
     !!row.expected_close_date ||
     !!row.stage_label ||
     !!facts.get(row.id)?.details.length
@@ -195,15 +193,9 @@ function DealVerbs({ row, kit }: RowProps) {
   );
 }
 
-/**
- * A deal on the front page: its name and amount, then one line of what it
- * asks and stands at. What the story above already tells is not told again;
- * the row opens to all of it.
- */
 export function FrontDeal({ row, kit }: RowProps) {
   const { t } = kit.words;
   const open = kit.opened.has(row.id);
-  const told = kit.told.has(row.id) && !open;
   const detailsId = useId();
   return (
     <li
@@ -233,16 +225,12 @@ export function FrontDeal({ row, kit }: RowProps) {
           </button>
         )}
       </div>
-      {!told && <DealWords row={row} kit={kit} />}
+      <DealWords row={row} kit={kit} />
       <div className="daily-deal-foot">
         <div className="daily-deal-facts">
           <DealCompany row={row} />
-          {!told && (
-            <>
-              <DealFacts row={row} kit={kit} />
-              <DealVerbs row={row} kit={kit} />
-            </>
-          )}
+          <DealFacts row={row} kit={kit} />
+          <DealVerbs row={row} kit={kit} />
         </div>
         <div className="daily-deal-figures">
           <HomeForecast row={row} words="plain" />

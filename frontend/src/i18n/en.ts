@@ -13898,7 +13898,8 @@ export const en = {
   "homeReview.messageFrom": "Review the message from {name}.",
   "homeReview.prepared": "AI review from {when}",
   "homeReview.pending": "No priority selected yet.",
-  "homeReview.partial": "Some priorities could not be reviewed.",
+  "homeReview.partial":
+    "AI reviewed part of your work. Check the Worklist for anything else due.",
   "overnightGrant.title": "Overnight preparation",
   "overnightGrant.label": "Prepare my Morning brief overnight",
   "overnightGrant.help":

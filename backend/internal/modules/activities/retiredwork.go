@@ -29,14 +29,17 @@ func closedDealWorkSQL(scope string) string {
  AND ` + onlyClosedDealsSQL("t", scope)
 }
 
-// An undated suggestion can outlive a sale. Keep the accepted task in the Worklist,
-// but stop promoting it once the deal closes. A later edit or deadline wins.
+// Keep the task on its record. Only retire an untouched suggestion from active work.
 func pastDealSuggestionSQL(ctx context.Context) string {
+	return "((" + storekit.TaskDueSQL("a") + ") IS NULL AND " + closedSuggestionSQL(ctx) + ")"
+}
+
+func closedSuggestionSQL(ctx context.Context) string {
 	if !auth.ReadGranted(ctx, "deal") {
 		return "false"
 	}
 	return `(a.kind='task' AND coalesce(a.source_system,'')='` + provenance.AcceptedRecommendationSource + `'
- AND a.version=1 AND (` + storekit.TaskDueSQL("a") + `) IS NULL AND a.remind_at IS NULL AND ` + onlyClosedDealsSQL("a", " AND d.closed_at >= a.occurred_at") + `)`
+ AND a.version=1 AND a.remind_at IS NULL AND ` + onlyClosedDealsSQL("a", " AND d.closed_at >= a.occurred_at") + `)`
 }
 
 func onlyClosedDealsSQL(alias, scope string) string {

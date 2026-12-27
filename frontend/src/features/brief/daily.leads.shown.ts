@@ -24,7 +24,14 @@ function quietCards(
     folded?.entries ?? prospects.filter((p) => reviewCopy(p.assessment_reason));
   if (full) return ordered;
   if (!quiet) return [];
-  return ordered.filter(salesCandidate).slice(0, LEADS_ON_FRONT);
+  const candidates = ordered.filter(salesCandidate);
+  const reviewed = candidates.filter(
+    (lead) =>
+      lead.next_attempt ||
+      lead.preview_basis ||
+      reviewCopy(lead.assessment_reason),
+  );
+  return (reviewed.length ? reviewed : candidates).slice(0, LEADS_ON_FRONT);
 }
 
 function salesCandidate(
