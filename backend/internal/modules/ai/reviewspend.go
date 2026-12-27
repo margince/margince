@@ -18,6 +18,7 @@ import (
 const (
 	homeFraming       = 2048
 	homeMonthMicroUSD = 3_000_000
+	homeReaderParam   = "reader"
 	homeMonthParam    = "month"
 )
 
@@ -51,7 +52,7 @@ func homeTurns(ctx context.Context, now time.Time, steps int, cost int64) (int, 
 	err := a.rates.db.Tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT COALESCE((
 			SELECT charged_microusd FROM home_review_spend
-			WHERE reader_id = @reader AND billing_month = @month), 0)`, pgx.NamedArgs{"reader": a.reader, homeMonthParam: homeMonth(now)}).Scan(&spent)
+			WHERE reader_id = @reader AND billing_month = @month), 0)`, pgx.NamedArgs{homeReaderParam: a.reader, homeMonthParam: homeMonth(now)}).Scan(&spent)
 	})
 	if err != nil {
 		return 0, fmt.Errorf("read Home balance: %w", err)
@@ -116,7 +117,7 @@ func (r *Router) reserveHome(ctx context.Context, task Task, route routeMeta, re
 					CASE WHEN s.billing_month = EXCLUDED.billing_month THEN s.charged_microusd ELSE 0 END
 			WHERE s.billing_month < EXCLUDED.billing_month OR
 				(s.billing_month = EXCLUDED.billing_month AND s.charged_microusd <= @balance)`,
-			pgx.NamedArgs{"reader": account.reader, homeMonthParam: hold.month, "amount": hold.amount, "balance": account.limit - hold.amount})
+			pgx.NamedArgs{homeReaderParam: account.reader, homeMonthParam: hold.month, "amount": hold.amount, "balance": account.limit - hold.amount})
 		if err != nil {
 			return fmt.Errorf("reserve Home spend: %w", err)
 		}
@@ -165,7 +166,7 @@ func (h homeHold) settle(ctx context.Context, out model.Response, callErr error)
 	billing = database.WithoutTransactionGuard(billing)
 	return h.account.rates.db.Tx(billing, func(tx pgx.Tx) error {
 		_, err := tx.Exec(billing, `UPDATE home_review_spend SET charged_microusd = charged_microusd + @delta
-			WHERE reader_id = @reader AND billing_month = @month`, pgx.NamedArgs{"delta": actual - h.amount, "reader": h.account.reader, homeMonthParam: h.month})
+			WHERE reader_id = @reader AND billing_month = @month`, pgx.NamedArgs{"delta": actual - h.amount, homeReaderParam: h.account.reader, homeMonthParam: h.month})
 		if err != nil {
 			return fmt.Errorf("settle Home spend: %w", err)
 		}
