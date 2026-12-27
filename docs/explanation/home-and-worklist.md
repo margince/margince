@@ -53,7 +53,7 @@ Home gives current work room before [older lead notes](../../backend/internal/sh
 
 The reviewer reads a lead without its own advice. Otherwise its last answer would look like new evidence. Home checks the lead facts and opens each saved record again with current permissions. Each [batch of leads](../../backend/internal/shared/homereview/leads.go) needs every record the reviewer opened for it. A changed record leaves other batches alone. If the saved review lacks that link, Home checks all its reads together.
 
-When the app archives or hides mail, Home checks the saved sources of each review at commit. The same check covers notes, changes to links and the loss of a participant. It follows records made from the message, such as a task. If the review used none of those records, the advice stays visible without a model call. The page still checks for new work.
+When the app archives or hides mail, Home checks the saved sources at commit. It checks notes, changes to links, the loss of a participant and tasks made from the message. Advice that used none of them stays visible without a model call, and the page still checks for new work. When an old report, model log or stored original expires, Home keeps the review. Erasing a source message removes choices that depend on it. Home checks the other choices against current records and keeps their order and time without text that could quote the message.
 
 Changing a domain for an outside company refreshes Home and keeps the reasons for the review. Removing a domain of the installation’s own company can narrow access to mail, so Home checks access again.
 
