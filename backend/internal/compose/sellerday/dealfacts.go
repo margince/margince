@@ -172,7 +172,7 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []comm
 	for _, a := range history {
 		e := touchEntry(&f, a, roleIn(openTasks, a, touchText), now.Location())
 		e.Open = justHeld(a, now)
-		e.Archived = !a.OccurredAt.IsZero() && a.OccurredAt.Before(now.AddDate(0, 0, -30)) && a.Kind != commonapi.ActivityKindTask
+		e.Archived = backgroundTouch(a, now)
 		if a.Kind == commonapi.ActivityKindTask {
 			e.Head += taskStatus(a, reader, now, record, filings[ids.UUID(a.Id)].assignee)
 		}
@@ -255,14 +255,29 @@ func quietDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []commo
 	return true
 }
 
+// A request or a promise can still be open after a long silence.
+func backgroundTouch(a commonapi.Activity, now time.Time) bool {
+	if a.OccurredAt.IsZero() || !a.OccurredAt.Before(now.AddDate(0, 0, -30)) {
+		return false
+	}
+	switch a.Kind {
+	case commonapi.ActivityKindNote, commonapi.ActivityKindMeeting, commonapi.ActivityKindCall:
+		return true
+	case commonapi.ActivityKindEmail:
+		return a.EmailSummary != nil && quietMail(a.EmailSummary)
+	}
+	return false
+}
+
+func quietMail(mail *commonapi.EmailSummary) bool {
+	return mail.DisplayStatus != commonapi.EmailAccessStatusWithheld && mail.Move == commonapi.EmailSummaryMoveNone
+}
+
 func quietSource(a commonapi.Activity) bool {
 	if a.Voice != nil && a.Voice.Author != nil && a.Voice.Author.IsReader {
 		return false
 	}
-	if mail := a.EmailSummary; mail != nil && (mail.DisplayStatus == commonapi.EmailAccessStatusWithheld || mail.Move != commonapi.EmailSummaryMoveNone) {
-		return false
-	}
-	return true
+	return a.EmailSummary == nil || quietMail(a.EmailSummary)
 }
 
 func reviewFilings(ctx context.Context, tx pgx.Tx, in *homereview.Input, keys []ids.UUID, touches map[ids.UUID]activities.DealActivityList, owners []ids.UserID, reader ids.UUID, now time.Time) (map[ids.UUID]filing, map[ids.UUID]string, error) {

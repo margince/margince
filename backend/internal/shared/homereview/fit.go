@@ -300,18 +300,14 @@ func entryRoom(f Fact, j int, space room, beside map[string]bool) int {
 		return space.open
 	case f.HistoryOnly:
 		return min(space.rest, 320)
-	case e.Archived && f.Kind == dealKind && !beside[f.ID] && !f.Obligation && f.Due == "" && f.ReaderRole != "" && f.WaitingUntil == "":
-		if f.ReaderRole != "account_owner" {
-			if j < newestKept {
-				return min(space.newest, 800)
-			}
-			return min(space.rest, 240)
+	case e.Keep && j < newestKept:
+		return space.newest
+	case e.Archived && space != rooms[0] && !beside[f.ID] && !f.Obligation && f.Due == "" && f.ReaderRole != "" && f.WaitingUntil == "":
+		if j < newestKept {
+			return min(space.newest, 800)
 		}
-		if j == 0 {
-			return min(space.newest, 360)
-		}
-		return min(space.rest, 120)
-	case e.Keep && j < newestKept, j == 0 && f.Kind != leadKind:
+		return min(space.rest, termsRunes)
+	case j == 0 && f.Kind != leadKind:
 		return space.newest
 	case beside[f.ID] && j < newestKept:
 		return max(space.rest, termsRunes)
