@@ -162,6 +162,20 @@ func TestOnlyAReaderOfTheClosedDealStopsSeeingTheSuggestionOnHome(t *testing.T) 
 	check := func(ctx context.Context, past bool) {
 		t.Helper()
 		if err := store.tx(ctx, func(tx pgx.Tx) error {
+			day := row.OccurredAt.AddDate(0, 0, 1)
+			items, _, err := ListActivitiesTx(ctx, tx, ListActivitiesInput{WorklistAsOf: &day, OpenAndDueBy: &day, IncludeEmailRequests: true, ReadableOnly: true})
+			if err != nil {
+				return err
+			}
+			shown := false
+			for _, item := range items {
+				if ids.UUID(item.Id) == task {
+					shown = true
+				}
+			}
+			if shown == past {
+				t.Errorf("Worklist should omit suggestion=%t, shown=%t", past, shown)
+			}
 			sources, err := HomeSourcesTx(ctx, tx, []ids.UUID{task}, false)
 			if err != nil {
 				return err
@@ -169,7 +183,7 @@ func TestOnlyAReaderOfTheClosedDealStopsSeeingTheSuggestionOnHome(t *testing.T) 
 			if row, ok := sources[task]; !ok || row.PastDealSuggestion != past || row.TaskDone {
 				t.Errorf("saved review should omit suggestion=%t, got %+v", past, row)
 			}
-			tasks, _, err := store.ListOpenTasksTx(ctx, tx, ListOpenTasksInput{ForHomeReview: true})
+			tasks, _, err := store.ListOpenTasksTx(ctx, tx, ListOpenTasksInput{ExcludePastSuggestions: true})
 			if err != nil {
 				return err
 			}

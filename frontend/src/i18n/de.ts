@@ -14049,7 +14049,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "homeReview.prepared": "KI-Einschätzung vom {when}",
   "homeReview.pending": "Es gibt noch keine Empfehlung.",
   "homeReview.partial":
-    "Die KI hat einen Teil deiner Aufgaben geprüft. Weitere fällige Aufgaben findest du in der Arbeitsliste.",
+    "Die KI hat nicht alles geprüft. Einzelne Deals, Leads oder Aufgaben können fehlen.",
   "overnightGrant.title": "Vorbereitung über Nacht",
   "overnightGrant.label": "Meinen Morgenbericht über Nacht vorbereiten",
   "overnightGrant.help":

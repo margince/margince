@@ -13899,7 +13899,7 @@ export const en = {
   "homeReview.prepared": "AI review from {when}",
   "homeReview.pending": "No priority selected yet.",
   "homeReview.partial":
-    "AI reviewed part of your work. Check the Worklist for anything else due.",
+    "The AI review is incomplete. Some deals, leads or tasks may be missing.",
   "overnightGrant.title": "Overnight preparation",
   "overnightGrant.label": "Prepare my Morning brief overnight",
   "overnightGrant.help":

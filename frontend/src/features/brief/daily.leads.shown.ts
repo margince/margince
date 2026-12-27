@@ -25,13 +25,26 @@ function quietCards(
   if (full) return ordered;
   if (!quiet) return [];
   const candidates = ordered.filter(salesCandidate);
-  const reviewed = candidates.filter(
+  const priority = candidates.filter(
     (lead) =>
       lead.next_attempt ||
       lead.preview_basis ||
       reviewCopy(lead.assessment_reason),
   );
-  return (reviewed.length ? reviewed : candidates).slice(0, LEADS_ON_FRONT);
+  if (!priority.length) {
+    const history = ordered.filter(
+      (lead) =>
+        lead.lead_engagement === "colleague" &&
+        !nonBuyer(lead) &&
+        reviewCopy(lead.assessment_reason),
+    );
+    history.sort((a, b) =>
+      (b.arrived_at ?? "").localeCompare(a.arrived_at ?? ""),
+    );
+    priority.push(...history.slice(0, LEADS_ON_FRONT));
+  }
+  const rest = candidates.filter((lead) => !priority.includes(lead));
+  return [...priority, ...rest].slice(0, LEADS_ON_FRONT);
 }
 
 function salesCandidate(
