@@ -123,6 +123,9 @@ func (r *Review) selectFacts(in Input) ([]Fact, error) {
 	return rows, nil
 }
 
+// HistoryOnly lets the budget reserve the last dollars for active work.
+func (r *Review) HistoryOnly() bool { return r.fillingHistory }
+
 // An unchanged day can finish an import without re-ranking work. Only past
 // notes may remain: they cannot create priorities or change another decision.
 func (r *Review) historyOnlyUpdate(prior map[string]*Decision, quiet []string) bool {
@@ -150,18 +153,9 @@ func (r *Review) historyOnlyUpdate(prior map[string]*Decision, quiet []string) b
 // the full stable roster so edits and reuse cannot keep resetting the queue.
 func (r *Review) limitLeads(quiet []string) {
 	const batch = 24
-	current := 0
-	for _, id := range quiet {
-		if !r.facts[id].HistoryOnly {
-			current++
-		}
-	}
-	other := len(r.input.Facts) - len(r.reused) - len(quiet)
-	// Fill at most half a batch with old imports. On a full day let live work
-	// take the space first, while still advancing through the archive.
-	const minHistory = 2
-	limit := min(batch, max(current+minHistory, min(batch/2, batch-other-minHistory)))
-	if len(quiet) <= limit {
+	// Let short histories share a review with live work. The evidence fitter
+	// sheds old notes first if they would crowd out a buyer's request.
+	if len(quiet) <= batch {
 		return
 	}
 	r.input.Partial = true
@@ -169,11 +163,17 @@ func (r *Review) limitLeads(quiet []string) {
 	for _, id := range quiet {
 		pending[id] = true
 	}
-	left := limit
+	left := batch
 	take := func(id string) {
 		if left > 0 && pending[id] {
 			delete(pending, id)
 			left--
+		}
+	}
+	current := 0
+	for _, id := range quiet {
+		if !r.facts[id].HistoryOnly {
+			current++
 		}
 	}
 	reserved := 0
@@ -184,7 +184,7 @@ func (r *Review) limitLeads(quiet []string) {
 			}
 		}
 		if p.Partial {
-			reserved = limit - min(current, batch-4)
+			reserved = batch - min(current, batch-4)
 			r.leadOffset = max(0, p.LeadOffset)
 		}
 	}
@@ -240,6 +240,15 @@ func (f Fact) labelSavings() int {
 // Cut again after a drop so another copy gets the text of a dropped message.
 func (r *Review) fit(rows []Fact) ([]Fact, error) {
 	limit := EvidenceLimit
+	// Bound the link index before allocating labels. A fact label is no
+	// longer than the six bytes already allowed for its record alias.
+	index := linkedWork(rows)
+	if len(index) > 0 {
+		limit -= len(`"LinkedWork":{},`)
+	}
+	for _, links := range index {
+		limit -= 12 + 9*len(links)
+	}
 	for _, f := range rows {
 		limit += f.labelSavings()
 	}
@@ -416,4 +425,34 @@ func (f Fact) checkDates() error {
 		}
 	}
 	return nil
+}
+
+// Tell the reviewer where a record's work appears, without deciding whether
+// the same buyer is asking for two different things. Only use admitted labels.
+func linkedWork(rows []Fact) map[string][]string {
+	byRecord := map[string][]string{}
+	for _, f := range rows {
+		if f.Kind == dealKind || f.Kind == leadKind {
+			continue
+		}
+		for _, key := range []string{f.Record, f.SourceActivity} {
+			if key != "" {
+				byRecord[key] = append(byRecord[key], f.ID)
+			}
+		}
+	}
+	links := map[string][]string{}
+	for _, f := range rows {
+		if f.Kind != dealKind && f.Kind != leadKind {
+			continue
+		}
+		for _, key := range f.sources() {
+			for _, id := range byRecord[key] {
+				if !slices.Contains(links[f.ID], id) {
+					links[f.ID] = append(links[f.ID], id)
+				}
+			}
+		}
+	}
+	return links
 }

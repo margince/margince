@@ -16,12 +16,19 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
-var handoffWords = struct{ Check, Refusal, Thread, FollowUp, Unreviewed langcopy.Phrase }{Unreviewed: langcopy.Phrase{
+var handoffWords = struct{ Check, Refusal, Thread, Task, TaskSubject, ThreadSubject, FollowUp, Unreviewed langcopy.Phrase }{Unreviewed: langcopy.Phrase{
 	En: "This item could not be reviewed. Check the latest activity before acting.",
 	De: "Dieser Eintrag konnte nicht geprüft werden. Prüfe zuerst die letzten Aktivitäten.",
 	Vi: "Mục này chưa được đánh giá. Hãy xem hoạt động mới nhất trước khi hành động.",
+}, Task: langcopy.Phrase{
+	En: "the linked task", De: "der verknüpften Aufgabe", Vi: "công việc liên kết",
+}, TaskSubject: langcopy.Phrase{
+	En: "The linked task", De: "Die verknüpfte Aufgabe", Vi: "Công việc liên kết",
+}, ThreadSubject: langcopy.Phrase{
+	En: "This email thread", De: "Dieser E-Mail-Verlauf", Vi: "Chuỗi email này",
 }, Thread: langcopy.Phrase{
 	En: "this email thread", De: "diesem E-Mail-Verlauf", Vi: "chuỗi email này",
 }, Check: langcopy.Phrase{
@@ -194,26 +201,43 @@ func (r *Review) recordedTask(d Decision, f Fact) Decision {
 	return d
 }
 
-// Home already names the deal owner. Only drop a complete ownership clause
-// that matches the record and leaves a separate explanation.
-// A trailing cross-reference in a supporting note need not force a
-// new ranking. Leave any other label for the ordinary leak check.
+// Resolve only a single verified link in a supporting note. All other
+// references go through the ordinary identifier check.
 func (r *Review) supportingNote(d Decision, f Fact) string {
 	why := d.dealBrief(f)
-	if f.Thread == "" || f.Obligation || (d.Action != routineAction && d.Action != skipAction) {
+	if f.Obligation || (d.Action != routineAction && d.Action != skipAction) {
 		return why
 	}
-	text := strings.TrimSuffix(why, ".")
-	at := strings.LastIndexByte(text, ' ') + 1
-	if at > 0 {
-		id, ok := r.ids.ID(text[at:])
-		if ok && id != f.ID && r.facts[id].Thread == f.Thread {
-			return text[:at] + langcopy.For(r.input.Language).Say(handoffWords.Thread) + why[len(text):]
-		}
+	ref, ok := r.ids.refs.NamedIn(why)
+	if !ok || strings.Count(why, ref) != 1 {
+		return why
 	}
-	return why
+	id, ok := r.ids.ID(ref)
+	if !ok || id == f.ID {
+		return why
+	}
+	linked := r.facts[id]
+	var subject, object langcopy.Phrase
+	switch {
+	case f.Kind == dealKind && linked.Kind == taskKind && f.Record != "" && linked.Record == f.Record:
+		subject, object = handoffWords.TaskSubject, handoffWords.Task
+	case f.Thread != "" && linked.Thread == f.Thread:
+		subject, object = handoffWords.ThreadSubject, handoffWords.Thread
+	default:
+		return why
+	}
+	words := langcopy.For(r.input.Language)
+	before, after, _ := strings.Cut(why, ref)
+	if before == "" {
+		return words.Say(subject) + after
+	}
+	if words.Lang() == textlang.German && !strings.HasSuffix(before, " in ") && !strings.HasSuffix(before, " aus ") && !strings.HasSuffix(before, " mit ") {
+		return why
+	}
+	return before + words.Say(object) + after
 }
 
+// The card already names the owner. Keep the explanation after that clause.
 func (d Decision) dealBrief(f Fact) string {
 	owner, colleague := strings.CutPrefix(f.Owner, "colleague ")
 	if !colleague || owner == "" || f.Kind != dealKind || d.Action != routineAction {

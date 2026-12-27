@@ -229,3 +229,16 @@ func TestQuietImportRetainsOnlyTheProvenLeadFromAMixedReview(t *testing.T) {
 		}
 	}
 }
+
+func TestQuietDealKeepsItsCitedReasonWithoutCreatingWork(t *testing.T) {
+	in, now := reviewedDeal(t)
+	in.Prior = nil
+	review, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"skip","why":"Buyer paused spending.","evidence":"r2"}]}`))
+	if err != nil || out.Partial || out.First != "" || len(out.Decisions) != 1 || out.Decisions[0].Action != routineAction || out.Decisions[0].Why != "Buyer paused spending." || out.Decisions[0].Evidence != in.Facts[0].Entries[0].Record {
+		t.Fatalf("quiet deal: %+v %v", out, err)
+	}
+}

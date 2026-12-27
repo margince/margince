@@ -30,6 +30,18 @@ func (r *Router) AdmitHomeReview(ctx context.Context, rates *RateStore, running 
 		}
 	}
 	steps, room := reviewRoom(prices, perStep, steps, least, want)
+	var cost int64
+	for _, rate := range prices {
+		cost = max(cost, reviewCost(rate, perStep*steps, room))
+	}
+	turns, err := homeTurns(ctx, r.now(), steps, cost)
+	if err != nil {
+		return 0, 0, err
+	}
+	if turns < steps {
+		steps = turns
+		room = min(room, least)
+	}
 	if room < least {
 		return 0, 0, errors.New("the review exceeds its cost ceiling")
 	}

@@ -7803,6 +7803,14 @@ public.home_review_pkey CREATE UNIQUE INDEX home_review_pkey ON public.home_revi
 public.home_review_proof(review jsonb) secdef=false cfg=- acl=- 
     SELECT jsonb_build_object('Access',review->'Access','Advice',jsonb_typeof(review->'Decisions'->0)='object')
 
+public.home_review_spend acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.home_review_spend.billing_month date NOT NULL gen=- def=-
+public.home_review_spend.charged_microusd bigint NOT NULL gen=- def=-
+public.home_review_spend.home_review_spend_charged_microusd_check CHECK ((charged_microusd >= 0))
+public.home_review_spend.home_review_spend_pkey PRIMARY KEY (reader_id)
+public.home_review_spend.home_review_spend_reader_id_fkey FOREIGN KEY (reader_id) REFERENCES app_user(id) ON DELETE CASCADE
+public.home_review_spend.reader_id uuid NOT NULL gen=- def=-
+public.home_review_spend_pkey CREATE UNIQUE INDEX home_review_spend_pkey ON public.home_review_spend USING btree (reader_id)
 public.home_review_validation acl=margince_owner=arwdDxt/margince_owner,margince_app=ard/margince_owner rls=false force=false
 public.home_review_validation.ai_call_id uuid NOT NULL gen=- def=-
 public.home_review_validation.fact_kind character varying(24) NOT NULL gen=- def=-
