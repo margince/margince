@@ -226,11 +226,15 @@ func TestHomeUsesTheReviewedResponseOnceAndKeepsTheDrawing(t *testing.T) {
 	promise := task
 	promise.Id, promise.SourceRecord = drawing.String(), aboutRecord("activity", ids.NewV7())
 	waiting := briefapi.WorklistItem{Source: sourceWaiting, Id: mail.String(), Subject: task.Subject, Consequence: buyerWaits, Level: levelWaiting}
-	row := commonapi.HomeDealRow{Id: openapi_types.UUID(deal), State: commonapi.HomeDealRowStateActNow, CountsForToday: true,
+	row := commonapi.HomeDealRow{
+		Id: openapi_types.UUID(deal), State: commonapi.HomeDealRowStateActNow, CountsForToday: true,
 		Action: &commonapi.HomeDealAction{Kind: commonapi.HomeDealActionKindCreateTask},
-		Source: commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindRequest, Ref: task.SourceRecord}}
-	home := briefapi.HomeDeals{Deals: []commonapi.HomeDealRow{row}, OtherWork: []briefapi.WorklistItem{waiting, promise, task},
-		Plan: &briefapi.HomePlan{Items: []briefapi.HomeDecision{{Obligation: workObligation(task), Action: briefapi.HomeDecisionActionAct}}}}
+		Source: commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindRequest, Ref: task.SourceRecord},
+	}
+	home := briefapi.HomeDeals{
+		Deals: []commonapi.HomeDealRow{row}, OtherWork: []briefapi.WorklistItem{waiting, promise, task},
+		Plan: &briefapi.HomePlan{Items: []briefapi.HomeDecision{{Obligation: workObligation(task), Action: briefapi.HomeDecisionActionAct}}},
+	}
 	linkRequestTasks(&home, nil, time.UTC)
 	action := home.Deals[0].Action
 	if action.Kind != commonapi.HomeDealActionKindOpenTask || action.TaskId == nil || action.TaskId.String() != task.Id {

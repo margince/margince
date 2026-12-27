@@ -329,7 +329,9 @@ it("keeps the lead count and directory available when every import is bare", asy
   renderHome();
   await screen.findByText(/Without assessment: 1/);
   expect(screen.queryByRole("link", { name: /No signal/ })).toBeNull();
-  expect(screen.getByRole("button", { name: "See all leads" })).toBeEnabled();
+  expect(
+    screen.getByRole("button", { name: en["daily.leads.seeAll"] }),
+  ).toBeEnabled();
 });
 
 it.each([
