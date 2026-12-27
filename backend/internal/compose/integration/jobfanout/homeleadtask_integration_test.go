@@ -87,7 +87,7 @@ func TestHomeReviewQuotingALeadsTaskGoesWithTheMessageTheTaskCameFrom(t *testing
 	reviewWriter(t, re)(`UPDATE activity SET archived_at=now() WHERE id=@id`, pgx.NamedArgs{"id": message})
 	checkAdvice(t, re, now, hiddenAdvice, 1)
 	purgeActivity(t, re, ids.MustParse(message), privacy.PurgeMailboxDeletion)
-	assertReviewRemoved(t, re)
+	assertReviewProseScrubbed(t, re)
 }
 
 func TestHomeReviewKeepsAdviceBeyondTheQuietCardWindow(t *testing.T) {

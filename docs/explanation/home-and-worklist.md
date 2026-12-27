@@ -55,6 +55,8 @@ The reviewer reads a lead without its own advice. Otherwise its last answer woul
 
 When the app archives or hides mail, Home checks the saved sources of each review at commit. The same check covers notes, changes to links and the loss of a participant. It follows records made from the message, such as a task. If the review used none of those records, the advice stays visible without a model call. The page still checks for new work.
 
+When an old report, model log or stored original expires, Home keeps the review. Erasing a source message removes the choices that depend on it. The model can quote that message in other answers from the same review. Home keeps the time and order of the remaining choices and checks their current records before showing them. It leaves other readers’ reviews alone if they did not use the message.
+
 Changing a domain for an outside company refreshes Home and keeps the reasons for the review. Removing a domain of the installation’s own company can narrow access to mail, so Home checks access again.
 
 A change to access can hide a shared answer because it can quote several records. The `priority_only` field tells the page and the PDF to use current record details when only the order is safe. Home fetches the review again when the activity feed reports completion, the connection returns or you return to a tab with dated advice. The [plan](../../backend/internal/compose/attention/homeplan.go) checks each source before the page limits the cards. The [saved order](../../backend/internal/compose/sellerday/order.go) keeps the time and references without the words. A withdrawal clears the order.

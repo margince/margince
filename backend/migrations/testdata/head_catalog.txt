@@ -2132,13 +2132,13 @@ public.audit_log.before jsonb gen=- def=-
 public.audit_log.entity_id uuid NOT NULL gen=- def=-
 public.audit_log.entity_type text NOT NULL gen=- def=-
 public.audit_log.evidence jsonb gen=- def=-
-public.audit_log.forget_home_on_scrub CREATE TRIGGER forget_home_on_scrub AFTER INSERT ON public.audit_log FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase'::text, 'anonymize'::text, 'restrict'::text]))) EXECUTE FUNCTION forget_home_reviews()
-public.audit_log.home_read_fence_scrub CREATE TRIGGER home_read_fence_scrub AFTER INSERT ON public.audit_log FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase'::text, 'anonymize'::text, 'restrict'::text]))) EXECUTE FUNCTION advance_home_read_fence()
+public.audit_log.forget_home_on_scrub CREATE TRIGGER forget_home_on_scrub AFTER INSERT ON public.audit_log FOR EACH ROW WHEN (home_scrub_required(new.action, new.entity_type, new.actor_type, new.evidence)) EXECUTE FUNCTION forget_home_reviews()
+public.audit_log.home_read_fence_scrub CREATE TRIGGER home_read_fence_scrub AFTER INSERT ON public.audit_log FOR EACH ROW WHEN (home_scrub_required(new.action, new.entity_type, new.actor_type, new.evidence)) EXECUTE FUNCTION advance_home_read_fence()
 public.audit_log.id uuid NOT NULL gen=- def=uuidv7()
 public.audit_log.occurred_at timestamp with time zone NOT NULL gen=- def=now()
 public.audit_log.on_behalf_of uuid gen=- def=-
 public.audit_log.passport_id uuid gen=- def=-
-public.audit_log.scrub_home_priority_order CREATE TRIGGER scrub_home_priority_order AFTER INSERT ON public.audit_log FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase'::text, 'anonymize'::text, 'restrict'::text]))) EXECUTE FUNCTION scrub_home_priority_order()
+public.audit_log.scrub_home_priority_order CREATE TRIGGER scrub_home_priority_order AFTER INSERT ON public.audit_log FOR EACH ROW WHEN (home_scrub_required(new.action, new.entity_type, new.actor_type, new.evidence)) EXECUTE FUNCTION scrub_home_priority_order()
 public.audit_log.source_xid xid8 gen=- def=pg_current_xact_id()
 public.audit_log.trg_audit_no_mutate CREATE TRIGGER trg_audit_no_mutate BEFORE DELETE OR UPDATE ON public.audit_log FOR EACH ROW EXECUTE FUNCTION audit_log_immutable()
 public.audit_log_immutable() secdef=false cfg=- acl=- 
@@ -7293,11 +7293,18 @@ BEGIN
         END IF;
         -- A publisher either finishes before this check or sees the new cursor.
         LOCK TABLE home_review IN SHARE ROW EXCLUSIVE MODE;
-        -- The eraser binds these audits to the same locked message as the
-        -- reporting barrier. Unmapped scrubs must still forget every plan.
+        -- Reviews predating the separate order need the save trigger before
+        -- their text goes. Never recreate a choice already removed from an order.
+        IF TG_TABLE_NAME <> 'home_review_pending_mail' THEN
+            UPDATE home_review h SET cursor_hash = h.cursor_hash
+             WHERE h.result ? 'continuity' AND NOT EXISTS (
+                SELECT FROM home_priority_order o WHERE o.user_id = h.user_id
+             );
+        END IF;
+        -- An activity can be erased by retention without a mailbox purge.
         IF TG_TABLE_NAME = 'audit_log' THEN
             message_id := NEW.evidence->>'message_purge_id';
-            IF NEW.entity_type = 'activity' AND NEW.evidence->>'purge_reason' = 'hidden_noise' THEN
+            IF NEW.entity_type = 'activity' THEN
                 message_id := NEW.entity_id;
             END IF;
             IF NEW.action = 'erase' AND message_id IS NOT NULL AND
@@ -7325,12 +7332,15 @@ BEGIN
                 UPDATE home_review SET result = result - 'Access'
                  WHERE result ? 'Access' AND home_review_depends_on(result, affected_ids);
             ELSE
-                DELETE FROM home_review
-                 WHERE home_review_depends_on(result, array_append(affected_ids, erased_id::text));
+                -- Shared prose can quote any message in the prompt. Keep the dated
+                -- order separately and never feed a scrubbed answer to the model.
+                UPDATE home_review SET result = '{"scrubbed":true}', next_at = reviewed_at
+                 WHERE result <> '{"scrubbed":true}'::jsonb AND home_review_depends_on(result, array_append(affected_ids, erased_id::text));
             END IF;
             RETURN NULL;
         END IF;
-        DELETE FROM home_review;
+        UPDATE home_review SET result = '{"scrubbed":true}', next_at = reviewed_at
+         WHERE result <> '{"scrubbed":true}'::jsonb;
     END IF;
     RETURN NULL;
 END
@@ -7838,6 +7848,12 @@ public.home_review_validation.reason_chars integer NOT NULL gen=- def=-
 public.home_review_validation.rule character varying(48) NOT NULL gen=- def=-
 public.home_review_validation.turn integer NOT NULL gen=- def=-
 public.home_review_validation_pkey CREATE UNIQUE INDEX home_review_validation_pkey ON public.home_review_validation USING btree (ai_call_id, ordinal)
+public.home_scrub_required(verb text, subject_type text, actor_kind text, proof jsonb) secdef=false cfg=- acl=- SELECT verb IN ('erase', 'anonymize', 'restrict') AND (
+        verb = 'erase' AND actor_kind = 'system'
+        AND subject_type IN ('deal_risk_day', 'report_edition', 'ai_call_payload', 'raw_capture')
+        AND proof->>'retention_action' = 'erase' AND proof->>'policy' IS NOT NULL
+    ) IS NOT TRUE
+
 public.idempotency_key acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.idempotency_key storage=autovacuum_vacuum_scale_factor=0.02,autovacuum_analyze_scale_factor=0.02 toast=autovacuum_vacuum_scale_factor=0.02
 public.idempotency_key.attempt_id uuid NOT NULL gen=- def=uuidv7()
@@ -11792,12 +11808,12 @@ DECLARE
     message_id uuid;
     removed text[];
 BEGIN
-    IF NEW.entity_type IN ('activity','contact','company','lead','deal','project') AND NEW.entity_id IS NOT NULL THEN
-        message_id := NEW.entity_id;
-    ELSIF NEW.entity_type='attachment' AND NEW.evidence->>'message_purge_id' IS NOT NULL THEN
+    IF NEW.entity_type='attachment' AND NEW.evidence->>'message_purge_id' IS NOT NULL THEN
         message_id := NEW.evidence->>'message_purge_id';
     ELSE
-        DELETE FROM home_priority_order;
+        message_id := NEW.entity_id;
+    END IF;
+    IF message_id IS NULL THEN
         RETURN NULL;
     END IF;
     WITH RECURSIVE affected(id) AS (
