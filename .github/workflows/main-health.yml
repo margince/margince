@@ -168,6 +168,7 @@ jobs:
           # Always, since the integration lane and the sonar job always run here.
           UNIT_COVERDIR: ${{ matrix.unit-cover == 'on' && format('{0}/unit-covdata', runner.temp) || '' }}
           GATES_GOMEMLIMIT: 6GiB
+          GATES_PARTS: all
         run: make check-backend CHECK_LEGS="${{ matrix.legs }}" CHECK_TREE_GATES="${{ matrix.tree-gates }}" CHECK_GENERATOR_GATES="${{ matrix.generator-gates }}" LINT_BASE_PART="${{ matrix.lint-base-part }}"
       # `error`, not ci.yml's `ignore`. There the artifact is optional because a
       # frontend-only pull request legitimately never runs this job; here the
