@@ -115,7 +115,7 @@ func (s *Store) ListDeliveries(
 			if err != nil {
 				return err
 			}
-			out = append(out, d)
+			out = append(out, deliveryForReader(ctx, d))
 		}
 		if err := rows.Err(); err != nil {
 			return err

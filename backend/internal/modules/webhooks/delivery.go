@@ -12,6 +12,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -143,7 +144,8 @@ func (d *Deliverer) HandleEvent(ctx context.Context, env kevents.Envelope) error
 			return fmt.Errorf("webhooks: marshaling envelope %s: %w", env.EventID, err)
 		}
 	}
-	rows := renderFor(visible, body)
+	rows, maskErr := d.rowsForOwners(wsCtx, wire, body, visible)
+	visErr = errors.Join(visErr, maskErr)
 	for _, r := range rows {
 		if r.renderError != "" {
 			d.log.Warn("webhooks: parking a delivery whose body could not be rendered",
@@ -413,7 +415,7 @@ func (d *Deliverer) post(ctx context.Context, t attemptTarget) outcome {
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, t.targetURL, bytes.NewReader(t.payload))
 	if err != nil {
-		return outcome{failure: "building request: " + err.Error()}
+		return outcome{failure: buildFailedPrefix + transportCause(err)}
 	}
 	// ts is minted fresh for THIS attempt (not the delivery's original enqueue
 	// time): Standard Webhooks' replay defense depends on the timestamp
@@ -447,7 +449,7 @@ func (d *Deliverer) post(ctx context.Context, t attemptTarget) outcome {
 
 	resp, err := d.client.Do(req)
 	if err != nil {
-		return outcome{failure: "request failed: " + err.Error()}
+		return outcome{failure: requestFailedPrefix + transportCause(err)}
 	}
 	defer func() {
 		//craft:ignore swallowed-errors draining the capped body to reuse the connection; a read error here has no recovery and the outcome is already decided
@@ -460,6 +462,21 @@ func (d *Deliverer) post(ctx context.Context, t attemptTarget) outcome {
 		return outcome{statusCode: resp.StatusCode}
 	}
 	return outcome{statusCode: resp.StatusCode, failure: fmt.Sprintf("endpoint returned %d", resp.StatusCode)}
+}
+
+// The prefixes of the failures whose cause comes from net/http.
+const (
+	buildFailedPrefix   = "building request: "
+	requestFailedPrefix = "request failed: "
+)
+
+// transportCause is a send error without the address. A *url.Error carries the
+// whole target URL, whose path or query can be the receiver's credential.
+func transportCause(err error) string {
+	if addressed, ok := errors.AsType[*url.Error](err); ok {
+		return addressed.Err.Error()
+	}
+	return err.Error()
 }
 
 // systemContext binds a system principal for a bus-driven (non-request) write,

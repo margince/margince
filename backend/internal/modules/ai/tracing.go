@@ -184,11 +184,18 @@ func (r *Router) attemptLadder(ctx context.Context, b *binding, lc *logicalCall,
 		if err := r.walkSpent(lc, task); i == 0 && err != nil {
 			return model.Response{}, "", false, err
 		}
+		hold, reserveErr := r.reserveHome(ctx, task, b.routeMeta[t], req, r.now())
+		if reserveErr != nil {
+			return model.Response{}, "", false, errors.Join(errHomeReservation, reserveErr, lastErr)
+		}
 		// Each rung gets its own deadline, so one slow host spends at most its share.
 		callCtx, cancel := r.tryContext(ctx, r.tryTimeout(lc, task))
 		lc.dispatched = true
 		out, callErr := b.clients[t].Complete(callCtx, req)
 		cancel()
+		if settleErr := hold.settle(ctx, out, callErr); settleErr != nil {
+			r.log.ErrorContext(ctx, "Home spend reservation retained", "error", settleErr)
+		}
 		if callErr != nil {
 			// A rung whose provider is blocked made no call: it is skipped, not
 			// traced or metered as a failure of this request, and it never

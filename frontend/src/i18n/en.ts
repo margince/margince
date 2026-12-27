@@ -13898,7 +13898,8 @@ export const en = {
   "homeReview.messageFrom": "Review the message from {name}.",
   "homeReview.prepared": "AI review from {when}",
   "homeReview.pending": "No priority selected yet.",
-  "homeReview.partial": "Some priorities could not be reviewed.",
+  "homeReview.partial":
+    "The AI review is incomplete. Some deals, leads or tasks may be missing.",
   "overnightGrant.title": "Overnight preparation",
   "overnightGrant.label": "Prepare my Morning brief overnight",
   "overnightGrant.help":
@@ -27854,6 +27855,9 @@ export const en = {
     "{name}, any update on “{task}” for {deal}? What’s the next step?",
   "daily.check.question":
     "{name}, where do things stand on {deal}? What’s the next step?",
+  "daily.check.history": "Review deal history",
+  "daily.leads.qualify":
+    "Unassessed prospects. Check their past conversations for a buying need before reaching out.",
   "daily.check.with": "Check with {name}",
   "daily.check.copy": "Copy for private discussion",
   "daily.check.both": "Copy both checks",
@@ -27958,7 +27962,7 @@ export const en = {
   "daily.leads.task": "An open task is linked to this lead.",
   "daily.leads.inquiry": "Recent inquiry. Read the conversation for context.",
   "daily.leads.revisit": "Previous commercial interest",
-  "daily.leads.lastActivity": "Last activity in {year}",
+  "daily.leads.lastActivity": "Activity in {year}",
   "daily.leads.shared": "Shared email · {date}",
   "daily.leads.recipient":
     "This lead was a recipient. No later reply from them is on record.",

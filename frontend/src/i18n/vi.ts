@@ -13647,7 +13647,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "homeReview.messageFrom": "Xem tin nhắn của {name}.",
   "homeReview.prepared": "AI đã đánh giá lúc {when}",
   "homeReview.pending": "Chưa chọn việc ưu tiên.",
-  "homeReview.partial": "Một số ưu tiên chưa được xem xét.",
+  "homeReview.partial":
+    "AI chưa xem xét hết. Một số giao dịch, lead hoặc công việc có thể chưa được liệt kê.",
   "overnightGrant.title": "Chuẩn bị qua đêm",
   "overnightGrant.label": "Chuẩn bị sẵn Bản tin sáng trong đêm",
   "overnightGrant.help":
@@ -27644,6 +27645,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{name} ơi, có tin gì về “{task}” cho {deal} chưa? Bước tiếp theo là gì?",
   "daily.check.question":
     "{name} ơi, tình hình {deal} thế nào rồi? Bước tiếp theo là gì?",
+  "daily.check.history": "Xem lịch sử cơ hội",
+  "daily.leads.qualify":
+    "Chưa đánh giá. Kiểm tra nhu cầu mua hàng trong các cuộc trao đổi trước khi liên hệ.",
   "daily.check.with": "Trao đổi với {name}",
   "daily.check.copy": "Sao chép để trao đổi riêng",
   "daily.check.both": "Sao chép cả hai nội dung",
@@ -27751,7 +27755,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.leads.inquiry":
     "Yêu cầu gần đây. Đọc cuộc trao đổi để biết thêm chi tiết.",
   "daily.leads.revisit": "Từng thể hiện nhu cầu mua hàng",
-  "daily.leads.lastActivity": "Hoạt động gần nhất năm {year}",
+  "daily.leads.lastActivity": "Hoạt động năm {year}",
   "daily.leads.shared": "Email chung · {date}",
   "daily.leads.recipient":
     "Email này được gửi đến lead. Chưa ghi nhận phản hồi nào sau đó.",

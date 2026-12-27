@@ -391,3 +391,97 @@ func TestNewLeadsCannotDisplaceAChangedPriorityAfterACompleteReview(t *testing.T
 		t.Errorf("changed priority retained=%t submitted=%d publishable=%t", found, len(ds), in.CanPublish(result))
 	}
 }
+
+func TestHistoryBackfillKeepsThePlanOnlyWhileEvidenceMatches(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+	in := Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "current"}
+	for i := range 20 {
+		in.Facts = append(in.Facts, Fact{ID: fmt.Sprintf("task:%d", i), Kind: "task", Summary: "Prepare the offer.", Obligation: true})
+	}
+	for i := range 30 {
+		in.Facts = append(in.Facts, Fact{ID: fmt.Sprintf("lead:%d", i), Kind: leadKind, Summary: "Former supplier.", HistoryOnly: true})
+	}
+	for batch := range 2 {
+		r, err := Prepare(in, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var rows struct{ Facts []Fact }
+		if err := json.Unmarshal([]byte(r.Evidence), &rows); err != nil {
+			t.Fatal(err)
+		}
+		first := ""
+		var decisions []Decision
+		for i, f := range rows.Facts {
+			d := Decision{ID: f.ID, Action: "routine", Why: "No order."}
+			if batch == 0 && i == 0 {
+				first = f.ID
+				d.Action = "act"
+				d.Why = "Send the offer."
+			}
+			if f.HistoryOnly {
+				d.LeadIntent = "vendor"
+				d.Engagement = "networking"
+				d.Happened = "They offered services."
+				d.NextStep = "No follow-up."
+			} else if batch == 1 {
+				t.Fatal("sent unchanged work again")
+			}
+			decisions = append(decisions, d)
+		}
+		answer, err := json.Marshal(map[string]any{"first": first, "decisions": decisions})
+		if err != nil {
+			t.Fatal(err)
+		}
+		saved, err := r.Accept(answer)
+		if err != nil || !in.CanPublish(saved) || saved.First != "task:0" || saved.Partial != (batch == 0) {
+			t.Fatalf("batch %d first %q partial %t: %v", batch, saved.First, saved.Partial, err)
+		}
+		in.Prior = &saved
+		if batch == 0 {
+			changed := in
+			changed.Revision = "different"
+			for _, test := range []struct {
+				in Input
+				at time.Time
+			}{{changed, now}, {in, saved.Next.Add(-time.Minute)}} {
+				check := test.in
+				prior := saved
+				if check.Revision == in.Revision {
+					prior.Next = test.at
+				}
+				check.Prior = &prior
+				again, err := Prepare(check, test.at)
+				if err != nil || !strings.Contains(again.Evidence, "Prepare the offer.") {
+					t.Fatalf("stale work reused: %v", err)
+				}
+			}
+		}
+	}
+	if len(in.Prior.Decisions) != len(in.Facts) || !in.Unchanged(now, nil) {
+		t.Fatal("the full import should be reusable")
+	}
+}
+
+func TestShortHistoriesShareTheReviewWithActiveWork(t *testing.T) {
+	now := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+	in := Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "one"}
+	for i := range 20 {
+		in.Facts = append(in.Facts, Fact{ID: fmt.Sprintf("task:%d", i), Kind: taskKind, Obligation: true, Summary: "Reply to customer."}, Fact{ID: fmt.Sprintf("lead:%d", i), Kind: leadKind, HistoryOnly: true, Summary: "Supplier."})
+	}
+	r, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var prompt struct {
+		Facts   []Fact
+		Partial bool
+	}
+	if err := json.Unmarshal([]byte(r.Evidence), &prompt); err != nil {
+		t.Fatal(err)
+	}
+	if prompt.Partial || len(prompt.Facts) != len(in.Facts) {
+		t.Fatalf("sent %d of %d records", len(prompt.Facts), len(in.Facts))
+	}
+}

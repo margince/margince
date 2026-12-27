@@ -176,7 +176,7 @@ func listActivitiesFilter(ctx context.Context, in ListActivitiesInput) (
 		return nil, "", nil, nil, err
 	}
 	where = append(where, custom...)
-	where = append(where, worklistClauses(in, readerOrNobody(ctx), arg)...)
+	where = append(where, worklistClauses(ctx, in, arg)...)
 	keyset, err := timelineKeyset(in, sorted, arg)
 	if err != nil {
 		return nil, "", nil, nil, err

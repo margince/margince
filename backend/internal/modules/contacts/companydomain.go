@@ -53,7 +53,7 @@ func (s *Store) setCompanyDomain(ctx context.Context, tx pgx.Tx, companyID ids.C
 		return err
 	}
 	if changing {
-		if err := auth.Require(ctx, "capture_settings", principal.ActionUpdate); err != nil {
+		if err := requireOwnDomainAuthority(ctx, tx, companyID); err != nil {
 			return err
 		}
 	}
@@ -103,6 +103,21 @@ func (s *Store) setCompanyDomain(ctx context.Context, tx pgx.Tx, companyID ids.C
 		return err
 	}
 	return touchChildSetParent(ctx, tx, entityCompany, companyID.UUID)
+}
+
+// requireOwnDomainAuthority admits a change to the own company's domains only
+// with capture_settings:update, because they decide which mail is stored. It
+// asks nothing of any other company.
+func requireOwnDomainAuthority(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) error {
+	var own bool
+	if err := tx.QueryRow(ctx,
+		`SELECT EXISTS (SELECT 1 FROM company WHERE id = $1 AND is_anchor)`, companyID).Scan(&own); err != nil {
+		return fmt.Errorf("contacts: reading whether company %s is the installation's own: %w", companyID, err)
+	}
+	if !own {
+		return nil
+	}
+	return auth.Require(ctx, "capture_settings", principal.ActionUpdate)
 }
 
 // companyHost reduces a website to the bare domain the company_domain

@@ -74,6 +74,29 @@ type Story = StoryObj<{ day: HomeDeals }>;
 
 export const FrontPage: Story = {};
 
+export const QuietProspects: Story = {
+  args: {
+    day: {
+      ...dailyDay,
+      leads: {
+        rows: [],
+        folded: {
+          count: 2,
+          entries: [
+            {
+              id: "team",
+              name: "Other seller",
+              score: 25,
+              lead_engagement: "colleague",
+            },
+            { id: "new", name: "Ali Example", title: "Procurement", score: 15 },
+          ],
+        },
+      },
+    },
+  },
+};
+
 export const CachedLeadWithoutArrival: Story = {
   render: () => {
     const lead = leadRow("lead-1");
@@ -314,6 +337,12 @@ export const NoActionDue: Story = {
 const read = { pending: false, refreshFailed: false, onRetry: () => {} };
 
 export const PartialRefresh: Story = {
+  args: {
+    day: {
+      ...dailyDay,
+      review: dailyDay.review && { ...dailyDay.review, coverage: "partial" },
+    },
+  },
   render: ({ day }) => (
     <div className="daily">
       <DailyPriority

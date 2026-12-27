@@ -114,11 +114,15 @@ func (h sdrSummaryHandlers) ListSdrWaitingHandoffs(w http.ResponseWriter, r *htt
 	}
 	out := reportsapi.SdrWaitingHandoffPage{Rows: []reportsapi.SdrWaitingHandoff{}}
 	ctx := r.Context()
-	err = h.db.Tx(ctx, func(tx pgx.Tx) error {
+	// One snapshot, so the rows and the seats the floor checks are read at one instant.
+	err = h.db.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error {
 		var err error
 		out.AsOf = at
 		out.Rows, out.NextCursor, err = readWaitingHandoffs(ctx, tx, requested, handoffPage{status: status, at: out.AsOf, after: after, limit: limit})
-		return err
+		if err != nil {
+			return err
+		}
+		return requireFlooredHandoffs(ctx, tx, requested, at)
 	})
 	if err != nil {
 		httperr.Write(w, r, err)
@@ -195,6 +199,27 @@ func readSdrUpcoming(ctx context.Context, tx pgx.Tx, requested RequestedScope, a
 	}
 	out.UpcomingMeetings, out.UpcomingWindow = &upcoming, &window
 	return append(contributors, seats), nil
+}
+
+// requireFlooredHandoffs holds the handoff rows to the floor the summary holds
+// their counts to, so a list cannot show what the total refuses.
+func requireFlooredHandoffs(ctx context.Context, tx pgx.Tx, requested RequestedScope, at time.Time) error {
+	allowed, err := individualPerformance(ctx, tx)
+	if err != nil || allowed {
+		return err
+	}
+	if err := requireOneSnapshot(ctx, tx); err != nil {
+		return err
+	}
+	resolved, err := ResolveAnalyticsScope(ctx, tx, requested)
+	if err != nil {
+		return err
+	}
+	seats, err := readWaitingSubmitters(ctx, tx, requested, at)
+	if err != nil {
+		return err
+	}
+	return requireFlooredTotals(ctx, tx, resolved, seats)
 }
 
 // readHandoffTotals counts the scope's open handoffs in one statement.

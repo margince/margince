@@ -75,7 +75,8 @@ tasks:
   `frontier` is the strongest a deployment will pay for.
 - `home_review` uses the `frontier` model by default. To choose a different
   tier, set `task_ladders.home_review` to `[premium]`.
-- For a single tier, Home uses the level set on the model. It asks for high thinking on
+- Home uses low thinking on `gemini-4-hydrogen` even when the tier asks for more.
+  For other single models Home uses the level set on the model. It asks for high thinking on
   `claude-sonnet-5-5` and low on other models when no level is set. A task setting comes
   first. Set both tiers in the task order to have a second provider try.
 - `signal_extract` uses `premium`. Both tasks keep their tier when the budget is low

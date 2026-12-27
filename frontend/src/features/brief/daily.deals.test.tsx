@@ -318,6 +318,8 @@ it("places a colleague check first and keeps background advice behind a press", 
       {
         ...bare(quiet),
         name: "Old renewal",
+        state: "waiting",
+        due: undefined,
         expected_close_date: "2000-01-01",
         sentence: {
           ...bare(quiet).sentence,
@@ -353,6 +355,7 @@ it("places a colleague check first and keeps background advice behind a press", 
     screen.getAllByRole("heading", { level: 4 }).map((el) => el.textContent),
   ).toEqual(["Supplier quote", "Old renewal"]);
   expect(screen.getByText(background)).toBeTruthy();
+  expect(screen.queryByText(en["home.state.quiet"])).toBeNull();
 });
 
 it("opens colleagues' deals that all sit in the background, beside one's own", async () => {

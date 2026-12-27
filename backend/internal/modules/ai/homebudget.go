@@ -11,7 +11,7 @@ import (
 
 // AdmitHomeReview trades the optional second read for enough room to retry
 // on costly routes. Admission and execution use the same reduced step count.
-func (r *Router) AdmitHomeReview(ctx context.Context, rates *RateStore, running int64, perStep, steps, least, want int) (int, int, error) {
+func (r *Router) AdmitHomeReview(ctx context.Context, rates *RateStore, running int64, perStep, inputBytes, steps, least, want int) (int, int, error) {
 	var prices []ModelRate
 	if !r.ServesOnlyFake() {
 		ladder := r.BoundLadder(TaskHomeReview)
@@ -30,6 +30,18 @@ func (r *Router) AdmitHomeReview(ctx context.Context, rates *RateStore, running 
 		}
 	}
 	steps, room := reviewRoom(prices, perStep, steps, least, want)
+	var cost int64
+	for _, rate := range prices {
+		cost = max(cost, reviewCost(rate, (inputBytes+homeFraming)*steps, room))
+	}
+	turns, err := homeTurns(ctx, r.now(), steps, cost)
+	if err != nil {
+		return 0, 0, err
+	}
+	if turns < steps {
+		steps = turns
+		room = min(room, least)
+	}
 	if room < least {
 		return 0, 0, errors.New("the review exceeds its cost ceiling")
 	}

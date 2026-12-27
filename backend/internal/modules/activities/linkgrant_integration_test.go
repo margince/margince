@@ -11,12 +11,16 @@ package activities
 
 import (
 	"context"
+	"slices"
 	"testing"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 const grantedDealName = "Northwind renewal 2027"
@@ -131,4 +135,73 @@ func TestAnActivityReadListsALinkedDealOnlyToASeatThatMayReadDeals(t *testing.T)
 	if !linked(e.as())[dealID] {
 		t.Error("links[] does not name the deal to a role holding deal read")
 	}
+}
+
+func TestOnlyAReaderOfTheClosedDealStopsSeeingTheSuggestionOnHome(t *testing.T) {
+	t.Parallel()
+	e := setupPromises(t)
+	_, contact, deal := e.seedDealTask(t)
+	store := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))
+	writer, ok := principal.Actor(e.as())
+	if !ok {
+		t.Fatal("missing seller")
+	}
+	writer.Permissions.Objects["activity"] = principal.ObjectGrant{Read: true, Create: true, Update: true}
+	writer.Permissions.Objects["deal"] = principal.ObjectGrant{Read: true, Update: true}
+	e.exec(t, `UPDATE deal SET owner_id=$2 WHERE id=$1`, deal, e.rep)
+	ctx := principal.WithActor(e.as(), writer)
+	row, _, err := store.LogActivity(ctx, LogActivityInput{
+		Kind: "task", Subject: new("Confirm the renewal"), Source: provenance.RecordSourceManual,
+		SourceSystem: new(provenance.AcceptedRecommendationSource), SourceID: new(ids.NewV7().String()),
+		Links: []ActivityLinkInput{{EntityType: "deal", EntityID: deal}, {EntityType: "contact", EntityID: contact}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	task := ids.UUID(row.Id)
+	check := func(ctx context.Context, past bool) {
+		t.Helper()
+		if err := store.tx(ctx, func(tx pgx.Tx) error {
+			day := row.OccurredAt.AddDate(0, 0, 1)
+			items, _, err := ListActivitiesTx(ctx, tx, ListActivitiesInput{WorklistAsOf: &day, OpenAndDueBy: &day, IncludeEmailRequests: true, ReadableOnly: true})
+			if err != nil {
+				return err
+			}
+			shown := false
+			for _, item := range items {
+				if ids.UUID(item.Id) == task {
+					shown = true
+				}
+			}
+			if shown == past {
+				t.Errorf("Worklist should omit suggestion=%t, shown=%t", past, shown)
+			}
+			sources, err := HomeSourcesTx(ctx, tx, []ids.UUID{task}, false)
+			if err != nil {
+				return err
+			}
+			if row, ok := sources[task]; !ok || row.PastDealSuggestion != past || row.TaskDone {
+				t.Errorf("saved review should omit suggestion=%t, got %+v", past, row)
+			}
+			tasks, _, err := store.ListOpenTasksTx(ctx, tx, ListOpenTasksInput{ExcludePastSuggestions: true})
+			if err != nil {
+				return err
+			}
+			if slices.ContainsFunc(tasks, func(r OpenTask) bool { return r.ID == task }) == past {
+				t.Errorf("new review should omit suggestion=%t, got %d tasks", past, len(tasks))
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check(e.as(), false)
+	e.exec(t, `UPDATE deal SET status='won',closed_at=now() WHERE id=$1`, deal)
+	check(e.as(), true)
+	check(e.asWithoutDealRead(t), false)
+	aboutOf(e.as(), t, e, task)
+	if _, err := store.UpdateActivity(ctx, ids.From[ids.ActivityKind](task), UpdateActivityInput{Subject: new("Provide onboarding dates")}); err != nil {
+		t.Fatal(err)
+	}
+	check(e.as(), false)
 }

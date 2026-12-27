@@ -76,8 +76,10 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 		if err != nil {
 			return review.Empty(), err
 		}
-		steps, room, err := brain.router.AdmitHomeReview(ctx, ai.NewRateStore(InstallationDB(s.pool)), running,
-			runner.HomeBilledInput(1), job.Budget.MaxSteps, runner.HomeOutputFloor, job.Budget.MaxOutputTokens)
+		rates := ai.NewRateStore(InstallationDB(s.pool))
+		ctx = ai.WithHomeAccount(ctx, rates, input.Reader, review.HistoryOnly())
+		steps, room, err := brain.router.AdmitHomeReview(ctx, rates, running,
+			runner.HomeBilledInput(1), runner.HomeInputBytes, job.Budget.MaxSteps, runner.HomeOutputFloor, job.Budget.MaxOutputTokens)
 		if err != nil {
 			return review.Empty(), err
 		}

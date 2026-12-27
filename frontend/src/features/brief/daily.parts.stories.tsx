@@ -96,7 +96,6 @@ function Rows({ page }: Readonly<{ page: boolean }>) {
             opened,
             priorities: homePriorities(dailyDay),
             facts: new Map(),
-            told: new Set(),
             linked: undefined,
             toggle: (id) => setOpened(new Set(opened.has(id) ? [] : [id])),
           }}

@@ -183,8 +183,10 @@ func (s *Service) homeDealsIn(ctx context.Context) (briefapi.HomeDeals, error) {
 	}
 	out.Plan = s.homePlan(ctx, &out, leadRows, dealsRead.NoPublication && dealsErr == nil && !slices.Contains(dealsRead.Failed, "review"))
 	checks := planChecks(out.Plan.Items)
+	hadOther := len(out.OtherWork) > 0
+	linkRequestTasks(&out, checks, loc)
 	steps, pins := mergeHomeSteps(out.OtherWork, out.Deals, represented, checks)
-	if len(steps) == 0 && len(out.OtherWork) != 0 {
+	if len(steps) == 0 && hadOther {
 		out.Sections.OtherWork = sectionOf(0, dayErr, unavailableNames(day), hasLaterWork(day.Queue, asOf, loc))
 	}
 	out.OtherWork = steps

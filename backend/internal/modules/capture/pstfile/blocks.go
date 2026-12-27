@@ -35,6 +35,7 @@ func (r *Reader) readBlock(bid uint64) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	r.decoded += int64(total)
 	tr := raw[total-trailerSize:]
 	if le16(tr) != cb || le64(tr[8:])&^1 != bid&^1 {
 		return nil, damaged("block", fmt.Sprintf("trailer of block %#x does not match its index entry", bid))

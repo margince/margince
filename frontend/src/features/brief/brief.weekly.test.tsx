@@ -921,10 +921,7 @@ describe("BriefScreen — figures whose source had not started", () => {
     });
     expect(card(strip, en["brief.weekly.leadsAnswered"])).toEqual({
       value: "—",
-      details: [
-        en["brief.weekly.notRecorded"],
-        en["brief.weekly.noneRecorded.leads"],
-      ],
+      details: [en["brief.weekly.noneRecorded.leads"]],
     });
     expect(
       screen.getByText(en["brief.weekly.dealsMoved"]).nextSibling?.textContent,

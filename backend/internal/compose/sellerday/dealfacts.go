@@ -67,18 +67,10 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		return err
 	}
 	in.Partial = in.Partial || moreMeetings
-	for _, history := range touches {
-		for _, a := range history.Activities {
-			if a.Kind == commonapi.ActivityKindTask && a.AssigneeId != nil && ids.UUID(*a.AssigneeId) != reader && (a.IsDone == nil || !*a.IsDone) {
-				owners = append(owners, ids.From[ids.UserKind](ids.UUID(*a.AssigneeId)))
-			}
-		}
-	}
-	names, err := identity.SeatNamesTx(ctx, tx, owners)
+	filings, names, err := reviewFilings(ctx, tx, in, keys, touches, owners, reader, now)
 	if err != nil {
 		return err
 	}
-	filings := dealFilings(in, keys, touches, names)
 	for _, d := range portfolio {
 		in.Subjects.Deals = append(in.Subjects.Deals, d.ID)
 		if d.CompanyID != nil {
@@ -129,6 +121,7 @@ func DismissedNote(reason string) string {
 }
 
 type filing struct {
+	answered bool
 	count    int
 	assignee string
 }
@@ -179,8 +172,12 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []comm
 	for _, a := range history {
 		e := touchEntry(&f, a, roleIn(openTasks, a, touchText), now.Location())
 		e.Open = justHeld(a, now)
+		e.Archived = backgroundTouch(a, now)
 		if a.Kind == commonapi.ActivityKindTask {
 			e.Head += taskStatus(a, reader, now, record, filings[ids.UUID(a.Id)].assignee)
+		}
+		if filings[ids.UUID(a.Id)].answered {
+			e.Head += " [already replied]"
 		}
 		if writtenByOtherOwner(a, d.OwnerID, reader) {
 			e.Head += " [author is deal owner]"
@@ -258,12 +255,56 @@ func quietDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []commo
 	return true
 }
 
+// A request or a promise can still be open after a long silence.
+func backgroundTouch(a commonapi.Activity, now time.Time) bool {
+	if a.OccurredAt.IsZero() || !a.OccurredAt.Before(now.AddDate(0, 0, -30)) {
+		return false
+	}
+	switch a.Kind {
+	case commonapi.ActivityKindNote, commonapi.ActivityKindMeeting, commonapi.ActivityKindCall:
+		return true
+	case commonapi.ActivityKindEmail:
+		return a.EmailSummary != nil && quietMail(a.EmailSummary)
+	}
+	return false
+}
+
+func quietMail(mail *commonapi.EmailSummary) bool {
+	return mail.DisplayStatus != commonapi.EmailAccessStatusWithheld && mail.Move == commonapi.EmailSummaryMoveNone
+}
+
 func quietSource(a commonapi.Activity) bool {
 	if a.Voice != nil && a.Voice.Author != nil && a.Voice.Author.IsReader {
 		return false
 	}
-	if mail := a.EmailSummary; mail != nil && (mail.DisplayStatus == commonapi.EmailAccessStatusWithheld || mail.Move != commonapi.EmailSummaryMoveNone) {
-		return false
+	return a.EmailSummary == nil || quietMail(a.EmailSummary)
+}
+
+func reviewFilings(ctx context.Context, tx pgx.Tx, in *homereview.Input, keys []ids.UUID, touches map[ids.UUID]activities.DealActivityList, owners []ids.UserID, reader ids.UUID, now time.Time) (map[ids.UUID]filing, map[ids.UUID]string, error) {
+	var incoming []ids.UUID
+	for _, history := range touches {
+		for _, a := range history.Activities {
+			if (a.Kind == commonapi.ActivityKindEmail || a.Kind == commonapi.ActivityKindMessage) && entryLabel(a) == entryReceived {
+				incoming = append(incoming, ids.UUID(a.Id))
+			}
+			if a.Kind == commonapi.ActivityKindTask && a.AssigneeId != nil && ids.UUID(*a.AssigneeId) != reader && (a.IsDone == nil || !*a.IsDone) {
+				owners = append(owners, ids.From[ids.UserKind](ids.UUID(*a.AssigneeId)))
+			}
+		}
 	}
-	return true
+	names, err := identity.SeatNamesTx(ctx, tx, owners)
+	if err != nil {
+		return nil, nil, err
+	}
+	filings := dealFilings(in, keys, touches, names)
+	replies, err := activities.HomeSourcesTx(ctx, tx, incoming, true)
+	if err != nil {
+		return nil, nil, err
+	}
+	for id, source := range replies {
+		entry := filings[id]
+		entry.answered = source.AnsweredBy(now)
+		filings[id] = entry
+	}
+	return filings, names, nil
 }

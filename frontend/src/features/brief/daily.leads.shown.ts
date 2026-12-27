@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { HomeDeals } from "../../lib/homedeals";
-import { nonBuyer } from "../../lib/leadassessment";
+import { isLeadNotice, nonBuyer } from "../../lib/leadassessment";
 import { reviewCopy } from "../../lib/reviewcopy";
 import type { Currency } from "./home.model";
 import type { HomeLeadRow } from "./homeleadrow";
@@ -20,25 +20,42 @@ function quietCards(
   full: boolean,
   quiet: boolean,
 ) {
-  const ordered =
-    folded?.entries ?? prospects.filter((p) => reviewCopy(p.assessment_reason));
+  const entries = folded?.entries ?? [];
+  const seen = new Set(entries.map((row) => row.id));
+  const history = prospects.filter(
+    (row) => !seen.has(row.id) && reviewCopy(row.assessment_reason),
+  );
+  const ordered = [...entries, ...history];
   if (full) return ordered;
   if (!quiet) return [];
-  const sales = ordered.filter((row) => !nonBuyer(row));
+  const candidates = ordered.filter(
+    (row) => salesCandidate(row) && !isLeadNotice(row),
+  );
+  const priority = candidates.filter(
+    (lead) =>
+      lead.next_attempt ||
+      lead.preview_basis ||
+      reviewCopy(lead.assessment_reason),
+  );
+  const rest = candidates.filter((lead) => !priority.includes(lead));
+  return [...priority, ...rest].slice(0, LEADS_ON_FRONT);
+}
+
+function salesCandidate(
+  row: HomeLeadRow | Prospects[number] | NonNullable<Fold["entries"]>[number],
+) {
   return (
-    sales.some(
-      (row) =>
-        row.lead_intent === "buyer" || row.lead_engagement === "commercial",
-    )
-      ? sales
-      : ordered
-  ).slice(0, LEADS_ON_FRONT);
+    !nonBuyer(row) &&
+    (!row.lead_engagement ||
+      row.lead_engagement === "commercial" ||
+      row.lead_engagement === "uncertain")
+  );
 }
 
 function frontLeads(rows: readonly HomeLeadRow[]) {
   // Keep assigned work even when the inquiry itself is outside sales.
   return rows
-    .filter((row) => row.unassigned || row.next_attempt || !nonBuyer(row))
+    .filter((row) => row.unassigned || row.next_attempt || salesCandidate(row))
     .slice(0, LEADS_ON_FRONT);
 }
 

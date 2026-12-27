@@ -375,7 +375,8 @@ const (
 	// Raised by 5 for Home's reads: HomeSourcesTx, HomeWithheldSourcesTx and the three statements of queueQualifyingEvents.
 	// Raised by 5 for carryMissingLinksTx, which copies a calendar copy's record links onto its booking.
 	// Raised by 1 for phoneHolders, which lists who holds one number for the duplicate pass.
-	modulesTierUnscopedCeiling = 187
+	// Raised by 1 for withheldDealFields, which names withheld fields and returns no reference.
+	modulesTierUnscopedCeiling = 188
 )
 
 // modulesTierUnscopedReads names, per function, what bounds a module read that
@@ -385,6 +386,7 @@ const (
 // narrow to. Narrowing such a pass to one seat would leave every other seat's
 // records unrepaired while the pass reported success.
 var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
+	"internal/modules/webhooks:withheldDealFields":           "fan-out reaches it only for a subscriber whose visibility probe already admitted the record; it returns withheld field names and no reference",
 	"internal/modules/activities:reviewBuyersSQL":            "tests whether any or all original addressees received a follow-up from the task holder. No contact identifier or address leaves the predicate",
 	"internal/modules/activities:DeliveryReportsTx":          "the delivery-report repair pages imported mail under auth.RequireSystem over the whole workspace; each lead id goes only to contacts.ReDeriveLeadFromRemainingTouchesTx, which probes writability",
 	"internal/modules/activities:LockBusinessReplyTx":        "a conversation plan's hand-out runs on the engine's system principal; the contact id goes only to contacts.LockContactOwnerTx and OwnUnownedContactTx, which gate the contact themselves, and no caller is shown it",

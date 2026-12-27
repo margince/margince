@@ -146,9 +146,9 @@ func AllowChannelSend(purpose SendPurpose, provider, threadKey string, standing 
 // still takes one. Zalo charges for a consultation message sent after 48 hours,
 // so Margince stops there.
 var businessReplyWindows = map[string]time.Duration{
-	"telegram": 24 * time.Hour,
-	"whatsapp": 24 * time.Hour,
-	"zalo_oa":  48 * time.Hour,
+	telegramProvider: 24 * time.Hour,
+	whatsappProvider: 24 * time.Hour,
+	zaloProvider:     48 * time.Hour,
 }
 
 // BusinessReplyWindow is how long after the customer's last message the

@@ -15,6 +15,7 @@ import { ActivityExcerpt, VisibleExcerpt } from "./daily.activityexcerpt";
 import { DueMark, useOwnWords } from "./daily.due";
 import { dealAbout, entryAbout, useEntryWhen } from "./daily.entry";
 import type { NextRow } from "./daily.model";
+import { reviewEmail } from "./daily.review";
 import { SectionHead, ShowMore } from "./daily.section";
 import { leadExcerpt, leadHref } from "./homeleadrow";
 
@@ -104,6 +105,19 @@ function UpNextRow({
       }
     />
   );
+  const openSource = useOpenSource();
+  const email = reviewEmail(rec);
+  if (openSource && email)
+    return (
+      <button
+        type="button"
+        className="daily-next-row"
+        aria-haspopup="dialog"
+        onClick={() => openSource(email)}
+      >
+        {title}
+      </button>
+    );
   if (rec.entry) {
     const { key } = rec.entry;
     return (
@@ -157,8 +171,7 @@ function UpNextLink({
 /** How many show before "Show N more"; a phone starts with one fewer. */
 const NEXT_SHOWN = 3;
 const SHOWN_ON_PHONE = 2;
-export const useNextShown = () =>
-  usePhoneViewport() ? SHOWN_ON_PHONE : NEXT_SHOWN;
+const useNextShown = () => (usePhoneViewport() ? SHOWN_ON_PHONE : NEXT_SHOWN);
 
 /**
  * The other recommendations, in the review's order; hidden when there are

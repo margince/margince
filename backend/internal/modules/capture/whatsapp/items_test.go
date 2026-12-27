@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -200,5 +201,35 @@ func TestCustomerIdentityPrefersThePhoneAndScopesABSUID(t *testing.T) {
 		if scope, id := CustomerIdentity(tc.msg); scope != tc.wantScope || id != tc.wantID {
 			t.Errorf("%s: got (%q, %q), want (%q, %q)", tc.name, scope, id, tc.wantScope, tc.wantID)
 		}
+	}
+}
+
+func TestAChangeWhoseRepeatedPartsAreOversizedCutsNoItem(t *testing.T) {
+	long := strings.Repeat("a", maxRepeatedBytes+1)
+	for name, body := range map[string]string{
+		"metadata":   `{"object":"whatsapp_business_account","entry":[{"id":"w","changes":[{"field":"messages","value":{"metadata":{"p":"` + long + `"},"statuses":[{"id":"a","status":"sent","timestamp":"1"}]}}]}]}`,
+		"account id": `{"object":"whatsapp_business_account","entry":[{"id":"` + long + `","changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"P"},"statuses":[{"id":"a","status":"sent","timestamp":"1"}]}}]}]}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			out, err := SplitItems([]byte(body))
+			if err != nil || len(out.Items) != 0 || len(out.Errors) != 1 {
+				t.Fatalf("SplitItems = %d items, %d errors, %v; want 0, 1, nil", len(out.Items), len(out.Errors), err)
+			}
+		})
+	}
+}
+
+func TestNamedNumbersListsEachNumberWithItemsOnce(t *testing.T) {
+	change := func(number, items string) string {
+		return `{"field":"messages","value":{"metadata":{"phone_number_id":"` + number + `"},` + items + `}}`
+	}
+	body := `{"object":"whatsapp_business_account","entry":[{"id":"w","changes":[` +
+		change("P", `"messages":[{},{}]`) + `,` + change("P", `"statuses":[{}]`) + `,` + change("Q", `"messages":[]`) + `]}]}`
+	got := NamedNumbers([]byte(body))
+	if want := []Named{{PhoneNumberID: "P", WABAID: "w"}}; !slices.Equal(got, want) {
+		t.Fatalf("NamedNumbers = %+v, want %+v", got, want)
+	}
+	if got := NamedNumbers([]byte(`{"object":"page"}`)); len(got) != 0 {
+		t.Fatalf("NamedNumbers of another payload = %+v, want none", got)
 	}
 }

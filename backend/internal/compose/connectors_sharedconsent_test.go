@@ -175,10 +175,10 @@ func (stubGcalAPI) PrimaryOwner(context.Context, string) (string, error) {
 	return "owner@example.com", nil
 }
 
-func (stubGcalAPI) ListInitial(context.Context, string) ([][]byte, string, error) {
-	return nil, "", nil
+func (stubGcalAPI) ListInitial(context.Context, string, gcal.PageFunc) (string, error) {
+	return "", nil
 }
 
-func (stubGcalAPI) ListIncremental(context.Context, string, string) ([][]byte, string, error) {
-	return nil, "", nil
+func (stubGcalAPI) ListIncremental(context.Context, string, string, gcal.PageFunc) (string, error) {
+	return "", nil
 }

@@ -414,6 +414,7 @@ var tableOwners = map[string]string{
 	"ai_call":                "internal/modules/ai",
 	"ai_call_payload":        "internal/modules/ai",
 	"home_review_validation": "internal/modules/ai",
+	"home_review_spend":      "internal/modules/ai",
 	"ai_call_config":         "internal/modules/ai",
 	"ai_feedback":            "internal/modules/ai",
 	"ai_model_rate":          "internal/modules/ai",

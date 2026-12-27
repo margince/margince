@@ -121,7 +121,7 @@ func (p HomePriorities) CheckSources() []ids.UUID {
 				out = append(out, id)
 			}
 		}
-		if source, ok := p.evidence[decision.Obligation]; ok && decision.Action == briefapi.HomeDecisionActionCheck {
+		if source, ok := p.evidence[decision.Obligation]; ok && actionable(decision) {
 			out = append(out, source)
 		}
 	}
@@ -159,7 +159,7 @@ func (p HomePriorities) ReviewedDeals() []ids.UUID {
 }
 
 // ReconcileChecks retires tasks finished between reviews, including manual tasks without a version.
-func (p *HomePriorities) ReconcileChecks(sources map[ids.UUID]activities.HomeSource) {
+func (p *HomePriorities) ReconcileChecks(sources map[ids.UUID]activities.HomeSource, now time.Time) {
 	for i := range p.Review.Decisions {
 		d := &p.Review.Decisions[i]
 		if raw, task := strings.CutPrefix(d.Obligation, "activity:"); task {
@@ -171,12 +171,22 @@ func (p *HomePriorities) ReconcileChecks(sources map[ids.UUID]activities.HomeSou
 				p.retire(d, "task_unavailable")
 			case source.TaskDone:
 				p.retire(d, "task_completed")
+			case source.PastDealSuggestion:
+				p.retire(d, "deal_closed")
 			case version != "" && activities.ReviewVersion(source.FollowUpMove) != version:
 				p.retire(d, "task_evidence_changed")
 			}
 		}
-		if id, ok := p.evidence[d.Obligation]; ok && d.Action == briefapi.HomeDecisionActionCheck && sources[id].TaskDone {
-			p.retire(d, "linked_task_completed")
+		if id, ok := p.evidence[d.Obligation]; ok && actionable(*d) {
+			source := sources[id]
+			switch {
+			case source.AnsweredBy(now):
+				p.retire(d, "reply_settled")
+			case source.PastDealSuggestion:
+				p.retire(d, "deal_closed")
+			case source.TaskDone:
+				p.retire(d, "linked_task_completed")
+			}
 		}
 	}
 }

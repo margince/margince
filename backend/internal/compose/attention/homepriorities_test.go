@@ -333,7 +333,7 @@ func TestOnlyChecksStillPresentInTheReviewReadTheirSources(t *testing.T) {
 	if got := p.CheckSources(); len(got) != 0 {
 		t.Fatalf("orphaned evidence: %v", got)
 	}
-	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{task: {TaskDone: true}})
+	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{task: {TaskDone: true}}, signalsNow)
 	if len(p.Review.Decisions) != 0 {
 		t.Fatalf("orphaned decision: %+v", p.Review)
 	}
@@ -349,7 +349,7 @@ func TestAReviewExplainsOnlyTheWorkAndMessageItRead(t *testing.T) {
 		t.Helper()
 		p := PersonalPriorities(result, true)
 		p.Review.Coverage = briefapi.HomeReviewCoveragePending
-		p.ReconcileChecks(map[ids.UUID]activities.HomeSource{id: {FollowUpMove: move}})
+		p.ReconcileChecks(map[ids.UUID]activities.HomeSource{id: {FollowUpMove: move}}, signalsNow)
 		active := p.Review.Decisions[0].Action == briefapi.HomeDecisionActionAct
 		if p.Review.First == nil || active != current || (p.Review.Decisions[0].Why != "") != current {
 			t.Fatalf("current=%t, review=%+v", current, p.Review)
@@ -431,7 +431,7 @@ func TestReviewRetiresClosedDealsAndManualTasksBetweenModelRuns(t *testing.T) {
 	if got := p.CheckSources(); len(got) != 1 || got[0] != task {
 		t.Fatalf("manual task not rechecked: %v", got)
 	}
-	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{task: {TaskDone: true}})
+	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{task: {TaskDone: true}}, signalsNow)
 	p.ReconcileDeals([]deals.HomeDeal{{ID: open}}, signalsNow)
 	ranks := ReviewedRanks(&p.Review)
 	if len(ranks) != 1 || ranks["deal:"+open.String()] == 0 {
@@ -484,5 +484,39 @@ func TestDatedTaskRankKeepsTheSellersOwnTask(t *testing.T) {
 	priorities.Describe(&row, time.Time{})
 	if row.PrivateCheck != nil || row.Action == nil || row.Action.TaskId == nil || *row.Action.TaskId != task || !row.CountsForToday || row.Sentence.Text != "" {
 		t.Fatalf("a saved position replaced the seller's task: %+v", row)
+	}
+}
+
+func TestHomeKeepsOnlyUnresolvedRecommendations(t *testing.T) {
+	t.Parallel()
+	mail, task, live := ids.NewV7(), ids.NewV7(), ids.NewV7()
+	deal := "deal:" + ids.NewV7().String()
+	keep := "deal:" + ids.NewV7().String()
+	p := PersonalPriorities(homereview.Result{At: signalsNow, First: deal, Decisions: []homereview.Decision{
+		{ID: deal, Action: "act", Why: "Reply about the quote.", Evidence: mail.String()},
+		{ID: "activity:" + task.String(), Action: "check", Why: "Agree a next step."},
+		{ID: keep, Action: "check", Why: "Check the dates.", Evidence: live.String()},
+	}}, true)
+	if got := p.CheckSources(); len(got) != 3 || got[0] != mail {
+		t.Fatalf("sources: %v", got)
+	}
+	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{mail: {RepliedAt: new(signalsNow.Add(time.Minute))}, task: {PastDealSuggestion: true}, live: {}}, signalsNow.Add(time.Hour))
+	if ranks := ReviewedRanks(&p.Review); len(ranks) != 1 || ranks[keep] == 0 {
+		t.Fatalf("priorities: %v", ranks)
+	}
+}
+
+func TestAnsweringTheBuyerKeepsTheSeparatePromise(t *testing.T) {
+	t.Parallel()
+	mail, task := ids.NewV7(), ids.NewV7()
+	deal := "deal:" + ids.NewV7().String()
+	promise := "activity:" + task.String()
+	p := PersonalPriorities(homereview.Result{At: signalsNow, First: deal, Decisions: []homereview.Decision{
+		{ID: deal, Action: "check", Why: "Check who answered.", Evidence: mail.String()},
+		{ID: promise, Action: "act", Why: "Send the scope by Friday."},
+	}}, true)
+	p.ReconcileChecks(map[ids.UUID]activities.HomeSource{mail: {RepliedAt: new(signalsNow.Add(-time.Hour))}, task: {}}, signalsNow)
+	if ranks := ReviewedRanks(&p.Review); len(ranks) != 1 || ranks[promise] == 0 {
+		t.Fatalf("priorities: %v", ranks)
 	}
 }

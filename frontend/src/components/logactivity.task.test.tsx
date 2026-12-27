@@ -3,7 +3,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../i18n/en";
-import { LogActivity } from "./logactivity";
+import { LogActivity, LogActivityForm } from "./logactivity";
 import {
   type Captured,
   contact,
@@ -30,6 +30,41 @@ describe("assigning a task at create time", () => {
     ],
     page: { next_cursor: null },
   };
+
+  it("saves a suggested review without inventing a deadline", async () => {
+    const calls: Captured[] = [];
+    stubApi(
+      {
+        "GET /users": () => jsonResponse(rosterUsers),
+        "POST /activities": createdActivity,
+      },
+      calls,
+    );
+    render(
+      <LogActivityForm
+        entityType="contact"
+        entityId="p1"
+        askedKind="task"
+        initialDraft={{
+          subject: "Review the pilot",
+          body: "Check the terms",
+          taskType: "review",
+          day: "",
+        }}
+      />,
+    );
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Log" }));
+    const post = () => calls.find((c) => c.key === "POST /activities")?.body;
+    await waitFor(() =>
+      expect(post()).toMatchObject({
+        kind: "task",
+        subject: "Review the pilot",
+      }),
+    );
+    expect(post()).not.toHaveProperty("due_at");
+  });
 
   function renderTaskComposer(captured?: Captured[]) {
     stubApi(

@@ -22,14 +22,14 @@ import (
 )
 
 func reviewSources(ctx context.Context, tx pgx.Tx, priorities *attention.HomePriorities, sources []ids.UUID, now time.Time) (map[ids.UUID]activities.HomeSource, error) {
-	current, err := activities.HomeSourcesTx(ctx, tx, sources)
+	current, err := activities.HomeSourcesTx(ctx, tx, sources, len(priorities.ReviewedDeals()) > 0)
 	if err != nil {
 		return nil, err
 	}
 	if err := activities.HomeReviewMovesTx(ctx, tx, current, now); err != nil {
 		return nil, err
 	}
-	priorities.ReconcileChecks(current)
+	priorities.ReconcileChecks(current, now)
 	return current, nil
 }
 

@@ -293,7 +293,7 @@ func (r *Router) serveAttempt(ctx context.Context, lc *logicalCall, task Task, l
 	start := r.now()
 	trace := newAttemptTrace(ctx, task, reason, req)
 	defer func() {
-		if refusedUncalled(err) {
+		if refusedUncalled(err) || errors.Is(err, errHomeReservation) {
 			return
 		}
 		r.finalizeAttempt(ctx, b, lc, &trace, req, resp, err, start)

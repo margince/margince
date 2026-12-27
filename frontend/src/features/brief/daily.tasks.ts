@@ -154,8 +154,16 @@ function taskWords(rec: Recommendation) {
 export function storyWords(rec: Recommendation, t: Translator, locale: Locale) {
   const instructions = taskWords(rec);
   if (!instructions) return;
-  if (rec.deal?.source.kind !== "request" || !rec.item?.title)
-    return { ...rec, title: instructions, more: "", named: true, step: true };
+  if (rec.deal?.source.kind !== "request" || !rec.item?.title) {
+    const more = !rec.priorityOnly && reviewCopy(rec.more, rec.deal?.name);
+    return {
+      ...rec,
+      title: instructions,
+      more: more && !instructions.includes(more) ? more : "",
+      named: true,
+      step: true,
+    };
+  }
   const title = itemTitle(rec.item, t, locale, true);
   const request = reviewCopy(rec.deal.sentence.text);
   const context =

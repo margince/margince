@@ -162,7 +162,7 @@ func TestHomePrivateCheckOpensOnlyItsVisibleSupportingTask(t *testing.T) {
 		t.Fatal("hidden task was disclosed")
 	}
 	f.sources[task] = activities.HomeSource{ID: task, Kind: "task", TaskDone: true}
-	f.priorities.ReconcileChecks(f.sources)
+	f.priorities.ReconcileChecks(f.sources, f.now)
 	if settled := homeRowOf(f, d); settled.PrivateCheck != nil || settled.Sentence.Text == why || f.priorities.Review.Decisions[0].Action != briefapi.HomeDecisionActionUnknown {
 		t.Fatalf("closed task still prompts a check: %+v", settled)
 	}

@@ -30,7 +30,9 @@ func TestAMailboxThenAnotherMembersImportKeepsOneReading(t *testing.T) {
 	}
 }
 
-func TestProvenImportAddsLinksWithoutRowUpdateOrWideningHeldContent(t *testing.T) {
+// Adding a link changes who reads a held message, so an importer who may not
+// change it files their own copy under the new record.
+func TestProvenImportWithoutRowUpdateFilesItsOwnCopy(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	const message = "held-mailbox-before-import@counterparty.example"
@@ -55,10 +57,13 @@ func TestProvenImportAddsLinksWithoutRowUpdateOrWideningHeldContent(t *testing.T
 	if _, _, err := activities.NewStore(e.DB()).WithIdentityProver(capture.ProvedUnambiguouslyTx).LogActivity(ctx, in); err != nil {
 		t.Fatal(err)
 	}
-	if got := activitiesDescribing(t, e, message); got != 1 {
-		t.Fatalf("mail copies=%d", got)
+	if got := activitiesDescribing(t, e, message); got != 2 {
+		t.Fatalf("mail copies=%d, want the held message and the importer's own", got)
 	}
-	if got := e.WsCount(t, `SELECT count(*) FROM activity_link l JOIN activity a ON a.id=l.activity_id WHERE a.source_id=$1 AND l.contact_id=$2`, message, contact); got != 1 {
+	if got := e.WsCount(t, `SELECT count(*) FROM activity_link l JOIN activity a ON a.id=l.activity_id WHERE a.source_id=$1 AND l.contact_id=$2`, message, contact); got != 0 {
+		t.Fatal("the held message was filed under the importer's record")
+	}
+	if got := e.WsCount(t, `SELECT count(*) FROM activity_link WHERE contact_id=$1`, contact); got != 1 {
 		t.Fatal("imported link was lost")
 	}
 	if got := columnOfMessage[string](t, e, "audience", message); got != "participants" {

@@ -36,6 +36,7 @@ const (
 
 // Review holds the temporary aliases for one private assessment.
 type Review struct {
+	fillingHistory bool
 	leadOffset     int
 	dealEvidence   map[string]string
 	hasLeads       bool
@@ -104,29 +105,15 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 		Clock      string
 		Facts      []Fact
 		PriorOrder []string
+		LinkedWork map[string][]string
 		Partial    bool
-	}{now.Format(time.RFC3339), rows, r.previous(), r.input.Partial})
+	}{now.Format(time.RFC3339), rows, r.previous(), linkedWork(rows), r.input.Partial})
 	if err != nil {
 		return nil, err
 	}
 	r.records.mintIn(string(body))
 	r.Evidence = r.redact(string(body))
 	return r, nil
-}
-
-// Retain ordering only. Prior prose can describe sources the reader lost.
-func (r *Review) previous() []string {
-	p := r.input.Prior
-	if p == nil || p.Reader != r.input.Reader || p.Day != r.input.Day || p.Partial {
-		return nil
-	}
-	var order []string
-	for _, d := range p.Decisions {
-		if ref, ok := r.ids.RefOf(d.ID); ok {
-			order = append(order, ref)
-		}
-	}
-	return order
 }
 
 func (r *Review) redact(text string) string {
@@ -212,7 +199,7 @@ func (r *Review) acceptDecoded(answer homeAnswer) (Result, error) {
 	if err != nil {
 		return r.Empty(), err
 	}
-	r.consolidate(&out)
+	r.consolidate(&out, answer.Decisions)
 	out.DealEvidence = r.dealEvidence
 	out.LeadOffset = r.leadOffset
 	out.LeadEvidence = r.leadEvidence
@@ -223,6 +210,9 @@ func (r *Review) acceptDecoded(answer homeAnswer) (Result, error) {
 		if out.First == "" && d.priority() {
 			out.First = d.ID
 		}
+	}
+	if r.fillingHistory {
+		out.First = r.input.Prior.First
 	}
 	for _, f := range r.input.Facts {
 		if f.WorkVersion != "" {
@@ -290,10 +280,12 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 func (r *Review) evaluate(answer modelDecision, f Fact, names roster) (Decision, error) {
 	d := answer.grounded(&f, r.input.Language)
 	// A record elsewhere in the portfolio cannot support this deal.
-	record, known := r.Record(d.Evidence)
 	d.Evidence = ""
-	if known && f.cites(record) {
-		d.Evidence = record
+	for ref := range strings.SplitSeq(answer.Evidence, ",") {
+		if record, known := r.Record(strings.TrimSpace(ref)); known && f.cites(record) {
+			d.Evidence = record
+			break
+		}
 	}
 	d.Why = r.supportingNote(d, f)
 	if f.Kind != leadKind {
@@ -320,6 +312,10 @@ func (r *Review) evaluate(answer modelDecision, f Fact, names roster) (Decision,
 }
 
 func (r *Review) keepRoutine(d Decision, f Fact) bool {
+	// No action on a deal can still be a sourced brief worth showing.
+	if f.Kind == dealKind && !f.Obligation && d.Action == skipAction {
+		return d.Evidence != "" && d.Review == "" && strings.TrimSpace(d.Why) != ""
+	}
 	if d.Action == waitAction {
 		return f.Obligation || (d.LeadIntent == "prospect" && d.Review == "")
 	}

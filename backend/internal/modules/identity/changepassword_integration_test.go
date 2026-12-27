@@ -46,13 +46,23 @@ func adminCtx(t *testing.T, e *revocationEnv) context.Context {
 	return loginCtx(t, e, e.admin.Email, bootstrapPassword)
 }
 
+// sessionCtx binds the caller the way admission does: from the session itself.
+func sessionCtx(t *testing.T, e *revocationEnv, token string) context.Context {
+	t.Helper()
+	id, err := e.svc.Authenticate(e.wsOnlyCtx(), token)
+	if err != nil {
+		t.Fatalf("authenticating the session: %v", err)
+	}
+	return withIdentity(e.wsOnlyCtx(), id)
+}
+
 func loginCtx(t *testing.T, e *revocationEnv, email, pw string) context.Context {
 	t.Helper()
-	id, _, err := e.svc.Login(e.wsOnlyCtx(), email, pw, noDevice)
+	_, login, err := e.svc.Login(e.wsOnlyCtx(), email, pw, noDevice)
 	if err != nil {
 		t.Fatalf("login as %s: %v", email, err)
 	}
-	return withIdentity(e.wsOnlyCtx(), id)
+	return sessionCtx(t, e, login.Token)
 }
 
 func TestChangePasswordRotatesTheCredential(t *testing.T) {
@@ -143,7 +153,7 @@ func TestChangePasswordEndsEveryPriorSessionAndIssuesAFreshOne(t *testing.T) {
 	wsCtx := e.wsOnlyCtx()
 
 	// Two live sessions: the one making the call, and one standing elsewhere.
-	id, callerLogin, err := e.svc.Login(wsCtx, e.member.Email, memberPassword, noDevice)
+	_, callerLogin, err := e.svc.Login(wsCtx, e.member.Email, memberPassword, noDevice)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +170,7 @@ func TestChangePasswordEndsEveryPriorSessionAndIssuesAFreshOne(t *testing.T) {
 		}
 	}
 
-	freshToken, err := e.svc.ChangePassword(withIdentity(wsCtx, id), memberPassword, newMemberPassword)
+	freshToken, err := e.svc.ChangePassword(sessionCtx(t, e, callerLogin.Token), memberPassword, newMemberPassword)
 	if err != nil {
 		t.Fatalf("change: %v", err)
 	}
@@ -178,8 +188,8 @@ func TestChangePasswordEndsEveryPriorSessionAndIssuesAFreshOne(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the session issued by the change does not authenticate: %v", err)
 	}
-	if continued.UserID != id.UserID {
-		t.Errorf("the issued session authenticates as %s, want the caller %s", continued.UserID, id.UserID)
+	if continued.UserID != e.member.UserID {
+		t.Errorf("the issued session authenticates as %s, want the caller %s", continued.UserID, e.member.UserID)
 	}
 }
 

@@ -578,8 +578,7 @@ it("keeps a waiting deal visible with the last review and a way to open it", asy
   render(<BriefScreen />);
   const mine = await dealGroup("mine");
   expect(mine.getByText(`Company ${id}`)).toBeTruthy();
-  // The story above says it, so the row says it only once it is opened.
-  expect(screen.getAllByText(why)).toHaveLength(1);
+  expect(mine.getByText(why)).toBeTruthy();
   fireEvent.click(
     screen.getByRole("button", {
       name: en["daily.deals.detailsOf"].replace("{name}", "Pilot"),

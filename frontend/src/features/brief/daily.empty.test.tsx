@@ -123,7 +123,7 @@ it("shows why a contact is non-sales and distinguishes a lead with no saved asse
   expect(leadCard("Other")).toHaveTextContent("2024");
 });
 
-it("keeps the only open lead visible as outside sales", async () => {
+it("counts an outside-sales lead on the front and keeps its story on Leads", async () => {
   answer(
     homeDeals([], [taskRow("t1", "Send scope")], {
       leads: {
@@ -146,11 +146,13 @@ it("keeps the only open lead visible as outside sales", async () => {
   );
   renderHome();
   expect(await screen.findByText(/Outside sales: 1/)).toBeTruthy();
+  expect(screen.queryByText("Guest host")).toBeNull();
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: en["daily.leads.seeAll"] }));
+  await screen.findByRole("link", { name: "Guest host" });
   expect(leadCard("Guest host")).toHaveTextContent("An invitation to speak.");
   expect(screen.queryByText("Old import")).toBeNull();
-  expect(
-    screen.getByRole("button", { name: en["daily.leads.seeAll"] }),
-  ).toBeTruthy();
 });
 
 it("explains each open lead in the order supplied by the server", async () => {
@@ -188,6 +190,7 @@ it("explains each open lead in the order supplied by the server", async () => {
       },
     }),
   );
+  window.location.hash = "#/?daily=leads";
   renderHome();
   expect(
     await screen.findByText(/Without assessment: 2 · Outside sales: 1/),
@@ -270,6 +273,17 @@ it("only recommends reviewed commercial history and explains the suggested actio
       leads: {
         rows: [],
         dormant_count: 1000,
+        folded: {
+          count: 1,
+          entries: [
+            {
+              id: "team",
+              name: "Team history",
+              score: 70,
+              lead_engagement: "colleague",
+            },
+          ],
+        },
         prospects: [
           {
             id: "older",
@@ -299,9 +313,86 @@ it("only recommends reviewed commercial history and explains the suggested actio
   expect(card.textContent).toContain("VP Sales");
   expect(card.textContent).toContain(wholeEnd("Ask if it is still planned."));
   expect(screen.queryByText("Title only")).toBeNull();
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: en["daily.leads.seeAll"] }));
+  await screen.findByRole("link", { name: "Team history" });
+  expect(screen.getAllByRole("link", { name: "Ari Example" })).toHaveLength(1);
 });
 
-it("shows networking context and open leads without suggesting a purchase", async () => {
+it("gives a reviewed lead a place before job titles and keeps room for the rest", async () => {
+  const entries = ["First", "Second", "Third"].map((name) => ({
+    arrived_at: "2026-06-01T00:00:00Z",
+    id: name,
+    name,
+    score: 15,
+  }));
+  answer(
+    homeDeals([], [], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 4,
+          entries: [
+            ...entries,
+            {
+              id: "buyer",
+              name: "Pilot buyer",
+              score: 10,
+              lead_engagement: "commercial",
+              assessment_reason: "Asked for a pilot in June.",
+            },
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  await screen.findByRole("link", { name: "Pilot buyer" });
+  expect(leadCard("First")).toHaveTextContent(en["lead.assessment.reviewWhy"]);
+  expect(screen.getByRole("link", { name: "Second" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Third" })).toBeNull();
+});
+
+it("keeps team history off the front page even when there is no priority buyer", async () => {
+  const history = {
+    id: "team",
+    name: "Past contact",
+    score: 5,
+    lead_engagement: "colleague",
+    assessment_reason: "Alex sent the scope in May. Leave it with Alex.",
+  } as const;
+  answer(
+    homeDeals([], [], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 5,
+          entries: [
+            ...["One", "Two", "Three"].map((name) => ({
+              id: name,
+              name,
+              score: 15,
+            })),
+            {
+              ...history,
+              id: "vendor",
+              name: "Supplier",
+              lead_intent: "vendor",
+            },
+            history,
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  await screen.findByRole("link", { name: "Three" });
+  expect(screen.queryByRole("link", { name: "Supplier" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Past contact" })).toBeNull();
+});
+
+it("keeps networking in the lead directory and uses front page space for prospects", async () => {
   answer(
     homeDeals([], [taskRow("t1", "Send scope")], {
       sections: {
@@ -338,17 +429,16 @@ it("shows networking context and open leads without suggesting a purchase", asyn
     }),
   );
   renderHome();
-  await screen.findByRole("link", { name: "Network contact" });
-  const contact = leadCard("Network contact");
-  expect(contact).toHaveTextContent(en["lead.engagement.networking"]);
-  expect(contact).toHaveTextContent("Met at a conference.");
+  await screen.findByRole("link", { name: "Director" });
+  expect(screen.queryByText("Network contact")).toBeNull();
   expect(screen.queryByText(en["daily.leads.revisit"])).toBeNull();
   expect(
     Array.from(
       document.querySelectorAll("#home-leads .daily-lead-name"),
       (node) => node.textContent,
     ),
-  ).toEqual(["Director", "Network contact", "One"]);
+  ).toEqual(["Director", "One", "Two"]);
+  expect(screen.getAllByText(en["daily.leads.qualify"])).toHaveLength(1);
   expect(leadCard("Director")).toHaveTextContent(
     en["lead.assessment.reviewWhy"],
   );
@@ -389,6 +479,7 @@ it("keeps the vendor and waiting labels when a review mentions networking", asyn
       },
     }),
   );
+  window.location.hash = "#/?daily=leads";
   renderHome();
   await screen.findByRole("link", { name: "Morgan" });
   expect(leadCard("Morgan")).toHaveTextContent(en["lead.intent.vendor"]);

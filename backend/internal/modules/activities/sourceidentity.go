@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 // The identity kinds activity_identity carries, matching its CHECK.
@@ -140,7 +141,9 @@ func RekeyMeetingIdentity(ctx context.Context, tx pgx.Tx, meeting ids.ActivityID
 }
 
 func claimAndRetireIdentity(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID, kind, key, attestedBy string) (held, changed bool, err error) {
-	if key == "" {
+	// A key too long for the primary key claims nothing, like a record that
+	// states no identity: the activity itself still stands.
+	if key == "" || len(key) > connector.MaxIndexedKeyBytes {
 		return false, false, nil
 	}
 	if kind == IdentityKindMail {

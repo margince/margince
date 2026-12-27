@@ -339,6 +339,10 @@ it("offers no customer draft for a recommendation to check a deal", async () => 
   expect(
     within(drawer).queryByRole("button", { name: en["daily.draft.self"] }),
   ).toBeNull();
+  await user.click(
+    within(drawer).getByRole("button", { name: en["daily.check.history"] }),
+  );
+  expect(window.location.hash).toContain(`/deals/${A}?tab=history`);
   expect(modelAsks(calls)).toEqual([]);
 });
 
@@ -488,7 +492,9 @@ it("offers a combined private note only for checks naming the same colleague", a
       name: rank ? "Second opportunity" : "First opportunity",
       rank,
       sentence: {
-        text: rank ? "Ask Pat Reed for scope." : "Ask Pat Reed for timing.",
+        text: rank
+          ? "Ask Pat Reed for scope.\n“Did Alex confirm the scope or should we pause?”"
+          : 'Ask Pat Reed for timing.\n"Did Alex agree to a March start?" Our last call was in January.',
         made_by: "model",
         made_at: "2026-08-31T05:00:00Z",
       },
@@ -531,7 +537,7 @@ it("offers a combined private note only for checks naming the same colleague", a
   const first = drawer.getByRole("textbox", { name: en["daily.check.copy"] });
   expect(first).toHaveProperty(
     "value",
-    "Pat Reed, any update on “Confirm timing” for First opportunity? What’s the next step?",
+    "First opportunity — Did Alex agree to a March start?",
   );
   await user.clear(first);
   await user.type(first, "Any news yet?");
@@ -540,7 +546,7 @@ it("offers a combined private note only for checks naming the same colleague", a
   });
   await user.click(both);
   expect(clipboard.written).toEqual([
-    "Any news yet?\n\nPat Reed, where do things stand on Second opportunity? What’s the next step?",
+    "Any news yet?\n\nSecond opportunity — Did Alex confirm the scope or should we pause?",
   ]);
 });
 

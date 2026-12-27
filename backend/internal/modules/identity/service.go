@@ -179,6 +179,10 @@ type Identity struct {
 	// RecentlyProved says the session's member proved who they are, at sign-in
 	// or at a re-prompt, inside auth.RecentSignInWindow.
 	RecentlyProved bool
+	// sessionHash names the session this identity was authenticated from, so a
+	// credential minted on its strength can check that session still stands. Empty
+	// on an identity built without one.
+	sessionHash string
 	// BaseLanguage is the installation's base language, read with the session.
 	// Empty when the admission did not read it.
 	BaseLanguage string
@@ -335,7 +339,7 @@ func (s *Service) Authenticate(ctx context.Context, rawToken string) (Identity, 
 	if err != nil {
 		return Identity{}, err
 	}
-	id := Identity{WorkspaceID: wsID}
+	id := Identity{WorkspaceID: wsID, sessionHash: tokenHash}
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		// note: a session is keyed by its opaque token, not exposed as a
 		// first-class entity id — its row id has no kind and stays ids.UUID.

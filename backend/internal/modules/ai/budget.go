@@ -84,8 +84,13 @@ func providerRefusalAfter(resp *http.Response, limitSource string, err error, wa
 	if resp.StatusCode != http.StatusTooManyRequests {
 		return providerFaultOf(resp.StatusCode, err)
 	}
-	return refusedAs(refusalKind(limitSource, err.Error(), wait), err)
+	return httpRefusal{refusedAs(refusalKind(limitSource, err.Error(), wait), err)}
 }
+
+// A rate limit inside a successful HTTP response can follow billed output.
+type httpRefusal struct{ error }
+
+func (e httpRefusal) Unwrap() error { return e.error }
 
 // refusedAs is the error for a refusal whose kind is known, whether a 429 or a
 // failed response's own code said so.

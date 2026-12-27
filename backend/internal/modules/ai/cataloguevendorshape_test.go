@@ -23,6 +23,7 @@ package ai
 import (
 	"encoding/json"
 	"errors"
+	"math"
 	"os"
 	"strconv"
 	"strings"
@@ -105,4 +106,20 @@ func idsWithoutAScore(body []byte) (map[string]bool, error) {
 		)
 	}
 	return unscored, nil
+}
+
+func TestAShortlistLargerThanTheCatalogueIsTheWholeRanking(t *testing.T) {
+	body, err := os.ReadFile("testdata/openrouter-models.json")
+	if err != nil {
+		t.Fatalf("read vendor fixture: %v", err)
+	}
+	models, err := parseOpenRouterCatalogue(body)
+	if err != nil {
+		t.Fatalf("parse vendor payload: %v", err)
+	}
+	all, _ := rankedAvailableModels(models, len(models))
+	huge, _ := rankedAvailableModels(models, math.MaxInt)
+	if len(all) == 0 || len(huge) != len(all) {
+		t.Fatalf("a huge top ranked %d models, want the %d the catalogue holds", len(huge), len(all))
+	}
 }

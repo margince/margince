@@ -26,6 +26,7 @@ import { useJumpTo } from "../../design-system/jumpbar";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { stable } from "../../format/collate";
 import { formatDateTime, formatNumber } from "../../format/format";
+import { calendarDaysBetween } from "../../format/format.dates";
 import { useLocale, usePlural, useT } from "../../i18n";
 import {
   type HomeDone,
@@ -59,18 +60,33 @@ export function DoneForYou({
   );
 }
 
+// Keep undo bundles intact. The Deals page and history still include older changes.
+function recentChanges(data: HomeDone, zone: string): HomeDone {
+  const today = new Date(data.as_of);
+  const recent = (stamp: string) =>
+    calendarDaysBetween(new Date(stamp), today, zone) < 7;
+  return {
+    ...data,
+    deals: data.deals.filter((row) => recent(row.latest_at)),
+    other_deal_changes: data.other_deal_changes?.filter((row) =>
+      recent(row.occurred_at),
+    ),
+  };
+}
+
 function DoneSection({ compact }: Readonly<{ compact: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
   const query = useHomeDone();
-  const data = query.data;
+  const zone = useViewerZone();
+  const data =
+    compact && query.data ? recentChanges(query.data, zone) : query.data;
   const sources = useSourceNames(
     data?.sources_unavailable.map((entry) => entry.source) ?? [],
   );
   // The last Undo of many keeps the section up after it emptied the list.
   const lastRun = useRememberedUndoRun() !== null;
   const state = doneState(query.isError, query.isRefetchError, data);
-  const zone = useViewerZone();
   if (query.isPending || (state === "empty" && (compact || !lastRun)))
     return null;
   const content = state !== "empty" && (
@@ -95,9 +111,9 @@ function DoneSection({ compact }: Readonly<{ compact: boolean }>) {
   return (
     <DailyDone>
       {content}
-      {data && data.deals_total > 0 && (!compact || data.truncated) && (
-        <AllChanges data={data} />
-      )}
+      {query.data &&
+        query.data.deals_total > 0 &&
+        (!compact || query.data.truncated) && <AllChanges data={query.data} />}
       {state === "empty" && <BundleUndo bundles={[]} remember label="" />}
     </DailyDone>
   );

@@ -3,6 +3,7 @@
 
 import type { Translator } from "../../i18n";
 import { looksLikeEmail } from "../../lib/emailshape";
+import { readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 
 function mentions(text: string, name: string) {
@@ -19,7 +20,8 @@ export function colleague(row: HomeDealRow) {
   const task = source.kind === "task" || source.activity_kind === "task";
   const who = task
     ? { id: source.task_assignee_id, name: source.task_assignee }
-    : row.colleague?.answering;
+    : (row.colleague?.answering ??
+      (readersOwn(row) ? row.colleague?.last_contact?.by : undefined));
   return who?.id &&
     who.name?.trim() &&
     !looksLikeEmail(who.name) &&

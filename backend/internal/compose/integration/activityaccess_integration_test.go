@@ -465,7 +465,7 @@ func TestAccessTakenBackBetweenTheReadAndTheCheckHidesTheRow(t *testing.T) {
 		},
 		"home sources": func(_ *activities.Store, db *database.DB) (found int, err error) {
 			err = db.Tx(reader, func(tx pgx.Tx) error {
-				sources, err := activities.HomeSourcesTx(reader, tx, call)
+				sources, err := activities.HomeSourcesTx(reader, tx, call, false)
 				found = len(sources)
 				return err
 			})
