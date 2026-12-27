@@ -4,7 +4,8 @@
 import { WorkDetailHead } from "../../components/workdetail";
 import { Voice } from "../../design-system/voice";
 import { VoiceBlock } from "../../design-system/voiceblock";
-import { colleagueNotes, dealStateWord, dealText } from "../../lib/homedealrow";
+import { colleagueNotes, dealStateWord } from "../../lib/homedealrow";
+import { dealText } from "../../lib/reviewcopy";
 import { useRowWords } from "../../lib/rowwords";
 import type { LiveEntry, Pinned } from "./home.pinned";
 import { leadSentence } from "./homeleadrow";

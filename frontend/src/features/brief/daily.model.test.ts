@@ -380,9 +380,6 @@ describe("the front page's recommendations", () => {
       item,
       suggestDeal: false,
     });
-    const title = "Call Ana 2 Dec 2026";
-    const saved = { ...rec(taskRow(id(8), title)), priorityOnly: false, title };
-    expect(priorityWords(saved, t, "vi").title).toBe(title);
     const mail = {
       ...taskRow(id(7), "Prices for 25 licences"),
       source: "customer_waiting" as const,

@@ -16,7 +16,7 @@ import type { MessageKey } from "../i18n/en";
 import { looksLikeEmail } from "./emailshape";
 import { recordRoute } from "./entity";
 import type { HomeDealRow, HomeDealState } from "./homedeals";
-import { reviewCopy, reviewDates } from "./reviewcopy";
+import { dealReviewWords } from "./reviewcopy";
 import { routeHash } from "./router";
 
 export type HomeMark =
@@ -290,7 +290,7 @@ export function dealWords(
     const quote = t("commitment.quote", { quote: excerpt });
     return row.pause_ends_at ? { said: text, quote } : { quote };
   }
-  const words = ownWords(row, locale);
+  const words = dealReviewWords(row, locale);
   if (words === text && isPlainFact(row)) return { plain: words };
   return { said: words, step: asksForAStep(row, words) };
 }
@@ -312,48 +312,6 @@ function asksForAStep(row: HomeDealRow, words: string | undefined): boolean {
       row.state === "review" ||
       row.due?.window_passed === true)
   );
-}
-
-export function dealText({ sentence, source }: HomeDealRow, locale: Locale) {
-  return sentence.made_by === "model" && sentence.text !== source.task_title
-    ? reviewDates(sentence.text, locale)
-    : sentence.text;
-}
-
-function ownWords(row: HomeDealRow, locale: Locale): string | undefined {
-  const { sentence } = row;
-  const text =
-    sentence.made_by === "model"
-      ? reviewCopy(sentence.text, undefined, row.company?.name)
-      : sentence.text;
-  if (!text) return row.source.task_title;
-  // The live due time outlasts the relative date written in the brief.
-  if (
-    row.state === "scheduled" &&
-    row.due &&
-    row.source.kind === "meeting" &&
-    row.sentence.made_by === "rule" &&
-    !row.pause_ends_at
-  )
-    return undefined;
-  // The dated source and Review chip already explain the action.
-  if (
-    row.state === "review" &&
-    row.source.kind === "review" &&
-    row.source.at &&
-    row.source.activity_kind &&
-    !row.pause_ends_at &&
-    row.sentence.made_by === "rule"
-  )
-    return undefined;
-  const task = row.source.task_title;
-  if (task === text) return task;
-  if (sentence.made_by === "model") {
-    const local = reviewDates(text, locale);
-    return !task || row.private_check ? local : `${task} · ${local}`;
-  }
-  if (!task) return text;
-  return row.pause_ends_at ? `${task} · ${text}` : task;
 }
 
 // The task already gives the due date. Keep only additional context.

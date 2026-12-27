@@ -4,6 +4,7 @@
 import { dateTimeFormat } from "../format/formatters";
 import { UTC_ZONE } from "../format/timezone";
 import type { Locale } from "../i18n";
+import type { HomeDealRow } from "./homedeals";
 
 // Drop only complete stock lines from older reviews. A qualification or a date can change an instruction.
 const internal = [
@@ -82,4 +83,49 @@ export function reviewDates(text: string, locale: Locale) {
       return prefix ? prefix + " " + local : local;
     },
   );
+}
+
+export function dealText({ sentence, source }: HomeDealRow, locale: Locale) {
+  return sentence.made_by === "model" && sentence.text !== source.task_title
+    ? reviewDates(sentence.text, locale)
+    : sentence.text;
+}
+
+export function dealReviewWords(
+  row: HomeDealRow,
+  locale: Locale,
+): string | undefined {
+  const { sentence } = row;
+  const text =
+    sentence.made_by === "model"
+      ? reviewCopy(sentence.text, undefined, row.company?.name)
+      : sentence.text;
+  if (!text) return row.source.task_title;
+  // The live due time outlasts the relative date written in the brief.
+  if (
+    row.state === "scheduled" &&
+    row.due &&
+    row.source.kind === "meeting" &&
+    row.sentence.made_by === "rule" &&
+    !row.pause_ends_at
+  )
+    return undefined;
+  // The dated source and Review chip already explain the action.
+  if (
+    row.state === "review" &&
+    row.source.kind === "review" &&
+    row.source.at &&
+    row.source.activity_kind &&
+    !row.pause_ends_at &&
+    row.sentence.made_by === "rule"
+  )
+    return undefined;
+  const task = row.source.task_title;
+  if (task === text) return task;
+  if (sentence.made_by === "model") {
+    const local = reviewDates(text, locale);
+    return !task || row.private_check ? local : `${task} · ${local}`;
+  }
+  if (!task) return text;
+  return row.pause_ends_at ? `${task} · ${text}` : task;
 }

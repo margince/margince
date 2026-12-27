@@ -4,8 +4,8 @@
 import { useCallback, useState } from "react";
 import { useLocale, useT } from "../../i18n";
 import { useHostedCompose } from "../../lib/channelreply";
-import { dealText } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
+import { dealText } from "../../lib/reviewcopy";
 import { useViewerId } from "../../lib/session";
 import { mayAct } from "./home.dealfocus";
 import {

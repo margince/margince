@@ -164,3 +164,18 @@ it("localizes the review next to the task without rewriting the seller's words",
     more: "Die Anfrage kam am 2. März 2026.",
   });
 });
+
+it("keeps a recorded task title when a check has no linked activity", () => {
+  const title = "Call Ana 2 Dec 2026";
+  const saved = {
+    obligation: `activity:${task}`,
+    kind: "activity" as const,
+    id: task,
+    action: "check" as const,
+    title,
+    more: "",
+    item: taskRow(task, title),
+    suggestDeal: false,
+  };
+  expect(priorityWords(saved, (key) => key, "vi").title).toBe(title);
+});
