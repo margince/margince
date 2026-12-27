@@ -16,6 +16,7 @@ import (
 )
 
 const (
+	homeFraming       = 2048
 	homeMonthMicroUSD = 3_000_000
 	homeMonthParam    = "month"
 )
@@ -133,7 +134,7 @@ func pricedTextRequest(req model.Request) bool {
 
 // Budget one token per UTF-8 byte plus protocol framing, including both price bands.
 func homeReservation(rate ModelRate, req model.Request) int64 {
-	input := len(req.System) + len(req.ResponseSchema) + 2048
+	input := len(req.System) + len(req.ResponseSchema) + homeFraming
 	for _, m := range req.Messages {
 		input += len(m.Content) + 64
 	}
@@ -156,7 +157,7 @@ func (h homeHold) settle(ctx context.Context, out model.Response, callErr error)
 	actual := PriceCall(usageOf(TaskHomeReview, "", out), h.rate)
 	if out.InputTokens == 0 && out.OutputTokens == 0 && noGeneration(callErr) {
 		actual = 0
-	} else if out.InputTokens <= 0 || out.OutputTokens <= 0 || actual < 0 {
+	} else if out.InputTokens <= 0 || out.OutputTokens < 0 || (out.OutputTokens == 0 && withheld == nil) || actual < 0 {
 		return nil
 	}
 	billing, cancel := billingContext(ctx)
@@ -173,6 +174,7 @@ func (h homeHold) settle(ctx context.Context, out model.Response, callErr error)
 }
 
 func noGeneration(callErr error) bool {
-	return refusedUncalled(callErr) || errors.Is(callErr, errProviderRefused) || classifyFailure(callErr) == failUnreachable ||
+	var refusal httpRefusal
+	return refusedUncalled(callErr) || errors.As(callErr, &refusal) || classifyFailure(callErr) == failUnreachable ||
 		errors.Is(callErr, ErrProviderQuota) || errors.Is(callErr, ErrProviderUnauthorized) || errors.Is(callErr, model.ErrRequestRejected) || errors.Is(callErr, errModelNotFound)
 }

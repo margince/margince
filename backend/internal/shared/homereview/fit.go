@@ -243,9 +243,7 @@ func (r *Review) fit(rows []Fact) ([]Fact, error) {
 	// Bound the link index before allocating labels. A fact label is no
 	// longer than the six bytes already allowed for its record alias.
 	index := linkedWork(rows)
-	if len(index) > 0 {
-		limit -= len(`"LinkedWork":{},`)
-	}
+	limit -= len(`"LinkedWork":{},`)
 	for _, links := range index {
 		limit -= 12 + 9*len(links)
 	}

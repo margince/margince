@@ -8,6 +8,7 @@ package ai
 import (
 	"context"
 	"errors"
+	"net/http"
 	"testing"
 	"time"
 
@@ -51,7 +52,7 @@ func TestHomeSpendFollowsTheReaderAcrossAttempts(t *testing.T) {
 		}
 	}
 	history := WithHomeAccount(ctx, rates, first, true)
-	for _, reason := range []error{refusedAs(refusalThrottle, errors.New("throttled")), ErrProviderUnauthorized, ErrProviderQuota, model.ErrRequestRejected} {
+	for _, reason := range []error{providerRefusal(&http.Response{StatusCode: http.StatusTooManyRequests}, "", errors.New("throttled")), ErrProviderUnauthorized, ErrProviderQuota, model.ErrRequestRejected} {
 		rejected := take(active, now)
 		if err := rejected.settle(ctx, model.Response{}, reason); err != nil {
 			t.Fatal(err)
@@ -86,6 +87,14 @@ func TestHomeSpendFollowsTheReaderAcrossAttempts(t *testing.T) {
 	}
 	checkHomeFallback(t, other, now, route, req)
 	refuse(other, now)
+	late := WithHomeAccount(ctx, rates, reader("lee@example.org"), true)
+	for range 2 {
+		held := take(late, now)
+		if err := held.settle(ctx, model.Response{}, refusedAs(refusalThrottle, errors.New("stream interrupted"))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	refuse(late, now)
 	next := now.Add(time.Minute)
 	take(active, next)
 	refuse(active, now)

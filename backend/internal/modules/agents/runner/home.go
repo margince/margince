@@ -22,10 +22,13 @@ var ErrHomeCorrectionUnavailable = errors.New("the provider could not correct th
 // HomeInputLimit bounds each turn without silently dropping commitments.
 const HomeInputLimit = 24576
 
+// HomeInputBytes bounds the text the router reserves before a paid turn.
+const HomeInputBytes = HomeInputLimit * estimatedBytesPerToken
+
 // HomeBilledInput is the most input a review of steps calls can be billed:
 // each call at HomeInputLimit's byte bound, counted at billedBytesPerToken.
 func HomeBilledInput(steps int) int {
-	return HomeInputLimit * estimatedBytesPerToken / billedBytesPerToken * steps
+	return HomeInputBytes / billedBytesPerToken * steps
 }
 
 // HomeOutputFloor is the least output a review is admitted with. Every whole
