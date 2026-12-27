@@ -334,7 +334,7 @@ export function recordWords(
   locale: Locale,
 ): DealWords {
   if (lead) return leadWords(lead, t, locale);
-  return deal ? dealWords(deal, t) : {};
+  return deal ? dealWords(deal, t, locale) : {};
 }
 
 export function nextRows(

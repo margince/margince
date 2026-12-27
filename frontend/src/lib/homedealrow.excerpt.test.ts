@@ -48,6 +48,20 @@ it("keeps a task title and the reason for acting on it", () => {
   );
 });
 
+it("localizes a deal assessment without changing the task title", () => {
+  const row = dealRow("d", "act_now", {
+    source: { kind: "task", task_title: "Send scope 1 Dec 2026" },
+    sentence: {
+      made_at: "2026-08-31T06:42:00Z",
+      made_by: "model",
+      text: "Anruf am 2 Dec 2026.",
+    },
+  });
+  expect(dealSentence(row, (key) => key, "de")).toBe(
+    "Send scope 1 Dec 2026 · Anruf am 2. Dezember 2026.",
+  );
+});
+
 const ruled = (text: string) =>
   ({ text, made_by: "rule", made_at: "2026-08-31T06:42:00Z" }) as const;
 const worded = (row: ReturnType<typeof dealRow>) =>

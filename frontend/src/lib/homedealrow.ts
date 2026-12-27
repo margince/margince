@@ -16,7 +16,7 @@ import type { MessageKey } from "../i18n/en";
 import { looksLikeEmail } from "./emailshape";
 import { recordRoute } from "./entity";
 import type { HomeDealRow, HomeDealState } from "./homedeals";
-import { reviewCopy } from "./reviewcopy";
+import { reviewCopy, reviewDates } from "./reviewcopy";
 import { routeHash } from "./router";
 
 export type HomeMark =
@@ -265,8 +265,9 @@ export type DealWords = Readonly<{
 export function dealSentence(
   row: HomeDealRow,
   t: Translator,
+  locale: Locale = "en",
 ): string | undefined {
-  const { said, plain, quote } = dealWords(row, t);
+  const { said, plain, quote } = dealWords(row, t, locale);
   return [said, plain, quote].filter(Boolean).join(" · ") || undefined;
 }
 
@@ -276,7 +277,11 @@ export function dealTaskInstructions(row: HomeDealRow) {
   return row.source.task_instructions?.trim();
 }
 
-export function dealWords(row: HomeDealRow, t: Translator): DealWords {
+export function dealWords(
+  row: HomeDealRow,
+  t: Translator,
+  locale: Locale = "en",
+): DealWords {
   const instructions = dealTaskInstructions(row);
   if (instructions) return { said: instructions, step: true };
   const { text, made_by } = row.sentence;
@@ -285,7 +290,7 @@ export function dealWords(row: HomeDealRow, t: Translator): DealWords {
     const quote = t("commitment.quote", { quote: excerpt });
     return row.pause_ends_at ? { said: text, quote } : { quote };
   }
-  const words = ownWords(row);
+  const words = ownWords(row, locale);
   if (words === text && isPlainFact(row)) return { plain: words };
   return { said: words, step: asksForAStep(row, words) };
 }
@@ -309,7 +314,13 @@ function asksForAStep(row: HomeDealRow, words: string | undefined): boolean {
   );
 }
 
-function ownWords(row: HomeDealRow): string | undefined {
+export function dealText({ sentence }: HomeDealRow, locale: Locale) {
+  return sentence.made_by === "model"
+    ? reviewDates(sentence.text, locale)
+    : sentence.text;
+}
+
+function ownWords(row: HomeDealRow, locale: Locale): string | undefined {
   const { sentence } = row;
   const text =
     sentence.made_by === "model"
@@ -336,11 +347,13 @@ function ownWords(row: HomeDealRow): string | undefined {
   )
     return undefined;
   const task = row.source.task_title;
-  if (!task || task === text) return text;
-  if (row.private_check && sentence.made_by === "model") return text;
-  return row.pause_ends_at || row.sentence.made_by === "model"
-    ? `${task} · ${text}`
-    : task;
+  if (task === text) return task;
+  if (sentence.made_by === "model") {
+    const local = reviewDates(text, locale);
+    return !task || row.private_check ? local : `${task} · ${local}`;
+  }
+  if (!task) return text;
+  return row.pause_ends_at ? `${task} · ${text}` : task;
 }
 
 // The task already gives the due date. Keep only additional context.

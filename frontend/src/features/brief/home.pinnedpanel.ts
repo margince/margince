@@ -4,6 +4,7 @@
 import { useCallback, useState } from "react";
 import { useLocale, useT } from "../../i18n";
 import { useHostedCompose } from "../../lib/channelreply";
+import { dealText } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerId } from "../../lib/session";
 import { mayAct } from "./home.dealfocus";
@@ -58,7 +59,7 @@ export function usePinnedPanel(asked: string | null, view: string) {
     startCall: (entry: Extract<QueueEntry, { kind: "deal" | "lead" }>) => {
       const said =
         entry.kind === "deal"
-          ? entry.deal.sentence.text
+          ? dealText(entry.deal, locale)
           : leadSentence(entry.lead, t, locale);
       holdCall(seat, pinnedAt(entry, said));
     },
@@ -76,7 +77,7 @@ export function usePinnedPanel(asked: string | null, view: string) {
         !isAnswered(entry)
       ) {
         setDraft({
-          ...pinnedAt(entry, entry.deal.sentence.text),
+          ...pinnedAt(entry, dealText(entry.deal, locale)),
           deal: entry.deal,
           generate,
         });

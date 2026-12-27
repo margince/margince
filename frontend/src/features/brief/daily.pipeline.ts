@@ -72,7 +72,7 @@ function reviewedSentence(
   words: RowWords,
   priorities: Priorities,
 ) {
-  const sentence = dealWords(row, words.t);
+  const sentence = dealWords(row, words.t, words.locale);
   const decision = priorities.get(`deal:${row.id}`)?.decision;
   const headline = decision?.headline?.trim();
   if (
@@ -82,7 +82,6 @@ function reviewedSentence(
   )
     return sentence;
   const local = (text: string) => reviewDates(text, words.locale);
-  const said = local(sentence.said);
   const display = headline && decisionTitle(headline, row.company?.name);
   // A task and a check can coexist. Only expand the exact published headline.
   if (
@@ -94,12 +93,12 @@ function reviewedSentence(
     decision.priority_only ||
     !display ||
     row.sentence.text !== headline ||
-    !sentence.said.endsWith(display)
+    !sentence.said.endsWith(local(display))
   )
-    return { ...sentence, said };
-  const lead = sentence.said.slice(0, -display.length) + local(display);
+    return sentence;
+  const lead = sentence.said;
   const why = reviewCopy(reviewWords(decision.why, headline).more, row.name);
-  if (!why || sentence.said.includes(why)) return { ...sentence, said: lead };
+  if (!why || lead.includes(local(why))) return sentence;
   const separator = /[.!?]$/u.test(lead) ? " " : ". ";
   return { ...sentence, said: `${lead}${separator}${local(why)}` };
 }

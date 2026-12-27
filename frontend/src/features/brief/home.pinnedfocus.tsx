@@ -4,7 +4,7 @@
 import { WorkDetailHead } from "../../components/workdetail";
 import { Voice } from "../../design-system/voice";
 import { VoiceBlock } from "../../design-system/voiceblock";
-import { colleagueNotes, dealStateWord } from "../../lib/homedealrow";
+import { colleagueNotes, dealStateWord, dealText } from "../../lib/homedealrow";
 import { useRowWords } from "../../lib/rowwords";
 import type { LiveEntry, Pinned } from "./home.pinned";
 import { leadSentence } from "./homeleadrow";
@@ -22,7 +22,7 @@ export function HomePinnedFocus({
   const { t } = words;
   const reads =
     live?.kind === "deal"
-      ? live.deal.sentence.text || dealStateWord(live.deal, t)
+      ? dealText(live.deal, words.locale) || dealStateWord(live.deal, t)
       : live && leadSentence(live.lead, t, words.locale);
   const notes = live?.kind === "deal" ? colleagueNotes(live.deal, words) : [];
   return (

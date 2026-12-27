@@ -157,7 +157,7 @@ export function HomeDealDetail({
     <div className="work-detail">
       <DealHead deal={row} />
       <DealSay
-        words={dealWords(row, t)}
+        words={dealWords(row, t, words.locale)}
         label={due && <WorkDetailDue due={due} />}
         meta={onFace && <SourceLine deal={row} words={words} />}
       />
