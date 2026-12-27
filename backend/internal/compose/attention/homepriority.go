@@ -144,68 +144,80 @@ func replyAliases(home briefapi.HomeDeals, reviewed reviewRanks) map[string]stri
 	return aliases
 }
 
+func actionableRequest(row *commonapi.HomeDealRow, checks map[string]bool) bool {
+	return needsReaderNow(*row) && row.NotRight == nil &&
+		(row.PrivateCheck == nil || !*row.PrivateCheck) && !checks["deal:"+row.Id.String()] && !checks[reviewKey(*row)]
+}
+
 func dealRequestKeys(deals []commonapi.HomeDealRow, checks map[string]bool) map[string]string {
 	requests := map[string]string{}
 	for _, row := range deals {
-		if checks["deal:"+row.Id.String()] || checks[reviewKey(row)] || row.PrivateCheck != nil && *row.PrivateCheck {
-			continue
-		}
-		if row.Source.Kind == commonapi.HomeDealSourceKindRequest && row.Source.Ref != nil && row.NotRight == nil && needsReaderNow(row) {
+		if row.Source.Kind == commonapi.HomeDealSourceKindRequest && row.Source.Ref != nil && actionableRequest(&row, checks) {
 			requests[row.Source.Ref.Id.String()] = reviewKey(row)
 		}
 	}
 	return requests
 }
 
-// A task can cite the buyer's message while a second task on the same deal
-// covers another promise. Only join the exact message and its response task.
+func responseTask(item *briefapi.WorklistItem) bool {
+	return item.Source == sourceTask && item.Batch == nil && item.Subject != nil && item.Subject.Type == subjectDeal &&
+		item.SourceRecord != nil && item.SourceRecord.Type == activityScope && item.MayBeDone == nil && item.RequestCheck == nil &&
+		item.TaskType != nil && (*item.TaskType == commonapi.TaskTypeReply || *item.TaskType == commonapi.TaskTypeReachOut)
+}
+
+func useResponseTask(deal *commonapi.HomeDealRow, item *briefapi.WorklistItem) bool {
+	a := deal.Action
+	if a.TaskId != nil {
+		return MayCarryConversation(*deal) && a.TaskId.String() == item.Id
+	}
+	ref := deal.Source.Ref
+	if a.Kind != commonapi.HomeDealActionKindCreateTask || deal.Source.Kind != commonapi.HomeDealSourceKindRequest ||
+		ref == nil || ref.Type != activityScope || ref.Id != item.SourceRecord.Id {
+		return false
+	}
+	id, err := ids.Parse(item.Id)
+	if err != nil || id == (ids.UUID{}) {
+		return false
+	}
+	action := *a
+	action.Kind = commonapi.HomeDealActionKindOpenTask
+	action.Label.Verb = string(action.Kind)
+	action.TaskId, action.TaskSubject = optionalID(id), item.Title
+	deal.Action = &action
+	return true
+}
+
+// Another task on the same deal can cover a separate promise.
 func linkRequestTasks(home *briefapi.HomeDeals, checks map[string]bool, loc *time.Location) {
-	deals := make(map[string]*commonapi.HomeDealRow)
+	deals := map[string]*commonapi.HomeDealRow{}
 	for i := range home.Deals {
 		row := &home.Deals[i]
-		if needsReaderNow(*row) && row.Action != nil && row.NotRight == nil && row.Source.DeliveryIssue == nil &&
-			!checks["deal:"+row.Id.String()] && (row.PrivateCheck == nil || !*row.PrivateCheck) {
+		if row.Action != nil && row.Source.DeliveryIssue == nil && actionableRequest(row, checks) {
 			deals[row.Id.String()] = row
 		}
 	}
 	covered := map[string]*commonapi.HomeDealRow{}
 	for _, item := range home.OtherWork {
-		if item.Source != sourceTask || item.Batch != nil || item.Subject == nil || item.Subject.Type != subjectDeal ||
-			item.SourceRecord == nil || item.SourceRecord.Type != "activity" || item.MayBeDone != nil || item.RequestCheck != nil ||
-			item.TaskType == nil || (*item.TaskType != commonapi.TaskTypeReply && *item.TaskType != commonapi.TaskTypeReachOut) ||
-			checks[workObligation(item)] || checks["mail:"+item.SourceRecord.Id.String()] || !DueOnHomeDay(item, home.AsOf, loc) {
+		if !responseTask(&item) || !DueOnHomeDay(item, home.AsOf, loc) || checks[workObligation(item)] {
 			continue
 		}
+		mail := item.SourceRecord.Id.String()
 		deal := deals[item.Subject.Id.String()]
-		if deal == nil {
-			continue
-		}
-		a := deal.Action
-		if a.Kind == commonapi.HomeDealActionKindCreateTask && a.TaskId == nil && deal.Source.Kind == commonapi.HomeDealSourceKindRequest &&
-			deal.Source.Ref != nil && deal.Source.Ref.Type == "activity" && deal.Source.Ref.Id == item.SourceRecord.Id {
-			id, err := ids.Parse(item.Id)
-			if err != nil || id == (ids.UUID{}) {
-				continue
-			}
-			action := *a
-			action.Kind = commonapi.HomeDealActionKindOpenTask
-			action.Label.Verb = string(action.Kind)
-			action.TaskId, action.TaskSubject = optionalID(id), item.Title
-			deal.Action = &action
-		}
-		if MayCarryConversation(*deal) && deal.Action.TaskId.String() == item.Id {
-			covered[item.SourceRecord.Id.String()] = deal
+		if deal != nil && !checks["mail:"+mail] && useResponseTask(deal, &item) {
+			covered[mail] = deal
 		}
 	}
 	home.OtherWork = slices.DeleteFunc(home.OtherWork, func(item briefapi.WorklistItem) bool {
-		deal := covered[item.Id]
-		if item.Source != sourceWaiting || deal == nil || item.Subject == nil || item.Subject.Type != subjectDeal || item.Subject.Id != deal.Id || pinnedWork(item) {
-			return false
-		}
-		// Preserve the reviewed position without turning a message assessment into task instructions.
-		retainRequestRank(home.Plan, workObligation(item), reviewKey(*deal))
-		return true
+		return foldWaiting(item, covered[item.Id], home.Plan)
 	})
+}
+
+func foldWaiting(item briefapi.WorklistItem, deal *commonapi.HomeDealRow, plan *briefapi.HomePlan) bool {
+	if item.Source != sourceWaiting || deal == nil || item.Subject == nil || item.Subject.Type != subjectDeal || item.Subject.Id != deal.Id || pinnedWork(item) {
+		return false
+	}
+	retainRequestRank(plan, workObligation(item), reviewKey(*deal))
+	return true
 }
 
 func retainRequestRank(plan *briefapi.HomePlan, mail, task string) {

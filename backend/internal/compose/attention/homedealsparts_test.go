@@ -254,6 +254,14 @@ func TestHomeUsesTheReviewedResponseOnceAndKeepsTheDrawing(t *testing.T) {
 	if len(mailPlan.Items) != 2 || mailPlan.Items[0].Why != "Answer price" || mailPlan.Items[1].Obligation != workObligation(promise) {
 		t.Fatalf("lost reviewed position: %v", mailPlan)
 	}
+	failed := row
+	failed.Source.DeliveryIssue = new(commonapi.HomeDealSourceDeliveryIssue)
+	delivery := briefapi.HomeDeals{Deals: []commonapi.HomeDealRow{failed}, OtherWork: []briefapi.WorklistItem{waiting, task}}
+	linkRequestTasks(&delivery, nil, time.UTC)
+	steps, _ := mergeHomeSteps(delivery.OtherWork, delivery.Deals, nil, nil)
+	if delivery.Deals[0].Action.TaskId != nil || len(steps) != 1 || steps[0].Id != task.Id {
+		t.Fatal("delivery issue must cover its own mail without taking over the task")
+	}
 	later := task
 	later.DueAt = new(time.Date(2030, 1, 2, 0, 0, 0, 0, time.UTC))
 	unrelated := task
