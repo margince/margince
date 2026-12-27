@@ -28,7 +28,6 @@ import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { useRowWords } from "../../lib/rowwords";
 import { DealCompany, DealGo, DealName } from "./daily.dealactions";
 import { ownDeals, useShownDeals } from "./daily.deals.shown";
-import { ownDealTask, YourTask } from "./daily.due";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
 import { dealCopy, pipelineValue } from "./daily.pipeline";
 import { SectionHead, SeeSection } from "./daily.section";
@@ -166,7 +165,6 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
   const open = opens && kit.opened.has(row.id);
   const detailsId = useId();
   const showStatus = needsStateWord(row);
-  const own = ownDealTask(row);
   const owner = ownerText(row, t);
   return (
     <li
@@ -178,7 +176,7 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
           <DealName row={row} check={checkOnTask(row, kit.priorities)} />
         </Heading>
         <DealCompany row={row} />
-        {(owner || showStatus || own) && (
+        {(owner || showStatus) && (
           <p className="daily-deal-who">
             {showStatus && (
               <Badge job="status" tone="default">
@@ -186,7 +184,6 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
               </Badge>
             )}
             {owner && <span>{owner}</span>}
-            {own && <YourTask />}
           </p>
         )}
         <div className="daily-deal-say">

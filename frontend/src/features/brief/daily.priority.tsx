@@ -14,12 +14,7 @@ import { Voice } from "../../design-system/voice";
 import { formatNumber } from "../../format/format";
 import { formatDateTime } from "../../format/format.dates";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
-import {
-  amountOf,
-  dealHref,
-  sourceFacts,
-  sourceName,
-} from "../../lib/homedealrow";
+import { amountOf, dealHref, sourceName } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
 import { useOpenSource } from "../../lib/opensource";
@@ -31,7 +26,7 @@ import { subjectHref } from "../../lib/worklistcopy";
 import { waitingMessageHref } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
 import { ActivityExcerpt } from "./daily.activityexcerpt";
-import { useOwnWords, YourTask } from "./daily.due";
+import { useOwnWords } from "./daily.due";
 import { DailyStrip } from "./daily.empty";
 import { Kicker } from "./daily.kicker";
 import {
@@ -42,6 +37,7 @@ import {
   type Recommendation,
   recordWords,
 } from "./daily.model";
+import { dailySourceFacts } from "./daily.pipeline";
 import { quietWords } from "./daily.quiet";
 import { reviewEmail, reviewSummary } from "./daily.review";
 import { UpNext } from "./daily.upnext";
@@ -68,7 +64,7 @@ function openWords(entry: QueueEntry, t: Translator): string {
 
 /** The source a deal recommendation stands on, linked when it can be opened. */
 function DealSource({ deal }: Readonly<{ deal: HomeDealRow }>) {
-  const facts = sourceFacts(deal, useRowWords());
+  const facts = dailySourceFacts(deal, useRowWords());
   if (facts.length === 0) return null;
   const ref = deal.source.ref;
   const href = ref ? subjectHref({ subject: ref }) : undefined;
@@ -257,7 +253,6 @@ function LeadStory({
               </span>
             )}
             <Kicker rec={rec} />
-            {own && <YourTask />}
             {!own && !rec.priorityOnly && !rec.named && (
               <Badge job="category" tone="ai">
                 {t("daily.priority.suggestedByAi")}

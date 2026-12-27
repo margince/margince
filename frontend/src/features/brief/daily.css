@@ -531,17 +531,6 @@
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
 }
-/* The reader's own task among sentences that are all Margince's. */
-.daily-yours {
-  white-space: nowrap;
-  font-weight: var(--fontWeightMedium);
-}
-.daily-yours svg {
-  inline-size: 0.875rem;
-  block-size: 0.875rem;
-  margin-inline-end: var(--space-1);
-  vertical-align: -2px;
-}
 .daily-entry-meta {
   display: flex;
   justify-content: space-between;
@@ -1108,10 +1097,6 @@
 .daily-colophon-meta {
   margin: var(--space-2) 0 0;
   font: var(--fontDailyMeta);
-}
-/* The second sentence explains a mark, so it stands only where one shows. */
-.daily:not(:has(.daily-yours)) .daily-byline-own {
-  display: none;
 }
 .daily-colophon-links {
   display: flex;

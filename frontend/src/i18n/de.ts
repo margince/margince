@@ -28466,7 +28466,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.lead.stage": "Phase",
   "daily.lead.value": "Wert",
   "daily.lead.probability": "Gewinnwahrscheinlichkeit",
-  "daily.yourTask": "Deine Aufgabe",
   "daily.deals.chance": "Chance",
   "daily.done.more_one": "{count} weitere",
   "daily.done.more_other": "{count} weitere",
@@ -28525,8 +28524,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.end.title": "Ende dieser Ausgabe",
   "daily.end.top": "Nach oben",
   "daily.end.worklist": "Zur Worklist",
-  "daily.end.byline": "Texte von Margince.",
-  "daily.end.byTask": "Sätze bei „Deine Aufgabe“ stehen so in der Aufgabe.",
+  "daily.end.byline":
+    "Texte von Margince. Aufgaben stehen in ihrem eigenen Wortlaut.",
   "daily.press.open": "Zeitung als PDF",
   "daily.press.printing": "Deine Ausgabe wird gedruckt…",
   "daily.press.done": "Frisch aus der Druckerei",

@@ -5041,7 +5041,6 @@
   "daily.lead.stage": "Giai đoạn",
   "daily.lead.value": "Giá trị",
   "daily.lead.probability": "Xác suất thắng",
-  "daily.yourTask": "Việc của bạn",
   "daily.deals.chance": "Xác suất",
   "daily.done.more_one": "thêm {count}",
   "daily.done.more_other": "thêm {count}",
@@ -5097,7 +5096,6 @@
   "daily.end.title": "Bạn đã xem hết bản tin hôm nay",
   "daily.end.top": "Lên đầu trang",
   "daily.end.worklist": "Mở danh sách công việc",
-  "daily.end.byline": "Margince viết.",
-  "daily.end.byTask": "Câu có ghi “Việc của bạn” lấy từ chính công việc đó.",
+  "daily.end.byline": "Margince viết. Công việc giữ nguyên lời đã ghi.",
   "daily.press.open": "Tải bản PDF"
 }

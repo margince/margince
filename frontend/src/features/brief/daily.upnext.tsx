@@ -14,7 +14,6 @@ import { taskHref } from "../../lib/taskreminders";
 import { waitingMessageHref } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
 import { ActivityExcerpt, VisibleExcerpt } from "./daily.activityexcerpt";
-import { useOwnWords, YourTask } from "./daily.due";
 import { dealAbout, entryAbout, useEntryWhen } from "./daily.entry";
 import type { NextRow } from "./daily.model";
 import { reviewEmail } from "./daily.review";
@@ -71,7 +70,6 @@ function UpNextRow({
 }: Readonly<{ rec: NextRow; when: ReturnType<typeof useEntryWhen> }>) {
   const t = useT();
   const openSource = useOpenSource();
-  const own = useOwnWords()(rec);
   const due = rec.entry ? when(rec.entry) : undefined;
   const label = rec.worklist
     ? t("nav.worklist")
@@ -86,11 +84,7 @@ function UpNextRow({
     <>
       <NextText rec={rec} />
       <span className="daily-entry-meta">
-        <span>
-          {context}
-          {own && context && " · "}
-          {own && <YourTask />}
-        </span>
+        <span>{context}</span>
         {due?.text && (
           <span
             className="daily-entry-due t-num"

@@ -110,6 +110,16 @@ function reviewedSentence(
   return { ...sentence, said: `${lead}${separator}${local(why)}` };
 }
 
+/** The server leaves the holder's id out when the reader holds the task. */
+const holdsTask = ({ source }: HomeDealRow) =>
+  !!source.task_assignee && !source.task_assignee_id;
+
+/** What a row rests on. The reader's own name on each row says nothing new. */
+export function dailySourceFacts(row: HomeDealRow, words: RowWords) {
+  const { task_assignee: _, ...source } = row.source;
+  return sourceFacts(holdsTask(row) ? { ...row, source } : row, words);
+}
+
 export function dealCopy(
   row: HomeDealRow,
   words: RowWords,
@@ -127,7 +137,7 @@ export function dealCopy(
       (words.locale === "de" &&
         sentence.said.includes(germanReviewDates(instructions))));
   const source = [
-    ...sourceFacts(row, words),
+    ...dailySourceFacts(row, words),
     ...exchangeNotes(row, words).map((note) => note.text),
   ];
   const notes = [
@@ -141,13 +151,15 @@ export function dealCopy(
   );
   // The dated source stays current when a meeting's relative date has expired.
   const speaks = sentence.said || sentence.plain || sentence.quote;
+  // When the reader's own task was created waits behind Details.
+  const folded = notes.length > 0 || holdsTask(row);
   return {
     related,
     said:
       instructions && !repeated
         ? { ...sentence, plain: instructions }
         : sentence,
-    bare: speaks && notes.length ? undefined : details.shift(),
+    bare: speaks && folded ? undefined : details.shift(),
     details,
   };
 }

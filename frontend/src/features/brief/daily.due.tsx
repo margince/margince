@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { User } from "../../design-system/icons";
 import { type Translator, useT } from "../../i18n";
-import { dealTaskInstructions, readersOwn } from "../../lib/homedealrow";
-import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { dealTaskInstructions } from "../../lib/homedealrow";
+import type { HomeDeals } from "../../lib/homedeals";
 import { titleByMargince } from "../../lib/worklistvoice";
 import type { Recommendation } from "./daily.model";
 import { attemptWords, type HomeLeadRow, leadWords } from "./homeleadrow";
@@ -42,19 +41,4 @@ export function useOwnWords() {
     if (deal && dealTaskInstructions(deal)) return true;
     return lead ? leadStep(lead, t) : typedTask(item, rec.title);
   };
-}
-
-/** Whether a deal's sentence is the text of the reader's own task. */
-export const ownDealTask = (row: HomeDealRow) =>
-  readersOwn(row) && !!dealTaskInstructions(row);
-
-/** Marks the reader's own task, because every other sentence is Margince's. */
-export function YourTask() {
-  const t = useT();
-  return (
-    <span className="daily-yours">
-      <User aria-hidden="true" />
-      {t("daily.yourTask")}
-    </span>
-  );
 }

@@ -483,6 +483,40 @@ it("shows the reason for a matching headline and keeps contact dates inline", ()
   expect(screen.queryByText(/before the audit/)).toBeNull();
 });
 
+const wordsAt = (
+  locale: "de" | "en",
+  now: string,
+): Parameters<typeof dealCopy>[1] => ({
+  locale,
+  t: (key, params) => translate(locale, key, params),
+  zone: "UTC",
+  companyZone: "UTC",
+  now: Date.parse(now),
+});
+
+it("names a colleague who holds a task, and keeps the reader's own task behind Details", () => {
+  const copy = (holder: Partial<HomeDealRow["source"]>) =>
+    dealCopy(
+      dealRow("a", "act_now", {
+        sentence: {
+          made_by: "rule",
+          text: "Send the offer",
+          made_at: "2026-08-28T09:00:00Z",
+        },
+        source: { kind: "task", at: "2026-08-28T09:00:00Z", ...holder },
+      }),
+      wordsAt("en", "2026-09-01T09:00:00Z"),
+      new Map(),
+    );
+  const mine = copy({ task_assignee: "Ada Seller" });
+  expect(mine.bare).toBeUndefined();
+  expect(mine.details).toHaveLength(1);
+  expect(mine.details[0]).toHaveLength(1);
+  expect(mine.details[0]?.[0]).toMatch(/^Task created /);
+  const theirs = copy({ task_assignee: "Sam May", task_assignee_id: "sam" });
+  expect(theirs.bare?.[0]).toBe("Assigned to Sam May");
+});
+
 it("formats paused request dates and includes a shared reason only once", () => {
   const headline = "Lieferung am 12 Dec bestätigen";
   const row = dealRow("a", "act_now", {
@@ -494,13 +528,7 @@ it("formats paused request dates and includes a shared reason only once", () => 
     },
   });
   const now = "2026-09-01T09:00:00Z";
-  const words: Parameters<typeof dealCopy>[1] = {
-    locale: "de",
-    t: (key, params) => translate("de", key, params),
-    zone: "UTC",
-    companyZone: "UTC",
-    now: Date.parse(now),
-  };
+  const words = wordsAt("de", now);
   const why = "Der Kunde hat am 11 Dec zugesagt.";
   const priorities = new Map([
     [

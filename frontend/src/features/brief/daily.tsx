@@ -444,10 +444,7 @@ function DailyColophon({
         {formatDayLong(new Date(now).toISOString(), locale, zone)}
       </p>
       {/* The paper marks no text by itself, so its foot says once who writes. */}
-      <p className="daily-colophon-meta">
-        {t("daily.end.byline")}{" "}
-        <span className="daily-byline-own">{t("daily.end.byTask")}</span>
-      </p>
+      <p className="daily-colophon-meta">{t("daily.end.byline")}</p>
       <p className="daily-colophon-links">
         <button
           type="button"

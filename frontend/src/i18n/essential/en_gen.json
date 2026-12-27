@@ -5041,7 +5041,6 @@
   "daily.lead.stage": "Stage",
   "daily.lead.value": "Value",
   "daily.lead.probability": "Win probability",
-  "daily.yourTask": "Your task",
   "daily.deals.chance": "Chance",
   "daily.done.more_one": "{count} more",
   "daily.done.more_other": "{count} more",
@@ -5097,7 +5096,6 @@
   "daily.end.title": "End of this edition",
   "daily.end.top": "Back to the top",
   "daily.end.worklist": "Open the Worklist",
-  "daily.end.byline": "Written by Margince.",
-  "daily.end.byTask": "Sentences marked “Your task” come from the task itself.",
+  "daily.end.byline": "Written by Margince. Tasks keep their own words.",
   "daily.press.open": "Get newspaper PDF"
 }
