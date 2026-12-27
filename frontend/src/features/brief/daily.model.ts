@@ -68,6 +68,8 @@ export type Recommendation = Readonly<
     quote?: string;
     /** The title is a record's own name or a typed subject, which is no step to say. */
     named?: boolean;
+    /** The title is a task's own text. Margince puts it forward, so it is print. */
+    task?: boolean;
     suggestDeal: boolean;
   }
 >;
@@ -253,7 +255,10 @@ export type NextRow = Pick<
   "kind" | "id" | "obligation" | "title" | "entry" | "deal" | "lead" | "item"
 > &
   (
-    | (Pick<Recommendation, "more" | "plain" | "quote" | "named" | "action"> & {
+    | (Pick<
+        Recommendation,
+        "more" | "plain" | "quote" | "named" | "task" | "action"
+      > & {
         worklist?: false;
       })
     | {
@@ -262,6 +267,7 @@ export type NextRow = Pick<
         plain?: never;
         quote?: never;
         named?: never;
+        task?: never;
         action?: never;
       }
   );
@@ -322,6 +328,7 @@ function currentWords(
     named: item
       ? !titleByMargince(item, title)
       : !sender && (name !== undefined || !!rec.priorityOnly),
+    task: item?.source === "task",
     more: said && said !== title ? said : "",
     step,
     plain,

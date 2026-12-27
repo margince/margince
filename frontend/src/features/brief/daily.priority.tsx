@@ -190,6 +190,7 @@ function LeadText({
         <DealSay words={{ ...rec, said: rec.more }} inline />
       </div>
     ) : null;
+  const record = rec.named && !rec.task;
   return (
     <>
       <Heading
@@ -197,13 +198,11 @@ function LeadText({
         as="h3"
         id={titleId}
         className={
-          rec.named
-            ? "daily-lead-title"
-            : "daily-lead-title daily-lead-headline"
+          record ? "daily-lead-title" : "daily-lead-title daily-lead-headline"
         }
         elementtiming={HOME_DAY_TIMING}
       >
-        {rec.named ? rec.title : <Voice inline>{rec.title}</Voice>}
+        {record ? rec.title : <Voice inline>{rec.title}</Voice>}
       </Heading>
       {message ? (
         <ActivityExcerpt

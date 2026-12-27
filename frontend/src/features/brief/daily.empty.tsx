@@ -147,7 +147,7 @@ export function DailyClearDay({
             })}
           </p>
         )}
-        <NewTask primary />
+        <NewTask variant="primary" />
       </div>
       <DailyCity />
     </section>

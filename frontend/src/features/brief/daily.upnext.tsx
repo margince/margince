@@ -36,7 +36,7 @@ function NextText({ rec }: Readonly<{ rec: NextRow }>) {
   return (
     <>
       <span className="daily-entry-name">
-        {rec.named ? rec.title : <Voice inline>{rec.title}</Voice>}
+        {rec.named && !rec.task ? rec.title : <Voice inline>{rec.title}</Voice>}
       </span>
       {message ? (
         <span className="daily-next-reason">

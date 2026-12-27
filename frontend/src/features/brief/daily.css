@@ -20,37 +20,20 @@
   padding-top: calc(var(--space-1) / 2);
 }
 
-/* The wordmark sits in the middle between two tracks as wide as the tools
-   (daily.tsx measures them); the period dial and New task hold the right
-   edge, so they never ride on the folding dateline. */
+/* The name stands alone in the middle of its row, as on a paper. */
 .daily-plate {
-  display: grid;
-  grid-template-columns:
-    var(--daily-side, 1fr) minmax(0, 1fr)
-    var(--daily-side, 1fr);
-  align-items: center;
-  gap: var(--space-3);
   border-top: 1px solid var(--daily-ink);
 }
 .daily-plate-name {
-  grid-column: 2;
   margin: 0;
   display: flex;
   justify-content: center;
   padding-block: var(--space-3) var(--space-2);
   transition: padding var(--daily-head-move);
 }
-.daily-tools {
-  grid-column: 3;
-  justify-self: end;
-  inline-size: max-content;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
 
 /* Sized by its width, with the paper: 27.4rem is the drawing at 4rem tall,
-   15.75rem its least on a phone. It also never outgrows the middle track. */
+   15.75rem its least on a phone. It also never outgrows its row. */
 .daily-wordmark {
   --daily-mark: clamp(15.75rem, 44cqi, 27.4rem);
   display: block;
@@ -129,13 +112,47 @@
   text-align: end;
 }
 
-/* The sections stay under the shell while the paper scrolls. */
-.daily-tabs {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 2;
-  background: var(--ground);
+/* The period, the sections and Add task share one row. Equal ends keep the
+   sections under the name. */
+.daily-bar {
+  --daily-bar-row: max(var(--controlHeight), 44px);
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 30rem) 1fr;
+  align-items: center;
+  column-gap: var(--space-3);
   border-bottom: 1px solid var(--daily-hair);
+}
+.daily-bar > .brief-dials {
+  grid-column: 1;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-self: start;
+  min-block-size: var(--daily-bar-row);
+}
+.daily-tabs {
+  grid-column: 2;
+  min-inline-size: 0;
+}
+.daily-bar-add {
+  grid-column: 3;
+  justify-self: end;
+  white-space: nowrap;
+}
+/* Too narrow for all three on one line: the period and Add task go above the
+   sections. */
+@container daily (inline-size < 50rem) {
+  .daily-bar {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: var(--daily-bar-row) auto;
+  }
+  .daily-tabs {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .daily-bar-add {
+    grid-column: 2;
+    grid-row: 1;
+  }
 }
 .daily-tabs .recordtabs {
   margin: 0;
@@ -203,18 +220,6 @@
   .daily-tabs .recordtabs-tab {
     font: var(--fontDailyTabSmall);
   }
-}
-
-/* Too narrow for the tools beside the wordmark: they take a row of their own
-   at the right, so nothing overlaps it. */
-.daily-plate[data-stack] {
-  grid-template-columns: minmax(0, 1fr);
-}
-.daily-plate[data-stack] :is(.daily-plate-name, .daily-tools) {
-  grid-column: 1;
-}
-.daily-plate[data-stack] .daily-tools {
-  padding-block-end: var(--space-2);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1116,22 +1121,106 @@
     padding-inline: var(--space-4);
     box-shadow: none;
   }
+  /* The masthead is three rows on the paper's two edges: the name, the ways on,
+     then the date across from its time. Only the double rule parts them from
+     the sections. */
+  .daily-head {
+    margin-block-start: calc(-1 * var(--space-2));
+    border-top: 0;
+    padding-top: 0;
+  }
+  .daily-plate {
+    border-top: 0;
+  }
+  /* The sections alone, since the other two stand under the name. */
+  .daily-bar {
+    display: block;
+  }
+  /* One size on every section, so nothing above the rule moves with a tab. */
+  .daily-plate-name,
+  .daily-head[data-compact] .daily-plate-name {
+    padding-block: 0;
+  }
+  .daily-wordmark,
   .daily-head[data-compact] .daily-wordmark {
-    --daily-mark: 12rem;
+    --daily-mark: clamp(15rem, 44cqi, 27.4rem);
+  }
+  .daily-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-block-size: 44px;
+  }
+  .daily-tools .brief-dials {
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .daily-tools > .btn-link {
+    --btnInk: var(--daily-ink);
+    color: var(--daily-ink);
+  }
+  .daily-tools > .btn-link,
+  .daily-dateline-row .btn-link,
+  .daily-refresh-queued {
+    gap: var(--controlGap);
+  }
+  /* The chevron's own margin, taken back so its point stands on the edge. */
+  .daily-tools .brief-view-back svg {
+    margin-inline-start: calc(-1 / 3 * var(--controlIcon));
+  }
+  /* The rule stands outside the fold, so it stays where the date folds away. */
+  .daily-dateline {
+    border-bottom: 3px double var(--daily-ink);
   }
   .daily-dateline-row {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
+    align-items: center;
+    align-content: center;
+    justify-content: space-between;
+    gap: 0 var(--space-3);
+    min-block-size: 44px;
+    border-block: 0;
+    padding-block: calc(var(--space-2) + 2px);
   }
-  /* Its own line, so "Review requested" taking the time's place never pulls
-     it up beside the date. */
+  /* The time, its refresh and its messages are the row's own items: a long one
+     takes the next line from the date's edge. */
   .daily-prepared {
-    flex-basis: 100%;
-    justify-content: center;
+    display: contents;
+  }
+  .daily-dateline-row .btn-link {
+    font: inherit;
+  }
+  .daily-dateline-row .btn-link .busy-mark {
+    order: 1;
+  }
+  .daily-refresh-queued {
+    display: inline-flex;
+    align-items: center;
+    color: var(--textSecondary);
+  }
+  .daily-refresh-queued svg {
+    inline-size: var(--controlIcon);
+    block-size: var(--controlIcon);
+    opacity: 0.5;
   }
   .daily-refresh-error {
-    text-align: center;
+    font: var(--fontBody);
+    text-align: start;
+  }
+  /* A thumb presses each through an invisible layer as tall as its row. */
+  .daily-tools .btn-link,
+  .daily-dateline-row .btn-link {
+    position: relative;
+  }
+  .daily-tools .btn-link::before,
+  .daily-dateline-row .btn-link::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc((100% - 44px) / 2);
   }
   .daily-edition {
     display: none;

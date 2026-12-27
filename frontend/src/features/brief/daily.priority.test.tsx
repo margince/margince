@@ -123,6 +123,35 @@ it("keeps a verified task on the front page even outside every list", () => {
   expect(screen.getByText(/AI review from/)).toBeTruthy();
 });
 
+it("prints a task's own text as a headline, and a record's name as a name", () => {
+  const story = (words: Partial<Recommendation>) => {
+    cleanup();
+    render(
+      <DailyPriority
+        data={dailyQuiet}
+        front={frontWith({
+          kind: "deal",
+          id: "a",
+          obligation: "deal:a",
+          action: "act",
+          title: "Compare both deliveries",
+          more: "",
+          named: true,
+          suggestDeal: false,
+          ...words,
+        })}
+        stale={false}
+        pending={false}
+      />,
+    );
+    return screen
+      .getByRole("heading", { level: 3 })
+      .querySelector("[data-voice]");
+  };
+  expect(story({ task: true })).toBeTruthy();
+  expect(story({})).toBeNull();
+});
+
 it("keeps a working plan during the first read without inventing a review", () => {
   render(
     <DailyPriority

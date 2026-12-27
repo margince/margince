@@ -11,8 +11,10 @@ import {
   waitingRow,
 } from "../../testing/brief.fixtures";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
+import { stubPhoneViewport } from "../../testing/shellharness";
 import type { Worklist } from "../worklist/worklist.queries";
 import { BriefScreen } from "./brief";
+import { DAILY_PAGE_PARAM } from "./daily.pages";
 import "../../testing/homepieces";
 
 // The dials, on the rendered page.
@@ -121,6 +123,75 @@ describe("the Brief's dials", () => {
     );
 
     expect(globalThis.history.length).toBe(before);
+  });
+
+  // The name of the paper stands alone, and the controls frame its sections.
+  it("sets the pair and Add task at the two ends of the sections", async () => {
+    stubBrief(["mine"]);
+    render(<BriefScreen />);
+    const pair = await screen.findByRole("group", {
+      name: en["brief.view.label"],
+    });
+    const sections = screen.getByRole("group", { name: en["daily.sections"] });
+    const row = sections.closest(".daily-bar");
+    expect(row?.contains(pair)).toBe(true);
+    expect(pair.closest(".daily-plate")).toBeNull();
+    expect(
+      pair.compareDocumentPosition(sections) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  // A phone shows one way on instead of the pair: the report from Today, and
+  // Today from the report.
+  it("leads a phone to the weekly report and back", async () => {
+    stubPhoneViewport();
+    const user = userEvent.setup();
+    stubBrief(["mine"]);
+    render(<BriefScreen />);
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["brief.view.weeklyReport"],
+      }),
+    );
+    await waitFor(() =>
+      expect(globalThis.location.hash).toContain("view=weekly"),
+    );
+    expect(
+      screen.queryByRole("button", { name: en["brief.view.weeklyReport"] }),
+    ).toBeNull();
+    await user.click(
+      screen.getByRole("button", { name: en["brief.view.morning"] }),
+    );
+    await waitFor(() =>
+      expect(globalThis.location.hash).not.toContain("view=weekly"),
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: en["brief.view.weeklyReport"],
+      }),
+    ).toBeTruthy();
+  });
+
+  // The section a reader left is the one Today leads back to.
+  it("keeps a phone reader's section across the weekly report", async () => {
+    stubPhoneViewport();
+    globalThis.location.hash = `#/home?${DAILY_PAGE_PARAM}=deals`;
+    const user = userEvent.setup();
+    stubBrief(["mine"]);
+    render(<BriefScreen />);
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["brief.view.weeklyReport"],
+      }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: en["brief.view.morning"] }),
+    );
+    await waitFor(() =>
+      expect(globalThis.location.hash).toBe(`#/home?${DAILY_PAGE_PARAM}=deals`),
+    );
   });
 
   // The morning's panels answer questions about today, so they do not stand

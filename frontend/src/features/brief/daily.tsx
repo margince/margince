@@ -1,16 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  type ReactNode,
-  type RefObject,
-  Suspense,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 import { Heading } from "../../design-system/heading";
 import { ArrowRight, Printer } from "../../design-system/icons";
 import { RecordTabs } from "../../design-system/recordtabs";
@@ -24,6 +15,7 @@ import { markJourney, useFirstScreenSettled } from "../../lib/journeymarks";
 import { useViewerId } from "../../lib/session";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
+import { usePhoneViewport, useViewportUnder } from "../../lib/viewport";
 import { NewTask } from "./brief.newtask";
 import { CustomerPaymentsCard } from "./brief.payments";
 import { openQueue } from "./brief.queue";
@@ -283,42 +275,13 @@ function MeetingsPage({
   );
 }
 
-/** The least room the wordmark keeps between the tools and their mirror. */
-const WORDMARK_ROOM_REM = 15;
+/** Up to this width a long weekday would push the preparation time off its line. */
+const SHORT_WEEKDAY_MAX_WIDTH = 379;
 
 /**
- * Sizes the nameplate's two side tracks to the tools' width, so the wordmark
- * stays centred however long the labels run. Once the middle would fall below
- * its least room, the tools stack under it.
- */
-function useBalancedPlate(
-  plate: RefObject<HTMLDivElement | null>,
-  tools: RefObject<HTMLDivElement | null>,
-) {
-  useLayoutEffect(() => {
-    const host = plate.current;
-    const side = tools.current;
-    if (!host || !side || typeof ResizeObserver === "undefined") return;
-    const balance = () => {
-      const rem = Number.parseFloat(getComputedStyle(host).fontSize) || 16;
-      const gap = Number.parseFloat(getComputedStyle(host).columnGap) || 0;
-      const width = Math.ceil(side.getBoundingClientRect().width);
-      host.style.setProperty("--daily-side", `${width}px`);
-      const room = host.clientWidth - 2 * (width + gap);
-      host.toggleAttribute("data-stack", room < WORDMARK_ROOM_REM * rem);
-    };
-    balance();
-    const observer = new ResizeObserver(balance);
-    observer.observe(host);
-    observer.observe(side);
-    return () => observer.disconnect();
-  }, [plate, tools]);
-}
-
-/**
- * The nameplate, the dateline and the section tabs. The period dial and New
- * task stand beside the wordmark, outside the dateline. So folding the
- * dateline on a section page moves nothing a reader can press. On Weekly the
+ * The nameplate, the dateline and the section tabs. The name stands alone. The
+ * period dial and Add task stand at the two ends of the tabs' row. A phone has
+ * no room there, so they take a row of their own under the name. On Weekly the
  * nameplate stays as the page's masthead, without the day's dateline or
  * sections.
  */
@@ -341,13 +304,13 @@ export function DailyHead({
   const zone = useViewerZone();
   const now = useNow(60_000);
   const { replaceDial } = useAddressWriters();
+  const phone = usePhoneViewport();
+  const narrow = useViewportUnder(SHORT_WEEKDAY_MAX_WIDTH);
   const folded = weekly || page !== "front";
-  const plate = useRef<HTMLDivElement>(null);
-  const tools = useRef<HTMLDivElement>(null);
-  useBalancedPlate(plate, tools);
+  const add = !weekly && <NewTask variant={phone ? "link" : undefined} />;
   return (
     <header className="daily-head" data-compact={folded || undefined}>
-      <div className="daily-plate" ref={plate}>
+      <div className="daily-plate">
         {weekly ? (
           <div className="daily-plate-name">
             <span className="sr-only">{t("daily.name")}</span>
@@ -359,16 +322,23 @@ export function DailyHead({
             <DailyWordmark />
           </Heading>
         )}
-        <div className="daily-tools" ref={tools}>
-          {dials}
-          {!weekly && <NewTask />}
-        </div>
+        {phone && (
+          <div className="daily-tools">
+            {dials}
+            {add}
+          </div>
+        )}
       </div>
       <div className="daily-dateline" inert={folded}>
         <div className="daily-dateline-fold">
           <p className="daily-dateline-row">
             <span>
-              {formatDayLong(new Date(now).toISOString(), locale, zone)}
+              {formatDayLong(
+                new Date(now).toISOString(),
+                locale,
+                zone,
+                narrow ? "short" : "long",
+              )}
             </span>
             <span className="daily-edition">
               {firstName
@@ -383,23 +353,32 @@ export function DailyHead({
           </p>
         </div>
       </div>
-      {!weekly && (
-        <div className="daily-tabs">
-          <RecordTabs
-            align="center"
-            label={t("daily.sections")}
-            options={PAGES}
-            value={page}
-            onChange={(next) =>
-              replaceDial(DAILY_PAGE_PARAM, next === "front" ? undefined : next)
-            }
-            labels={{
-              front: t("daily.page.front"),
-              deals: t("daily.page.deals"),
-              leads: t("daily.page.leads"),
-              meetings: t("daily.page.meetings"),
-            }}
-          />
+      {(!weekly || !phone) && (
+        <div className="daily-bar">
+          {!phone && dials}
+          {!weekly && (
+            <div className="daily-tabs">
+              <RecordTabs
+                align="center"
+                label={t("daily.sections")}
+                options={PAGES}
+                value={page}
+                onChange={(next) =>
+                  replaceDial(
+                    DAILY_PAGE_PARAM,
+                    next === "front" ? undefined : next,
+                  )
+                }
+                labels={{
+                  front: t("daily.page.front"),
+                  deals: t("daily.page.deals"),
+                  leads: t("daily.page.leads"),
+                  meetings: t("daily.page.meetings"),
+                }}
+              />
+            </div>
+          )}
+          {!phone && add && <div className="daily-bar-add">{add}</div>}
         </div>
       )}
     </header>
