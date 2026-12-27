@@ -42,7 +42,10 @@ function quietCards(
   const rest = candidates.filter(
     (lead) =>
       !priority.includes(lead) &&
-      (lead.score_hidden || lead.score > 0 || lead.shared_email_at),
+      (lead.lead_engagement === "commercial" ||
+        lead.score_hidden ||
+        lead.score > 0 ||
+        lead.shared_email_at),
   );
   return [...priority, ...rest].slice(0, LEADS_ON_FRONT);
 }
