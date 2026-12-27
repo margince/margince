@@ -3,16 +3,14 @@
 
 import { useState } from "react";
 import { EntityRef } from "../../components/entityref";
-import { Button, Checkbox, TextInput } from "../../design-system/atoms";
+import { Badge, Button, Checkbox, TextInput } from "../../design-system/atoms";
 import { FieldEditDialog } from "../../design-system/fieldeditdialog";
+import { SquareCheck } from "../../design-system/icons";
 import { Panel, PanelBody, PanelRow } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { isoDay, middayInstant } from "../../format/calendarday";
-import {
-  formatDayMonthNearYear,
-  formatDayRange,
-} from "../../format/format.dates";
-import { useNow } from "../../format/now";
+import { formatDate } from "../../format/format";
+import { formatDayRange } from "../../format/format.dates";
 import { type Locale, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
@@ -31,6 +29,7 @@ import {
 import { AddCommitment } from "./brief.plan.add";
 import { PlanContract, planEditable } from "./brief.plan.contract";
 import { hasFoot, PlanFoot } from "./brief.plan.foot";
+import { ReportTitle } from "./brief.reportcard";
 
 import "./brief.plan.css";
 
@@ -56,6 +55,13 @@ const STATE_LABEL: Readonly<Record<WeeklyPlanCommitment["state"], MessageKey>> =
  * dropping one is a decision rather than a failure — tinting either would tell
  * a reader something is wrong when nothing is.
  */
+const STATE_TONE: Readonly<
+  Partial<Record<WeeklyPlanCommitment["state"], "success" | "warning">>
+> = {
+  done: "success",
+  missed: "warning",
+};
+
 /**
  * A commitment nobody has settled yet — the only kind a checkbox may write.
  *
@@ -201,17 +207,17 @@ export function PlanSection({
       <Panel
         flatHead
         title={
-          plan.data
-            ? t("plan.title", {
-                dates: weekDays(plan.data.local_week_start, locale, zone),
-              })
-            : t("plan.titleThisWeek")
+          <ReportTitle icon={SquareCheck}>
+            {plan.data
+              ? t("plan.title", {
+                  dates: weekDays(plan.data.local_week_start, locale, zone),
+                })
+              : t("plan.titleThisWeek")}
+          </ReportTitle>
         }
         titleAction={
           editable && !adding ? (
-            <Button variant="link" onClick={() => setAdding(true)}>
-              {t("plan.add")}
-            </Button>
+            <Button onClick={() => setAdding(true)}>{t("plan.add")}</Button>
           ) : undefined
         }
         footer={
@@ -300,7 +306,6 @@ function CommitmentRow({
   const t = useT();
   const { locale } = useLocale();
   const recordZone = useCompanyZone();
-  const now = useNow(0);
   const settleable = editable && isSettleable(commitment);
   // The box shows what the row WILL be once saved, not what it is: a staged tick
   // that drew itself unchecked would make the stage invisible.
@@ -322,9 +327,9 @@ function CommitmentRow({
         <div className="plan-row-body">
           <span>{commitment.label}</span>
           <span className="plan-row-meta">
-            <span data-state={commitment.state}>
+            <Badge job="status" tone={STATE_TONE[commitment.state]}>
               {t(labelFor(STATE_LABEL, commitment.state))}
-            </span>
+            </Badge>
             {commitment.linked_record && (
               <EntityRef
                 kind={commitment.linked_record.type}
@@ -334,11 +339,10 @@ function CommitmentRow({
             {commitment.due_on && (
               <span>
                 {t("plan.due", {
-                  day: formatDayMonthNearYear(
+                  day: formatDate(
                     middayInstant(commitment.due_on, recordZone),
                     locale,
                     recordZone,
-                    new Date(now),
                   ),
                 })}
               </span>
@@ -384,7 +388,7 @@ function HelpExchange({
         )
       )}
       {editable && (
-        <Button variant="link" onClick={() => setEditing(true)}>
+        <Button variant="ghost" onClick={() => setEditing(true)}>
           {commitment.help_requested ? t("plan.help.edit") : t("plan.help.ask")}
         </Button>
       )}

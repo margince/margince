@@ -6,61 +6,26 @@ import { Heading } from "../../design-system/heading";
 import { ArrowRight, ChevronDown, ChevronUp } from "../../design-system/icons";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { DailyPlate } from "./daily.art";
 import { type SectionPage, useOpenSection } from "./daily.pages";
-import type { Scene } from "./daily.scenes";
-
-/** A section's head: its serif title on the rule, one quiet figure, the way to all of it. */
+/** A section's head: its serif title on the double rule, and the way to all of it. */
 export function SectionHead({
   id,
   title,
-  note,
   more,
-  column = false,
-  as = "h2",
-}: Readonly<{
-  /** `h3` for a list under a page's own opening. */
-  as?: "h2" | "h3";
-  id: string;
-  title: string;
-  /** A figure about the section, before the way on. */
-  note?: ReactNode;
-  more?: ReactNode;
-  /** One of several columns in a row, whose title is a step smaller. */
-  column?: boolean;
-}>) {
+}: Readonly<{ id: string; title: string; more?: ReactNode }>) {
   return (
-    <div className="daily-section-head" data-column={column || undefined}>
+    <div className="daily-section-head">
       <Heading
         size="large"
-        as={as}
+        as="h2"
         id={id}
-        className="daily-section-title"
+        className="daily-section-title t-editorial"
         tabIndex={-1}
       >
         {title}
       </Heading>
-      {note && <span className="daily-section-note t-num">{note}</span>}
       {more}
     </div>
-  );
-}
-
-/** A front-page section's way on to its own page of the paper. */
-export function SeeSection({
-  page,
-  label,
-}: Readonly<{ page: SectionPage; label: string }>) {
-  const openSection = useOpenSection();
-  return (
-    <button
-      type="button"
-      className="link-button daily-arrow-link"
-      onClick={() => openSection(page)}
-    >
-      {label}
-      <ArrowRight aria-hidden="true" />
-    </button>
   );
 }
 
@@ -84,7 +49,7 @@ export function ShowMore({
   return (
     <button
       type="button"
-      className="link-button daily-arrow-link daily-show-more"
+      className="link-button daily-arrow-link"
       aria-expanded={open}
       aria-controls={controls}
       onClick={onToggle}
@@ -103,31 +68,20 @@ export function ShowMore({
   );
 }
 
-/** A section page's opening: where things stand in one sentence, and an engraving. */
-export function PageOpening({
-  id,
-  title,
-  note,
-  scene,
-}: Readonly<{
-  id: string;
-  title: string;
-  note?: string;
-  scene: Scene;
-}>) {
+/** A front-page section's way on to its own page of the paper. */
+export function SeeSection({
+  page,
+  label,
+}: Readonly<{ page: SectionPage; label: string }>) {
+  const openSection = useOpenSection();
   return (
-    <div className="daily-opening">
-      <DailyPlate scene={scene} />
-      <Heading
-        size="large"
-        as="h2"
-        id={id}
-        className="daily-lead-title"
-        tabIndex={-1}
-      >
-        {title}
-      </Heading>
-      {note && <p className="daily-opening-note">{note}</p>}
-    </div>
+    <button
+      type="button"
+      className="link-button daily-arrow-link"
+      onClick={() => openSection(page)}
+    >
+      {label}
+      <ArrowRight aria-hidden="true" />
+    </button>
   );
 }

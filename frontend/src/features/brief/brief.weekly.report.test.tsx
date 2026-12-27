@@ -116,8 +116,10 @@ describe("BriefScreen — the weekly report", () => {
     const lost = screen.getByText("Aster Handel").closest(".brief-report-deal");
     expect(lost?.textContent).toContain(en["brief.weekly.outcome.lost"]);
     expect(
-      lost?.querySelector(".brief-report-deal-amount")?.textContent,
-    ).toMatch(/€31,000\.00/);
+      lost
+        ?.querySelector(".brief-report-deal-amount")
+        ?.getAttribute("data-outcome"),
+    ).toBe("lost");
   });
 
   // A section with nothing to say is left out rather than drawn empty.

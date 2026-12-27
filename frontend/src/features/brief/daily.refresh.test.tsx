@@ -9,7 +9,7 @@ import { en } from "../../i18n/en";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { homeDeals } from "../../testing/home.fixtures";
 import { stubPhoneViewport } from "../../testing/shellharness";
-import { DailyHead } from "./daily.head";
+import { DailyHead } from "./daily";
 
 afterEach(() => {
   cleanup();
@@ -23,8 +23,9 @@ function header(
 ) {
   return (
     <DailyHead
-      tab="front"
+      page="front"
       firstName={null}
+      dials={null}
       data={homeDeals([], [], {
         refresh_state,
         review: { coverage, as_of, next_review, decisions: [] },

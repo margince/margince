@@ -84,10 +84,8 @@ it("tells a website form lead's source and arrival day, and marks the advice as 
   expect(kicker).toContain(
     activityDay(arrivedAt, "instant", "en", browserZone(), formatDateAbbrev),
   );
-  // The title's bubble marks it; a badge beside the record would say it twice.
-  expect(screen.getByText(en["daily.priority.suggestedByAi"]).className).toBe(
-    "sr-only",
-  );
+  // The paper draws no bubble, so the badge is the one mark of the AI.
+  expect(screen.getByText(en["daily.priority.suggestedByAi"])).toBeTruthy();
   expect(document.querySelectorAll(".daily-lead .badge-ai")).toHaveLength(1);
   expect(screen.queryByText(en["trust.agentUnnamed"])).toBeNull();
 });

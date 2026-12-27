@@ -126,7 +126,7 @@ export function OutlookPanel({
         ]}
       />
       <div className="brief-report-actions">
-        <Button variant="link" onClick={onOpenForecast}>
+        <Button variant="ghost" onClick={onOpenForecast}>
           {t("brief.weekly.outlook.open")}
         </Button>
       </div>

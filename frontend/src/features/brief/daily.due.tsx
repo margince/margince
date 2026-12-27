@@ -48,41 +48,13 @@ export function useOwnWords() {
 export const ownDealTask = (row: HomeDealRow) =>
   readersOwn(row) && !!dealTaskInstructions(row);
 
-/** Whether a deal's deadline has passed. */
-export const dealOverdue = ({ due }: HomeDealRow, now: number) =>
-  !!due && due.owner !== "margince" && Date.parse(due.at) < now;
-
-/**
- * When a row is due. A late one says since when, and a row whose words are the
- * reader's own task says so, because every other sentence is Margince's.
- */
-export function DueMark({
-  text,
-  overdue = false,
-  urgent = overdue,
-  own = false,
-}: Readonly<{
-  text: string | undefined;
-  /** The deadline has passed, so the text names since when. */
-  overdue?: boolean;
-  urgent?: boolean;
-  own?: boolean;
-}>) {
+/** Marks the reader's own task, because every other sentence is Margince's. */
+export function YourTask() {
   const t = useT();
-  const when =
-    text && overdue && text !== t("home.due.today")
-      ? t("daily.overdueSince", { when: text })
-      : text;
-  if (own)
-    return (
-      <span className="daily-yours t-num" data-urgent={urgent || undefined}>
-        <User aria-hidden="true" />
-        {when ? t("daily.yourTaskDue", { when }) : t("daily.yourTask")}
-      </span>
-    );
-  return when ? (
-    <span className="daily-due t-num" data-urgent={urgent || undefined}>
-      {when}
+  return (
+    <span className="daily-yours">
+      <User aria-hidden="true" />
+      {t("daily.yourTask")}
     </span>
-  ) : null;
+  );
 }
