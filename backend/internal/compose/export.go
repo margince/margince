@@ -112,7 +112,7 @@ var exportMembers = []exportMember{
 	{table: "pipeline", scope: scopeWorkspace},
 	{table: "stage", scope: scopeWorkspace},
 	{table: "attachment", scope: scopeAttachment},
-	{table: "audit_log", scope: scopeAudit},
+	{table: "audit_log", scope: scopeAudit, objectGate: "audit_log"},
 }
 
 // ExportWriter assembles the open-format bundle for the caller's

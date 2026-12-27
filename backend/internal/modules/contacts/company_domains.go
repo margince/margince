@@ -7,12 +7,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 
 	"github.com/jackc/pgx/v5"
-	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	companiesapi "github.com/margince/margince/backend/internal/contracts/companies"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -189,6 +188,11 @@ func ensureCompanyDomainsUnclaimed(ctx context.Context, tx pgx.Tx, domains []Com
 // companies named after its domain, and the holders of the domain it is a
 // subdomain of, for review.
 func insertCompanyDomains(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, source, by string, domains []CompanyDomainInput) error {
+	if len(domains) > 0 {
+		if err := requireOwnDomainAuthority(ctx, tx, companyID); err != nil {
+			return err
+		}
+	}
 	for _, d := range domains {
 		if _, err := tx.Exec(ctx,
 			`INSERT INTO company_domain (company_id, domain, is_primary, source, captured_by, domain_folded)
@@ -375,14 +379,6 @@ func reconcileCompanyDomains(ctx context.Context, tx pgx.Tx, companyID ids.Compa
 	// The primary only moves when it actually changes — a no-op re-submit
 	// must not touch the row. Clearing before setting keeps the transient
 	// state from racing uq_company_domain_primary against a still-primary row.
-	if primary != currentPrimary {
-		if _, err := tx.Exec(ctx,
-			`UPDATE company_domain SET is_primary = false
-			 WHERE company_id = $1 AND archived_at IS NULL AND is_primary`, companyID); err != nil {
-			return nil, fmt.Errorf("clear domain primaries: %w", err)
-		}
-	}
-
 	desiredSet := map[string]bool{}
 	var adds []CompanyDomainInput
 	for _, d := range desired {
@@ -391,6 +387,21 @@ func reconcileCompanyDomains(ctx context.Context, tx pgx.Tx, companyID ids.Compa
 			adds = append(adds, CompanyDomainInput{Domain: d.Domain, IsPrimary: false})
 		}
 	}
+	// Removing or re-electing is a change too; re-submitting the same set is not.
+	removes := slices.ContainsFunc(slices.Collect(maps.Keys(live)), func(d string) bool { return !desiredSet[d] })
+	if primary != currentPrimary || len(adds) > 0 || removes {
+		if err := requireOwnDomainAuthority(ctx, tx, companyID); err != nil {
+			return nil, err
+		}
+	}
+	if primary != currentPrimary {
+		if _, err := tx.Exec(ctx,
+			`UPDATE company_domain SET is_primary = false
+			 WHERE company_id = $1 AND archived_at IS NULL AND is_primary`, companyID); err != nil {
+			return nil, fmt.Errorf("clear domain primaries: %w", err)
+		}
+	}
+
 	if err := archiveRemovedDomains(ctx, tx, companyID, live, desiredSet); err != nil {
 		return nil, err
 	}
@@ -448,47 +459,4 @@ func domainSummaries(domains []CompanyDomainInput) []map[string]any {
 		out = append(out, map[string]any{"domain": d.Domain, "is_primary": d.IsPrimary})
 	}
 	return out
-}
-
-func attachCompanyDomains(ctx context.Context, tx pgx.Tx, companies []companiesapi.Company) error {
-	if len(companies) == 0 {
-		return nil
-	}
-	idx := make(map[openapi_types.UUID]*companiesapi.Company, len(companies))
-	companyIDs := make([]ids.UUID, len(companies))
-	for i := range companies {
-		idx[companies[i].Id] = &companies[i]
-		companyIDs[i] = ids.UUID(companies[i].Id)
-	}
-
-	rows, err := tx.Query(ctx,
-		`SELECT company_id, id, domain, is_primary, source, captured_by
-		 FROM company_domain WHERE company_id = ANY($1) AND archived_at IS NULL
-		 ORDER BY is_primary DESC, created_at`, companyIDs)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var companyID, domainID ids.UUID
-		var d companiesapi.CompanyDomain
-		if err := rows.Scan(&companyID, &domainID, &d.Domain, &d.IsPrimary, &d.Source, &d.CapturedBy); err != nil {
-			return err
-		}
-		d.Id = openapi_types.UUID(domainID)
-		o := idx[openapi_types.UUID(companyID)]
-		if o.Domains == nil {
-			o.Domains = &[]companiesapi.CompanyDomain{}
-		}
-		*o.Domains = append(*o.Domains, d)
-		// website_url is DERIVED, never stored (ADR-0085): the primary domain
-		// row is the canonical fact and a second column for it would be the
-		// duplication that decision closes. The query already orders primary
-		// first, so the first row for a company is the one to render.
-		if o.WebsiteUrl == nil && d.IsPrimary {
-			website := "https://" + d.Domain
-			o.WebsiteUrl = &website
-		}
-	}
-	return rows.Err()
 }

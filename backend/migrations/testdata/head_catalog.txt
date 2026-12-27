@@ -6190,7 +6190,19 @@ public.deal_move_dismissal.text_bound_update CREATE TRIGGER text_bound_update AF
 public.deal_move_dismissal.user_id uuid NOT NULL gen=- def=-
 public.deal_move_dismissal_deal_ix CREATE INDEX deal_move_dismissal_deal_ix ON public.deal_move_dismissal USING btree (deal_id)
 public.deal_move_dismissal_pkey CREATE UNIQUE INDEX deal_move_dismissal_pkey ON public.deal_move_dismissal USING btree (user_id, deal_id)
-public.deal_pause_ends_at(d deal) secdef=false cfg=- acl==X/margince_owner,margince_owner=X/margince_owner,margince_app=X/margince_owner SELECT (LEAST(((d.wait_until)::timestamp AT TIME ZONE COALESCE((SELECT NULLIF(pause_owner.timezone, '') FROM app_user pause_owner WHERE pause_owner.id = d.owner_id), COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC'))), CASE WHEN ((((d.wait_until)::timestamp AT TIME ZONE COALESCE((SELECT NULLIF(pause_owner.timezone, '') FROM app_user pause_owner WHERE pause_owner.id = d.owner_id), COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC'))) - interval '1 hour') AT TIME ZONE COALESCE((SELECT NULLIF(pause_owner.timezone, '') FROM app_user pause_owner WHERE pause_owner.id = d.owner_id), COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')))::date = (d.wait_until)::date THEN ((d.wait_until)::timestamp AT TIME ZONE COALESCE((SELECT NULLIF(pause_owner.timezone, '') FROM app_user pause_owner WHERE pause_owner.id = d.owner_id), COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC'))) - interval '1 hour' END, CASE WHEN ((((d.wait_until)::timestamp AT TIME ZONE COALESCE((SELECT NULLIF(pause_owner.timezone, '') FROM app_user pause_owner WHERE pause_owner.id = d.owner_id), COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC'))) - interval '30 minutes') AT TIME ZONE COALESCE((SELECT NULLIF(pause_owner.timezone, '') FROM app_user pause_owner WHERE pause_owner.id = d.owner_id), COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')))::date = (d.wait_until)::date THEN ((d.wait_until)::timestamp AT TIME ZONE COALESCE((SELECT NULLIF(pause_owner.timezone, '') FROM app_user pause_owner WHERE pause_owner.id = d.owner_id), COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC'))) - interval '30 minutes' END))
+public.deal_pause_ends_at(d deal) secdef=false cfg=- acl==X/margince_owner,margince_owner=X/margince_owner,margince_app=X/margince_owner 
+  SELECT LEAST(
+      p.midnight,
+      CASE WHEN ((p.midnight - interval '1 hour') AT TIME ZONE p.zone)::date = d.wait_until::date
+           THEN p.midnight - interval '1 hour' END,
+      CASE WHEN ((p.midnight - interval '30 minutes') AT TIME ZONE p.zone)::date = d.wait_until::date
+           THEN p.midnight - interval '30 minutes' END)
+    FROM (SELECT z.zone, d.wait_until::timestamp AT TIME ZONE z.zone AS midnight
+            FROM (SELECT COALESCE(
+                    known_time_zone((SELECT pause_owner.timezone FROM app_user pause_owner WHERE pause_owner.id = d.owner_id)),
+                    known_time_zone((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone')),
+                    'UTC') AS zone) z) p
+
 public.deal_pkey CREATE UNIQUE INDEX deal_pkey ON public.deal USING btree (id)
 public.deal_product acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.deal_product.amount_minor bigint gen=- def=-
@@ -8606,6 +8618,17 @@ public.knowledge_document_one_per_content CREATE UNIQUE INDEX knowledge_document
 public.knowledge_document_one_per_external_id CREATE UNIQUE INDEX knowledge_document_one_per_external_id ON public.knowledge_document USING btree (corpus_id, external_id) WHERE ((external_id IS NOT NULL) AND (archived_at IS NULL))
 public.knowledge_document_one_per_managed_page CREATE UNIQUE INDEX knowledge_document_one_per_managed_page ON public.knowledge_document USING btree (corpus_id, filename) WHERE ((managed_source IS NOT NULL) AND (archived_at IS NULL))
 public.knowledge_document_pkey CREATE UNIQUE INDEX knowledge_document_pkey ON public.knowledge_document USING btree (id)
+public.known_time_zone(zone text) secdef=false cfg=- acl==X/margince_owner,margince_owner=X/margince_owner,margince_app=X/margince_owner 
+BEGIN
+  IF zone IS NULL OR zone = '' THEN
+    RETURN NULL;
+  END IF;
+  PERFORM now() AT TIME ZONE zone;
+  RETURN zone;
+EXCEPTION WHEN invalid_parameter_value THEN
+  RETURN NULL;
+END
+
 public.label_key_while_shipped(label text, shipped_label text, shipped_label_key text) secdef=false cfg=- acl=-  SELECT CASE WHEN label = shipped_label THEN shipped_label_key END 
 public.language acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.language.code text NOT NULL gen=- def=-

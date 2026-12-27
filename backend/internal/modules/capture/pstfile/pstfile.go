@@ -35,16 +35,24 @@ const (
 	DefaultMaxDepth        = 32
 	DefaultMaxMessageBytes = 32 << 20
 	DefaultMemoryBudget    = 64 << 20
+
+	// A sound file is decoded about once over. The default decode budget is
+	// this many times its size, plus a floor for small files.
+	decodeFactor = 8
+	decodeFloor  = 256 << 20
 )
 
 // Limits bounds one reader. A zero field takes the package default above.
 // MaxMessageBytes caps one assembled message. Attachments that do not fit
 // become a note, and a message whose text alone does not fit gets ErrTooLarge. MemoryBudget caps what is held in memory at once: the
-// page cache and any single node's data.
+// page cache and any single node's data. DecodeBudget caps the block bytes one
+// reader decodes, because nodes may share blocks, so the file's size does not
+// bound the work. Past it no further message or folder is decoded.
 type Limits struct {
 	MaxFolders, MaxMessages, MaxDepth int
 	MaxMessageBytes                   int64
 	MemoryBudget                      int64
+	DecodeBudget                      int64
 }
 
 func (l Limits) withDefaults() Limits {
@@ -68,8 +76,10 @@ func (l Limits) withDefaults() Limits {
 
 // Reader reads one PST file. It is not safe for concurrent use.
 type Reader struct {
-	ra      io.ReaderAt
-	size    int64
+	ra   io.ReaderAt
+	size int64
+	// decoded is the block bytes read so far, counted against DecodeBudget.
+	decoded int64
 	lim     Limits
 	hdr     header
 	pages   map[int64][]byte
@@ -95,11 +105,22 @@ var errShared = errors.New("shared structure")
 
 func shared(err error) error { return fmt.Errorf("%w: %w", errShared, err) }
 
+// overread reports that the reader has decoded its whole budget.
+func (r *Reader) overread() error {
+	if r.decoded <= r.lim.DecodeBudget {
+		return nil
+	}
+	return fmt.Errorf("%w: more data decoded than a file of this size holds", ErrTooLarge)
+}
+
 // Open validates the header and the message store, and refuses files the
 // reader does not support before any folder is walked.
 func Open(r io.ReaderAt, size int64, lim Limits) (*Reader, error) {
 	if size < 4 {
 		return nil, fmt.Errorf("%w: file is too short", ErrNotPST)
+	}
+	if lim.DecodeBudget <= 0 {
+		lim.DecodeBudget = decodeFactor*size + decodeFloor
 	}
 	rd := &Reader{ra: r, size: size, lim: lim.withDefaults(), pages: map[int64][]byte{}, roleNID: map[string]uint32{}}
 	buf, err := rd.readAt(0, min(headerSize, int(size)), "header")

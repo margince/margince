@@ -103,7 +103,7 @@ func (s *Service) issueSetPasswordToken(
 	} else if !live {
 		return "", time.Time{}, apperrors.ErrNotFound
 	}
-	raw, tokenHash, err := mintSessionToken()
+	raw, tokenHash, err := mintIssuedLinkToken(actor.UserID)
 	if err != nil {
 		return "", time.Time{}, err
 	}

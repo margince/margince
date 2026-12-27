@@ -81,7 +81,7 @@ func (r *Receiver) Challenge(ctx context.Context, query url.Values) (string, ids
 // The app secret is per connection, because two numbers may sit under two Meta
 // apps. A number whose secret verifies the body is trusted for its own items
 // only; numbers that share an app verify together. A body that no secret signs
-// is refused, and is decoded only to count the refusal on the numbers it names.
+// is refused, and is read only for the numbers it names, to count the refusal.
 // A named number that the delivery's secret does not cover counts it too.
 func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (connectorsapi.WhatsAppWebhookReceipt, error) {
 	var none connectorsapi.WhatsAppWebhookReceipt
@@ -96,9 +96,7 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 		}
 	}
 	if len(trusted) == 0 {
-		if split, err := whatsapp.SplitItems(body); err == nil {
-			r.countRefusals(ctx, split.Items, trusted)
-		}
+		r.countRefusals(ctx, whatsapp.NamedNumbers(body), trusted)
 		return none, capture.ErrWhatsAppEventRejected
 	}
 	split, err := whatsapp.SplitItems(body)
@@ -120,7 +118,7 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 	}
 	if foreign > 0 {
 		r.Log.InfoContext(ctx, "whatsapp: items that are no message of a number this delivery's secret covers were not stored", "items", foreign)
-		r.countRefusals(ctx, split.Items, trusted)
+		r.countRefusals(ctx, namedBy(split.Items), trusted)
 	}
 	if len(split.Errors) > 0 {
 		r.Log.WarnContext(ctx, "whatsapp: items that could not be decoded were not stored", "items", len(split.Errors))
@@ -141,16 +139,24 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 	}, nil
 }
 
-// countRefusals counts a refused delivery on each live number that items name
+func namedBy(items []whatsapp.Item) []whatsapp.Named {
+	out := make([]whatsapp.Named, 0, len(items))
+	for _, item := range items {
+		out = append(out, whatsapp.Named{PhoneNumberID: item.PhoneNumberID, WABAID: item.WABAID})
+	}
+	return out
+}
+
+// countRefusals counts a refused delivery on each live number that names lists
 // outside what trusted covers, keyed by the number and its business account.
 // Naming a number proves nothing, so the count only says that deliveries naming
 // it fail. A stored message of the number sets it back to zero. A failure to
 // count does not change the answer.
-func (r *Receiver) countRefusals(ctx context.Context, items []whatsapp.Item, trusted map[string]number) {
+func (r *Receiver) countRefusals(ctx context.Context, names []whatsapp.Named, trusted map[string]number) {
 	var named []capture.ChatAccountKey
-	for _, item := range items {
-		if n, ok := trusted[item.PhoneNumberID]; !ok || n.waba != item.WABAID {
-			named = append(named, capture.ChatAccountKey{Account: item.PhoneNumberID, Channel: item.WABAID})
+	for _, name := range names {
+		if n, ok := trusted[name.PhoneNumberID]; !ok || n.waba != name.WABAID {
+			named = append(named, capture.ChatAccountKey{Account: name.PhoneNumberID, Channel: name.WABAID})
 		}
 	}
 	if err := chatedge.RecordRefusals(ctx, r.DB, whatsapp.Provider, named); err != nil {

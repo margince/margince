@@ -10,6 +10,7 @@ package collections
 // by the same SQL that decides who is on it.
 
 import (
+	"context"
 	"fmt"
 	"sync"
 	"testing"
@@ -20,6 +21,7 @@ import (
 	collectionsmod "github.com/margince/margince/backend/internal/modules/collections"
 	contactsmod "github.com/margince/margince/backend/internal/modules/contacts"
 	customfieldsmod "github.com/margince/margince/backend/internal/modules/customfields"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -251,6 +253,54 @@ func TestAMaskedFieldIsHiddenInTheWhy(t *testing.T) {
 	}
 	if open.Clauses.Hidden || open.Clauses.Value == nil || *open.Clauses.Value != "thin" {
 		t.Fatalf("an unmasked reader was shown %+v, want the value", open.Clauses)
+	}
+}
+
+// A membership event says a record matched the filter. It therefore tells a reader
+// who is refused a filter field no more than a live read does.
+func TestMembershipEventsAreWithheldUnderAFieldMaskOnTheFilter(t *testing.T) {
+	t.Parallel()
+	f := setupFixture(t)
+	secret := f.defineField(t, customfieldsmod.FieldSpec{Label: "Masked Event Margin", Type: customfieldsmod.TypeText})
+	target, _ := f.seedTwoContacts(t, "Masked event")
+	list := f.liveList(t, "Thin margin events", map[string]any{"field": secret, "op": "eq", "value": "thin"})
+	first := clocktest.Now(t).UTC().Truncate(time.Microsecond)
+	if _, err := f.lists.CheckLiveLists(f.ctx, func() time.Time { return first }); err != nil {
+		t.Fatal(err)
+	}
+	f.setField(t, target, secret, "thin")
+	second := first.Add(time.Second)
+	if _, err := f.lists.CheckLiveLists(f.ctx, func() time.Time { return second }); err != nil {
+		t.Fatal(err)
+	}
+
+	masked := testPerms
+	masked.RowScope = principal.RowScopeTeam
+	masked.FieldMasks = []principal.FieldMask{{Object: "contact", Field: secret, Condition: principal.MaskAlways}}
+	reader := f.e.As(f.e.Rep1, []ids.UUID{f.e.Team1}, masked)
+
+	for _, c := range []struct {
+		who  string
+		ctx  context.Context
+		want int
+	}{{"masked", reader, 0}, {"unmasked", f.ctx, 1}} {
+		history, err := f.lists.HistoryPage(c.ctx, list, 50, "")
+		if err != nil {
+			t.Fatalf("%s history: %v", c.who, err)
+		}
+		entered := 0
+		for _, entry := range history.Data {
+			if string(entry.Kind) == "member_entered" {
+				entered++
+			}
+		}
+		changes, total, err := f.lists.ObservedChanges(c.ctx, list, 1, second, []string{"entered"}, 10)
+		if err != nil {
+			t.Fatalf("%s observed changes: %v", c.who, err)
+		}
+		if entered != c.want || len(changes) != c.want || total != c.want {
+			t.Errorf("%s reader: %d history entries, %d of %d changes, want %d", c.who, entered, len(changes), total, c.want)
+		}
 	}
 }
 

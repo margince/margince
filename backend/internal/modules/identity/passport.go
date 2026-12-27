@@ -105,6 +105,10 @@ type InvalidPassportFieldError struct{ Field, Code, Message string }
 
 func (e *InvalidPassportFieldError) Error() string { return e.Field + ": " + e.Message }
 
+// errMintingSessionEnded refuses a mint whose session or member stopped
+// standing before the passport could commit.
+var errMintingSessionEnded = errors.New("identity: the minting session has ended")
+
 // requiredFieldCode is the field code of a value that must be present.
 const requiredFieldCode = "required"
 
@@ -206,6 +210,18 @@ func mintPassport(ctx context.Context, tx pgx.Tx, id Identity, in IssuePassportI
 	// holds grant locks, and deactivation takes the two in the other order.
 	if err := refuseWhileHoldingArchivedRole(ctx, tx, id.UserID); err != nil {
 		return IssuedPassport{}, err
+	}
+	// A passport with no grant answers to nothing that revoking could reach
+	// later, so the authority it is minted on is checked and held here. An
+	// exchange under a grant is held by the grant's own locks.
+	if grantID == nil {
+		stands, err := holdMemberCredentials(ctx, tx, id.UserID, id.sessionHash)
+		if err != nil {
+			return IssuedPassport{}, err
+		}
+		if !stands {
+			return IssuedPassport{}, errMintingSessionEnded
+		}
 	}
 	raw, _, err := mintSessionToken()
 	if err != nil {

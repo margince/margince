@@ -61,6 +61,38 @@ func newTestAPI(t *testing.T) API {
 	return NewAPI(srv.Client(), srv.URL)
 }
 
+func collectInitial(api API) (events [][]byte, token string, err error) {
+	token, err = api.ListInitial(context.Background(), "access-1", func(page [][]byte) error {
+		events = append(events, page...)
+		return nil
+	})
+	return events, token, err
+}
+
+func collectIncremental(api API, syncToken string) (events [][]byte, token string, err error) {
+	token, err = api.ListIncremental(context.Background(), "access-1", syncToken, func(page [][]byte) error {
+		events = append(events, page...)
+		return nil
+	})
+	return events, token, err
+}
+
+// Each page is handed over before the next is fetched, so the walk never holds
+// more than one.
+func TestAListIsHandedOverOnePageAtATime(t *testing.T) {
+	var pages []int
+	token, err := newTestAPI(t).ListInitial(context.Background(), "access-1", func(page [][]byte) error {
+		pages = append(pages, len(page))
+		return nil
+	})
+	if err != nil || token != "sync-final" {
+		t.Fatalf("ListInitial = %q, %v", token, err)
+	}
+	if len(pages) != 2 || pages[0] != 1 || pages[1] != 1 {
+		t.Errorf("page sizes = %v, want one event on each of two pages", pages)
+	}
+}
+
 func TestPrimaryOwnerReturnsCalendarAddress(t *testing.T) {
 	api := newTestAPI(t)
 	owner, err := api.PrimaryOwner(context.Background(), "access-1")
@@ -74,7 +106,7 @@ func TestPrimaryOwnerReturnsCalendarAddress(t *testing.T) {
 
 func TestListInitialWalksPagesAndReturnsSyncToken(t *testing.T) {
 	api := newTestAPI(t)
-	events, token, err := api.ListInitial(context.Background(), "access-1")
+	events, token, err := collectInitial(api)
 	if err != nil {
 		t.Fatalf("ListInitial: %v", err)
 	}
@@ -92,7 +124,7 @@ func TestListInitialWalksPagesAndReturnsSyncToken(t *testing.T) {
 
 func TestListIncrementalReturnsEventsAndToken(t *testing.T) {
 	api := newTestAPI(t)
-	events, token, err := api.ListIncremental(context.Background(), "access-1", "fresh")
+	events, token, err := collectIncremental(api, "fresh")
 	if err != nil {
 		t.Fatalf("ListIncremental: %v", err)
 	}
@@ -103,7 +135,7 @@ func TestListIncrementalReturnsEventsAndToken(t *testing.T) {
 
 func TestListIncrementalExpiredTokenMapsGoneSentinel(t *testing.T) {
 	api := newTestAPI(t)
-	if _, _, err := api.ListIncremental(context.Background(), "access-1", "stale"); !errors.Is(err, ErrSyncTokenGone) {
+	if _, _, err := collectIncremental(api, "stale"); !errors.Is(err, ErrSyncTokenGone) {
 		t.Fatalf("want ErrSyncTokenGone for an expired token, got %v", err)
 	}
 }
@@ -122,7 +154,7 @@ func TestListInitialRejectsMissingTerminalSyncToken(t *testing.T) {
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	api := NewAPI(srv.Client(), srv.URL)
-	if _, _, err := api.ListInitial(context.Background(), "access-1"); !errors.Is(err, ErrUnreachable) {
+	if _, _, err := collectInitial(api); !errors.Is(err, ErrUnreachable) {
 		t.Fatalf("want ErrUnreachable for a terminal page with no syncToken, got %v", err)
 	}
 }
