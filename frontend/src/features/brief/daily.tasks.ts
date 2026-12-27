@@ -5,7 +5,7 @@ import type { Locale, Translator } from "../../i18n";
 import { dealTaskInstructions, readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { dueToday, isFullRow } from "../../lib/homerows";
-import { germanReviewDates, reviewCopy } from "../../lib/reviewcopy";
+import { reviewCopy, reviewDates } from "../../lib/reviewcopy";
 import { itemTitle } from "../../lib/worklistcopy";
 import { titleByMargince } from "../../lib/worklistvoice";
 import type { DailyFront, Recommendation } from "./daily.model";
@@ -157,10 +157,7 @@ export function storyWords(rec: Recommendation, t: Translator, locale: Locale) {
   if (rec.deal?.source.kind !== "request" || !rec.item?.title) {
     const explanation =
       !rec.priorityOnly && reviewCopy(rec.more, rec.deal?.name);
-    const more =
-      explanation && locale === "de"
-        ? germanReviewDates(explanation)
-        : explanation;
+    const more = explanation ? reviewDates(explanation, locale) : explanation;
     return {
       ...rec,
       title: instructions,
@@ -172,8 +169,8 @@ export function storyWords(rec: Recommendation, t: Translator, locale: Locale) {
   const title = itemTitle(rec.item, t, locale, true);
   const request = reviewCopy(rec.deal.sentence.text);
   const context =
-    request && locale === "de" && rec.deal.sentence.made_by === "model"
-      ? germanReviewDates(request)
+    request && rec.deal.sentence.made_by === "model"
+      ? reviewDates(request, locale)
       : request;
   return {
     ...rec,

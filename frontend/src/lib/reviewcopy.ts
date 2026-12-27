@@ -3,6 +3,7 @@
 
 import { dateTimeFormat } from "../format/formatters";
 import { UTC_ZONE } from "../format/timezone";
+import type { Locale } from "../i18n";
 
 // Drop only complete stock lines from older reviews. A qualification or a date can change an instruction.
 const internal = [
@@ -53,25 +54,32 @@ export function reviewCopy(
   return title === kept ? prefix + kept : title;
 }
 
-// Only normalize dates embedded in German model prose. Quotes and seller notes are verbatim.
-export function germanReviewDates(text: string) {
-  const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+
+// Use only on review prose. A month without a year needs a date cue to avoid changing names.
+export function reviewDates(text: string, locale: Locale) {
+  if (locale === "en") return text;
   return text.replace(
-    /\b(am|dem|bis zum|zum|vom) ([1-9]|[12]\d|3[01]) ([A-Z][a-z]{2})\b/gu,
-    (whole, prefix: string, day: string, short: string) => {
+    /\b(?:(am|dem|bis zum|zum|vom) )?([1-9]|[12]\d|3[01])\.? ([A-Z][a-z]{2})(?: ([12]\d{3}))?\b/gu,
+    (
+      whole,
+      prefix: string | undefined,
+      day: string,
+      short: string,
+      year: string | undefined,
+    ) => {
+      if (!year && (!prefix || locale !== "de")) return whole;
       const month = months.indexOf(short);
       if (month < 0) return whole;
-      const date = new Date(Date.UTC(2000, month, Number(day)));
+      const date = new Date(Date.UTC(Number(year ?? 2000), month, Number(day)));
       if (date.getUTCMonth() !== month) return whole;
-      return (
-        prefix +
-        " " +
-        dateTimeFormat("de", {
-          timeZone: UTC_ZONE,
-          day: "numeric",
-          month: "long",
-        }).format(date)
-      );
+      const local = dateTimeFormat(locale, {
+        timeZone: UTC_ZONE,
+        day: "numeric",
+        month: locale === "de" ? "long" : "short",
+        year: year ? "numeric" : undefined,
+      }).format(date);
+      return prefix ? prefix + " " + local : local;
     },
   );
 }

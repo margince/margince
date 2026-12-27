@@ -125,8 +125,8 @@ function LeadSays({
   row,
   front,
 }: Readonly<{ row: HomeLeadRow; front: boolean }>) {
-  const t = useT();
-  const said = <DealSay words={leadWords(row, t)} inline />;
+  const { t, locale } = useRowWords();
+  const said = <DealSay words={leadWords(row, t, locale)} inline />;
   const unread = leadExcerpt(row);
   const Excerpt = front ? ActivityExcerpt : VisibleExcerpt;
   return unread ? <Excerpt key={unread} id={unread} fallback={said} /> : said;
@@ -320,7 +320,8 @@ function QuietLeadCard({
   const attempt = row.preview_basis === "task" ? row.next_attempt : undefined;
   const deadline = attempt?.at && whenText(attempt.at, attempt.has_time, clock);
   const arrivalOnly = groupLabel && arrived;
-  const words = attemptWords(attempt) ?? quietLeadWords(row, assessment, t);
+  const words =
+    attemptWords(attempt) ?? quietLeadWords(row, assessment, t, clock.locale);
   return (
     <LeadRow
       full={full}

@@ -17,7 +17,7 @@ import {
   missingAssessment,
   nonBuyer,
 } from "../../lib/leadassessment";
-import { reviewCopy } from "../../lib/reviewcopy";
+import { reviewCopy, reviewDates } from "../../lib/reviewcopy";
 import { routeHash } from "../../lib/router";
 import { shippedLabel } from "../../lib/shippedlabels";
 
@@ -89,12 +89,16 @@ export function leadSentence(row: HomeLeadRow, t: Translator): string {
 }
 
 /** The same sentence, by whether Margince says it or nothing is known yet. */
-export function leadWords(row: HomeLeadRow, t: Translator): DealWords {
+export function leadWords(
+  row: HomeLeadRow,
+  t: Translator,
+  locale: Locale = "en",
+): DealWords {
   const why = reviewCopy(row.assessment_reason);
   const reason = why ? (leadAssessment(row, t)?.driver ?? why) : undefined;
   const task = row.state === "attempt_due" && attemptWords(row.next_attempt);
   if (task) return task;
-  if (reason) return { said: reason };
+  if (reason) return { said: reviewDates(reason, locale) };
   if (row.assessment_reason?.trim() && allowsReplyClock(row)) {
     const step = leadContactStep(row, row.name, t);
     if (step) return { said: step, step: true };
@@ -241,6 +245,7 @@ export function quietLeadWords(
   row: components["schemas"]["HomeQuietLead"],
   assessment: ReturnType<typeof leadAssessment>,
   t: Translator,
+  locale: Locale = "en",
 ): DealWords {
   const shared = row.shared_email_at;
   const basis =
@@ -249,7 +254,7 @@ export function quietLeadWords(
       : undefined;
   const reason = reviewCopy(row.assessment_reason);
   const explanation = reason
-    ? (assessment?.driver ?? reason)
+    ? reviewDates(assessment?.driver ?? reason, locale)
     : shared
       ? t("daily.leads.recipient")
       : basis

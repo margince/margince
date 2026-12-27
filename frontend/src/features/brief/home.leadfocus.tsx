@@ -81,7 +81,7 @@ export function LeadFocus({
         />
       </div>
       <DealSay
-        words={lineSaysIt ? {} : leadWords(lead, t)}
+        words={lineSaysIt ? {} : leadWords(lead, t, words.locale)}
         label={due && <WorkDetailDue due={due} />}
       />
       {waits && <LeadMessage lead={lead} />}

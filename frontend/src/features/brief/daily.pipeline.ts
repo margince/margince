@@ -14,11 +14,7 @@ import {
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { openValue } from "../../lib/openvalue";
-import {
-  decisionTitle,
-  germanReviewDates,
-  reviewCopy,
-} from "../../lib/reviewcopy";
+import { decisionTitle, reviewCopy, reviewDates } from "../../lib/reviewcopy";
 import { reviewWords } from "./daily.review";
 import type { DealTasks } from "./daily.tasks";
 import type { Priorities } from "./home.queue";
@@ -85,10 +81,8 @@ function reviewedSentence(
     dealTaskInstructions(row)
   )
     return sentence;
-  const local = (text: string) =>
-    words.locale === "de" ? germanReviewDates(text) : text;
-  const said =
-    row.source.kind === "request" ? local(sentence.said) : sentence.said;
+  const local = (text: string) => reviewDates(text, words.locale);
+  const said = local(sentence.said);
   const display = headline && decisionTitle(headline, row.company?.name);
   // A task and a check can coexist. Only expand the exact published headline.
   if (
@@ -124,8 +118,7 @@ export function dealCopy(
     sentence.said &&
     (row.sentence.text === instructions ||
       sentence.said.includes(instructions) ||
-      (words.locale === "de" &&
-        sentence.said.includes(germanReviewDates(instructions))));
+      sentence.said.includes(reviewDates(instructions, words.locale)));
   const source = [
     ...sourceFacts(row, words),
     ...exchangeNotes(row, words).map((note) => note.text),

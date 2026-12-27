@@ -12,7 +12,7 @@ import {
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { workKey } from "../../lib/homerows";
-import { germanReviewDates, reviewCopy } from "../../lib/reviewcopy";
+import { reviewCopy, reviewDates } from "../../lib/reviewcopy";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
 import { detailWords, titleByMargince } from "../../lib/worklistvoice";
@@ -277,9 +277,7 @@ export function priorityWords(
   const name = rec.lead?.name ?? rec.deal?.name;
   const reviewed = (text: string) => {
     const copy = reviewCopy(text, name, rec.deal?.company?.name);
-    return copy && locale === "de" && !rec.priorityOnly
-      ? germanReviewDates(copy)
-      : copy;
+    return copy && !rec.priorityOnly ? reviewDates(copy, locale) : copy;
   };
   const title = reviewed(rec.title);
   if (!rec.priorityOnly) {
