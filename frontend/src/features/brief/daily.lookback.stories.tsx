@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { homeDeals, leadRow } from "../../testing/home.fixtures";
 import { StoryProviders } from "../../testing/story-utils";
+import { DealsMore } from "./daily.deals.more";
 import { LeadsMore } from "./daily.leads.more";
 import { DailyMoved } from "./daily.moved";
 import "./daily.css";
@@ -58,6 +59,18 @@ export const LeadsWithoutOwner: Story = {
     <LeadsMore
       full={false}
       rows={[leadRow("l-1", { unassigned: true }), leadRow("l-2")]}
+    />
+  ),
+};
+
+/** The ways on under the front page's deals: the others open in place, and all of them on their page. */
+export const DealsHeldBack: Story = {
+  render: () => (
+    <DealsMore
+      total={12}
+      others={4}
+      fold={{ open: false, toggle: () => {} }}
+      controls="others"
     />
   ),
 };
