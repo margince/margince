@@ -585,7 +585,7 @@ it("keeps the buyer's quoted words out of Margince's voice", () => {
       email_excerpt: "Can we move the start to February?",
     },
   });
-  const wordsOf = (deal: typeof quoted) => recordWords({ deal }, t);
+  const wordsOf = (deal: typeof quoted) => recordWords({ deal }, t, "en");
   expect(wordsOf(quoted)).toEqual({
     quote: "“Can we move the start to February?”",
   });

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useCallback, useState } from "react";
-import { useT } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
 import { useHostedCompose } from "../../lib/channelreply";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerId } from "../../lib/session";
@@ -27,6 +27,7 @@ const markOf = (entry: Extract<QueueEntry, { kind: "deal" | "lead" }>) =>
  */
 export function usePinnedPanel(asked: string | null, view: string) {
   const t = useT();
+  const { locale } = useLocale();
   const seat = useViewerId();
   const composes = useHostedCompose() !== null;
   const call = useHeldCall(asked);
@@ -58,7 +59,7 @@ export function usePinnedPanel(asked: string | null, view: string) {
       const said =
         entry.kind === "deal"
           ? entry.deal.sentence.text
-          : leadSentence(entry.lead, t);
+          : leadSentence(entry.lead, t, locale);
       holdCall(seat, pinnedAt(entry, said));
     },
     /**

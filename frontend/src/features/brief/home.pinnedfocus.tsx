@@ -23,7 +23,7 @@ export function HomePinnedFocus({
   const reads =
     live?.kind === "deal"
       ? live.deal.sentence.text || dealStateWord(live.deal, t)
-      : live && leadSentence(live.lead, t);
+      : live && leadSentence(live.lead, t, words.locale);
   const notes = live?.kind === "deal" ? colleagueNotes(live.deal, words) : [];
   return (
     <>

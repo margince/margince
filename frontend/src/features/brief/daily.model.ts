@@ -313,7 +313,7 @@ function currentWords(
       : (name ?? reviewCopy(rec.title) ?? t("daily.review.title"));
   const { said, step, plain, quote }: DealWords = item?.detail
     ? detailWords(item, item.detail, t)
-    : recordWords(rec, t);
+    : recordWords(rec, t, locale);
   return {
     ...rec,
     title,
@@ -331,8 +331,9 @@ function currentWords(
 export function recordWords(
   { deal, lead }: Readonly<{ deal?: HomeDealRow; lead?: HomeLeadRow }>,
   t: Translator,
+  locale: Locale,
 ): DealWords {
-  if (lead) return leadWords(lead, t);
+  if (lead) return leadWords(lead, t, locale);
   return deal ? dealWords(deal, t) : {};
 }
 

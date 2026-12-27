@@ -83,8 +83,12 @@ export function leadOpenLabel(row: HomeLeadRow, t: Translator) {
   );
 }
 
-export function leadSentence(row: HomeLeadRow, t: Translator): string {
-  const { said, plain } = leadWords(row, t);
+export function leadSentence(
+  row: HomeLeadRow,
+  t: Translator,
+  locale: Locale,
+): string {
+  const { said, plain } = leadWords(row, t, locale);
   return said ?? plain ?? "";
 }
 
@@ -92,7 +96,7 @@ export function leadSentence(row: HomeLeadRow, t: Translator): string {
 export function leadWords(
   row: HomeLeadRow,
   t: Translator,
-  locale: Locale = "en",
+  locale: Locale,
 ): DealWords {
   const why = reviewCopy(row.assessment_reason);
   const reason = why ? (leadAssessment(row, t)?.driver ?? why) : undefined;
@@ -245,7 +249,7 @@ export function quietLeadWords(
   row: components["schemas"]["HomeQuietLead"],
   assessment: ReturnType<typeof leadAssessment>,
   t: Translator,
-  locale: Locale = "en",
+  locale: Locale,
 ): DealWords {
   const shared = row.shared_email_at;
   const basis =
