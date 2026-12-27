@@ -165,7 +165,11 @@ try {
 					row.source === "task" && first.obligation === "activity:" + row.id,
 			);
 			const lead = page.locator(".daily-lead");
-			const verdict = lead.getByText(parts.at(-1));
+			// The visible headline is removed from the explanation and dates are localized.
+			const reason = lead.getByText(parts.at(-1));
+			const verdict = first.headline?.trim()
+				? reason.or(lead.getByText(first.headline.trim()))
+				: reason;
 			const instructions = task?.why?.text?.trim();
 			const recommendation = instructions
 				? verdict.or(lead.getByText(instructions))

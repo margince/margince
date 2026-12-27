@@ -467,6 +467,12 @@ it("a dated rank keeps the current reply available only for the linked buyer req
   expect(taskContactMode(home, "reply")).toBeUndefined();
   expect(
     taskContactMode(
+      { ...home, deals: [{ ...deal, separate_task: false }] },
+      "reply",
+    ),
+  ).toBe("none");
+  expect(
+    taskContactMode(
       { ...home, deals: [{ ...deal, private_check: true }] },
       "reply",
     ),

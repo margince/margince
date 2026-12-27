@@ -449,6 +449,7 @@ export function taskContactMode(data: HomeDeals | undefined, id: string) {
     (row) =>
       row.action?.kind === "open_task" &&
       row.action.task_id === id &&
+      row.separate_task !== false &&
       !row.private_check &&
       !dealDeferred(row) &&
       !row.source.delivery_issue &&
