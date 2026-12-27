@@ -131,12 +131,11 @@ try {
 		});
 		const today = localDay.format(new Date(home.as_of));
 		if (seat === 10) {
-			const response = home.deals.find((row) => row.id === keys.deal32);
-			assert.equal(response.action?.task_id, keys.task710);
-			assert.equal(
-				home.other_work.filter((row) => row.id === keys.email1128).length,
-				0,
-			);
+			for (const [deal, task, mail] of [["deal32","task710","email0"],["deal33","task712","email1128"]]) {
+                const response = home.deals.find((row) => row.id === keys[deal]);
+                assert.equal(response.action?.task_id, keys[task]);
+                assert.ok(!home.other_work.some((row) => row.id === keys[mail]));
+            }
 			const drawing = await read("activities/" + keys.task711);
 			assert.equal(drawing.is_done, false);
 			assert.ok(

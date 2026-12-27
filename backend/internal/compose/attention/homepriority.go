@@ -147,7 +147,7 @@ func replyAliases(home briefapi.HomeDeals, reviewed reviewRanks) map[string]stri
 func dealRequestKeys(deals []commonapi.HomeDealRow, checks map[string]bool) map[string]string {
 	requests := map[string]string{}
 	for _, row := range deals {
-		if checks["deal:"+row.Id.String()] || row.PrivateCheck != nil && *row.PrivateCheck {
+		if checks["deal:"+row.Id.String()] || checks[reviewKey(row)] || row.PrivateCheck != nil && *row.PrivateCheck {
 			continue
 		}
 		if row.Source.Kind == commonapi.HomeDealSourceKindRequest && row.Source.Ref != nil && row.NotRight == nil && needsReaderNow(row) {
@@ -168,12 +168,12 @@ func linkRequestTasks(home *briefapi.HomeDeals, checks map[string]bool, loc *tim
 			deals[row.Id.String()] = row
 		}
 	}
-	covered := map[string]string{}
+	covered := map[string]*commonapi.HomeDealRow{}
 	for _, item := range home.OtherWork {
-		if item.Source != sourceTask || item.Batch != nil || item.Subject == nil || item.Subject.Type != "deal" ||
+		if item.Source != sourceTask || item.Batch != nil || item.Subject == nil || item.Subject.Type != subjectDeal ||
 			item.SourceRecord == nil || item.SourceRecord.Type != "activity" || item.MayBeDone != nil || item.RequestCheck != nil ||
 			item.TaskType == nil || (*item.TaskType != commonapi.TaskTypeReply && *item.TaskType != commonapi.TaskTypeReachOut) ||
-			!DueOnHomeDay(item, home.AsOf, loc) {
+			checks[workObligation(item)] || checks["mail:"+item.SourceRecord.Id.String()] || !DueOnHomeDay(item, home.AsOf, loc) {
 			continue
 		}
 		deal := deals[item.Subject.Id.String()]
@@ -182,7 +182,7 @@ func linkRequestTasks(home *briefapi.HomeDeals, checks map[string]bool, loc *tim
 		}
 		a := deal.Action
 		if a.Kind == commonapi.HomeDealActionKindCreateTask && a.TaskId == nil && deal.Source.Kind == commonapi.HomeDealSourceKindRequest &&
-			deal.Source.Ref != nil && deal.Source.Ref.Id == item.SourceRecord.Id {
+			deal.Source.Ref != nil && deal.Source.Ref.Type == "activity" && deal.Source.Ref.Id == item.SourceRecord.Id {
 			id, err := ids.Parse(item.Id)
 			if err != nil || id == (ids.UUID{}) {
 				continue
@@ -194,13 +194,45 @@ func linkRequestTasks(home *briefapi.HomeDeals, checks map[string]bool, loc *tim
 			deal.Action = &action
 		}
 		if MayCarryConversation(*deal) && deal.Action.TaskId.String() == item.Id {
-			covered[item.SourceRecord.Id.String()] = deal.Id.String()
+			covered[item.SourceRecord.Id.String()] = deal
 		}
 	}
 	home.OtherWork = slices.DeleteFunc(home.OtherWork, func(item briefapi.WorklistItem) bool {
-		return item.Source == sourceWaiting && item.Subject != nil && item.Subject.Type == "deal" &&
-			!pinnedWork(item) && covered[item.Id] == item.Subject.Id.String()
+		deal := covered[item.Id]
+		if item.Source != sourceWaiting || deal == nil || item.Subject == nil || item.Subject.Type != subjectDeal || item.Subject.Id != deal.Id || pinnedWork(item) {
+			return false
+		}
+		// Preserve the reviewed position without turning a message assessment into task instructions.
+		retainRequestRank(home.Plan, workObligation(item), reviewKey(*deal))
+		return true
 	})
+}
+
+func retainRequestRank(plan *briefapi.HomePlan, mail, task string) {
+	if plan == nil {
+		return
+	}
+	message, response := -1, -1
+	for i, d := range plan.Items {
+		switch d.Obligation {
+		case mail:
+			message = i
+		case task:
+			response = i
+		}
+	}
+	if message < 0 {
+		return
+	}
+	plan.Items = slices.Clone(plan.Items)
+	if response < 0 {
+		plan.Items[message].Obligation = task
+		plan.Items[message].PriorityOnly = new(true)
+		return
+	}
+	plan.Items[min(message, response)] = plan.Items[response]
+	later := max(message, response)
+	plan.Items = slices.Delete(plan.Items, later, later+1)
 }
 
 // A waiting message can also be the request on a deal. A pinned lead task
@@ -212,7 +244,7 @@ func mergeHomeSteps(other []briefapi.WorklistItem, deals []commonapi.HomeDealRow
 	for _, item := range other {
 		var key string
 		switch {
-		case item.Source == sourceWaiting:
+		case item.Source == sourceWaiting && !checks[workObligation(item)]:
 			key = requests[item.Id]
 		case item.Source == sourceTask && buildsPipeline(item) && represented[item.Id]:
 			key = "lead:" + item.Subject.Id.String()

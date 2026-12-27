@@ -241,6 +241,19 @@ func TestHomeUsesTheReviewedResponseOnceAndKeepsTheDrawing(t *testing.T) {
 	if counts.WorkThrough != 2 || len(order) != 2 || order[0].Obligation != workObligation(task) || order[0].Origin != briefapi.HomePriorityRefOriginReviewed || order[1].Obligation != workObligation(promise) {
 		t.Fatalf("expected answer then drawing, got %v and %d items", order, counts.WorkThrough)
 	}
+	for _, key := range []string{workObligation(task), workObligation(waiting), "deal:" + deal.String()} {
+		checked := briefapi.HomeDeals{Deals: []commonapi.HomeDealRow{row}, OtherWork: []briefapi.WorklistItem{waiting, task}}
+		checks := map[string]bool{key: true}
+		linkRequestTasks(&checked, checks, time.UTC)
+		if checked.Deals[0].Action.TaskId != nil || len(checked.OtherWork) != 2 {
+			t.Fatalf("lost check on %s", key)
+		}
+	}
+	mailPlan := briefapi.HomePlan{Items: []briefapi.HomeDecision{{Obligation: workObligation(waiting)}, {Obligation: workObligation(promise)}, {Obligation: workObligation(task), Why: "Answer price"}}}
+	retainRequestRank(&mailPlan, workObligation(waiting), workObligation(task))
+	if len(mailPlan.Items) != 2 || mailPlan.Items[0].Why != "Answer price" || mailPlan.Items[1].Obligation != workObligation(promise) {
+		t.Fatalf("lost reviewed position: %v", mailPlan)
+	}
 	later := task
 	later.DueAt = new(time.Date(2030, 1, 2, 0, 0, 0, 0, time.UTC))
 	unrelated := task
