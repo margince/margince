@@ -40,9 +40,11 @@ export function reviewCopy(
   const kept = copy
     .slice(prefix.length)
     .split("\n")
-    .map((line) => {
+    .flatMap((line) => {
       const parts = line.split(/(?<=[.!?])\s+(?=\p{Lu})/u);
-      return parts.every(keep) ? line : parts.filter(keep).join(" ");
+      if (!line || parts.every(keep)) return [line];
+      const visible = parts.filter(keep).join(" ");
+      return visible ? [visible] : [];
     })
     .join("\n")
     .trim();
