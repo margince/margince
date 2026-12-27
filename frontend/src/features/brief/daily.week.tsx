@@ -3,6 +3,7 @@
 
 import { useEffect, useRef } from "react";
 import type { components } from "../../api/schema";
+import { TriangleAlert } from "../../design-system/icons";
 import { Popover } from "../../design-system/popover";
 import { activityTimeOfDay } from "../../format/activitywhen";
 import { calendarDay } from "../../format/calendarday";
@@ -74,14 +75,24 @@ export function DailyWeek({
   );
   const next = nextMeeting(days, today, now);
   const note = diaryNote(range, t);
-  // A narrow strip opens on today, the way the paper's reader looks first.
+  // A narrow strip opens on today. The meetings read afterwards widen their
+  // days and push today along, so it follows until the reader scrolls.
   const strip = useRef<HTMLElement>(null);
+  const opened = useRef<number>(undefined);
   const shownDays = days.length;
+  const settled = range !== undefined;
   useEffect(() => {
     const nav = strip.current;
     const cell = nav?.querySelector<HTMLElement>("[data-today]");
-    if (nav && cell && shownDays > 0) nav.scrollLeft = cell.offsetLeft;
-  }, [shownDays]);
+    if (!nav || !cell || shownDays === 0) return;
+    const moved =
+      settled &&
+      opened.current !== undefined &&
+      Math.abs(nav.scrollLeft - opened.current) > 1;
+    if (moved) return;
+    nav.scrollLeft = cell.offsetLeft;
+    opened.current = nav.scrollLeft;
+  }, [shownDays, settled]);
   return (
     <nav
       ref={strip}
@@ -153,14 +164,15 @@ function CalendarDayCell({
           day={day.day}
           meetings={list}
           lead={lead}
-          today={isToday}
           next={lead.id === nextId}
           past={day.day < today || startOf(lead) <= now}
           onOpenMeeting={onOpenMeeting}
         />
       )}
-      {!day.meetings && marksUnread && (
-        <span className="daily-cal-unread">{t("daily.week.dayUnread")}</span>
+      {!lead && marksUnread && (isToday || !day.meetings) && (
+        <span className="daily-cal-unread">
+          {t(day.meetings ? "daily.week.free" : "daily.week.dayUnread")}
+        </span>
       )}
     </li>
   );
@@ -188,7 +200,7 @@ function ChipFace({
           data-clash={clash || undefined}
           aria-hidden="true"
         >
-          +{formatNumber(extra, locale)}
+          {clash && <TriangleAlert />}+{formatNumber(extra, locale)}
         </span>
       )}
     </>
@@ -199,7 +211,6 @@ function DayChip({
   day,
   meetings,
   lead,
-  today,
   next,
   past,
   onOpenMeeting,
@@ -207,7 +218,6 @@ function DayChip({
   day: ISODate;
   meetings: readonly CalendarMeeting[];
   lead: CalendarMeeting;
-  today: boolean;
   next: boolean;
   past: boolean;
   onOpenMeeting: (activityId: string) => void;
@@ -242,7 +252,7 @@ function DayChip({
     );
   }
   const extra = meetings.length - 1;
-  // The count turns amber when two of the day's meetings overlap; the opened day names which.
+  // The count takes a warning sign when two of the day's meetings overlap; the opened day names which.
   const clash = overlapping(meetings).size > 0;
   return (
     <Popover
@@ -265,7 +275,6 @@ function DayChip({
       <DayPeek
         dayName={dayName}
         meetings={meetings}
-        today={today}
         onOpenMeeting={onOpenMeeting}
       />
     </Popover>
@@ -275,12 +284,10 @@ function DayChip({
 function DayPeek({
   dayName,
   meetings,
-  today,
   onOpenMeeting,
 }: Readonly<{
   dayName: string;
   meetings: readonly CalendarMeeting[];
-  today: boolean;
   onOpenMeeting: (activityId: string) => void;
 }>) {
   const t = useT();
@@ -319,17 +326,15 @@ function DayPeek({
           </li>
         ))}
       </ul>
-      {today && (
-        <div className="daily-cal-peek-foot">
-          <button
-            type="button"
-            className="daily-cal-peek-all"
-            onClick={() => replaceDial("daily", "meetings")}
-          >
-            {t("daily.week.all")} →
-          </button>
-        </div>
-      )}
+      <div className="daily-cal-peek-foot">
+        <button
+          type="button"
+          className="daily-cal-peek-all"
+          onClick={() => replaceDial("daily", "meetings")}
+        >
+          {t("daily.week.all")} →
+        </button>
+      </div>
     </>
   );
 }

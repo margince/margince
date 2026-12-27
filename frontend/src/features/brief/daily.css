@@ -437,16 +437,19 @@
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
 }
-.daily-lead-facts dl > div {
+.daily-lead-facts dl > div,
+.daily-strip-facts dl > div {
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
   padding-block: var(--space-1);
 }
-.daily-lead-facts dt {
+.daily-lead-facts dt,
+.daily-strip-facts dt {
   color: var(--textSecondary);
 }
-.daily-lead-facts dd {
+.daily-lead-facts dd,
+.daily-strip-facts dd {
   margin: 0;
   font-weight: var(--fontWeightMedium);
 }
@@ -456,7 +459,9 @@
   align-items: baseline;
   gap: var(--space-4);
 }
-.daily-lead-context {
+.daily-lead-context,
+.daily-strip-above,
+.daily-strip-facts dl {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1181,6 +1186,20 @@
   padding-inline: 0;
   font: var(--fontDailyMeta);
 }
+/* Each day of the Meetings page is a short column of its own. */
+.daily-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-5) var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.daily-days-name {
+  margin: 0 0 var(--space-1);
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+}
 .daily-foot svg {
   inline-size: 0.875rem;
   block-size: 0.875rem;
@@ -1407,6 +1426,16 @@
 .daily-strip-note {
   margin: 0;
   color: var(--textSecondary);
+}
+.daily-strip-above {
+  margin: 0 0 var(--space-1);
+}
+.daily-strip-facts {
+  margin-block-start: var(--space-2);
+  font: var(--fontDailyMeta);
+}
+.daily-strip-facts dl {
+  margin: 0;
 }
 
 /* A front-page section with nothing in it: one ruled line and the way to add. */

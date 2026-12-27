@@ -40,3 +40,19 @@ export function LeadsMore({
     </span>
   );
 }
+
+/** Over the Leads page's cards: how many leads need the reader today. */
+export function LeadsDue({ count }: Readonly<{ count: number }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  return (
+    <p className="daily-foot">
+      {count
+        ? plural("daily.leads.needYou", count, {
+            count: formatNumber(count, locale),
+          })
+        : t("daily.leads.noneDue")}
+    </p>
+  );
+}

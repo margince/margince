@@ -29,7 +29,7 @@ import {
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { useRowWords } from "../../lib/rowwords";
 import { DealCompany, DealGo, DealName } from "./daily.dealactions";
-import { DealsMore } from "./daily.deals.more";
+import { DealsLate, DealsMore } from "./daily.deals.more";
 import { ownDeals, useShownDeals } from "./daily.deals.shown";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
 import { lateWords } from "./daily.entry";
@@ -65,9 +65,11 @@ function DealSide({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
       {amount?.kind === "amount" && (
         <span className="daily-deal-amount t-num">{amount.text}</span>
       )}
-      {row.amount_masked && (
+      {amount?.kind !== "amount" && (
         <span className="daily-foot">
-          {kit.words.t("daily.deals.amountHidden")}
+          {kit.words.t(
+            amount ? "daily.deals.amountHidden" : "daily.deals.noAmount",
+          )}
         </span>
       )}
       {row.win_probability != null && (
@@ -146,6 +148,7 @@ function DealMeta({
           className="link-button daily-deal-more"
           aria-expanded={open}
           aria-controls={open ? controls : undefined}
+          aria-label={t("daily.deals.detailsOf", { name: row.name })}
           onClick={() => kit.toggle(row.id)}
         >
           {t("daily.deals.details")}
@@ -342,7 +345,7 @@ export function DailyDeals({
   const deals = data?.deals ?? [];
   const { mine, others, background } = pipelineGroups(data, priorities);
   const linked = useLinkedDeal(data);
-  const othersId = useId();
+  const listId = useId();
   const { shownMine, shownOthers, fold } = useShownDeals(
     mine,
     others,
@@ -396,15 +399,18 @@ export function DailyDeals({
               loadingLabel={t("daily.page.deals")}
               detail={view.detail}
             >
-              <DealGroup
-                group="mine"
-                title={t("daily.deals.mine")}
-                rows={shownMine}
-                total={mine.length}
-                kit={kit}
-                tools={shownMine.length > 0 && detailsToggle}
-              />
-              <div id={othersId}>
+              {full && view.answered && (
+                <DealsLate rows={mine} now={kit.words.now} />
+              )}
+              <div id={listId}>
+                <DealGroup
+                  group="mine"
+                  title={t("daily.deals.mine")}
+                  rows={shownMine}
+                  total={mine.length}
+                  kit={kit}
+                  tools={shownMine.length > 0 && detailsToggle}
+                />
                 <DealGroup
                   group="other"
                   title={t("daily.deals.others")}
@@ -419,7 +425,7 @@ export function DailyDeals({
                   total={deals.length}
                   others={others.length}
                   fold={fold}
-                  controls={othersId}
+                  controls={listId}
                 />
               )}
             </SurfaceState>

@@ -114,7 +114,22 @@ function PaymentsCard({
           </Button>
         ) : undefined
       }
-      foot={failed ? undefined : syncedLine(summary, t, locale, zone)}
+      foot={
+        failed ? undefined : (
+          <>
+            {syncedLine(summary, t, locale, zone)}{" "}
+            {summary.state === "connected" && (
+              <Button
+                variant="link"
+                pending={query.isRefetching}
+                onClick={() => void query.refetch()}
+              >
+                {t("payments.refresh")}
+              </Button>
+            )}
+          </>
+        )
+      }
     >
       <QueryStates
         query={{

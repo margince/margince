@@ -36,7 +36,7 @@ import { openQueue } from "./brief.queue";
 import { ActivityExcerpt } from "./daily.activityexcerpt";
 import { useOwnWords } from "./daily.due";
 import { DailyStrip } from "./daily.empty";
-import { lateWords, openWords, useEntryWhen } from "./daily.entry";
+import { openWords } from "./daily.entry";
 import { Kicker } from "./daily.kicker";
 import {
   type DailyAdvice,
@@ -49,9 +49,9 @@ import {
 import { dailySourceFacts } from "./daily.pipeline";
 import { quietWords } from "./daily.quiet";
 import { reviewEmail, reviewSummary } from "./daily.review";
+import { EntryDue, LeadFacts, StripFacts } from "./daily.storyfacts";
 import { UpNext } from "./daily.upnext";
 import { HOME_DAY_TIMING } from "./elementtiming";
-import { HomeForecast } from "./home.forecast";
 import type { QueueEntry } from "./home.queue";
 import { leadExcerpt, leadHref } from "./homeleadrow";
 
@@ -135,62 +135,6 @@ function RecommendationGo({ rec }: Readonly<{ rec: Recommendation }>) {
   }
 }
 
-/** When the story is due. A late one says since when. */
-function StoryDue({ rec }: Readonly<{ rec: Recommendation }>) {
-  const t = useT();
-  const when = useEntryWhen();
-  const due = rec.entry ? when(rec.entry) : undefined;
-  if (!due?.text) return null;
-  const late = "overdue" in due && due.overdue;
-  return (
-    <span
-      className="daily-lead-when t-num"
-      data-urgent={due.urgent || late || undefined}
-    >
-      {late ? lateWords(due.text, t) : due.text}
-    </span>
-  );
-}
-
-/**
- * The lead deal's stage and forecast under the story. A wide paper sets them
- * beside it, with the deal's name and value.
- */
-function LeadFacts({ deal }: Readonly<{ deal: HomeDealRow }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const amount = amountOf(deal, locale);
-  return (
-    <aside className="daily-lead-facts" aria-label={deal.name}>
-      <AppLink className="daily-lead-facts-deal" href={dealHref(deal)}>
-        {deal.name}
-      </AppLink>
-      <dl>
-        {deal.stage_label && (
-          <div>
-            <dt>{t("daily.lead.stage")}</dt>
-            <dd>{deal.stage_label}</dd>
-          </div>
-        )}
-        {amount?.kind === "amount" && (
-          <div data-wide>
-            <dt>{t("daily.lead.value")}</dt>
-            <dd className="t-num">{amount.text}</dd>
-          </div>
-        )}
-        {deal.win_probability != null && (
-          <div>
-            <dt>{t("daily.lead.probability")}</dt>
-            <dd>
-              <HomeForecast row={deal} compact />
-            </dd>
-          </div>
-        )}
-      </dl>
-    </aside>
-  );
-}
-
 function LeadText({
   rec,
   titleId,
@@ -267,7 +211,7 @@ function LeadStory({
               </span>
             )}
             <Kicker rec={rec} />
-            <StoryDue rec={rec} />
+            <EntryDue entry={rec.entry} className="daily-lead-when" />
             {!own && !rec.priorityOnly && !rec.named && (
               <Badge job="category">{t("daily.priority.suggestedByAi")}</Badge>
             )}
@@ -344,6 +288,18 @@ function QuietLead({
   return (
     <DailyStrip
       titleId="brief-today"
+      above={
+        next &&
+        !stale && (
+          <>
+            <span className="daily-lead-next">
+              {t("daily.priority.noReview")}
+            </span>
+            <EntryDue entry={next} className="daily-lead-when" />
+          </>
+        )
+      }
+      facts={next && !stale && <StripFacts entry={next} />}
       title={quietWords(t, plural, locale, data, front, stale)}
       words={
         (stale ? undefined : pendingWords(next, t, locale)) ??
@@ -363,7 +319,7 @@ function QuietLead({
               {t("home.workThrough")}
               <ArrowRight aria-hidden="true" />
             </button>
-            <span className="sr-only" id={countId}>
+            <span className="daily-foot" id={countId}>
               {plural("home.workThrough.count", work, {
                 count: formatNumber(work, locale),
               })}

@@ -32,7 +32,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
 import { ActivityExcerpt, VisibleExcerpt } from "./daily.activityexcerpt";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
-import { LeadsMore } from "./daily.leads.more";
+import { LeadsDue, LeadsMore } from "./daily.leads.more";
 import { type Fold, leadCards, type Prospects } from "./daily.leads.shown";
 import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
@@ -436,6 +436,7 @@ export function DailyLeads({
         title={t("daily.page.leads")}
         more={<LeadsMore full={full} rows={rows} />}
       />
+      {full && view.answered && <LeadsDue count={rows.length} />}
       {showActive && (
         <SurfaceState
           state={view.state}

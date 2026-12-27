@@ -3,12 +3,15 @@
 
 import { ChevronDown, ChevronUp } from "../../design-system/icons";
 import { formatNumber } from "../../format/format";
-import { useLocale, usePlural } from "../../i18n";
-import { SeeSection } from "./daily.section";
+import { useLocale, usePlural, useT } from "../../i18n";
+import { dealOverdue } from "../../lib/homedealrow";
+import type { HomeDealRow } from "../../lib/homedeals";
+import { SeeSection, ShowMore } from "./daily.section";
 
 /**
  * The ways on from the front page's few deals. Those at the reader's companies
- * open in place, with their count. The Deals page lists every deal.
+ * open in place, with their count. When the reader's own are held back too,
+ * one press opens every row. The Deals page lists every deal.
  */
 export function DealsMore({
   total,
@@ -18,15 +21,25 @@ export function DealsMore({
 }: Readonly<{
   total: number;
   others: number;
-  /** Set while the front page holds some of the other deals back. */
-  fold: { open: boolean; toggle: () => void } | undefined;
+  /** Set while the front page holds some deals back; `mine` counts the reader's own among `hidden`. */
+  fold:
+    | { open: boolean; toggle: () => void; hidden: number; mine: number }
+    | undefined;
   controls: string;
 }>) {
   const plural = usePlural();
   const { locale } = useLocale();
   return (
     <p className="daily-deals-more">
-      {fold && (
+      {fold && fold.mine > 0 && (
+        <ShowMore
+          hidden={fold.hidden}
+          open={fold.open}
+          controls={controls}
+          onToggle={fold.toggle}
+        />
+      )}
+      {fold && fold.mine === 0 && (
         <button
           type="button"
           className="link-button daily-arrow-link"
@@ -50,6 +63,27 @@ export function DealsMore({
           count: formatNumber(total, locale),
         })}
       />
+    </p>
+  );
+}
+
+/** Over the Deals page's rows: on how many of the reader's own deals something is overdue. */
+export function DealsLate({
+  rows,
+  now,
+}: Readonly<{ rows: readonly HomeDealRow[]; now: number }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const late = rows.filter((row) => dealOverdue(row, now)).length;
+  if (rows.length === 0) return null;
+  return (
+    <p className="daily-foot">
+      {late
+        ? plural("daily.deals.late", late, {
+            count: formatNumber(late, locale),
+          })
+        : t("daily.deals.noneLate")}
     </p>
   );
 }

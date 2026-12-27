@@ -53,7 +53,7 @@ async function dealWithDetails(name: string) {
   );
   if (!row) throw new Error(`no row for ${name}`);
   const details = within(row).queryByRole("button", {
-    name: en["daily.deals.details"],
+    name: en["daily.deals.detailsOf"].replace("{name}", name),
   });
   expect(details).toBeTruthy();
   if (details) fireEvent.click(details);

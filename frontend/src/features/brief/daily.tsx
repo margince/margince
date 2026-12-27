@@ -6,9 +6,9 @@ import { Heading } from "../../design-system/heading";
 import { ArrowRight, Printer } from "../../design-system/icons";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { calendarDay } from "../../format/calendarday";
-import { formatDayLong } from "../../format/format";
+import { formatDayLong, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
-import { useLocale, useT } from "../../i18n";
+import { useLocale, usePlural, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
 import { markJourney, useFirstScreenSettled } from "../../lib/journeymarks";
@@ -24,7 +24,7 @@ import { DailyDeals } from "./daily.deals";
 import { DailyClearDay, DailyStrip } from "./daily.empty";
 import { DailyLeads } from "./daily.leads";
 import { dailyFront, isClearDay } from "./daily.model";
-import { DailyMoved } from "./daily.moved";
+import { DailyMoved, DailyMovedAlone } from "./daily.moved";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
@@ -136,6 +136,7 @@ export function DailyEdition({
         firstName={firstName}
         data={data}
         stale={read.refreshFailed}
+        review={page !== "front"}
       />
     </div>
   );
@@ -205,16 +206,21 @@ function FrontPage({
           />
         ),
         leads: quiet ? null : <DailyLeads data={data} read={read} />,
-        other_work: quiet ? null : (
-          <DailyOther
-            tasks={tasks}
-            data={data}
-            read={read}
-            featured={featuredTasks(
-              front,
-              leadKey(data, front, read.refreshFailed),
+        other_work: (
+          <>
+            {!quiet && (
+              <DailyOther
+                tasks={tasks}
+                data={data}
+                read={read}
+                featured={featuredTasks(
+                  front,
+                  leadKey(data, front, read.refreshFailed),
+                )}
+              />
             )}
-          />
+            <DailyMovedAlone data={data} />
+          </>
         ),
       }}
     />
@@ -232,6 +238,8 @@ function MeetingsPage({
   onOpenMeeting: (activityId: string) => void;
 }>) {
   const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
   const { replaceDial } = useAddressWriters();
   const meetings = data?.meetings ?? [];
   const view = useSectionView(data?.sections.meetings, meetings.length, read);
@@ -266,6 +274,13 @@ function MeetingsPage({
     );
   return (
     <div className="daily-meetings">
+      {view.answered && meetings.length > 0 && (
+        <p className="daily-foot">
+          {plural("daily.meetings.today", meetings.length, {
+            count: formatNumber(meetings.length, locale),
+          })}
+        </p>
+      )}
       <HomeMeetings
         items={meetings}
         section={data?.sections.meetings}
@@ -396,11 +411,14 @@ export function DailyColophon({
   firstName,
   data,
   stale = false,
+  review = false,
 }: Readonly<{
   firstName: string | null;
   /** Today's read, for the printed edition; the weekly page has none. */
   data?: HomeDeals;
   stale?: boolean;
+  /** The section pages fold the dateline away, so their foot renews the review. */
+  review?: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -424,6 +442,13 @@ export function DailyColophon({
         {" · "}
         {formatDayLong(new Date(now).toISOString(), locale, zone)}
       </p>
+      {review && data && (
+        <p className="daily-colophon-meta">
+          <span className="daily-prepared">
+            <DailyPreparation data={data} folded={false} />
+          </span>
+        </p>
+      )}
       {/* The paper marks no text by itself, so its foot says once who writes. */}
       <p className="daily-colophon-meta">{t("daily.end.byline")}</p>
       <p className="daily-colophon-links">

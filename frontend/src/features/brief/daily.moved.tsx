@@ -21,6 +21,7 @@ import {
   useMilestoneRecord,
   viewWord,
 } from "./daily.win";
+import { useHomeSectionVisible } from "./home.sections";
 
 /** How many rows each look back lists before "Show more". */
 const MOVED_ROWS = 3;
@@ -97,6 +98,13 @@ export function DailyMoved({
       />
     </>
   );
+}
+
+/** The look back on its own, for a front page whose extension hides the deals it stands beside. */
+export function DailyMovedAlone({
+  data,
+}: Readonly<{ data: HomeDeals | undefined }>) {
+  return useHomeSectionVisible("pipeline") ? null : <DailyMoved data={data} />;
 }
 
 function MovedRow({

@@ -27,7 +27,7 @@ function withLinked(
 
 /**
  * The rows each group shows. The Deals page shows all, the front page the
- * first few, and the other deals in full once their fold is open. A deal a link
+ * first few, and both groups in full once their fold is open. A deal a link
  * points at joins them and scrolls into view.
  */
 export function useShownDeals(
@@ -58,12 +58,12 @@ export function useShownDeals(
   // The front page then still lists the first few, not an empty group.
   const fallback = !shownMine.length && !shownOthers.length;
   const first = fallback ? others.slice(0, DEALS_ON_FRONT) : shownOthers;
+  const ownHidden = mine.length - shownMine.length;
+  const hidden = ownHidden + others.length - first.length;
+  const toggle = () => setOpen(!open);
   return {
-    shownMine,
+    shownMine: open ? mine : shownMine,
     shownOthers: open ? others : first,
-    fold:
-      others.length > first.length
-        ? { open, toggle: () => setOpen(!open) }
-        : undefined,
+    fold: hidden > 0 ? { open, toggle, hidden, mine: ownHidden } : undefined,
   };
 }
