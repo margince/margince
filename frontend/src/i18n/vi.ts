@@ -13647,7 +13647,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "homeReview.messageFrom": "Xem tin nhắn của {name}.",
   "homeReview.prepared": "AI đã đánh giá lúc {when}",
   "homeReview.pending": "Chưa chọn việc ưu tiên.",
-  "homeReview.partial": "Một số ưu tiên chưa được xem xét.",
+  "homeReview.partial":
+    "AI chưa xem xét hết. Một số giao dịch, khách hàng tiềm năng hoặc công việc có thể chưa được liệt kê.",
   "overnightGrant.title": "Chuẩn bị qua đêm",
   "overnightGrant.label": "Chuẩn bị sẵn Bản tin sáng trong đêm",
   "overnightGrant.help":

@@ -24,7 +24,27 @@ function quietCards(
     folded?.entries ?? prospects.filter((p) => reviewCopy(p.assessment_reason));
   if (full) return ordered;
   if (!quiet) return [];
-  return ordered.filter(salesCandidate).slice(0, LEADS_ON_FRONT);
+  const candidates = ordered.filter(salesCandidate);
+  const priority = candidates.filter(
+    (lead) =>
+      lead.next_attempt ||
+      lead.preview_basis ||
+      reviewCopy(lead.assessment_reason),
+  );
+  if (!priority.length) {
+    const history = ordered.filter(
+      (lead) =>
+        lead.lead_engagement === "colleague" &&
+        !nonBuyer(lead) &&
+        reviewCopy(lead.assessment_reason),
+    );
+    history.sort((a, b) =>
+      (b.arrived_at ?? "").localeCompare(a.arrived_at ?? ""),
+    );
+    priority.push(...history.slice(0, LEADS_ON_FRONT));
+  }
+  const rest = candidates.filter((lead) => !priority.includes(lead));
+  return [...priority, ...rest].slice(0, LEADS_ON_FRONT);
 }
 
 function salesCandidate(

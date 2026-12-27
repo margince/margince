@@ -171,8 +171,7 @@ function UpNextLink({
 /** How many show before "Show N more"; a phone starts with one fewer. */
 const NEXT_SHOWN = 3;
 const SHOWN_ON_PHONE = 2;
-export const useNextShown = () =>
-  usePhoneViewport() ? SHOWN_ON_PHONE : NEXT_SHOWN;
+const useNextShown = () => (usePhoneViewport() ? SHOWN_ON_PHONE : NEXT_SHOWN);
 
 /**
  * The other recommendations, in the review's order; hidden when there are

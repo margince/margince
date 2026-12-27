@@ -304,6 +304,80 @@ it("only recommends reviewed commercial history and explains the suggested actio
   expect(screen.queryByText("Title only")).toBeNull();
 });
 
+it("gives a reviewed lead a place before job titles and keeps room for the rest", async () => {
+  const entries = ["First", "Second", "Third"].map((name) => ({
+    id: name,
+    name,
+    score: 15,
+  }));
+  answer(
+    homeDeals([], [], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 4,
+          entries: [
+            ...entries,
+            {
+              id: "buyer",
+              name: "Pilot buyer",
+              score: 10,
+              lead_engagement: "commercial",
+              assessment_reason: "Asked for a pilot in June.",
+            },
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  await screen.findByRole("link", { name: "Pilot buyer" });
+  expect(screen.getByRole("link", { name: "First" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Second" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Third" })).toBeNull();
+});
+
+it("shows reviewed team history before bare titles without suggesting outreach", async () => {
+  const history = {
+    id: "team",
+    name: "Past contact",
+    score: 5,
+    lead_engagement: "colleague",
+    assessment_reason: "Alex sent the scope in May. Leave it with Alex.",
+  } as const;
+  answer(
+    homeDeals([], [], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 5,
+          entries: [
+            ...["One", "Two", "Three"].map((name) => ({
+              id: name,
+              name,
+              score: 15,
+            })),
+            {
+              ...history,
+              id: "vendor",
+              name: "Supplier",
+              lead_intent: "vendor",
+            },
+            history,
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  await screen.findByRole("link", { name: "Past contact" });
+  expect(leadCard("Past contact").textContent).toContain(
+    wholeEnd("Leave it with Alex."),
+  );
+  expect(screen.queryByRole("link", { name: "Supplier" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Three" })).toBeNull();
+});
+
 it("keeps networking in the lead directory and uses front page space for prospects", async () => {
   answer(
     homeDeals([], [taskRow("t1", "Send scope")], {

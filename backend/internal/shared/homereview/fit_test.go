@@ -23,3 +23,15 @@ func TestAMessageOnTwoDealsKeepsItsWidestRoom(t *testing.T) {
 		t.Fatalf("the copy kept %d runes, want the newest room of the second deal", kept)
 	}
 }
+
+func TestOldLeadNotesLeaveRoomForOtherLeadsAndOpenMail(t *testing.T) {
+	t.Parallel()
+	note := strings.Repeat("Background. ", 150)
+	past := Fact{ID: "lead:old", Kind: leadKind, HistoryOnly: true, Entries: []Entry{{Text: note, Keep: true}}}
+	open := Fact{ID: "lead:live", Kind: leadKind, Entries: []Entry{{Text: note, Open: true}}}
+	rows := []Fact{past, open}
+	out := withRoom(rows, rooms[0], besideWork(rows))
+	if len(out[0].Entries[0].Text) >= len(note) || out[1].Entries[0].Text != note || past.Entries[0].Text != note {
+		t.Fatal("only the prompt copy of the old note should be shortened")
+	}
+}

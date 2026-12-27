@@ -57,7 +57,7 @@ func (s *Service) standingExtrasOf(ctx context.Context, tx pgx.Tx, user ids.User
 	// reminder is system-minted and still carries the buyer's date. Soonest due
 	// first, so a cut never hides the earliest.
 	tasks, err := activities.OpenTasksByDealTx(ctx, tx, dealIDs, activities.ListOpenTasksInput{
-		AsOf: now, Limit: standingTaskCap, ExcludeSystemMinted: true,
+		ExcludePastSuggestions: includesClosedDeal(current), AsOf: now, Limit: standingTaskCap, ExcludeSystemMinted: true,
 		KeepSourceSystem: activities.EmailRequestTaskSource, AssignedToDealOwner: true, InactiveDealOwners: away,
 	})
 	if err != nil {

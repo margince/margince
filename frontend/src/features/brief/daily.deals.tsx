@@ -30,7 +30,6 @@ function useRowKit(
   priorities: Priorities,
   rows: readonly HomeDealRow[],
   linked: string | undefined,
-  told: ReadonlySet<string>,
   tasks?: DealTasks,
 ) {
   const words = useRowWords();
@@ -38,7 +37,7 @@ function useRowKit(
   const facts = new Map(
     rows.map((row) => [row.id, dealCopy(row, words, priorities, tasks)]),
   );
-  const openable = rows.filter((row) => hasDetails(row, { facts, told }));
+  const openable = rows.filter((row) => hasDetails(row, { facts }));
   const allOpen =
     openable.length > 0 && openable.every((row) => opened.has(row.id));
   const toggle = (id: string) => {
@@ -53,7 +52,6 @@ function useRowKit(
     opened,
     toggle,
     linked,
-    told,
   };
   return {
     kit,
@@ -91,8 +89,6 @@ function pipelineGroups(data: HomeDeals | undefined, priorities: Priorities) {
   return { mine, others, background };
 }
 
-const NONE_TOLD: ReadonlySet<string> = new Set();
-
 type DealsProps = Readonly<{
   data: HomeDeals | undefined;
   read: SectionRead;
@@ -104,7 +100,6 @@ type DealsProps = Readonly<{
 function useDeals(
   { data, read, tasks, priorities = homePriorities(data) }: DealsProps,
   full: boolean,
-  told: ReadonlySet<string>,
 ) {
   const plural = usePlural();
   const { locale } = useLocale();
@@ -131,7 +126,6 @@ function useDeals(
     priorities,
     [...listed, ...(showOthers ? shownOthers : [])],
     linked,
-    told,
     tasks,
   );
   const view = useSectionView(data?.sections.deals, deals.length, read);
@@ -181,16 +175,13 @@ function DetailsToggle({
  * The reader's own deals on the front page, set like a price list, and the
  * other deals at their companies behind one press.
  */
-export function DailyDeals({
-  told = NONE_TOLD,
-  ...props
-}: DealsProps & Readonly<{ told?: ReadonlySet<string> }>) {
+export function DailyDeals(props: DealsProps) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const titleId = useId();
   const othersId = useId();
-  const all = useDeals(props, false, told);
+  const all = useDeals(props, false);
   const { others, listed, shownOthers, showOthers, deals, view, kit } = all;
   if (view.currency === "confirmed_empty")
     return (
@@ -329,7 +320,7 @@ export function DealsPage({
   const plural = usePlural();
   const { locale } = useLocale();
   const titleId = useId();
-  const all = useDeals(props, true, NONE_TOLD);
+  const all = useDeals(props, true);
   const { mine, others, view, kit } = all;
   const { now } = kit.words;
   const count = (n: number) => formatNumber(n, locale);

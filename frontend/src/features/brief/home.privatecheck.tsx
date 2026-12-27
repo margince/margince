@@ -15,6 +15,13 @@ import type { QueueEntry } from "./home.queue";
 
 function question(row: HomeDealRow, name: string, t: Translator) {
   const deal = conciseDealName(row.name);
+  if (row.sentence.made_by === "model") {
+    const question = row.sentence.text
+      .split("\n", 2)[1]
+      ?.trim()
+      .match(/^[“"„«]([^“”"„«»]+\?)[”"“»]/u)?.[1];
+    if (question) return [deal, question.trim()].join(" — ");
+  }
   const task = row.source.task_title?.trim();
   if (task && row.source.task_assignee_id)
     return t("daily.check.task", { name, deal, task });
