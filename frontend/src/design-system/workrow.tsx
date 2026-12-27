@@ -33,8 +33,8 @@ export type WorkTime = Readonly<{
 }>;
 
 type WorkRowFace = Readonly<{
-  /** Absent for work with no record, which draws a quiet tile. */
-  mark?: WorkMark;
+  /** Absent for work with no record, which draws a quiet tile; null draws none. */
+  mark?: WorkMark | null;
   /** Words, or what draws them, such as a translated title. */
   title: ReactNode;
   /** One line under the title. Without it the title may take two lines. */
@@ -117,7 +117,8 @@ export function WorkRow(props: WorkRowProps) {
   );
 }
 
-function WorkRowMark({ mark }: Readonly<{ mark?: WorkMark }>) {
+function WorkRowMark({ mark }: Readonly<{ mark?: WorkMark | null }>) {
+  if (mark === null) return null;
   return (
     <span className="work-row-mark" aria-hidden="true">
       {mark ? (

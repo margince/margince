@@ -14,6 +14,7 @@ import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
 import type { DrawerSpan } from "../../design-system/modal";
+import { VoicePaper } from "../../design-system/voice";
 import { CompleteLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { markJourney } from "../../lib/journeymarks";
@@ -223,27 +224,30 @@ export function BriefQueue() {
       span={span}
       onSpanChange={changeSpan}
     >
-      {isOwnDay(params) ? (
-        <DayQueue body={body}>
-          <Heading size="large" id={titleId} className="t-h2 modal-title">
-            {t("brief.queue.title")}
-          </Heading>
-        </DayQueue>
-      ) : (
-        <>
-          <DrawerHead>
+      {/* A dialog leaves Home's paper, and this one is still Home. */}
+      <VoicePaper>
+        {isOwnDay(params) ? (
+          <DayQueue body={body}>
             <Heading size="large" id={titleId} className="t-h2 modal-title">
               {t("brief.queue.title")}
             </Heading>
-            <p className="t-caption">{t("brief.queue.lead")}</p>
-          </DrawerHead>
-          <DrawerBody className="brief-queue-body" ref={body}>
-            <WorklistReturnScope>
-              <WorklistScreen embedded />
-            </WorklistReturnScope>
-          </DrawerBody>
-        </>
-      )}
+          </DayQueue>
+        ) : (
+          <>
+            <DrawerHead>
+              <Heading size="large" id={titleId} className="t-h2 modal-title">
+                {t("brief.queue.title")}
+              </Heading>
+              <p className="t-caption">{t("brief.queue.lead")}</p>
+            </DrawerHead>
+            <DrawerBody className="brief-queue-body" ref={body}>
+              <WorklistReturnScope>
+                <WorklistScreen embedded />
+              </WorklistReturnScope>
+            </DrawerBody>
+          </>
+        )}
+      </VoicePaper>
     </Modal>
   );
 }

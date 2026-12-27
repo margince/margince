@@ -85,7 +85,7 @@ export function HomeNothingDue({
         </div>
       )}
       {coming && (
-        <div className="home-focus-say">
+        <div className="home-focus-say home-lead-say">
           <Voice kind="update">{coming}</Voice>
         </div>
       )}

@@ -38,7 +38,7 @@ function Lists() {
   return (
     <StoryProviders>
       <Panel title="Closed deals" titleAction={<ClosedTotal review={week} />}>
-        <ClosedDeals deals={closed} />
+        <ClosedDeals review={week} deals={closed} />
       </Panel>
       <Panel
         title="Pipeline movement"

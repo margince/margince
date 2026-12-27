@@ -163,6 +163,7 @@ export function storyWords(rec: Recommendation, t: Translator, locale: Locale) {
       title: instructions,
       more: more && !instructions.includes(more) ? more : "",
       named: true,
+      task: true,
       step: true,
     };
   }
@@ -178,6 +179,7 @@ export function storyWords(rec: Recommendation, t: Translator, locale: Locale) {
     more: context === instructions ? "" : (context ?? ""),
     plain: instructions === title ? undefined : instructions,
     named: !titleByMargince(rec.item, title),
+    task: true,
     step: true,
   };
 }

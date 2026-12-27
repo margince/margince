@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { AppLink } from "../../design-system/applink";
-import { PanelRow } from "../../design-system/panel";
-import {
-  formatDayMonthNearYear,
-  formatMoney,
-  formatNumber,
-} from "../../format/format";
-import { useNow } from "../../format/now";
+import { Badge } from "../../design-system/atoms";
+import { ArrowRight } from "../../design-system/icons";
+import { PanelBody, PanelRow } from "../../design-system/panel";
+import { StatusBadge } from "../../design-system/statusbadge";
+import { dealOutcomeKind } from "../../format/dealstatus";
+import { formatDate, formatMoney, formatNumber } from "../../format/format";
+import { addMinor } from "../../format/minorsum";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import { routeHash } from "../../lib/router";
@@ -19,11 +19,11 @@ export function MovedCount({ count }: Readonly<{ count: number }>) {
   const plural = usePlural();
   const { locale } = useLocale();
   return (
-    <span className="t-caption">
+    <Badge job="count" dot>
       {plural("brief.report.movedCount", count, {
         count: formatNumber(count, locale),
       })}
-    </span>
+    </Badge>
   );
 }
 
@@ -49,86 +49,116 @@ export function ClosedTotal({ review }: Readonly<{ review: WeeklyReview }>) {
   const pipeline = review.pipeline;
   if (!pipeline) return null;
   return (
-    <span className="t-caption t-num">
+    // Green only for a week with no loss; a mixed result reads neutral.
+    <Badge
+      job="status"
+      tone={pipeline.lost_minor === 0 ? "success" : undefined}
+      dot
+    >
       {t("brief.report.closedTotal", {
         won: formatMoney(pipeline.won_minor, pipeline.currency, locale),
         lost: formatMoney(pipeline.lost_minor, pipeline.currency, locale),
       })}
-    </span>
+    </Badge>
   );
 }
 
-/** One deal of the week: its name, what became of it, and its worth over the
- *  day it happened. */
-function DealLine({
-  deal,
-  said,
-  amount,
-}: Readonly<{ deal: Deal; said: string | undefined; amount?: string }>) {
-  const { locale } = useLocale();
-  const recordZone = useCompanyZone();
-  const now = useNow(0);
-  return (
-    <PanelRow>
-      <div className="brief-report-deal">
-        <DealName deal={deal} />
-        <span className="brief-report-deal-said">{said}</span>
-        <span className="brief-report-deal-aside">
-          {amount && (
-            <span className="brief-report-deal-amount t-num">{amount}</span>
-          )}
-          <time className="t-caption" dateTime={deal.occurred_at}>
-            {formatDayMonthNearYear(
-              deal.occurred_at,
-              locale,
-              recordZone,
-              new Date(now),
-            )}
-          </time>
-        </span>
-      </div>
-    </PanelRow>
-  );
-}
-
-/** The deals the week won and lost, each with its outcome and what it closed at. */
-export function ClosedDeals({ deals }: Readonly<{ deals: readonly Deal[] }>) {
+/** The deals the week won and lost: the split of their worth, then a line
+ *  each with its outcome and what it closed at. */
+export function ClosedDeals({
+  review,
+  deals,
+}: Readonly<{ review: WeeklyReview; deals: readonly Deal[] }>) {
   const t = useT();
   const { locale } = useLocale();
-  return deals.map((deal) => (
-    <DealLine
-      key={`${deal.deal_id}-${deal.occurred_at}`}
-      deal={deal}
-      said={
-        deal.outcome === "won"
-          ? t("brief.weekly.outcome.won")
-          : t("brief.weekly.outcome.lost")
-      }
-      amount={
-        deal.amount_minor_at_close != null && deal.currency_at_close
-          ? formatMoney(
-              deal.amount_minor_at_close,
-              deal.currency_at_close,
-              locale,
-            )
-          : "—"
-      }
-    />
-  ));
+  const recordZone = useCompanyZone();
+  const pipeline = review.pipeline;
+  // Past the exact range the split is not drawn; the won and lost figures still are.
+  const total = pipeline
+    ? (addMinor(pipeline.won_minor, pipeline.lost_minor) ?? 0)
+    : 0;
+  return (
+    <>
+      {/* The share won against lost, which the total beside the label states
+          in words, so a screen reader is not read it twice. */}
+      {pipeline && total > 0 && (
+        <PanelBody>
+          <div className="brief-report-split" aria-hidden="true">
+            <span
+              className="brief-report-split-won"
+              style={{ flexGrow: pipeline.won_minor }}
+            />
+            <span
+              className="brief-report-split-lost"
+              style={{ flexGrow: pipeline.lost_minor }}
+            />
+          </div>
+        </PanelBody>
+      )}
+      {deals.map((deal) => (
+        <PanelRow key={`${deal.deal_id}-${deal.occurred_at}`}>
+          <div className="brief-report-deal">
+            <span className="brief-report-deal-what">
+              <DealName deal={deal} />
+              <time className="t-caption" dateTime={deal.occurred_at}>
+                {formatDate(deal.occurred_at, locale, recordZone)}
+              </time>
+            </span>
+            <span className="brief-report-keep">
+              <StatusBadge
+                kind={dealOutcomeKind(deal.outcome)}
+                label={
+                  deal.outcome === "won"
+                    ? t("brief.weekly.outcome.won")
+                    : t("brief.weekly.outcome.lost")
+                }
+              />
+            </span>
+            <span
+              className="brief-report-deal-amount t-num"
+              data-outcome={deal.outcome}
+            >
+              {deal.amount_minor_at_close != null && deal.currency_at_close
+                ? formatMoney(
+                    deal.amount_minor_at_close,
+                    deal.currency_at_close,
+                    locale,
+                  )
+                : "—"}
+            </span>
+          </div>
+        </PanelRow>
+      ))}
+    </>
+  );
 }
 
 /** The deals that changed stage without closing, and the stage each reached. */
 export function MovedDeals({ deals }: Readonly<{ deals: readonly Deal[] }>) {
   const t = useT();
-  return deals.map((deal) => (
-    <DealLine
-      key={`${deal.deal_id}-${deal.occurred_at}`}
-      deal={deal}
-      said={
-        deal.to_stage_label
-          ? `${t("brief.weekly.outcome.moved")} → ${deal.to_stage_label}`
-          : undefined
-      }
-    />
-  ));
+  const { locale } = useLocale();
+  const recordZone = useCompanyZone();
+  return (
+    <>
+      {deals.map((deal) => (
+        <PanelRow key={`${deal.deal_id}-${deal.occurred_at}`}>
+          <div className="brief-report-deal">
+            <span className="brief-report-deal-what">
+              <DealName deal={deal} />
+              {deal.to_stage_label && (
+                <span className="brief-report-stage">
+                  {t("brief.weekly.outcome.moved")}
+                  <ArrowRight aria-hidden="true" size={14} />
+                  <Badge job="status">{deal.to_stage_label}</Badge>
+                </span>
+              )}
+            </span>
+            <time className="t-caption" dateTime={deal.occurred_at}>
+              {formatDate(deal.occurred_at, locale, recordZone)}
+            </time>
+          </div>
+        </PanelRow>
+      ))}
+    </>
+  );
 }

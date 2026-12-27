@@ -146,17 +146,19 @@ function mappedCodePoints(file: string): Set<number> {
   return points;
 }
 
-// The serif sets Margince's own sentences in every shipped locale. So Vietnamese
-// keeps it, and Home needs no switch by language as the heading face does.
-it("sets the serif in a face that has every letter of every shipped locale", async () => {
+// The serif sets Margince's own sentences in every shipped locale, and Home's
+// paper is set in the other. So Vietnamese keeps both, and neither needs a
+// switch by language as the heading face does.
+it("sets each serif in a face that has every letter of every shipped locale", async () => {
   const glyphs = new Map(
-    ["400", "700"].map((weight) => {
+    ["Aleo 400", "Aleo 700", "Newsreader 400", "Newsreader 700"].map((face) => {
+      const [family, weight] = face.split(" ");
       const files = own.filter(
-        (face) => face.family === "Aleo" && face.weight === weight,
+        (each) => each.family === family && each.weight === weight,
       );
       expect(files).not.toHaveLength(0);
       return [
-        weight,
+        face,
         new Set(
           files.flatMap((face) => [
             ...mappedCodePoints(resolvePackaged(face.file)),
@@ -176,8 +178,8 @@ it("sets the serif in a face that has every letter of every shipped locale", asy
       for (const char of value) {
         const code = char.codePointAt(0) ?? 0;
         if (!letters.test(char)) continue;
-        for (const [weight, drawn] of glyphs) {
-          if (!drawn.has(code)) uncovered.add(`${name} ${weight} ${char}`);
+        for (const [face, drawn] of glyphs) {
+          if (!drawn.has(code)) uncovered.add(`${name} ${face} ${char}`);
         }
       }
     }
@@ -189,6 +191,7 @@ it("sets the serif in a face that has every letter of every shipped locale", asy
   );
   const viRule = /:root:lang\(vi\)\s*\{([^}]*)\}/.exec(tokens)?.[1] ?? "";
   expect(viRule).not.toContain("--fontFamilySerif");
+  expect(viRule).not.toContain("--fontFamilyPaper");
 });
 
 it("swaps every face in when it arrives", () => {

@@ -62,6 +62,44 @@
   color: var(--warningText);
 }
 
+/* On Home's paper the deadline ends the small line, and a passed one is red. */
+.work-detail-head[data-due] {
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.work-detail-head[data-due] > .work-detail-name {
+  flex: 1;
+}
+
+.work-detail-topline {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+
+.work-detail-topline > .work-detail-due {
+  margin-inline-start: auto;
+}
+
+.work-detail-topline > .work-detail-due[data-late] {
+  color: var(--dangerText);
+  font-weight: var(--fontWeightMedium);
+}
+
+/* A task has no name beside its words, so its words are the title. */
+.work-detail-name[data-said] > .heading[data-size] {
+  font: var(--fontDailyDek); /* ds:ignore the title is Margince's sentence */
+}
+
+.work-detail-why {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
 .work-detail-verbs {
   display: flex;
   flex-wrap: wrap;

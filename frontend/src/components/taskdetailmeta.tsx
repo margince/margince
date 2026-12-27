@@ -63,7 +63,9 @@ export function TaskDetailMeta({
 }
 
 /** "Due …" for a dated task, else nothing. */
-export function useTaskDueWords(task: Activity): string | undefined {
+export function useTaskDueWords(
+  task: Pick<Activity, "due_at" | "due_has_time" | "due_intent">,
+): string | undefined {
   const t = useT();
   const { locale } = useLocale();
   // A date-only deadline is a fact colleagues read back, so its day is the

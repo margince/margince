@@ -102,17 +102,19 @@ export function formatDate(
  * month written out, as in "Thursday, 4 September". Intl's own names in the
  * reader's locale, so de and vi read correctly with no lookup table of ours.
  * Zone-by-purpose as everywhere here: the day a reader is in, so it takes
- * the viewer's zone, never the workspace's.
+ * the viewer's zone, never the workspace's. A line too narrow for the whole
+ * name takes the `short` weekday.
  */
 export function formatDayLong(
   utcIso: string,
   locale: Locale,
   zone: string,
+  weekday: "long" | "short" = "long",
 ): string {
   assertIanaZone(zone);
   return dateTimeFormat(locale, {
     timeZone: zone,
-    weekday: "long",
+    weekday,
     day: "numeric",
     month: "long",
   }).format(displayDay(utcIso, zone));

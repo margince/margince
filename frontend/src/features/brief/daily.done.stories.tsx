@@ -64,11 +64,13 @@ export const Lines: Story = {
     );
   },
   play: async ({ canvasElement }) => {
-    // browser: layout, a long deal name wraps inside its line
+    // browser: layout, a long deal name ends in an ellipsis inside the line
     const column = await within(canvasElement).findByTestId("column");
-    const lines = await within(column).findAllByRole("listitem");
+    const lines = await within(column).findAllByRole("button");
     await expect(column.scrollWidth).toBeLessThanOrEqual(column.clientWidth);
     for (const line of lines)
-      await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+      await expect(
+        line.lastElementChild?.getBoundingClientRect().right,
+      ).toBeLessThanOrEqual(line.getBoundingClientRect().right + 0.5);
   },
 };

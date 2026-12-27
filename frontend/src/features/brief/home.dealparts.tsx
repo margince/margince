@@ -2,14 +2,21 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
+import { DealSay } from "../../components/dealsay";
 import { DealSummary } from "../../components/dealsummary";
-import { DealAmountMark, WorkDetailHead } from "../../components/workdetail";
+import {
+  DealAmountMark,
+  WorkDetailHead,
+  WorkDetailWhy,
+  type WorkDue,
+} from "../../components/workdetail";
 import { AppLink } from "../../design-system/applink";
+import { Badge } from "../../design-system/atoms";
 import { FactLine } from "../../design-system/factline";
 import type { Fact } from "../../design-system/factlist";
 import { instantAgo } from "../../format/activitywhen";
 import { formatDateTime } from "../../format/format";
-import { type Translator, useT } from "../../i18n";
+import { useT } from "../../i18n";
 import {
   amountOf,
   colleagueNotes,
@@ -17,29 +24,54 @@ import {
   dealSentence,
   dealStateWord,
   dealWords,
+  displayState,
   type RowWords,
-  readersOwn,
   sourceFacts,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { subjectHref } from "../../lib/worklistcopy";
 import { checkLabel } from "./home.check";
+import { SoftSignalLine } from "./home.draftstart";
 import { HomeForecast } from "./home.forecast";
 
 // The parts Home's two views of a deal share: one to work on, one to read.
 
-/** The company, the deal's name and its amount. */
+/** The state as a pill. Act now is filled, and a suggestion is plain, never violet. */
+function StatePill({
+  deal,
+  check,
+}: Readonly<{ deal: HomeDealRow; check: boolean }>) {
+  const t = useT();
+  const state = displayState(deal);
+  const tone = deal.source.delivery_issue
+    ? "warning"
+    : state === "suggested"
+      ? "default"
+      : "accent";
+  return (
+    <Badge
+      job="status"
+      variant={state === "act_now" ? "primary" : "soft"}
+      tone={tone}
+    >
+      {check ? checkLabel(deal, t) : dealStateWord(deal, t)}
+    </Badge>
+  );
+}
+
+/** The state, the company and the deadline over the deal's name and its amount. */
 export function DealHead({
   deal,
   check = false,
-}: Readonly<{ deal: HomeDealRow; check?: boolean }>) {
+  due,
+}: Readonly<{ deal: HomeDealRow; check?: boolean; due?: WorkDue }>) {
   const t = useT();
   const { company } = deal;
-  const state = check ? checkLabel(deal, t) : stateNote(deal, t);
   return (
     <WorkDetailHead
       above={
         <>
+          <StatePill deal={deal} check={check} />
           {company && (
             <AppLink
               href={subjectHref({
@@ -49,7 +81,6 @@ export function DealHead({
               {company.name}
             </AppLink>
           )}
-          {state && <span className="home-row-state">{state}</span>}
           {deal.new_since_brief && (
             <span className="home-row-new">{t("home.row.new")}</span>
           )}
@@ -60,29 +91,13 @@ export function DealHead({
       }
       title={<AppLink href={dealHref(deal)}>{deal.name}</AppLink>}
       mark={!deal.amount_masked && <DealAmountMark amount={deal.amount} />}
+      due={due}
     />
   );
 }
 
-/** The state, where neither the deadline, the bubble's chip nor the list's heading says it. */
-function stateNote(deal: HomeDealRow, t: Translator): string | undefined {
-  const exception =
-    deal.source.delivery_issue || deal.pause_ends_at || deal.assessment_pending;
-  const said =
-    deal.due ||
-    (readersOwn(deal) &&
-      (deal.state === "suggested" || deal.state === "waiting"));
-  return exception || !said ? dealStateWord(deal, t) : undefined;
-}
-
-/** A quote and a row with no words of its own rest on their source in sight. */
-export function sourceOnFace(deal: HomeDealRow, t: Translator): boolean {
-  const { said, plain, quote } = dealWords(deal, t);
-  return Boolean(quote) || (!said && !plain);
-}
-
 /** What the row rests on, linked to it where the reader can open it. */
-export function SourceLine({
+function SourceLine({
   deal,
   words,
 }: Readonly<{ deal: HomeDealRow; words: RowWords }>) {
@@ -147,6 +162,31 @@ export function DealPaneFacts({
         more: [...dealFactsOf(deal, words), ...own],
       }}
     />
+  );
+}
+
+/** Why the deal is listed: what the row says, what that rests on, and how old it is. */
+export function DealWhy({
+  deal,
+  words,
+  age = true,
+}: Readonly<{ deal: HomeDealRow; words: RowWords; age?: boolean }>) {
+  const said = dealWords(deal, words.t, words.locale);
+  const reasons = dealReasons(deal, words, true, age);
+  if (!said.said && !said.plain && !said.quote && !reasons && !deal.soft_signal)
+    return null;
+  return (
+    <WorkDetailWhy>
+      <div className="home-lead-say">
+        <DealSay words={said} />
+      </div>
+      {reasons}
+      {deal.soft_signal && (
+        <div className="t-caption">
+          <SoftSignalLine row={deal} />
+        </div>
+      )}
+    </WorkDetailWhy>
   );
 }
 

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Badge, StatCard } from "../../design-system/atoms";
+import { Gauge, ShieldCheck } from "../../design-system/icons";
 import { PanelBody, PanelRow } from "../../design-system/panel";
 import { StatStrip } from "../../design-system/statstrip";
 import { formatNumber, formatPercent } from "../../format/format";
@@ -32,7 +33,7 @@ export function TeamQuality({
     ["teamweekly.quality.reversals", quality.auto_change_reversals],
   ];
   return (
-    <ReportCard title={t("teamweekly.quality.title")}>
+    <ReportCard icon={ShieldCheck} title={t("teamweekly.quality.title")}>
       <PanelBody>
         <StatStrip testId="teamweekly-quality">
           {cards.map(([label, value]) => (
@@ -62,6 +63,7 @@ export function TeamCoverage({
   if (coverage.length === 0) return null;
   return (
     <ReportCard
+      icon={Gauge}
       title={t("teamweekly.coverage.title")}
       aside={
         review.replan_recommended ? (

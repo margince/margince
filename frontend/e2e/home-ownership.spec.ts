@@ -23,6 +23,7 @@ const shared: HomeDealRow = {
     activity_kind: "task",
     task_title: "Check delivery dates",
     task_assignee: "Sam May",
+    task_assignee_id: "u-colleague",
     at: "2026-09-15T09:00:00Z",
   },
   colleague: { answering: { id: "u-team", name: "Robin Adler" } },
@@ -91,16 +92,12 @@ for (const locale of ["en", "de", "vi"] as const) {
       }),
     );
     await page.goto("/");
-    const group = (name: "mine" | "other") =>
-      page.locator(`.daily-deal-list[data-group="${name}"]`);
-    const others = group("other");
-    const mine = group("mine");
-    // The other deals at the reader's companies wait behind their count.
-    await page
-      .getByRole("button", {
-        name: words["daily.deals.othersCount_one"].replace("{count}", "1"),
-      })
-      .click();
+    const group = (title: string) =>
+      page.locator(".daily-deal-group").filter({
+        has: page.getByRole("heading", { name: new RegExp(`^${title}`) }),
+      });
+    const others = group(words["daily.deals.others"]);
+    const mine = group(words["daily.deals.mine"]);
     // Where each deal came from, and who did what, are behind its details.
     await page
       .getByRole("button", { name: words["daily.deals.allDetails"] })

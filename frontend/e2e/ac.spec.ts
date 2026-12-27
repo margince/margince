@@ -287,8 +287,8 @@ test.describe("§3.8: 390px mobile", () => {
     }
   });
 
-  // A row is one line of title and one of detail, 52px. A row with no detail
-  // may give its title two lines, 66px. One more line of anything is over.
+  // A row is its title's 24px lines, at most two, one 18px line for its record
+  // and time, and 29px of inset, gap and rule. One more line of anything is over.
   for (const view of ["today", "decisions", "focus"]) {
     test(`AC-WORKLIST-SDR-07: no row outgrows its ceiling at 390x844 (${view})`, async ({
       page,
@@ -303,9 +303,13 @@ test.describe("§3.8: 390px mobile", () => {
         found
           .map((row) => {
             const title = row.querySelector(".work-row-title");
+            const lines = Math.floor(
+              (title?.getBoundingClientRect().height ?? 0) / 24,
+            );
+            const facts = row.querySelector(".work-row-detail, .work-row-time");
             return {
               height: row.getBoundingClientRect().height,
-              ceiling: row.querySelector(".work-row-detail") ? 52 : 66,
+              ceiling: Math.min(lines, 2) * 24 + (facts ? 18 : 0) + 29,
               title: (title?.textContent ?? "").trim().slice(0, 40),
             };
           })

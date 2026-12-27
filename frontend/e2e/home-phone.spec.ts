@@ -31,19 +31,60 @@ const sideways = (page: Page) =>
       document.documentElement.clientWidth,
   );
 
-test("the story, what comes next and the deals stack, nothing scrolls sideways", async ({
+test("the deals stack, their summary column follows, nothing scrolls sideways", async ({
   page,
 }) => {
-  await expect(page.locator(".daily-front-side")).toBeVisible();
+  await expect(page.locator(".daily-deals-side")).toBeVisible();
   expect(await sideways(page)).toBeLessThanOrEqual(0);
-  let below = 0;
-  for (const part of ["lead", "side", "below"]) {
-    const box = await page.locator(`.daily-front-${part}`).boundingBox();
-    if (!box) throw new Error(`the front page draws no ${part}`);
-    expect(box.y).toBeGreaterThanOrEqual(below - 1);
-    expect(box.x).toBeLessThan(40);
-    below = box.y + box.height;
+  const main = await page.locator(".daily-deals-main").boundingBox();
+  const rail = await page.locator(".daily-deals-side").boundingBox();
+  expect(rail?.y).toBeGreaterThanOrEqual(
+    (main?.y ?? 0) + (main?.height ?? 0) - 1,
+  );
+  expect(rail?.x).toBeLessThan(40);
+});
+
+test("the masthead stands in two rows of 44-pixel presses", async ({
+  page,
+}) => {
+  test.skip(!!process.env.BASE_URL, "The review is a mock fixture.");
+  await mockCallHome(page, {
+    deals,
+    review: {
+      coverage: "complete",
+      as_of: "2026-12-11T06:32:00Z",
+      decisions: [],
+    },
+  });
+  await page.reload();
+  const head = page.locator(".daily-head");
+  const weekly = head.getByRole("button", { name: "Weekly report" });
+  const add = head.getByRole("button", { name: "Add task" });
+  const refresh = head.getByRole("button", { name: /Refresh AI review$/ });
+  for (const button of [weekly, add, refresh]) {
+    await expect(button).toBeVisible();
+    // The press reaches past the words, up and down, to its row's edges.
+    const reached = await button.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const middle = box.y + box.height / 2;
+      return [-21, 21].map((off) =>
+        el.contains(
+          document.elementFromPoint(box.x + box.width / 2, middle + off),
+        ),
+      );
+    });
+    expect(reached).toEqual([true, true]);
   }
+  const date = head.locator(".daily-dateline-row > span").first();
+  const row = await date.boundingBox();
+  const time = await refresh.boundingBox();
+  expect(Math.abs((row?.y ?? 0) - (time?.y ?? 0))).toBeLessThan(8);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+
+  await weekly.tap();
+  await expect(page.locator("#brief-weekly")).toBeVisible();
+  await head.getByRole("button", { name: "Today" }).tap();
+  await expect(weekly).toBeVisible();
 });
 
 async function openDrawer(page: Page) {

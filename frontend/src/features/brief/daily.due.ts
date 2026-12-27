@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { User } from "../../design-system/icons";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
-import { dealTaskInstructions, readersOwn } from "../../lib/homedealrow";
-import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { dealTaskInstructions } from "../../lib/homedealrow";
+import type { HomeDeals } from "../../lib/homedeals";
 import { titleByMargince } from "../../lib/worklistvoice";
 import type { Recommendation } from "./daily.model";
 import { attemptWords, type HomeLeadRow, leadWords } from "./homeleadrow";
@@ -43,47 +42,4 @@ export function useOwnWords() {
     if (deal && dealTaskInstructions(deal)) return true;
     return lead ? leadStep(lead, t, locale) : typedTask(item, rec.title);
   };
-}
-
-/** Whether a deal's sentence is the text of the reader's own task. */
-export const ownDealTask = (row: HomeDealRow) =>
-  readersOwn(row) && !!dealTaskInstructions(row);
-
-/** Whether a deal's deadline has passed. */
-export const dealOverdue = ({ due }: HomeDealRow, now: number) =>
-  !!due && due.owner !== "margince" && Date.parse(due.at) < now;
-
-/**
- * When a row is due. A late one says since when, and a row whose words are the
- * reader's own task says so, because every other sentence is Margince's.
- */
-export function DueMark({
-  text,
-  overdue = false,
-  urgent = overdue,
-  own = false,
-}: Readonly<{
-  text: string | undefined;
-  /** The deadline has passed, so the text names since when. */
-  overdue?: boolean;
-  urgent?: boolean;
-  own?: boolean;
-}>) {
-  const t = useT();
-  const when =
-    text && overdue && text !== t("home.due.today")
-      ? t("daily.overdueSince", { when: text })
-      : text;
-  if (own)
-    return (
-      <span className="daily-yours t-num" data-urgent={urgent || undefined}>
-        <User aria-hidden="true" />
-        {when ? t("daily.yourTaskDue", { when }) : t("daily.yourTask")}
-      </span>
-    );
-  return when ? (
-    <span className="daily-due t-num" data-urgent={urgent || undefined}>
-      {when}
-    </span>
-  ) : null;
 }
