@@ -320,6 +320,29 @@ it("only recommends reviewed commercial history and explains the suggested actio
   expect(screen.getAllByRole("link", { name: "Ari Example" })).toHaveLength(1);
 });
 
+it("keeps a zero-score inquiry but leaves a bare import in the directory", async () => {
+  const inquiry = {
+    id: "mail",
+    name: "Buyer",
+    score: 0,
+    preview_basis: "inquiry",
+  } as const;
+  answer(
+    homeDeals([], [], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 2,
+          entries: [{ id: "import", name: "No signal", score: 0 }, inquiry],
+        },
+      },
+    }),
+  );
+  renderHome();
+  await screen.findByRole("link", { name: "Buyer" });
+  expect(screen.queryByRole("link", { name: "No signal" })).toBeNull();
+});
+
 it("gives a reviewed lead a place before job titles and keeps room for the rest", async () => {
   const entries = ["First", "Second", "Third"].map((name) => ({
     arrived_at: "2026-06-01T00:00:00Z",
