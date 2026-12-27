@@ -263,7 +263,11 @@ it("sets the AI review's headline large, and a task that leads by itself light",
       priorityOnly: true,
       live: true,
       deal: dealRow("d1", "act_now", {
-        action: { kind: "open_task", task_id: "t1" },
+        action: {
+          kind: "open_task",
+          label: { verb: "open_task" },
+          task_id: "t1",
+        },
         source: {
           kind: "task",
           task_instructions: "Compare two part deliveries.",
