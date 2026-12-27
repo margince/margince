@@ -66,6 +66,16 @@ export function quietWords(
   }
 }
 
+/** The entry the lead names until the first AI review; none when a source did not answer. */
+export function pendingEntry(
+  data: HomeDeals | undefined,
+  front: DailyFront,
+  stale: boolean,
+): QueueEntry | undefined {
+  const lead = quietLead(data, front, stale);
+  return lead.says === "pending" ? lead.next : undefined;
+}
+
 /** The key of the queue row Home's lead card names, if it names one the queue holds. */
 export function leadKey(
   data: HomeDeals | undefined,
