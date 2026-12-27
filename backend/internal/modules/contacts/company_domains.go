@@ -455,14 +455,6 @@ func archiveRemovedDomains(ctx context.Context, tx pgx.Tx, companyID ids.Company
 }
 
 // domainSummaries renders the desired set as audit-after rows.
-func domainSummaries(domains []CompanyDomainInput) []map[string]any {
-	out := make([]map[string]any, 0, len(domains))
-	for _, d := range domains {
-		out = append(out, map[string]any{"domain": d.Domain, "is_primary": d.IsPrimary})
-	}
-	return out
-}
-
 func attachCompanyDomains(ctx context.Context, tx pgx.Tx, companies []companiesapi.Company) error {
 	if len(companies) == 0 {
 		return nil

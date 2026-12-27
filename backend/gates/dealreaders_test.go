@@ -56,7 +56,7 @@ var dealGate = objectGate{
 // caller already sees.
 var predicateDealReads = gatekit.Waive(map[string]string{
 	"internal/modules/webhooks/deliverymask.go:withheldDealFields":                   "reads whether the subscription owner's mask covers a deal whose delivery already passed the owner's visibility probe; returns field names, never a deal value",
-	"internal/modules/webhooks/deliveryvisibility.go:commissionUnmasked":             "an EXISTS under the subscriber's deal mask that only refuses the delivery, run after auth.EnsureVisible on the same deal",
+	"internal/modules/webhooks/commissionvisibility.go:commissionUnmasked":           "an EXISTS under the subscriber's deal mask that only refuses the delivery, run after auth.EnsureVisible on the same deal",
 	"internal/modules/activities/duplicatesystemtasks.go:RetireTx":                   "System repair locks deal IDs before linked tasks in the same order as a close. No deal details leave the transaction.",
 	"internal/modules/activities/retiredwork.go:onlyClosedDealsSQL":                  "Retirement and Home check whether work still serves an open deal. No deal details leave the predicate.",
 	"internal/modules/activities/taskanswered.go:answersDealReviewSQL":               "checks that the task holder still owns the active deal on the original offer before settling the task. No deal field leaves the predicate",

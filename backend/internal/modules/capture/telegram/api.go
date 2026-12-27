@@ -20,7 +20,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/margince/margince/backend/internal/shared/kernel/retryafter"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -423,28 +422,6 @@ func (a *httpAPI) request(ctx context.Context, token, method string, body map[st
 	}
 	req.Header.Set("Content-Type", "application/json")
 	return req, nil
-}
-
-// maxRetryAfter caps a throttle interval this package will report. Telegram's
-// real values are seconds to about a minute; the cap exists because the send
-// path SNOOZES a delivery for whatever interval comes back, so one malformed or
-// hostile response must not be able to take a message out of circulation for
-// longer than the retry ladder that bounds it.
-const maxRetryAfter = 5 * time.Minute
-
-// retryAfterOf reads how long Telegram says to wait before the next request.
-// The Bot API states it in the envelope's `parameters.retry_after` (seconds);
-// the standard Retry-After header is read only as a fallback, for a 429
-// answered by something in front of the Bot API that carries no envelope.
-//
-// Zero means neither named an interval, and the caller falls back to its own
-// backoff — which is the one case where guessing is better than waiting
-// forever.
-func retryAfterOf(resp *http.Response, env envelope) time.Duration {
-	if seconds := env.Parameters.RetryAfter; seconds > 0 {
-		return min(time.Duration(seconds)*time.Second, maxRetryAfter)
-	}
-	return min(retryafter.Of(resp), maxRetryAfter)
 }
 
 // classify is the ONE status verdict for every Bot API call, so the connect
