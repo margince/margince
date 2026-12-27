@@ -167,6 +167,10 @@
   background: var(--infoBg);
   font-weight: var(--fontWeightBold);
 }
+.daily-cal-extra[data-clash] {
+  background: var(--warningBg);
+  color: var(--warningText);
+}
 .daily-cal-chip[aria-expanded="true"] .daily-cal-extra {
   background: var(--infoText);
   color: var(--textInverse);

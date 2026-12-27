@@ -4,7 +4,6 @@
 /** @vitest-environment happy-dom */
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { calendarDay, shiftCalendarDay } from "../../format/calendarday";
 import { en } from "../../i18n/en";
 import { jsonResponse, stubApi } from "../../testing/brief.testkit";
 import { meeting } from "../../testing/meetingfixture";
@@ -74,10 +73,11 @@ it("keeps the partial line beside the stale one when a cut page has no other mee
   expect(screen.getByText(en["daily.calendar.partial"])).toBeTruthy();
 });
 
-const tomorrow = (n: number, clock: string, title: string) => ({
+/** An hour's meeting that starts this many minutes after this time tomorrow. */
+const tomorrow = (n: number, minutes: number, title: string) => ({
   ...meeting(
     `00000000-0000-4000-8000-00000000009${n}`,
-    `${shiftCalendarDay(calendarDay(new Date(), "UTC"), 1)}T${clock}:00Z`,
+    new Date(Date.now() + (24 * 60 + minutes) * 60_000).toISOString(),
     title,
     "booked",
   ),
@@ -89,9 +89,9 @@ it("marks the meetings that overlap in the list", async () => {
     "GET /activities": () =>
       jsonResponse({
         data: [
-          tomorrow(1, "09:00", "Meeting a"),
-          tomorrow(2, "09:30", "Meeting b"),
-          tomorrow(3, "12:00", "Meeting c"),
+          tomorrow(1, 0, "Meeting a"),
+          tomorrow(2, 30, "Meeting b"),
+          tomorrow(3, 180, "Meeting c"),
         ],
         page: { has_more: false },
         calendar: "connected",

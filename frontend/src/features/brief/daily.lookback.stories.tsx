@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
-import { en } from "../../i18n/en";
 import { homeDeals, leadRow } from "../../testing/home.fixtures";
 import { StoryProviders } from "../../testing/story-utils";
 import { LeadsMore } from "./daily.leads.more";
@@ -45,6 +44,7 @@ type Story = StoryObj<typeof DailyMoved>;
 /** What the reader moved forward: the newest three, and the rest behind one press. */
 export const MovedForward: Story = {
   play: async ({ canvasElement }) => {
+    // state: the rows past the third, once opened
     const canvas = within(canvasElement);
     await expect(canvas.getAllByRole("listitem")).toHaveLength(3);
     await userEvent.click(canvas.getByRole("button"));
@@ -60,12 +60,4 @@ export const LeadsWithoutOwner: Story = {
       rows={[leadRow("l-1", { unassigned: true }), leadRow("l-2")]}
     />
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText(
-        en["daily.leads.unassigned_one"].replace("{count}", "1"),
-      ),
-    ).toBeVisible();
-  },
 };

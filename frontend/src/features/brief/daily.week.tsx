@@ -96,6 +96,7 @@ export function DailyWeek({
             today={today}
             now={now}
             nextId={next?.id}
+            marksUnread={range !== undefined && !note}
             onOpenMeeting={onOpenMeeting}
           />
         ))}
@@ -110,12 +111,15 @@ function CalendarDayCell({
   today,
   now,
   nextId,
+  marksUnread,
   onOpenMeeting,
 }: Readonly<{
   day: CalendarDay;
   today: ISODate;
   now: number;
   nextId: string | undefined;
+  /** Off while the calendar loads, and when the strip's note says why its days are unread. */
+  marksUnread: boolean;
   onOpenMeeting: (activityId: string) => void;
 }>) {
   const t = useT();
@@ -155,7 +159,7 @@ function CalendarDayCell({
           onOpenMeeting={onOpenMeeting}
         />
       )}
-      {!day.meetings && (
+      {!day.meetings && marksUnread && (
         <span className="daily-cal-unread">{t("daily.week.dayUnread")}</span>
       )}
     </li>
@@ -165,7 +169,8 @@ function CalendarDayCell({
 function ChipFace({
   meeting,
   extra,
-}: Readonly<{ meeting: CalendarMeeting; extra: number }>) {
+  clash = false,
+}: Readonly<{ meeting: CalendarMeeting; extra: number; clash?: boolean }>) {
   const { locale } = useLocale();
   const zone = useViewerZone();
   const clock = activityTimeOfDay(meeting.at, meeting.precision, locale, zone);
@@ -178,7 +183,11 @@ function ChipFace({
       )}
       <span className="daily-cal-title">{meeting.title}</span>
       {extra > 0 && (
-        <span className="daily-cal-extra t-num" aria-hidden="true">
+        <span
+          className="daily-cal-extra t-num"
+          data-clash={clash || undefined}
+          aria-hidden="true"
+        >
           +{formatNumber(extra, locale)}
         </span>
       )}
@@ -233,6 +242,8 @@ function DayChip({
     );
   }
   const extra = meetings.length - 1;
+  // The count turns amber when two of the day's meetings overlap; the opened day names which.
+  const clash = overlapping(meetings).size > 0;
   return (
     <Popover
       dialog
@@ -241,14 +252,12 @@ function DayChip({
       panelClassName="daily-cal-peek"
       label={
         <span className="daily-cal-face" {...flags}>
-          <ChipFace meeting={lead} extra={extra} />
-          {overlapping(meetings).size > 0 && (
-            <span className="daily-cal-clash">{t("daily.week.overlap")}</span>
-          )}
+          <ChipFace meeting={lead} extra={extra} clash={clash} />
           <span className="sr-only">
             {plural("daily.week.moreLabel", extra, {
               count: formatNumber(extra, locale),
             })}
+            {clash && `, ${t("daily.week.overlap")}`}
           </span>
         </span>
       }

@@ -463,7 +463,8 @@
   gap: var(--space-1) var(--space-3);
   min-inline-size: 0;
 }
-.daily-lead-next {
+.daily-lead-next,
+.daily-lead-when {
   color: var(--textSecondary);
   font: var(--fontDailyMeta);
   font-weight: var(--fontWeightMedium);
@@ -650,6 +651,9 @@
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-3);
+}
+.daily-head-more .daily-foot {
+  margin: 0;
 }
 .daily .heading[data-size].daily-section-title {
   margin: 0;
