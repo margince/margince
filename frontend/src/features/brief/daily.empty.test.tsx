@@ -320,6 +320,24 @@ it("only recommends reviewed commercial history and explains the suggested actio
   expect(screen.getAllByRole("link", { name: "Ari Example" })).toHaveLength(1);
 });
 
+it("keeps the lead count and directory available when every import is bare", async () => {
+  answer(
+    homeDeals([], [], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 1,
+          entries: [{ id: "import", name: "No signal", score: 0 }],
+        },
+      },
+    }),
+  );
+  renderHome();
+  await screen.findByText(/Without assessment: 1/);
+  expect(screen.queryByRole("link", { name: "No signal" })).toBeNull();
+  expect(screen.getByRole("button", { name: "See all leads" })).toBeEnabled();
+});
+
 it.each([
   { preview_basis: "inquiry" },
   { lead_engagement: "commercial" },
