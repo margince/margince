@@ -12,7 +12,7 @@ import {
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { workKey } from "../../lib/homerows";
-import { germanReviewDates, reviewCopy } from "../../lib/reviewcopy";
+import { reviewCopy, reviewDates } from "../../lib/reviewcopy";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
 import { detailWords, titleByMargince } from "../../lib/worklistvoice";
@@ -282,10 +282,9 @@ export function priorityWords(
   if (story) return story;
   const name = rec.lead?.name ?? rec.deal?.name;
   const reviewed = (text: string) => {
+    if (rec.item?.source === "task" && text === rec.item.title) return text;
     const copy = reviewCopy(text, name, rec.deal?.company?.name);
-    return copy && locale === "de" && !rec.priorityOnly
-      ? germanReviewDates(copy)
-      : copy;
+    return copy && !rec.priorityOnly ? reviewDates(copy, locale) : copy;
   };
   const title = reviewed(rec.title);
   if (!rec.priorityOnly) {
@@ -321,7 +320,7 @@ function currentWords(
       : (name ?? reviewCopy(rec.title) ?? t("daily.review.title"));
   const { said, step, plain, quote }: DealWords = item?.detail
     ? detailWords(item, item.detail, t)
-    : recordWords(rec, t);
+    : recordWords(rec, t, locale);
   return {
     ...rec,
     title,
@@ -340,9 +339,10 @@ function currentWords(
 export function recordWords(
   { deal, lead }: Readonly<{ deal?: HomeDealRow; lead?: HomeLeadRow }>,
   t: Translator,
+  locale: Locale,
 ): DealWords {
-  if (lead) return leadWords(lead, t);
-  return deal ? dealWords(deal, t) : {};
+  if (lead) return leadWords(lead, t, locale);
+  return deal ? dealWords(deal, t, locale) : {};
 }
 
 export function nextRows(

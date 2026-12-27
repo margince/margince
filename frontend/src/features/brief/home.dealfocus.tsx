@@ -228,7 +228,7 @@ function TaskReasons({
   const row = cites ? besideTheTask(deal) : deal;
   return (
     <>
-      {row && <DealSay words={dealWords(row, words.t)} />}
+      {row && <DealSay words={dealWords(row, words.t, words.locale)} />}
       {dealReasons(deal, words, !cites, !cites)}
     </>
   );

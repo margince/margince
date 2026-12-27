@@ -59,7 +59,9 @@ describe("the lead sentence", () => {
         subject: "Call about the quote",
       },
     });
-    expect(leadSentence(row, (key) => en[key])).toBe("Call about the quote");
+    expect(leadSentence(row, (key) => en[key], "en")).toBe(
+      "Call about the quote",
+    );
   });
 
   it("prefers a task's specific instructions over its classification", () => {
@@ -74,7 +76,9 @@ describe("the lead sentence", () => {
       assessment_status: "review",
       assessment_reason: reason,
     });
-    expect(leadSentence(row, (key) => en[key])).toBe("Call about the quote");
+    expect(leadSentence(row, (key) => en[key], "en")).toBe(
+      "Call about the quote",
+    );
     expect(
       leadSentence(
         {
@@ -87,6 +91,7 @@ describe("the lead sentence", () => {
           },
         },
         (key) => en[key],
+        "en",
       ),
     ).toBe("Ask whether both sites need installation.");
   });
@@ -95,10 +100,22 @@ describe("the lead sentence", () => {
 it("says a lead with no assessment in nobody's voice", () => {
   const t = (key: keyof typeof en) => en[key];
   const row = leadRow("a", { state: "attempt_due", next_attempt: undefined });
-  expect(leadWords(row, t)).toEqual({ plain: en["lead.assessment.reviewWhy"] });
+  expect(leadWords(row, t, "en")).toEqual({
+    plain: en["lead.assessment.reviewWhy"],
+  });
   expect(
-    leadWords({ ...row, assessment_reason: "Asked for a price." }, t),
+    leadWords({ ...row, assessment_reason: "Asked for a price." }, t, "en"),
   ).toEqual({ said: "Asked for a price." });
+});
+
+it("keeps the localized date when a seller pins a lead", () => {
+  const row = leadRow("review", {
+    assessment_reason: "Gọi trước 29 Dec 2026.",
+    next_attempt: undefined,
+  });
+  expect(leadSentence(row, (key) => en[key], "vi")).toBe(
+    "Gọi trước 29 thg 12, 2026.",
+  );
 });
 
 it("shows a personal review without inventing an attempt or deadline", () => {
@@ -110,7 +127,7 @@ it("shows a personal review without inventing an attempt or deadline", () => {
     reply: { sla_deadline_at: at(-5), state: "breached" },
   });
   expect(leadMark(row)).toBe("review");
-  expect(leadSentence(row, (key) => en[key])).toBe(row.assessment_reason);
+  expect(leadSentence(row, (key) => en[key], "en")).toBe(row.assessment_reason);
   expect(leadQueueAt(row)).toBeUndefined();
 });
 
@@ -164,9 +181,9 @@ it.each([
     action: { kind: "email" },
     name: "Sam",
   });
-  expect(leadSentence(row, (key, params) => translate("en", key, params))).toBe(
-    "Reply to Sam",
-  );
+  expect(
+    leadSentence(row, (key, params) => translate("en", key, params), "en"),
+  ).toBe("Reply to Sam");
 });
 
 it.each([
@@ -187,6 +204,6 @@ it.each([
   ["Chưa có tin nhắn. Hẹn Sam vào thứ Sáu.", "Hẹn Sam vào thứ Sáu."],
 ])("preserves the actual request in %s", (assessment_reason, expected) => {
   expect(
-    leadSentence(leadRow("a", { assessment_reason }), (key) => en[key]),
+    leadSentence(leadRow("a", { assessment_reason }), (key) => en[key], "en"),
   ).toBe(expected);
 });

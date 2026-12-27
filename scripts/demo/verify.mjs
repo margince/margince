@@ -156,7 +156,12 @@ try {
 				"Request a live Home review for " + seat,
 			);
 			assert.equal(home.plan.mode, "personal");
-			const first = home.plan.items[0];
+			// A live buyer request can outrank the first saved decision.
+			const top = home.priority_order[0];
+			assert.equal(top?.origin, "reviewed");
+			const first = home.plan.items.find(
+				(item) => item.obligation === top.obligation,
+			);
 			assert.ok(first?.obligation && first.why?.trim());
 			const parts = first.why.split("\n").filter(Boolean);
 			// A ranked task can show its instructions instead of restating the review.

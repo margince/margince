@@ -14,11 +14,7 @@ import {
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { openValue } from "../../lib/openvalue";
-import {
-  decisionTitle,
-  germanReviewDates,
-  reviewCopy,
-} from "../../lib/reviewcopy";
+import { decisionTitle, reviewCopy, reviewDates } from "../../lib/reviewcopy";
 import { reviewWords } from "./daily.review";
 import type { DealTasks } from "./daily.tasks";
 import type { Priorities } from "./home.queue";
@@ -76,7 +72,7 @@ function reviewedSentence(
   words: RowWords,
   priorities: Priorities,
 ) {
-  const sentence = dealWords(row, words.t);
+  const sentence = dealWords(row, words.t, words.locale);
   const decision = priorities.get(`deal:${row.id}`)?.decision;
   const headline = decision?.headline?.trim();
   if (
@@ -85,10 +81,7 @@ function reviewedSentence(
     dealTaskInstructions(row)
   )
     return sentence;
-  const local = (text: string) =>
-    words.locale === "de" ? germanReviewDates(text) : text;
-  const said =
-    row.source.kind === "request" ? local(sentence.said) : sentence.said;
+  const local = (text: string) => reviewDates(text, words.locale);
   const display = headline && decisionTitle(headline, row.company?.name);
   // A task and a check can coexist. Only expand the exact published headline.
   if (
@@ -100,12 +93,12 @@ function reviewedSentence(
     decision.priority_only ||
     !display ||
     row.sentence.text !== headline ||
-    !sentence.said.endsWith(display)
+    (sentence.said !== display && !sentence.said.endsWith(local(display)))
   )
-    return { ...sentence, said };
-  const lead = sentence.said.slice(0, -display.length) + local(display);
+    return sentence;
+  const lead = sentence.said;
   const why = reviewCopy(reviewWords(decision.why, headline).more, row.name);
-  if (!why || sentence.said.includes(why)) return { ...sentence, said: lead };
+  if (!why || lead.includes(local(why))) return sentence;
   const separator = /[.!?]$/u.test(lead) ? " " : ". ";
   return { ...sentence, said: `${lead}${separator}${local(why)}` };
 }
@@ -134,8 +127,7 @@ export function dealCopy(
     sentence.said &&
     (row.sentence.text === instructions ||
       sentence.said.includes(instructions) ||
-      (words.locale === "de" &&
-        sentence.said.includes(germanReviewDates(instructions))));
+      sentence.said.includes(reviewDates(instructions, words.locale)));
   const source = [
     ...dailySourceFacts(row, words),
     ...exchangeNotes(row, words).map((note) => note.text),

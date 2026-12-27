@@ -96,7 +96,10 @@ export const isNewMessage = ({ source }: HomeDealRow): boolean =>
   !source.delivery_issue &&
   (source.activity_kind === "email" || source.activity_kind === "message");
 
-function dealStep(deal: HomeDealRow, { t }: WorkWords): string | undefined {
+function dealStep(
+  deal: HomeDealRow,
+  { t, locale }: WorkWords,
+): string | undefined {
   const { source } = deal;
   if (source.delivery_issue || deal.pause_ends_at)
     return dealStateWord(deal, t);
@@ -104,7 +107,7 @@ function dealStep(deal: HomeDealRow, { t }: WorkWords): string | undefined {
   if (task) return task;
   if (source.kind === "readiness") return t("workRow.deal.readiness");
   if (isNewMessage(deal)) return t("workRow.deal.message");
-  return dealSentence(deal, t);
+  return dealSentence(deal, t, locale);
 }
 
 /** The next attempt's subject when somebody typed it. An older server does not say. */

@@ -171,7 +171,7 @@ export function DealWhy({
   words,
   age = true,
 }: Readonly<{ deal: HomeDealRow; words: RowWords; age?: boolean }>) {
-  const said = dealWords(deal, words.t);
+  const said = dealWords(deal, words.t, words.locale);
   const reasons = dealReasons(deal, words, true, age);
   if (!said.said && !said.plain && !said.quote && !reasons && !deal.soft_signal)
     return null;

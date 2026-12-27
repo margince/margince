@@ -190,13 +190,19 @@ func useResponseTask(deal *commonapi.HomeDealRow, item *briefapi.WorklistItem) b
 // Another task on the same deal can cover a separate promise.
 func linkRequestTasks(home *briefapi.HomeDeals, checks map[string]bool, loc *time.Location) {
 	deals := map[string]*commonapi.HomeDealRow{}
+	covered := map[string]*commonapi.HomeDealRow{}
 	for i := range home.Deals {
 		row := &home.Deals[i]
 		if row.Action != nil && row.Source.DeliveryIssue == nil && actionableRequest(row, checks) {
 			deals[row.Id.String()] = row
 		}
+		// A deferred request also has a waiting-mail row for the same message.
+		if row.Source.Kind == commonapi.HomeDealSourceKindRequest && row.Source.Ref != nil &&
+			row.State == commonapi.HomeDealRowStateWaiting && row.Action == nil && !row.CountsForToday &&
+			row.Sentence.MadeBy == commonapi.HomeDealSentenceMadeByModel && !checks["mail:"+row.Source.Ref.Id.String()] {
+			covered[row.Source.Ref.Id.String()] = row
+		}
 	}
-	covered := map[string]*commonapi.HomeDealRow{}
 	for _, item := range home.OtherWork {
 		if !responseTask(&item) || !DueOnHomeDay(item, home.AsOf, loc) || checks[workObligation(item)] {
 			continue

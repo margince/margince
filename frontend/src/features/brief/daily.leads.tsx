@@ -88,7 +88,7 @@ function LeadCardWords({
   const { t, now } = words;
   const due = leadDueText(row, words);
   const assessment = leadAssessment(row, t);
-  const said = <DealSay words={leadWords(row, t)} inline />;
+  const said = <DealSay words={leadWords(row, t, words.locale)} inline />;
   const unread = leadExcerpt(row);
   const source = leadSourceText(row, t);
   const Excerpt = front ? ActivityExcerpt : VisibleExcerpt;
@@ -284,10 +284,10 @@ function QuietLeadCard({
   const clock = useRowWords();
   const attempt = row.preview_basis === "task" ? row.next_attempt : undefined;
   const deadline = attempt?.at && whenText(attempt.at, attempt.has_time, clock);
-  const words = attemptWords(attempt) ?? quietLeadWords(row, assessment, t);
+  const words =
+    attemptWords(attempt) ?? quietLeadWords(row, assessment, t, clock.locale);
   const arrived = useArrivalText()(row)?.text;
   const arrivalOnly = groupLabel && !!arrived;
-
   return (
     <li>
       <AppLink
