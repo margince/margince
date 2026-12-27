@@ -79,7 +79,13 @@ func TestHomeSpendFollowsTheReaderAcrossAttempts(t *testing.T) {
 	}
 	last := take(active, now)
 	refuse(active, now)
-	take(WithHomeAccount(ctx, rates, second, false), now)
+	other := WithHomeAccount(ctx, rates, second, true)
+	outage := take(other, now)
+	if err := outage.settle(ctx, model.Response{}, ErrProviderUnavailable); err != nil {
+		t.Fatal(err)
+	}
+	checkHomeFallback(t, other, now, route, req)
+	refuse(other, now)
 	next := now.Add(time.Minute)
 	take(active, next)
 	refuse(active, now)
@@ -141,5 +147,24 @@ func TestHomeRouterStopsBeforeAnUnaffordableDispatch(t *testing.T) {
 	var spent int64
 	if err := e.owner.QueryRow(ctx, `SELECT charged_microusd FROM home_review_spend WHERE reader_id=$1`, reader).Scan(&spent); err != nil || spent != 3*800050 {
 		t.Fatalf("charged %d: %v", spent, err)
+	}
+}
+
+func checkHomeFallback(t *testing.T, account context.Context, now time.Time, route routeMeta, req model.Request) {
+	t.Helper()
+	calls := 0
+	traces := &fakeCallStore{}
+	router := assembleRouter(map[Tier]model.Client{
+		TierFrontier: stubClient{err: context.DeadlineExceeded},
+		TierPremium:  countingClient{calls: &calls},
+	}, nil, ProfileCloudFrontier, &memMeter{}, DefaultMonthlyTokens, traces,
+		map[Tier]routeMeta{TierFrontier: route, TierPremium: route}, false, nil)
+	router.now = func() time.Time { return now }
+	_, _, err := router.serveCompletion(account, TaskHomeReview, []Tier{TierFrontier, TierPremium}, req)
+	if !errors.Is(err, ErrBudgetDeferred) || calls != 0 {
+		t.Fatalf("fallback calls %d, error %v", calls, err)
+	}
+	if len(traces.recorded) != 1 || traces.recorded[0].Tier != TierFrontier || !traces.recorded[0].IsTerminal {
+		t.Fatalf("expected only the timed out call, got %v", shapes(traces.recorded))
 	}
 }
