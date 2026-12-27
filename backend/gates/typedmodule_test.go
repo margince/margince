@@ -72,6 +72,7 @@ var gatekitWorkingDir = sync.OnceValue(func() string {
 // once share one copy; a test that starts after them builds it again.
 func typedModule(t *testing.T) []typedPackage {
 	t.Helper()
+	refuseTypedModuleInRest(t)
 	held := &heldTypedModule
 	held.mu.Lock()
 	if held.readers == 0 {

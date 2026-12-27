@@ -90,6 +90,10 @@ func TestMain(m *testing.M) {
 	if !rewritesTheTree() {
 		gatekit.FixTree()
 	}
+	if err := selectGatesPart(os.Getenv("GATES_PART")); err != nil {
+		fmt.Fprintf(os.Stderr, "gates: %v\n", err)
+		os.Exit(1)
+	}
 	code := m.Run()
 	if err := gatekit.CheckSharedBytes(); err != nil {
 		fmt.Fprintf(os.Stderr, "gates: %v\n", err)
