@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
@@ -19,7 +19,7 @@ afterEach(() => {
 
 const lead = leadRow("lead-1", { name: "Jonas Petersen" });
 
-function show(writes: boolean, row = lead) {
+function show(writes: boolean) {
   const closed = vi.fn((_url: string) => jsonResponse({ id: lead.id }));
   stubApi({
     "GET /me": () =>
@@ -44,60 +44,57 @@ function show(writes: boolean, row = lead) {
   });
   render(
     <DailyLeads
-      data={withLeads(homeDeals(), [row])}
+      data={withLeads(homeDeals(), [lead])}
       read={{ pending: false, refreshFailed: false, onRetry: () => {} }}
     />,
   );
   return closed;
 }
 
-const nameButton = () => screen.getByRole("button", { name: "Jonas Petersen" });
-
+/** The card is one button, so everything on it opens the lead. */
 function card() {
-  const shell = nameButton().closest<HTMLElement>(".daily-lead-card");
-  if (!shell) throw new Error("the card is not drawn");
-  return shell;
+  const button = screen
+    .getByText("Jonas Petersen")
+    .closest<HTMLElement>("button.daily-lead-card");
+  if (!button) throw new Error("the card is not drawn");
+  return button;
 }
 
-it("names the lead on Spam, beside the lead's own button and never inside it", async () => {
+it("names the lead on Spam, beside the card's button and never inside it", async () => {
   const closed = show(true);
   const spam = await screen.findByRole("button", {
     name: "Mark Jonas Petersen as spam",
   });
-  expect(nameButton().contains(spam)).toBe(false);
-  expect(card().contains(spam)).toBe(true);
+  expect(card().contains(spam)).toBe(false);
+  expect(card().closest("li")?.contains(spam)).toBe(true);
   await userEvent.setup().click(spam);
   await waitFor(() => expect(closed).toHaveBeenCalledOnce());
   expect(window.location.hash).toBe("");
 });
 
-it("opens the lead from its name and from the verb under it", async () => {
+it("opens the lead from the card", async () => {
   show(true);
-  const user = userEvent.setup();
-  await user.click(nameButton());
-  expect(window.location.hash).toContain(lead.id);
-  window.location.hash = "";
-  await user.click(
-    within(card()).getByRole("button", {
-      name: `${en["daily.priority.inquiry"]}: Jonas Petersen`,
-    }),
-  );
+  await userEvent.setup().click(card());
   expect(window.location.hash).toContain(lead.id);
 });
 
-it("keeps the source in the score's reason and the way in on a card without Spam", async () => {
+it("keeps the source and the way in on a card without Spam", async () => {
   show(false);
-  const score = card().querySelector<HTMLElement>(".readonly-value");
-  if (!score) throw new Error("the score is not drawn");
-  act(() => score.focus());
-  expect((await screen.findByRole("tooltip")).textContent).toContain(
-    en["home.lead.source.webform"],
-  );
+  expect(within(card()).getByText(en["home.lead.source.webform"])).toBeTruthy();
+  expect(within(card()).getByText(en["daily.priority.inquiry"])).toBeTruthy();
   expect(screen.queryByText(en["lead.spam"])).toBeNull();
 });
 
-it("prints the source of a lead whose score is hidden", () => {
-  show(false, { ...lead, score_hidden: true });
-  expect(card().querySelector(".readonly-value")).toBeNull();
-  expect(within(card()).getByText(en["home.lead.source.webform"])).toBeTruthy();
+it("counts the leads without an owner beside the title", () => {
+  render(
+    <DailyLeads
+      data={withLeads(homeDeals(), [
+        lead,
+        leadRow("lead-2", { unassigned: true }),
+        leadRow("lead-3", { unassigned: true }),
+      ])}
+      read={{ pending: false, refreshFailed: false, onRetry: () => {} }}
+    />,
+  );
+  expect(screen.getByText("2 unassigned")).toBeTruthy();
 });

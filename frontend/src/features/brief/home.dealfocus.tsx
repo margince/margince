@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { ReactNode } from "react";
 import { DealSay } from "../../components/dealsay";
 import { DealAction } from "../../components/homedealaction";
 import {
-  WorkDetailDue,
   WorkDetailFacts,
-  WorkDetailFold,
   WorkDetailVerbs,
+  type WorkDue,
 } from "../../components/workdetail";
 import { type Translator, useT } from "../../i18n";
 import {
@@ -26,9 +24,8 @@ import { adviceChangeLine, useAdviceChange } from "./home.advicechange";
 import {
   DealHead,
   DealPaneFacts,
+  DealWhy,
   dealReasons,
-  SourceLine,
-  sourceOnFace,
 } from "./home.dealparts";
 import { DealTasks } from "./home.detail";
 import { HomeDial } from "./home.dial";
@@ -153,9 +150,9 @@ export function DealFocus(props: DealFocusProps) {
     : undefined;
   const due = dealDue(deal, words);
   const check = entry.reviewAction === "check";
-  const head = (
+  const headDue = (at: WorkDue | undefined) => (
     <>
-      <DealHead deal={deal} check={check} />
+      <DealHead deal={deal} check={check} due={at} />
       {updatedLine && (
         <p className="home-focus-note t-caption" role="status">
           {updatedLine}
@@ -176,7 +173,7 @@ export function DealFocus(props: DealFocusProps) {
         }}
         look={{
           record: {
-            head,
+            head: headDue,
             ids: [deal.id, deal.company?.id].filter((id) => id !== undefined),
           },
           ...(due && {
@@ -194,22 +191,10 @@ export function DealFocus(props: DealFocusProps) {
         }}
       />
     );
-  const onFace = sourceOnFace(deal, words.t);
   return (
     <>
-      {head}
-      <DealSay
-        words={dealWords(deal, words.t, words.locale)}
-        label={due && <WorkDetailDue due={due} />}
-        meta={
-          (onFace || deal.soft_signal) && (
-            <>
-              {onFace && <SourceLine deal={deal} words={words} />}
-              <SoftSignalLine row={deal} />
-            </>
-          )
-        }
-      />
+      {headDue(due)}
+      <DealWhy deal={deal} words={words} />
       {check && <DealStep {...props} />}
       <WorkDetailVerbs>
         {!check && <DealStep {...props} />}
@@ -220,20 +205,16 @@ export function DealFocus(props: DealFocusProps) {
   );
 }
 
-/** The deal's facts and its fold, under whatever work the pane holds open. */
+/** The deal's facts, under whatever work the pane holds open. */
 export function DealMore(props: Pick<DealFocusProps, "entry" | "mailed">) {
   const words = useWorkWords();
   const viewer = useViewerId();
   const { deal } = props.entry;
   if (paneTask(props, viewer)) return null;
-  const reasons = dealReasons(deal, words, !sourceOnFace(deal, words.t));
   return (
-    <>
-      <WorkDetailFacts>
-        <DealPaneFacts deal={deal} words={words} />
-      </WorkDetailFacts>
-      {reasons && <WorkDetailFold>{reasons}</WorkDetailFold>}
-    </>
+    <WorkDetailFacts>
+      <DealPaneFacts deal={deal} words={words} />
+    </WorkDetailFacts>
   );
 }
 
@@ -242,7 +223,7 @@ function TaskReasons({
   deal,
   words,
   task,
-}: Readonly<{ deal: HomeDealRow; words: RowWords; task: string }>): ReactNode {
+}: Readonly<{ deal: HomeDealRow; words: RowWords; task: string }>) {
   const cites = deal.source.ref?.id === task;
   const row = cites ? besideTheTask(deal) : deal;
   return (

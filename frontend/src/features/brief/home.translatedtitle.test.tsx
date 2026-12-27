@@ -28,7 +28,7 @@ const draw = (row: ReactElement) =>
     </QueryClientProvider>,
   );
 
-it("names a row of the drawer by its record and the translated task title", async () => {
+it("leads a row of the drawer with the translated task title, over its record", async () => {
   draw(
     <HomeQueueList
       groups={[
@@ -44,7 +44,7 @@ it("names a row of the drawer by its record and the translated task title", asyn
   );
   expect(
     await screen.findByRole("button", {
-      name: /^Example Deal Review the contract/,
+      name: /^Review the\scontract\s.*Example Deal$/,
     }),
   ).toBeTruthy();
 });

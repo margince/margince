@@ -202,11 +202,7 @@ test.describe("a task", () => {
     const view = page.getByRole("dialog").locator(".home-focus");
     await view.getByRole("button", { name: /^Done/ }).click();
     await expect.poll(() => fake.taskWrites).toEqual([true]);
-    // Done for you behind the drawer has an Undo of its own.
-    await page
-      .locator(".toast-region")
-      .getByRole("button", { name: "Undo", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
     await expect.poll(() => fake.taskWrites).toEqual([true, false]);
     await page.keyboard.press("Escape");
     await expect(

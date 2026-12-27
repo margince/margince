@@ -300,11 +300,11 @@
   }
   /* A worded trigger keeps its edge and fill, so a layer round it takes the
      taps: the same 44px down and half the gap across, past its 1px border. */
-  .topbar-trail .setup-reminder {
+  .topbar-trail :is(.setup-reminder, .topbar-worklist) {
     position: relative;
     min-block-size: var(--controlHeight);
   }
-  .topbar-trail .setup-reminder::before {
+  .topbar-trail :is(.setup-reminder, .topbar-worklist)::before {
     content: "";
     position: absolute;
     inset: calc(-1 * var(--topbarTargetInset) - 1px)
@@ -371,6 +371,12 @@
   }
 }
 
+/* The worded entries stand a step apart from the glyphs after them. */
+.topbar-trail
+  > :is(.setup-reminder, .topbar-worklist)
+  + :not(.setup-reminder, .topbar-worklist) {
+  margin-inline-start: var(--space-2);
+}
 /* The Worklist entry keeps its words on one line, as the reminder beside it does. */
 .topbar-worklist {
   white-space: nowrap;

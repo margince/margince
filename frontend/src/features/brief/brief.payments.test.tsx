@@ -30,36 +30,15 @@ function servePayments(answer = customerPayments(), me = allowed) {
 const overdueIn = (currency: string) =>
   en["payments.overdueIn"].replace("{currency}", currency);
 
-// A currency's figure on the line, its spoken label and amount together.
+// The labelled currency row, label and amount together.
 async function findOverdueRow(currency: string): Promise<string> {
   const term = await screen.findByText(overdueIn(currency));
-  return term.parentElement?.textContent ?? "";
+  return term.closest(".factlist-row")?.textContent ?? "";
 }
 
 function warningCard(container: HTMLElement): Element | null {
-  return container.querySelector(".daily-pay[data-overdue]");
+  return container.querySelector(".brief-payments-warning");
 }
-
-type User = ReturnType<typeof userEvent.setup>;
-
-// The customers and the way to the invoices stand under the line, on a press.
-async function openDetails(user: User) {
-  await user.click(
-    await screen.findByRole("button", { name: en["daily.deals.details"] }),
-  );
-}
-
-async function openInvoices(user: User) {
-  await openDetails(user);
-  await user.click(
-    screen.getByRole("button", { name: en["payments.viewInvoices"] }),
-  );
-}
-
-const longOverdue = en["payments.longOverdueOfThese_one"].replace(
-  "{count}",
-  "1",
-);
 
 const nothingOverdue = {
   invoice_count: 0,
@@ -110,10 +89,7 @@ it("shows payment totals and opens the invoice list with a route to company fina
   const { container } = render(<CustomerPaymentsCard />);
   expect(await findOverdueRow("EUR")).toMatch(/18,400\.00/);
   expect(warningCard(container)).not.toBeNull();
-  expect(screen.getByText("1 invoice")).toBeTruthy();
-  expect(screen.getByText("1 customer")).toBeTruthy();
-  expect(screen.queryByText("Oldest invoice 24 days overdue")).toBeNull();
-  await openDetails(user);
+  expect(screen.getByText("1 invoice · 1 customer")).toBeTruthy();
   expect(screen.getByText("Oldest invoice 24 days overdue")).toBeTruthy();
   expect(
     screen.getByRole("link", { name: "Acme" }).getAttribute("href"),
@@ -142,9 +118,8 @@ it("gives each currency its own labelled row and never sums across them", async 
   const { container } = render(<CustomerPaymentsCard />);
   expect(await findOverdueRow("EUR")).toMatch(/500\.00/);
   expect(await findOverdueRow("USD")).toMatch(/900\.00/);
-  expect(container.querySelector(".daily-pay-sums")?.children).toHaveLength(2);
-  expect(screen.getByText("3 invoices")).toBeTruthy();
-  expect(screen.getByText("2 customers")).toBeTruthy();
+  expect(container.querySelectorAll(".factlist-row")).toHaveLength(2);
+  expect(screen.getByText("3 invoices · 2 customers")).toBeTruthy();
   expect(screen.queryByText(/1,400/)).toBeNull();
 });
 
@@ -168,10 +143,11 @@ it("keeps the card when only the long overdue counter is above zero", async () =
     }),
   );
   render(<CustomerPaymentsCard />);
-  await openDetails(userEvent.setup());
-  expect(screen.getByText(new RegExp(longOverdue)).textContent).toMatch(
-    /38,000\.00/,
-  );
+  expect(
+    await screen.findByText(
+      en["payments.longOverdueOfThese_one"].replace("{count}", "1"),
+    ),
+  ).toBeTruthy();
   expect(screen.queryByText(en["payments.none"])).toBeNull();
 });
 
@@ -197,9 +173,11 @@ it("states an only long overdue ledger once, as part of its totals", async () =>
   const { container } = render(<CustomerPaymentsCard />);
   expect(await findOverdueRow("EUR")).toMatch(/38,000\.00/);
   expect(warningCard(container)).not.toBeNull();
-  await openDetails(user);
-  expect(screen.getByText(new RegExp(longOverdue))).toBeTruthy();
-  // The total stands on the line, and once as the part that is long overdue.
+  const part = screen.getByText(
+    en["payments.longOverdueOfThese_one"].replace("{count}", "1"),
+  );
+  expect(part.closest("details")?.open).toBe(false);
+  // The group's total stands once, in its summary, and not again in its body.
   expect(container.textContent?.match(/38,000\.00/g)).toHaveLength(2);
   expect(screen.queryByRole("link", { name: "Acme" })).toBeNull();
   await user.click(
@@ -229,7 +207,6 @@ it("shows a failed sync's last good figures under its notice, without the warnin
   await screen.findByText(en["payments.syncFailed"]);
   expect(await findOverdueRow("EUR")).toMatch(/18,400\.00/);
   expect(warningCard(container)).toBeNull();
-  await openDetails(userEvent.setup());
   expect(
     screen.getByRole("button", { name: en["payments.viewInvoices"] }),
   ).toBeTruthy();
@@ -298,7 +275,9 @@ it("paginates invoices and replaces the whole read after an access refusal", asy
   });
   const user = userEvent.setup();
   const { container, client } = render(<CustomerPaymentsCard />);
-  await openInvoices(user);
+  await user.click(
+    await screen.findByRole("button", { name: en["payments.viewInvoices"] }),
+  );
   await user.click(screen.getByRole("button", { name: en["list.loadMore"] }));
   await screen.findByText("INV-002");
   expect(screen.getByText("INV-001")).toBeTruthy();
@@ -340,7 +319,9 @@ it("keeps the drawer and its rows when Load more fails, and retries that page", 
   );
   const user = userEvent.setup();
   render(<CustomerPaymentsCard />);
-  await openInvoices(user);
+  await user.click(
+    await screen.findByRole("button", { name: en["payments.viewInvoices"] }),
+  );
   await user.click(screen.getByRole("button", { name: en["list.loadMore"] }));
   const drawer = screen.getByRole("dialog", {
     name: en["payments.viewInvoices"],
@@ -396,7 +377,9 @@ it("starts the invoice list over when the accounting connection was replaced", a
   });
   const user = userEvent.setup();
   render(<CustomerPaymentsCard />);
-  await openInvoices(user);
+  await user.click(
+    await screen.findByRole("button", { name: en["payments.viewInvoices"] }),
+  );
   await user.click(screen.getByRole("button", { name: en["list.loadMore"] }));
   await waitFor(() => expect(firstPages).toBe(2));
   const drawer = await screen.findByRole("dialog", {
@@ -419,7 +402,9 @@ it("hides every figure when Load more is refused for access", async () => {
   );
   const user = userEvent.setup();
   const { container } = render(<CustomerPaymentsCard />);
-  await openInvoices(user);
+  await user.click(
+    await screen.findByRole("button", { name: en["payments.viewInvoices"] }),
+  );
   await user.click(screen.getByRole("button", { name: en["list.loadMore"] }));
   await waitFor(() => expect(container.textContent).toBe(""));
   expect(screen.queryByText("INV-001")).toBeNull();
@@ -474,7 +459,9 @@ it("discards earlier invoice pages when the readable account set changes", async
   });
   const user = userEvent.setup();
   render(<CustomerPaymentsCard />);
-  await openInvoices(user);
+  await user.click(
+    await screen.findByRole("button", { name: en["payments.viewInvoices"] }),
+  );
   expect(screen.getByText("INV-001")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: en["list.loadMore"] }));
   await screen.findByText("VISIBLE-002");
@@ -499,7 +486,9 @@ it("starts with one fresh page after a long absence instead of replaying the who
   });
   const user = userEvent.setup();
   const { client } = render(<CustomerPaymentsCard />);
-  await openInvoices(user);
+  await user.click(
+    await screen.findByRole("button", { name: en["payments.viewInvoices"] }),
+  );
   await user.click(screen.getByRole("button", { name: en["list.loadMore"] }));
   await waitFor(() => expect(client.isFetching()).toBe(0));
   expect(requests).toBe(2);
@@ -550,7 +539,9 @@ it("holds Load more while the list starts over, so no later page lands on the ke
   });
   const user = userEvent.setup();
   const { client } = render(<CustomerPaymentsCard />);
-  await openInvoices(user);
+  await user.click(
+    await screen.findByRole("button", { name: en["payments.viewInvoices"] }),
+  );
   await user.click(screen.getByRole("button", { name: en["list.loadMore"] }));
   const drawer = screen.getByRole("dialog", {
     name: en["payments.viewInvoices"],
@@ -644,11 +635,11 @@ it("keeps old invoices inside the collapsed group and states its count and curre
   );
   const user = userEvent.setup();
   const shown = render(<CustomerPaymentsCard />);
+  const part = en["payments.longOverdueOfThese_one"].replace("{count}", "1");
   const label = en["payments.longOverdue_one"].replace("{count}", "1");
-  await openDetails(user);
-  expect(screen.getByText(new RegExp(longOverdue)).textContent).toMatch(
-    /38,000/,
-  );
+  const summary = await screen.findByText(part);
+  expect(summary.closest("details")?.open).toBe(false);
+  expect(summary.closest("summary")?.textContent).toMatch(/38,000/);
   await user.click(
     screen.getByRole("button", { name: en["payments.viewInvoices"] }),
   );

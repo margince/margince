@@ -34,6 +34,7 @@ const ACCENT = /var\(\s*--accent/;
 export const LOCATION_MARKERS = new Set([
   // A list of work beside its detail: the row the detail shows is where the reader works.
   'src/design-system/workrow.css: .work-row[aria-current="true"] { background: var(--accentLight) }',
+  'src/features/brief/home.drawer.css: .home-queue .work-row-press[aria-current="true"] { border-inline-start-color: var(--accent) }',
   "src/app/shell.css: .rail .navitem.active { background: var(--accentLight) }",
   "src/app/shell.css: .rail .navitem.active { color: var(--accentText) }",
   "src/app/shell.css: .rail .railmore.active { color: var(--accentText) }",

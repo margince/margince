@@ -25,7 +25,11 @@ export function DraftStart({
         </p>
       )}
       <div className="home-draft-go">
-        <Button variant="ai" onClick={() => onStart(true)}>
+        <Button
+          variant="primary"
+          className="home-main"
+          onClick={() => onStart(true)}
+        >
           {t("daily.draft.start")}
         </Button>
         <Button variant="ghost" onClick={() => onStart(false)}>

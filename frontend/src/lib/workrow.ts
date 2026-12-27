@@ -48,6 +48,8 @@ export type WorkRowWords = Readonly<{
   /** What to do or what happened, without the company `what` adds. */
   step?: string;
   what?: string;
+  /** The company `what` adds to the step. */
+  beside?: string;
   mark?: WorkMark;
   time?: WorkTime;
 }>;
@@ -341,12 +343,14 @@ export function itemWorkWords(
   const mark = whoOf(item);
   if (mark) {
     const step = stepOf(item, words);
-    const what = joined(step, companyBeside(item));
+    const beside = companyBeside(item);
+    const what = joined(step, beside);
     return {
       who: mark.name,
       recordId: mark.identity,
       step: step === mark.name ? undefined : step,
       what: what === mark.name ? undefined : what,
+      beside,
       mark: companyMark(item, mark) ?? mark,
       time,
     };

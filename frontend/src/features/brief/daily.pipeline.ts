@@ -103,6 +103,16 @@ function reviewedSentence(
   return { ...sentence, said: `${lead}${separator}${local(why)}` };
 }
 
+/** The server leaves the holder's id out when the reader holds the task. */
+const holdsTask = ({ source }: HomeDealRow) =>
+  !!source.task_assignee && !source.task_assignee_id;
+
+/** What a row rests on. The reader's own name on each row says nothing new. */
+export function dailySourceFacts(row: HomeDealRow, words: RowWords) {
+  const { task_assignee: _, ...source } = row.source;
+  return sourceFacts(holdsTask(row) ? { ...row, source } : row, words);
+}
+
 export function dealCopy(
   row: HomeDealRow,
   words: RowWords,
@@ -119,27 +129,27 @@ export function dealCopy(
       sentence.said.includes(instructions) ||
       sentence.said.includes(reviewDates(instructions, words.locale)));
   const source = [
-    ...sourceFacts(row, words),
+    ...dailySourceFacts(row, words),
     ...exchangeNotes(row, words).map((note) => note.text),
   ];
   const notes = [
     ...softNotes(row, words.t).map((note) => note.text),
     heldText(row, words),
+    row.stage_label && `${words.t("daily.lead.stage")}: ${row.stage_label}`,
   ].filter((note): note is string => !!note);
   const lines = [source, ...[...new Set(notes)].map((note) => [note])];
   const spoken = sentence.said ?? sentence.plain;
   const details = lines.filter(
     (facts) => facts.length > 0 && facts.join(" · ") !== spoken,
   );
-  const speaks =
-    sentence.said || sentence.plain || sentence.quote || instructions;
+  // The dated source stays current when a meeting's relative date has expired.
+  const speaks = sentence.said || sentence.plain || sentence.quote;
   return {
     related,
     said:
       instructions && !repeated
         ? { ...sentence, plain: instructions }
         : sentence,
-    // A row with nothing to say shows where it comes from; every other keeps that for its details.
     bare: speaks ? undefined : details.shift(),
     details,
   };

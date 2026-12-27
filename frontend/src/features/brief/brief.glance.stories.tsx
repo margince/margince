@@ -9,13 +9,14 @@ import {
   taskRow,
   waitingEmailRow,
 } from "../../testing/brief.fixtures";
+import { expectDialPlacement } from "../../testing/briefheadchecks";
 import { READS_RECORDS } from "../../testing/mefixture";
 import {
   installFetchStub,
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { WeekStepper } from "./brief.deferred";
+import { BriefDials } from "./brief.dials";
 import { BriefGlance } from "./brief.glance";
 
 const meta: Meta<typeof BriefGlance> = {
@@ -23,6 +24,7 @@ const meta: Meta<typeof BriefGlance> = {
   component: BriefGlance,
   decorators: [
     (Story) => {
+      // The dials ask the session which views this reader may open.
       installFetchStub({ "GET /me": meRoute(READS_RECORDS) });
       return (
         <StoryProviders>
@@ -86,12 +88,19 @@ export const MoreThanTheVisibleCardsUncounted: Story = {
   },
 };
 
+const noop = () => undefined;
+
 // The facts line as the page draws it: the date and when Margince prepared
-// the brief, over the agenda.
+// the brief, over the agenda. The view dial stands at its far end.
 export const Briefed: Story = {
   args: {
     ...CompleteAgenda.args,
     briefedAt: "2026-09-03T05:30:00Z",
+    controls: <BriefDials address={{ view: "morning" }} onChange={noop} />,
+  },
+  play: async ({ canvasElement }) => {
+    // browser: layout, the view dial ends the head's last line, or stands under it on a phone
+    await expectDialPlacement(canvasElement);
   },
 };
 export const BriefedPhone: Story = { ...Briefed, tags: ["uat-phone"] };
@@ -116,7 +125,7 @@ const crowded = categories.flatMap((category) =>
   })),
 );
 
-// Every lane in the agenda: the line wraps.
+// Every lane in the agenda: the line wraps and the dial keeps its place.
 export const LongAgenda: Story = {
   args: {
     ...Briefed.args,
@@ -125,21 +134,19 @@ export const LongAgenda: Story = {
       focus: { items: crowded, total: crowded.length, urgent_remaining: 0 },
     },
   },
+  play: Briefed.play,
 };
 export const LongAgendaPhone: Story = { ...LongAgenda, tags: ["uat-phone"] };
 
-// The weekly's head: the report's week over its days, with its team and week
-// steps at the end. Then when it was frozen, and what the counts say.
+// The weekly's head: the report's week over its days, then when it was frozen
+// and what the counts say.
 export const Weekly: Story = {
   args: {
     ...CompleteAgenda.args,
     view: "weekly",
     week: firstWeek,
-    titleAside: (
-      <div className="daily-weekly-tools">
-        <WeekStepper />
-      </div>
-    ),
+    controls: <BriefDials address={{ view: "weekly" }} onChange={noop} />,
   },
+  play: Briefed.play,
 };
 export const WeeklyPhone: Story = { ...Weekly, tags: ["uat-phone"] };

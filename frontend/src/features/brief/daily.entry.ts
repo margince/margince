@@ -2,19 +2,15 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Translator } from "../../i18n";
-import { isUrgent, whenText } from "../../lib/homedealrow";
+import { dealOverdue, isUrgent, whenText } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useRowWords } from "../../lib/rowwords";
-import { dealOverdue } from "./daily.due";
 import { checkLabel } from "./home.check";
 import { useWhen } from "./home.otherdue";
 import type { QueueEntry } from "./home.queue";
 import { leadDueText, leadOpenLabel, replyOverdue } from "./homeleadrow";
 
-/**
- * An entry's deadline as one line of words, whether it presses, and whether it
- * has passed. A lead's and a task's own words already say how late they are.
- */
+/** An entry's deadline as one line of words, and whether it has passed. */
 export function useEntryWhen() {
   const words = useRowWords();
   const { now } = words;
@@ -24,7 +20,6 @@ export function useEntryWhen() {
       return {
         text: leadDueText(entry.lead, words),
         urgent: replyOverdue(entry.lead, now),
-        overdue: false,
       };
     if (entry.kind === "deal") {
       const due = entry.deal.due;
@@ -40,7 +35,6 @@ export function useEntryWhen() {
     return {
       text: due?.text,
       urgent: due?.late ?? entry.item.overdue === true,
-      overdue: false,
       at: entry.item.due_at ?? null,
     };
   };
@@ -60,6 +54,10 @@ export function openWords(entry: QueueEntry, t: Translator): string {
     return t("daily.priority.followUp");
   return t("daily.priority.open");
 }
+
+/** A passed deadline says since when, unless it is today's. */
+export const lateWords = (when: string, t: Translator) =>
+  when === t("home.due.today") ? when : t("daily.overdueSince", { when });
 
 export function dealAbout({ name, company }: HomeDealRow, headline: string) {
   if (name === headline) return company?.name;

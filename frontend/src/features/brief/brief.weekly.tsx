@@ -2,10 +2,19 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
+import { AiTag } from "../../design-system/aitag";
 import { Button, Card, Disclosure } from "../../design-system/atoms";
-import { ChevronLeft, ChevronRight } from "../../design-system/icons";
+import {
+  Activity,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Table2,
+  TrendingUp,
+} from "../../design-system/icons";
+import type { Glyph } from "../../design-system/materialsymbols";
 import { Panel, PanelBody } from "../../design-system/panel";
-import { SparksMark } from "../../design-system/sparksmark";
+import { SparksGlyph } from "../../design-system/sparksmark";
 import {
   type SectionState,
   SurfaceState,
@@ -48,7 +57,7 @@ import "./brief.weekly.css";
 export function WeeklySection({
   plan,
 }: Readonly<{
-  /** The plan for the week now running. */
+  /** The plan for the week now running, drawn after the report. */
   plan?: ReactNode;
 }>) {
   const t = useT();
@@ -57,22 +66,21 @@ export function WeeklySection({
   const newest = useWeeklyReviewIndex().data?.[0];
   const data = review.data ?? null;
   // The report is what was written when its week closed. The plan is live and
-  // belongs to the week now running: what is left to do stands right under the
-  // week's outcomes. Over an earlier week it waits behind its own opener.
+  // belongs to the week now running, so it stands outside the report. Over an
+  // earlier week it waits behind its own opener.
   const pastWeek = params.has("week") && params.get("week") !== newest;
   return (
     <>
-      <div className="brief-report">
-        <article id="brief-weekly" className="brief-report-outcomes">
-          {data && <WeeklyNarrative review={data} />}
-          <WeeklyOutcomes review={data} state={readState(review)} />
-        </article>
-        {!pastWeek && plan}
-        {data && <WeeklySections review={data} />}
-      </div>
-      {plan && pastWeek && (
-        <Disclosure summary={t("plan.titleThisWeek")}>{plan}</Disclosure>
-      )}
+      <article id="brief-weekly" className="brief-report">
+        {data && <WeeklyNarrative review={data} />}
+        <WeeklyBody review={data} state={readState(review)} />
+      </article>
+      {plan &&
+        (pastWeek ? (
+          <Disclosure summary={t("plan.titleThisWeek")}>{plan}</Disclosure>
+        ) : (
+          plan
+        ))}
     </>
   );
 }
@@ -150,8 +158,7 @@ function readState(
   return query.isPending ? "loading" : "ready";
 }
 
-/** The week's outcomes once, at the head of the report. */
-function WeeklyOutcomes({
+function WeeklyBody({
   review,
   state,
 }: Readonly<{
@@ -177,41 +184,35 @@ function WeeklyOutcomes({
     review.leads_withheld,
   );
   return (
-    <Panel className="brief-report-summary">
-      <HeadlineFigures review={review} figures={numeric.figures} />
-    </Panel>
-  );
-}
-
-function WeeklySections({ review }: Readonly<{ review: WeeklyReview }>) {
-  const { before, beside, after } = reportSections(review);
-  return (
     <>
-      {before.map(drawn)}
-      {beside.length > 0 && (
-        <div className="brief-report-columns">{beside.map(drawn)}</div>
+      {/* The week's outcomes once, at the head of the report. */}
+      <Panel className="brief-report-summary">
+        <HeadlineFigures review={review} figures={numeric.figures} />
+      </Panel>
+      {reportSections(review).map((section) =>
+        section.icon ? (
+          <ReportCard
+            key={section.key}
+            icon={section.icon}
+            title={t(section.title)}
+            aside={section.aside}
+            footer={section.footer}
+          >
+            {section.body}
+          </ReportCard>
+        ) : (
+          <section key={section.key}>{section.body}</section>
+        ),
       )}
-      {after.map(drawn)}
     </>
-  );
-}
-
-const drawn = ({ key, ...section }: Section) => (
-  <ReportSection key={key} {...section} />
-);
-
-function ReportSection({ title, body, ...rest }: Omit<Section, "key">) {
-  const t = useT();
-  return (
-    <ReportCard title={t(title)} {...rest}>
-      {body}
-    </ReportCard>
   );
 }
 
 type Section = Readonly<{
   key: string;
   title: MessageKey;
+  // A section that brings its own card, as the plan does, has none.
+  icon?: Glyph;
   aside?: ReactNode;
   footer?: ReactNode;
   body: ReactNode;
@@ -219,10 +220,10 @@ type Section = Readonly<{
 
 /**
  * The sections this week has something to say in, in reading order: what
- * happened, what it taught, then the week ahead and the full record. A section
+ * happened, the full record, what it taught, then the week ahead. A section
  * with nothing in it is left out.
  */
-function reportSections(review: WeeklyReview) {
+function reportSections(review: WeeklyReview): readonly Section[] {
   const numeric = weeklyNumericStatus(
     review.numeric_summary,
     review.leads_withheld,
@@ -233,38 +234,43 @@ function reportSections(review: WeeklyReview) {
   // Absent on an older review and for a reader who may not read activities.
   const days = review.daily_activity;
   const optional = (when: unknown, section: Section) => (when ? [section] : []);
-  const before = [
+  return [
     ...optional(closed.length > 0, {
       key: "closed",
+      icon: Check,
       title: "brief.report.chapter.closed",
       aside: <ClosedTotal review={review} />,
-      body: <ClosedDeals deals={closed} />,
+      body: <ClosedDeals review={review} deals={closed} />,
     }),
     ...optional(moved.length > 0, {
       key: "movement",
+      icon: TrendingUp,
       title: "brief.report.chapter.movement",
       // The lines are capped for reading; the frozen count is complete.
       aside: <MovedCount count={review.counts.deals_moved} />,
       body: <MovedDeals deals={moved} />,
     }),
-  ];
-  const beside = [
-    ...optional(days, {
-      key: "activity",
-      title: "brief.weekly.activity.title",
-      aside: <ActivityTotal days={days ?? []} />,
-      body: <WeekActivity days={days ?? []} />,
-    }),
+    ...(days
+      ? [
+          {
+            key: "activity",
+            icon: Activity,
+            title: "brief.weekly.activity.title",
+            aside: <ActivityTotal days={days} />,
+            body: <WeekActivity days={days} />,
+          } satisfies Section,
+        ]
+      : []),
     ...optional(learnings?.items.length, {
       key: "observations",
+      icon: SparksGlyph,
       title: "brief.report.chapter.observations",
-      aside: <AiAssisted />,
+      aside: <AiTag />,
       body: <LearningsPanel learnings={learnings} />,
     }),
-  ];
-  const after: readonly Section[] = [
     {
       key: "forecast",
+      icon: TrendingUp,
       title: "brief.report.chapter.forecast",
       body: (
         <PanelBody>
@@ -274,6 +280,7 @@ function reportSections(review: WeeklyReview) {
     },
     {
       key: "figures",
+      icon: Table2,
       title: "brief.report.chapter.figures",
       footer: (
         <FiguresFootnote partial={numeric.partial} basis={numeric.basis} />
@@ -281,17 +288,6 @@ function reportSections(review: WeeklyReview) {
       body: <FiguresBreakdown review={review} figures={numeric.figures} />,
     },
   ];
-  return { before, beside, after };
-}
-
-/** Who found it, as print: the mark and its word. */
-function AiAssisted() {
-  const t = useT();
-  return (
-    <span className="t-caption">
-      <SparksMark /> {t("aiBadge.assisted")}
-    </span>
-  );
 }
 
 /** Whether the week carries a scorecard with a block to show. */
