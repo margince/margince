@@ -537,6 +537,14 @@ func TestOnlyTheBuyersMatchingDeferredRequestCanWait(t *testing.T) {
 	if got.CountsForToday || got.Action != nil || got.Due != nil || got.Sentence.Text != "Wait until tomorrow." || got.State != commonapi.HomeDealRowStateWaiting {
 		t.Fatalf("buyer deferred the request: %+v", got)
 	}
+	waiting := briefapi.WorklistItem{Id: mail.String(), Source: sourceWaiting, Subject: &commonapi.AttentionSubject{Id: id, Type: subjectDeal}}
+	other := waiting
+	other.Id = openapi_types.UUID{4}.String()
+	home := briefapi.HomeDeals{Deals: []commonapi.HomeDealRow{got}, OtherWork: []briefapi.WorklistItem{waiting, other}}
+	linkRequestTasks(&home, nil, time.UTC)
+	if len(home.OtherWork) != 1 || home.OtherWork[0].Id != other.Id {
+		t.Fatal("only the deferred email should leave the queue")
+	}
 	for _, change := range []func(*commonapi.HomeDealRow){
 		func(r *commonapi.HomeDealRow) { r.MoreRequests = 1 },
 		func(r *commonapi.HomeDealRow) { r.Source.Ref = &commonapi.AttentionSubject{Id: openapi_types.UUID{3}} },

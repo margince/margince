@@ -59,8 +59,30 @@ const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 
 // Use only on review prose. A month without a year needs a date cue to avoid changing names.
 export function reviewDates(text: string, locale: Locale) {
-  if (locale === "en") return text;
-  return text.replace(
+  function localDate(
+    whole: string,
+    year: string | undefined,
+    month: number,
+    day: string,
+    prefix?: string,
+  ) {
+    const date = new Date(Date.UTC(Number(year ?? 2000), month, Number(day)));
+    if (date.getUTCMonth() !== month) return whole;
+    const local = dateTimeFormat(locale, {
+      timeZone: UTC_ZONE,
+      day: "numeric",
+      month: locale === "de" ? "long" : "short",
+      year: year ? "numeric" : undefined,
+    }).format(date);
+    return prefix ? prefix + " " + local : local;
+  }
+  const dated = text.replace(
+    /\b([12]\d{3})-(0[1-9]|1[012])-(0[1-9]|[12]\d|3[01])\b/gu,
+    (whole, year: string, month: string, day: string) =>
+      localDate(whole, year, Number(month) - 1, day),
+  );
+  if (locale === "en") return dated;
+  return dated.replace(
     /\b(?:(am|dem|bis zum|zum|vom) )?([1-9]|[12]\d|3[01])(?:\.(?! [A-Z][a-z]{2}\.))? ([A-Z][a-z]{2})(?: ([12]\d{3}))?\b/gu,
     (
       whole,
@@ -72,15 +94,7 @@ export function reviewDates(text: string, locale: Locale) {
       if (!year && (!prefix || locale !== "de")) return whole;
       const month = months.indexOf(short);
       if (month < 0) return whole;
-      const date = new Date(Date.UTC(Number(year ?? 2000), month, Number(day)));
-      if (date.getUTCMonth() !== month) return whole;
-      const local = dateTimeFormat(locale, {
-        timeZone: UTC_ZONE,
-        day: "numeric",
-        month: locale === "de" ? "long" : "short",
-        year: year ? "numeric" : undefined,
-      }).format(date);
-      return prefix ? prefix + " " + local : local;
+      return localDate(whole, year, month, day, prefix);
     },
   );
 }
