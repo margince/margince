@@ -340,8 +340,11 @@ func TestRiskHistoryExpiryKeepsHomeAndItsPriorityOrder(t *testing.T) {
 	re, now, _, used, _ := reviewedMail(t)
 	write := reviewWriter(t, re)
 	write(`INSERT INTO deal_risk_day (id, local_day, day_start, day_end, judged_at, captured_by)
-		VALUES (@id, current_date-100, now()-interval '100 days', now()-interval '99 days',
-			now()-interval '100 days', 'system:test')`, pgx.NamedArgs{"id": ids.NewV7()})
+		VALUES (@id, @day, @start, @end, @start, 'system:test')`,
+		pgx.NamedArgs{
+			"id": ids.NewV7(), "day": now.AddDate(0, 0, -100),
+			"start": now.AddDate(0, 0, -100), "end": now.AddDate(0, 0, -99),
+		})
 	svc := compose.NewRetentionServiceFor(re.DB(), nil, slog.Default())
 	if err := svc.EvaluateInstallation(principal.SystemActing(re.wsCtx, "system")); err != nil {
 		t.Fatal(err)
