@@ -241,10 +241,8 @@ func attachCompanyDomains(ctx context.Context, tx pgx.Tx, companies []companiesa
 			o.Domains = &[]companiesapi.CompanyDomain{}
 		}
 		*o.Domains = append(*o.Domains, d)
-		// website_url is DERIVED, never stored (ADR-0085): the primary domain
-		// row is the canonical fact and a second column for it would be the
-		// duplication that decision closes. The query already orders primary
-		// first, so the first row for a company is the one to render.
+		// website_url is derived from the primary domain row and never stored
+		// (ADR-0085). The query orders that row first.
 		if o.WebsiteUrl == nil && d.IsPrimary {
 			website := "https://" + d.Domain
 			o.WebsiteUrl = &website
