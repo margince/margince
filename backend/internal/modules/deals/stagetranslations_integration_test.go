@@ -9,8 +9,11 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
 
 // A stage carries its name per UI language. A names-only save is audited, a
@@ -59,5 +62,25 @@ func TestAStageNamesItselfPerLanguage(t *testing.T) {
 	var refused *labeltranslation.Error
 	if _, err := e.store.UpdateStage(ctx, id, UpdateStageInput{NameTranslations: map[string]string{"fr": "Gagné"}}); !errors.As(err, &refused) {
 		t.Errorf("a language the UI does not ship answered %v, want the translation refusal", err)
+	}
+}
+
+func TestHomeUsesTheReadersStageLabel(t *testing.T) {
+	t.Parallel()
+	e := setupConfigEnv(t)
+	stage := openStage(t, e, SemanticOpen)
+	deal := seedDealInStage(t, e, stage)
+	if _, err := e.store.UpdateStage(e.as(), stage, UpdateStageInput{NameTranslations: map[string]string{"de": "Angebot", "vi": "Báo giá"}}); err != nil {
+		t.Fatal(err)
+	}
+	ctx := systemtext.WithLocale(e.asDealWriter(), "vi")
+	var row *HomeDeal
+	err := e.store.Tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		row, err = e.store.HomeDealTx(ctx, tx, e.admin, "EUR", deal.UUID)
+		return err
+	})
+	if err != nil || row == nil || row.StageLabel != "Báo giá" {
+		t.Fatalf("reader's stage: %+v, %v", row, err)
 	}
 }

@@ -3,6 +3,8 @@
 
 import { dateTimeFormat } from "../format/formatters";
 import { UTC_ZONE } from "../format/timezone";
+import type { Locale } from "../i18n";
+import type { HomeDealRow } from "./homedeals";
 
 // Drop only complete stock lines from older reviews. A qualification or a date can change an instruction.
 const internal = [
@@ -53,25 +55,91 @@ export function reviewCopy(
   return title === kept ? prefix + kept : title;
 }
 
-// Only normalize dates embedded in German model prose. Quotes and seller notes are verbatim.
-export function germanReviewDates(text: string) {
-  const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
-  return text.replace(
-    /\b(am|dem|bis zum|zum|vom) ([1-9]|[12]\d|3[01]) ([A-Z][a-z]{2})\b/gu,
-    (whole, prefix: string, day: string, short: string) => {
+const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+
+// Use only on review prose. A month without a year needs a date cue to avoid changing names.
+export function reviewDates(text: string, locale: Locale) {
+  function localDate(
+    whole: string,
+    year: string | undefined,
+    month: number,
+    day: string,
+    prefix?: string,
+  ) {
+    const date = new Date(Date.UTC(Number(year ?? 2000), month, Number(day)));
+    if (date.getUTCMonth() !== month) return whole;
+    const local = dateTimeFormat(locale, {
+      timeZone: UTC_ZONE,
+      day: "numeric",
+      month: locale === "de" ? "long" : "short",
+      year: year ? "numeric" : undefined,
+    }).format(date);
+    return prefix ? prefix + " " + local : local;
+  }
+  const dated = text.replace(
+    /\b([12]\d{3})-(0[1-9]|1[012])-(0[1-9]|[12]\d|3[01])\b/gu,
+    (whole, year: string, month: string, day: string) =>
+      localDate(whole, year, Number(month) - 1, day),
+  );
+  if (locale === "en") return dated;
+  return dated.replace(
+    /\b(?:(am|dem|bis zum|zum|vom) )?([1-9]|[12]\d|3[01])(?:\.(?! [A-Z][a-z]{2}\.))? ([A-Z][a-z]{2})(?: ([12]\d{3}))?\b/gu,
+    (
+      whole,
+      prefix: string | undefined,
+      day: string,
+      short: string,
+      year: string | undefined,
+    ) => {
+      if (!year && (!prefix || locale !== "de")) return whole;
       const month = months.indexOf(short);
       if (month < 0) return whole;
-      const date = new Date(Date.UTC(2000, month, Number(day)));
-      if (date.getUTCMonth() !== month) return whole;
-      return (
-        prefix +
-        " " +
-        dateTimeFormat("de", {
-          timeZone: UTC_ZONE,
-          day: "numeric",
-          month: "long",
-        }).format(date)
-      );
+      return localDate(whole, year, month, day, prefix);
     },
   );
+}
+
+export function dealText({ sentence, source }: HomeDealRow, locale: Locale) {
+  return sentence.made_by === "model" && sentence.text !== source.task_title
+    ? reviewDates(sentence.text, locale)
+    : sentence.text;
+}
+
+export function dealReviewWords(
+  row: HomeDealRow,
+  locale: Locale,
+): string | undefined {
+  const { sentence } = row;
+  const text =
+    sentence.made_by === "model"
+      ? reviewCopy(sentence.text, undefined, row.company?.name)
+      : sentence.text;
+  if (!text) return row.source.task_title;
+  // The live due time outlasts the relative date written in the brief.
+  if (
+    row.state === "scheduled" &&
+    row.due &&
+    row.source.kind === "meeting" &&
+    row.sentence.made_by === "rule" &&
+    !row.pause_ends_at
+  )
+    return undefined;
+  // The dated source and Review chip already explain the action.
+  if (
+    row.state === "review" &&
+    row.source.kind === "review" &&
+    row.source.at &&
+    row.source.activity_kind &&
+    !row.pause_ends_at &&
+    row.sentence.made_by === "rule"
+  )
+    return undefined;
+  const task = row.source.task_title;
+  if (task === text) return task;
+  if (sentence.made_by === "model") {
+    const local = reviewDates(text, locale);
+    return !task || row.private_check ? local : `${task} · ${local}`;
+  }
+  if (!task) return text;
+  return row.pause_ends_at ? `${task} · ${text}` : task;
 }

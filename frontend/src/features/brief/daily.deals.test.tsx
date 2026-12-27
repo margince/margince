@@ -9,7 +9,7 @@ import { wholeEnd } from "../../design-system/voiceend";
 import { translate } from "../../i18n";
 import { en } from "../../i18n/en";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
-import { germanReviewDates } from "../../lib/reviewcopy";
+import { reviewDates } from "../../lib/reviewcopy";
 import { removeStored, STORAGE_KEYS } from "../../lib/storage";
 import { render } from "../../testing/brief.testkit";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
@@ -469,10 +469,15 @@ it("does not infer a past close from the reader's clock", () => {
 });
 
 it("spells out dated German review text and leaves ambiguous names alone", () => {
-  expect(germanReviewDates("Angebot vor dem 27 Dec. Treffen am 3 Mar.")).toBe(
+  expect(reviewDates("Angebot vor dem 27 Dec. Treffen am 3 Mar.", "de")).toBe(
     "Angebot vor dem 27. Dezember. Treffen am 3. März.",
   );
-  expect(germanReviewDates("Sam May am 31 Feb.")).toBe("Sam May am 31 Feb.");
+  expect(reviewDates("Gọi ngày 2026-12-31.", "vi")).toBe(
+    "Gọi ngày 31 thg 12, 2026.",
+  );
+  const local = "Termin am 3. Apr. 2026, am 3. Nov. anrufen.";
+  expect(reviewDates(local, "de")).toBe(local);
+  expect(reviewDates("Sam May am 31 Feb.", "de")).toBe("Sam May am 31 Feb.");
 });
 
 it("shows the reason for a matching headline and keeps contact dates in the details", async () => {
@@ -561,6 +566,14 @@ it("formats paused request dates and includes a shared reason only once", () => 
     "Lieferung am 12. Dezember bestätigen. Der Kunde hat am 11. Dezember zugesagt.",
   );
   expect(copy.said.plain).toBeUndefined();
+  const taskTitle = dealCopy(
+    { ...row, source: { kind: "task", task_title: headline } },
+    words,
+    priorities,
+  );
+  expect(taskTitle.said.said).toBe(
+    "Lieferung am 12 Dec bestätigen. Der Kunde hat am 11. Dezember zugesagt.",
+  );
   const quoted = dealCopy(
     {
       ...row,
@@ -600,4 +613,16 @@ it("shows an unranked task in Other work only when its request falls outside the
   const more = homeDeals([...earlier, { ...row, rank: 6 }], [item]);
   rerender(<DailyOther tasks={tasks} data={more} read={read} />);
   expect(screen.getByText(en["daily.other.title"])).toBeTruthy();
+});
+
+it("formats dated review prose in Vietnamese without guessing incomplete dates", () => {
+  expect(reviewDates("Gọi trước 29 Dec 2026.", "vi")).toBe(
+    "Gọi trước 29 thg 12, 2026.",
+  );
+  expect(reviewDates("Sam May, 29 Feb 2025, 2 May", "vi")).toBe(
+    "Sam May, 29 Feb 2025, 2 May",
+  );
+  expect(reviewDates("Call by 29 Dec 2026.", "en")).toBe(
+    "Call by 29 Dec 2026.",
+  );
 });

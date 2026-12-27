@@ -53,13 +53,13 @@ export function homeRowHead(
   words: RowWords,
 ): DealStandingHead {
   const said = besideTheTask(row);
-  const { quote, plain } = said ? dealWords(said, words.t) : {};
+  const { quote, plain } = said ? dealWords(said, words.t, words.locale) : {};
   return {
     ...head,
     verdict: {
       word: dealStateWord(row, words.t),
       tone: displayState(row) === "act_now" ? "warning" : "neutral",
-      sentence: (said && dealSentence(said, words.t)) || null,
+      sentence: (said && dealSentence(said, words.t, words.locale)) || null,
       typed: Boolean(quote || plain),
     },
     // The count of sources is the card's own call's, which this row replaces.
