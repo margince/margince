@@ -65,8 +65,7 @@ services:
       MARGINCE_OWNER_DSN: postgres://margince_owner:${MARGINCE_OWNER_PW:?set MARGINCE_OWNER_PW in .env}@db:5432/margince
       MARGINCE_ADMIN_PASSWORD: ${MARGINCE_ADMIN_PASSWORD:-}
       MARGINCE_CONFIG: /app/config/margince.yaml
-      # The front server, and a TLS proxy on another host when .env names it.
-      MARGINCE_TRUSTED_PROXIES: ${MARGINCE_SUBNET:-10.231.0.0/24}${MARGINCE_TRUSTED_PROXIES:+,${MARGINCE_TRUSTED_PROXIES}}
+      MARGINCE_TRUSTED_PROXIES: ${MARGINCE_SUBNET:-10.231.0.0/24}
     volumes:
       - ./margince.yaml:/app/config/margince.yaml:ro
     depends_on:

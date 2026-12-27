@@ -36,12 +36,8 @@ from the data: [back-up-an-installation.md](back-up-an-installation.md).
 
 `MARGINCE_PORT` is plain HTTP, and Compose opens it on every address of the host. Set it before the
 first start, so that only the TLS proxy can reach it. On the same host, set
-`MARGINCE_PORT=127.0.0.1:8080`. On another host, block that port for any address but the proxy's, and
-set `MARGINCE_TRUSTED_PROXIES` in `.env` to the proxy's address. Otherwise every client behind the
-proxy shares one sign-in limit, and one of them can use it up for all. The proxy must send
-`X-Forwarded-For`.
-
-To try Margince on this machine alone, set `MARGINCE_PORT=127.0.0.1:8080` and
+`MARGINCE_PORT=127.0.0.1:8080`. On another host, block that port for any address but the proxy's. To
+try Margince on this machine alone, set `MARGINCE_PORT=127.0.0.1:8080` and
 `MARGINCE_PUBLIC_BASE_URL=http://localhost:8080`, with the port `MARGINCE_PORT` names. That is
 enough until you set up email.
 

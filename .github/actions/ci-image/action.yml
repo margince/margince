@@ -39,35 +39,17 @@ runs:
         repo="ghcr.io/${OWNER,,}/ci"
         echo "repo=$repo" >> "$GITHUB_OUTPUT"
         echo "ref=$repo:$tag" >> "$GITHUB_OUTPUT"
-        echo "hash=$tag" >> "$GITHUB_OUTPUT"
         echo "CI image inputs hash to $tag"
-
-    # Any run of this repository that may write packages can move a tag, so no
-    # run takes its image from the registry by name. The digest comes from the
-    # Actions cache, which a run reads only from its own ref, its base and the
-    # default branch: a pull request cannot write what main or develop reads.
-    - name: Restore the digest built for these inputs
-      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ${{ runner.temp }}/ci-image-digest
-        key: ci-image-digest-${{ steps.tag.outputs.hash }}
 
     # The jobs pull anonymously, as a `container:` with no credentials does, so
     # the lookup does too: an image only a logged-in client can see is one no
     # job here can start in.
-    - name: Check the image can still be pulled
+    - name: Look the image up
       id: lookup
       shell: bash
       env:
-        REPO: ${{ steps.tag.outputs.repo }}
-      run: |
-        set -euo pipefail
-        file="$RUNNER_TEMP/ci-image-digest/digest"
-        if [ -f "$file" ]; then
-          scripts/ci-image-digest.sh "$REPO@$(cat "$file")" >> "$GITHUB_OUTPUT"
-        else
-          echo "digest=" >> "$GITHUB_OUTPUT"
-        fi
+        REF: ${{ steps.tag.outputs.ref }}
+      run: scripts/ci-image-digest.sh "$REF" >> "$GITHUB_OUTPUT"
 
     - name: Log in to the registry
       if: steps.lookup.outputs.digest == '' && inputs.push == 'true'
@@ -77,14 +59,18 @@ runs:
         ACTOR: ${{ github.actor }}
       run: echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
 
-    # No registry layer cache: whoever can push the image can plant layers in
-    # it. The digest is the build's own, not a second reading of the tag.
+    # A build runs when an input moved, and on every run that may push while
+    # the package can be pulled only with a login. The layer cache under the
+    # `buildcache` tag lets a build that changed one input skip the others: the
+    # apt layer comes first, so a tools or pnpm change keeps it. A cached layer
+    # was built from the same Dockerfile lines and the same pins. The registry
+    # cache needs BuildKit in a container, which runs a pinned BuildKit image.
     - name: Build and push the image
-      id: build
       if: steps.lookup.outputs.digest == '' && inputs.push == 'true'
       shell: bash
       env:
         REF: ${{ steps.tag.outputs.ref }}
+        REPO: ${{ steps.tag.outputs.repo }}
         SOURCE: ${{ github.server_url }}/${{ github.repository }}
       run: |
         set -euo pipefail
@@ -92,30 +78,19 @@ runs:
           --driver-opt image=moby/buildkit:v0.34.2@sha256:c5f8862f52499773af85bc07695b2379ef08e8002352b0df2c4864c91d78dabe
         docker buildx build --platform linux/amd64 \
           --label "org.opencontainers.image.source=$SOURCE" \
-          --metadata-file "$RUNNER_TEMP/ci-image-build.json" \
+          --cache-from "type=registry,ref=$REPO:buildcache" \
+          --cache-to "type=registry,ref=$REPO:buildcache,mode=max" \
           --tag "$REF" --push "$RUNNER_TEMP/ci-image"
         docker buildx rm ci-image
         docker logout ghcr.io
-        digest="$(jq -r '."containerimage.digest"' "$RUNNER_TEMP/ci-image-build.json")"
-        mkdir -p "$RUNNER_TEMP/ci-image-digest"
-        echo "$digest" > "$RUNNER_TEMP/ci-image-digest/digest"
-        echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
     - name: Look the pushed image up
       id: pushed
       if: steps.lookup.outputs.digest == '' && inputs.push == 'true'
       shell: bash
       env:
-        REPO: ${{ steps.tag.outputs.repo }}
-        BUILT: ${{ steps.build.outputs.digest }}
-      run: scripts/ci-image-digest.sh "$REPO@$BUILT" >> "$GITHUB_OUTPUT"
-
-    - name: Save the digest for later runs
-      if: steps.pushed.outputs.digest != ''
-      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ${{ runner.temp }}/ci-image-digest
-        key: ci-image-digest-${{ steps.tag.outputs.hash }}
+        REF: ${{ steps.tag.outputs.ref }}
+      run: scripts/ci-image-digest.sh "$REF" >> "$GITHUB_OUTPUT"
 
     # A digest, never a tag: the tag is ours to push again, the digest names
     # these bytes. check-image-pins.sh admits the job output on that promise.
