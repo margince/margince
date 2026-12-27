@@ -60,6 +60,7 @@ var companyGate = objectGate{
 // than in the gated set: removing the company condition could only WIDEN the
 // result the caller already sees.
 var predicateCompanyReads = gatekit.Waive(map[string]string{
+	"internal/modules/contacts/companydomain.go:requireOwnDomainAuthority":            "an EXISTS on is_anchor that decides which extra grant a domain write needs; it returns no company value",
 	"internal/modules/contacts/signaturedetails.go:fillEmployerStreetTx":              "the signature pass matches the name a signature states against the signer's current employers to pick the one whose street it may fill. Only that company id leaves the statement, and it reaches the write, never a reader",
 	"internal/modules/contacts/signaturedetails.go:companyShowsSignerStreetTx":        "asks, after holding the company's write authority, whether the company shows the street this contact's signature filled. Only that yes or no leaves the statement",
 	"internal/modules/contacts/signaturedetails.go:fillCompanyStreetTx":               "asks, after holding the company's write authority, whether a colleague's edit ever named its address, so a signature never refills a decided street. Only that yes or no leaves the statement",

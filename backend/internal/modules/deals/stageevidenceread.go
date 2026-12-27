@@ -254,6 +254,10 @@ func scanEvidence(row scannable) (dealsapi.StageEvidence, error) {
 		out.RefutedBy = &id
 	}
 	out.Version = &version
+	// A quotation is the source's own text, so it goes with the source.
+	if out.SourceMissing {
+		out.Snippet = nil
+	}
 	return out, nil
 }
 

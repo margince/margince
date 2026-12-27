@@ -13,6 +13,7 @@ package graphcal
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -200,8 +201,8 @@ func (a *httpAPI) walk(ctx context.Context, accessToken, startURL string) ([][]b
 	var events [][]byte
 	next := startURL
 	for next != "" {
-		var page deltaPage
-		if err := a.get(ctx, accessToken, next, &page); err != nil {
+		page, err := a.page(ctx, accessToken, next)
+		if err != nil {
 			return nil, "", err
 		}
 		for _, item := range page.Value {
@@ -241,15 +242,37 @@ func (a *httpAPI) checkContinuation(link string) error {
 	return nil
 }
 
-// get performs an authorized GET and JSON-decodes into out, mapping a non-2xx
-// onto the shared connector vocabulary. A 410 is the expired delta.
-func (a *httpAPI) get(ctx context.Context, accessToken, fullURL string, out *deltaPage) error {
+// errPageTooLong marks a page longer than the bytes read of it.
+var errPageTooLong = fmt.Errorf("graphcal: the delta page is too long: %w", ErrUnreachable)
+
+// page fetches one delta page, asking for fewer events each time the answer is
+// too long to read. Event bodies are whatever the inviter sent, and failing the
+// same page on every pull would stop the calendar. A single event gets the
+// larger bound, since no smaller request can carry it.
+func (a *httpAPI) page(ctx context.Context, accessToken, pageURL string) (deltaPage, error) {
+	var err error
+	for _, ask := range []struct{ events, limit int }{
+		{pageSize, maxPageLen}, {pageSize / 10, maxPageLen}, {1, maxSingleEventLen},
+	} {
+		var page deltaPage
+		err = a.get(ctx, accessToken, pageURL, ask.events, ask.limit, &page)
+		if !errors.Is(err, errPageTooLong) {
+			return page, err
+		}
+	}
+	return deltaPage{}, err
+}
+
+// get performs an authorized GET of at most events events in limit bytes and
+// JSON-decodes into out, mapping a non-2xx onto the shared connector
+// vocabulary. A 410 is the expired delta.
+func (a *httpAPI) get(ctx context.Context, accessToken, fullURL string, events, limit int, out *deltaPage) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fullURL, nil)
 	if err != nil {
 		return fmt.Errorf("graphcal: building request: %w", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+accessToken)
-	req.Header.Add("Prefer", "odata.maxpagesize="+strconv.Itoa(pageSize))
+	req.Header.Add("Prefer", "odata.maxpagesize="+strconv.Itoa(events))
 	// Ask for UTC rather than accepting whatever the mailbox is set to. Graph
 	// otherwise answers in the user's own zone and may name it with a WINDOWS
 	// id ("W. Europe Standard Time"), which Go's tzdata cannot resolve — and an
@@ -264,7 +287,7 @@ func (a *httpAPI) get(ctx context.Context, accessToken, fullURL string, out *del
 	//craft:ignore swallowed-errors best-effort close of the response body — the decoded result is what matters
 	defer func() { _ = resp.Body.Close() }()
 
-	body, readErr := io.ReadAll(io.LimitReader(resp.Body, maxPageLen))
+	body, readErr := io.ReadAll(io.LimitReader(resp.Body, int64(limit)+1))
 	// Classify on status first: a 429/401 must be honored even if the body read
 	// failed. Only on an otherwise-OK response does a read failure matter — a
 	// truncated-but-valid-JSON prefix must never pass as a complete page.
@@ -274,15 +297,21 @@ func (a *httpAPI) get(ctx context.Context, accessToken, fullURL string, out *del
 	if readErr != nil {
 		return fmt.Errorf("graphcal: reading response: %w", ErrUnreachable)
 	}
+	if len(body) > limit {
+		return errPageTooLong
+	}
 	if err := json.Unmarshal(body, out); err != nil {
 		return fmt.Errorf("graphcal: decoding response: %w", ErrUnreachable)
 	}
 	return nil
 }
 
-// maxPageLen bounds one delta page's bytes, so a provider answering with an
-// unbounded body cannot exhaust the worker's memory.
-const maxPageLen = 8 << 20 // 8 MiB
+// maxPageLen and maxSingleEventLen bound one delta page's bytes, so a provider
+// answering with an unbounded body cannot exhaust the worker's memory.
+const (
+	maxPageLen        = 8 << 20  // 8 MiB
+	maxSingleEventLen = 64 << 20 // 64 MiB
+)
 
 // classify maps a non-2xx calendar response onto the shared connector
 // vocabulary: 410 is the expired delta, 429 honors Retry-After, 401/403 parks

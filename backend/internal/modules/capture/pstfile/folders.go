@@ -103,6 +103,13 @@ func (r *Reader) loadFolders() error {
 				return damaged("folders", fmt.Sprintf("folder %#x appears twice in the tree", id))
 			}
 			seen[id] = true
+			// Every folder opened counts, mail or not, since opening is the cost.
+			if len(seen) > r.lim.MaxFolders+1 {
+				return fmt.Errorf("%w: more than %d folders", ErrTooLarge, r.lim.MaxFolders)
+			}
+			if err := r.overread(); err != nil {
+				return err
+			}
 			name, class, p, err := r.folderIdentity(id)
 			if err != nil {
 				return err
@@ -111,8 +118,8 @@ func (r *Reader) loadFolders() error {
 			if !mailClass(class) {
 				continue
 			}
-			if depth > r.lim.MaxDepth || len(r.folders) >= r.lim.MaxFolders {
-				return fmt.Errorf("%w: more than %d folders or %d levels", ErrTooLarge, r.lim.MaxFolders, r.lim.MaxDepth)
+			if depth > r.lim.MaxDepth {
+				return fmt.Errorf("%w: more than %d levels", ErrTooLarge, r.lim.MaxDepth)
 			}
 			count, err := r.messageCount(id)
 			if err != nil {

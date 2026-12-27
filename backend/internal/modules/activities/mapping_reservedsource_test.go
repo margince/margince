@@ -66,6 +66,24 @@ func TestActivityLogInputRefusesTheMailIdentity(t *testing.T) {
 	}
 }
 
+// Calendars, chat networks and units key their captures the way mail does, so
+// their names are refused too, for every writer on this wire.
+func TestActivityLogInputRefusesACaptureIdentity(t *testing.T) {
+	for _, system := range []string{"telegram", "whatsapp", "zalo_oa", "gcal", "graphcal", "ext:unit:chat"} {
+		reserved := system
+		req := activitiesapi.CreateActivityRequest{Source: "manual", Kind: "note", SourceSystem: &reserved, SourceId: new("1:2:3")}
+		for door, mapped := range map[string]func(activitiesapi.CreateActivityRequest) (LogActivityInput, error){
+			"client": LogActivityInputFrom, "importer": LogActivityInputFromImporter,
+		} {
+			_, err := mapped(req)
+			var refused *ReservedCaptureIdentityError
+			if !errors.As(err, &refused) || refused.System != system {
+				t.Errorf("[%s/%s] err = %v, want ReservedCaptureIdentityError", system, door, err)
+			}
+		}
+	}
+}
+
 // A STATED Message-ID is accepted, and that acceptance is correct.
 //
 // `rfc_message_id` carries no namespace guard. It is checked only for kind

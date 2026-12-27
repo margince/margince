@@ -26,12 +26,13 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
 
 // ChatCaptureSourceSystem keys a filed chat on the reading it was read by. A
 // second confirm of the same reading returns the activity the first one wrote.
-const ChatCaptureSourceSystem = "chat_screenshot"
+const ChatCaptureSourceSystem = provenance.ChatScreenshotSource
 
 // The fields a chat reading reports, in the order it is asked for them. The
 // reading in compose asks for them; the confirm here reads them back.

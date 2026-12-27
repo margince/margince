@@ -209,3 +209,44 @@ func scanCompany(row pgx.Row, active []fieldcatalog.Column, rung **string, extra
 	o.ImportedFrom = provenance.ImportedFrom(o.SourceSystem)
 	return o, nil
 }
+
+func attachCompanyDomains(ctx context.Context, tx pgx.Tx, companies []companiesapi.Company) error {
+	if len(companies) == 0 {
+		return nil
+	}
+	idx := make(map[openapi_types.UUID]*companiesapi.Company, len(companies))
+	companyIDs := make([]ids.UUID, len(companies))
+	for i := range companies {
+		idx[companies[i].Id] = &companies[i]
+		companyIDs[i] = ids.UUID(companies[i].Id)
+	}
+
+	rows, err := tx.Query(ctx,
+		`SELECT company_id, id, domain, is_primary, source, captured_by
+		 FROM company_domain WHERE company_id = ANY($1) AND archived_at IS NULL
+		 ORDER BY is_primary DESC, created_at`, companyIDs)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var companyID, domainID ids.UUID
+		var d companiesapi.CompanyDomain
+		if err := rows.Scan(&companyID, &domainID, &d.Domain, &d.IsPrimary, &d.Source, &d.CapturedBy); err != nil {
+			return err
+		}
+		d.Id = openapi_types.UUID(domainID)
+		o := idx[openapi_types.UUID(companyID)]
+		if o.Domains == nil {
+			o.Domains = &[]companiesapi.CompanyDomain{}
+		}
+		*o.Domains = append(*o.Domains, d)
+		// website_url is derived from the primary domain row and never stored
+		// (ADR-0085). The query orders that row first.
+		if o.WebsiteUrl == nil && d.IsPrimary {
+			website := "https://" + d.Domain
+			o.WebsiteUrl = &website
+		}
+	}
+	return rows.Err()
+}

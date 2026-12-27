@@ -11,6 +11,7 @@ package collections
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -100,12 +101,25 @@ func (s *Store) observedFor(ctx context.Context, summaries []*listSummary) error
 	if len(byID) == 0 {
 		return nil
 	}
+	withheld := map[string][]string{}
+	for entityType := range byType {
+		fields, err := s.withheldFilterFields(ctx, entityType)
+		if err != nil {
+			return err
+		}
+		withheld[entityType] = fields
+	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
 		if err := lastChecks(ctx, tx, byID); err != nil {
 			return err
 		}
 		for entityType, listIDs := range byType {
-			if err := pulses(ctx, tx, entityType, listIDs, byID); err != nil {
+			hidden, err := listsFilteringOn(ctx, tx, listIDs, withheld[entityType])
+			if err != nil {
+				return err
+			}
+			told := slices.DeleteFunc(listIDs, func(id ids.ListID) bool { return hidden[id] })
+			if err := pulses(ctx, tx, entityType, told, byID); err != nil {
 				return err
 			}
 		}
@@ -184,11 +198,15 @@ func (s *Store) joinedSinceVisit(ctx context.Context, l listRow) ([]ids.UUID, er
 	if l.ListType != listTypeDynamic || !ok || p.UserID == (ids.UUID{}) {
 		return nil, nil
 	}
+	withheld, err := s.withheldFilterFields(ctx, l.EntityType)
+	if err != nil {
+		return nil, err
+	}
 	var joined []ids.UUID
-	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var args []any
 		arg := func(v any) int { args = append(args, v); return len(args) }
-		visible, err := observedVisibleClause(ctx, l.EntityType, arg)
+		visible, err := listEventClause(ctx, tx, l, withheld, arg)
 		if err != nil {
 			return err
 		}

@@ -6,6 +6,7 @@ package webhooks
 import (
 	"context"
 	"net/url"
+	"strings"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -23,6 +24,22 @@ func forReader(ctx context.Context, s Subscription) Subscription {
 	s.TargetURL = targetOrigin(s.TargetURL)
 	s.BodyTemplate = nil
 	return s
+}
+
+// deliveryForReader is a delivery as its caller may see it. A stored transport
+// failure can quote the receiver's whole address, so a caller who could not
+// change the subscription sees only that the request failed.
+func deliveryForReader(ctx context.Context, d Delivery) Delivery {
+	if d.LastError == nil || auth.AllowsWrite(ctx, rbacObject, principal.ActionUpdate) {
+		return d
+	}
+	for _, prefix := range []string{buildFailedPrefix, requestFailedPrefix} {
+		if strings.HasPrefix(*d.LastError, prefix) {
+			cause := strings.TrimSuffix(prefix, ": ")
+			d.LastError = &cause
+		}
+	}
+	return d
 }
 
 // targetOrigin is the scheme and host of a receiver's address, with the user

@@ -250,9 +250,9 @@ func IsCaptureOnlyThread(provider, threadKey string) bool {
 	}
 	// Retained forwards used the source ID as their conversation key.
 	switch provider {
-	case "whatsapp", "zalo_oa":
+	case whatsappProvider, zaloProvider:
 		return strings.HasPrefix(threadKey, CaptureOnlyThreadScope+":")
-	case "telegram":
+	case telegramProvider:
 		_, rest, found := strings.Cut(threadKey, ":")
 		return found && strings.HasPrefix(rest, CaptureOnlyThreadScope+":")
 	default:

@@ -352,6 +352,12 @@ func TestSdrWaitingHandoffsNameNoColleagueSubmitterWhileIndividualPerformanceIsO
 	f.submitAs(t, e.Rep1, "Rep1's prospect")
 	f.at = f.at.Add(time.Hour)
 	f.submitAs(t, f.second, "Second SDR's prospect")
+	// A third SDR, so a reader on the team has two colleagues behind the rows.
+	third := e.seedID(t, `INSERT INTO app_user (id, email, display_name) VALUES ($1, 'third@forecast.test', 'Third SDR')`)
+	if _, err := e.owner.Exec(context.Background(), `INSERT INTO team_membership (team_id, user_id) VALUES ($1, $2)`, e.Team1, third); err != nil {
+		t.Fatal(err)
+	}
+	f.submitAs(t, third, "Third SDR's prospect")
 	e.showIndividualPerformance(t, false)
 	list := func(ctx context.Context) reportsapi.SdrWaitingHandoffPage {
 		kind := reportsapi.ListSdrWaitingHandoffsParamsScopeKindTeam
@@ -366,8 +372,8 @@ func TestSdrWaitingHandoffsNameNoColleagueSubmitterWhileIndividualPerformanceIsO
 		return out
 	}
 	page := list(f.as(f.manager))
-	if len(page.Rows) != 2 {
-		t.Fatalf("both prospects still wait: %+v", page.Rows)
+	if len(page.Rows) != 3 {
+		t.Fatalf("every prospect still waits: %+v", page.Rows)
 	}
 	for _, row := range page.Rows {
 		if row.SubmitterId != nil {
@@ -529,5 +535,33 @@ func TestSdrSummaryAnswersUpcomingMeetingsWithoutLeadRead(t *testing.T) {
 	}
 	if got.Handoffs != nil || got.HandoffsWithheld == nil || !*got.HandoffsWithheld || got.UpcomingMeetings == nil || got.UpcomingWindow == nil {
 		t.Fatalf("upcoming meetings stay and handoffs are named withheld: %+v", got)
+	}
+}
+
+// A list one colleague's rows make up is that colleague's figure, so it is
+// refused as the summary's total is.
+func TestSdrWaitingHandoffsRefuseARowSetOneColleagueMakesUp(t *testing.T) {
+	t.Parallel()
+	f := newSdrTeamFixture(t)
+	e := f.e
+	f.submitAs(t, f.second, "Second SDR's")
+	h := newSdrSummaryHandlers(InstallationDB(e.Pool), func() time.Time { return f.now })
+	kind := reportsapi.ListSdrWaitingHandoffsParamsScopeKindTeam
+	read := func() *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		h.ListSdrWaitingHandoffs(w, httptest.NewRequest(http.MethodGet, "/", nil).WithContext(f.as(e.Rep1)),
+			reportsapi.ListSdrWaitingHandoffsParams{ScopeKind: &kind, ScopeId: (*openapi_types.UUID)(&e.Team1)})
+		return w
+	}
+	if w := read(); w.Code != http.StatusOK {
+		t.Fatalf("with the switch on the team list = %d %s, want 200", w.Code, w.Body.String())
+	}
+	e.showIndividualPerformance(t, false)
+	w := read()
+	var problem struct {
+		Code string `json:"code"`
+	}
+	if w.Code != http.StatusForbidden || json.Unmarshal(w.Body.Bytes(), &problem) != nil || problem.Code != "individual_performance_off" {
+		t.Errorf("with the switch off the team list = %d %s, want 403 individual_performance_off", w.Code, w.Body.String())
 	}
 }

@@ -29,6 +29,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // sweepingEngine is the engine with no brain: these cases judge nothing, they
@@ -111,5 +112,35 @@ func TestABusinessDecisionMovesNoMail(t *testing.T) {
 		`SELECT count(*) FROM activity WHERE id = $1 AND archived_at IS NULL`, activityID); n != 1 {
 		t.Fatal("a `business` decision hid the sender's mail — the sweep is reading every " +
 			"override rather than the one that disowns a sender")
+	}
+}
+
+// A seat's keep_out destroys its own mail and leaves what only a colleague
+// imported.
+func TestAKeepOutDestroysOnlyTheDecidingSeatsMail(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	mine := seedCapturedMail(t, e, "prospect@newco.example", "my copy")
+	theirs := seedCapturedMail(t, e, "prospect@newco.example", "their copy")
+	for activityID, seat := range map[ids.UUID]ids.UUID{mine: e.Rep1, theirs: e.Rep2} {
+		e.WsExec(t, `INSERT INTO capture_import (activity_id, user_id, posture_at_import)
+			VALUES ($1, $2, 'classified')`, activityID, seat)
+	}
+	seedSenderOverride(t, e, e.Rep1, "prospect@newco.example", capture.OverrideKeepOut)
+
+	engine := sweepingEngine(e)
+	if err := engine.HideNoiseStragglersWorkspace(context.Background()); err != nil {
+		t.Fatalf("straggler sweep: %v", err)
+	}
+	backdateArchive(t, e, mine)
+	backdateArchive(t, e, theirs)
+	if err := engine.RedactNoiseWorkspace(context.Background(), capture.NoiseUndoWindow, 0); err != nil {
+		t.Fatalf("redaction sweep: %v", err)
+	}
+	if n := countIn(t, e, `SELECT count(*) FROM activity WHERE id = $1 AND body IS NULL AND subject IS NULL`, mine); n != 1 {
+		t.Error("the deciding seat's own mail was kept")
+	}
+	if n := countIn(t, e, `SELECT count(*) FROM activity WHERE id = $1 AND subject = 'their copy'`, theirs); n != 1 {
+		t.Error("one seat's decision destroyed mail only a colleague imported")
 	}
 }
