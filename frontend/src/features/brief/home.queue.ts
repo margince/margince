@@ -440,20 +440,43 @@ export function nextCommitment(
 
 // A promise names the contact who heard it. The next action can involve someone else.
 export function taskContactMode(data: HomeDeals | undefined, id: string) {
+  const task = currentRows(data?.other_work ?? []).find(
+    (row) => row.source === "task" && row.id === id,
+  );
+  // A saved position is not an instruction to check privately. The current
+  // buyer task still decides which actions the seller may take.
+  const liveResponse = data?.deals.some(
+    (row) =>
+      row.action?.kind === "open_task" &&
+      row.action.task_id === id &&
+      !row.private_check &&
+      !dealDeferred(row) &&
+      !row.source.delivery_issue &&
+      !row.not_right &&
+      row.counts_for_today &&
+      readersOwn(row) &&
+      task?.subject?.type === "deal" &&
+      task.subject.id === row.id &&
+      task.source_record?.type === "activity" &&
+      (task.task_type === "reply" || task.task_type === "reach_out") &&
+      !task.may_be_done &&
+      !task.request_check &&
+      ((row.source.kind === "request" &&
+        row.source.ref?.id === task.source_record.id) ||
+        (row.source.kind === "task" && row.source.ref?.id === id)),
+  );
   if (
     activeDecisions(data).some(
       (d) =>
         d.obligation === `activity:${id}` &&
         d.action === "check" &&
         (!d.priority_only ||
-          !data?.deals.some(
-            (row) => row.action?.task_id === id && row.separate_task,
-          )),
+          (!liveResponse &&
+            !data?.deals.some(
+              (row) => row.action?.task_id === id && row.separate_task,
+            ))),
     )
   )
     return "none";
-  const task = currentRows(data?.other_work ?? []).find(
-    (row) => row.source === "task" && row.id === id,
-  );
   return task?.promise_recipients?.length ? "menu" : undefined;
 }

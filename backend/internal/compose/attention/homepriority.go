@@ -13,6 +13,7 @@ import (
 	briefapi "github.com/margince/margince/backend/internal/contracts/brief"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
@@ -154,6 +155,52 @@ func dealRequestKeys(deals []commonapi.HomeDealRow, checks map[string]bool) map[
 		}
 	}
 	return requests
+}
+
+// A task can cite the buyer's message while a second task on the same deal
+// covers another promise. Only join the exact message and its response task.
+func linkRequestTasks(home *briefapi.HomeDeals, checks map[string]bool, loc *time.Location) {
+	deals := make(map[string]*commonapi.HomeDealRow)
+	for i := range home.Deals {
+		row := &home.Deals[i]
+		if needsReaderNow(*row) && row.Action != nil && row.NotRight == nil && row.Source.DeliveryIssue == nil &&
+			!checks["deal:"+row.Id.String()] && (row.PrivateCheck == nil || !*row.PrivateCheck) {
+			deals[row.Id.String()] = row
+		}
+	}
+	covered := map[string]string{}
+	for _, item := range home.OtherWork {
+		if item.Source != sourceTask || item.Batch != nil || item.Subject == nil || item.Subject.Type != "deal" ||
+			item.SourceRecord == nil || item.SourceRecord.Type != "activity" || item.MayBeDone != nil || item.RequestCheck != nil ||
+			item.TaskType == nil || (*item.TaskType != commonapi.TaskTypeReply && *item.TaskType != commonapi.TaskTypeReachOut) ||
+			!DueOnHomeDay(item, home.AsOf, loc) {
+			continue
+		}
+		deal := deals[item.Subject.Id.String()]
+		if deal == nil {
+			continue
+		}
+		a := deal.Action
+		if a.Kind == commonapi.HomeDealActionKindCreateTask && a.TaskId == nil && deal.Source.Kind == commonapi.HomeDealSourceKindRequest &&
+			deal.Source.Ref != nil && deal.Source.Ref.Id == item.SourceRecord.Id {
+			id, err := ids.Parse(item.Id)
+			if err != nil || id == (ids.UUID{}) {
+				continue
+			}
+			action := *a
+			action.Kind = commonapi.HomeDealActionKindOpenTask
+			action.Label.Verb = string(action.Kind)
+			action.TaskId, action.TaskSubject = optionalID(id), item.Title
+			deal.Action = &action
+		}
+		if MayCarryConversation(*deal) && deal.Action.TaskId.String() == item.Id {
+			covered[item.SourceRecord.Id.String()] = deal.Id.String()
+		}
+	}
+	home.OtherWork = slices.DeleteFunc(home.OtherWork, func(item briefapi.WorklistItem) bool {
+		return item.Source == sourceWaiting && item.Subject != nil && item.Subject.Type == "deal" &&
+			!pinnedWork(item) && covered[item.Id] == item.Subject.Id.String()
+	})
 }
 
 // A waiting message can also be the request on a deal. A pinned lead task

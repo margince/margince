@@ -54,6 +54,9 @@ WITH counts(name,actual,wanted) AS (
     ('buyer teams',(SELECT count(DISTINCT deal_id) FROM relationship WHERE role='champion'),250),
     ('allocated deal totals',(SELECT count(*) FROM deal d WHERE d.amount_minor=(
       SELECT sum(amount_minor) FROM deal_product p WHERE p.deal_id=d.id)),250),
+    ('buyer tasks with the original email',(SELECT count(*) FROM activity t
+      JOIN activity m ON m.id=t.source_activity_id AND m.kind='email' AND m.direction='inbound'
+      WHERE t.source_system='edition' AND t.kind='task' AND t.source_id IN ('task2','task705','task706','task710','task712')),5),
     ('open presenter tasks',(SELECT count(*) FROM activity a JOIN app_user u ON u.id=a.assignee_id
       WHERE a.source_system='edition' AND a.kind='task' AND NOT a.is_done
       AND u.email='admin@demo.test'),13),

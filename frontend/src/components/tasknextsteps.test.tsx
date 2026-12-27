@@ -87,3 +87,29 @@ it("a task to do has no step: Done is the whole of it", async () => {
   expect(screen.queryByRole("button")).toBeNull();
   expect(screen.queryByRole("link")).toBeNull();
 });
+
+it.each([
+  "Call Alice about the rollout",
+  "Alice zum Rollout anrufen",
+  "Gọi Alice về triển khai",
+])("a callback requested by email offers the call for %s", async (subject) => {
+  show(
+    {
+      ...TASK,
+      subject,
+      task_type: "reach_out",
+      reply_channel: "email",
+      email_target: { entity_type: "contact", entity_id: "c-1" },
+    },
+    {
+      "GET /contacts/c-1": () =>
+        jsonResponse({
+          id: "c-1",
+          full_name: "Alice Brandt",
+          phones: [{ phone: "+12025550141", is_primary: true }],
+        }),
+    },
+  );
+  expect(await screen.findByText(en["record.verb.call"])).toBeTruthy();
+  expect(screen.queryByText(en["task.next.draftEmail"])).toBeNull();
+});

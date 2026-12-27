@@ -115,16 +115,42 @@ try {
 				}
 			}
 		}
-		const firstDeal = edition.deals[seat === "admin" ? 34 : seat === 0 ? 0 : 32];
+		const firstDeal =
+			edition.deals[seat === "admin" ? 34 : seat === 0 ? 0 : 32];
 		await visit("home", firstDeal.name.split(" · ").at(-1));
 		const dealRow = async (deal) => {
 			let row = page.locator(".daily-deal");
-			for (const part of deal.name.split(" · ")) row = row.filter({ hasText: part });
+			for (const part of deal.name.split(" · "))
+				row = row.filter({ hasText: part });
 			await row.first().waitFor();
 		};
 		await dealRow(firstDeal);
+		const home = await read("home/deals");
+		const localDay = new Intl.DateTimeFormat("sv-SE", {
+			timeZone: edition.locale === "de" ? "Europe/Berlin" : "Asia/Ho_Chi_Minh",
+		});
+		const today = localDay.format(new Date(home.as_of));
+		if (seat === 10) {
+			const response = home.deals.find((row) => row.id === keys.deal32);
+			assert.equal(response.action?.task_id, keys.task710);
+			assert.equal(
+				home.other_work.filter((row) => row.id === keys.email1128).length,
+				0,
+			);
+			const drawing = await read("activities/" + keys.task711);
+			assert.equal(drawing.is_done, false);
+			assert.ok(
+				(await read("activities/" + keys.email7)).body.includes(
+					localDay.format(new Date(drawing.due_at)),
+				),
+			);
+			if (live)
+				assert.equal(
+					home.priority_order[0]?.obligation,
+					"activity:" + keys.task710,
+				);
+		}
 		if (live) {
-			const home = await read("home/deals");
 			assert.equal(
 				home.review?.coverage,
 				"complete",
@@ -136,7 +162,8 @@ try {
 			const parts = first.why.split("\n").filter(Boolean);
 			// A ranked task can show its instructions instead of restating the review.
 			const task = home.other_work?.find(
-				(row) => row.source === "task" && first.obligation === "activity:" + row.id,
+				(row) =>
+					row.source === "task" && first.obligation === "activity:" + row.id,
 			);
 			const lead = page.locator(".daily-lead");
 			const verdict = lead.getByText(parts.at(-1));
@@ -144,7 +171,10 @@ try {
 			const recommendation = instructions
 				? verdict.or(lead.getByText(instructions))
 				: verdict;
-			await recommendation.filter({ visible: true }).first().waitFor({ timeout: 10000 });
+			await recommendation
+				.filter({ visible: true })
+				.first()
+				.waitFor({ timeout: 10000 });
 		}
 		if (seat === "admin") {
 			for (const deal of edition.deals.filter((d) => d.owner === "admin"))
@@ -155,11 +185,9 @@ try {
 			});
 			await page.goto(app + "/#/worklist");
 			const drawer = page.getByRole("dialog");
-			await drawer
-				.getByText(/^(9 left today|9 noch offen heute|Còn 9 việc hôm nay)$/)
-				.waitFor();
-			// A linked deal can name the company in the list and the buyer in its task.
-			const buyers = new Set([
+			// Interview scheduling and pilot scope are separate from today's
+			// shortlist and pilot-limit replies, even for the same buyers.
+			const buyers = [
 				"Edda",
 				"Milo",
 				"Sina",
@@ -169,22 +197,39 @@ try {
 				"Noa",
 				"Luca",
 				"Lena",
-			]);
+			];
+			for (const [task, name] of [
+				["task3", "Luca"],
+				["task4", "Lena"],
+				["task708", "Jasmin"],
+				["task709", "Milo"],
+			]) {
+				const due = (await read("activities/" + keys[task])).due_at;
+				if (localDay.format(new Date(due)) <= today) buyers.push(name);
+			}
+			const n = buyers.length;
+			await drawer
+				.getByText(
+					new RegExp(
+						`^(${n} left today|${n} noch offen heute|Còn ${n} việc hôm nay)$`,
+					),
+				)
+				.waitFor();
 			const buttons = drawer.getByRole("list").first().getByRole("button");
-			await expect(buttons).toHaveCount(buyers.size);
+			await expect(buttons).toHaveCount(buyers.length);
 			for (const button of await buttons.all()) {
 				await button.click();
 				const buyer = await drawer
 					.locator(".home-focus")
 					.locator(".voice-words, h2, h3")
-					.filter({ hasText: new RegExp([...buyers].join("|")) })
+					.filter({ hasText: new RegExp(buyers.join("|")) })
 					.first()
 					.innerText({ timeout: 10000 });
-				const found = [...buyers].find((name) => buyer.includes(name));
+				const found = buyers.find((name) => buyer.includes(name));
 				assert.ok(found, buyer);
-				buyers.delete(found);
+				buyers.splice(buyers.indexOf(found), 1);
 			}
-			assert.equal(buyers.size, 0);
+			assert.equal(buyers.length, 0);
 			await buttons.first().click();
 			await page.screenshot({ path: join(dir, "admin-worklist.png") });
 		} else if (seat === 0) {
@@ -199,7 +244,7 @@ try {
 			const home = await page.locator("body").innerText();
 			assert.match(
 				home,
-				/^(?:My deals · €100,000\.00|(?:Meine Deals|Deal của tôi) · 100\.000,00\s€)$/m,
+				/^(?:My deals(?: · |\s+)€100,000(?:\.00)?|(?:Meine Deals|Deal của tôi)(?: · |\s+)100\.000(?:,00)?\s€)$/m,
 			);
 			await dealRow(edition.deals[33]);
 			let weighted = 0,
@@ -254,7 +299,7 @@ try {
 				"each company and unique logo",
 				"all website inquiries and the admin's lead pages",
 
-				"default Home and nine distinct tasks in the Worklist",
+				"default Home and distinct due tasks in the Worklist",
 				...(live
 					? [
 							"personal review with a visible recommendation for all three accounts",

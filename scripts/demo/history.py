@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 
 from conversations import BRIEFINGS, QUESTIONS, lead_mail
-from edition import LOCALES
+from edition import LOCALES, next_workday
 from work import WORK
 
 COUNTS = {"email": 6000, "message": 800, "meeting": 450, "call": 250, "task": 700 + len(WORK), "note": 600}
@@ -136,7 +136,7 @@ def _events(data, replay):
     promises = {
         2: (
             "Send Noa the annual subscription quote|Noa das Jahresangebot schicken|Gửi báo giá thuê bao năm cho Noa",
-            "Noa needs the price for 25 seats before tomorrow’s call. Include the annual total of €9,500.|Noa braucht vor dem morgigen Gespräch den Preis für 25 Plätze. Den Jahrespreis von 9.500 € angeben.|Noa cần giá cho 25 người dùng trước cuộc gọi ngày mai. Ghi rõ tổng phí năm là 9.500 €.",
+            "Noa needs the price for 25 seats before the call on {date}. Include the annual total of €9,500.|Noa braucht vor dem Gespräch am {date} den Preis für 25 Plätze. Den Jahrespreis von 9.500 € angeben.|Noa cần giá cho 25 người dùng trước cuộc gọi ngày {date}. Ghi rõ tổng phí năm là 9.500 €.",
         ),
         3: (
             "Confirm the interview dates with Luca|Interviewtermine mit Luca bestätigen|Xác nhận lịch phỏng vấn với Luca",
@@ -150,7 +150,7 @@ def _events(data, replay):
     for i in range(8):
         if i in promises:
             subject, body = promises[i]
-            task = activity("task", i, 40 + i, i - 2, tr(body), subject=tr(subject))
+            task = activity("task", i, 40 + i, i - 2, tr(body).format(date=at(i-1)), subject=tr(subject))
             yield dict(task, assignee="admin", task_type="reply")
             continue
         if i == 1:
@@ -187,7 +187,9 @@ def _events(data, replay):
     for index, (owner, target, offset, task_type, title, detail) in enumerate(WORK, count):
         lead = int(target[4:]) if target.startswith("lead") else None
         account = data["leads"][lead]["account"] if lead is not None else int(target[7:])
-        row = activity(kind, index, account, offset, tr(detail), subject=tr(title))
+        row = activity(kind, index, account, offset or 0, tr(detail), subject=tr(title))
+        if offset is None:
+            row["day"] = next_workday(day)
         yield dict(row, assignee=owner, lead=lead, task_type=task_type)
 
     greetings = {}

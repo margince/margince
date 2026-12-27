@@ -195,6 +195,14 @@ function typeWays(ways: Ways): readonly Way[] {
 function reachOutWays(ways: Ways): readonly Way[] {
   const { task, pending, phone } = ways;
   const target = task.email_target;
+  // An explicit callback task can originate in an email.
+  if (
+    (pending || phone) &&
+    /^(?:call |gọi |(?:ruf|rufe) .+ an[.!]?$)|^(?!.*\bnicht\b).+ anrufen[.!]?$/iu.test(
+      task.subject?.trim() ?? "",
+    )
+  )
+    return ["call"];
   if (task.reply_channel === "email" && target && !target.refusal) {
     return ["mail"];
   }

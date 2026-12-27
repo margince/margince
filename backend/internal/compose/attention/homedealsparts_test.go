@@ -219,3 +219,37 @@ func TestHomeGroupsOnlyTheWaitingMessageThatTheDealRepresents(t *testing.T) {
 		t.Fatalf("want the pin on the deal and the second mail separate, got %+v and %v", other, pins)
 	}
 }
+
+func TestHomeUsesTheReviewedResponseOnceAndKeepsTheDrawing(t *testing.T) {
+	deal, mail, answer, drawing := ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7()
+	task := briefapi.WorklistItem{Level: levelPromise, Source: sourceTask, Id: answer.String(), Subject: aboutRecord(subjectDeal, deal), SourceRecord: aboutRecord("activity", mail), TaskType: new(commonapi.TaskTypeReply), Urgent: new(true)}
+	promise := task
+	promise.Id, promise.SourceRecord = drawing.String(), aboutRecord("activity", ids.NewV7())
+	waiting := briefapi.WorklistItem{Source: sourceWaiting, Id: mail.String(), Subject: task.Subject, Consequence: buyerWaits, Level: levelWaiting}
+	row := commonapi.HomeDealRow{Id: openapi_types.UUID(deal), State: commonapi.HomeDealRowStateActNow, CountsForToday: true,
+		Action: &commonapi.HomeDealAction{Kind: commonapi.HomeDealActionKindCreateTask},
+		Source: commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindRequest, Ref: task.SourceRecord}}
+	home := briefapi.HomeDeals{Deals: []commonapi.HomeDealRow{row}, OtherWork: []briefapi.WorklistItem{waiting, promise, task},
+		Plan: &briefapi.HomePlan{Items: []briefapi.HomeDecision{{Obligation: workObligation(task), Action: briefapi.HomeDecisionActionAct}}}}
+	linkRequestTasks(&home, nil, time.UTC)
+	action := home.Deals[0].Action
+	if action.Kind != commonapi.HomeDealActionKindOpenTask || action.TaskId == nil || action.TaskId.String() != task.Id {
+		t.Fatalf("expected the existing answer task, got %+v", action)
+	}
+	counts := homeCounts(home.Deals, home.OtherWork, 0, nil, time.Time{}, time.UTC)
+	order := homeOrder(home)
+	if counts.WorkThrough != 2 || len(order) != 2 || order[0].Obligation != workObligation(task) || order[0].Origin != briefapi.HomePriorityRefOriginReviewed || order[1].Obligation != workObligation(promise) {
+		t.Fatalf("expected answer then drawing, got %v and %d items", order, counts.WorkThrough)
+	}
+	later := task
+	later.DueAt = new(time.Date(2030, 1, 2, 0, 0, 0, 0, time.UTC))
+	unrelated := task
+	unrelated.Subject = aboutRecord(subjectDeal, ids.NewV7())
+	for _, other := range []briefapi.WorklistItem{promise, later, unrelated} {
+		separate := briefapi.HomeDeals{Deals: []commonapi.HomeDealRow{row}, OtherWork: []briefapi.WorklistItem{waiting, other}}
+		linkRequestTasks(&separate, nil, time.UTC)
+		if separate.Deals[0].Action.TaskId != nil || len(separate.OtherWork) != 2 {
+			t.Fatalf("unrelated or later work hid a request: %v", other)
+		}
+	}
+}
