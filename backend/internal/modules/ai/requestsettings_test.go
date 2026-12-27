@@ -534,7 +534,7 @@ func TestTaskThinkingMatchesPreviewAndTheModelThatReadsTheThread(t *testing.T) {
 	}
 }
 
-func TestHomeThinkingFollowsTheBindingUnlessTheTaskWasPinned(t *testing.T) {
+func TestHomeThinkingDefaultsAndTaskOverrides(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
 		provider, model, bindingLevel, override, want string
@@ -542,12 +542,17 @@ func TestHomeThinkingFollowsTheBindingUnlessTheTaskWasPinned(t *testing.T) {
 		{providerAnthropic, "claude-sonnet-5-5", "", "", effortHigh},
 		{providerAnthropic, "claude-sonnet-5-5", "", effortLow, effortLow},
 		{providerGemini, geminiHelium, "", "", effortLow},
+		{providerGemini, geminiHydrogen, effortHigh, "", effortLow},
+		{providerGeminiVertex, "models/" + geminiHydrogen, effortMedium, "", effortLow},
+		{providerGemini, geminiHydrogen, effortHigh, effortMedium, effortMedium},
 		{providerGemini, gemini38Flash, effortMedium, "", effortMedium},
 		{providerGemini, gemini38Flash, effortHigh, effortLow, effortLow},
 	} {
 		cfg := RoutingConfig{Tiers: map[Tier]ProviderConfig{TierFrontier: {Provider: tc.provider, Model: tc.model, ThinkingLevel: tc.bindingLevel}}}
 		b := binding{}.withConfig(cfg, decisionLanes{})
-		lc := &logicalCall{settings: &EffectiveTask{Thinking: effortLow}, overrides: TaskOverrides{TaskHomeReview: {Thinking: tc.override}}}
+		overrides := TaskOverrides{TaskHomeReview: {Thinking: tc.override}}
+		settings := overrides.Effective(TaskHomeReview, b.walkModels(b.ladders[TaskHomeReview]))
+		lc := &logicalCall{settings: &settings, overrides: overrides}
 		req := new(Router).withTaskThinking(lc, TaskHomeReview, model.Request{}, &b, b.ladders[TaskHomeReview])
 		if req.ThinkingLevel != tc.want || lc.settings.Thinking != tc.want {
 			t.Errorf("%v sent %s recorded %s", tc, req.ThinkingLevel, lc.settings.Thinking)

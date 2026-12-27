@@ -35,3 +35,17 @@ func TestOldLeadNotesLeaveRoomForOtherLeadsAndOpenMail(t *testing.T) {
 		t.Fatal("only the prompt copy of the old note should be shortened")
 	}
 }
+
+func TestArchiveLeavesLiveRequestsAndRelatedWorkIntact(t *testing.T) {
+	t.Parallel()
+	long := strings.Repeat("Negotiation notes. ", 110)
+	shared := Fact{ID: "shared", Kind: dealKind, ReaderRole: "account_owner", Entries: []Entry{
+		{Text: long}, {Text: long, Archived: true}, {Text: long, Archived: true, Open: true},
+	}}
+	linked := shared
+	linked.ID = "linked"
+	out := withRoom([]Fact{shared, linked}, rooms[0], map[string]bool{"linked": true})
+	if out[0].Entries[0].Text != long || len(out[0].Entries[1].Text) >= len(long) || out[0].Entries[2].Text != long || out[1].Entries[1].Text != long {
+		t.Fatal("only the unrelated old entry should shrink")
+	}
+}

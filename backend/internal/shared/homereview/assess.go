@@ -36,6 +36,7 @@ const (
 
 // Review holds the temporary aliases for one private assessment.
 type Review struct {
+	fillingHistory bool
 	leadOffset     int
 	dealEvidence   map[string]string
 	hasLeads       bool
@@ -223,6 +224,9 @@ func (r *Review) acceptDecoded(answer homeAnswer) (Result, error) {
 		if out.First == "" && d.priority() {
 			out.First = d.ID
 		}
+	}
+	if r.fillingHistory {
+		out.First = r.input.Prior.First
 	}
 	for _, f := range r.input.Facts {
 		if f.WorkVersion != "" {

@@ -67,9 +67,10 @@ type Fact struct {
 // Entry is one message, call, meeting, note or task of a deal or lead. Head
 // states what it is from recorded fields only, so it holds in every language.
 type Entry struct {
-	Record string `json:"record"`
-	Head   string `json:"head"`
-	Text   string `json:"text,omitempty"`
+	Archived bool   `json:"-"`
+	Record   string `json:"record"`
+	Head     string `json:"head"`
+	Text     string `json:"text,omitempty"`
 	// Keep marks what others wrote and the notes. A full day shortens the new ones last.
 	Keep bool `json:"keep,omitempty"`
 	// Open marks a mail that may still ask the reader for something, and a

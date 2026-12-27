@@ -172,6 +172,7 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []comm
 	for _, a := range history {
 		e := touchEntry(&f, a, roleIn(openTasks, a, touchText), now.Location())
 		e.Open = justHeld(a, now)
+		e.Archived = !a.OccurredAt.IsZero() && a.OccurredAt.Before(now.AddDate(0, 0, -30)) && a.Kind != commonapi.ActivityKindTask
 		if a.Kind == commonapi.ActivityKindTask {
 			e.Head += taskStatus(a, reader, now, record, filings[ids.UUID(a.Id)].assignee)
 		}
