@@ -7,8 +7,8 @@ import { useLocale, usePlural } from "../../i18n";
 import { SeeSection } from "./daily.section";
 
 /**
- * The ways on from the front page's few deals: the ones at the reader's
- * companies open in place with their count, and the Deals page lists them all.
+ * The ways on from the front page's few deals. Those at the reader's companies
+ * open in place, with their count. The Deals page lists every deal.
  */
 export function DealsMore({
   total,
