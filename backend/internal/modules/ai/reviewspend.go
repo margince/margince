@@ -65,7 +65,7 @@ func homeTurns(ctx context.Context, now time.Time, steps int, cost int64) (int, 
 	return steps, nil
 }
 
-var errHomeReservation = errors.New("Home review reservation refused")
+var errHomeReservation = errors.New("cannot reserve Home review cost")
 
 type homeHold struct {
 	account homeAccount
