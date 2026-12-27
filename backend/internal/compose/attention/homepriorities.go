@@ -212,13 +212,17 @@ func reviewKey(row commonapi.HomeDealRow) string {
 	return "deal:" + row.Id.String()
 }
 
+func singleBuyerRequest(row *commonapi.HomeDealRow) bool {
+	return row.Source.Kind == commonapi.HomeDealSourceKindRequest && row.Source.Ref != nil &&
+		row.Action != nil && row.Action.Kind == commonapi.HomeDealActionKindCreateTask && row.Action.TaskId == nil &&
+		row.Due != nil && row.Due.Owner == commonapi.HomeDealDueOwnerBuyer && row.MoreRequests == 0 && !row.MoreRequestsAtLeast &&
+		row.NotRight == nil && row.Source.DeliveryIssue == nil && row.PauseEndsAt == nil
+}
+
 // A buyer asking us to wait can also look like a fresh request. Only defer
 // that exact message when both decisions agree and no other work is due.
 func (p HomePriorities) deferRequest(row *commonapi.HomeDealRow, today string) bool {
-	if row.Source.Kind != commonapi.HomeDealSourceKindRequest || row.Source.Ref == nil ||
-		row.Action == nil || row.Action.Kind != commonapi.HomeDealActionKindCreateTask || row.Action.TaskId != nil ||
-		row.Due == nil || row.Due.Owner != commonapi.HomeDealDueOwnerBuyer || row.MoreRequests != 0 || row.MoreRequestsAtLeast ||
-		row.NotRight != nil || row.Source.DeliveryIssue != nil || row.PauseEndsAt != nil {
+	if !singleBuyerRequest(row) {
 		return false
 	}
 	key := reviewKey(*row)
