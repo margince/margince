@@ -93,7 +93,7 @@ function reviewedSentence(
     decision.priority_only ||
     !display ||
     row.sentence.text !== headline ||
-    !sentence.said.endsWith(local(display))
+    (sentence.said !== display && !sentence.said.endsWith(local(display)))
   )
     return sentence;
   const lead = sentence.said;

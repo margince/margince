@@ -566,6 +566,14 @@ it("formats paused request dates and includes a shared reason only once", () => 
     "Lieferung am 12. Dezember bestätigen. Der Kunde hat am 11. Dezember zugesagt.",
   );
   expect(copy.said.plain).toBeUndefined();
+  const taskTitle = dealCopy(
+    { ...row, source: { kind: "task", task_title: headline } },
+    words,
+    priorities,
+  );
+  expect(taskTitle.said.said).toBe(
+    "Lieferung am 12 Dec bestätigen. Der Kunde hat am 11. Dezember zugesagt.",
+  );
   const quoted = dealCopy(
     {
       ...row,
