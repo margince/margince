@@ -520,3 +520,41 @@ func TestAnsweringTheBuyerKeepsTheSeparatePromise(t *testing.T) {
 		t.Fatalf("priorities: %v", ranks)
 	}
 }
+
+func TestOnlyTheBuyersMatchingDeferredRequestCanWait(t *testing.T) {
+	t.Parallel()
+	id, mail := openapi_types.UUID{1}, openapi_types.UUID{2}
+	later := signalsNow.AddDate(0, 0, 1).Format(time.DateOnly)
+	p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{
+		{ID: "deal:" + id.String(), Action: "wait", Why: "Wait until tomorrow.", Review: later},
+		{ID: "mail:" + mail.String(), Action: "routine", Review: later},
+	}}, true)
+	row := commonapi.HomeDealRow{Id: id, CountsForToday: true, State: commonapi.HomeDealRowStateActNow,
+		Source: commonapi.HomeDealSource{Kind: commonapi.HomeDealSourceKindRequest, Ref: &commonapi.AttentionSubject{Id: mail}},
+		Due:    &commonapi.HomeDealDue{Owner: commonapi.HomeDealDueOwnerBuyer},
+		Action: &commonapi.HomeDealAction{Kind: commonapi.HomeDealActionKindCreateTask}}
+	got := orderedDeals(p, []commonapi.HomeDealRow{row})[0]
+	if got.CountsForToday || got.Action != nil || got.Due != nil || got.Sentence.Text != "Wait until tomorrow." || got.State != commonapi.HomeDealRowStateWaiting {
+		t.Fatalf("buyer deferred the request: %+v", got)
+	}
+	for _, change := range []func(*commonapi.HomeDealRow){
+		func(r *commonapi.HomeDealRow) { r.MoreRequests = 1 },
+		func(r *commonapi.HomeDealRow) { r.Source.Ref = &commonapi.AttentionSubject{Id: openapi_types.UUID{3}} },
+		func(r *commonapi.HomeDealRow) {
+			r.Due = &commonapi.HomeDealDue{Owner: commonapi.HomeDealDueOwnerSeller}
+		},
+		func(r *commonapi.HomeDealRow) {
+			r.Action = &commonapi.HomeDealAction{Kind: commonapi.HomeDealActionKindOpenTask}
+		},
+	} {
+		live := row
+		change(&live)
+		if !orderedDeals(p, []commonapi.HomeDealRow{live})[0].CountsForToday {
+			t.Fatal("hid independent work")
+		}
+	}
+	p.deferRequest(&row, later)
+	if !row.CountsForToday {
+		t.Fatal("wait outlived its date")
+	}
+}
