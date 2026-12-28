@@ -41,6 +41,14 @@ const ifMatchHeader = "If-Match"
 // A REDEEMED call goes straight to the handler: it carries exactly the change a
 // human released, whose identity the diff_hash already bound.
 func runAutoExecuted(w http.ResponseWriter, r *http.Request, next http.Handler, outcome admissionOutcome) {
+	// Held before redemption, so a refusal spends no approval.
+	hold, err := outcome.registry.HoldEgress(r.Context(), outcome.spec)
+	if err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
+	ran := false
+	defer func() { hold.Settle(r.Context(), ran) }()
 	redemption, redeemed, ok := consumePresentedToken(w, r, outcome.staging, outcome.pol, outcome.body)
 	if redeemed && !ok {
 		return
@@ -74,7 +82,7 @@ func runAutoExecuted(w http.ResponseWriter, r *http.Request, next http.Handler, 
 	r = r.WithContext(agentvolume.WithEffectTally(r.Context()))
 	performed := &effectRecorder{ResponseWriter: w}
 	next.ServeHTTP(performed, r)
-	if performed.done() {
+	if ran = performed.done(); ran {
 		outcome.registry.ChargeEffect(r.Context(), outcome.spec)
 	}
 }

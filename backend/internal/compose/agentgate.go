@@ -33,6 +33,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/humanonlybody"
 	"github.com/margince/margince/backend/internal/modules/agents"
+	"github.com/margince/margince/backend/internal/platform/agentvolume"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -285,20 +286,34 @@ func admitAgentCall(w http.ResponseWriter, r *http.Request, next http.Handler, o
 	case !errors.Is(outcome.err, apperrors.ErrRequiresApproval) || outcome.staging == nil:
 		httperr.Write(w, r, outcome.err)
 	default:
-		// A redemption reaches the handler; a fresh staging does not. Charging
-		// the effect for both would bill a refusal, so this arm charges only
-		// where redeemIfPresented actually forwarded.
-		performed := &effectRecorder{ResponseWriter: w}
-		ran := stageOrRedeem(performed, r, next, outcome.staging, outcome.commands, outcome.pol, outcome.body)
-		if !ran {
+		stageOrRunReleased(w, r, next, outcome)
+	}
+}
+
+// stageOrRunReleased is the 🟡 arm. A redemption reaches the handler and a
+// fresh staging does not, so only a call that ran is charged.
+func stageOrRunReleased(w http.ResponseWriter, r *http.Request, next http.Handler, outcome admissionOutcome) {
+	var hold agents.EgressHold
+	if presentedApprovalToken(r) != "" {
+		var err error
+		// Held before redemption, so a refusal spends no approval.
+		if hold, err = outcome.registry.HoldEgress(r.Context(), outcome.spec); err != nil {
+			httperr.Write(w, r, err)
 			return
 		}
-		// The redemption committed before the handler ran, so this charge is
-		// absorbed rather than refused — see chargeCall's refusable.
-		outcome.registry.ChargeRedeemedCall(r.Context(), outcome.spec)
-		if performed.done() {
-			outcome.registry.ChargeEffect(r.Context(), outcome.spec)
-		}
+		r = r.WithContext(agentvolume.WithEffectTally(r.Context()))
+	}
+	performed := &effectRecorder{ResponseWriter: w}
+	ran := stageOrRedeem(performed, r, next, outcome.staging, outcome.commands, outcome.pol, outcome.body)
+	hold.Settle(r.Context(), ran && performed.done())
+	if !ran {
+		return
+	}
+	// The redemption committed before the handler ran, so this charge is
+	// absorbed rather than refused. See chargeCall's refusable.
+	outcome.registry.ChargeRedeemedCall(r.Context(), outcome.spec)
+	if performed.done() {
+		outcome.registry.ChargeEffect(r.Context(), outcome.spec)
 	}
 }
 
