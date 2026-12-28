@@ -18,9 +18,9 @@ var announcementStart = regexp.MustCompile(`^(#{1,6}) ` + regexp.QuoteMeta(Annou
 var hidingMark = regexp.MustCompile("```|~~~|<!--|-->")
 
 // announcement is the lines of the hand-written notes under AnnouncementHeading.
-// It reads no Markdown: notes that could show a reader something else are refused.
+// It reads no Markdown: a mark that could hide a line, above the section or in it, refuses the notes.
 func (r Release) announcement() (lines []string, found bool, err error) {
-	level, closer, openedAt := 0, "", 0
+	level, markedAt := 0, 0
 	for i, line := range strings.Split(r.Notes, "\n") {
 		line, number := strings.TrimSuffix(line, "\r"), i+1
 		if line == generatedMarker {
@@ -30,8 +30,8 @@ func (r Release) announcement() (lines []string, found bool, err error) {
 			if found {
 				return nil, true, fmt.Errorf("line %d of the notes of %s repeats the heading %q; keep one, then run this again", number, r.Tag, AnnouncementHeading)
 			}
-			if closer != "" {
-				return nil, true, r.hidden(openedAt)
+			if markedAt > 0 {
+				return nil, true, r.hidden(markedAt, fmt.Sprintf("move the section above line %d, or ", markedAt))
 			}
 			level, found = len(start[1]), true
 			continue
@@ -39,40 +39,23 @@ func (r Release) announcement() (lines []string, found bool, err error) {
 		if endsSection(line, level) {
 			level = 0
 		}
-		if level > 0 {
-			if hidingMark.MatchString(line) {
-				return nil, true, r.hidden(number)
-			}
+		marked := hidingMark.MatchString(line)
+		switch {
+		case level > 0 && marked:
+			return nil, true, r.hidden(number, "")
+		case level > 0:
 			lines = append(lines, line)
-			continue
-		}
-		wasOpen := closer != ""
-		if closer = closerAfter(line, closer); closer != "" && !wasOpen {
-			openedAt = number
+		case marked && markedAt == 0:
+			markedAt = number
 		}
 	}
 	return lines, found, nil
 }
 
-// closerAfter is the mark that closes what is still open at the end of line, and empty when nothing is.
-func closerAfter(line, closer string) string {
-	for _, mark := range hidingMark.FindAllString(line, -1) {
-		switch {
-		case mark == closer:
-			closer = ""
-		case closer != "" || mark == "-->":
-		case mark == "<!--":
-			closer = "-->"
-		default:
-			closer = mark
-		}
-	}
-	return closer
-}
-
-func (r Release) hidden(number int) error {
+func (r Release) hidden(number int, move string) error {
 	return fmt.Errorf("line %d of the notes of %s holds the mark of a code block or an HTML comment, which can hide lines under %q; "+
-		"take the block or the comment out of that section, then run this again", number, r.Tag, AnnouncementHeading)
+		"%stake the whole block or comment out with every line in it, then run this again. "+
+		"An operation that was in it goes in the notes of the next release", number, r.Tag, AnnouncementHeading, move)
 }
 
 // endsSection holds for a heading of the level or above, an empty one included, and for an underline.

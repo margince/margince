@@ -201,16 +201,14 @@ func TestOnlyTheSectionOfTheAnnouncementIsRead(t *testing.T) {
 		"an empty heading":                  {notes: section + "###\n\n" + listed, refusal: notListed},
 		"a line of dashes":                  {notes: section + "Fixes\n-----\n" + listed, refusal: notListed},
 		"a line of equals signs":            {notes: section + "Fixes\n===\n" + listed, refusal: notListed},
+		"no heading, and a code block":      {notes: "## Upgrade\n\n```sh\nmake\n```\n\n" + listed, refusal: noHeading},
 		"the generated half":                {notes: "# Deprecated API operations\n\n" + generatedMarker + "\n\n## Changes\n\n" + listed, refusal: notListed},
 
-		"a top-level heading":       {notes: "# Deprecated API operations\n" + listed, dated: "getOld"},
-		"a sixth-level heading":     {notes: "###### Deprecated API operations\n" + listed, dated: "getOld"},
-		"a heading below it":        {notes: "## Deprecated API operations\n\n### Deals\n\n" + listed, dated: "getOld"},
-		"the generated half next":   {notes: section + listed + generatedMarker + "\n\n```sh\n", dated: "getOld"},
-		"a code block above it":     {notes: "```sh\n# run\n```\n\n" + section + listed, dated: "getOld"},
-		"an arrow in a block above": {notes: "```mermaid\na --> b\n```\n\n" + section + listed, dated: "getOld"},
-		"a comment above it":        {notes: "<!-- draft -->\n\n" + section + listed, dated: "getOld"},
-		"a code block after it":     {notes: section + listed + "\n### Upgrade\n\n```sh\n", dated: "getOld"},
+		"a top-level heading":     {notes: "# Deprecated API operations\n" + listed, dated: "getOld"},
+		"a sixth-level heading":   {notes: "###### Deprecated API operations\n" + listed, dated: "getOld"},
+		"a heading below it":      {notes: "## Deprecated API operations\n\n### Deals\n\n" + listed, dated: "getOld"},
+		"the generated half next": {notes: section + listed + generatedMarker + "\n\n```sh\n", dated: "getOld"},
+		"a code block after it":   {notes: section + listed + "\n### Upgrade\n\n```sh\n", dated: "getOld"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			checkRecord(t, tc.notes, tc.dated, tc.refusal)
@@ -224,19 +222,22 @@ func TestNotesThatHideOrRepeatTheSectionAreRefused(t *testing.T) {
 		listed  = "- `GET /v1/old` (`getOld`) still works.\n"
 		section = "### Deprecated API operations\n"
 	)
-	for name, tc := range map[string]struct{ notes, refusal string }{
-		"a code block in the section":        {section + "```sh\nmake\n```\n" + listed, "line 2 of the notes"},
-		"a tilde block below the lines":      {section + listed + "~~~\n~~~\n", "line 3 of the notes"},
-		"a code block in a list item":        {section + "- ```md\n  " + listed + "  ```\n", "line 2 of the notes"},
-		"a comment in the section":           {section + listed + "Text <!-- " + listed + "-->\n", "line 3 of the notes"},
-		"a comment behind uneven backticks":  {section + "Use `` <!-- `\n" + listed + "-->\n", "line 2 of the notes"},
-		"a heading in a code block":          {"```md\n" + section + listed + "```\n", "line 1 of the notes"},
-		"a heading in a comment":             {"Notes.\n<!-- draft\n" + section + listed + "-->\n", "line 2 of the notes"},
-		"a hidden heading above another one": {"<!--\n" + section + listed + "## Fixes\n-->\n", "line 1 of the notes"},
-		"a comment inside that code block":   {"```html\n<!-- x -->\n" + section + listed + "## Fixes\n```\n", "line 1 of the notes"},
-		"a code block that never closes":     {"```\n" + section + listed, "line 1 of the notes"},
-		"the heading twice":                  {section + listed + "## Fixes\n\n" + section, "line 5 of the notes"},
-		"the heading twice, one below":       {"# Deprecated API operations\n" + section + listed, "line 2 of the notes"},
+	for name, tc := range map[string]struct {
+		notes, refusal string
+	}{
+		"a code block in the section":                                {section + "```sh\nmake\n```\n" + listed, "line 2 of the notes"},
+		"a tilde block below the lines":                              {section + listed + "~~~\n~~~\n", "line 3 of the notes"},
+		"a code block in a list item":                                {section + "- ```md\n  " + listed + "  ```\n", "line 2 of the notes"},
+		"a comment in the section":                                   {section + listed + "Text <!-- " + listed + "-->\n", "line 3 of the notes"},
+		"a comment behind uneven backticks":                          {section + "Use `` <!-- `\n" + listed + "-->\n", "line 2 of the notes"},
+		"a closed code block above it":                               {"Upgrade:\n```sh\nmake\n```\n\n" + section + listed, "above line 2,"},
+		"a comment above it":                                         {"<!-- draft -->\n" + section + listed, "above line 1,"},
+		"a comment sign in code above it":                            {"We now strip `<!--` from mail.\n" + section + listed, "above line 1,"},
+		"a heading in a comment":                                     {"Notes.\n<!-- draft\n" + section + listed + "-->\n", "above line 2,"},
+		"a heading in a block of six backticks, and another heading": {"``````md\n" + section + listed + "## Fixes\n``````\n", "above line 1,"},
+		"a heading in a code block that never closes":                {"```\n" + section + listed, "above line 1,"},
+		"the heading twice":                                          {section + listed + "## Fixes\n\n" + section, "line 5 of the notes"},
+		"the heading twice, one below":                               {"# Deprecated API operations\n" + section + listed, "line 2 of the notes"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			checkRecord(t, tc.notes, "", tc.refusal)

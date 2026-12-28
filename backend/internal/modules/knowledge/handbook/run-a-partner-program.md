@@ -64,7 +64,7 @@ send you customers.
 | **Active collaboration (20%)** | they work the deal with you |
 | **Partner closed (25%)** | they close it on their own |
 
-If you leave the tier empty, they earn nothing on deals won while it is empty.
+If the tier is still empty shortly after a win, they earn nothing on that deal.
 Deals still name them, but no money is worked out. Margince will not guess a
 rate you have not agreed, and nothing warns you either, so set it here. Only
 some roles may set it.
@@ -168,9 +168,9 @@ after. It never changes a line that is already there.
 - **Partners cannot see any of this.** There is no partner sign-in. When a
   partner asks what they have earned, someone on your side opens their company
   page and tells them.
-- **No tier, no commission.** Win a deal sourced by a partner with no
-  **Margin tier**, and no line appears, with no warning. If you expected
-  one and see none, check the tier on their **Partner** tab.
+- **No tier, no commission.** If the partner has no **Margin tier** shortly after
+  the win, no line appears, with no warning. If you expected one and see none,
+  check the tier on their **Partner** tab.
 - **No amount, no commission.** A won deal with no
   **Total we bill over the whole contract** adds no line, with no warning.
 - **An AI assistant cannot set the tier.** It can ask to make a company a

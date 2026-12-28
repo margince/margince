@@ -96,9 +96,9 @@ publication time in `x-deprecation`. It dates an operation when both hold:
 
 The heading has one to six `#`. Its section ends at the next heading of the same or a higher level,
 at a line of only `-` or only `=`, or where the generated half of the notes starts. The command does
-not read Markdown, so it refuses the release and changes nothing when the section holds the mark of a
-fenced code block or an HTML comment. It also refuses a heading that stands inside one, and a second
-heading with the same text.
+not read Markdown. It refuses the release and changes nothing when the mark of a fenced code block or
+an HTML comment stands above the section or in it, because the mark can hide a line from a reader.
+A mark after the section is fine. It also refuses a second heading with the same text.
 
 The command names every other pending operation and leaves it without a notice. Notes without
 that heading date nothing. The command also refuses a draft and a pre-release. A pre-release page

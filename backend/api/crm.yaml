@@ -10067,7 +10067,7 @@ paths:
                   source_id: 'ticket-4471'
                   links:
                     - { entity_type: deal, entity_id: 018f3a1b-0000-7000-8000-000000000030 }
-                  source: 'acme-helpdesk:ticket-4471'
+                  source: api
               transcript:
                 summary: 'A pasted or uploaded meeting transcript'
                 description: >-
@@ -14571,7 +14571,7 @@ paths:
                   company_name: NewCo GmbH
                   source_system: apollo
                   source_id: apollo-9931
-                  source: 'connector:apollo:apollo-9931'
+                  source: api
       responses:
         '201':
           description: Created lead.
@@ -38615,7 +38615,7 @@ paths:
                   source_channel: inbound
                   raw_ref: 'inbound:sam@acme.example'
                   summary: Inbound demo request from acme.example
-                  source: 'connector:imap:msg-991'
+                  source: api
       responses:
         '201':
           description: Created signal.

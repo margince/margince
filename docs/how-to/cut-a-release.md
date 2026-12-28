@@ -70,7 +70,8 @@ is, up to the `)` after the id; text may follow on the same line. The step
 [Record the API notices](#record-the-api-notices) reads only the lines under that heading. It stops at the next
 heading of the same level or above, or at a line of only `-` or only `=`.
 
-Put no code block and no HTML comment under the heading, because the step then refuses the release.
+Put this section above every code block and HTML comment in your part of the notes, and put none in it. The step
+refuses the release when one stands above the section or in it.
 `make api-deprecations` also warns when the operation to use instead is `deprecated` too, or when the contract has
 its path without its method. Then save the draft:
 
@@ -232,8 +233,9 @@ that heading. A line in some other part of the notes, such as a bug fix, dates n
 operation it leaves out. Put those in the notes of the next release. Do not add them to the notes of a release that
 is already public: no client was told on that date.
 
-The command can refuse the notes for a code block, a comment or a second heading, and names the line. Take that
-out of the notes, and run it again.
+The command can refuse the notes for a code block or a comment, and names the line. Move the section above it, or
+take the whole block or comment out with every line in it. An operation that was in it goes in the notes of the
+next release, because no reader could see it. The command also refuses a second heading: keep one. Then run it again.
 
 ## Two release kinds
 
