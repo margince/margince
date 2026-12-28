@@ -288,7 +288,7 @@ The Worklist, the list of changes and the story behind a won deal open from Home
 
 The paper's face is `Newsreader`, the fifth family, read as `--fontFamilyPaper`. Home also sets its date line, tabs and titles in it, as a paper does. There the face is only the look of a paper, and Margince does not speak. The titles and the open tab are 700. The names of deals and leads stay in the sans face. No other screen reads this token.
 
-Only `voice.css` reads the token `--fontVoice` (13 on a line of 18); a feature uses the component instead. `census/rules/voice.census.ts` fails a token read or the family's name anywhere else, and `check-font-lock.sh` refuses the family outside the tokens. The product serves the face from its own origin and never loads a font from a third-party host.
+Only `voice.css` reads the token `--fontVoice` (13 on a line of 18); a feature uses the component instead. `frontend/census/rules/voice.census.ts` fails a token read or the family's name anywhere else, and `check-font-lock.sh` refuses the family outside the tokens. The product serves the face from its own origin and never loads a font from a third-party host.
 
 **Size answers the context; level answers the structure**. The size of a heading says what it
 leads into, and where. Brand and sales pages sit at the top of the ladder. The title of a product
