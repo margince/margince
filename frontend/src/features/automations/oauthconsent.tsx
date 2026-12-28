@@ -4,7 +4,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { api } from "../../api/client";
-import type { components } from "../../api/schema";
 import {
   AuthCardTitle,
   AuthExperience,
@@ -33,6 +32,13 @@ import {
 import { navigate } from "../../lib/router";
 import { useMe } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
+import {
+  type ConsentRequest,
+  PRESETS,
+  presetOf,
+  presetScopes,
+  type Scope,
+} from "./oauthconsent.presets";
 import "./oauthconsent.css";
 
 // The human hands an agent their own authority here — the one screen where
@@ -98,9 +104,6 @@ function HiddenAuthorizeFields({
   );
 }
 
-type ConsentRequest = components["schemas"]["ConsentRequest"];
-type Scope = ConsentRequest["scopes"][number];
-
 // A refusal with no forward action of its own — the recovery lives back at
 // the client, not on this screen — so it gets the one thing every other
 // state here already has: a way out of a rail-less screen that would
@@ -153,40 +156,6 @@ function ConsentFrame({
       </Card>
     </AuthExperience>
   );
-}
-
-// The two common grants, offered as one choice above the boxes. "Read and
-// draft" lets an assistant look and prepare without changing or sending
-// anything; "Full assistant" is every scope offered. Any other set is custom.
-const PRESETS = ["readDraft", "full", "custom"] as const;
-type Preset = (typeof PRESETS)[number];
-const READ_AND_DRAFT: readonly Scope[] = ["read", "draft"];
-
-function presetOf(
-  granted: ReadonlySet<Scope>,
-  offered: readonly Scope[],
-): Preset {
-  const readDraft = offered.filter((scope) => READ_AND_DRAFT.includes(scope));
-  const exactly = (set: readonly Scope[]) =>
-    set.length === granted.size && set.every((scope) => granted.has(scope));
-  if (exactly(offered)) return "full";
-  if (exactly(readDraft)) return "readDraft";
-  return "custom";
-}
-
-function presetScopes(
-  preset: Preset,
-  offered: readonly Scope[],
-  current: ReadonlySet<Scope>,
-): ReadonlySet<Scope> {
-  switch (preset) {
-    case "full":
-      return new Set(offered);
-    case "readDraft":
-      return new Set(offered.filter((scope) => READ_AND_DRAFT.includes(scope)));
-    case "custom":
-      return current;
-  }
 }
 
 // The ordinary path: every scope the client could ask for, ticked by default.
