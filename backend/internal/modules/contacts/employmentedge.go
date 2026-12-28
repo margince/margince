@@ -277,11 +277,14 @@ func reconsiderDomain(ctx context.Context, tx pgx.Tx, domain string, in EnsureCo
 	}
 	tag, err := tx.Exec(ctx, `UPDATE company_domain_disposition
  SET status='pending', decided_at=NULL, source=NULL, site_read_id=NULL, evidence=NULL, attempts=0,
- next_attempt_at=now(), last_evidence_at=@at, owner_id=coalesce(owner_id,@owner), updated_at=now()
- WHERE domain=@email_domain AND source IN (@site,@heuristic)
- AND @at::timestamptz >= coalesce(decided_at,updated_at) + interval '90 days'
- AND (last_evidence_at IS NULL OR @at > last_evidence_at)`,
-		pgx.NamedArgs{"email_domain": domain, "at": at, "owner": domainQuestionOwner(in.OwnerID), "site": DomainSourceSiteRead, "heuristic": DomainSourceHeuristic})
+ next_attempt_at=now(), last_evidence_at=@evidence_at, owner_id=coalesce(owner_id,@question_owner), updated_at=now()
+ WHERE domain=@email_domain AND source IN (@site_source,@heuristic_source)
+ AND @evidence_at::timestamptz >= coalesce(decided_at,updated_at) + interval '90 days'
+ AND (last_evidence_at IS NULL OR @evidence_at > last_evidence_at)`,
+		pgx.NamedArgs{
+			"email_domain": domain, "evidence_at": at, "question_owner": domainQuestionOwner(in.OwnerID),
+			"site_source": DomainSourceSiteRead, "heuristic_source": DomainSourceHeuristic,
+		})
 	if err != nil {
 		return false, fmt.Errorf("contacts: reconsidering the domain: %w", err)
 	}
