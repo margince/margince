@@ -68,8 +68,9 @@ Regenerate with `cd backend && go test ./gates -run TestRateLimitReferenceMatche
 | `mcp/stream-open` | 30 | 1m0s | [internal/compose/mcpedge.go:265](../../backend/internal/compose/mcpedge.go) |
 | `mcp/token` | 60 | 1m0s | [internal/compose/mcpedge.go:266](../../backend/internal/compose/mcpedge.go) |
 | `name` | configured: `ratelimit.Escalation{PerMinute: perMinute, BlockAfter: limits.BlockAfter, Cooldown: limits.Cooldown, MaxCooldown: limits.MaxCooldown, MinSenders: minSenders}` | clock minute; configured cooldown | [internal/modules/webforms/throttle.go:51](../../backend/internal/modules/webforms/throttle.go) |
-| `public-booking/per-ip` | 60 | 1m0s | [internal/compose/publicbooking.go:54](../../backend/internal/compose/publicbooking.go) |
-| `public-booking/per-slug` | 20 | 1m0s | [internal/compose/publicbooking.go:55](../../backend/internal/compose/publicbooking.go) |
+| `public-booking/per-caller` | 20 | 1m0s | [internal/compose/bookinglimit/writes.go:29](../../backend/internal/compose/bookinglimit/writes.go) |
+| `public-booking/per-ip` | 60 | 1m0s | [internal/compose/publicbooking.go:51](../../backend/internal/compose/publicbooking.go) |
+| `public-booking/per-slug` | 100 | 1m0s | [internal/compose/bookinglimit/writes.go:30](../../backend/internal/compose/bookinglimit/writes.go) |
 | `public-confirm/per-ip` | 60 | 1m0s | [internal/compose/publicconfirm.go:44](../../backend/internal/compose/publicconfirm.go) |
 | `public-confirm/per-token` | 20 | 1m0s | [internal/compose/publicconfirm.go:45](../../backend/internal/compose/publicconfirm.go) |
 | `public-deal-room/link-per-address` | 3 | 1h0m0s | [internal/compose/publicdealroom.go:67](../../backend/internal/compose/publicdealroom.go) |

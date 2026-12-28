@@ -17,7 +17,6 @@ import (
 
 	aiapi "github.com/margince/margince/backend/internal/contracts/ai"
 	"github.com/margince/margince/backend/internal/platform/httperr"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -127,21 +126,10 @@ func toWire(items []Item) []aiapi.AiActivityItem {
 			Summary:       item.Summary,
 			SubjectLabel:  item.SubjectLabel,
 			SubjectType:   item.SubjectType,
-			SubjectId:     contractUUID(item.SubjectID),
+			SubjectId:     (*openapi_types.UUID)(item.SubjectID),
 			Processed:     item.Processed,
 			Total:         item.Total,
 		})
 	}
 	return wire
-}
-
-// contractUUID is the projection's optional id in the contract's spelling —
-// the inverse of handler.go's derefContractID. nil stays nil, so an occurrence
-// about no record carries no subject on the wire.
-func contractUUID(id *ids.UUID) *openapi_types.UUID {
-	if id == nil {
-		return nil
-	}
-	out := openapi_types.UUID(*id)
-	return &out
 }

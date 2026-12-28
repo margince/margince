@@ -112,6 +112,9 @@ func (s *Store) PreviewSend(ctx context.Context, origin SendOrigin, in PreviewSe
 	if err := auth.Require(ctx, "activity", principal.ActionCreate); err != nil {
 		return SendPreview{}, err
 	}
+	if err := refuseTooManyRecipients(in.Recipients); err != nil {
+		return SendPreview{}, err
+	}
 	if previewer == nil {
 		// A preview with no authority behind it would answer "allowed" about a
 		// question nobody asked. Refused the way the send path refuses a

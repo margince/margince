@@ -122,12 +122,19 @@ func targetsThroughParent(ctx context.Context, tx pgx.Tx, targetType string, row
 	case targetOffer:
 		return offersThroughDeal(ctx, tx, rowIDs, want)
 	case targetSignal:
+		// The signal store writes under the same visibility it reads under.
 		return auth.SignalVisibleLiveSubset(ctx, tx, rowIDs)
 	case objectActivity:
+		if want == forDeciding {
+			return auth.ActivityWritableSubset(ctx, tx, rowIDs)
+		}
 		return auth.ActivityContentSubset(ctx, tx, rowIDs, true)
 	case targetRelationship:
 		// No live variant: an edge archived after staging stays decidable, so a
 		// human can still reject it, as the owning store's clause has it.
+		if want == forDeciding {
+			return auth.RelationshipWritableSubset(ctx, tx, rowIDs)
+		}
 		return auth.RelationshipVisibleSubset(ctx, tx, rowIDs)
 	default:
 		// A type enrolled as inherited-scope with no parent probe here fails

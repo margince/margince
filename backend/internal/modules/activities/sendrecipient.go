@@ -10,10 +10,12 @@ package activities
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 )
 
@@ -88,6 +90,20 @@ func (s *Store) withoutFiling() *Store {
 	clone := *s
 	clone.recipientFiler = nil
 	return &clone
+}
+
+// maxSendRecipients bounds To, Cc and Bcc together, as each address is filed
+// and judged one by one.
+const maxSendRecipients = 100
+
+// refuseTooManyRecipients refuses a message before any per-address work starts.
+func refuseTooManyRecipients(recipients []string) error {
+	if len(recipients) <= maxSendRecipients {
+		return nil
+	}
+	return httperr.Validation("to", "out_of_range", fmt.Sprintf(
+		"a message goes to at most %d recipients across to, cc and bcc; this one names %d",
+		maxSendRecipients, len(recipients)))
 }
 
 // UnresolvedRecipientError refuses an account-started send that names an

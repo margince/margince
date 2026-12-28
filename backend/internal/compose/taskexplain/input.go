@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -92,18 +93,11 @@ func FromSource(source commonapi.Activity) (*contactbrief.ActIn, string) {
 		folded.Speaker = nil
 		return folded, ""
 	}
-	folded.Subject = deref(source.Subject)
+	folded.Subject = optional.OrEmpty(source.Subject)
 	if source.EmailSummary != nil && source.EmailSummary.Preview != nil {
 		folded.Preview = *source.EmailSummary.Preview
 	}
-	return folded, mailcopy.Snippet(deref(source.Body), sourceExcerpt)
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
+	return folded, mailcopy.Snippet(optional.OrEmpty(source.Body), sourceExcerpt)
 }
 
 // knownRecords maps the records a sentence may cite to what the model was

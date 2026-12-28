@@ -80,7 +80,7 @@ func (h Handlers) ListContacts(w http.ResponseWriter, r *http.Request, params co
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, contactsapi.ContactListResponse{Data: contacts, Page: pageInfo(page)})
+	httperr.WriteJSON(w, http.StatusOK, contactsapi.ContactListResponse{Data: contacts, Page: page.PageInfo()})
 }
 
 // CreateContact serves POST /contacts.
@@ -362,14 +362,6 @@ func (h Handlers) PublishCapturedContact(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
-}
-
-func pageInfo(p storekit.Page) commonapi.PageInfo {
-	info := commonapi.PageInfo{HasMore: p.HasMore, Total: p.Total}
-	if p.NextCursor != "" {
-		info.NextCursor = &p.NextCursor
-	}
-	return info
 }
 
 // DismissRelationshipNudge sets a lapsed contact aside for the calling reader.

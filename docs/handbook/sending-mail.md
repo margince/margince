@@ -10,7 +10,7 @@ With no such opening, a draft in **Formal** uses the contact's saved **Salutatio
 ### How do I send an email to a contact?
 To send an email to a contact in Margince, open the contact's page and choose **Email** in its header. Fill in the composer and press **Send**.
 1. Open the contact. The button may read **Write**, or **Message on {transport}** when chat is the only channel.
-2. Check **To** (at least one recipient). Press **Cc and Bcc** if you need copies.
+2. Check **To** (at least one recipient). Press **Cc and Bcc** if you need copies. To, Cc and Bcc together take up to 100 addresses.
 3. Fill in **Subject** and the message **Body**.
 4. Pick a **Reason for contact**.
 5. Press **Send** once. Margince checks the email when you press it, not while you write.
@@ -159,7 +159,7 @@ The **Reason for contact** field says why you are writing. The line beside it sa
 - **Existing customer**: support, an invoice, a contract or their account.
 - **Marketing**: an offer or a newsletter. Only this answer adds an unsubscribe link and the full company footer. It needs their consent or a past purchase.
 
-A reply to their own message needs no reason. When you ask the assistant to move a meeting, such as "Termin verschieben", the draft picks **They asked for it**. **Met in person** shows only when you write from a contact or a lead, to their own address alone.
+A reply to their own message needs no reason. That means a message Margince captured, not one you logged by hand. An email must also pass the check on who sent it. When you ask the assistant to move a meeting, such as "Termin verschieben", the draft picks **They asked for it**. **Met in person** shows only when you write from a contact or a lead, to their own address alone.
 
 Margince checks the email once, when you press **Send**. Nothing is checked while you write. The check reads your reason, the record and two laws. Rules on marketing follow the law where each recipient lives. Your reason to contact someone must hold there and where your own company is based.
 
@@ -374,7 +374,7 @@ lets the contact see what you hold about them and correct it. They can also say
 whether they want you to write to them. It goes to their own recorded address;
 you cannot send it to any other address.
 
-The link lasts 14 days and works once. They see the whole record you hold and
+The link lasts 14 days and works once. It stops working if you remove that address from the record. They see the whole record you hold and
 where each field came from. They also see a plain question about staying in
 touch, and a way to ask you to remove them.
 

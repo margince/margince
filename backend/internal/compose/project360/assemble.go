@@ -14,7 +14,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/standingline"
-	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	projectsapi "github.com/margince/margince/backend/internal/contracts/projects"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -270,17 +269,4 @@ func (a *assembly) activityFacts() (activities.ProjectActivityFacts, error) {
 	}
 	a.facts, a.factsRead = facts, true
 	return facts, nil
-}
-
-// pageInfo carries a store page onto the wire shape, cursor included: page
-// two comes from the endpoint that owns the collection, and that endpoint
-// needs this section's edge to continue from it. A section that said "more"
-// without saying where made the record page fetch page one again and show
-// every row twice.
-func pageInfo(p storekit.Page) commonapi.PageInfo {
-	info := commonapi.PageInfo{HasMore: p.HasMore}
-	if p.NextCursor != "" {
-		info.NextCursor = &p.NextCursor
-	}
-	return info
 }

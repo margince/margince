@@ -232,7 +232,7 @@ func scanProjectCard(row pgx.CollectableRow) (ProjectCard, error) {
 	if targetEnd != nil {
 		card.TargetEndDate = &openapi_types.Date{Time: *targetEnd}
 	}
-	card.OwnerId = uuidPtr(ownerID)
+	card.OwnerId = (*openapi_types.UUID)(ownerID)
 	card.LastActivityPrecision = occurredday.ClockPrecision[commonapi.OccurredPrecision](card.LastActivityAt, lastActivityDay)
 	// An empty name is "no active owner", which the wire says as null rather
 	// than as a member with no name.

@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"net/url"
@@ -55,11 +56,17 @@ func (c checkedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 		stop()
 		return nil, errors.Join(err, conn.Close())
 	}
-	resp, err := readFinalResponse(bufio.NewReader(conn), req)
+	head := &io.LimitedReader{R: conn, N: maxResponseHeaderBytes}
+	resp, err := readFinalResponse(bufio.NewReader(head), req)
 	if err != nil {
+		if head.N <= 0 {
+			err = fmt.Errorf("%w: %w", errResponseHeaderTooLarge, err)
+		}
 		stop()
 		return nil, errors.Join(err, conn.Close())
 	}
+	// The body has its own cap, set by whoever reads it.
+	head.N = math.MaxInt64
 	resp.Body = &connBody{ReadCloser: resp.Body, conn: conn, stop: stop}
 	return resp, nil
 }
@@ -67,6 +74,12 @@ func (c checkedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 // maxInformational is how many 1xx answers may precede the final one, the cap
 // net/http's own Transport applies.
 const maxInformational = 5
+
+// maxResponseHeaderBytes bounds the status lines and headers of every answer
+// together, as net/http's own Transport does.
+const maxResponseHeaderBytes = 1 << 20
+
+var errResponseHeaderTooLarge = errors.New("webhooks: the receiver's response header is too large")
 
 // readFinalResponse skips the informational answers (100, 103) a receiver may
 // send before its final one, which is the answer the delivery is judged by.

@@ -129,7 +129,7 @@ The code page stays open for five minutes. After that, choose **Back to sign in*
 ### Why does Margince ask for my password again?
 Before an admin change, Margince asks you to confirm it is you if you last signed in or confirmed more than 15 minutes ago. Admin changes are changing a role, a member or a team, changing capture settings, and creating a passport by hand. Saving a key, password or secret is one too, such as an AI provider key or a webhook secret. So is changing who may sign in and how, such as two-step sign-in for everyone. Margince does not ask when you remove a key, block an AI tool or take away access. Nor does it ask when a save leaves the sign-in rules as they were.
 
-Enter your current password, or choose **Use a code from the app** and enter the code your phone app shows. Choose **Confirm**, and Margince sends your change again. **Cancel** leaves it not saved.
+Enter your current password, or choose **Use a code from the app** and enter the code your phone app shows. Choose **Confirm**, and Margince sends your change again. **Cancel** leaves it not saved. Margince also asks before you authorize an AI tool's connection. A wrong password or code here counts for the same account lock as at sign-in. While your account is locked, Margince refuses it.
 
 If you sign in with Google or Microsoft and have no Margince password, sign out and sign in again. Then repeat the change. Also called: confirm it is you, recent sign-in.
 
