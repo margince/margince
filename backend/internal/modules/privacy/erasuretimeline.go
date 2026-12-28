@@ -248,19 +248,10 @@ func purgeDerivedTraces(ctx context.Context, tx pgx.Tx, contactID ids.ContactID,
 	// inside that day, and a request honoured everywhere except one diagnostic
 	// table is not honoured.
 	//
-	// Exact equality rather than the ILIKE of the lane below: this column
-	// is written normalized (lower-cased, trimmed) and indexed, so the crude
-	// content match those need — they search whole payloads — buys nothing here
-	// and would scan.
-	// TWO lanes, because two columns can name the subject. The address column is
-	// exact equality — it is written normalized and indexed. The SUBJECT is free
-	// text from the provider's header, and it routinely carries somebody's
-	// address or name ("Re: intro — alice@acme.test"): a message FROM another
-	// sender can name the subject in its own subject line, so an address-only
-	// purge leaves that behind, and a trace written after the erasure would even
-	// add it back. Same ILIKE shape as the raw_capture lane above, and crude for
-	// the same stated reason — over-deleting a diagnostic row is recoverable,
-	// under-deleting personal data is not.
+	// Two columns can name the subject. The address column is exact equality,
+	// since it is written normalized and indexed. The subject column is free
+	// text from the header, and another sender can name this person in it.
+	// So it takes a substring match, and over-deleting a diagnostic row is safe.
 	for _, email := range emails {
 		if _, execErr := tx.Exec(ctx, `
 			DELETE FROM capture_trace
