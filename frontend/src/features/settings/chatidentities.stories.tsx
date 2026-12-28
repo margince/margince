@@ -25,12 +25,19 @@ import {
 import { ChatIdentitiesPanel } from "./chatidentities";
 
 type Identity = components["schemas"]["ChatIdentity"];
+type CompanyAccount = components["schemas"]["ChatCompanyAccount"];
 
 const LIVE = "2099-01-01T14:32:00Z";
 const PASSED = "2020-01-01T14:32:00Z";
 const OPENS_INTEGRATIONS: GrantSpec = {
   channel_connection: ["read", "create", "update", "delete"],
 };
+
+const COMPANY: CompanyAccount[] = [
+  { network: "whatsapp", label: "+49 30 1234567" },
+  { network: "telegram", label: "@acme_bot" },
+  { network: "zalo", label: "Acme Vietnam" },
+];
 
 const meta: Meta<typeof ChatIdentitiesPanel> = {
   title: "Settings/You/Account/Chat accounts",
@@ -45,12 +52,14 @@ function Card() {
 
 function cardStory({
   identities = [],
-  list = () => jsonResponse({ data: identities }),
+  accounts = COMPANY,
+  list = () => jsonResponse({ data: identities, company_accounts: accounts }),
   start,
   grants = OPENS_INTEGRATIONS,
   locale,
 }: Readonly<{
   identities?: Identity[];
+  accounts?: CompanyAccount[];
   list?: () => Response | Promise<Response>;
   start?: () => Response;
   grants?: GrantSpec;
@@ -61,7 +70,9 @@ function cardStory({
     installFetchStub({
       "GET /me": meRoute(grants),
       "GET /me/chat-identities": () =>
-        served === identities ? list() : jsonResponse({ data: served }),
+        served === identities
+          ? list()
+          : jsonResponse({ data: served, company_accounts: accounts }),
       "POST /me/chat-identities/whatsapp":
         start ??
         (() => {
@@ -93,6 +104,18 @@ export const Unconfirmed: Story = { render: cardStory() };
 
 /** A member who may not open Integrations sees no link to it. */
 export const Member: Story = { render: cardStory({ grants: {} }) };
+
+/** The company has no account on two networks, so no code is offered there. */
+export const NoCompanyAccount: Story = {
+  render: cardStory({ accounts: COMPANY.slice(0, 1), grants: {} }),
+};
+
+/** Two numbers take the code, and each is named. */
+export const SeveralCompanyAccounts: Story = {
+  render: cardStory({
+    accounts: [...COMPANY, { network: "whatsapp", label: "+49 89 7654321" }],
+  }),
+};
 
 export const Confirmed: Story = {
   render: cardStory({

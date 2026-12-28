@@ -20072,14 +20072,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "account.chatStatusWaiting": "Wartet auf Code",
   "account.chatStatusConfirmed": "Bestätigt",
   "account.chatCode":
-    "Sende diesen Code von deinem {network}-Konto an ein {network}-Konto des Unternehmens. Er gilt bis {time}.",
+    "Sende diesen Code von deinem {network}-Konto an {accounts}. Er gilt bis {time}.",
+  "account.chatSendTo": "Der Code geht an {accounts}.",
+  "account.chatNoCompanyAccount":
+    "Das Unternehmen hat noch kein {network}-Konto. Admins können eines hinzufügen.",
+  "account.chatOpen": "{network} öffnen",
   "account.chatCodeLabel": "Code",
   "account.chatCodeCopy": "Code kopieren",
   "account.chatCodeCopied": "Code kopiert",
   "account.chatCodeCopyFailed":
     "Der Browser hat das Kopieren nicht erlaubt. Markiere den Code und kopiere ihn von Hand.",
   "account.chatWaiting":
-    "Sende den Code bis {time} von deinem {network}-Konto oder fordere einen neuen an.",
+    "Sende den Code bis {time} von deinem {network}-Konto an {accounts} oder fordere einen neuen an.",
   "account.chatExpired": "Der Code ist abgelaufen. Fordere einen neuen an.",
   "account.chatZaloSubmissionHelp":
     "Wenn Margince fragt, wer eine Nachricht geschrieben hat, antworte mit der Kontaktkarte des Kunden.",

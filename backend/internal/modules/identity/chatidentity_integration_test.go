@@ -100,3 +100,57 @@ func TestAChatCodeIsDatedAndJudgedByTheDatabaseClock(t *testing.T) {
 		t.Fatal("a code was refused because the service clock ran two days behind the database")
 	}
 }
+
+func TestCancelDropsTheCodeAndKeepsAnAccountConfirmedJustBefore(t *testing.T) {
+	t.Parallel()
+	e := setupRevocationEnv(t, "chat-cancel")
+	member := e.seat(t, "canceler", "rep")
+	if _, err := e.owner.Exec(context.Background(), `UPDATE app_user SET status = 'active' WHERE id = $1`, member.UserID); err != nil {
+		t.Fatal(err)
+	}
+	ctx := e.wsCtx(member)
+	audits := func() (n int) {
+		t.Helper()
+		if err := e.owner.QueryRow(context.Background(), `SELECT count(*) FROM audit_log WHERE entity_id = $1 AND after ? 'chat_verification_canceled'`, member.UserID).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+
+	code, _, err := e.svc.StartChatVerification(ctx, ChatTelegram)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if left, err := e.svc.CancelChatVerification(ctx, ChatTelegram); err != nil || left.Account != "" {
+		t.Fatalf("canceling a waiting code = %+v, %v, want nothing left", left, err)
+	}
+	if err := e.svc.db.Tx(e.wsCtx(e.admin), func(tx pgx.Tx) error {
+		_, redeemed, err := RedeemChatCodeTx(e.wsCtx(e.admin), tx, ChatTelegram, "", "5001", code)
+		if redeemed {
+			t.Error("a canceled code was accepted")
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	e.confirm(t, member, ChatTelegram, "", "5001")
+	if left, err := e.svc.CancelChatVerification(ctx, ChatTelegram); err != nil || left.Account != "5001" || left.VerifiedAt == nil {
+		t.Fatalf("a cancel after the code arrived = %+v, %v, want the confirmed account", left, err)
+	}
+	if _, found := e.chatMember(t, ChatTelegram, "5001"); !found {
+		t.Error("the late cancel removed the confirmation")
+	}
+	if _, _, err := e.svc.StartChatVerification(ctx, ChatZalo); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.owner.Exec(context.Background(), `UPDATE app_user SET chat_zalo_code_expires_at = now() - interval '1 minute' WHERE id = $1`, member.UserID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.CancelChatVerification(ctx, ChatZalo); err != nil {
+		t.Fatalf("canceling an expired code: %v", err)
+	}
+	if n := audits(); n != 1 {
+		t.Errorf("%d cancels were audited, want only the one that dropped a waiting code", n)
+	}
+}

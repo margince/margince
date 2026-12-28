@@ -42749,6 +42749,10 @@ paths:
         is shown with all but its last digits hidden. A confirmed account lets the company's chat
         accounts recognize you, so a customer message you forward is filed for that customer and
         never for you.
+
+        `company_accounts` are the company's accounts that take a code now, by their public label
+        only. Every member may read them, because a code sent anywhere else confirms nothing. A
+        network with none has no account to send a code to.
       responses:
         '200':
           description: Your chat accounts.
@@ -42796,6 +42800,35 @@ paths:
       description: Removing a network where you have nothing is not an error.
       responses:
         '204': { description: Removed. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /me/chat-identities/{network}/code:
+    parameters:
+      - name: network
+        in: path
+        required: true
+        schema: { type: string, enum: [whatsapp, telegram, zalo] }
+    delete:
+      tags: [Identity]
+      operationId: cancelMyChatVerification
+      x-archives: false
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Cancel your waiting code on one network and keep a confirmed account.
+      description: |
+        Answers what is left on the network. A code the company account accepted just before the
+        cancel leaves a confirmed account, which `account_hint` shows. Canceling where no code
+        waits changes nothing and is not an error.
+      responses:
+        '200':
+          description: What is left on the network.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChatIdentity' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -46109,9 +46142,22 @@ components:
         expires_at: { type: string, format: date-time, description: When the waiting code stops working. }
     ChatIdentityList:
       type: object
-      required: [data]
+      required: [data, company_accounts]
       properties:
         data: { type: array, items: { $ref: '#/components/schemas/ChatIdentity' } }
+        company_accounts:
+          type: array
+          description: The company accounts a code can be sent to now, oldest first within a network.
+          items: { $ref: '#/components/schemas/ChatCompanyAccount' }
+    ChatCompanyAccount:
+      type: object
+      required: [network, label]
+      properties:
+        network: { $ref: '#/components/schemas/ChatNetwork' }
+        label:
+          type: string
+          maxLength: 120
+          description: 'How customers know the account: a WhatsApp number, the @username of the Telegram bot, or the name of a Zalo Official Account.'
     ChatVerificationStarted:
       type: object
       required: [network, code, expires_at]

@@ -69,6 +69,7 @@ var Declared = map[string][]string{
 	"DELETE /v1/mail-drafts/{id}":                                              {},
 	"DELETE /v1/me/avatar":                                                     {},
 	"DELETE /v1/me/chat-identities/{network}":                                  {},
+	"DELETE /v1/me/chat-identities/{network}/code":                             {},
 	"DELETE /v1/me/mfa":                                                        {},
 	"DELETE /v1/me/sessions/{sessionId}":                                       {},
 	"DELETE /v1/messenger/service/{provider}":                                  {},
