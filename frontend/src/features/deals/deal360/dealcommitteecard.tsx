@@ -18,6 +18,7 @@ import {
 } from "../../../components/relationships";
 import {
   EditRelationshipAction,
+  useEdgeVerbs,
   useRelationshipRemoval,
 } from "../../../components/relationshipverbs";
 import { Button } from "../../../design-system/atoms";
@@ -192,7 +193,7 @@ function useSeatExtras(
   refusedReasonId: string | undefined,
 ) {
   const t = useT();
-  const canUpdate = useCanWrite("relationship", "update");
+  const { mayEdit, mayRemove } = useEdgeVerbs(refusedReasonId);
   const scope = { deal_id: dealId };
   const removal = useRelationshipRemoval(scope);
   const edges = useQuery({
@@ -215,7 +216,7 @@ function useSeatExtras(
       ? held.flatMap((edge) => {
           const role = several ? roleShown(edge, t) : "";
           return [
-            canUpdate && (
+            mayEdit(edge) && (
               <EditRelationshipAction
                 key={`edit-${edge.id}`}
                 rel={edge}
@@ -226,7 +227,7 @@ function useSeatExtras(
                 }
               />
             ),
-            edge.can_archive === true && (
+            mayRemove(edge) && (
               <IconAction
                 key={`remove-${edge.id}`}
                 label={

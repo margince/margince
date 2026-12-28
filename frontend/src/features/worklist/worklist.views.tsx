@@ -10,34 +10,8 @@ import { formatNumber } from "../../format/format";
 import { type Locale, translatePlural, useT } from "../../i18n";
 import { WORKLIST_VIEWS, type WorklistView } from "../../lib/worklistviews";
 import { loadedFigure } from "./worklist.completeness";
-import type {
-  Worklist,
-  WorklistFilter,
-  WorklistItem,
-} from "./worklist.queries";
+import type { Worklist, WorklistItem } from "./worklist.queries";
 import { outstandingCounts, pillFigure } from "./worklistcounts";
-
-/**
- * The category buttons each view draws. Decisions and System each hold one
- * category, so a button row there would repeat the view's own name.
- */
-export const VIEW_PILLS = {
-  today: [
-    "all",
-    "customer_waiting",
-    "leads",
-    "deals_at_risk",
-    "meetings",
-    "tasks",
-    "website_inquiries",
-    "relationships",
-  ],
-  decisions: [],
-  system: [],
-} as const satisfies Record<WorklistView, readonly WorklistFilter[]>;
-
-/** A filter some view draws as a button. */
-export type ViewPill = (typeof VIEW_PILLS)["today"][number];
 
 /** The view's own count, exact or a floor; never a count of another view. */
 export function viewCount(day: Worklist, view: WorklistView) {

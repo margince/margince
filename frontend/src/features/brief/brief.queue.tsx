@@ -29,13 +29,12 @@ import {
   useUrlParams,
 } from "../../lib/urlstate";
 import { WorklistReturnScope } from "../../lib/worklist.return";
+import { drawerQueue, worklistFilterFrom } from "../../lib/worklistaddress";
 import {
   drawerOpen,
   QUEUE_ITEM_PARAM,
   WORKLIST_VIEW_PARAM,
 } from "../../lib/worklistrouting";
-import { drawerScope } from "../worklist/worklist.address";
-import { worklistFilterFrom } from "../worklist/worklist.header";
 import { Pending } from "./brief.deferred";
 import { useLeaveCall } from "./home.pinned";
 import "./brief.css";
@@ -191,7 +190,7 @@ export function BriefQueue() {
   // reader expects the place they left in this same list.
   const owner = params.get("owner");
   useScrollMemory(body, useHash(), {
-    lane: `worklist-drawer:${drawerScope(params)}:${worklistFilterFrom(params)}:${owner ?? ""}`,
+    lane: `worklist-drawer:${drawerQueue(params).scope}:${worklistFilterFrom(params)}:${owner ?? ""}`,
     span: "load",
   });
   // Kept by this browser, so every way into the drawer opens it as wide as the

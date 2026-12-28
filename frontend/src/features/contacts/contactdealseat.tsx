@@ -6,7 +6,10 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import type { Relationship } from "../../components/relationships";
 import { scopeQueryKey } from "../../components/relationships.edges";
-import { EditRelationshipAction } from "../../components/relationshipverbs";
+import {
+  EditRelationshipAction,
+  useEdgeVerbs,
+} from "../../components/relationshipverbs";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { unwrap } from "../../lib/problem";
@@ -26,6 +29,7 @@ export function SeatEdit({
 }: Readonly<{ contactId: string; role: DealRole }>) {
   const t = useT();
   const canUpdate = useCanWrite("relationship", "update");
+  const { mayEdit } = useEdgeVerbs();
   const scope = { contact_id: contactId };
   const edges = useQuery({
     queryKey: [...scopeQueryKey(scope), "deal_stakeholder", "every-page"],
@@ -34,7 +38,7 @@ export function SeatEdit({
   });
   const edge = edges.data?.find((seat) => seat.id === role.relationship_id);
   // A grant withdrawn after the read keeps the cached edges, not the verb.
-  if (!canUpdate || !edge) {
+  if (!canUpdate || !edge || !mayEdit(edge)) {
     return null;
   }
   return (

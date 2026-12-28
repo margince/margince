@@ -135,6 +135,7 @@ func wireRelationship(rel relationshipRow) commonapi.Relationship {
 		ArchivedAt: rel.ArchivedAt,
 		Role:       rel.Role,
 		CanArchive: rel.CanArchive,
+		CanUpdate:  rel.CanUpdate,
 	}
 	version := commonapi.RowVersion(rel.Version)
 	out.Version = &version

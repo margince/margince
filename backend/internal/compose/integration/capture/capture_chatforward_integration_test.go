@@ -220,6 +220,24 @@ func TestACodeSentFromAnAccountVerifiesItForTheMemberWhoAskedAndFilesNothing(t *
 	}
 }
 
+// A t.me link can carry a value its reader never sees. A code taken from one
+// would let a member confirm the account of whoever opens their link.
+func TestACodeInTheBotsStartLinkConfirmsNoAccount(t *testing.T) {
+	t.Parallel()
+	e := newCaptureEnv(t).e
+	code, _, err := identity.NewServiceFor(compose.InstallationDB(e.Pool)).StartChatVerification(humanCtx(e.Rep1), identity.ChatTelegram)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
+	if _, err := capturemod.FileChatMessage(workspaceConnectorCtx(), sink, forwardBinding, chatFrom("5001", "start", "/start "+code, nil)); err != nil {
+		t.Fatalf("a start command is an ordinary message: %v", err)
+	}
+	if n := wsCount(t, e, `SELECT count(*) FROM app_user WHERE chat_telegram_user_id IS NOT NULL`); n != 0 {
+		t.Fatal("a code its sender never saw confirmed their account")
+	}
+}
+
 func TestAnExpiredCodeAndATakenAccountVerifyNothing(t *testing.T) {
 	t.Parallel()
 	e := newCaptureEnv(t).e
