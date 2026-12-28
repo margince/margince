@@ -250,7 +250,7 @@ func purgeDerivedTraces(ctx context.Context, tx pgx.Tx, contactID ids.ContactID,
 	//
 	// Two columns can name the subject. The address column is exact equality,
 	// since it is written normalized and indexed. The subject column is free
-	// text from the header, and another sender can name this person in it.
+	// text from the header, and another sender can name this contact in it.
 	// So it takes a substring match, and over-deleting a diagnostic row is safe.
 	for _, email := range emails {
 		if _, execErr := tx.Exec(ctx, `
