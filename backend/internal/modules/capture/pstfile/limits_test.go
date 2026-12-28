@@ -156,3 +156,26 @@ func TestEscapeHeavyISO2022TextIsJudgedOnItsDecodedSize(t *testing.T) {
 		t.Errorf("body was not decoded: %.40q", got)
 	}
 }
+
+func TestFolderNamesAndPathsAreBounded(t *testing.T) {
+	long := strings.Repeat("n", maxFolderText)
+	folders := func(name string, kids int) ([]Folder, error) {
+		inner := &wfolder{name: name}
+		for range kids {
+			inner.kids = append(inner.kids, &wfolder{name: "k"})
+		}
+		for range 9 {
+			inner = &wfolder{name: name, kids: []*wfolder{inner}}
+		}
+		return openFile(t, buildPST(&wfolder{name: "Top", kids: []*wfolder{inner}}, wopts{}), Limits{}).Folders()
+	}
+	if got, err := folders(long, 1); err != nil || len(got) != 11 {
+		t.Errorf("names at the limit: %d folders, err %v", len(got), err)
+	}
+	if _, err := folders(long+"n", 0); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("a name over the limit: err = %v, want ErrTooLarge", err)
+	}
+	if _, err := folders(long, maxPathBytes/(10*maxFolderText)+1); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("paths over the limit together: err = %v, want ErrTooLarge", err)
+	}
+}
