@@ -38,6 +38,8 @@ import (
 	"path"
 	"strings"
 	"time"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 )
 
 const (
@@ -158,8 +160,7 @@ func (f *Fetcher) Fetch(ctx context.Context, uri string) (string, error) {
 		// unbounded read, which is the right way round.
 		//craft:ignore swallowed-errors best-effort drain: the body has already been read or refused, so a drain error changes nothing about the fetch result
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxDocumentBytes))
-		//craft:ignore swallowed-errors best-effort close: the capped read above may leave the body mid-stream, so a close error carries no signal for the fetch result
-		_ = resp.Body.Close()
+		closing.Logged(resp.Body)
 	}()
 	if err := requireHTMLDocument(resp, target); err != nil {
 		return "", err

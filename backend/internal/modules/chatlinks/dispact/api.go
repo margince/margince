@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/platform/outbound"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/kernel/retryafter"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -260,7 +261,7 @@ func (c *Client) call(ctx context.Context, method, path string, body, out any) e
 	if err != nil {
 		return fmt.Errorf("dispact: %s %s: %w: %w", method, routeOf(path), ErrUnreachable, err)
 	}
-	defer func() { _ = resp.Body.Close() }() //craft:ignore swallowed-errors a close error after a full read changes nothing the caller can act on
+	defer func() { closing.Logged(resp.Body) }()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, responseLimit))
 	if err != nil {
 		return fmt.Errorf("dispact: reading %s: %w: %w", routeOf(path), ErrUnreachable, err)

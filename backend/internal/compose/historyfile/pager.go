@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture/pstfile"
 	"github.com/margince/margince/backend/internal/modules/capture/pstimport"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -234,7 +235,7 @@ func openCached(ctx context.Context, blobs blobstore.Store, key string, into *ca
 	if err != nil {
 		return fmt.Errorf("reading the stored data file: %w", err)
 	}
-	defer closeQuietly(body)
+	defer closing.Logged(body)
 	f, err := os.CreateTemp("", tempPattern)
 	if err != nil {
 		return fmt.Errorf("making room for the data file: %w", err)

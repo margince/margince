@@ -210,8 +210,8 @@ func (a *httpAPI) ListIncremental(ctx context.Context, accessToken, syncToken st
 // each event's original bytes reach the Sink as evidence unchanged.
 type eventsPage struct {
 	Items         []json.RawMessage `json:"items"`
-	NextPageToken string            `json:"nextPageToken"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
-	NextSyncToken string            `json:"nextSyncToken"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+	NextPageToken string            `json:"nextPageToken"`
+	NextSyncToken string            `json:"nextSyncToken"`
 }
 
 // listPages walks every page of an events.list query, handing each page's raw

@@ -35,7 +35,6 @@ func (c *Client) Conversation(ctx context.Context, id string) (messaging.Convers
 	if err != nil {
 		return messaging.Conversation{}, err
 	}
-	//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 	var response struct {
 		ID         string `json:"id"`
 		URL        string `json:"webUrl"`
@@ -92,7 +91,6 @@ func (c *Client) members(ctx context.Context, path string, teamRoster bool) ([]m
 		if err != nil {
 			return nil, err
 		}
-		//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 		var page struct {
 			Members []struct {
 				Type   string   `json:"@odata.type"`
@@ -133,7 +131,6 @@ func (c *Client) members(ctx context.Context, path string, teamRoster bool) ([]m
 	return nil, messaging.ErrUnavailable
 }
 
-//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 type groupMember struct {
 	Type  string   `json:"@odata.type"`
 	Roles []string `json:"roles"`
@@ -157,7 +154,6 @@ func (c *Client) OpenPeople(ctx context.Context, people []string) (messaging.Con
 	if len(people) == 1 {
 		kind = directChatKind
 	}
-	//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 	body, err := json.Marshal(struct {
 		Kind    string        `json:"chatType"`
 		Members []groupMember `json:"members"`

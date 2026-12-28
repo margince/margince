@@ -19,6 +19,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/outbound"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	kevents "github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -454,8 +455,7 @@ func (d *Deliverer) post(ctx context.Context, t attemptTarget) outcome {
 	defer func() {
 		//craft:ignore swallowed-errors draining the capped body to reuse the connection; a read error here has no recovery and the outcome is already decided
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxResponseBytes))
-		//craft:ignore swallowed-errors close of a receiver response we do not read; the outcome is the status code already captured
-		_ = resp.Body.Close()
+		closing.Logged(resp.Body)
 	}()
 
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {

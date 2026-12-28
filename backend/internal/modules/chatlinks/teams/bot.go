@@ -43,7 +43,6 @@ func (b *Bot) Me(ctx context.Context) (chatwire.Bot, error) {
 	if err != nil {
 		return chatwire.Bot{}, teamsBotFailure(err)
 	}
-	//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 	var team struct {
 		ID       string `json:"id"`
 		Name     string `json:"displayName"`
@@ -58,7 +57,6 @@ func (b *Bot) Me(ctx context.Context) (chatwire.Bot, error) {
 		if err != nil {
 			return chatwire.Bot{}, teamsBotFailure(err)
 		}
-		//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 		var page struct {
 			Apps []struct {
 				Definition struct {
@@ -106,7 +104,6 @@ func (b *Bot) Channel(ctx context.Context, id string) (chatwire.Channel, error) 
 	if err != nil {
 		return chatwire.Channel{}, teamsBotFailure(err)
 	}
-	//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 	var channel struct {
 		ID         string `json:"id"`
 		Name       string `json:"displayName"`
@@ -141,7 +138,6 @@ func (b *Bot) Channels(ctx context.Context) ([]chatwire.Channel, error) {
 		if err != nil {
 			return nil, teamsBotFailure(err)
 		}
-		//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 		var page struct {
 			Channels []struct {
 				ID         string `json:"id"`

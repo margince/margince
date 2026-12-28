@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/platform/outbound"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 )
 
 // ErrCredentialsRefused marks a server that answered the login with a refusal,
@@ -58,7 +59,7 @@ func (s Submission) Submit(ctx context.Context, from string, rcpts []string, msg
 	if err != nil {
 		return &NotTakenError{Err: err}
 	}
-	defer closeQuietly(client)
+	defer closing.Logged(client)
 	if _, err := w.Write(msg); err != nil {
 		return &NotTakenError{Err: fmt.Errorf("mailer: relay %s dropped mid-message: %w", s.addr(), err)}
 	}
@@ -79,7 +80,7 @@ func (s Submission) Check(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer closeQuietly(client)
+	defer closing.Logged(client)
 	if err := client.Quit(); err != nil {
 		slog.WarnContext(ctx, "the relay took the login and then failed the QUIT", "relay", s.addr(), "cause", err)
 	}
@@ -96,18 +97,18 @@ func (s Submission) openMessage(ctx context.Context, from string, rcpts []string
 		return nil, nil, err
 	}
 	if err := client.Mail(from); err != nil {
-		closeQuietly(client)
+		closing.Logged(client)
 		return nil, nil, fmt.Errorf("mailer: relay %s refused the sender: %w", s.addr(), err)
 	}
 	for _, rcpt := range rcpts {
 		if err := client.Rcpt(rcpt); err != nil {
-			closeQuietly(client)
+			closing.Logged(client)
 			return nil, nil, fmt.Errorf("mailer: relay %s refused the recipient: %w", s.addr(), err)
 		}
 	}
 	w, err := client.Data()
 	if err != nil {
-		closeQuietly(client)
+		closing.Logged(client)
 		return nil, nil, fmt.Errorf("mailer: relay %s refused the message: %w", s.addr(), err)
 	}
 	return client, w, nil
@@ -122,30 +123,30 @@ func (s Submission) connect(ctx context.Context) (*smtp.Client, error) {
 		return nil, fmt.Errorf("mailer: relay %s unreachable: %w", s.addr(), err)
 	}
 	if err := conn.SetDeadline(exchangeDeadline(ctx)); err != nil {
-		closeQuietly(conn)
+		closing.Logged(conn)
 		return nil, fmt.Errorf("mailer: relay %s deadline setup failed: %w", s.addr(), err)
 	}
 	tlsConfig := &tls.Config{ServerName: s.Host, MinVersion: tls.VersionTLS12, RootCAs: s.RootCAs}
 	if s.ImplicitTLS {
 		secured := tls.Client(conn, tlsConfig)
 		if err := secured.HandshakeContext(ctx); err != nil {
-			closeQuietly(conn)
+			closing.Logged(conn)
 			return nil, fmt.Errorf("mailer: relay %s TLS handshake failed: %w", s.addr(), err)
 		}
 		conn = secured
 	}
 	client, err := smtp.NewClient(conn, s.Host) // NOSONAR(go:S5332) -- secured right below: implicit TLS above, else STARTTLS; a server with neither is refused unless it is loopback
 	if err != nil {
-		closeQuietly(conn)
+		closing.Logged(conn)
 		return nil, fmt.Errorf("mailer: relay %s greeting failed: %w", s.addr(), err)
 	}
 	if err := s.secure(client, tlsConfig); err != nil {
-		closeQuietly(client)
+		closing.Logged(client)
 		return nil, err
 	}
 	if s.Username != "" {
 		if err := client.Auth(s.login(client)); err != nil {
-			closeQuietly(client)
+			closing.Logged(client)
 			// Only the server's own answer refuses a login. A login cut off by a
 			// deadline, a dropped connection or a read bound may pass next time.
 			if _, answered := errors.AsType[*textproto.Error](err); !answered {
@@ -260,11 +261,4 @@ func isLoopback(host string) bool {
 	}
 	ip := net.ParseIP(host)
 	return ip != nil && ip.IsLoopback()
-}
-
-// closeQuietly releases a transport on an error path where the send's
-// own error is the one that matters.
-func closeQuietly(c io.Closer) {
-	//craft:ignore swallowed-errors error-path transport cleanup — the send's own error is already on its way to the caller
-	_ = c.Close()
 }

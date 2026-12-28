@@ -25,15 +25,15 @@ type cliResult struct {
 	Subtype    string                   `json:"subtype"`
 	Result     string                   `json:"result"`
 	StopReason string                   `json:"stop_reason"`
-	ModelUsage map[string]cliModelUsage `json:"modelUsage"` //nolint:tagliatelle // the CLI names this field
+	ModelUsage map[string]cliModelUsage `json:"modelUsage"`
 }
 
 // cliModelUsage is one model's share of a call, keyed by its full model id.
 type cliModelUsage struct {
-	InputTokens              int `json:"inputTokens"`              //nolint:tagliatelle // the CLI names this field
-	OutputTokens             int `json:"outputTokens"`             //nolint:tagliatelle // the CLI names this field
-	CacheReadInputTokens     int `json:"cacheReadInputTokens"`     //nolint:tagliatelle // the CLI names this field
-	CacheCreationInputTokens int `json:"cacheCreationInputTokens"` //nolint:tagliatelle // the CLI names this field
+	InputTokens              int `json:"inputTokens"`
+	OutputTokens             int `json:"outputTokens"`
+	CacheReadInputTokens     int `json:"cacheReadInputTokens"`
+	CacheCreationInputTokens int `json:"cacheCreationInputTokens"`
 }
 
 // errCLIJudge marks every failure the CLI itself reported, so a test (and a

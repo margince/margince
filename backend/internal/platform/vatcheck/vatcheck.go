@@ -31,6 +31,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/platform/outbound"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/kernel/retryafter"
 )
 
@@ -224,8 +225,7 @@ func (v *VIES) Check(ctx context.Context, vatNumber, requesterVAT string) (Resul
 	if err != nil {
 		return Result{}, fmt.Errorf("vatcheck: asking the service: %w", err)
 	}
-	//craft:ignore swallowed-errors best-effort close: the decode below reads what it needs and may leave the body mid-stream, so a close error says nothing about what the register answered
-	defer func() { _ = resp.Body.Close() }()
+	defer func() { closing.Logged(resp.Body) }()
 	if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusForbidden {
 		return Result{}, &ProviderRefusedError{
 			Status:     resp.StatusCode,

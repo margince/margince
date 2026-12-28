@@ -35,7 +35,6 @@ func (b *Bot) WithThreadReferences(resolve ThreadReference) *Bot {
 	return b
 }
 
-//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 type botActivity struct {
 	Type        string         `json:"type"`
 	Text        string         `json:"text"`
@@ -81,7 +80,6 @@ func (b *Bot) PostReviewed(ctx context.Context, id string, text messaging.Channe
 	if root != "" {
 		return b.reply(ctx, id, root, activity)
 	}
-	//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 	body, err := json.Marshal(struct {
 		IsGroup     bool           `json:"isGroup"`
 		Bot         botAccount     `json:"bot"`
@@ -95,7 +93,6 @@ func (b *Bot) PostReviewed(ctx context.Context, id string, text messaging.Channe
 	if err != nil {
 		return chatwire.Posted{}, teamsBotFailure(err)
 	}
-	//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 	var response struct {
 		ID       string `json:"id"`
 		Activity string `json:"activityId"`
@@ -222,7 +219,6 @@ func (b *Bot) UpdateReviewed(ctx context.Context, id, message string, text messa
 		return err
 	}
 	bodyText, format := botText(text)
-	//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 	body, err := json.Marshal(struct {
 		Type       string `json:"type"`
 		Text       string `json:"text"`

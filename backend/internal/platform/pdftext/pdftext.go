@@ -47,6 +47,7 @@ import (
 	"github.com/klippa-app/go-pdfium/webassembly"
 	"golang.org/x/text/unicode/norm"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
 
@@ -179,8 +180,7 @@ func (r *Reader) readPages(ctx context.Context, raw []byte, maxChars int) (strin
 	if err != nil {
 		return "", false, fmt.Errorf("pdftext: no engine instance free: %w", err)
 	}
-	//craft:ignore swallowed-errors returning the instance to the pool cannot change the reading already in hand
-	defer func() { _ = instance.Close() }()
+	defer closing.Logged(instance)
 
 	doc, err := instance.OpenDocument(&requests.OpenDocument{File: &raw})
 	if err != nil {

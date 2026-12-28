@@ -183,10 +183,10 @@ func (c vertexClient) listLocations(ctx context.Context) (map[string]string, err
 func readLocationPage(raw []byte, found map[string]string) (string, error) {
 	var page struct {
 		Locations []struct {
-			LocationID  string `json:"locationId"`  //nolint:tagliatelle // Google's wire format (camelCase)
-			DisplayName string `json:"displayName"` //nolint:tagliatelle // Google's wire format (camelCase)
+			LocationID  string `json:"locationId"`
+			DisplayName string `json:"displayName"`
 		} `json:"locations"`
-		NextPageToken string `json:"nextPageToken"` //nolint:tagliatelle // Google's wire format (camelCase)
+		NextPageToken string `json:"nextPageToken"`
 	}
 	if err := json.Unmarshal(raw, &page); err != nil {
 		return "", fmt.Errorf("ai: gemini_vertex: decode location list: %w", err)
