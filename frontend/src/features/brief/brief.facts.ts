@@ -5,7 +5,7 @@ import { activityDay } from "../../format/activitywhen";
 import { formatDateAbbrev } from "../../format/format";
 import type { Locale } from "../../i18n";
 import { isUnprepared } from "../../lib/meetingreadiness";
-import type { Worklist, WorklistItem } from "../worklist/worklist.queries";
+import type { Worklist, WorklistItem } from "../../lib/worklisttypes";
 
 type Source = WorklistItem["source"];
 

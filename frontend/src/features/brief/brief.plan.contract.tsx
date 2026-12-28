@@ -13,7 +13,7 @@ import {
   useSetPlanContract,
   useWeeklyPlan,
   type WeeklyPlan,
-} from "../worklist/weeklyplan.queries";
+} from "../../lib/weeklyplan.queries";
 
 // The rows' own sheet, beside the plan's: one surface, one stylesheet, and it
 // has to be imported HERE as well because this panel is rendered on its own —

@@ -311,7 +311,7 @@ type FxRateCurrencyListResponse struct {
 
 // FxRateListResponse defines model for FxRateListResponse.
 type FxRateListResponse struct {
-	// BaseCurrency The company's base currency: every rate in `data` converts TO this (AAD-PARAM-N-1, ADR-0085). Served from your company itself rather than inferred from the first rate row, so a company that has entered no rates can still state its own base.
+	// BaseCurrency The company's base currency: every rate in `data` converts TO this. Served from your company itself rather than inferred from the first rate row, so a company that has entered no rates can still state its own base.
 	BaseCurrency *string  `json:"base_currency,omitempty"`
 	Data         []FxRate `json:"data"`
 }

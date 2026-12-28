@@ -27,6 +27,7 @@ To mark a deal as won in Margince, move it to a stage whose **Stage type** is **
 1. Open the deal, press its stage under its name, and click the Won stage on the **Stage** ladder. Or choose **Mark won** in the card's menu on **Board**, or drag the card to the Won column.
 2. The dialog says "This closes the deal as won. Nothing changes until you confirm." If its project is still in Initiative or Pursuing, it adds "This also moves {project} to Delivering." Winning moves that project to Delivering, and its phase history names the won deal.
 3. Without a signed contract, the dialog asks **How was it won?** on opening. **Confirm** waits for your answer. **Other** also needs **Details**.
+   The dialog may also ask for **Work starts on**, **Contract length (months)** and **Billing**. Fill them in, or press **Skip for now** in place of **Confirm** ([Deal billing](deal-billing.md)).
 4. Press **Confirm**. The deal closes.
 
 Also called: close won, close a deal as won, win an opportunity.

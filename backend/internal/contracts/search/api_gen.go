@@ -612,7 +612,7 @@ type EmbedReindexIdentities struct {
 	PopulatedIdentity string `json:"populated_identity"`
 }
 
-// EmbedReindexPreview The scope before the spend (ADR-0020 preview-before-spend obligation): what running the reindex now would touch and roughly cost. MUST precede the confirm route: the estimate is what the operator consents to. An estimate, labeled as such; actual spend is metered per embed call.
+// EmbedReindexPreview The scope before the spend (preview-before-spend obligation): what running the reindex now would touch and roughly cost. MUST precede the confirm route: the estimate is what the operator consents to. An estimate, labeled as such; actual spend is metered per embed call.
 type EmbedReindexPreview struct {
 	ComputedAt time.Time `json:"computed_at"`
 
@@ -625,10 +625,10 @@ type EmbedReindexPreview struct {
 	// EstimateQuality Always heuristic for this estimator: a cold work-shape floor, never priced from observed ai_call history (there is no per-embedding-call billing line to observe).
 	EstimateQuality EmbedReindexPreviewEstimateQuality `json:"estimate_quality"`
 
-	// EstimatedAiTokens Fleet-wide SUM(length(source text))/4 work-shape estimate across every pending entity (search/binding.go's TokenSumByWorkspace); absent on estimator fault (ADR-0068).
+	// EstimatedAiTokens Fleet-wide SUM(length(source text))/4 work-shape estimate across every pending entity (search/binding.go's TokenSumByWorkspace); absent on estimator fault.
 	EstimatedAiTokens *int `json:"estimated_ai_tokens,omitempty"`
 
-	// EstimatedCostMinor USD minor units, estimated from the current embedding ai_model_rate; absent when no rate applies (ADR-0068).
+	// EstimatedCostMinor USD minor units, estimated from the current embedding ai_model_rate; absent when no rate applies.
 	EstimatedCostMinor *int `json:"estimated_cost_minor,omitempty"`
 
 	// UtilizationImpact The AIRT-PARAM-9..11 budget band the installation would land in were its estimated_ai_tokens added to its current spent_tokens. This is a disclosure only; the reindex proceeds regardless of the band.
@@ -644,7 +644,7 @@ type EmbedReindexStartRequest struct {
 	PreviewedIdentity *string `json:"previewed_identity,omitempty"`
 }
 
-// EmbedReindexStatus The embed_store_binding marker (ADR-0068 design §5.6) plus the derived reindex-needed signal: every count is a live-scanned figure, never a stored counter.
+// EmbedReindexStatus The embed_store_binding marker plus the derived reindex-needed signal: every count is a live-scanned figure, never a stored counter.
 type EmbedReindexStatus struct {
 	// ConfiguredIdentity The live embed binding's provider/model@dims (Task 9).
 	ConfiguredIdentity string `json:"configured_identity"`

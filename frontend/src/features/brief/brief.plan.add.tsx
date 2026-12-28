@@ -15,7 +15,7 @@ import { useFieldFaults } from "../../design-system/savepage";
 import { useLocale, useT } from "../../i18n";
 import { blankRequired, problemMessageOf } from "../../lib/problem";
 import { useRecordTargets } from "../../lib/recordtargets";
-import { useAddCommitment } from "../worklist/weeklyplan.queries";
+import { useAddCommitment } from "../../lib/weeklyplan.queries";
 
 // One more thing the week is FOR, typed into the plan it belongs to.
 //

@@ -457,7 +457,7 @@ type FilterVocabulary struct {
 	// Fields Every offerable field, core and custom together: a filter names them
 	// the same way, so splitting them here would invite a caller to treat
 	// one kind as second class. A retired field of either kind is absent
-	// (see `custom`); a core field retired by an ADR is absent for the same
+	// (see `custom`); a retired core field is absent for the same
 	// reason and has no catalog row a client could learn that from.
 	Fields []FilterVocabularyField `json:"fields"`
 
