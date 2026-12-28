@@ -1,13 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
+import { useRecordHistory } from "../../components/history";
 import { Button, Field, Textarea } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { promotionTriggerLabel } from "../../format/promotion";
 import { useT } from "../../i18n";
 import { leadWriteKeys } from "../../lib/leadkeys";
 import { problemMessageOf, unwrap } from "../../lib/problem";
-import { useRecordHistory } from "../records/history";
 
 /**
  * What the promotion did, read from the promote audit row it wrote.

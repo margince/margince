@@ -7,7 +7,7 @@ import { plantedFindings, srcDir } from "../tree";
 import { rule } from "./company-page-style.census";
 
 const companies = join(srcDir, "features", "companies");
-const records = join(srcDir, "features", "records");
+const components = join(srcDir, "components");
 
 describe("the company-page-style rule", () => {
   it("fails a second date or money spelling on the company page", () => {
@@ -16,17 +16,17 @@ describe("the company-page-style rule", () => {
       "const sum = [1].map(formatMoney);\n";
     const findings = plantedFindings(rule, [
       { path: join(companies, "panel.tsx"), area: "src", text },
-      { path: join(records, "historyentries.tsx"), area: "src", text },
+      { path: join(components, "historyentries.tsx"), area: "src", text },
     ]);
     expect(findings).toEqual([
       "src/features/companies/panel.tsx: formatDateTime (use formatDateTimeAbbrev)",
       "src/features/companies/panel.tsx: formatMoney (use formatMoneyWhole)",
-      "src/features/records/historyentries.tsx: formatDateTime (use formatDateTimeAbbrev)",
-      "src/features/records/historyentries.tsx: formatMoney (use formatMoneyWhole)",
+      "src/components/historyentries.tsx: formatDateTime (use formatDateTimeAbbrev)",
+      "src/components/historyentries.tsx: formatMoney (use formatMoneyWhole)",
     ]);
   });
 
-  it("spares the page's own spelling, comments, tests and other records files", () => {
+  it("spares the page's own spelling, comments, tests and other shared components", () => {
     const text = 'import { formatDate } from "../../format/format";\n';
     const findings = plantedFindings(rule, [
       {
@@ -35,7 +35,7 @@ describe("the company-page-style rule", () => {
         text: "// formatDate is the numeric form.\nformatDateAbbrev(at, locale, zone);\n",
       },
       { path: join(companies, "panel.test.tsx"), area: "src", text },
-      { path: join(records, "customfields.tsx"), area: "src", text },
+      { path: join(components, "share.tsx"), area: "src", text },
     ]);
     expect(findings).toEqual([]);
   });
