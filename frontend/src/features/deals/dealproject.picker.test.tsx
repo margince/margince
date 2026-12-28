@@ -205,7 +205,7 @@ describe("the deal form's company picker", () => {
     await user.click(await screen.findByTestId("new-record"));
     await user.type(screen.getByLabelText("Deal name *"), "Phase two");
     await pickCompany(user, "Wendt Logistik");
-    expect(inForm().getByText("Wendt Logistik")).toBeTruthy();
+    expect(inForm().getByDisplayValue("Wendt Logistik")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Create" }));
 
     await waitFor(() =>

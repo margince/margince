@@ -332,7 +332,7 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 
 ## oauth_authorization_code
 
-12 columns · primary key `(id)` · referenced by 0 foreign keys
+13 columns · primary key `(id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -343,6 +343,7 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 | `consumed_at` | `timestamp with time zone` |  |  |
 | `expires_at` | `timestamp with time zone` | yes |  |
 | `redirect_uri` | `text` | yes |  |
+| `replace_grant_id` | `uuid` |  |  |
 | `resource` | `text` |  |  |
 | `scopes` | `text[]` | yes |  |
 | `user_id` | `uuid` | yes | Points at `app_user.id`. |

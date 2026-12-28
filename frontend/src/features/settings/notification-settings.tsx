@@ -48,6 +48,7 @@ const MAILED_AS_THEY_LAND: readonly NotificationClass[] = [
   "website_lead",
   "lead_sla",
   "meeting_booking",
+  "deal_room",
 ];
 
 /**
@@ -112,6 +113,11 @@ const CLASS_COPY: Readonly<Record<NotificationClass, ClassCopy>> = {
     group: "leads",
     label: "notifications.class.lead_sla.label",
     help: "notifications.class.lead_sla.help",
+  },
+  deal_room: {
+    group: "updates",
+    label: "notifications.class.deal_room.label",
+    help: "notifications.class.deal_room.help",
   },
   meeting_booking: {
     group: "leads",

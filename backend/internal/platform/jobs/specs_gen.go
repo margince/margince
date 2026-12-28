@@ -11,7 +11,7 @@ import "time"
 // would believe. It says nothing about the file on disk — a pair
 // regenerated TOGETHER from a stale contract matches here, and the drift
 // gate is what catches that.
-const JobContractHash = "e1aa9318113e0bed56cfb6f8876e83b78bb26744c81452598f74d1d8d7ed82c3"
+const JobContractHash = "c63b04058068c1d7753a4659162988c21a866f4a114765ebcd479ef2ff99a1b3"
 
 // specs is every declared kind. A kind absent from this table is a kind
 // nobody declared, and MustBeTotal is what names them: the runner calls it
@@ -486,6 +486,15 @@ var specs = map[string]Spec{
 		Queue:     "data_task",
 		Timeout:   TimeoutPolicy{Fixed: 2 * time.Minute},
 		OptsOwner: OptsCaller,
+	},
+	"deal_room_updates": {
+		Kind:      "deal_room_updates",
+		GoType:    "RoomUpdatesArgs",
+		Role:      Worker,
+		Queue:     "default",
+		Timeout:   TimeoutPolicy{Fixed: 2 * time.Minute},
+		OptsOwner: OptsArgs,
+		Args:      []ArgField{{Name: "ChangeID"}, {Name: "RoomID"}, {Name: "SeatID"}},
 	},
 	"deal_scout": {
 		Kind:      "deal_scout",
@@ -1162,6 +1171,15 @@ var specs = map[string]Spec{
 		OptsOwner:    OptsCaller,
 		Cadence:      Cadence{Fixed: 1 * time.Hour},
 		Registration: Registration{When: []string{"TagSuggestBrain"}, AbsentRegistersAnyway: true},
+	},
+	"task_comparison": {
+		Kind:      "task_comparison",
+		GoType:    "TaskComparisonArgs",
+		Role:      Worker,
+		Queue:     "default",
+		Timeout:   TimeoutPolicy{Fixed: 3 * time.Minute},
+		OptsOwner: OptsArgs,
+		Args:      []ArgField{{Name: "ActivityID"}, {Name: "Stamp", Scalar: true, Reason: "A digest of the tied row IDs and versions guards against edits. No message text is stored."}},
 	},
 	"technical_enrich_backfill": {
 		Kind:         "technical_enrich_backfill",

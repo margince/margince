@@ -24,6 +24,11 @@ func insertSession(ctx context.Context, tx pgx.Tx, lifetimes SessionLifetimes, u
 	// The device and address ride the context, not this signature: the login
 	// handlers bind them, and a session opened with no request records NULL.
 	origin := httpserver.RequestOriginFrom(ctx)
+	if enabled, err := securityMonitoring(ctx, tx); err != nil {
+		return err
+	} else if !enabled {
+		origin = httpserver.RequestOrigin{}
+	}
 	if err := reapDeadCredentials(ctx, tx, "session"); err != nil {
 		return err
 	}

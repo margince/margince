@@ -15,7 +15,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/compose/taskexplain"
 	activitiesapi "github.com/margince/margince/backend/internal/contracts/activities"
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
@@ -24,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/promptlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 

@@ -5,20 +5,6 @@
 
 package identity
 
-// supersedePriorGrants ends the earlier connection of ONE HUMAN on one client
-// registration, and never another human's, per the invariant stated in
-// oauth_grant.go. This is the case the same-human tests next door
-// (oauth_supersede_integration_test.go, package agentaccess) cannot cover:
-// they always reconsent as the same identity, so nothing there can observe a
-// second human's seat being taken away.
-//
-// The seat has to be per human because a client_id no longer names one
-// install. Under CIMD (oauth_cimd.go) it is a metadata-document URL published
-// by the client's author, identical for every human running that software, so
-// "one live grant per client_id" would mean one live connection per
-// INSTALLATION — every colleague evicting the last one, through the same
-// cascade that answers token theft.
-
 import (
 	"context"
 	"errors"
@@ -77,21 +63,7 @@ func TestTwoHumansOnOneCIMDRegistrationKeepSeparateSeats(t *testing.T) {
 	}
 }
 
-// TestTwoConsentsRacingOneHumansSeatNeverLeaveTwoActiveGrants proves the
-// serialization issueGrant relies on still holds where the seat now lives.
-// Without it, two consents from ONE human can each read supersedePriorGrants'
-// "no active grant yet" snapshot before either commits, and both succeed —
-// two live grants on one seat, which the invariant forbids and which would put
-// a second row in that human's Settings for every reconnect.
-//
-// The serialization point is requireLiveConsentingUser's app_user FOR UPDATE,
-// taken immediately before the supersede: a seat is (registration, human), so
-// the human's own row is what two consents for it queue on. Run repeatedly
-// because the interleaving that would expose its absence is the scheduler's
-// choice, not ours (same reasoning as
-// TestARevokeRacingARotationNeverDeadlocksOrLeavesACredentialLive,
-// oauth_lockorder_integration_test.go).
-func TestTwoConsentsRacingOneHumansSeatNeverLeaveTwoActiveGrants(t *testing.T) {
+func TestConcurrentConsentsForOneMemberKeepBothGrants(t *testing.T) {
 	t.Parallel()
 	e := setupRevocationEnv(t, "oauth-supersede-race")
 
@@ -104,18 +76,13 @@ func TestTwoConsentsRacingOneHumansSeatNeverLeaveTwoActiveGrants(t *testing.T) {
 			t.Fatalf("attempt %d: a consent failed on the interleaving: %v", attempt, err)
 		}
 
-		if active := e.liveGrantsFor(t, clientID, e.admin); active != 1 {
-			t.Fatalf("attempt %d: %d live grants on one human's seat, want 1 (first=%s second=%s)",
+		if active := e.liveGrantsFor(t, clientID, e.admin); active != 2 {
+			t.Fatalf("attempt %d: %d live grants on one human's seat, want 2 (first=%s second=%s)",
 				attempt, active, first, second)
 		}
 	}
 }
 
-// TestTwoHumansRacingOneRegistrationEachKeepTheirOwnSeat is the same race
-// across the seat boundary rather than inside it. It is the assertion that
-// would have failed while supersede was keyed on client_id alone: the two
-// consents serialize on nothing in common, and neither may cost the other its
-// connection.
 func TestTwoHumansRacingOneRegistrationEachKeepTheirOwnSeat(t *testing.T) {
 	t.Parallel()
 	e := setupRevocationEnv(t, "oauth-supersede-race-cross-human")

@@ -15,6 +15,7 @@ import { problemMessageOf, throwProblem } from "../../lib/problem";
 import {
   forgetHashCredential,
   takeHashCredential,
+  useHash,
   watchAddress,
 } from "../../lib/router";
 import { BuyerBoard } from "./buyerroomboard";
@@ -23,6 +24,7 @@ import {
   BuyerHero,
   ContactCard,
   DeadLink,
+  StopRoomUpdates,
   stewardLabel,
 } from "./buyerroomframe";
 import {
@@ -44,6 +46,15 @@ type BuyerRoomView = components["schemas"]["BuyerRoomView"];
 const ROOM_ROUTE = "room";
 
 export function BuyerRoomScreen() {
+  const token = new URLSearchParams(useHash().split("?")[1]).get("stop");
+  return token ? (
+    <StopRoomUpdates key={token} token={token} />
+  ) : (
+    <RoomSession />
+  );
+}
+
+function RoomSession() {
   // Read at mount AND whenever the address changes to carry a new one.
   //
   // A SECOND link pasted into a tab already on #/room changes only the hash,

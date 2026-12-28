@@ -401,11 +401,8 @@ type installationIdentity struct {
 // bootstrap's own transaction, before any principal exists to gate a settings
 // write, and it is creating the values rather than changing them.
 //
-// It answers the keys that were NOT stored. `setting` is not tenant-scoped, so a
-// bootstrap over a database that already holds an installation's rows creates a
-// new workspace beside the old settings and every value the operator supplied is
-// discarded — which is #863. What should happen then is undecided; this only
-// makes sure the caller can say it happened.
+// Stored identity survives a re-bootstrap. Return skipped keys so the caller
+// can warn without logging the installation values.
 func seedInstallationIdentity(ctx context.Context, tx pgx.Tx, boot *config.Config, id installationIdentity) (discarded []string, err error) {
 	if err := refuseZoneTheDatabaseLacksTx(ctx, tx, id.zone); err != nil {
 		return nil, err

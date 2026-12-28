@@ -944,6 +944,7 @@ Payload for deal_room.updated, something a buyer reads changed: the room's title
 
 | Field | Type | Always present | What it is |
 |---|---|---|---|
+| `data.added_document_id` | string (uuid) | no | Present only when a document first enters the room. |
 | `data.changed_fields` | array of string | yes | Which editorial fields moved. Only the names are published, never the text. The field is typed as a plain string rather than an inline enum. An inline enum here generates package-scope Go constants such as `Title` and `ExpiresAt` in the shared contracts package. Those collide with, and silently rename, the constants of any other schema that declares the same value. The closed set is stated here and held by the writer. |
 | `data.deal_id` | string (uuid) | yes |  |
 

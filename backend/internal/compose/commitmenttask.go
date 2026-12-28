@@ -39,6 +39,7 @@ import (
 // The links are frozen at staging time: a rep confirms the proposal they were
 // shown, and a relink between the two moments must not move the task.
 type CommitmentTaskProposal struct {
+	TaskType         *commonapi.TaskType `json:"task_type,omitempty"`
 	ReconfirmSource  bool                `json:"reconfirm_source,omitempty"`
 	SystemText       *systemtext.Message `json:"-"`
 	ExistingTaskID   *ids.UUID           `json:"existing_task_id,omitempty"`
@@ -83,6 +84,7 @@ type CommitmentTaskProposal struct {
 
 // commitmentTask is what the writer needs to know about one promise.
 type commitmentTask struct {
+	TaskType         *commonapi.TaskType
 	SystemText       *systemtext.Message
 	Extractor        string
 	Locator          string
@@ -127,6 +129,7 @@ func writeCommitmentTask(
 	// approves; a human accepting a proposal files all of it.
 	links, _ := activities.WithoutUnattendedProjectFilings(execCtx, t.Links)
 	in := activities.LogActivityInput{
+		TaskType:         t.TaskType,
 		Kind:             string(commonapi.ActivityKindTask),
 		Subject:          &t.Summary,
 		SystemText:       t.SystemText,
@@ -234,8 +237,9 @@ func commitmentTaskEffect(
 				return err
 			}
 			task := commitmentTask{
-				Locator: proposal.Locator,
-				Summary: proposal.Summary, Body: proposal.Body, SystemText: proposal.SystemText,
+				TaskType: proposal.TaskType,
+				Locator:  proposal.Locator,
+				Summary:  proposal.Summary, Body: proposal.Body, SystemText: proposal.SystemText,
 				SourceActivityID: proposal.SourceActivityID, Links: links,
 				DueDate: proposal.DueDate, DueZone: proposal.DueZone, DueConfirmed: proposal.DueDate != "" && proposal.DueDate == proposal.OddDueDate,
 				Assignee: assignee, ClaimID: proposal.ClaimID, ClaimIDs: proposal.ClaimIDs,

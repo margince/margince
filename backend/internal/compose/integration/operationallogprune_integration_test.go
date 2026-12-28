@@ -32,12 +32,14 @@ func TestTheNightlyPassRemovesOldLogEntriesOfTheListedKinds(t *testing.T) {
 	e := Setup(t)
 	const keyed = `{"outcome":"failed","email_hash":"aa","email_key_id":"bb"}`
 	gone := map[string]ids.UUID{
-		"an old sync fault":     logEntry(t, e, "capture_sync_error", `{}`, 91),
-		"an old task state":     logEntry(t, e, "ai_task.state_changed", `{}`, 91),
-		"an old keyed sign-in":  logEntry(t, e, "login", keyed, 401),
-		"an old password reset": logEntry(t, e, "password_reset", `{}`, 401),
+		"an old sync fault":                logEntry(t, e, "capture_sync_error", `{}`, 91),
+		"an old task state":                logEntry(t, e, "ai_task.state_changed", `{}`, 91),
+		"an old keyed sign-in":             logEntry(t, e, "login", keyed, 401),
+		"an old mailbox credential change": logEntry(t, e, "capture.credential_rotated", `{}`, 401),
 	}
 	kept := map[string]ids.UUID{
+		"an old password reset":          logEntry(t, e, "password_reset", `{}`, 401),
+		"an old reset request":           logEntry(t, e, "password_reset_requested", `{}`, 401),
 		"a young sync fault":             logEntry(t, e, "capture_sync_error", `{}`, 10),
 		"a sign-in inside its year":      logEntry(t, e, "login", keyed, 100),
 		"an old sign-in without its key": logEntry(t, e, "login", `{"outcome":"failed","email_hash":"aa"}`, 401),

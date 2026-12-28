@@ -267,11 +267,14 @@ var momentLadderNames = []string{
 // meetingPrepMoment: the reader sits in a meeting close enough that preparing
 // for it is the most valuable thing they could do. A meeting only colleagues
 // attend is not theirs to prepare for; the quiet card names it instead.
-func (said momentCopy) meetingPrepMoment(_ context.Context, _ time.Time, _ *contactsapi.Contact360) (commonapi.ContactMoment, bool) {
+func (said momentCopy) meetingPrepMoment(_ context.Context, now time.Time, _ *contactsapi.Contact360) (commonapi.ContactMoment, bool) {
 	if said.meetings.Mine == nil {
 		return commonapi.ContactMoment{}, false
 	}
-	return momentaction.MeetingPrepStep(said.Spoken, ruleVersion, said.meetings.Mine.BookedMeeting), true
+	meeting := said.meetings.Mine.BookedMeeting
+	step := momentaction.MeetingPrepStep(said.Spoken, ruleVersion, meeting)
+	step.WhyNow = momentaction.MeetingPrepReason(said.Spoken, said.zone, now, meeting)
+	return step, true
 }
 
 // reEngagedMoment: they came back. The strongest reason captured data alone can

@@ -16,6 +16,7 @@ import { Badge } from "../../design-system/atoms";
 import { ContactLink } from "../../design-system/contactlink";
 import { InfoTip } from "../../design-system/infotip";
 import { ProviderMark } from "../../design-system/provider-mark";
+import { RecordedDate } from "../../design-system/readonlyvalue";
 import {
   type DetailRow,
   type DetailSection,
@@ -97,7 +98,7 @@ function useKeyFactRows(lead: Lead): DetailRow[] {
         <>
           <AddedBy record={lead} />
           {"\u00a0·\u00a0"}
-          {received}
+          <RecordedDate>{received}</RecordedDate>
         </>
       ),
     },

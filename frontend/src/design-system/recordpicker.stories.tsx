@@ -40,7 +40,6 @@ function PickerDemo({ searchOnFocus = false }: { searchOnFocus?: boolean }) {
         onPick={setSelected}
         selected={selected}
       />
-      {selected && <p style={{ marginTop: 8 }}>Picked: {selected.name}</p>}
     </div>
   );
 }
@@ -132,7 +131,7 @@ export const KeyboardPicked: Story = {
       ),
     );
     await userEvent.keyboard("{Enter}");
-    await canvas.findByText("Fischer & Wagner");
+    await waitFor(() => expect(field).toHaveValue("Fischer & Wagner"));
     await expect(field).toHaveFocus();
     await expect(canvas.queryByRole("listbox")).toBeNull();
   },
@@ -257,7 +256,7 @@ export const EscapeInADialog: Story = {
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(field).toHaveValue("e");
     await userEvent.keyboard("{ArrowDown}{Enter}");
-    await page.findByText("Brandt Automotive");
+    await waitFor(() => expect(field).toHaveValue("Brandt Automotive"));
     await userEvent.keyboard("{Escape}");
     await waitFor(() =>
       expect(page.getByRole("button", { name: "Set company" })).toHaveFocus(),

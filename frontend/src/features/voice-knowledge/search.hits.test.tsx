@@ -11,6 +11,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
@@ -323,6 +324,25 @@ describe("the search address", () => {
     const said = await screen.findByText(/^No matches for/);
     expect(said.textContent).toBe(`No matches for “${"x".repeat(80)}…”.`);
   });
+});
+
+it("shows a best identifier match and retains the lead in its group", async () => {
+  serve([
+    { type: "company", id: "o1", title: "Example" },
+    {
+      type: "lead",
+      id: "l1",
+      title: "Lena",
+      identifier_match: "prefix",
+      score: 8,
+    },
+  ]);
+  render(<SearchScreen q="lena@exam" />);
+  await screen.findByRole("heading", { name: "Best match" });
+  const lena = screen.getAllByRole("link", { name: /^Lena/ });
+  expect(lena).toHaveLength(2);
+  await userEvent.setup().click(lena[0]);
+  expect(window.location.hash).toBe("#/leads/l1");
 });
 
 describe("echoedQuery", () => {

@@ -34,6 +34,19 @@ tag. A run reads the commit of its tag, so merging records later does not help i
 reads the same commit. For a tag that failed this check, delete it and tag the new `main`, as
 [When a run fails](#when-a-run-fails) says. A tag with an added part passes and only prints the list.
 
+## Check security fixes
+
+Before you tag, list the fixes since the last tag. Check the pull requests labelled
+`security`, the private fix branches and direct commits against the release diff.
+Apply the label to each security fix when its pull request becomes public.
+Keep the details private until the fix ships.
+
+Match each fix to a `GitHub Security Advisory` in the private release record.
+Check which versions have the bug, which have the fix, how bad it is and what operators must do.
+Wait to tag until each fix has one. Publish each one when the fix ships
+and save its link. If publication would put users at risk, record why and when
+to review it under the [security policy](../../SECURITY.md).
+
 ## Write the notes
 
 The notes of a release are its GitHub release page; the repository keeps no changelog file. Before you

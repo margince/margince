@@ -17,9 +17,9 @@ import {
 } from "../../design-system/listpopover";
 import { useTooltip } from "../../design-system/tooltip";
 import { useT } from "../../i18n";
+import { HostedCompose } from "../../lib/channelreply";
 import { navigate } from "../../lib/router";
 import { useShortcut } from "../../lib/shortcuts";
-import { ComposeModal } from "../mail/compose";
 
 // The account header's verbs, in the design's order. First the two that reach
 // the account (write, meet), then Log, then the overflow menu
@@ -300,7 +300,7 @@ function CompanyWriteEmail({
         // composer is open remounts it rather than re-pointing it. Without
         // the key the form keeps the text written for the previous account
         // while the links payload follows the new one.
-        <ComposeModal
+        <HostedCompose
           key={company.id}
           entityType="company"
           entityId={company.id}

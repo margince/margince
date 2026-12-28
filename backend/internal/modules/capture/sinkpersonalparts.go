@@ -127,7 +127,10 @@ func storedMessageIsPrivateTx(ctx context.Context, tx pgx.Tx, activity ids.Activ
 	if err := tx.QueryRow(ctx, `
 		SELECT coalesce(thread_key, ''), coalesce(counterparty_email, ''), kind, coalesce(direction, ''),
 		       counterparty_outbound_attested, coalesce(inbound_sender_authenticated, false)
-		  FROM activity WHERE id = $1`, activity).Scan(&threadKey, &sender, &kind, &direction, &attested, &authenticated); err != nil {
+		  FROM activity WHERE id = $1 AND restricted_at IS NULL`, activity).Scan(&threadKey, &sender, &kind, &direction, &attested, &authenticated); err != nil {
+		if err == pgx.ErrNoRows {
+			return true, nil
+		}
 		return false, fmt.Errorf("capture: reading a stored message to judge its privacy: %w", err)
 	}
 	private, _, err := threadIsPrivateForTx(ctx, tx, seat, threadKey, sender)
@@ -185,19 +188,7 @@ func senderIsPersonalForTx(ctx context.Context, tx pgx.Tx, seat ids.UUID, sender
 	// authenticated Google meeting mail, unless the seat itself chose personal.
 	// A reply to the address does not, as in PersonalPurgeScope.
 	var personal bool
-	if err := tx.QueryRow(ctx, `
-		SELECT EXISTS (
-		  SELECT 1 FROM capture_pending_counterparty p
-		   WHERE p.owner_id = $1 AND p.email = $2
-		     AND p.status = $3 AND p.kind = $4
-		     AND `+latestResolvedSenderVerdict("p")+`
-		     AND (p.resolved_by_owner OR NOT $5)
-		     AND now() <= p.resolved_at + `+quoteInterval(noiseVerdictReach)+`
-		     AND NOT EXISTS (
-		       SELECT 1 FROM contact_email pe JOIN contact pr ON pr.id = pe.contact_id
-		        WHERE pe.email = $2 AND pr.archived_at IS NULL AND pe.archived_at IS NULL
-		          AND pe.from_correspondence))`,
-		seat, address, PendingStatusNoise, KindPersonal, meetingMail).Scan(&personal); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT `+personalSenderSQL()+` FROM (SELECT @seat::uuid owner_id,@address::text sender,@meeting::boolean meeting) m`, pgx.StrictNamedArgs{seatMissing: seat, fieldAddress: address, "meeting": meetingMail, "noise": PendingStatusNoise, "personal": KindPersonal}).Scan(&personal); err != nil {
 		return false, fmt.Errorf("capture: reading whether this sender is a personal correspondent: %w", err)
 	}
 	return personal, nil
@@ -300,4 +291,18 @@ func (s *Sink) personalPartsWithheld(
 	return s.logBreadcrumbTx(ctx, tx, withheldPersonalParts, rec,
 		"this thread is private",
 		map[string]any{fieldDroppedParts: count, fieldVerdict: verdict})
+}
+
+func personalSenderSQL() string {
+	return `EXISTS (
+		  SELECT 1 FROM capture_pending_counterparty p
+		   WHERE p.owner_id = m.owner_id AND p.email = m.sender
+		     AND p.status = @noise AND p.kind = @personal
+		     AND ` + latestResolvedSenderVerdict("p") + `
+		     AND (p.resolved_by_owner OR NOT m.meeting)
+		     AND now() <= p.resolved_at + ` + quoteInterval(noiseVerdictReach) + `
+		     AND NOT EXISTS (
+		       SELECT 1 FROM contact_email pe JOIN contact pr ON pr.id = pe.contact_id
+		        WHERE pe.email = m.sender AND pr.archived_at IS NULL AND pe.archived_at IS NULL
+		          AND pe.from_correspondence))`
 }

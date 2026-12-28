@@ -2,9 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useCallback, useState } from "react";
+import { CopyAction } from "../design-system/clipboardcopy";
 import { EditableValue } from "../design-system/editablevalue";
 import { InlineChoice } from "../design-system/inlinechoice";
 import { InlineText } from "../design-system/inlinetext";
+import { ReadOnlyValue } from "../design-system/readonlyvalue";
 import type { RecordRename } from "../design-system/recordview";
 import { useLocale, useT } from "../i18n";
 import type { EntityKind } from "../lib/entity";
@@ -50,14 +52,38 @@ type Props = Readonly<{
 
 /** One left-column value that a reader with write access can change. */
 export function RailField(props: Props) {
+  const t = useT();
+  const value = <RailReading {...props} />;
+  const text = props.reading;
+  if (!text || typeof text !== "string" || props.link || props.beside)
+    return value;
+  return (
+    <CopyAction
+      text={text}
+      labels={{
+        copy: t("agentClients.value.copyNamed", { value: props.label }),
+        copied: t("agentClients.value.copied"),
+        remedy: t("agentClients.value.copyRemedy"),
+      }}
+    >
+      {value}
+    </CopyAction>
+  );
+}
+
+function RailReading(props: Props) {
   const { edit, keys, reading, beside } = props;
   const fields = edit.fields.filter((field) => keys.includes(field.key));
-  const locked = keys.some((key) => edit.readOnlyFields?.[key]);
+  const locked = keys.map((key) => edit.readOnlyFields?.[key]).find(Boolean);
   const [first] = fields;
   if (!first || !edit.canEdit || locked) {
     return (
       <>
-        {reading}
+        {locked ? (
+          <ReadOnlyValue reason={locked}>{reading}</ReadOnlyValue>
+        ) : (
+          reading
+        )}
         {beside}
       </>
     );

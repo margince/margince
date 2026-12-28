@@ -5,6 +5,7 @@ import { vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { meFixture, READS_RECORDS } from "../../testing/mefixture";
+import { ShellWindows } from "../../testing/shellwindows";
 import { CompanyScreen } from "./companies";
 import type { SuggestionAction } from "./company360";
 import { type CompanyOverviewProps, CompanyReading } from "./companyreading";
@@ -221,7 +222,9 @@ export function render(ui: ReactNode): RenderResult {
   });
   return rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{ui}</LocaleProvider>
+      <LocaleProvider initial="en">
+        <ShellWindows>{ui}</ShellWindows>
+      </LocaleProvider>
     </QueryClientProvider>,
   );
 }

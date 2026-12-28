@@ -345,3 +345,7 @@ Margince takes files in two more places, with their own limits:
 
 All four limits (attachments, documents in a document set, CSV import, LinkedIn
 import) are set per installation, each between 1 MB and 100 MB.
+
+## A signed PDF
+
+When a completed DocuSign email has a PDF that matches a draft on one open deal, Margince files a copy on that deal. The date appears on the file. The email stays private. No match or more than one match leaves the files alone. A signed file alone does not mark the deal won.

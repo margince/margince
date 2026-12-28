@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type MouseEvent, type ReactNode, useId, useRef } from "react";
-import { Pencil } from "./icons";
+import { ChevronDown, Pencil } from "./icons";
 import "./editablevalue.css";
 
 // A press on one of these inside a link value keeps its own action.
@@ -28,6 +28,7 @@ export type EditableValueProps = Readonly<{
    * The value is itself a link (an address, a number, a profile).
    * The link keeps its action; the padding and the bubble open the editor.
    */
+  choice?: boolean;
   link?: boolean;
   testId?: string;
 }>;
@@ -42,6 +43,7 @@ export function EditableValue({
   onEdit,
   paused = false,
   placeholder,
+  choice = false,
   link = false,
   testId,
 }: EditableValueProps) {
@@ -59,7 +61,7 @@ export function EditableValue({
   );
   const bubble = (
     <span className="editable-value-bubble" aria-hidden="true">
-      {paused ? null : <Pencil />}
+      {!paused && <EditGlyph choice={choice} />}
     </span>
   );
   const wrapper = link
@@ -78,6 +80,7 @@ export function EditableValue({
     );
   }
   const openEditor = () => {
+    if (selectingText(edit.current)) return;
     // The dialog gives focus back to its opener, so the opener must hold it.
     edit.current?.focus();
     onEdit();
@@ -116,4 +119,17 @@ export function EditableValue({
       </button>
     </span>
   );
+}
+
+function selectingText(button: HTMLButtonElement | null) {
+  const selection = window.getSelection();
+  return (
+    selection &&
+    !selection.isCollapsed &&
+    button?.contains(selection.anchorNode)
+  );
+}
+
+function EditGlyph({ choice }: Readonly<{ choice?: boolean }>) {
+  return choice ? <ChevronDown /> : <Pencil />;
 }

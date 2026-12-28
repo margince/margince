@@ -193,7 +193,6 @@ describe("RecordPicker", () => {
     );
 
     await user.type(screen.getByRole("combobox"), "o");
-    // By role: the name also appears in the always-visible selection summary.
     const picked = await screen.findByRole("option", { name: "Otto Fischer" });
     expect(picked.getAttribute("aria-selected")).toBe("true");
     const notPicked = screen.getByRole("option", { name: "Anna Weber" });
@@ -201,21 +200,27 @@ describe("RecordPicker", () => {
   });
 
   it("surfaces the current selection even with no active search", async () => {
-    // The bug this pins: a picked record left no visible trace once the
-    // candidate list was gone (empty term, or a fresh reopen with only a
-    // preset `selected`). The selection summary must show regardless.
+    const search = vi.fn().mockResolvedValue(candidates);
+    const user = steppedClock();
     rtlRender(
       <RecordPicker
         label="Search…"
-        searchTargets={vi.fn().mockResolvedValue(candidates)}
+        searchTargets={search}
         onPick={vi.fn()}
-        selected={{ id: "c-1", name: "Anna Weber" }}
+        selected={{ id: "c-1", name: "Anna Weber", detail: "example.org" }}
       />,
     );
-
-    // Nothing typed ⇒ no candidate list, but the selection still shows.
-    expect(screen.queryByRole("option", { name: "Anna Weber" })).toBeNull();
-    expect(screen.getByText("Anna Weber")).toBeTruthy();
+    const field = screen.getByRole("combobox");
+    expect(screen.getByDisplayValue("Anna Weber")).toBe(field);
+    expect(screen.getByText("example.org")).toBeTruthy();
+    await user.type(field, "ott");
+    await screen.findByRole("option", { name: "Otto Fischer" });
+    expect(search.mock.calls).toEqual([["ott"]]);
+    await user.keyboard("{Escape}");
+    expect(screen.getByDisplayValue("Anna Weber")).toBe(field);
+    fireEvent.change(field, { target: { value: "abc" } });
+    fireEvent.blur(field);
+    expect(screen.getByDisplayValue("Anna Weber")).toBe(field);
   });
 
   it("clears the search once a candidate is picked", async () => {

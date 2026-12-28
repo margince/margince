@@ -29,6 +29,7 @@ import {
   openDealTab,
 } from "../../lib/dealtab";
 import { useOpensOnHistory } from "../../lib/historyentry";
+import { HostedEmail } from "../../lib/hostedwindows";
 import { useLegalReviewAvailable } from "../../lib/legalreviews.queries";
 import { useDealChangesWhere } from "../../lib/marginchanges";
 import { fromHere } from "../../lib/navigatefrom";
@@ -41,7 +42,6 @@ import { useUrlParams } from "../../lib/urlstate";
 import { useDealCoverage } from "../../lib/usedealcoverage";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useKindWriteRefusal } from "../../lib/writerefusal";
-import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { BillingAsk } from "./deal360/billingask";
 import {
   type ClosedDeal,
@@ -419,7 +419,7 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
                 open={editingDetails}
                 onClose={() => setEditingDetails(false)}
               />
-              <OpenEmailDrawer
+              <HostedEmail
                 activityId={openEmail}
                 zone={readerZone}
                 focus={emailFocus}

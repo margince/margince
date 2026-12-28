@@ -1,7 +1,8 @@
 {
   "verb": "read_deal_lines",
   "checks": [
-    "deal.read"
+    "deal.read",
+    "product.read"
   ],
   "takes": [
     "deal"

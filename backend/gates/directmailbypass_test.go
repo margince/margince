@@ -57,6 +57,7 @@ import (
 // directMailHolders ratifies each file that reaches the relay directly, keyed by
 // its path from the backend root, with what bypassing the delivery lane costs.
 var directMailHolders = gatekit.Waive(map[string]string{
+	"internal/compose/dealroomtimeline.go": "A product alert for an invited buyer who has signed in and still holds access. No comment text or credential, and a seat may stop it.",
 	"internal/compose/weeklymailjobs.go": "the operator's own weekly digest, addressed to a seat in " +
 		"this installation rather than to a data subject: there is no consent question about telling " +
 		"a colleague what their own week looked like, and routing it through comms_outbound would file " +
@@ -124,6 +125,7 @@ const (
 	purposeOperatorDigest directMailPurpose = "operator_digest"
 	// purposeBuyerRoomCredential is a single-use link that IS the act a human
 	// just performed, not a message about the relationship.
+	purposeBuyerRoomUpdate     directMailPurpose = "buyer_room_update"
 	purposeBuyerRoomCredential directMailPurpose = "buyer_room_credential"
 	// purposeLaneTransport is the adapter UNDER the lane rather than a way
 	// around it: it runs only after the delivery row exists and the gate has
@@ -141,6 +143,7 @@ var admissibleDirectMailPurposes = map[directMailPurpose]bool{
 	purposeSeatCredential:      true,
 	purposeOperatorDigest:      true,
 	purposeBuyerRoomCredential: true,
+	purposeBuyerRoomUpdate:     true,
 	purposeLaneTransport:       true,
 	purposeErasureReturn:       true,
 }
@@ -158,6 +161,7 @@ var admissibleDirectMailPurposes = map[directMailPurpose]bool{
 // recipient asked for, or is the transport itself. The erasure return link is
 // a credential the erased subject asked for.
 var directMailPurposes = map[string]directMailPurpose{
+	"internal/compose/dealroomtimeline.go":              purposeBuyerRoomUpdate,
 	"internal/compose/weeklymailjobs.go":                purposeOperatorDigest,
 	"internal/compose/briefmailjobs.go":                 purposeOperatorDigest,
 	"internal/compose/notificationmailjobs.go":          purposeOperatorDigest,

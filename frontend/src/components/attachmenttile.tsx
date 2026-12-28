@@ -138,13 +138,7 @@ export function AttachmentTile({
           ? attachmentHref(file.id)
           : undefined
       }
-      mark={
-        file.doc_state ? (
-          <Badge tone={superseded ? "warning" : undefined}>
-            {t(labelFor(STATE_LABELS, file.doc_state))}
-          </Badge>
-        ) : null
-      }
+      mark={<DocumentState file={file} />}
       meta={[
         // The name it saves as, when a human gave it another title.
         title === file.filename ? null : file.filename,
@@ -210,5 +204,17 @@ export function AttachmentGrid({
         {children}
       </ul>
     </DocumentsViewContext.Provider>
+  );
+}
+
+function DocumentState({ file }: Readonly<{ file: Attachment }>) {
+  const t = useT();
+  if (!file.doc_state) return null;
+  return (
+    <Badge tone={file.doc_state === "superseded" ? "warning" : undefined}>
+      {file.signed_on
+        ? t("documents.signedOn", { date: file.signed_on })
+        : t(labelFor(STATE_LABELS, file.doc_state))}
+    </Badge>
   );
 }

@@ -10,7 +10,7 @@ import { sectionState } from "../../design-system/surfacestate";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import type { CompanyTab } from "../../lib/companytab";
-import { TaskDetailModal } from "../worklist/taskdetailmodal";
+import { HostedTask } from "../../lib/hostedwindows";
 import type { Company, Company360View } from "./companies";
 import { DealsCard, type SuggestionAction } from "./company360";
 import { CompanyNewDealAction } from "./companyactions";
@@ -114,8 +114,8 @@ export function CompanyDealsAndTasksTabs({
           }}
         />
       )}
-      {tab === "tasks" && !company.archived_at && openTaskId && (
-        <TaskDetailModal
+      {tab === "tasks" && !company.archived_at && (
+        <HostedTask
           activityId={openTaskId}
           readOnly={false}
           onClose={() => onOpenTask(null)}

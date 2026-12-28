@@ -339,3 +339,20 @@ func (h Handlers) ReplyBuyerRoomThread(w http.ResponseWriter, r *http.Request, t
 	}
 	httperr.WriteJSON(w, http.StatusCreated, thread)
 }
+
+// StopDealRoomUpdates answers alike for spent and unknown credentials.
+func (h Handlers) StopDealRoomUpdates(w http.ResponseWriter, r *http.Request) {
+	var req publicapi.DealRoomCredentialRequest
+	if !httperr.Decode(w, r, &req) {
+		return
+	}
+	token, err := ids.Parse(req.Credential)
+	if err == nil && !token.IsZero() {
+		ctx := principal.WithActor(r.Context(), linkRequestPrincipal)
+		if err := h.store.StopUpdates(ctx, token); err != nil {
+			writeBuyerFault(w, r, err)
+			return
+		}
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

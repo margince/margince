@@ -4925,6 +4925,9 @@ type VCardImportResult struct {
 
 // ListContactsParams defines parameters for ListContacts.
 type ListContactsParams struct {
+	// WithEmployees Also match words in the contact's name and visible current primary employer. The installation's own company is excluded from employer matches.
+	WithEmployees *bool `form:"with_employees,omitempty" json:"with_employees,omitempty"`
+
 	// Salutation Filter by an explicit salutation; unset finds records whose choice is null.
 	Salutation *ListContactsParamsSalutation `form:"salutation,omitempty" json:"salutation,omitempty"`
 

@@ -20,6 +20,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
+const vietnameseHello = "chào"
+
 // greetingLangs are the languages with openers, in the order they are tried.
 var greetingLangs = []textlang.Lang{textlang.English, textlang.German, textlang.Vietnamese}
 
@@ -54,7 +56,17 @@ var greetingOpeners = map[textlang.Lang][]string{
 		"sehr geehrter", "liebe", "lieber", "moin moin", "moin", "servus", "grüß gott", "grüss gott",
 		"grüß dich", "grüss dich", "grüezi",
 	},
-	textlang.Vietnamese: {"xin chào", "chào", "kính gửi", "kính thưa", "thân gửi", "hi", "hello", "dear"},
+	textlang.Vietnamese: vietnameseOpeners(),
+}
+
+func vietnameseOpeners() []string {
+	openers := []string{"xin chào", vietnameseHello, "kính chào", "kính gửi", "kính thưa", "thân gửi", "hi", "hello", "dear"}
+	for _, writer := range []string{"em", "dạ em", "cháu", "tôi", "mình"} {
+		for _, verb := range []string{vietnameseHello, "kính chào"} {
+			openers = append(openers, writer+" "+verb)
+		}
+	}
+	return openers
 }
 
 // openersBeforeName are complete only with somebody after them: "Dear," greets nobody.
@@ -102,6 +114,7 @@ var messageWords = foldedSet("i", "we", "ich", "wir", "ihr", "ihnen", "sie", "du
 
 // Greeting is the greeting a text opens with.
 type Greeting struct {
+	Familiar, Formal bool
 	// Langs are the languages the opener greets in.
 	Langs []textlang.Lang
 	// names are the greeted words that are not an address form, folded.
@@ -132,7 +145,18 @@ func Opening(trimmed string) (Greeting, bool) {
 				continue
 			}
 			found.Langs = append(found.Langs, lang)
-			found.End = max(found.End, end)
+			if end > found.End {
+				found.End = end
+				switch opener {
+				case "hi", "hey", "hallo", "moin", "moin moin", "servus", "liebe", "lieber", "grüß dich", "grüss dich", "xin chào", vietnameseHello, "thân gửi":
+					found.Familiar = true
+				case "sehr geehrte", "sehr geehrter", "kính gửi", "kính thưa":
+					found.Formal = true
+				default:
+					found.Formal = strings.HasSuffix(opener, "kính chào")
+					found.Familiar = !found.Formal && strings.HasSuffix(opener, " chào")
+				}
+			}
 		}
 	}
 	if len(found.Langs) == 0 {

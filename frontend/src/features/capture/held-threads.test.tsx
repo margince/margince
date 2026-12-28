@@ -27,7 +27,9 @@ import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { linkedInReachFixture } from "../../testing/reachfixture";
+import { ShellWindows } from "../../testing/shellwindows";
 import { ConnectionOutcomesCard } from "./connection-outcomes";
+import "../../testing/shellwindows.preload";
 
 // What this card must never do is state a fact it does not have. A thread whose
 // opening message was erased has no subject; a thread nobody has judged has no
@@ -193,7 +195,9 @@ async function renderCard(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ToastProvider>
-          <ConnectionOutcomesCard />
+          <ShellWindows>
+            <ConnectionOutcomesCard />
+          </ShellWindows>
           <ToastRegion />
         </ToastProvider>
       </LocaleProvider>

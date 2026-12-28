@@ -25,6 +25,7 @@ export function DealContactsTab({
   return (
     <DealCommitteeCard
       dealId={deal.id}
+      companyId={deal.company_id}
       ownerId={deal.owner_id}
       coverage={coverage.coverage}
       withheld={coverage.withheld}

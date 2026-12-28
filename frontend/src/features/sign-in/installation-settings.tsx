@@ -42,6 +42,7 @@ import { CallingSettingsRows } from "./installation-settings.calling";
 import {
   ForecastSelfCorrectingRows,
   IndividualPerformanceRows,
+  MonitoringRows,
 } from "./installation-settings.individual";
 import {
   fiscalYearStartSummary,
@@ -189,6 +190,7 @@ function InstallationSettingsForm({
     toast.show(t("settings.saved"));
     setEditing(null);
   });
+  const monitoring = useUpdateInstallationSettings();
   const calling = useUpdateInstallationSettings();
   const individual = useUpdateInstallationSettings();
   const selfCorrecting = useUpdateInstallationSettings();
@@ -407,6 +409,12 @@ function InstallationSettingsForm({
               )}
             />
           </SettingList>
+          <MonitoringRows
+            settings={settings}
+            canManage={canManage}
+            denialId={denialId}
+            update={monitoring}
+          />
           <CallingSettingsRows
             settings={settings}
             canManage={canManage}

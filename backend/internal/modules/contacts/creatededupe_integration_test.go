@@ -86,7 +86,7 @@ func openCandidatePairs(ctx context.Context, t *testing.T, e *dedupeEnv, entityT
 			SELECT CASE WHEN left_contact_id = $2 THEN right_contact_id ELSE left_contact_id END,
 			       confidence
 			  FROM dedupe_candidate
-			 WHERE entity_type = $1 AND disposition = 'open'
+			 WHERE entity_type = $1 AND disposition = 'open' AND archived_at IS NULL
 			   AND $2 IN (left_contact_id, right_contact_id)`,
 			entityType, createdID)
 		if err != nil {
@@ -165,15 +165,7 @@ func TestCreateContactExactEmailStillRefusesWith409(t *testing.T) {
 	}
 }
 
-// A shared phone number is the exact lane a manual create CAN hit, and the
-// one whose policy is neither of the other two: a household line and a
-// switchboard belong to several real contacts, so refusing would be wrong, and
-// staying silent would be worse than the fuzzy tier — an exact hit returns
-// before scoring, so nothing else would record this pair.
-//
-// The names here are deliberately unalike and the addresses unrelated, so the
-// fuzzy tier cannot reach the review threshold. If this test passes, the phone
-// lane is what put the pair on the queue.
+// A given name alone cannot match the full name without the shared number.
 func TestCreateContactSharingAPhoneCreatesAndRecordsThePair(t *testing.T) {
 	t.Parallel()
 	e := setupDedupe(t)
@@ -184,7 +176,7 @@ func TestCreateContactSharingAPhoneCreatesAndRecordsThePair(t *testing.T) {
 	// The second number arrives in a different notation of the same line; the
 	// lane compares the stored E.164 form, so it still matches.
 	created, err := e.store.CreateContact(ctx, CreateContactInput{
-		FullName: "Tim Ho", Source: "manual",
+		FullName: "Wilhelmina", Source: "manual",
 		Emails: []ContactEmailInput{{Email: "tim@elsewhere.test", EmailType: "work", IsPrimary: true}},
 		Phones: []ContactPhoneInput{{Phone: "0049 151 0000 0501", PhoneType: "home", IsPrimary: true}},
 	})

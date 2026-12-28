@@ -56,17 +56,7 @@ function invalidateProject(
   return queryClient.invalidateQueries({ queryKey: project360Key(projectId) });
 }
 
-async function searchContacts(query: string): Promise<RecordPickerCandidate[]> {
-  const data = unwrap(
-    await api.GET("/contacts", {
-      params: { query: { q: query, limit: 10 } },
-    }),
-  );
-  return data.data.map((contact) => ({
-    id: contact.id,
-    name: contact.full_name,
-  }));
-}
+import { searchContactCandidates as searchContacts } from "../../lib/relationshipcandidates";
 
 /**
  * Seat somebody on the project, or move somebody already seated to another

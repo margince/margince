@@ -172,6 +172,11 @@ export interface components {
         PublicEventDealRoomUpdated: {
             /** Format: uuid */
             deal_id: string;
+            /**
+             * Format: uuid
+             * @description Present only when a document first enters the room.
+             */
+            added_document_id?: string;
             /** @description Which editorial fields moved. Only the names are published, never the text. The field is typed as a plain string rather than an inline enum. An inline enum here generates package-scope Go constants such as `Title` and `ExpiresAt` in the shared contracts package. Those collide with, and silently rename, the constants of any other schema that declares the same value. The closed set is stated here and held by the writer. */
             changed_fields: string[];
         };

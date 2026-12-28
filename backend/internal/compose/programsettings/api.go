@@ -24,6 +24,10 @@ var (
 		Key: "addr", Env: "MARGINCE_ADDR", Flag: "addr", Type: config.NonEmpty, Default: config.Some(":8080"), Roles: apiOnly,
 		Doc: "Listen address of the HTTP server.",
 	})
+	SecurityFeed = config.Define(config.Spec[bool]{
+		Key: "security_feed", Env: "MARGINCE_SECURITY_FEED", Flag: "security-feed", Type: config.Bool, Default: config.Some(false), Roles: apiOnly,
+		Doc: "Check for signed security releases every six hours to tell admins about fixes.",
+	})
 	InlineRelay = config.Define(config.Spec[bool]{
 		Key: "inline_relay", Env: "MARGINCE_INLINE_RELAY", Flag: "inline-relay", Type: config.Bool, Default: config.Some(true), Roles: apiOnly,
 		Doc: "Run the outbox relay in this process; false when cmd/worker runs it.",

@@ -62,15 +62,7 @@ type Filters = Readonly<{
 
 const NO_FILTERS: Filters = { before: "", contact: null, company: null };
 
-async function searchContacts(q: string): Promise<RecordPickerCandidate[]> {
-  const data = unwrap(
-    await api.GET("/contacts", { params: { query: { q, limit: 10 } } }),
-  );
-  return data.data.map((contact) => ({
-    id: contact.id,
-    name: contact.full_name,
-  }));
-}
+import { searchContactCandidates as searchContacts } from "../../lib/relationshipcandidates";
 
 async function searchCompanies(q: string): Promise<RecordPickerCandidate[]> {
   const data = unwrap(

@@ -26,7 +26,9 @@ import {
 } from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
 import { meFixture, READS_RECORDS } from "../../testing/mefixture";
+import { ShellWindows } from "../../testing/shellwindows";
 import { CompanyScreen } from "./companies";
+import "../../testing/shellwindows.preload";
 
 // The company record's Tasks tab: tick-to-complete without leaving the
 // account, a withheld section that says so, an archived account that offers no
@@ -60,7 +62,9 @@ function newClient() {
 function render(ui: ReactNode, client = newClient()) {
   return rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{ui}</LocaleProvider>
+      <LocaleProvider initial="en">
+        <ShellWindows>{ui}</ShellWindows>
+      </LocaleProvider>
     </QueryClientProvider>,
   );
 }

@@ -1944,6 +1944,9 @@ type PublicEventDealRoomThreadResolved struct {
 // from creation, so there is no staging step between this event and what
 // an invited buyer sees on their next read.
 type PublicEventDealRoomUpdated struct {
+	// AddedDocumentId Present only when a document first enters the room.
+	AddedDocumentId *openapi_types.UUID `json:"added_document_id,omitempty"`
+
 	// ChangedFields Which editorial fields moved. Only the names are published, never the text. The field is typed as a plain string rather than an inline enum. An inline enum here generates package-scope Go constants such as `Title` and `ExpiresAt` in the shared contracts package. Those collide with, and silently rename, the constants of any other schema that declares the same value. The closed set is stated here and held by the writer.
 	ChangedFields []string           `json:"changed_fields"`
 	DealId        openapi_types.UUID `json:"deal_id"`
@@ -3971,7 +3974,7 @@ var PublicEventSamples = map[string]string{
 	"deal_room.paused":                          "{\"deal_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
 	"deal_room.resumed":                         "{\"deal_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
 	"deal_room.thread_resolved":                 "{\"deal_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"document_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"thread_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
-	"deal_room.updated":                         "{\"changed_fields\":[\"Sample changed fields\"],\"deal_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
+	"deal_room.updated":                         "{\"added_document_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"changed_fields\":[\"Sample changed fields\"],\"deal_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
 	"email_signature.changed":                   "{\"has_signature\":true}",
 	"engagement.reply":                          "{\"channel\":\"Sample channel\",\"contact_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"idempotency_key\":\"Sample idempotency key\",\"matched_outbound_activity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"occurred_at\":\"2026-10-14T09:12:00Z\",\"occurred_precision\":\"instant\"}",
 	"forecast.assurance_created":                "{\"deal_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"eligible_deals\":1,\"eligible_signals\":1,\"readiness\":\"ready\",\"run_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"status\":\"complete\"}",

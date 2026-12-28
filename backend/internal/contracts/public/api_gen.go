@@ -1412,6 +1412,9 @@ type RequestDealRoomLinkJSONRequestBody = DealRoomLinkRequest
 // PeekDealRoomCredentialJSONRequestBody defines body for PeekDealRoomCredential for application/json ContentType.
 type PeekDealRoomCredentialJSONRequestBody = DealRoomCredentialRequest
 
+// StopDealRoomUpdatesJSONRequestBody defines body for StopDealRoomUpdates for application/json ContentType.
+type StopDealRoomUpdatesJSONRequestBody = DealRoomCredentialRequest
+
 // OpenBuyerRoomThreadJSONRequestBody defines body for OpenBuyerRoomThread for application/json ContentType.
 type OpenBuyerRoomThreadJSONRequestBody = commonapi.OpenDealRoomThreadRequest
 

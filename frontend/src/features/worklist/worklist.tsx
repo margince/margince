@@ -2,9 +2,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "../../design-system/atoms";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { useT } from "../../i18n";
+import { HostedEmail } from "../../lib/hostedwindows";
 import { useOpenEmail } from "../../lib/openemail";
 import { problemCodeOf } from "../../lib/problem";
-import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { useWorklistAddress } from "./worklist.address";
 import { WORKLIST_FILTER_PARAM } from "./worklist.header";
 import {
@@ -154,7 +154,7 @@ export function WorklistScreen({
           keeps its place in the waiting lane and keeps offering to answer it,
           which is the one thing this lane exists to stop saying. Invalidated
           rather than reset: the walk stays where the reader had paged it. */}
-      <OpenEmailDrawer
+      <HostedEmail
         activityId={openEmail}
         zone={readerZone}
         onClose={() => setOpenEmail(null)}

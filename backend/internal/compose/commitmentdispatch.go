@@ -3,9 +3,6 @@
 
 package compose
 
-// One rule for every promise an extractor reads out of a conversation, whether
-// the conversation was a meeting or a mail thread.
-//
 //   - A promise the CUSTOMER made is filed as a claim on them and watched.
 //     The member responsible for the conversation is asked to chase it.
 //   - A promise one of OUR colleagues made becomes their task. Read confidently
@@ -61,6 +58,8 @@ const commitmentIdentityLocator = "locator"
 
 // Commitment is one promise as an extractor hands it to the rule.
 type Commitment struct {
+	Invitees   []string
+	TaskType   *commonapi.TaskType
 	SystemText *systemtext.Message
 	// absentColleague says the reply named the sender for a colleague's work
 	// and the promiser was cleared (senderOwesAnAbsentColleaguesWork).
@@ -311,7 +310,7 @@ func (d *CommitmentDispatcher) createOurCommitment(ctx context.Context, tx pgx.T
 	}
 	if !c.NeedsConfirmation && c.Confidence >= CommitmentTaskConfidence && oddDue == "" {
 		task, err := writeCommitmentTask(ctx, tx, d.tasks, d.claims, commitmentTask{
-			Extractor: c.Extractor, Locator: c.Locator, Summary: c.Summary, Body: c.Body, SystemText: c.SystemText,
+			TaskType: c.TaskType, Extractor: c.Extractor, Locator: c.Locator, Summary: c.Summary, Body: c.Body, SystemText: c.SystemText,
 			SourceActivityID: c.SourceActivityID, Links: c.Links, DueDate: c.DueDate, DueZone: c.DueZone,
 			Assignee: asked, ClaimID: claimID, ClaimIDs: claimIDs, PrivateTo: c.PrivateTo,
 			Origin: activities.OriginAgent,
@@ -322,6 +321,7 @@ func (d *CommitmentDispatcher) createOurCommitment(ctx context.Context, tx pgx.T
 		return CommitmentTaskWritten, task, d.settleEarlierUnnamedClaims(ctx, tx, c)
 	}
 	proposal := CommitmentTaskProposal{
+		TaskType:         c.TaskType,
 		SourceActivityID: c.SourceActivityID, Summary: c.Summary, Party: c.Party, SystemText: c.SystemText,
 		SeatID: &asked, PromiserSeatID: &asked, DueDate: c.DueDate, DueZone: c.DueZone, Links: c.Links, Quote: c.Quote,
 		Locator: c.Locator, ClaimID: claimID, ClaimIDs: claimIDs, Body: c.Body, PrivateTo: c.PrivateTo, Tentative: c.Tentative, OddDueDate: oddDue,
@@ -425,12 +425,11 @@ func (d *CommitmentDispatcher) offeredBefore(ctx context.Context, tx pgx.Tx, c C
 	return nil, nil
 }
 
-// fileClaim records the promise on a contact's record, keyed on its locator,
-// and reports whether this call created it.
 func (d *CommitmentDispatcher) fileClaim(
 	ctx context.Context, tx pgx.Tx, c Commitment, contact ids.ContactID, kind string, reason activities.CommitmentAdmissionReason,
 ) (contactsapi.ConversationClaim, bool, error) {
 	in := contacts.ClaimInput{
+		Invitees:  c.Invitees,
 		ContactID: contact, Kind: kind, Body: c.Summary, ActivityID: c.SourceActivityID,
 		Quote: c.Quote, Source: c.Extractor, Locator: c.Locator,
 		Renewal:    c.AdmissionSourceID != nil && reason == activities.CommitmentCurrent,

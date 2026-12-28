@@ -5,16 +5,10 @@
 
 package agentaccess
 
-// Re-consent from one client registration supersedes that client's earlier
-// grant rather than accumulating beside it (identity.supersedePriorGrants),
-// and the two properties that matter are both end-to-end: the superseded
-// connection's access token must stop working immediately, not merely the
-// grant row it hangs from, and two DCR registrations of one product must
-// survive each other rather than folding into a single connection.
-
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"testing"
 	"time"
 
@@ -68,37 +62,26 @@ func grantLiveByID(t *testing.T, o *oauthEnv, grantID string) bool {
 	return revokedAt == nil
 }
 
-// A human reconnecting one client should end with ONE live connection, not a
-// Settings list that grows a row every time a refresh chain expires. The
-// cascade must reach the credential, not only the grant row: a live access
-// token under a revoked grant is authority nothing can end.
-func TestReconsentSupersedesTheSameClientsGrant(t *testing.T) {
+func TestReconsentKeepsIndependentRefreshChains(t *testing.T) {
 	t.Parallel()
 	o := setupOAuth(t)
-
-	firstAccess, _ := o.connect(t)
-	firstGrantID := grantIDForLiveGrant(t, o, o.clientID)
-
-	secondAccess, _ := o.connect(t)
-	secondGrantID := grantIDForLiveGrant(t, o, o.clientID)
-
-	if grantLiveByID(t, o, firstGrantID) {
-		t.Fatal("the first grant must be revoked by the second consent from the same client")
+	first, refresh := o.connect(t)
+	second, other := o.connect(t)
+	if !o.accessTokenWorks(t, first) || !o.accessTokenWorks(t, second) {
+		t.Fatal("both consents must remain live")
 	}
-	if !grantLiveByID(t, o, secondGrantID) {
-		t.Fatal("the second grant is the live connection")
+	_, successor := o.renewedAccess(t, refresh)
+	renewed, _ := o.renewedAccess(t, successor)
+	o.refuseRenewal(t, refresh, nil)
+	if o.accessTokenWorks(t, renewed) || !o.accessTokenWorks(t, second) {
+		t.Fatal("reuse must end only the affected connection")
 	}
-	if o.accessTokenWorks(t, firstAccess) {
-		t.Fatal("the superseded connection's access token must stop working immediately")
-	}
-	if !o.accessTokenWorks(t, secondAccess) {
-		t.Fatal("the surviving connection's access token must still work")
+	survivor, _ := o.renewedAccess(t, other)
+	if !o.accessTokenWorks(t, survivor) {
+		t.Fatal("the other connection lost its refresh chain")
 	}
 }
 
-// Clients register themselves by DCR, so two installs are two client_ids.
-// Supersede is keyed on client_id and must not fold them: connecting a
-// laptop cannot silently kill the desktop.
 func TestTwoRegistrationsOfOneProductSurviveEachOther(t *testing.T) {
 	t.Parallel()
 	o := setupOAuth(t)
@@ -116,5 +99,48 @@ func TestTwoRegistrationsOfOneProductSurviveEachOther(t *testing.T) {
 	}
 	if !o.accessTokenWorks(t, laptopAccess) || !o.accessTokenWorks(t, desktopAccess) {
 		t.Fatal("neither connection's access token should have been touched by the other's consent")
+	}
+}
+
+func TestReplacementCommitsOnlyWithTheSelectedClientsExchange(t *testing.T) {
+	t.Parallel()
+	o := setupOAuth(t)
+	first, refresh := o.connect(t)
+	grant := grantIDForLiveGrant(t, o, o.clientID)
+	second, _ := o.connect(t)
+	consent := func() string {
+		form := o.armConsent(t, url.Values{"scope": {"read write offline_access"}})
+		form.Set("scopes", "read write")
+		form.Set("replace_grant", grant)
+		status, location, _ := o.postConsent(t, form)
+		if status != http.StatusFound {
+			t.Fatalf("consent returned %d", status)
+		}
+		redirect, err := url.Parse(location)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return redirect.Query().Get("code")
+	}
+	original := o.clientID
+	o.clientID = registerSecondClient(t, o)
+	if consent() != "" {
+		t.Fatal("another client could replace this connection")
+	}
+	o.clientID = original
+	code := consent()
+	stale := consent()
+	if code == "" || stale == "" || !o.accessTokenWorks(t, first) {
+		t.Fatal("consent alone must leave the connection live")
+	}
+	if status, _ := o.exchange(t, url.Values{"code": {code}}); status != http.StatusOK {
+		t.Fatalf("exchange returned %d", status)
+	}
+	if o.accessTokenWorks(t, first) || !o.accessTokenWorks(t, second) {
+		t.Fatal("replacement must revoke only the selected grant")
+	}
+	o.refuseRenewal(t, refresh, nil)
+	if status, _ := o.exchange(t, url.Values{"code": {stale}}); status != http.StatusBadRequest {
+		t.Fatal("stale replacement accepted")
 	}
 }

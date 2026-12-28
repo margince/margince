@@ -86,7 +86,7 @@ func TestTheFallbackGreetingHonoursTheStoredRegisterInEveryLanguage(t *testing.T
 		"de formal":                  {"de", "formal", "Dietmar", "Rietsch", "Guten Tag Dietmar Rietsch,"},
 		"de familiar":                {"de", "familiar", "Dietmar", "Rietsch", "Hallo Dietmar,"},
 		"vi formal":                  {"vi", "formal", "Dũng", "Nguyễn", "Kính gửi Dũng Nguyễn,"},
-		"vi familiar":                {"vi", "familiar", "Dũng", "Nguyễn", "Chào Dũng,"},
+		"vi familiar":                {"vi", "familiar", "Dũng", "Nguyễn", "Chào anh/chị Dũng,"},
 		"formal without a surname":   {"en", "formal", "Dietmar", "", "Hi Dietmar,"},
 		"unset English stays casual": {"en", "", "Dietmar", "Rietsch", "Hi Dietmar,"},
 	} {

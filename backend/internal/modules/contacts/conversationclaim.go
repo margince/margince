@@ -42,6 +42,7 @@ import (
 
 // ClaimInput is one claim to record.
 type ClaimInput struct {
+	Invitees   []string
 	ContactID  ids.ContactID
 	Kind       string
 	Body       string

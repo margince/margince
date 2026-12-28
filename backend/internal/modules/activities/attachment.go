@@ -31,7 +31,7 @@ func (h Handlers) WithBlobstore(blob blobstore.Store) Handlers {
 
 const attachmentColumns = `at.id, at.entity_type, at.entity_id, at.filename,
 	at.content_type, at.byte_size, at.checksum, at.source, at.captured_by, at.created_at,
-	at.category, at.title, at.doc_state, at.pinned, at.supersedes_id, ` + filedCompany + `,
+	at.category, at.title, at.doc_state, to_char(at.signed_on,'YYYY-MM-DD'),at.pinned, at.supersedes_id, ` + filedCompany + `,
 	at.contract_id, at.bytes_withheld, at.url`
 
 // filedCompany is the company a file belongs to, read from the record it is
@@ -429,7 +429,7 @@ func (c *attachmentScan) targets() []any {
 	return []any{
 		&c.aid, &c.entityType, &c.entityID, &c.att.Filename,
 		&c.contentType, &c.byteSize, &c.checksum, &c.att.Source, &c.capturedBy, &c.att.CreatedAt,
-		&c.category, &c.att.Title, &c.docState, &c.att.Pinned, &c.supersedes, &c.companyID, &c.contractID,
+		&c.category, &c.att.Title, &c.docState, &c.att.SignedOn, &c.att.Pinned, &c.supersedes, &c.companyID, &c.contractID,
 		&c.bytesWithheld, &c.url,
 	}
 }

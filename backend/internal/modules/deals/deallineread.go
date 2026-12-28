@@ -240,6 +240,18 @@ func (s *Store) dealCommercialForCaller(ctx context.Context, tx pgx.Tx, dealID i
 		MoneyWithheld:      !readable,
 		Writable:           writable[dealID.UUID] && head.Status == string(DealOpen) && readable,
 	}
+	if out.Writable && currencyReadable && head.AmountMinor != nil && head.Currency != nil && len(lines) == 0 && auth.Require(ctx, "product", principal.ActionRead) == nil {
+		products, err := readDealProducts(ctx, tx, dealID)
+		if err != nil {
+			return dealsapi.DealCommercial{}, err
+		}
+		if len(products) > 0 {
+			// Ambiguous splits remain editable so the seller can enter the missing amounts.
+			if rest, _, err := allocationRemainder(*head.AmountMinor, *head.Currency, products); err == nil {
+				out.UnallocatedMinor = &rest
+			}
+		}
+	}
 	if stated {
 		out.AmountBasis = &basis
 	}

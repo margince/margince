@@ -17,7 +17,7 @@ func TestTheRecheckClosesAPhoneCollisionAfterItsNumberIsRemoved(t *testing.T) {
 	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
-	left := e.seedContact(ctx, t, "Ola Berg", []string{"ola@phone.example"}, []string{"+49305550101"})
+	left := e.seedContact(ctx, t, "Kim", []string{"ola@phone.example"}, []string{"+49305550101"})
 	right := e.seedContact(ctx, t, "Kim Lund", []string{"kim@phone.example"}, []string{"+49305550101"})
 	pairs := openCandidatePairs(ctx, t, e, entityContact, right.UUID)
 	if len(pairs) != 1 || pairs[0].OtherID != left.String() {
@@ -52,7 +52,7 @@ func TestAPhoneEditReopensAPairAConcurrentRecheckCloses(t *testing.T) {
 	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
-	e.seedContact(ctx, t, "Ola Berg", []string{"ola@phone.example"}, []string{"+49305550101"})
+	e.seedContact(ctx, t, "Kim", []string{"ola@phone.example"}, []string{"+49305550101"})
 	right := e.seedContact(ctx, t, "Kim Lund", []string{"kim@phone.example"}, []string{"+49305550101"})
 	if _, err := e.store.UpdateContact(ctx, right, UpdateContactInput{Phones: []ContactPhoneInput{}}); err != nil {
 		t.Fatal(err)
@@ -180,5 +180,30 @@ func assertCurrentPairEvidence(t *testing.T, e *dedupeEnv, wantField string) {
 		return nil
 	}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestSharedPhoneDoesNotPairDifferentContacts(t *testing.T) {
+	t.Parallel()
+	e := setupDedupe(t)
+	ctx := e.as()
+	left := e.seedContact(ctx, t, "Anna Berg", []string{"anna@one.example"}, []string{"+49305550101"})
+	right := e.seedContact(ctx, t, "Tom Keller", []string{"tom@two.example"}, []string{"+49305550101"})
+	if pairs := openCandidatePairs(ctx, t, e, entityContact, right.UUID); len(pairs) != 0 {
+		t.Fatalf("unrelated contacts: %+v", pairs)
+	}
+	if _, err := e.store.UpdateContact(ctx, right, UpdateContactInput{FullName: new("Anna")}); err != nil {
+		t.Fatal(err)
+	}
+	pairs := openCandidatePairs(ctx, t, e, entityContact, right.UUID)
+	if len(pairs) != 1 || pairs[0].OtherID != left.String() {
+		t.Fatalf("single name: %+v", pairs)
+	}
+	if _, err := e.store.UpdateContact(ctx, right, UpdateContactInput{FullName: new("Tom Berg")}); err != nil {
+		t.Fatal(err)
+	}
+	e.recheck(t)
+	if pairs := openCandidatePairs(ctx, t, e, entityContact, right.UUID); len(pairs) != 0 {
+		t.Fatalf("different given names: %+v", pairs)
 	}
 }

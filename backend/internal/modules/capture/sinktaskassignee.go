@@ -10,7 +10,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -19,6 +22,14 @@ import (
 // assignee was judged once and may have left since, and that is no reason to
 // refuse the unit's retry.
 func (s *Sink) checkTaskAssignee(ctx context.Context, tx pgx.Tx, rec connector.NormalizedRecord, fields ActivityFields) error {
+	if fields.NextWorkday && (fields.DueAt.IsZero() || fields.SourceActivityID == "") {
+		return apperrors.ErrInvalidArgument
+	}
+	if fields.SourceActivityID != "" {
+		if err := checkMessageSource(ctx, tx, rec, fields); err != nil {
+			return err
+		}
+	}
 	if fields.AssigneeID.IsZero() {
 		return nil
 	}
@@ -35,4 +46,27 @@ func (s *Sink) checkTaskAssignee(ctx context.Context, tx pgx.Tx, rec connector.N
 		return errors.New("capture: this role files no task for a colleague")
 	}
 	return s.taskAssignee(ctx, tx, ids.From[ids.UserKind](fields.AssigneeID))
+}
+
+func checkMessageSource(ctx context.Context, tx pgx.Tx, rec connector.NormalizedRecord, fields ActivityFields) error {
+	source, parseErr := ids.Parse(fields.SourceActivityID)
+	if parseErr != nil {
+		return apperrors.ErrInvalidArgument
+	}
+	actor, ok := principal.Actor(ctx)
+	if !ok || actor.OnBehalfOf.IsZero() || actor.OnBehalfOf != fields.AssigneeID || fields.Kind != "task" {
+		return apperrors.ErrPermissionDenied
+	}
+	var ours bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM activity m JOIN audit_log receipt ON receipt.entity_id=m.id
+ WHERE receipt.entity_type='activity' AND receipt.action='create' AND receipt.actor_id=@actor
+ AND receipt.on_behalf_of=@owner AND m.id=@source AND m.kind='message' AND m.source_system=@system)`,
+		pgx.StrictNamedArgs{"actor": actor.ID, notesOwnerArg: fields.AssigneeID, sqlArgSource: source, "system": rec.NaturalKey.SourceSystem}).Scan(&ours)
+	if err != nil {
+		return err
+	}
+	if !ours {
+		return apperrors.ErrNotFound
+	}
+	return auth.EnsureActivityContentVisibleLive(ctx, tx, source)
 }

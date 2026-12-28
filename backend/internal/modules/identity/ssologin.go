@@ -441,6 +441,9 @@ func (h Handlers) logOidcFailure(ctx context.Context, provider, reason string, c
 	writeCtx, cancel := detachedForFailure(ctx)
 	defer cancel()
 	if err := h.svc.db.Tx(writeCtx, func(tx pgx.Tx) error {
+		if enabled, err := securityMonitoring(writeCtx, tx); err != nil || !enabled {
+			return err
+		}
 		_, err := tx.Exec(writeCtx,
 			`INSERT INTO system_log (actor_type, actor_id, action, detail)
 			 VALUES ('human', 'human:unauthenticated', 'login',
