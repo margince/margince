@@ -53,11 +53,17 @@ type MailAssessment struct {
 	Confidence           int
 	Suggestions          MailSuggestions
 	Fresh                bool
-	// Configuration and Layers name the instructions a machine decision ran under, and
-	// never their text. Both are empty for a human choice or a decision stored before.
+	// Layers names what the model read, and Configuration what was in force for the mail.
+	// Neither holds text. Both are empty for a human choice, a local decision or an older one.
 	Configuration string
 	Layers        []string
+	// InstructionsChanged marks a machine decision made under other instructions than the
+	// present ones. It stays in force, and only the next queued pass judges the mail again.
+	InstructionsChanged bool
 }
+
+// UpToDate reports a decision about the present evidence under the present instructions.
+func (a MailAssessment) UpToDate() bool { return a.Fresh && !a.InstructionsChanged }
 
 func readMailDecisionTx(ctx context.Context, tx pgx.Tx, args pgx.StrictNamedArgs, s *MailSnapshot) error {
 	d := &s.Decision
@@ -97,7 +103,7 @@ func (s *Store) MailSnapshot(ctx context.Context, id ids.UUID) (MailSnapshot, er
 	var out MailSnapshot
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var readErr error
-		out, readErr = mailSnapshotTx(ctx, tx, id, reader, false)
+		out, readErr = s.assessedMailTx(ctx, tx, id, reader, false)
 		return readErr
 	})
 	if err != nil {
@@ -160,7 +166,7 @@ func (s *Store) storeMailWork(ctx context.Context, id ids.UUID, key MailDecision
 		if _, err := lockActivityForWrite(ctx, tx, id); err != nil {
 			return err
 		}
-		current, err := mailSnapshotTx(ctx, tx, id, reader, true)
+		current, err := s.assessedMailTx(ctx, tx, id, reader, true)
 		if err != nil {
 			return err
 		}
@@ -186,7 +192,7 @@ func (s MailSnapshot) admit(key MailDecisionKey, next MailAssessment) (bool, err
 		if s.Decision.Origin != mailMachine {
 			return false, apperrors.ErrConflict
 		}
-		if s.Decision.Fresh {
+		if s.Decision.UpToDate() {
 			return false, nil
 		}
 	}

@@ -32,7 +32,13 @@ type Cut = "all" | "conversations" | "changes";
 
 // Live, so the pressed pill can be judged as the reader's own choice rather
 // than a fixed prop — `onChange` is the point of the row.
-function Live(props: Readonly<{ initial: Cut; layout?: "row" | "list" }>) {
+function Live(
+  props: Readonly<{
+    initial: Cut;
+    layout?: "row" | "list";
+    disabled?: boolean;
+  }>,
+) {
   const [value, setValue] = useState<Cut>(props.initial);
   return (
     <FilterPills
@@ -40,6 +46,7 @@ function Live(props: Readonly<{ initial: Cut; layout?: "row" | "list" }>) {
       value={value}
       onChange={setValue}
       layout={props.layout}
+      disabled={props.disabled}
       pills={[
         { value: "all", label: "All", count: 42 },
         { value: "conversations", label: "Threads", count: 18 },
@@ -70,6 +77,11 @@ export const AsList: Story = {
       <Live initial="all" layout="list" />
     </div>
   ),
+};
+
+// Held while the work the row chose is still running.
+export const Disabled: Story = {
+  render: () => <Live initial="conversations" disabled />,
 };
 
 // Quick filters over a deals list, Overdue pressed. Each pill stands for filters

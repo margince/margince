@@ -46,6 +46,11 @@
   outline-offset: 2px;
 }
 
+.filterpill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* A quick filter leads with a check while it is on. */
 .filterpill-quick {
   gap: var(--space-1);

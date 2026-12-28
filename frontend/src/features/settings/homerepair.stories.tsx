@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
+import { SettingList } from "../../design-system/settingrow";
 import { en as englishCopy } from "../../i18n/en";
 import { suggestion } from "../../testing/dealsuggestion.fixture";
 import { ReviewActionsProvider } from "../../testing/reviewactions";
@@ -13,15 +14,17 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { HomeRepairControls } from "./homerepair";
-import { DealSinceField } from "./homerepair.deal";
+import { RepairDeal } from "./homerepair.deal";
 import {
   classificationRepairReview,
   dealRepairReview,
   proposalRepairReview,
   provenanceRepairReview,
   repairReview,
+  resultRepairReview,
   suggestionRepairReview,
 } from "./homerepair.fixtures";
+import { MailSinceField } from "./homerepair.mail";
 
 function example(
   canActivate: boolean,
@@ -184,7 +187,7 @@ export const DealCorrections: Story = {
       canvas.getByRole("button", { name: englishCopy["homeRepair.deals"] }),
     );
     await userEvent.type(
-      canvas.getByLabelText(englishCopy["homeRepair.dealSince"]),
+      canvas.getByLabelText(englishCopy["homeRepair.mailSince"]),
       "2026-05-01{Enter}",
     );
     await userEvent.click(
@@ -194,10 +197,62 @@ export const DealCorrections: Story = {
   },
 };
 
+async function reviewSince(canvasElement: HTMLElement, pill: string) {
+  const canvas = within(canvasElement);
+  await userEvent.click(canvas.getByRole("button", { name: pill }));
+  await userEvent.type(
+    canvas.getByLabelText(englishCopy["homeRepair.mailSince"]),
+    "2026-05-01{Enter}",
+  );
+  await userEvent.click(
+    canvas.getByRole("button", { name: englishCopy["homeRepair.preview"] }),
+  );
+}
+
+export const ReplyResults: Story = {
+  render: example(
+    true,
+    false,
+    resultRepairReview("reply", "negative", "positive"),
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the review list appears only after a day is chosen and Preview is pressed
+    await reviewSince(canvasElement, englishCopy["homeRepair.replies"]);
+    await within(canvasElement).findByText(
+      "Current: Negative. Proposed: Positive.",
+    );
+  },
+};
+
+export const AttentionLabels: Story = {
+  render: example(true, false, resultRepairReview("label", "other", "meeting")),
+  play: async ({ canvasElement }) => {
+    // state: the review list appears only after a day is chosen and Preview is pressed
+    await reviewSince(canvasElement, englishCopy["homeRepair.labels"]);
+    await within(canvasElement).findByText(
+      "Current: Other. Proposed: Meeting.",
+    );
+  },
+};
+
+export const LabelsWithoutADay: Story = {
+  render: example(true),
+  play: async ({ canvasElement }) => {
+    // state: the source is chosen by a press, so no arg reaches it
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: englishCopy["homeRepair.labels"] }),
+    );
+    await expect(
+      canvas.getByRole("button", { name: englishCopy["homeRepair.preview"] }),
+    ).toBeDisabled();
+  },
+};
+
 export const DealSince: Story = {
   render: () => (
     <StoryProviders>
-      <DealSinceField
+      <MailSinceField
         source="deal"
         value="2026-05-01"
         onChange={() => undefined}
@@ -207,6 +262,39 @@ export const DealSince: Story = {
   play: async ({ canvasElement }) => {
     // state: the field is drawn with a day already chosen; no arg changes it
     const canvas = within(canvasElement);
-    await canvas.findByLabelText(englishCopy["homeRepair.dealSince"]);
+    await canvas.findByLabelText(englishCopy["homeRepair.mailSince"]);
+  },
+};
+
+// One correction the review writes, and one it only shows to the owner.
+export const DealRow: Story = {
+  render: () => {
+    installFetchStub(
+      Object.fromEntries(
+        dealRepairReview.tasks.map(({ id }) => [
+          `GET /deals/${id}`,
+          () => jsonResponse({ id, name: "Support rollout" }),
+        ]),
+      ),
+    );
+    return (
+      <StoryProviders>
+        <SettingList>
+          {dealRepairReview.tasks.map((task) => (
+            <RepairDeal
+              key={task.id}
+              task={{
+                ...task,
+                corrections: task.corrections?.filter(({ correction }) =>
+                  ["deal_close_date", "deal_amount"].includes(correction),
+                ),
+              }}
+              reason={englishCopy["homeRepair.reason.dealCorrectionsReady"]}
+              action={englishCopy["homeRepair.correctDeal"]}
+            />
+          ))}
+        </SettingList>
+      </StoryProviders>
+    );
   },
 };

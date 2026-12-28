@@ -72,9 +72,16 @@ func TestScrubbedDropsALayerTheScrubEmpties(t *testing.T) {
 	}
 }
 
-func TestOnlyMailAssessmentTakesPersonalInstructions(t *testing.T) {
-	if checkMemberTask(TaskMailAssessment) != nil || checkMemberTask(Task("deal_verdict")) == nil {
-		t.Fatal("task gate")
+func TestOnlyTasksWithTheirOwnPlacementTakePersonalInstructions(t *testing.T) {
+	for _, task := range []Task{TaskMailAssessment, TaskDraftReply, TaskRewrite} {
+		if err := checkMemberTask(task); err != nil {
+			t.Errorf("%s refuses instructions: %v", task, err)
+		}
+	}
+	for _, task := range []Task{TaskOfferDraft, Task("deal_verdict")} {
+		if checkMemberTask(task) == nil {
+			t.Errorf("%s takes instructions", task)
+		}
 	}
 }
 
@@ -106,13 +113,15 @@ func TestGuidanceKindsLetTheLaterLayerWin(t *testing.T) {
 
 func TestOnlyMailTakesKinds(t *testing.T) {
 	in := Instruction{Text: "short", CountAsBusiness: []string{"cold"}}
-	if _, err := in.checkedFor(TaskDraftReply); err == nil {
-		t.Fatal("reply drafting saved kinds of mail")
-	}
 	if _, err := in.checkedFor(TaskMailAssessment); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := (Instruction{Text: " short "}).checkedFor(TaskDraftReply); err != nil || got.Text != "short" {
-		t.Fatalf("text alone must save: %+v %v", got, err)
+	for _, task := range []Task{TaskDraftReply, TaskRewrite} {
+		if _, err := in.checkedFor(task); err == nil {
+			t.Errorf("%s saved kinds of mail", task)
+		}
+		if got, err := (Instruction{Text: " short "}).checkedFor(task); err != nil || got.Text != "short" {
+			t.Errorf("%s: text alone must save: %+v %v", task, got, err)
+		}
 	}
 }

@@ -308,6 +308,28 @@ export const DrawerOpenDark: Story = {
   globals: { theme: "dark" },
 };
 
+export const DrawerSiteOverride: Story = {
+  render: list(calls, {
+    callDetail: {
+      ...detail,
+      site_override: {
+        unit: "acme",
+        hash: "9c1f4be2a07d5386".repeat(4),
+        reason: "Our deals are named by project code.",
+      },
+    },
+  }),
+  play: async ({ canvasElement }) => {
+    // state: the drawer and its technical details open only on a press, so no arg reaches them
+    await openFirstCall(canvasElement, /Our deals are named by project code/);
+    await userEvent.click(
+      within(canvasElement.ownerDocument.body).getByText(
+        englishCopy["aicalls.detail.technical"],
+      ),
+    );
+  },
+};
+
 export const DrawerPayloadOff: Story = {
   render: list(calls, {
     capture: false,

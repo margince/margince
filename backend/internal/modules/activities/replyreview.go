@@ -48,13 +48,38 @@ func ReplyReviewTx(ctx context.Context, tx pgx.Tx, id ids.UUID, bodyLimit int) (
 	return rows[0], nil
 }
 
-func replyReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *ids.UUID, scope OwedReviewScope, limit, bodyLimit int) ([]ReplyReviewCandidate, error) {
-	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
-		return nil, err
+// ReplyReviewCountTx counts the mail a review of scope pages over. A review
+// protects some of it without asking the model, so it is an upper bound.
+func ReplyReviewCountTx(ctx context.Context, tx pgx.Tx, scope OwedReviewScope) (int64, error) {
+	args := []any{}
+	mail, err := replyReviewMailSQL(ctx, scope, func(value any) int { args = append(args, value); return len(args) })
+	if err != nil {
+		return 0, err
 	}
+	var n int64
+	err = tx.QueryRow(ctx, `SELECT count(*) `+mail, args...).Scan(&n)
+	return n, err
+}
+
+// replyReviewMailSQL selects the mail a review of scope may read, as activity a.
+func replyReviewMailSQL(ctx context.Context, scope OwedReviewScope, arg func(any) int) (string, error) {
+	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
+		return "", err
+	}
+	gate, err := auth.ActivityContentClause(ctx, "a", arg)
+	if err != nil {
+		return "", err
+	}
+	return storekit.SQLf(`FROM activity a
+ WHERE a.direction='inbound' AND a.kind='email' AND a.reply_verdict IS NOT NULL AND a.reply_verdict_at IS NOT NULL
+ AND a.archived_at IS NULL AND a.hidden_at IS NULL AND (%s) AND %s AND NOT %s
+ %s`, gate, auth.WorkspaceAudienceSQL("a"), auth.ActivityRestrictedSQL("a.id"), scope.SQL(arg)), nil
+}
+
+func replyReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *ids.UUID, scope OwedReviewScope, limit, bodyLimit int) ([]ReplyReviewCandidate, error) {
 	args := []any{}
 	arg := func(value any) int { args = append(args, value); return len(args) }
-	gate, err := auth.ActivityContentClause(ctx, "a", arg)
+	mail, err := replyReviewMailSQL(ctx, scope, arg)
 	if err != nil {
 		return nil, err
 	}
@@ -75,13 +100,10 @@ func replyReviewReadTx(ctx context.Context, tx pgx.Tx, after ids.UUID, exact *id
  AND NOT EXISTS(SELECT 1 FROM activity_reply_verdict_history h WHERE h.activity_id=a.id AND (h.is_human OR h.decided_by=$%d))
  AND a.reply_verdict_by IS DISTINCT FROM $%d,
  `+provenance.MailBodyCompleteSQL("a")+`
- FROM activity a
- WHERE a.direction='inbound' AND a.kind='email' AND a.reply_verdict IS NOT NULL AND a.reply_verdict_at IS NOT NULL
- AND a.archived_at IS NULL AND a.hidden_at IS NULL AND (%s) AND %s AND NOT %s
- AND a.id>$%d AND ($%d::uuid IS NULL OR a.id=$%d)
  %s
- ORDER BY a.id LIMIT $%d`, arg(storedBodyReadRunes), reviewed, reviewed, gate, auth.WorkspaceAudienceSQL("a"), auth.ActivityRestrictedSQL("a.id"),
-		arg(after), exactArg, exactArg, scope.SQL(arg), arg(min(max(limit, 1), 25)))
+ AND a.id>$%d AND ($%d::uuid IS NULL OR a.id=$%d)
+ ORDER BY a.id LIMIT $%d`, arg(storedBodyReadRunes), reviewed, reviewed, mail,
+		arg(after), exactArg, exactArg, arg(min(max(limit, 1), 25)))
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err

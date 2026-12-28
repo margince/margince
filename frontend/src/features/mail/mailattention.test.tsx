@@ -20,6 +20,7 @@ afterEach(() => {
 function show(
   canCorrect: boolean,
   layers?: ("core" | "workspace" | "member")[],
+  instructionsChanged?: boolean,
 ) {
   const client = new QueryClient();
   render(
@@ -38,6 +39,7 @@ function show(
             requests: 0,
             promises: 0,
             layers,
+            instructions_changed: instructionsChanged,
           }}
         />
       </LocaleProvider>
@@ -63,6 +65,20 @@ it("names the layers a decision ran under, and nothing when none was stored", ()
   show(false);
   expect(
     screen.queryByText(en["mailAttention.layers"], { exact: false }),
+  ).toBeNull();
+});
+
+it("says a category was chosen under earlier instructions only when the server does", () => {
+  show(false, ["core", "member"], true);
+  expect(
+    screen.getByText(en["mailAttention.instructionsChanged"]),
+  ).toBeTruthy();
+  expect(screen.getByText(en["mailAttention.automation"])).toBeTruthy();
+  expect(screen.queryByText(en["mailAttention.stale"])).toBeNull();
+  cleanup();
+  show(false, ["core", "member"]);
+  expect(
+    screen.queryByText(en["mailAttention.instructionsChanged"]),
   ).toBeNull();
 });
 

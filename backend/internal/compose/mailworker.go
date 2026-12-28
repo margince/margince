@@ -37,7 +37,7 @@ func drainOwnerMail(ctx context.Context, db *database.DB, owner completer, press
 	if err != nil || len(leases) == 0 {
 		return err
 	}
-	store := activities.NewStore(db)
+	store := activities.NewStore(db).WithMailInstructions(presentMailInstructions(db))
 	users := identityServiceFor(db)
 	for _, l := range leases {
 		if pressure(db) || ctx.Err() != nil {
@@ -150,11 +150,11 @@ func reviewOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 	defer cancel()
 	checks := 0
 	reserved := false
-	digest := s.Evidence.Digest
 	guidance, err := ownGuidance(call, db)
 	if err != nil {
 		return mailFailed, err
 	}
+	key := mailReviewKey(s.Evidence.Digest, applicableGuidance(s, guidance))
 	decision, err := runOwnerAssessmentFor(call, brain, s, l.Activity, now, func() error {
 		live, err := store.MailSnapshot(call, l.Activity)
 		if err != nil {
@@ -167,7 +167,7 @@ func reviewOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 		if checks == 1 {
 			if err := db.Tx(call, func(tx pgx.Tx) error {
 				var err error
-				reserved, err = l.ReserveReview(call, tx, digest)
+				reserved, err = l.ReserveReview(call, tx, key)
 				return err
 			}); err != nil {
 				return err
@@ -188,7 +188,7 @@ func reviewOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 		if reserved && checks == 1 && errors.Is(err, ai.ErrMailNotAttempted) {
 			cleanup, stop := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 			defer stop()
-			release := db.Tx(cleanup, func(tx pgx.Tx) error { return l.ReleaseReview(cleanup, tx, digest) })
+			release := db.Tx(cleanup, func(tx pgx.Tx) error { return l.ReleaseReview(cleanup, tx, key) })
 			if release != nil {
 				return mailFailed, fmt.Errorf("return unused mail review after %v: %w", err, release)
 			}
@@ -196,7 +196,6 @@ func reviewOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 		}
 		return mailFailed, err
 	}
-	stampGuidance(&decision.Assessment, applicableGuidance(s, guidance))
 	return saveOwnerResult(call, store, l, s, decision)
 }
 

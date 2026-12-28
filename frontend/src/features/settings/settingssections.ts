@@ -41,6 +41,7 @@ export const SETTINGS_SECTIONS = {
     "account.chatZalo",
     "aiInstructions.title",
     "aiInstructions.draftTitle",
+    "aiInstructions.rewriteTitle",
     "password.title",
     "auth.signOut",
     "mfa.title",

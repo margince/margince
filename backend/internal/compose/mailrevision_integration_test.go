@@ -549,6 +549,55 @@ func TestSettledThreadRefreshesOwnerMailAfterPrivacyReview(t *testing.T) {
 	}
 }
 
+func TestHiddenMailDoesNotHoldBackTheReadersRefresh(t *testing.T) {
+	t.Parallel()
+	for name, want := range map[string]int{"only hidden mail is left": 1, "visible mail is left too": 0} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			e := integration.Setup(t)
+			ctx := config.WithBound(e.Admin(), config.Bound(revisionContext(t)))
+			reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
+			hidden := seedHeldThreadMail(t, e, "review", "buyer@example.test", "Withdrawn")
+			judged := seedHeldThreadMail(t, e, "review", "buyer@example.test", "Proposal")
+			if want == 0 {
+				seedHeldThreadMail(t, e, "review", "buyer@example.test", "Undecided")
+			}
+			question := seedThreadQuestion(t, e, "review", hidden)
+			snap, err := e.Activities.MailSnapshot(reader, judged)
+			if err != nil {
+				t.Fatal(err)
+			}
+			key := activities.MailDecisionKey{Digest: snap.Evidence.Digest}
+			if err := e.Activities.SaveMailPrediction(reader, judged, key, activities.MailAssessment{Work: "work", Origin: "machine", Reason: "decision"}); err != nil {
+				t.Fatal(err)
+			}
+			if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
+				_, err := tx.Exec(ctx, `UPDATE activity SET hidden_at=now() WHERE id=@id`, pgx.StrictNamedArgs{"id": hidden})
+				return err
+			}); err != nil {
+				t.Fatal(err)
+			}
+			brain := &scriptedConfidentialityBrain{ownerDSN: testdb.For(t).OwnerDSN, kind: confidentialityOrdinary, confidence: 0.99, id: question}
+			if err := NewConfidentialityVerdictEngine(e.Pool, brain, slog.Default()).RunWorkspace(ctx, 1); err != nil {
+				t.Fatal(err)
+			}
+			if got, other := activityAudience(t, e, judged), activityAudience(t, e, hidden); got != "workspace" || other != "participants" {
+				t.Fatalf("the visible mail is %q and the hidden mail %q", got, other)
+			}
+			var leases []capture.MailLease
+			if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) (err error) {
+				leases, err = capture.PendingOwnerMail(ctx, tx)
+				return err
+			}); err != nil {
+				t.Fatal(err)
+			}
+			if len(leases) != want || (want == 1 && leases[0].Activity != judged) {
+				t.Fatalf("got the leases %+v, want %d for the mail just judged", leases, want)
+			}
+		})
+	}
+}
+
 func TestMailRevisionKeepsSigningLinksPrivateBeforeInference(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)

@@ -51,12 +51,13 @@ func (h dataTaskHandlers) PreviewHomeRepair(w http.ResponseWriter, r *http.Reque
 	// The reply and label repairs re-judge only chosen mail, never every judged message.
 	scoped := reviewsClassification(source)
 	estimateOnly := in.EstimateOnly != nil && *in.EstimateOnly
-	if err != nil || (!scoped && scope.Narrowed()) || (source != repairSourceVerdict && scoped && !scope.Narrowed()) || (estimateOnly && source != repairSourceVerdict) || (source == repairSourceDeal && scope.ReaderID != nil) {
+	estimate, estimable := reviewEstimateFor(source)
+	if err != nil || (!scoped && scope.Narrowed()) || (source != repairSourceVerdict && scoped && !scope.Narrowed()) || (estimateOnly && !estimable) || (source == repairSourceDeal && scope.ReaderID != nil) {
 		httperr.Write(w, r, apperrors.ErrInvalidArgument)
 		return
 	}
 	if estimateOnly {
-		h.writeVerdictEstimate(ctx, w, r, scope)
+		h.writeReviewEstimate(ctx, w, r, scope, estimate)
 		return
 	}
 	var review datatask.ReviewRequest

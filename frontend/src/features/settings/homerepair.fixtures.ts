@@ -189,3 +189,25 @@ export const dealRepairReview: components["schemas"]["HomeRepairReview"] = {
     },
   ],
 };
+
+// A reply or label review names its results in wire fields of its own.
+export function resultRepairReview(
+  source: "reply" | "label",
+  before: string,
+  after: string,
+): components["schemas"]["HomeRepairReview"] {
+  const results =
+    source === "reply"
+      ? { before_reply: before, after_reply: after }
+      : { before_label: before, after_label: after };
+  return {
+    ...classificationRepairReview,
+    tasks: classificationRepairReview.tasks.map((task) => ({
+      ...task,
+      source,
+      before_verdict: undefined,
+      after_verdict: undefined,
+      ...results,
+    })),
+  };
+}

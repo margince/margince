@@ -2,13 +2,20 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, within } from "storybook/test";
 import { ToastProvider, useToast } from "../../design-system/toast";
+import { en } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
   StoryProviders,
 } from "../../testing/story-utils";
-import { AiDraftNotesPanel, AiInstructionsPanel } from "./aiinstructions";
+import {
+  AiDraftNotesPanel,
+  AiInstructionsPanel,
+  AiRewriteNotesPanel,
+} from "./aiinstructions";
+import { ExampleNotes } from "./aiinstructions.examples";
 
 const meta: Meta<typeof AiInstructionsPanel> = {
   title: "Settings/You/Account/Mail decision instructions",
@@ -20,6 +27,16 @@ type Story = StoryObj<typeof AiInstructionsPanel>;
 function Panel() {
   return <AiInstructionsPanel toast={useToast()} />;
 }
+
+const untouched = {
+  task: "mail_assessment",
+  instruction: "",
+  count_as_business: [],
+  count_as_not_business: [],
+  configuration: "core",
+  layers: ["core"],
+  updated_at: null,
+};
 
 function render(saved: Record<string, unknown>) {
   return () => {
@@ -36,15 +53,43 @@ function render(saved: Record<string, unknown>) {
   };
 }
 
-export const NothingAdded: Story = {
+export const NothingAdded: Story = { render: render(untouched) };
+
+export const NothingAddedDark: Story = {
+  ...NothingAdded,
+  globals: { theme: "dark" },
+};
+
+export const NothingAddedPhone: Story = {
+  ...NothingAdded,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
+export const ExampleAdded: Story = {
+  render: render(untouched),
+  play: async ({ canvasElement }) => {
+    // browser: keys, Enter adds an example and Tab goes on to the next one
+    const canvas = within(canvasElement);
+    const named = (example: string) =>
+      canvas.getByRole("button", { name: `Add example: ${example}` });
+    const box = await canvas.findByLabelText(en["aiInstructions.textLabel"]);
+    box.focus();
+    await userEvent.tab();
+    await expect(named(en["aiInstructions.example.newsletters"])).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(
+      named(en["aiInstructions.example.newsletters"]),
+    ).toBeDisabled();
+    await userEvent.tab();
+    await expect(named(en["aiInstructions.example.recruiting"])).toHaveFocus();
+  },
+};
+
+export const NoRoomForExamples: Story = {
   render: render({
-    task: "mail_assessment",
-    instruction: "",
-    count_as_business: [],
-    count_as_not_business: [],
-    configuration: "core",
-    layers: ["core"],
-    updated_at: null,
+    ...untouched,
+    instruction: "Mail about the office move is not work for me. ".repeat(12),
   }),
 };
 
@@ -87,3 +132,48 @@ export const DraftNotes: Story = {
     );
   },
 };
+
+function RewritePanel() {
+  return <AiRewriteNotesPanel toast={useToast()} />;
+}
+
+export const RewriteNotes: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /me/ai-task-instructions/rewrite": () =>
+        jsonResponse({
+          ...untouched,
+          task: "rewrite",
+          instruction: "Short sentences and plain words.",
+          configuration: "5b2f0d5be2aa",
+          layers: ["core", "member"],
+          updated_at: "2026-12-01T09:30:00Z",
+        }),
+    });
+    return (
+      <StoryProviders>
+        <ToastProvider>
+          <RewritePanel />
+        </ToastProvider>
+      </StoryProviders>
+    );
+  },
+};
+
+function examplesBeside(text: string): Story {
+  return {
+    render: () => (
+      <StoryProviders>
+        <ExampleNotes text={text} maxLength={600} onAdd={() => undefined} />
+      </StoryProviders>
+    ),
+  };
+}
+
+export const ExamplesNoneAdded = examplesBeside("");
+
+export const ExamplesOneAdded = examplesBeside(
+  en["aiInstructions.example.invoices"],
+);
+
+export const ExamplesNoRoom = examplesBeside("x".repeat(600));

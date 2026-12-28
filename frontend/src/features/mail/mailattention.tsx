@@ -79,6 +79,9 @@ export function MailAttention({
         onSave={save}
       />
       <div>{reason}</div>
+      {attention.instructions_changed && (
+        <div>{t("mailAttention.instructionsChanged")}</div>
+      )}
       {attention.layers && attention.layers.length > 0 && (
         <div>
           {t("mailAttention.layers")}{" "}

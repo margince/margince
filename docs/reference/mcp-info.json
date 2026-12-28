@@ -29794,7 +29794,7 @@
               },
               "estimate_only": {
                 "default": false,
-                "description": "Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for source `verdict`.",
+                "description": "Count the mail the review would read and price the model calls, then stop. No model is asked and no preview token is issued. Only for sources `verdict` and `reply`. Source `reply` still needs a bound or a `reader_id`.",
                 "type": "boolean"
               },
               "limit": {
@@ -29808,7 +29808,7 @@
                 "type": "string"
               },
               "occurred_to": {
-                "description": "Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply`, `label` and `deal` need one of the three bounds.",
+                "description": "Review only mail that occurred before this time. Only for sources `verdict`, `reply`, `label` and `deal`. Sources `reply` and `label` need `activity_ids`, `occurred_from`, `occurred_to` or `reader_id`. Source `deal` needs one of the first three.",
                 "format": "date-time",
                 "type": "string"
               },
