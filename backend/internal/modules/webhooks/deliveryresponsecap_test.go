@@ -6,11 +6,13 @@ package webhooks
 import (
 	"bufio"
 	"context"
+	"errors"
 	"io"
 	"net"
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -70,5 +72,48 @@ func TestAReceiversResponseHeaderIsReadOnlyUpToTheCap(t *testing.T) {
 		if tc.failure != "" && !strings.Contains(got.failure, tc.failure) {
 			t.Errorf("%s: failure = %q, want %q", tc.name, got.failure, tc.failure)
 		}
+	}
+}
+
+// A receiver that sends more than is read and then keeps the connection open
+// must not hold the delivery: closing the answer ends it.
+func TestAnAnswerThatNeverEndsIsLeftAtTheCap(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	hungUp := make(chan error, 1)
+	go func() {
+		conn, err := ln.Accept()
+		if err != nil {
+			hungUp <- err
+			return
+		}
+		reader := bufio.NewReader(conn)
+		giveUp := time.AfterFunc(10*time.Second, func() { hungUp <- errors.Join(errors.New("the sender did not hang up"), conn.Close()) })
+		defer giveUp.Stop()
+		req, err := http.ReadRequest(reader)
+		if err == nil {
+			_, err = io.Copy(io.Discard, req.Body)
+		}
+		if err == nil {
+			_, err = io.WriteString(conn, "HTTP/1.1 200 OK\r\nContent-Length: 1000000\r\n\r\n"+strings.Repeat("a", maxResponseBytes+100))
+		}
+		if err == nil {
+			// Blocks until the sender hangs up.
+			_, _ = reader.ReadByte()
+		}
+		hungUp <- errors.Join(err, conn.Close(), ln.Close())
+	}()
+	d, sealed := testDeliverer(t, loopbackClient(nil))
+	got := d.attempt(context.Background(), attemptTarget{
+		deliveryID: ids.NewV7(), subID: ids.NewV7(), targetURL: "http://" + ln.Addr().String(),
+		sealedSecret: sealed, payload: []byte(`{}`),
+	}, allowSend)
+	if got != (outcome{statusCode: http.StatusOK}) {
+		t.Errorf("attempt = %+v, want 200", got)
+	}
+	if err := <-hungUp; err != nil {
+		t.Error(err)
 	}
 }
