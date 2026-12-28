@@ -6432,6 +6432,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "signal.kind.technical_change": "Technologiewechsel",
   "co.factField.quantified_outcome": "Ergebnis",
   "co.facts.title": "Fakten zum Unternehmen",
+  "co.facts.empty": "Noch keine Fakten zu diesem Unternehmen.",
   "co.facts.add": "Fakt hinzufügen",
   "co.facts.addField": "Typ des Fakts",
   "co.facts.addValue": "Wert",

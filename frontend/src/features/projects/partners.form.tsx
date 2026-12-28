@@ -333,6 +333,8 @@ export function PartnerDetail({
 }: Readonly<{
   companyId: string;
   partner: Partner;
+  // Why this reader may not change the programme. Said once, in place of the
+  // verbs, since one grant refuses them all.
   refusal: string | undefined;
   onSaved: () => void;
 }>) {
@@ -345,21 +347,20 @@ export function PartnerDetail({
     <Panel
       title={t("tab.partner")}
       actions={
-        <EndPartnerProgramAction
-          companyId={companyId}
-          version={partner.version}
-          refusal={refusal}
-          onEnded={onSaved}
-        />
+        refusal ? undefined : (
+          <EndPartnerProgramAction
+            companyId={companyId}
+            version={partner.version}
+            onEnded={onSaved}
+          />
+        )
       }
       titleAction={
-        <Button
-          onClick={() => setEditing(true)}
-          reason={refusal}
-          data-testid="edit-partner"
-        >
-          {t("record.edit")}
-        </Button>
+        refusal ? undefined : (
+          <Button onClick={() => setEditing(true)} data-testid="edit-partner">
+            {t("record.edit")}
+          </Button>
+        )
       }
     >
       <PanelBody>
@@ -390,6 +391,11 @@ export function PartnerDetail({
           )}
         </dl>
       </PanelBody>
+      {refusal && (
+        <PanelBody>
+          <p>{refusal}</p>
+        </PanelBody>
+      )}
       {editing && (
         <PartnerForm
           companyId={companyId}

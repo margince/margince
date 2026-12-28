@@ -55,7 +55,8 @@ function useDealMark() {
 /**
  * "Not about this deal" and "About this deal" on a row of a deal's timeline.
  * The row stays on the timeline with its mark, the deal's activity date stops
- * counting it, and the toast's Undo sets the other mark.
+ * counting it, and the toast's Undo sets the other mark. Nothing for a reader
+ * who may not change the row: File under, in the same menu, says why.
  */
 export function DealRelevanceAction({
   activity,
@@ -65,6 +66,7 @@ export function DealRelevanceAction({
   const writable = useCanWriteRecord("activity", activity);
   const mark = useDealMark();
   const unrelated = dealRelevanceOf(activity, dealId) === "unrelated";
+  if (!writable) return null;
   return (
     <Button
       action={unrelated ? "aboutDeal" : "notAboutDeal"}
@@ -76,7 +78,6 @@ export function DealRelevanceAction({
         })
       }
       pending={mark.pending}
-      reason={writable ? undefined : t("activity.notYoursToChange")}
     >
       {t(unrelated ? "dealRelevance.about" : "dealDecline.action")}
     </Button>
@@ -86,7 +87,7 @@ export function DealRelevanceAction({
 /**
  * Which extension filed the row on this deal and why, while the filing holds.
  * Its Undo marks the row "Not about this deal", so no automatic pass files it
- * there again.
+ * there again. A reader who may not change the row gets the badge alone.
  */
 export function DealFiledBy({
   activity,
@@ -116,16 +117,21 @@ export function DealFiledBy({
           ? t("dealFiling.byUnit", { unit, reason })
           : t("dealFiling.byUnitNoReason", { unit })}
       </Badge>
-      <Button
-        variant="link"
-        onClick={() =>
-          mark.send({ activityId: activity.id, dealId, relevance: "unrelated" })
-        }
-        pending={mark.pending}
-        reason={writable ? undefined : t("activity.notYoursToChange")}
-      >
-        {t("common.undo")}
-      </Button>
+      {writable && (
+        <Button
+          variant="link"
+          onClick={() =>
+            mark.send({
+              activityId: activity.id,
+              dealId,
+              relevance: "unrelated",
+            })
+          }
+          pending={mark.pending}
+        >
+          {t("common.undo")}
+        </Button>
+      )}
     </>
   );
 }

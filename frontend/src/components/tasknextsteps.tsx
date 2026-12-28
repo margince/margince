@@ -222,7 +222,7 @@ function typedSteps(ways: Ways): TypedStep {
     case "conversation":
       return conversationSteps(ways);
     case "appointment":
-      return reachable
+      return reachable?.attachable
         ? { steps: <MeetStep contactId={reachable.id} />, fills: true }
         : NO_STEP;
     case "work": {

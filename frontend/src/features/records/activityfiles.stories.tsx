@@ -106,7 +106,8 @@ export const PopulatedDark: Story = {
 
 export const Empty: Story = { render: () => <Files data={[]} /> };
 
-// A read seat sees the files and is told why it cannot add one.
+// A role that may not change activities sees the files, and one sentence where
+// the upload would be.
 export const Refused: Story = {
   render: () => <Files data={FILES} allow={{ activity: ["read"] }} />,
 };

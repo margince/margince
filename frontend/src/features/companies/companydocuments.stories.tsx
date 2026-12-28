@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
+import { en } from "../../i18n/en";
 import type { GrantSpec } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -93,10 +94,12 @@ function Documents({
   data,
   allow = { deal: ["update"], company: ["update"] },
   seat = "full",
+  archived = false,
 }: Readonly<{
   data: Attachment[];
   allow?: GrantSpec;
   seat?: "full" | "read";
+  archived?: boolean;
 }>) {
   installFetchStub({
     "GET /companies/o-1/documents": () => jsonResponse({ data, page }),
@@ -114,7 +117,19 @@ function Documents({
   return (
     <StoryProviders>
       <div style={{ maxWidth: 640 }}>
-        <CompanyDocumentsCard companyId="o-1" />
+        <CompanyDocumentsCard
+          companyId="o-1"
+          writable={!archived}
+          {...(archived && {
+            refusedReasonId: "page-reason",
+            refusedReason: en["record.archivedReadOnly"],
+          })}
+        />
+        {archived && (
+          <span id="page-reason" className="sr-only">
+            {en["record.archivedReadOnly"]}
+          </span>
+        )}
       </div>
     </StoryProviders>
   );
@@ -137,6 +152,11 @@ export const OnADeal: Story = {
 // before RBAC ever runs.
 export const ReadOnlySeat: Story = {
   render: () => <Documents data={documents} seat="read" />,
+};
+
+// An archived account keeps Add on show, refused, with the reason in the panel.
+export const Archived: Story = {
+  render: () => <Documents data={documents} archived />,
 };
 
 // An unfiltered zero is the account's own emptiness — the only case the card

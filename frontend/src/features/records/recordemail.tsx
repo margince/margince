@@ -24,8 +24,7 @@ import { ComposeModal, type RelinkKind } from "../mail/compose";
  * `label` is therefore the NAME rather than visible text: `IconAction` speaks
  * it through `aria-label` and shows it on hover, so a transport-specific verb
  * ("Send a WhatsApp") still reaches both readers. The refusals pass straight
- * through — a header with nothing to write to says why on hover and under the
- * control, rather than offering a square that does nothing.
+ * through: a header with nothing to write to says why on hover.
  */
 export function EmailVerb({
   label,

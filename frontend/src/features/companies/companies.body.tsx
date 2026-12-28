@@ -319,7 +319,7 @@ export function CompanyRecordBody({
           <CompanyDocumentsCard
             companyId={company.id}
             writable={company.writable}
-            refusedReasonId={refusedReasonId}
+            refusedReasonId={company.archived_at ? refusedReasonId : undefined}
             refusedReason={verbRefusal}
             onOpenEmail={receipt.openEmail}
           />

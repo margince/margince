@@ -219,7 +219,7 @@ describe("OfferTemplatesAdmin", () => {
     // The list itself is never withheld — every seat reads it.
     expect(await screen.findByText("Standard DE")).toBeTruthy();
     expect(postureLine()).toBeTruthy();
-    expect(newButton()?.hasAttribute("disabled")).toBe(true);
+    expect(newButton()).toBeNull();
     expect(rowMenu()).toBeNull();
     // With both row verbs withheld the column goes too, rather than standing
     // there headed and empty.
@@ -251,7 +251,7 @@ describe("OfferTemplatesAdmin", () => {
       await screen.findByRole("button", { name: englishCopy["template.edit"] }),
     ).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "Actions" })).toBeTruthy();
-    expect(newButton()?.hasAttribute("disabled")).toBe(true);
+    expect(newButton()).toBeNull();
     expect(archiveButton()).toBeNull();
     expect(postureLine()).toBeNull();
   });
@@ -268,7 +268,7 @@ describe("OfferTemplatesAdmin", () => {
         name: englishCopy["template.archive"],
       }),
     ).toBeTruthy();
-    expect(newButton()?.hasAttribute("disabled")).toBe(true);
+    expect(newButton()).toBeNull();
     expect(editButton()).toBeNull();
     expect(postureLine()).toBeNull();
   });
@@ -283,7 +283,7 @@ describe("OfferTemplatesAdmin", () => {
     render(<OfferTemplatesAdmin />);
     expect(await screen.findByText("Standard DE")).toBeTruthy();
     expect(postureLine()).toBeTruthy();
-    expect(newButton()?.hasAttribute("disabled")).toBe(true);
+    expect(newButton()).toBeNull();
     expect(rowMenu()).toBeNull();
   });
 });

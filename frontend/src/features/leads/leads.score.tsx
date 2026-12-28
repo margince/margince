@@ -254,6 +254,8 @@ function OverriddenNote({
 }: Readonly<{ lead: Lead; writer: LeadWriter; terminalReasonId: string }>) {
   const t = useT();
   const { locale } = useLocale();
+  // A closed lead keeps the verb, refused by the page's sentence.
+  const clearOffered = Boolean(lead.archived_at) || !writer.readOnly;
   return (
     <div className="lead-stack">
       <p>
@@ -268,13 +270,15 @@ function OverriddenNote({
           })}
         </p>
       )}
-      <Button
-        disabled={writer.patch.isPending || writer.readOnly}
-        reasonId={writer.readOnly ? terminalReasonId : undefined}
-        onClick={() => writer.save({ score: null })}
-      >
-        {t("lead.clearOverride")}
-      </Button>
+      {clearOffered && (
+        <Button
+          disabled={writer.patch.isPending || writer.readOnly}
+          reasonId={writer.readOnly ? terminalReasonId : undefined}
+          onClick={() => writer.save({ score: null })}
+        >
+          {t("lead.clearOverride")}
+        </Button>
+      )}
     </div>
   );
 }
@@ -306,17 +310,16 @@ export function LeadScoreCard({
     }
   }
   const offersOverride =
-    !lead.archived_at && !lead.score_override_reason && !overriding;
+    !lead.archived_at &&
+    !writer.readOnly &&
+    !lead.score_override_reason &&
+    !overriding;
   return (
     <OverviewCard
       title={t("lead.card.score")}
       action={
         offersOverride ? (
-          <Button
-            variant="link"
-            reasonId={writer.readOnly ? terminalReasonId : undefined}
-            onClick={() => setOverriding(true)}
-          >
+          <Button variant="link" onClick={() => setOverriding(true)}>
             {t("lead.overrideScore")}
           </Button>
         ) : undefined

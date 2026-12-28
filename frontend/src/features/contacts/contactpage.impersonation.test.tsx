@@ -127,15 +127,20 @@ describe("the impersonation warning on the contact page", () => {
     expect(screen.getByRole("alert").textContent).not.toBe("");
   });
 
-  it("refuses the clear to a reader who may not edit the contact", async () => {
+  it("keeps the warning and leaves Looks fine out for a reader who may not edit the contact", async () => {
     mount(
       "overview",
       warned({ reason: "punycode_domain", detected_at: DETECTED_AT }, false),
     );
 
-    const button = await clearButton();
-    await waitFor(() => expect(button).toHaveProperty("disabled", true));
-    expect(button.getAttribute("aria-describedby")).toBeTruthy();
+    // The page says once that it is read-only, and so why the answer is gone.
+    expect(
+      await screen.findByText(en["contact.notYoursToChange"]),
+    ).toBeTruthy();
+    expect(screen.getByText(en["contact.impersonation.title"])).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: en["contact.impersonation.clear"] }),
+    ).toBeNull();
   });
 
   // The warning is part of the contact read. A read the server refuses shows

@@ -6246,6 +6246,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "signal.kind.technical_change": "Thay đổi công nghệ",
   "co.factField.quantified_outcome": "Kết quả",
   "co.facts.title": "Thông tin cơ bản",
+  "co.facts.empty": "Chưa có dữ kiện nào cho công ty này.",
   "co.facts.add": "Thêm dữ kiện",
   "co.facts.addField": "Loại dữ kiện",
   "co.facts.addValue": "Giá trị",

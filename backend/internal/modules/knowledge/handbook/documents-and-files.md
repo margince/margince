@@ -35,7 +35,7 @@ To attach or upload a file to a contact in Margince, open the contact, choose it
 2. Choose the **Documents** tab, then **Add document**.
 3. Pick a **Category** (**SOW/Contract**, **Proposal/Offer**, **NDA/Legal** or **Other**); **Title** is optional.
 4. Drop the file on **File**, or click to choose one, and click **Upload**.
-The file then shows under **Documents**; click its title to download it. On an archived contact, or one you may not edit, **Add document** is turned off.
+The file then shows under **Documents**; click its title to download it. An archived contact, or one you may not edit, shows no **Add document**.
 Also called: upload a file to a contact, add an attachment to a contact, store a CV.
 
 ### Which email did a file come from?

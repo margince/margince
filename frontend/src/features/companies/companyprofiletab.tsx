@@ -62,8 +62,8 @@ const NARRATIVE_FIELDS = [
  * own fields belong in one place that can be read top to bottom.
  *
  * Write state comes from the rail's gate (`useCompanyEditGate`), so this tab
- * refuses where the rail does. The reason is drawn once at the top. Every
- * refused control points at it by id instead of carrying its own copy.
+ * refuses where the rail does. The reason is drawn once at the top, for the
+ * verbs a reader has not got and for those an archived company refuses.
  */
 export function CompanyProfileForm({
   company,
@@ -116,8 +116,8 @@ export function CompanyProfileForm({
         <Callout
           tone="info"
           kind="standing"
-          // The sentence carries the id every refused control below points at,
-          // so the heading IS the description rather than a copy of it.
+          // The sentence carries the id a refused control below points at, so
+          // the heading IS the description rather than a copy of it.
           title={<span id={reasonId}>{reason}</span>}
         />
       )}
@@ -184,7 +184,7 @@ export function CompanyProfileForm({
         companyId={company.id}
         anchor={company.is_anchor === true}
         canEdit={canEdit}
-        reasonId={reason ? reasonId : undefined}
+        archivedReasonId={company.archived_at ? reasonId : undefined}
         onOpenHistory={onOpenHistory}
       />
       {tools}

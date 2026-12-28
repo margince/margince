@@ -16,7 +16,7 @@ import { ContactFilesTab } from "./contactfiles";
 // The contact's own file library — its own fetch, distinct from the 360's
 // composite read, so its own set of stories: rows present, an unfiltered
 // empty library, a read that failed and can be retried, and the upload the
-// header band offers in every one of those states.
+// header band offers in every one of those states to a reader who may write.
 
 const meta: Meta = {
   title: "Records/Contact 360/Files tab",
@@ -64,7 +64,10 @@ const olderFiles: Attachment[] = files.map((file, index) => ({
   created_at: "2025-03-14T09:00:00Z",
 }));
 
-function Files({ data }: Readonly<{ data: Attachment[] }>) {
+function Files({
+  data,
+  writable = true,
+}: Readonly<{ data: Attachment[]; writable?: boolean }>) {
   installFetchStub({
     "GET /me": meRoute({ contact: ["update"] }),
     "GET /attachments": () => jsonResponse({ data, page }),
@@ -72,7 +75,11 @@ function Files({ data }: Readonly<{ data: Attachment[] }>) {
   return (
     <StoryProviders>
       <div style={{ maxWidth: 840 }}>
-        <ContactFilesTab contactId="p-1" contactName="Dana Buyer" />
+        <ContactFilesTab
+          contactId="p-1"
+          contactName="Dana Buyer"
+          writable={writable}
+        />
       </div>
     </StoryProviders>
   );
@@ -86,6 +93,15 @@ export const Populated: Story = {
 // to clear, so an empty page is always this state. The upload is still offered:
 // an empty library is the state the verb exists to leave.
 export const Empty: Story = { render: () => <Files data={[]} /> };
+
+// A contact this reader may only view: the files stay, their verbs and the
+// uploads do not. The page's head says why.
+export const ViewOnly: Story = {
+  render: () => <Files data={files} writable={false} />,
+};
+export const EmptyViewOnly: Story = {
+  render: () => <Files data={[]} writable={false} />,
+};
 
 // The upload the header band opens — the ACCOUNT library's own dialog, anchored
 // on this contact. It asks no "about" question: a deal hangs off a company, and
@@ -128,7 +144,7 @@ export const Paged: Story = {
     return (
       <StoryProviders>
         <div style={{ maxWidth: 640 }}>
-          <ContactFilesTab contactId="p-1" contactName="Dana Buyer" />
+          <ContactFilesTab contactId="p-1" contactName="Dana Buyer" writable />
         </div>
       </StoryProviders>
     );
@@ -145,7 +161,7 @@ export const Failed: Story = {
     return (
       <StoryProviders>
         <div style={{ maxWidth: 640 }}>
-          <ContactFilesTab contactId="p-1" contactName="Dana Buyer" />
+          <ContactFilesTab contactId="p-1" contactName="Dana Buyer" writable />
         </div>
       </StoryProviders>
     );

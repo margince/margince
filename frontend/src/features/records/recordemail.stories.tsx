@@ -61,9 +61,7 @@ export const WriteVerbOnAnotherTransport: Story = {
     ),
 };
 
-// Refused, which is the state a square most needs to keep working: the reason
-// reaches the control, so the tip and the line under it both say why rather
-// than leaving a dead glyph the reader can only guess at.
+// Refused with its own sentence, which the tip shows on hover.
 export const WriteVerbRefused: Story = {
   render: () =>
     withClient(

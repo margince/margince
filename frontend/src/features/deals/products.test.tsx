@@ -361,7 +361,7 @@ describe("ProductsAdmin", () => {
     // The list itself is never withheld — every seat reads it.
     expect(await screen.findByText("Consulting Day")).toBeTruthy();
     expect(postureLine()).toBeTruthy();
-    expect(newButton()?.hasAttribute("disabled")).toBe(true);
+    expect(newButton()).toBeNull();
     expect(rowMenu()).toBeNull();
     // With both row verbs withheld the column goes too, rather than standing
     // there headed and empty.
@@ -387,7 +387,7 @@ describe("ProductsAdmin", () => {
       await screen.findByRole("button", { name: englishCopy["product.edit"] }),
     ).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "Actions" })).toBeTruthy();
-    expect(newButton()?.hasAttribute("disabled")).toBe(true);
+    expect(newButton()).toBeNull();
     expect(archiveButton()).toBeNull();
     expect(postureLine()).toBeNull();
   });
@@ -401,7 +401,7 @@ describe("ProductsAdmin", () => {
         name: englishCopy["product.archive"],
       }),
     ).toBeTruthy();
-    expect(newButton()?.hasAttribute("disabled")).toBe(true);
+    expect(newButton()).toBeNull();
     expect(editButton()).toBeNull();
     expect(postureLine()).toBeNull();
   });
@@ -416,7 +416,7 @@ describe("ProductsAdmin", () => {
     render(<ProductsAdmin />);
     expect(await screen.findByText("Consulting Day")).toBeTruthy();
     expect(postureLine()).toBeTruthy();
-    expect(newButton()?.hasAttribute("disabled")).toBe(true);
+    expect(newButton()).toBeNull();
     expect(rowMenu()).toBeNull();
   });
 

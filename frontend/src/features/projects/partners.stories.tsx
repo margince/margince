@@ -91,18 +91,42 @@ const sourcedDeal = {
   updated_at: "2026-08-01T00:00:00Z",
 };
 
+const existingPartnerRoutes = {
+  "GET /companies/o-1/partner": () => jsonResponse(partner),
+  "GET /companies/cust-1": () =>
+    jsonResponse({ id: "cust-1", display_name: "Northgate GmbH" }),
+  "GET /deals": () =>
+    jsonResponse({ data: [sourcedDeal], page: { has_more: false } }),
+  "GET /deals/d-1": () => jsonResponse(sourcedDeal),
+  "GET /commissions": () =>
+    jsonResponse({ data: [commission], page: { has_more: false } }),
+};
+
 export const ExistingPartner: Story = {
   render: () => {
     installFetchStub({
+      "GET /me": meRoute({
+        ...READS_RECORDS,
+        company: ["read", "update"],
+        partner: ["read", "update"],
+      }),
+      ...existingPartnerRoutes,
+    });
+    return (
+      <StoryProviders>
+        <PartnerTab companyId="o-1" />
+      </StoryProviders>
+    );
+  },
+};
+
+// A role that may not change companies: the programme reads the same, and one
+// sentence stands where Edit and End would.
+export const ExistingPartnerReadOnly: Story = {
+  render: () => {
+    installFetchStub({
       "GET /me": meRoute(READS_RECORDS),
-      "GET /companies/o-1/partner": () => jsonResponse(partner),
-      "GET /companies/cust-1": () =>
-        jsonResponse({ id: "cust-1", display_name: "Northgate GmbH" }),
-      "GET /deals": () =>
-        jsonResponse({ data: [sourcedDeal], page: { has_more: false } }),
-      "GET /deals/d-1": () => jsonResponse(sourcedDeal),
-      "GET /commissions": () =>
-        jsonResponse({ data: [commission], page: { has_more: false } }),
+      ...existingPartnerRoutes,
     });
     return (
       <StoryProviders>

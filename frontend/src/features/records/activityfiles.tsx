@@ -42,7 +42,8 @@ const PAGE_LIMIT = 20;
 
 /**
  * ActivityFiles lists the activity's files, each one opening as a FileChip
- * does, and offers the upload. The server scopes the list through the
+ * does, and offers the upload. A reader who may not change the activity gets
+ * one sentence in its place. The server scopes the list through the
  * activity, so a reader outside its audience is refused rather than shown
  * an empty list.
  */
@@ -63,6 +64,7 @@ export function ActivityFiles({
   const [opened, setOpened] = useState(false);
   const permitted = useCanWriteRecord("activity", { writable });
   const answered = useMe().data?.authorization !== undefined;
+  const refused = answered && !permitted;
   const query = useInfiniteQuery({
     queryKey: activityFilesKey(activityId),
     initialPageParam: FIRST_PAGE,
@@ -121,20 +123,21 @@ export function ActivityFiles({
       <LoadMoreButton query={query} />
       {!archived && (
         <>
-          <Button
-            variant="ghost"
-            // Quiet until /me answers, so no refusal is claimed before the server decides.
-            disabled={!answered}
-            reason={
-              answered && !permitted ? t("docs.add.errRefused") : undefined
-            }
-            onClick={() => {
-              setAdding(true);
-              setOpened(true);
-            }}
-          >
-            {t("docs.add.action")}
-          </Button>
+          {refused ? (
+            <p className="t-caption">{t("docs.add.errRefused")}</p>
+          ) : (
+            <Button
+              variant="ghost"
+              // Quiet until /me answers, so no refusal is claimed before the server decides.
+              disabled={!answered}
+              onClick={() => {
+                setAdding(true);
+                setOpened(true);
+              }}
+            >
+              {t("docs.add.action")}
+            </Button>
+          )}
           {/* Kept mounted once opened, so an upload that outlives a close
               still refreshes this list. */}
           {opened && (

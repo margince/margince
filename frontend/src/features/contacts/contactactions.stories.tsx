@@ -4,6 +4,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 import type { components } from "../../api/schema";
+import {
+  type ActivityGate,
+  contactOnSight,
+  useActivityGate,
+} from "../../components/activitygate";
 import { en } from "../../i18n/en";
 import { openedMenuLines } from "../../testing/overflowmenu.play";
 import {
@@ -96,10 +101,12 @@ const ROUTES = {
 
 function Header({
   view = VIEW,
+  activity,
   refusedReasonId,
   writeRefusalId,
 }: Readonly<{
   view?: Contact360;
+  activity?: ActivityGate;
   refusedReasonId?: string;
   writeRefusalId?: string;
 }>) {
@@ -115,6 +122,7 @@ function Header({
           onResearch={() => undefined}
           onLogActivity={() => undefined}
           onAddTask={() => undefined}
+          activity={activity}
           refusedReasonId={refusedReasonId}
           writeRefusalId={writeRefusalId}
         />
@@ -280,8 +288,8 @@ export const ChatNotShared: Story = {
   },
 };
 
-// A role that may change the contact but not log activity. Both log verbs are
-// refused, and the one sentence hangs under the row as a caption at their width.
+// A role that may change the contact but not log activity: Email, Meet and Log
+// are left out of the row.
 export const LogRefused: Story = {
   render: () => {
     installFetchStub({
@@ -317,6 +325,24 @@ export const Archived: Story = {
         <p id="contact-archived" className="t-caption">
           {en["contact.rail.archivedReadOnly"]}
         </p>
+      </StoryProviders>
+    );
+  },
+};
+
+// The page's own gate on a contact this reader may only view: they may log on a
+// deal of theirs, so Log stays, and Meet, which names no deal, is left out.
+function ViewOnlyHeader() {
+  const contact = { ...VIEW.contact, writable: false, attachable: false };
+  const activity = useActivityGate("contact", contactOnSight(contact));
+  return <Header view={{ ...VIEW, contact }} activity={activity} />;
+}
+export const ViewOnly: Story = {
+  render: () => {
+    installFetchStub(ROUTES);
+    return (
+      <StoryProviders>
+        <ViewOnlyHeader />
       </StoryProviders>
     );
   },

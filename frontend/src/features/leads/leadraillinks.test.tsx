@@ -303,6 +303,43 @@ describe("LeadScreen: the Deals tab's deal and project verbs", () => {
     expect(attach.hasAttribute("disabled")).toBe(true);
     expect(attach.getAttribute("aria-describedby")).toBeTruthy();
   });
+
+  it.each([
+    ["no project", null, en["lead.rail.project.attach"]],
+    ["a project", "pr-1", en["lead.rail.project.change"]],
+  ])(
+    "leaves Qualify and the project verb out on a colleague's lead with %s",
+    async (_what, projectId, projectVerb) => {
+      const user = userEvent.setup();
+      stubLeadScreenFetch(async (url) => {
+        if (url.includes("/projects/pr-1")) {
+          return jsonResponse({
+            id: "pr-1",
+            name: "Atlas rollout",
+            phase: "delivering",
+          });
+        }
+        if (url.includes("/leads/l-1")) {
+          return jsonResponse({
+            ...lead,
+            writable: false,
+            project_id: projectId,
+          });
+        }
+        return jsonResponse({ data: [] });
+      });
+
+      render(<LeadScreen id="l-1" />);
+
+      const tab = await openDealsTab(user);
+      // The page's own View only sentence stands for both.
+      expect(await screen.findByText(en["lead.notYoursToChange"])).toBeTruthy();
+      expect(within(tab).getByText(en["lead.rail.deal.empty"])).toBeTruthy();
+      for (const name of [en["lead.promote"], projectVerb])
+        expect(within(tab).queryByRole("button", { name })).toBeNull();
+      expect(tab.querySelector(".card-actions")).toBeNull();
+    },
+  );
 });
 
 describe("LeadScreen: Deals tab", () => {

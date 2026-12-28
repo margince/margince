@@ -13,12 +13,10 @@ import { isVersionSkewOf, problemMessageOf, unwrap } from "../../lib/problem";
 export function EndPartnerProgramAction({
   companyId,
   version,
-  refusal,
   onEnded,
 }: Readonly<{
   companyId: string;
   version: number | undefined;
-  refusal?: string;
   onEnded: () => void;
 }>) {
   const t = useT();
@@ -48,7 +46,6 @@ export function EndPartnerProgramAction({
     <>
       <Button
         variant="danger"
-        reason={refusal}
         onClick={() => {
           setReadVersion(version);
           mutation.reset();

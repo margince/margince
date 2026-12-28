@@ -55,6 +55,7 @@ export function LeadOverviewPane({
           />
           <LeadKnowCard
             id={id}
+            offered={Boolean(lead.archived_at) || !writer.readOnly}
             readOnlyReason={writer.readOnlyReason}
             reasonId={writer.readOnly ? terminalReasonId : undefined}
           />

@@ -199,6 +199,24 @@ export const NotAboutThisDealDark: Story = {
   globals: { theme: "dark" },
 };
 
+/** A row an extension filed on the deal, which this reader may not change: the badge alone, with no Undo. */
+export const FiledHereNotYours: Story = {
+  args: {
+    activity: {
+      ...CAPTURED,
+      subject: "Rechnungslauf Oktober",
+      writable: false,
+      links: [
+        {
+          entity_type: "deal",
+          entity_id: "d1",
+          filed_by: { actor: "deal-rules", hook: "deal", reason: "stale" },
+        },
+      ],
+    },
+  },
+};
+
 export const InvitationPending: Story = {
   args: {
     activity: {

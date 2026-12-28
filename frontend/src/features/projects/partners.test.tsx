@@ -287,7 +287,7 @@ describe("PartnerTab — a seat without the company grant", () => {
     expect(screen.queryByRole("button", { name: "Create" })).toBeNull();
   });
 
-  it("refuses the edit, and says why", async () => {
+  it("offers neither Edit nor End on a partner, and says why once", async () => {
     stubFetch(async (url, method) => {
       if (url.includes("/companies/o-1/partner") && method === "GET") {
         return jsonResponse(partner);
@@ -296,9 +296,11 @@ describe("PartnerTab — a seat without the company grant", () => {
     }, PARTNER_ONLY);
     render(<PartnerTab companyId="o-1" />);
 
-    const edit = await screen.findByTestId("edit-partner");
-    await waitFor(() => expect(edit).toBeDisabled());
-    expect(edit).toHaveAccessibleDescription(REFUSAL);
+    expect(await screen.findAllByText(REFUSAL)).toHaveLength(1);
+    expect(screen.queryByTestId("edit-partner")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: englishCopy["partner.endProgram"] }),
+    ).toBeNull();
   });
 });
 

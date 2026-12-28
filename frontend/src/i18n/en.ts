@@ -6324,6 +6324,7 @@ export const en = {
   "signal.kind.technical_change": "Technology change",
   "co.factField.quantified_outcome": "Result",
   "co.facts.title": "Company facts",
+  "co.facts.empty": "No facts for this company yet.",
   "co.facts.add": "Add fact",
   "co.facts.addField": "Fact type",
   "co.facts.addValue": "Value",

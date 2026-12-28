@@ -51,7 +51,7 @@ function writeRefusal(
 }
 
 // The archive's sentence outranks a refusal to write. A refusal the page
-// states elsewhere is pointed at; otherwise the verb states it under itself.
+// states elsewhere is pointed at; otherwise the verb's own tip states it.
 function emailReasons(
   state: Readonly<{
     archived?: string;
@@ -95,7 +95,7 @@ export function ContactActions({
   // sentence refuses every verb) gets its own.
   activity?: ActivityGate;
   // Where the page states why Email is refused, when it does. Absent, the
-  // verb states it under itself.
+  // verb's tip alone states it.
   writeRefusalId?: string;
   // The page's one sentence about why this contact takes no changes, while
   // it does not. The verbs that write the RECORD — edit, merge, archive and
@@ -110,6 +110,8 @@ export function ContactActions({
   // about the archive. A verb this reader may not use is left out.
   const archived = view.contact.archived_at ? refusedReasonId : undefined;
   const logOffered = Boolean(archived) || !gate.refusalKey;
+  // Booking names no deal to file on, so it needs the attach right Log may do without.
+  const meetOffered = Boolean(archived) || !ownGate.refusalKey;
   const recordOffered =
     useCanWriteRecord("contact", view.contact) || Boolean(archived);
   const logPending = !archived && gate.pending;
@@ -142,28 +144,28 @@ export function ContactActions({
       {/* A CRM a rep cannot write a meeting into is a CRM that only reads.
           Meet books, as on every record; Log is the standing way to record
           one that happened. */}
+      {meetOffered && (
+        <IconAction
+          label={t("scheduling.bookContact")}
+          word={t("record.verb.meet")}
+          action="bookMeeting"
+          disabled={logPending}
+          reasonId={archived}
+          onClick={() =>
+            navigate({ screen: "book", id: `contact-${contactId}` })
+          }
+        />
+      )}
       {logOffered && (
-        <>
-          <IconAction
-            label={t("scheduling.bookContact")}
-            word={t("record.verb.meet")}
-            action="bookMeeting"
-            disabled={logPending}
-            reasonId={archived}
-            onClick={() =>
-              navigate({ screen: "book", id: `contact-${contactId}` })
-            }
-          />
-          <IconAction
-            label={t("log.title")}
-            word={t("record.verb.log")}
-            action="logActivity"
-            disabled={logPending}
-            reasonId={archived}
-            keyShortcuts={logKeys}
-            onClick={onLogActivity}
-          />
-        </>
+        <IconAction
+          label={t("log.title")}
+          word={t("record.verb.log")}
+          action="logActivity"
+          disabled={logPending}
+          reasonId={archived}
+          keyShortcuts={logKeys}
+          onClick={onLogActivity}
+        />
       )}
       <ExtensionEntries
         slot="record_header.contact"

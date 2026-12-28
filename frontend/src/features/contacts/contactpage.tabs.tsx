@@ -105,7 +105,6 @@ export function ContactTabPanel({
   onAction,
   onWrite,
   onResearch,
-  refusedReasonId,
 }: Readonly<{
   tab: ContactTab;
   contactId: string;
@@ -121,9 +120,6 @@ export function ContactTabPanel({
   onWrite?: () => void;
   // Opens the page's public-source research drawer, from the Research tab.
   onResearch?: () => void;
-  // The page's one sentence about why this contact takes no changes, for
-  // the tab whose verb writes the record: the upload on Documents.
-  refusedReasonId?: string;
 }>) {
   const disabled = useHiddenCoreFeatures();
   if (contactTabForFeatures(tab, disabled) !== tab) {
@@ -168,7 +164,6 @@ export function ContactTabPanel({
           contactId={contactId}
           contactName={view.contact.full_name}
           writable={view.contact.writable}
-          refusedReasonId={refusedReasonId}
           onOpenEmail={onOpenEmail}
         />
       );

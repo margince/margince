@@ -89,15 +89,15 @@ function show(ui: ReactNode) {
 }
 
 describe("the account's document library", () => {
-  it("says beside a refused Add why it is refused", async () => {
+  it("keeps Add on an archived account, refused with the reason beside it", async () => {
     stub(DOCS);
     show(
       <>
-        <p id="page-reason">You cannot edit this company.</p>
+        <p id="page-reason">This company is archived.</p>
         <CompanyDocumentsCard
           companyId="o-1"
           refusedReasonId="page-reason"
-          refusedReason="You cannot edit this company."
+          refusedReason="This company is archived."
         />
       </>,
     );
@@ -106,9 +106,7 @@ describe("the account's document library", () => {
     });
     expect(add).toBeDisabled();
     // Once on the page, where the header states it, and once in this panel.
-    expect(screen.getAllByText("You cannot edit this company.")).toHaveLength(
-      2,
-    );
+    expect(screen.getAllByText("This company is archived.")).toHaveLength(2);
   });
 
   // A Docs or Drive link a mail mentioned is a row with no bytes. Its name
