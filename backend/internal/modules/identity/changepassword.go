@@ -202,8 +202,8 @@ func (s *Service) refusePasswordProof(ctx context.Context, tx pgx.Tx, userID ids
 	}
 	detail := "wrong current password"
 	if lockedNow {
-		// §27: the lock transition is its own audited fact, not a footnote
-		// on the attempt that caused it.
+		// The lock transition is its own audited fact, apart from the attempt
+		// that caused it.
 		detail = "wrong current password; the account is now locked"
 	}
 	if err := logAuthEvent(ctx, tx, userID, action, detail); err != nil {

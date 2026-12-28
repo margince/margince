@@ -15,8 +15,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// Deciding a change to an activity or an edge takes write authority over it,
-// while a reply, which only adds to the conversation, takes read access.
+// Changing an activity or an edge takes write authority over it.
+// A reply only adds to the conversation, so read access decides it.
 func TestDecidingAChangeTakesWriteAuthorityOverItsTarget(t *testing.T) {
 	t.Parallel()
 	e := setupStaging(t)

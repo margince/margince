@@ -324,21 +324,13 @@ func sarProvenanceSections(pkg *SARPackage, contactID ids.ContactID, emails []st
 		          attempts, completed_at, blocked_reason, created_at, source_obtained_at, source_review_note
 		   FROM privacy_notice_case
 		   WHERE contact_id = $1`, nil},
-		// Reached two ways, like the erasure purge this mirrors (erasure.go's
-		// purgeDerivedTraces): by email, a whole-address match on the payload, and
-		// by channel identity, a typed JSONB path equality rather than a
-		// substring match — a Telegram-only subject carries no email at all,
-		// so the email arm alone would silently omit their entire channel
-		// history from the export, and their sender id is a bare digit run
-		// that a substring match would also match against other rows' message
-		// ids, timestamps and other contacts's ids. The two payload shapes
-		// matched (message.from.id, my_chat_member.chat.id) are the same two
-		// capture/telegram's Normalize and ParseMembership read the customer's
-		// id from — both update kinds land in raw_capture. The membership arm
-		// reads the chat and not new_chat_member.user, which is the BOT
-		// (capture/telegram/membership.go): keyed on that, a subject who only
-		// ever blocked the bot would be handed an export missing the one
-		// record the installation holds about them.
+		// Reached two ways, like the erasure purge in purgeDerivedTraces.
+		// By email it is a whole-address match on the payload. By channel identity
+		// it is a typed JSONB path equality. A Telegram-only subject has no email,
+		// and a bare sender id would also match message ids and timestamps.
+		// The paths are message.from.id and my_chat_member.chat.id, the same two
+		// capture/telegram reads. new_chat_member.user is the bot, so keying on it
+		// would drop the record of a subject who only ever blocked the bot.
 		//
 		// The payload of a LIMITED message is withheld, and this is where the
 		// withholding has to bite hardest: it is the provider original, so it

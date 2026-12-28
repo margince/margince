@@ -110,7 +110,7 @@ func (r *Registry) chargeAnswer(ctx context.Context, spec mcp.ToolSpec) error {
 // surface cannot count what it is about to hand over, it does not hand it over
 // — the gate's rule on the way in, applied on the way out.
 //
-// A WRITE is served anyway, and the asymmetry is the whole point. By the time
+// A write is served anyway, and the asymmetry is intended. By the time
 // this runs the mutation has committed and any approval it redeemed is consumed. Withholding that result would report a
 // completed, irreversible act as a failure, and the caller — reasonably —
 // retries it. An uncounted write is a small accounting loss; a second email is

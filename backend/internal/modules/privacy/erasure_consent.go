@@ -23,14 +23,11 @@ import (
 )
 
 // deleteConsentCapabilities destroys the live capabilities over the subject's
-// consent record, except preference_token, which goes before the addresses.
-// These are withdrawal_credential, the longer-lived unsubscribe link;
-// consent_doi_token, the 72-hour double-opt-in secret in the same mailbox
-// whose only function is to authorise a GRANT; and confirm_token, the link that
-// DISPLAYS the record and carries a marketing answer back. Each is a bearer
-// secret rather
-// than a stored attribute, acting on an edge that binds a system principal, so
-// every RBAC gate downstream passes.
+// consent record. preference_token is handled earlier, before the addresses.
+// withdrawal_credential is the longer-lived unsubscribe link.
+// consent_doi_token is the double-opt-in secret, which only authorises a grant.
+// confirm_token displays the record and carries a marketing answer back.
+// Each is a bearer secret on an edge that binds a system principal.
 //
 // Anonymize-in-place is why erasure reaches them here rather than leaning on
 // the schema: the contact row survives, so 0048's ON DELETE CASCADE never

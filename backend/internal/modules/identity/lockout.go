@@ -239,7 +239,7 @@ func auditLoginTarget(ctx context.Context, tx pgx.Tx, email string) (string, err
 	return stored, err
 }
 
-// recordFailedLogin writes one failed password attempt in tx: the §27 count
+// recordFailedLogin writes one failed password attempt in tx: the failure count
 // under the member row lock, and the system_log row.
 func (s *Service) recordFailedLogin(ctx context.Context, tx pgx.Tx, email string) error {
 	outcome := "failed"
@@ -268,23 +268,13 @@ func (s *Service) recordFailedLogin(ctx context.Context, tx pgx.Tx, email string
 			return err
 		}
 		if lockedNow {
-			outcome = "lockout" // §27: the lock transition is its own audited fact
+			outcome = "lockout" // the lock transition is its own audited fact
 		}
 	}
-	// The failed/lockout login fact lands in system_log — a login mutates
-	// no record, so it belongs in the non-entity operational ledger, not
-	// the audit_log record-mutation spine. Written directly (not via
-	// storekit.LogSystem) because a failed login has no authenticated
-	// principal to stamp from — the actor is a literal unauthenticated human.
-	//
-	// The attempted address is logged as an irreversible hash, never
-	// plaintext: system_log is widely retained, and the failed-login path
-	// has no resolved user, so the address is the only target identifier.
-	// SuppressionHash is the one identifier hashing rule, keyed when the
-	// installation has a root key. It keeps a brute-force against one target
-	// correlatable across attempts (identical hash) without retaining the PII.
-	// A resolved seat is hashed by its own login, so both spellings of its
-	// domain are one target.
+	// The fact lands in system_log, since a login mutates no record.
+	// It is written directly because a failed login has no principal.
+	// The address is logged as a keyed hash, never as plain text.
+	// A resolved seat is hashed by its own login, so it stays one target.
 	_, err = tx.Exec(ctx,
 		`INSERT INTO system_log (actor_type, actor_id, action, detail)
 		 VALUES ('human', 'human:unauthenticated', 'login', jsonb_strip_nulls(

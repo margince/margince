@@ -224,12 +224,11 @@ var subjectActivityEmbeddingsDelete = `
 		WHERE e.entity_type = 'activity' AND l.contact_id = $1 AND e.entity_id = l.activity_id` +
 	notTransitivelyHeld("l.activity_id")
 
-// purgeDerivedTraces removes what the system DERIVED from the subject and
-// arms the suppression list. Raw capture is purged two ways, sparing held originals:
-// by whole email address here and by channel identity in purgeChannelRawCapture
-// (erasure_channels.go, kept apart for file length). Embeddings of
-// activities on the subject's timeline embed text ABOUT them; the vector
-// store must not keep what a similarity probe could partially reconstruct.
+// purgeDerivedTraces removes what the system derived from the subject and
+// arms the suppression list. Raw capture is purged two ways, sparing held
+// originals: by whole address here, and by channel identity in
+// purgeChannelRawCapture. Embeddings of activities on the timeline embed text
+// about the subject. A similarity probe must not reconstruct any of it.
 func purgeDerivedTraces(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, displayName string, emails []string, identities []channelIdentity, erased erasedCitations) (rawPurged, aiPayloadsPurged int64, err error) {
 	rawPurged, err = deleteSubjectOriginalsTx(ctx, tx, contactID)
 	if err != nil {
