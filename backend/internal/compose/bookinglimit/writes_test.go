@@ -8,7 +8,6 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"testing"
-
 )
 
 func from(method, address string) *http.Request {
