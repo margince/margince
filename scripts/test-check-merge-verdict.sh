@@ -12,6 +12,8 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/lib-git-fixture.sh
+source "$root/scripts/lib-git-fixture.sh"
 judge="$root/scripts/check-merge-verdict.sh"
 failures=0
 
