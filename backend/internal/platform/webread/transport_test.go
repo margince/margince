@@ -5,60 +5,79 @@ package webread
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 )
 
-// openConn counts itself out of open when it closes.
+// openConns counts the connections still open, and signals after each close.
+type openConns struct {
+	count  atomic.Int64
+	closed chan struct{}
+}
+
 type openConn struct {
 	net.Conn
-	open   *atomic.Int64
-	closed atomic.Bool
+	conns *openConns
+	once  sync.Once
 }
 
 func (c *openConn) Close() error {
-	if c.closed.CompareAndSwap(false, true) {
-		c.open.Add(-1)
-	}
+	c.once.Do(func() {
+		c.conns.count.Add(-1)
+		select {
+		case c.conns.closed <- struct{}{}:
+		default:
+		}
+	})
 	return c.Conn.Close()
 }
 
 // everyHostIs dials server whatever host is named, and counts the connections
 // still open.
-func everyHostIs(server *httptest.Server, open *atomic.Int64) func(context.Context, string, string) (net.Conn, error) {
+func everyHostIs(server *httptest.Server, conns *openConns) func(context.Context, string, string) (net.Conn, error) {
 	return func(ctx context.Context, network, _ string) (net.Conn, error) {
 		conn, err := (&net.Dialer{}).DialContext(ctx, network, server.Listener.Addr().String())
 		if err != nil {
 			return nil, err
 		}
-		open.Add(1)
-		return &openConn{Conn: conn, open: open}, nil
+		conns.count.Add(1)
+		return &openConn{Conn: conn, conns: conns}, nil
 	}
 }
 
 func TestReadingManyHostsKeepsABoundedNumberOfConnections(t *testing.T) {
 	server := httptest.NewServer(http.NotFoundHandler())
 	t.Cleanup(server.Close)
-	var open atomic.Int64
-	transport := pageTransport(everyHostIs(server, &open))
+	conns := &openConns{closed: make(chan struct{}, 1)}
+	transport := pageTransport(everyHostIs(server, conns))
 	t.Cleanup(transport.CloseIdleConnections)
 	fetcher := newFetcher(transport)
 
 	const hosts = 2 * maxIdleConns
 	for i := range hosts {
 		page := fmt.Sprintf("http://h%d.example.test/", i)
-		if _, err := fetcher.FetchPage(context.Background(), page); err == nil {
-			t.Fatalf("%s answered a page, want its 404", page)
+		_, err := fetcher.FetchPage(context.Background(), page)
+		var status *StatusError
+		if !errors.As(err, &status) || status.Status != http.StatusNotFound {
+			t.Fatalf("reading %s: %v, want its 404", page, err)
 		}
 	}
-	if kept := open.Load(); kept > maxIdleConns {
-		t.Errorf("%d hosts left %d connections open, want at most %d", hosts, kept, maxIdleConns)
+	// The transport drops a surplus connection after the read has returned.
+	giveUp := time.After(10 * time.Second)
+	for conns.count.Load() > maxIdleConns {
+		select {
+		case <-conns.closed:
+		case <-giveUp:
+			t.Fatalf("%d hosts left %d connections open, want at most %d", hosts, conns.count.Load(), maxIdleConns)
+		}
 	}
 }
 
@@ -81,8 +100,7 @@ func TestAnAnswerWithOversizedHeadersIsRefused(t *testing.T) {
 				_, _ = w.Write([]byte("<p>Acme</p>"))
 			}))
 			t.Cleanup(server.Close)
-			var open atomic.Int64
-			transport := pageTransport(everyHostIs(server, &open))
+			transport := pageTransport(everyHostIs(server, &openConns{}))
 			t.Cleanup(transport.CloseIdleConnections)
 
 			page, err := newFetcher(transport).FetchPage(context.Background(), "http://acme.example.test/")
