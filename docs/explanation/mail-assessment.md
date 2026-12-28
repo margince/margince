@@ -328,9 +328,11 @@ removes that reader’s assessment with it. Reconnecting cannot restore that cho
 A settled privacy decision can change which earlier messages explain a reply.
 Once no sibling still needs a verdict, the queue revisits that reader's machine assessments and
 unfinished claims in the thread. A verdict does not count mail that is hidden at that time, or mail
-about a contact with a processing restriction. If the last sibling is hidden only after that
-verdict, the queue waits until that mail returns and gets its own. A late checkpoint cannot cancel
-the new pass. Imports that never entered the queue stay out.
+about a contact with a processing restriction. The last sibling may be hidden or restricted only
+after that verdict. The next confidentiality pass then queues the reader's mail in the thread again,
+once. Hiding it again starts no new pass until another verdict or an owner's decision in the thread.
+While the mail queue is off, the thread waits, and it gets its pass once the queue is on.
+A late checkpoint cannot cancel the new pass. Imports that never entered the queue stay out.
 Individual failures log an error and leave other messages running. A checkpoint error stops the pass.
 A completed assessment survives a lost acknowledgement. The next pass reuses it while its
 instructions are the present ones. Watch the
