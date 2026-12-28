@@ -33,7 +33,6 @@ func (b *Bot) findWatch(ctx context.Context, in WatchRequest, resource string) (
 		if err != nil {
 			return Subscription{}, err
 		}
-		//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 		var page struct {
 			Items []Subscription `json:"value"`
 			Next  string         `json:"@odata.nextLink"`

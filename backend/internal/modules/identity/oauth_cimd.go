@@ -41,6 +41,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/netguard"
 	"github.com/margince/margince/backend/internal/platform/outbound"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 )
 
 // The fetch's bounds. Each is a refusal, not a preference.
@@ -295,10 +296,7 @@ func fetchCIMD(ctx context.Context, client *http.Client, clientID string) (cimdD
 	if err != nil {
 		return cimdDocument{}, 0, fmt.Errorf("identity: fetching the client's metadata document: %w", err)
 	}
-	defer func() {
-		//craft:ignore swallowed-errors closing a response body whose content is already read reports nothing actionable
-		_ = resp.Body.Close()
-	}()
+	defer closing.Logged(resp.Body)
 	if resp.StatusCode != http.StatusOK {
 		// A redirect lands here too, by construction: CheckRedirect stops at the
 		// first response, so a 30x is a status this server does not accept

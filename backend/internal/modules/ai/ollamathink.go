@@ -50,6 +50,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -128,8 +129,7 @@ func (c *ollamaClient) showThink(ctx context.Context, model string) ([]json.RawM
 		}
 		return nil, fmt.Errorf("ai: ollama: describing model %q: %w", model, err)
 	}
-	//craft:ignore swallowed-errors best-effort close of a response body already read to completion — the decode result decides the outcome
-	defer func() { _ = body.Close() }()
+	defer closing.Logged(body)
 	var shown struct {
 		Thinking struct {
 			Values []json.RawMessage `json:"values"`

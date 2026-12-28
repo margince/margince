@@ -21,7 +21,6 @@ func (c *Client) ResolvePerson(ctx context.Context, email string) (messaging.Mem
 	if err != nil {
 		return messaging.Member{}, err
 	}
-	//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 	var response struct {
 		People []person `json:"value"`
 		Next   string   `json:"@odata.nextLink"`

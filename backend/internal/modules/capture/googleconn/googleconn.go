@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture/oauthflow"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/retryafter"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -81,8 +82,7 @@ func Get(ctx context.Context, client *http.Client, base, accessToken, path strin
 	if err != nil {
 		return 0, fmt.Errorf("googleconn: %s: %w", path, ErrUnreachable)
 	}
-	//craft:ignore swallowed-errors best-effort close of the response body — the decoded result/status is what matters
-	defer func() { _ = resp.Body.Close() }()
+	defer closing.Logged(resp.Body)
 	body, readErr := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 	// A throttled provider is weather, not a bad credential: honor Retry-After
 	// and let the registry back off rather than parking the connection. Google

@@ -27,6 +27,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/netguard"
 	"github.com/margince/margince/backend/internal/platform/outbound"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 )
 
 const (
@@ -140,8 +141,7 @@ func (p *publicOriginProbe) probe(ctx context.Context) PublicOriginStatus {
 	// The STATUS is the answer here, not the body — so both of these
 	// discard a result that cannot change the verdict, and neither may
 	// turn a reachable origin into an error.
-	//craft:ignore swallowed-errors closing a response whose status has already been read changes no verdict
-	defer func() { _ = resp.Body.Close() }()
+	defer closing.Logged(resp.Body)
 	//craft:ignore swallowed-errors the body is drained to reuse the connection; its content is not the answer
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, originProbeReadLimit))
 

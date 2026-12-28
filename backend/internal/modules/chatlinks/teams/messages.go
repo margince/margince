@@ -15,7 +15,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/htmltext"
 )
 
-//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 type message struct {
 	Attachments []struct {
 		ID      string `json:"id"`
@@ -128,7 +127,6 @@ func (c *Client) Messages(ctx context.Context, conversation, root, cursor string
 	if err != nil {
 		return messaging.Page{}, err
 	}
-	//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 	var page struct {
 		Messages []message `json:"value"`
 		Next     string    `json:"@odata.nextLink"`
@@ -186,7 +184,6 @@ func (c *Client) Send(ctx context.Context, in messaging.Send) (messaging.Receipt
 	if err != nil {
 		return messaging.Receipt{}, err
 	}
-	//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 	body, err := json.Marshal(struct {
 		Body struct {
 			Type    string `json:"contentType"`

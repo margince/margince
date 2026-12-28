@@ -23,6 +23,8 @@ import (
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
 	"github.com/tetratelabs/wazero/sys"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 )
 
 // Grants is the set of attributes a product grant carries, decoded from the
@@ -137,8 +139,7 @@ func maybeDecompress(module []byte) ([]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("gunzip module: %w", err)
 		}
-		//craft:ignore swallowed-errors a read-only gzip reader over a byte slice holds no resource whose close can fail meaningfully
-		defer func() { _ = reader.Close() }()
+		defer closing.Logged(reader)
 		return readAll(reader, "gunzip module")
 	default:
 		return readAll(brotli.NewReader(bytes.NewReader(module)), "decompress module")

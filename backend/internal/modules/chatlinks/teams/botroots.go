@@ -71,7 +71,6 @@ func (b *Bot) Roots(ctx context.Context, id string, since time.Time, cursor stri
 	return out, nil
 }
 
-//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 type graphMessages struct {
 	Messages []message `json:"value"`
 	Next     string    `json:"@odata.nextLink"`

@@ -15,6 +15,8 @@ import (
 
 	imapv2 "github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 )
 
 // fileDeadline bounds filing a Sent copy, which uploads the attachments and so
@@ -35,8 +37,7 @@ func openSession(ctx context.Context, conn net.Conn, creds Credentials) (*imapcl
 	defer stop()
 	announceClient(client)
 	if err := client.Login(creds.Email, creds.Password).Wait(); err != nil {
-		//craft:ignore swallowed-errors best-effort close of a session whose login already failed; the failure below is the one to report
-		_ = client.Close()
+		closing.Logged(client)
 		// Only the server's own answer refuses a login, and a refusal parks the
 		// connection. A login cut off by a bound is retried.
 		if _, answered := errors.AsType[*imapv2.Error](err); answered {
@@ -63,8 +64,7 @@ func (c *Connector) boundedSession(
 		_ = conn.Close()
 	})
 	return client, conn, func() {
-		//craft:ignore swallowed-errors best-effort close, after the session has already answered
-		_ = client.Close()
+		closing.Logged(client)
 		stop()
 		disarm()
 	}, nil

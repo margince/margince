@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 )
 
 // Options shape a relay before it serves its first connection.
@@ -69,8 +71,7 @@ func StartWith(t *testing.T, opts Options) *Relay {
 	r := &Relay{ln: ln, opts: opts}
 	go r.serve()
 	t.Cleanup(func() {
-		//craft:ignore swallowed-errors test-fixture teardown; the assertions ran already
-		_ = ln.Close()
+		closing.Logged(ln)
 	})
 	return r
 }

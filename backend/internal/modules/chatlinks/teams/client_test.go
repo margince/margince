@@ -46,7 +46,6 @@ func fixture(t *testing.T, guest bool) (*Client, *bool) {
 			}
 			reply = `{"value":[{"userId":"U1","tenantId":"TENANT","displayName":"Alex","roles":[]},{"userId":"U2","tenantId":"TENANT","displayName":"Jules","roles":` + roles + `}]}`
 		case "/chats":
-			//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 			var body struct {
 				Type    string        `json:"chatType"`
 				Members []groupMember `json:"members"`
@@ -60,7 +59,6 @@ func fixture(t *testing.T, guest bool) (*Client, *bool) {
 			reply = `{"id":"CHAT"}`
 		case "/chats/CHAT/messages":
 			if r.Method == http.MethodPost {
-				//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 				var body struct {
 					Body struct {
 						Type    string `json:"contentType"`

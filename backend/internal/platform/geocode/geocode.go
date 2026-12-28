@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/platform/outbound"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/kernel/retryafter"
 )
 
@@ -186,8 +187,7 @@ func (n *Nominatim) search(ctx context.Context, params url.Values) ([]nominatimR
 	if err != nil {
 		return nil, fmt.Errorf("geocode: asking the provider: %w", err)
 	}
-	//craft:ignore swallowed-errors best-effort close: the decode below reads what it needs and may leave the body mid-stream, so a close error says nothing about whether the address resolved
-	defer func() { _ = resp.Body.Close() }()
+	defer closing.Logged(resp.Body)
 	if resp.StatusCode != http.StatusOK {
 		// A 429 or a 403 means this installation is being rate-limited or
 		// blocked — a condition to surface rather than absorb, and one that

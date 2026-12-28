@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/platform/netguard"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -85,8 +86,7 @@ func getListBody(
 	if err != nil {
 		return nil, fmt.Errorf("ai: %s: %w", vendor, err)
 	}
-	//craft:ignore swallowed-errors best-effort close on a body we have finished with
-	defer func() { _ = resp.Body.Close() }()
+	defer closing.Logged(resp.Body)
 	if resp.StatusCode != http.StatusOK {
 		// The status and one structured code, never the body's words. A
 		// vendor's error body on this endpoint is frequently HTML from a proxy,
@@ -319,10 +319,10 @@ func (t aiStudioTransport) readModelPage(raw []byte) ([]model.Info, string, erro
 	var out struct {
 		Models []struct {
 			Name        string   `json:"name"`
-			DisplayName string   `json:"displayName"`                //nolint:tagliatelle // Google's wire format (camelCase)
-			Methods     []string `json:"supportedGenerationMethods"` //nolint:tagliatelle // Google's wire format (camelCase)
+			DisplayName string   `json:"displayName"`
+			Methods     []string `json:"supportedGenerationMethods"`
 		} `json:"models"`
-		NextPageToken string `json:"nextPageToken"` //nolint:tagliatelle // Google's wire format (camelCase)
+		NextPageToken string `json:"nextPageToken"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil {
 		return nil, "", fmt.Errorf("ai: gemini: decode model list: %w", err)

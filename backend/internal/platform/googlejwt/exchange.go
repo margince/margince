@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/kernel/retryafter"
 )
 
@@ -75,8 +76,7 @@ func Exchange(ctx context.Context, client *http.Client, tokenURL, assertion stri
 	if err != nil {
 		return Token{}, fmt.Errorf("googlejwt: token exchange: %w", err)
 	}
-	//craft:ignore swallowed-errors best-effort close of a bounded body already read; the status and decode decide the outcome
-	defer func() { _ = resp.Body.Close() }()
+	defer closing.Logged(resp.Body)
 	var body struct {
 		AccessToken string      `json:"access_token"`
 		ExpiresIn   json.Number `json:"expires_in"`

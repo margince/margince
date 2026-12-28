@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/platform/safedownload"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 )
 
 const (
@@ -289,8 +290,7 @@ func (c *Client) roundTrip(req *http.Request) ([]byte, int, error) {
 	if err != nil {
 		return nil, 0, fmt.Errorf("zalo: %s: %w", req.URL.Path, ErrUnreachable)
 	}
-	//craft:ignore swallowed-errors best-effort close of the response body — the decoded answer is what matters
-	defer func() { _ = resp.Body.Close() }()
+	defer closing.Logged(resp.Body)
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
 	if err != nil {
 		return nil, 0, fmt.Errorf("zalo: reading the %s answer: %w", req.URL.Path, ErrUnreachable)

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/platform/netguard"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -211,8 +212,7 @@ func (c *decisionClient) wireProbe(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("ai: decision probe: %w", err)
 	}
-	//craft:ignore swallowed-errors best-effort close of a body this probe never reads
-	defer func() { _ = resp.Body.Close() }()
+	defer closing.Logged(resp.Body)
 	// 200 is not a pass: a Jev server cannot answer an empty request, so a
 	// 200 is something else at that address — a landing page, a catch-all —
 	// that checked no key at all.

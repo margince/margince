@@ -26,6 +26,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/kernel/retryafter"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -392,8 +393,7 @@ func (c *Client) token(ctx context.Context, form url.Values) (tokenResponse, err
 	if err != nil {
 		return tokenResponse{}, fmt.Errorf("%s: token endpoint: %w", c.cfg.Provider, c.cfg.Unreachable)
 	}
-	//craft:ignore swallowed-errors best-effort close of the token response body — the exchange result is already read below
-	defer func() { _ = resp.Body.Close() }()
+	defer closing.Logged(resp.Body)
 	body, readErr := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	// A throttled token endpoint is weather, not a bad credential: honor
 	// Retry-After and let the registry back off, rather than parking the

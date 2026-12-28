@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"net/url"
 	"unicode/utf8"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 )
 
 // Raw mail includes base64 overhead, so its response cap exceeds metadata's.
@@ -38,8 +40,7 @@ func (a *httpAPI) getOnce(ctx context.Context, accessToken, path string, q url.V
 	if err != nil {
 		return 0, fmt.Errorf("gmail: %s: %w", path, ErrUnreachable)
 	}
-	//craft:ignore swallowed-errors best-effort close of the response body — the decoded result/status is what matters
-	defer func() { _ = resp.Body.Close() }()
+	defer closing.Logged(resp.Body)
 	limit := maxBytes
 	knownLength := resp.StatusCode == http.StatusOK && resp.ContentLength >= 0
 	if knownLength {

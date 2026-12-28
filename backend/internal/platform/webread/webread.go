@@ -35,6 +35,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/netguard"
 	"github.com/margince/margince/backend/internal/platform/outbound"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 )
 
 // UserAgent names the bot on every request, robots.txt lookups included, and
@@ -307,8 +308,7 @@ func (f *Fetcher) getBytes(ctx context.Context, rawURL, accept string, limit int
 	if err != nil {
 		return fetched{}, err
 	}
-	//craft:ignore swallowed-errors best-effort close: the capped read below may leave the body mid-stream, so a close error carries no signal for the fetch result
-	defer func() { _ = resp.Body.Close() }()
+	defer closing.Logged(resp.Body)
 	body, err := io.ReadAll(io.LimitReader(resp.Body, limit))
 	if err != nil {
 		return fetched{}, err
@@ -404,8 +404,7 @@ func (f *Fetcher) fetchRobots(ctx context.Context, origin string) (robotsPolicy,
 	if err != nil {
 		return robotsPolicy{}, fmt.Errorf("webread: robots.txt unreachable (refusing to guess what %s permits): %w", origin, err)
 	}
-	//craft:ignore swallowed-errors best-effort close: the capped read below may leave the body mid-stream, so a close error carries no signal for the policy
-	defer func() { _ = resp.Body.Close() }()
+	defer closing.Logged(resp.Body)
 
 	switch {
 	case resp.StatusCode == http.StatusOK:

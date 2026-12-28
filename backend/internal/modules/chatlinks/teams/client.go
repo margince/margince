@@ -39,7 +39,6 @@ func New(client messaging.Doer, token, tenant, user string) *Client {
 
 var _ messaging.Client = (*Client)(nil)
 
-//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 type person struct {
 	ID        string `json:"id"`
 	Name      string `json:"displayName"`
@@ -112,7 +111,6 @@ func (c *Client) People(ctx context.Context, query, cursor string) ([]messaging.
 	if err != nil {
 		return nil, "", err
 	}
-	//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 	var response struct {
 		People []person `json:"value"`
 		Next   string   `json:"@odata.nextLink"`

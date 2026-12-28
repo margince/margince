@@ -14,8 +14,6 @@ import (
 )
 
 // TeamDetails identifies the installed team available to the channel connector.
-//
-//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 type TeamDetails struct {
 	ID    string `json:"id"`
 	Group string `json:"aadGroupId"`
