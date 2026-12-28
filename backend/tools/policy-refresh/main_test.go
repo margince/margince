@@ -177,7 +177,6 @@ func TestTheReleaseCheckReadsTheDateARefreshWrites(t *testing.T) {
 		t.Fatal(err)
 	}
 	check := func(tagDate string) error {
-		//nolint:gosec // the repository's own release check, on a planted tree
 		return exec.CommandContext(t.Context(), "bash", releaseCheck, "v1.0.0", tagDate, "false",
 			filepath.Join(root, "extensions")).Run()
 	}

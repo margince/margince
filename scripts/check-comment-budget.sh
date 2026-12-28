@@ -4,13 +4,13 @@
 #
 # The one cost a comment carries: the craft gate's function ceiling does not
 # count comment lines, and T1 asks only that a change match the surrounding
-# file's density — which at 0.45 ratifies it. Nothing else pushed the other way.
+# file's density — which ratifies whatever that is.
 #
 # Measured on the DIFF, where the defect shows: added comment lines per added
 # code line run 1.98 on changes under ten lines and 0.37 on changes over five
 # hundred. A small edit narrates itself; a large one is too big to.
 #
-# The bar is 1.0, roughly twice the Go standard library's 0.17-0.23, and it is
+# The bar is 1.0, about five times the Go standard library's 0.17-0.23, and it is
 # read on the NET: a change that removes more comment lines than it adds is a
 # reduction whatever its added-line ratio says. Without that, rewriting a comment
 # to be shorter counts every rewritten line as added against unchanged code, and

@@ -263,7 +263,7 @@ func maskNonCode(sql string) string {
 	for i := 0; i < len(sql); {
 		switch {
 		case strings.HasPrefix(sql[i:], "--"):
-			end := strings.IndexByte(sql[i:], '\n')
+			end := strings.IndexAny(sql[i:], "\r\n")
 			if end < 0 {
 				end = len(sql) - i
 			}

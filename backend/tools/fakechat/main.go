@@ -37,7 +37,7 @@ func main() {
 
 // run serves until ctx ends.
 func run(ctx context.Context, addr, fixturePath, ready string) error {
-	srv, listener, err := listen(addr, fixturePath, ready)
+	srv, listener, err := listen(ctx, addr, fixturePath, ready)
 	if err != nil {
 		return err
 	}
@@ -46,7 +46,7 @@ func run(ctx context.Context, addr, fixturePath, ready string) error {
 
 // listen loads the fixture and opens the port, and writes the address to
 // ready once a connection would be accepted.
-func listen(addr, fixturePath, ready string) (*http.Server, net.Listener, error) {
+func listen(ctx context.Context, addr, fixturePath, ready string) (*http.Server, net.Listener, error) {
 	raw, err := os.ReadFile(fixturePath) //nolint:gosec // the lane names its own fixture
 	if err != nil {
 		return nil, nil, err
@@ -55,7 +55,7 @@ func listen(addr, fixturePath, ready string) (*http.Server, net.Listener, error)
 	if err != nil {
 		return nil, nil, err
 	}
-	listener, err := net.Listen("tcp", addr)
+	listener, err := new(net.ListenConfig).Listen(ctx, "tcp", addr)
 	if err != nil {
 		return nil, nil, err
 	}

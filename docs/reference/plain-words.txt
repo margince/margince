@@ -890,7 +890,6 @@ migration
 mint
 minute
 miss
-misspell
 mixed
 mock
 mode
@@ -1259,7 +1258,6 @@ retry
 return
 reverse
 review
-revive
 revoke
 reworded
 rewrite

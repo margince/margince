@@ -32,7 +32,7 @@ func TestTheCommittedTablesAreCurrent(t *testing.T) {
 		t.Fatal(err)
 	}
 	for path, want := range map[string][]byte{repoGoTable: goTable, repoFrontend: emitFrontend(c)} {
-		onDisk, err := os.ReadFile(path) //nolint:gosec // a committed file of this tree
+		onDisk, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
 		}
