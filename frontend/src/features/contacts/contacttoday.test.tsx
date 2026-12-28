@@ -1,5 +1,4 @@
 /** @vitest-environment happy-dom */
-
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -21,6 +20,7 @@ import {
   meRoute,
 } from "../../testing/story-utils";
 import { ContactFocusCard } from "./contactfocus";
+import "../../testing/shellwindows.preload";
 
 // The Focus card's step answers "what is next" on every contact, once. The
 // quiet rung and the thin relationship are answers inside it. The task the

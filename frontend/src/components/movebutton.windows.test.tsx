@@ -36,6 +36,7 @@ import { storyQueryClient } from "../testing/story-utils";
 import { briefReady } from "./meetingbrief/fixtures";
 import { MoveButton, type PerformableMove } from "./movebutton";
 import { DEAL } from "./movebutton.testkit";
+import "../testing/shellwindows.preload";
 
 const TASK = "01a05500-0000-7000-8000-0000000000e1";
 const MEETING = "01a05500-0000-7000-8000-0000000000e2";

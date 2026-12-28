@@ -12,6 +12,7 @@ import { en } from "../i18n/en";
 import { meFixture } from "../testing/mefixture";
 import { ShellWindows } from "../testing/shellwindows";
 import { MoveButton } from "./movebutton";
+import "../testing/shellwindows.preload";
 
 const DEAL = "01a05500-0000-7000-8000-0000000000b1";
 const FIRST = "01a05500-0000-7000-8000-0000000000e1";

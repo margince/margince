@@ -25,6 +25,7 @@ import { jsonResponse } from "../testing/company.fixtures";
 import { meFixture } from "../testing/mefixture";
 import { ShellWindows } from "../testing/shellwindows";
 import { TimelineActions } from "./timelineactions";
+import "../testing/shellwindows.preload";
 
 type Activity = components["schemas"]["Activity"];
 const TASK: Activity = {

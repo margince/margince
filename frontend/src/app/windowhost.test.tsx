@@ -28,6 +28,7 @@ import {
   StoryProviders,
 } from "../testing/story-utils";
 import { day, row } from "../testing/worklist.testkit";
+import "../testing/shellwindows.preload";
 
 const TASK = {
   id: "task-1",
