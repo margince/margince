@@ -6,6 +6,7 @@ package approvals
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -65,7 +66,7 @@ func authorityRows(ctx context.Context, tx pgx.Tx, p principal.Principal, rows [
 	for i, a := range rows {
 		switch {
 		case !readable[i]:
-		case a.Kind == "invite_meeting" || a.Kind == "book_meeting":
+		case a.Kind == "invite_meeting" || a.Kind == "book_meeting", leavesActivityUnchanged(a):
 			linked, linkedAt = append(linked, targetRef{a.TargetType, a.TargetID}), append(linkedAt, i)
 		case a.Kind == "demote_lead":
 			demotions, demotionAt = append(demotions, targetRef{a.TargetType, a.TargetID}), append(demotionAt, i)
@@ -104,6 +105,20 @@ func authorityRows(ctx context.Context, tx pgx.Tx, p principal.Principal, rows [
 		return nil, err
 	}
 	return out, nil
+}
+
+// leavesActivityUnchanged reports a proposal that only adds to a conversation,
+// which its own store admits on read. A held send goes to its own scheduler.
+func leavesActivityUnchanged(a row) bool {
+	if a.TargetType == nil || *a.TargetType != objectActivity {
+		return false
+	}
+	grants := decisionGrants[a.Kind]
+	changes := slices.ContainsFunc(grants, func(g DecisionGrant) bool {
+		return g.Object == objectActivity && (g.Action == principal.ActionUpdate || g.Action == principal.ActionDelete)
+	})
+	creates := slices.Contains(grants, DecisionGrant{objectActivity, principal.ActionCreate})
+	return a.Kind == KindScheduledSendHeld || (creates && !changes)
 }
 
 func applyTargetPermissions(out []bool, positions []int, permitted []bool) {

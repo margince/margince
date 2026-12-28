@@ -24,6 +24,11 @@ const repoDir = resolve(frontendDir, "..");
 export const SHELL_ENTRY = join(frontendDir, "src/main.tsx");
 // The Home screen with everything it can load, lazy parts included.
 export const HOME_SCREEN = join(frontendDir, "src/features/brief/brief.tsx");
+// The windows the shell hands Home's rows, which load them by `import()`.
+export const WINDOW_HOSTS = [
+  join(frontendDir, "src/app/channelreplyhost.tsx"),
+  join(frontendDir, "src/app/windowhost.tsx"),
+];
 // The browser check, with every helper and judge it imports.
 export const BENCH_SPEC = join(frontendDir, "e2e/bench-home.spec.ts");
 
@@ -57,7 +62,8 @@ function importsChanged(file: string, changed: ReadonlySet<string>): boolean {
 
 /** The import path from Home's first load to a changed file, or null. */
 export function homeReach(changedFromRepo: readonly string[]): string[] | null {
-  for (const entry of [SHELL_ENTRY, HOME_SCREEN, BENCH_SPEC]) {
+  const loadedLater = [HOME_SCREEN, ...WINDOW_HOSTS, BENCH_SPEC];
+  for (const entry of [SHELL_ENTRY, ...loadedLater]) {
     if (!existsSync(entry)) {
       throw new Error(`${entry} is gone: point home-reach at Home's entry`);
     }
@@ -66,7 +72,7 @@ export function homeReach(changedFromRepo: readonly string[]): string[] | null {
   const reaches = (file: string) => importsChanged(file, changed);
   return (
     importPathTo(SHELL_ENTRY, reaches, "static") ??
-    importPathTo([HOME_SCREEN, BENCH_SPEC], reaches, "all")
+    importPathTo(loadedLater, reaches, "all")
   );
 }
 

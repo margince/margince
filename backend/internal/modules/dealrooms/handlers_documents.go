@@ -27,7 +27,7 @@ func (h Handlers) ListDealRoomDocuments(w http.ResponseWriter, r *http.Request, 
 	}
 	httperr.WriteJSON(w, http.StatusOK, dealsapi.DealRoomDocumentListResponse{
 		Data: docs,
-		Page: pageInfo(page),
+		Page: page.PageInfo(),
 	})
 }
 

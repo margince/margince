@@ -128,7 +128,7 @@ func (s *Store) MembersPage(ctx context.Context, id ids.ListID, read MemberRead)
 		}
 		data = append(data, member)
 	}
-	return listsapi.ListMemberListResponse{Data: data, Page: wirePage(page)}, nil
+	return listsapi.ListMemberListResponse{Data: data, Page: page.PageInfo()}, nil
 }
 
 // AddMemberView adds one Shortlist member and answers it.
@@ -196,7 +196,7 @@ func (s *Store) HistoryPage(ctx context.Context, id ids.ListID, limit int, curso
 	for _, e := range entries {
 		data = append(data, wireHistory(e, names))
 	}
-	return listsapi.ListHistoryResponse{Data: data, Page: wirePage(page)}, nil
+	return listsapi.ListHistoryResponse{Data: data, Page: page.PageInfo()}, nil
 }
 
 func wireList(l listSummary) commonapi.List {
@@ -363,14 +363,6 @@ func wireHistory(e HistoryEntry, names map[string]string) listsapi.ListHistoryEn
 		out.Changes = &changes
 	}
 	return out
-}
-
-func wirePage(page storekit.Page) commonapi.PageInfo {
-	info := commonapi.PageInfo{HasMore: page.HasMore}
-	if page.NextCursor != "" {
-		info.NextCursor = &page.NextCursor
-	}
-	return info
 }
 
 // wireLinked maps the values behind a link field; nil where the field is not

@@ -585,6 +585,12 @@ func (q *fakeQuota) Consume(_ context.Context, c agentvolume.Counter, n int) err
 	return nil
 }
 
+func (q *fakeQuota) Reserve(ctx context.Context, c agentvolume.Counter, n int) (agentvolume.Reading, bool, error) {
+	return agentvolume.Reading{Counter: c}, true, q.Consume(ctx, c, n)
+}
+
+func (q *fakeQuota) Refund(context.Context, agentvolume.Counter, int, int64) error { return nil }
+
 // recordReader is the live re-read a recorded answer is proven against. Taking
 // a record out of `visible` is how a test narrows the caller's access after the
 // answer was produced.

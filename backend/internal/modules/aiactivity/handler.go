@@ -14,6 +14,7 @@ import (
 	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -94,7 +95,7 @@ func change(p eventsapi.InternalEventAiTaskStateChanged, scope string, user ids.
 		Source:        p.Source,
 		OccurrenceKey: p.OccurrenceKey,
 		Kind:          p.Kind,
-		AITask:        deref(p.AiTask),
+		AITask:        optional.OrEmpty(p.AiTask),
 		Attempt:       p.Attempt,
 		ActorScope:    scope,
 		ActorUserID:   user,
@@ -104,13 +105,13 @@ func change(p eventsapi.InternalEventAiTaskStateChanged, scope string, user ids.
 		StartedAt:     p.StartedAt,
 		FinishedAt:    p.FinishedAt,
 		StaleAfter:    staleAfter(p),
-		SubjectType:   deref(p.SubjectType),
+		SubjectType:   optional.OrEmpty(p.SubjectType),
 		SubjectID:     derefContractID(p.SubjectId),
-		SubjectLabel:  deref(p.SubjectLabel),
+		SubjectLabel:  optional.OrEmpty(p.SubjectLabel),
 		Quantity:      p.Quantity,
-		QuantityUnit:  deref(p.QuantityUnit),
-		DegradeReason: deref(p.DegradeReason),
-		Summary:       deref(p.Summary),
+		QuantityUnit:  optional.OrEmpty(p.QuantityUnit),
+		DegradeReason: optional.OrEmpty(p.DegradeReason),
+		Summary:       optional.OrEmpty(p.Summary),
 		Processed:     p.Processed,
 		Total:         p.Total,
 	}
@@ -141,13 +142,6 @@ func staleAfter(p eventsapi.InternalEventAiTaskStateChanged) *time.Time {
 	return &out
 }
 
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
-}
-
 func derefID(id *ids.UUID) ids.UUID {
 	if id == nil {
 		return ids.Nil
@@ -157,7 +151,7 @@ func derefID(id *ids.UUID) ids.UUID {
 
 // derefContractID crosses the type boundary between the generated payload and
 // the kernel: both are [16]byte, and the generator names the contract's
-// spelling. handlers.go's contractUUID is the same crossing outbound.
+// spelling.
 func derefContractID(id *openapi_types.UUID) ids.UUID {
 	if id == nil {
 		return ids.Nil

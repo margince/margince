@@ -189,11 +189,7 @@ func (h Handlers) ListWebhookDeliveries(w http.ResponseWriter, r *http.Request, 
 	for _, d := range deliveries {
 		data = append(data, wireDelivery(d))
 	}
-	info := commonapi.PageInfo{HasMore: page.HasMore}
-	if page.NextCursor != "" {
-		info.NextCursor = &page.NextCursor
-	}
-	httperr.WriteJSON(w, http.StatusOK, webhooksapi.WebhookDeliveryListResponse{Data: data, Page: info})
+	httperr.WriteJSON(w, http.StatusOK, webhooksapi.WebhookDeliveryListResponse{Data: data, Page: page.PageInfo()})
 }
 
 // ReplayWebhookDelivery re-attempts a parked delivery on demand; 503 when

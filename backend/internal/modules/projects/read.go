@@ -323,7 +323,7 @@ func scanProject(row pgx.Row, active []fieldcatalog.Column, extra ...any) (proje
 	p.Id = openapi_types.UUID(id)
 	anchor := openapi_types.UUID(companyID)
 	p.CompanyId = &anchor
-	p.OwnerId = uuidPtr(ownerID)
+	p.OwnerId = (*openapi_types.UUID)(ownerID)
 	projectPhase := projectsapi.ProjectPhase(phase)
 	p.Phase = &projectPhase
 	if startedAt != nil {

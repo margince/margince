@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/optional"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -30,7 +31,7 @@ func (s *Store) cancelTx(ctx context.Context, tx pgx.Tx, id ids.UUID, reason str
 			   SET status = 'cancelled', decision_reason = @reason, closed_at = @closed_at,
 			       version = version + 1, updated_at = now()
 			 WHERE id = @id AND version = @version`,
-			pgx.StrictNamedArgs{"id": id, "reason": nullIfEmpty(reason), "closed_at": s.now(), "version": version})
+			pgx.StrictNamedArgs{"id": id, "reason": optional.NonEmpty(reason), "closed_at": s.now(), "version": version})
 	}, func(cur *Request) events.Payload {
 		return eventsapi.PublicEventIntroRequestClosed{
 			IntroRequestId: openapi_types.UUID(id),

@@ -27,6 +27,7 @@ import "./App.settings";
 import "./app/settings/settings";
 import "./features/sign-in/forcedmfa";
 import "./features/voice-knowledge/search";
+import "./testing/shellwindows.preload";
 import { en as englishCopy } from "./i18n/en";
 
 // B-EP09.17: the locale switch flips the whole UI between DE and EN. With the

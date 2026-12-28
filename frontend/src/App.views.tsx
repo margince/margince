@@ -45,6 +45,7 @@ import {
 import { CUSTOM_SCREEN } from "./app/custom";
 import { ScreenErrorBoundary } from "./app/errorboundary";
 import { CREATE_ID, IMPORT_ID, opensReservedPage } from "./app/nav";
+import { ReauthenticationPrompt } from "./app/reauthprompt";
 import { UnsavedGuard } from "./components/unsaved";
 import { RESET_ROUTE } from "./features/sign-in/auth.route";
 import { CompleteLocale } from "./i18n";
@@ -166,7 +167,13 @@ const SCREEN_VIEWS: Readonly<Record<Screen, (args: ScreenArgs) => ReactNode>> =
     room: () => <BuyerRoomScreen />,
     // reached only via the server's redirect off GET /oauth/authorize
     // (#/oauth-consent?…&consent=<nonce>), never a rail destination.
-    "oauth-consent": () => <OAuthConsent />,
+    // This rail-less screen has no shell to draw the re-proof prompt.
+    "oauth-consent": () => (
+      <>
+        <OAuthConsent />
+        <ReauthenticationPrompt />
+      </>
+    ),
     [RESET_ROUTE]: () => <ResetAddressSignedIn />,
     [EXTENSION_SCREEN]: ({ id }) => <ExtensionRoute name={id} />,
     [EXTENSION_APP_SCREEN]: ({ id }) => <ExtensionAppRoute name={id} />,

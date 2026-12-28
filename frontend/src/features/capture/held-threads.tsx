@@ -16,11 +16,11 @@ import {
   CAPTURE_CONTACT_PARAM,
   withoutCaptureContact,
 } from "../../lib/capturereview";
+import { HostedEmail } from "../../lib/hostedwindows";
 import { useOpenEmail } from "../../lib/openemail";
 import { problemCodeOf, unwrap } from "../../lib/problem";
 import { useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
-import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import {
   HELD_STATUSES,
   type HeldStatus,
@@ -244,7 +244,7 @@ export function HeldThreads() {
           }
         />
       )}
-      <OpenEmailDrawer
+      <HostedEmail
         activityId={openEmail}
         zone={zone}
         onClose={() => setOpenEmail(null)}

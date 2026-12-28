@@ -46,7 +46,7 @@ export function SectionSummary({
 }
 
 // A paged section's rows are its count only when the page is the whole set.
-// `PageInfo` carries `has_more` and no total, so a cut page is a floor and not
+// Most sections omit the optional `PageInfo.total`. A cut page is a floor and not
 // a count — "25" beside sixty contacts is not a smaller truth but a wrong one.
 // Past the cut the count is absent, and a reader who sees no number goes and
 // looks, which is the outcome a wrong number prevents. The tab strip's badges

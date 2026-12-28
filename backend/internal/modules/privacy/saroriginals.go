@@ -51,8 +51,11 @@ func resolveSAROriginals(ctx context.Context, rows []map[string]any) error {
 	return nil
 }
 
-func sarOriginalArgs(contact ids.ContactID, external []ids.UUID) ([]any, string) {
+// sarOriginalArgs binds the export's original query and names its two array placeholders.
+func sarOriginalArgs(contact ids.ContactID, emails []string, external []ids.UUID) ([]any, string, string) {
 	args := []any{contact}
 	args = append(args, external)
-	return args, fmt.Sprintf("$%d::uuid[]", len(args))
+	externalIDs := fmt.Sprintf("$%d::uuid[]", len(args))
+	args = append(args, rawAddressPatterns(emails))
+	return args, externalIDs, fmt.Sprintf("$%d::text[]", len(args))
 }

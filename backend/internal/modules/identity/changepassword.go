@@ -6,7 +6,6 @@ package identity
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"net/http"
 
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
@@ -84,8 +83,8 @@ func (s *Service) ChangePassword(ctx context.Context, current, next string) (str
 		return "", err
 	}
 
-	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
-		if err := s.proveCurrentPassword(ctx, tx, userID, current); err != nil {
+	err = s.attemptTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		if err := s.proveCurrentPassword(ctx, tx, userID, current, "password_change_failed"); err != nil {
 			return err
 		}
 		// Checked HERE, not before the verify. A caller who presents a wrong
@@ -145,33 +144,19 @@ func (s *Service) ChangePassword(ctx context.Context, current, next string) (str
 		return logAuthEvent(ctx, tx, userID, "password_changed",
 			"password changed by its owner; every prior credential revoked, the session continued")
 	})
-	// Counted and recorded in the SERVICE, the way Login records its own
-	// failures — not in the handler. A transport-only counter means every
-	// non-HTTP caller guesses for free, and a test can prove the counting
-	// works while the real path never calls it.
-	//
-	// Its own transaction, because the one above has already rolled back.
-	if errors.Is(err, ErrCurrentPasswordWrong) {
-		if recErr := s.recordFailedPasswordProof(ctx, userID, "password_change_failed"); recErr != nil {
-			slog.ErrorContext(ctx, "recording a failed password change",
-				"user_id", userID.String(), "err", recErr)
-		}
-	}
 	if err != nil {
 		return "", err
 	}
 	return token, nil
 }
 
-// proveCurrentPassword is the authorization this route runs on: the caller must
-// hold the password they are replacing. It reads the row FOR UPDATE, so it
-// serializes against recordFailedLogin and against a second concurrent change
-// on the same account.
+// proveCurrentPassword is the authorization this route runs on. It reads the row
+// FOR UPDATE and counts a wrong password under that lock, under action.
 //
 // The §27 lock binds here too. Without it an account locked out of the login
 // path could still have its password verified — and changed — through this one,
 // which is the same secret behind a different door.
-func (s *Service) proveCurrentPassword(ctx context.Context, tx pgx.Tx, userID ids.UserID, current string) error {
+func (s *Service) proveCurrentPassword(ctx context.Context, tx pgx.Tx, userID ids.UserID, current, action string) error {
 	var stored string
 	var lock lockoutState
 	err := tx.QueryRow(ctx,
@@ -196,10 +181,10 @@ func (s *Service) proveCurrentPassword(ctx context.Context, tx pgx.Tx, userID id
 	if stored == "" {
 		//craft:ignore swallowed-errors the decoy exists to spend the time a real verify spends; its verdict is meaningless by construction
 		_ = password.Verify(current, decoyHash)
-		return ErrCurrentPasswordWrong
+		return s.refusePasswordProof(ctx, tx, userID, action, lock)
 	}
 	if password.Verify(current, stored) != nil {
-		return ErrCurrentPasswordWrong
+		return s.refusePasswordProof(ctx, tx, userID, action, lock)
 	}
 	return nil
 }
@@ -208,46 +193,23 @@ func (s *Service) proveCurrentPassword(ctx context.Context, tx pgx.Tx, userID id
 // reader finds later.
 const passwordChangeRevokeReason = "password changed by its owner"
 
-// recordFailedPasswordProof folds a wrong current password into the lockout the
-// login path counts against, and leaves the evidence under action.
-//
-// In its OWN transaction, because the caller's has already rolled back by the
-// time this runs — that is the whole reason recordFailedLogin does the same.
-// Without it an attacker with a borrowed session could guess forever: no
-// counter, no lock, and an audit trail showing nothing happened at all.
-func (s *Service) recordFailedPasswordProof(ctx context.Context, userID ids.UserID, action string) error {
-	// Detached from the request: a caller who aborts the connection the moment
-	// the verify fails must not thereby skip the counter and the evidence.
-	ctx, cancel := detachedForFailure(ctx)
-	defer cancel()
-	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		var state lockoutState
-		err := tx.QueryRow(ctx,
-			`SELECT failed_login_count, locked_until, updated_at FROM app_user
-			  WHERE id = $1 AND `+LiveMemberSQL("")+`
-			  FOR UPDATE`, userID).
-			Scan(&state.FailedCount, &state.LockedUntil, &state.LastFailure)
-		if errors.Is(err, pgx.ErrNoRows) {
-			// The row went away between the refusal and this write. Nothing to
-			// count against; the evidence below still lands.
-			return logAuthEvent(ctx, tx, userID, action,
-				"wrong current password; the account was no longer active")
-		}
-		if err != nil {
-			return err
-		}
-		lockedNow, err := s.countFailure(ctx, tx, userID, state)
-		if err != nil {
-			return err
-		}
-		detail := "wrong current password"
-		if lockedNow {
-			// §27: the lock transition is its own audited fact, not a footnote
-			// on the attempt that caused it.
-			detail = "wrong current password; the account is now locked"
-		}
-		return logAuthEvent(ctx, tx, userID, action, detail)
-	})
+// refusePasswordProof counts a wrong current password into the lockout the login
+// path shares, and leaves the evidence under action.
+func (s *Service) refusePasswordProof(ctx context.Context, tx pgx.Tx, userID ids.UserID, action string, lock lockoutState) error {
+	lockedNow, err := s.countFailure(ctx, tx, userID, lock)
+	if err != nil {
+		return err
+	}
+	detail := "wrong current password"
+	if lockedNow {
+		// The lock transition is its own audited fact, apart from the attempt
+		// that caused it.
+		detail = "wrong current password; the account is now locked"
+	}
+	if err := logAuthEvent(ctx, tx, userID, action, detail); err != nil {
+		return err
+	}
+	return countedRefusal{ErrCurrentPasswordWrong}
 }
 
 // callerUserID narrows the bound principal to the user it names. A caller with

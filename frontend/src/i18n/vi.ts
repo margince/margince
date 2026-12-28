@@ -21565,6 +21565,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "consent.invalidTitle": "Không thể hoàn tất yêu cầu kết nối này",
   "consent.invalidBody":
     "Yêu cầu kết nối không hợp lệ. Hãy bắt đầu lại từ ứng dụng kia.",
+  "consent.reproveTitle": "Xác nhận đó là bạn",
+  "consent.reproveBody":
+    "Bạn đã đăng nhập cách đây một lúc. Hãy xác nhận đó là bạn rồi cấp quyền lại.",
+  "consent.reproveAction": "Xác nhận và tiếp tục",
   "consent.methodOffTitle": "Công cụ AI này không thể kết nối",
   "consent.methodOffTool": "Công cụ: {client}",
   "consent.methodOffReturn": "Sẽ quay về: {host}",

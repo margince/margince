@@ -21,7 +21,9 @@ import { browserZone } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
+import { ShellWindows } from "../../testing/shellwindows";
 import { CaptureActivityTab } from "./capture-activity";
+import "../../testing/shellwindows.preload";
 
 // What this surface must never do is state a fact it does not have. Every test
 // here is about that: an absent subject is not the same as a subject the
@@ -215,7 +217,9 @@ function renderTab(
   const ui: ReactNode = (
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <CaptureActivityTab />
+        <ShellWindows>
+          <CaptureActivityTab />
+        </ShellWindows>
       </LocaleProvider>
     </QueryClientProvider>
   );
@@ -869,6 +873,9 @@ describe("the pipeline drill-down", () => {
     await waitFor(() =>
       expect(screen.queryByText("Sentiment scoring")).not.toBeInTheDocument(),
     );
+    expect(
+      await screen.findByRole("dialog", { name: "Re: the pilot" }),
+    ).toBeTruthy();
   });
 
   // `activity_id` is the server's gate — set only where a timeline row exists

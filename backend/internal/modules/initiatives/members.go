@@ -313,6 +313,9 @@ func (s *Store) ReplaceMembers(ctx context.Context, id ids.UUID, picked, exclude
 	if err != nil {
 		return reportsapi.SalesInitiativeMembers{}, err
 	}
+	if err := refuseTooManyRefs(picked, excluded); err != nil {
+		return reportsapi.SalesInitiativeMembers{}, err
+	}
 	if err := refusePickedAndExcluded(picked, excluded); err != nil {
 		return reportsapi.SalesInitiativeMembers{}, err
 	}
@@ -351,6 +354,22 @@ func (s *Store) ReplaceMembers(ctx context.Context, id ids.UUID, picked, exclude
 		return reportsapi.SalesInitiativeMembers{}, err
 	}
 	return s.Members(ctx, id, nil)
+}
+
+// maxMemberRefs is the contract's maxItems for picked and for excluded.
+const (
+	maxMemberRefs = 500
+	pickedField   = "picked"
+)
+
+func refuseTooManyRefs(picked, excluded []reportsapi.SalesInitiativeMemberRef) error {
+	for field, refs := range map[string][]reportsapi.SalesInitiativeMemberRef{pickedField: picked, "excluded": excluded} {
+		if len(refs) > maxMemberRefs {
+			return httperr.Validation(field, "out_of_range",
+				fmt.Sprintf("%s names at most %d records; this request names %d", field, maxMemberRefs, len(refs)))
+		}
+	}
+	return nil
 }
 
 // refusePickedAndExcluded refuses a save that both picks and excludes one

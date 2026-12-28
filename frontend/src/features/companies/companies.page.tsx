@@ -15,10 +15,10 @@ import { RecordView } from "../../design-system/recordview";
 import { useT } from "../../i18n";
 import { taskWriteKeys } from "../../lib/activitykeys";
 import type { CompanyTab } from "../../lib/companytab";
+import { HostedEmail } from "../../lib/hostedwindows";
 import { invalidateCompany } from "../../lib/recordwritekeys";
 import { navigate } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
-import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import type { Company, Company360View } from "./companies";
 import {
   CompanyRecordBody,
@@ -299,7 +299,7 @@ export function CompanyPage({
         belongs to the record. In the Timeline tab's own slot it would
         unmount with that tab and leave its id behind. Returning to Timeline
         could then put it over an already-open dialog. */}
-      <OpenEmailDrawer
+      <HostedEmail
         activityId={openEmail}
         zone={readerZone}
         focus={emailFocus}

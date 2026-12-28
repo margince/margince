@@ -11,7 +11,6 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	commonapi "github.com/margince/margince/backend/internal/contracts/common"
 	complianceapi "github.com/margince/margince/backend/internal/contracts/compliance"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -40,11 +39,7 @@ func (h Handlers) ListConfirmSubmissions(
 	for _, sub := range subs {
 		out = append(out, wireSubmission(sub))
 	}
-	info := commonapi.PageInfo{HasMore: page.HasMore}
-	if page.NextCursor != "" {
-		info.NextCursor = &page.NextCursor
-	}
-	httperr.WriteJSON(w, http.StatusOK, map[string]any{keyData: out, keyPage: info})
+	httperr.WriteJSON(w, http.StatusOK, map[string]any{keyData: out, keyPage: page.PageInfo()})
 }
 
 // ResolveConfirmSubmission implements (POST /confirm-submissions/{id}/resolve).

@@ -24,7 +24,9 @@ To connect your AI tool to Margince, open **Settings → AI assistants** and ans
 5. To paste the address, a command or text for a file, choose **Copy address** or **Copy**.
 6. Follow the numbered steps the card shows for that one case.
 7. When Margince opens, sign in. **Authorize access** ticks all five permissions; **Send messages** sends only on your approval or request. Clear any permissions the tool should not get, then choose **Authorize**.
+
 To refuse, choose **Deny access**.
+If you signed in more than 15 minutes ago, Margince first asks you to [confirm it is you](your-own-settings.md#why-does-margince-ask-for-my-password-again).
 Authorizing creates the connection, listed under **Your connections**, so you need no passport.
 Also called: connect Claude, let Claude access my CRM, connect ChatGPT, Copilot, Gemini, AI assistant, connector, MCP.
 

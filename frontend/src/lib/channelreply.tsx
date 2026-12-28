@@ -3,6 +3,8 @@
 
 import { createContext, type ReactNode, useContext } from "react";
 import type { components } from "../api/schema";
+import type { CommunicationContext } from "./compose-context";
+import type { Transport } from "./contacttransports";
 import type { RelinkKind } from "./recordtargets";
 
 /**
@@ -68,7 +70,7 @@ export type RelinkProps = Readonly<{
   onClose: () => void;
 }>;
 
-/** A fresh email the composer opens on a record, such as a meeting follow-up. */
+/** What a page hands the composer it opens on a record: a new email or a reply. */
 export type HostedComposeProps = Readonly<{
   entityType: RelinkKind;
   entityId: string;
@@ -81,6 +83,17 @@ export type HostedComposeProps = Readonly<{
   followUp?: Readonly<{ alsoTo: readonly string[]; aboutActivityId?: string }>;
   /** The record's own address, for a first message to it. */
   recordAddress?: string;
+  /** Words the message opens with, and what the send claims to be about. */
+  initialMessage?: Readonly<{ subject: string; body: string }>;
+  initialDealId?: string;
+  initialReason?: CommunicationContext;
+  /** The ways a contact can be written to, and the one to open on. */
+  transports?: readonly Transport[];
+  initialTransportId?: string;
+  /** The named message cannot be answered any more. */
+  staleThread?: boolean;
+  /** Holds Send while the named message is not confirmed to be this record's. */
+  sourceBlocked?: boolean;
   intent?: string;
   draftOnOpen?: boolean;
   open: boolean;
@@ -112,6 +125,11 @@ export function useHostedRelink(): HostedComposer["relink"] | null {
 /** The hosted composer, or null where no shell hosts one. */
 export function useHostedCompose(): HostedComposer["compose"] | null {
   return useContext(HostedComposerContext)?.compose ?? null;
+}
+
+/** The composer, for a page that opens one. Nothing where no shell hosts it. */
+export function HostedCompose(props: HostedComposeProps) {
+  return useHostedCompose()?.(props) ?? null;
 }
 
 export function ChannelReplyProvider({
