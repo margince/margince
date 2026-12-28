@@ -80,7 +80,8 @@ export function SignedInDevicesPanel() {
   const { locale } = useLocale();
   const sessions = useMySessions();
   const end = useEndSessions();
-  const others = othersOf(sessions.data ?? []);
+  // A failed refetch keeps `data` while the gate hides the rows it held.
+  const others = sessions.isError ? [] : othersOf(sessions.data ?? []);
   return (
     <Panel
       title={t("account.devicesCard")}

@@ -117,8 +117,7 @@ function LateCriteria({ run }: Readonly<{ run: DemoRun }>) {
   );
 }
 
-// A table in a detail stands on the row's own edges: its text starts where the
-// row's does and its verb ends where the row's chevron does.
+// A table in a detail stands on the edges of the row above it.
 export const RowDetailTable: Story = {
   render: () => (
     <Panel title="Rule runs">

@@ -216,9 +216,8 @@ export const LongTitleWraps: Story = {
   },
 };
 
-// German at a report tile's width: the verb does not fit beside the title,
-// so it drops under it at the far end, and the title keeps every word. `lang`
-// lets a compound break at a syllable.
+// German at a report tile's width: the verb drops under the title, at the far
+// end. `lang` lets a compound break at a syllable.
 export const GermanTitleBesideAction: Story = {
   decorators: [
     (Story) => (

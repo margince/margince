@@ -15,6 +15,7 @@ import { SignedInDevicesPanel } from "./signeddevices";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 const CHROME_MAC =
@@ -107,21 +108,25 @@ const macToggle = () =>
 /** The table of devices; each open group holds a table of its own. */
 const devices = () => screen.getByRole("table", { name: "Signed-in devices" });
 
-/** The device each row names, in order; a detail's row names none. */
-function names() {
-  return [...devices().querySelectorAll('[data-fold="title"]')]
-    .filter((cell) => cell.closest("table") === devices())
-    .map((cell) => cell.textContent);
+/** The cell naming each device, in order; a detail's own rows are left out. */
+function deviceCells(): Element[] {
+  return [...devices().querySelectorAll('[data-fold="title"]')].filter(
+    (cell) => cell.closest("table") === devices(),
+  );
 }
+
+const names = () => deviceCells().map((cell) => cell.textContent);
 
 /** The row a device stands in, by its place among the rows. */
 function rowAt(index: number): HTMLElement {
-  const row = [...devices().querySelectorAll('[data-fold="title"]')]
-    .filter((cell) => cell.closest("table") === devices())
-    [index]?.closest("tr");
+  const row = deviceCells()[index]?.closest("tr");
   if (!row) throw new Error(`the table drew no device row ${index}`);
   return row;
 }
+
+/** Ids in one order: the deletes of one press run side by side. */
+const sorted = (ids: readonly string[]) =>
+  [...ids].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
 it("puts this session first, marked and with no button, whatever the order sent", async () => {
   serve([PHONE, LAPTOP, THIS]);
@@ -145,14 +150,13 @@ it("says unknown device when the session sent no user agent", async () => {
 });
 
 it("folds other sessions of one browser and system, this one left out of the count", async () => {
-  const now = Date.now();
-  const hoursAgo = (hours: number) =>
-    new Date(now - hours * 3_600_000).toISOString();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-05T12:00:00Z"));
   serve([
     THIS,
-    { ...LAPTOP, last_active_at: hoursAgo(3) },
+    { ...LAPTOP, last_active_at: "2026-11-05T09:00:00Z" },
     PHONE,
-    { ...DESKTOP, last_active_at: hoursAgo(50) },
+    { ...DESKTOP, last_active_at: "2026-11-03T10:00:00Z" },
   ]);
   draw();
   expect(await macToggle()).toHaveAttribute("aria-expanded", "false");
@@ -235,7 +239,7 @@ it("signs a whole group out and nothing else", async () => {
   await vi.waitFor(() =>
     expect(names()).toEqual(["Chrome on macOS", "Safari on iOS"]),
   );
-  expect(ended).toEqual([LAPTOP_ID, DESKTOP_ID]);
+  expect(sorted(ended)).toEqual(sorted([LAPTOP_ID, DESKTOP_ID]));
 });
 
 it("signs out all others without ending this session", async () => {
@@ -244,7 +248,7 @@ it("signs out all others without ending this session", async () => {
   draw();
   await user.click(await signOutOthers());
   await vi.waitFor(() => expect(names()).toEqual(["Chrome on macOS"]));
-  expect(ended).toEqual([PHONE_ID, LAPTOP_ID]);
+  expect(sorted(ended)).toEqual(sorted([PHONE_ID, LAPTOP_ID]));
 });
 
 it("offers no sign out all others when this is the only session", async () => {
@@ -302,6 +306,39 @@ it("hands focus to the panel title when a signed-out row leaves", async () => {
   await vi.waitFor(() => expect(title).toHaveFocus());
 });
 
+it("hands focus to the panel title when sign out all others leaves", async () => {
+  const user = userEvent.setup();
+  serve([THIS, LAPTOP, DESKTOP, PHONE]);
+  draw();
+  (await signOutOthers()).focus();
+  await user.keyboard("{Enter}");
+  await vi.waitFor(() => expect(names()).toEqual(["Chrome on macOS"]));
+  expect(
+    screen.getByRole("heading", { name: englishCopy["account.devicesCard"] }),
+  ).toHaveFocus();
+});
+
+it("offers no sign out all others while the list cannot be read", async () => {
+  const user = userEvent.setup();
+  let reads = 0;
+  installFetchStub({
+    "GET /me": () => jsonResponse(meFixture({})),
+    "GET /me/sessions": () => {
+      reads += 1;
+      return reads === 1
+        ? jsonResponse({ sessions: [THIS, PHONE, LAPTOP] })
+        : refusal();
+    },
+    [`DELETE /me/sessions/${PHONE_ID}`]: () =>
+      new Response(null, { status: 204 }),
+  });
+  draw();
+  await user.click(await screen.findByRole("button", { name: SIGN_OUT_PHONE }));
+  await screen.findByRole("button", { name: "Retry" });
+  expect(screen.queryByRole("table")).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Sign out/ })).toBeNull();
+});
+
 it("says so when a session could not be ended", async () => {
   const user = userEvent.setup();
   serve([THIS, PHONE], [PHONE_ID]);
@@ -323,6 +360,22 @@ it("tries every session of a group and says how many were not ended", async () =
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "1 sign-in was not ended. Retry.",
   );
-  expect(tried).toEqual([LAPTOP_ID, DESKTOP_ID, OLD_LAPTOP_ID]);
+  expect(sorted(tried)).toEqual(sorted([LAPTOP_ID, DESKTOP_ID, OLD_LAPTOP_ID]));
   expect(names()).toEqual(["Chrome on macOS", "Chrome on macOS"]);
+});
+
+it("tries every other session and says how many were not ended", async () => {
+  const user = userEvent.setup();
+  const tried = serve([THIS, PHONE, LAPTOP, DESKTOP], [PHONE_ID, LAPTOP_ID]);
+  draw();
+  await user.click(await signOutOthers());
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "2 sign-ins were not ended. Retry.",
+  );
+  expect(sorted(tried)).toEqual(sorted([PHONE_ID, LAPTOP_ID, DESKTOP_ID]));
+  expect(names()).toEqual([
+    "Chrome on macOS",
+    "Safari on iOS",
+    "Chrome on macOS",
+  ]);
 });
