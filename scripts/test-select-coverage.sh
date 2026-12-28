@@ -60,6 +60,7 @@ echo "test-select-coverage: shard $SHARD runs $(wc -l < "$WORK/groups" | tr -d '
 export MARGINCE_MIGRATE_BIN="$BIN_DIR/migrate"
 resolve_it_timeout
 resolve_test_redis
+resolve_test_blobstore
 declare_lane_budget "$JOBS"
 parse_test_dsn
 [[ -n "${INTEGRATION_TEMPLATE_READY:-}" ]] || ensure_template
@@ -70,7 +71,8 @@ cover_one() {
   local slot="$1" rel="$2" file="$3" tests="$4"
   local dir="${rel#./}" key db pod log st=0 t0
   key="$(printf '%s__%s' "$dir" "${file%.go}" | tr '/.' '__')"
-  db="margince_cover_${slot}_$$"
+  # margince_it_, a prefix testdb lets a legacy fixture write to.
+  db="margince_it_cover_${slot}_$$"
   pod="$WORK/pod-$slot"
   log="$OUT/$key.log"
   rm -rf "$pod" && mkdir -p "$pod"
