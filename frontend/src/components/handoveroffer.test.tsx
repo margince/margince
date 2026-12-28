@@ -162,7 +162,9 @@ describe("HandoverOffer", () => {
       name: en["handover.withdrawOffer"],
     });
     expect(
-      await screen.findByText(/Offered to Mira Voss\. The offer stays open/),
+      await screen.findByText(
+        "Offered to Mira Voss. The offer stays open until 7 Nov 2026.",
+      ),
     ).toBeTruthy();
 
     await user.click(withdraw);

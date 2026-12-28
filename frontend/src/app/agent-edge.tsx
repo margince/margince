@@ -136,7 +136,6 @@ function LitEdge({
     // this run and cannot any more: trust.css spends it on HUMAN provenance, and
     // an edge that says a machine is working has no business starting there.
     // Amber stays as the one warm stop, for the same reason the orb keeps it.
-    // Not --ai: it pales in dark, and the edge is one light in both themes.
     const hues: EdgeHues = [
       readHue("--orbBody"),
       readHue("--orbMid"),

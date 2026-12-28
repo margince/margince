@@ -72,7 +72,7 @@ export const Ready: Story = {
 };
 
 // The same facts with a model lane behind them. The head's writer badge turns
-// violet and the headline's label takes the ✦; nothing else moves.
+// indigo and the headline's label takes the ✦; nothing else moves.
 export const ModelWritten: Story = {
   render: () => drawer(() => jsonResponse(briefModel)),
 };

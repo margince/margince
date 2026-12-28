@@ -103,9 +103,9 @@ const VENDOR = {
 // other half and stays warned, because no vendor with a public catalogue
 // publishes embedding models and a figure there would be invented.
 //
-// The two slots side by side are the provenance rule. Violet says a machine went
+// The two slots side by side are the provenance rule. Indigo says a machine went
 // and read this. The unmarked slot beside it would be a number this installation
-// had agreed to. Check both themes, since `--ai` alone carries the distinction.
+// had agreed to. Check both themes, since `--aiText` alone carries the distinction.
 export const ProposedByTheVendor: Story = {
   args: {
     catalogue: [],

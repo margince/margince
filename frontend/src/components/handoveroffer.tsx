@@ -13,7 +13,7 @@ import { ErrorLine } from "../design-system/errorline";
 import { useFieldFaults } from "../design-system/savepage";
 import { Select } from "../design-system/select";
 import { useToast } from "../design-system/toast";
-import { formatDate } from "../format/format.dates";
+import { formatDateAbbrev } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import { useCanMutate } from "../lib/capability";
 import { useMemberName } from "../lib/membernames";
@@ -91,7 +91,7 @@ function OfferStanding({
       <p className="t-caption">
         {t("handover.offered", {
           name: name.data ?? "",
-          date: formatDate(expiresAt, locale, readerZone),
+          date: formatDateAbbrev(expiresAt, locale, readerZone),
         })}
       </p>
       <Button

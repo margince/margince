@@ -15,7 +15,8 @@ The `changes` job sets `full_lane` to false when the base is `develop`. These jo
 - `integration` (the Postgres shards);
 - `uat` and `live-boot`;
 - `images`;
-- `sonarcloud`.
+- `sonarcloud`;
+- `story-plays`.
 
 `backend-lint` also skips the test-input census, which guards the cache warm-up on `main`.
 

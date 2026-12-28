@@ -152,7 +152,7 @@ frontend/src/design-system/icons/pixilui/robot.svg | @pixilui/icons 1.0.0 | MIT 
 frontend/src/design-system/icons/pixilui/rotate-left.svg | @pixilui/icons 1.0.0, regenerate redrawn by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
 frontend/src/design-system/icons/pixilui/scale.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
 frontend/src/design-system/icons/pixilui/scroll-paper.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
-frontend/src/design-system/icons/pixilui/search.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
+frontend/src/design-system/icons/pixilui/search.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
 frontend/src/design-system/icons/pixilui/send-to.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
 frontend/src/design-system/icons/pixilui/server.svg | @pixilui/icons 1.0.0 | MIT | frontend/src/design-system/icons/pixilui/LICENSE
 frontend/src/design-system/icons/pixilui/settings.svg | @pixilui/icons 1.0.0, motion changed by Gradion | MIT | frontend/src/design-system/icons/pixilui/LICENSE
