@@ -43,34 +43,34 @@ type rawEvent struct {
 	// With singleEvents=true (client.go) Google returns it per OCCURRENCE, and
 	// every occurrence of one series carries the same value — so it names the
 	// series and the occurrence's start names the meeting within it.
-	ICalUID     string        `json:"iCalUID"` //nolint:tagliatelle // Google's wire format
-	Status      string        `json:"status"`  // "confirmed" | "tentative" | calendarCanceled
+	ICalUID     string        `json:"iCalUID"`
+	Status      string        `json:"status"` // "confirmed" | "tentative" | calendarCanceled
 	Summary     string        `json:"summary"`
 	Description string        `json:"description"`
 	End         eventDateTime `json:"end"`
 	Start       eventDateTime `json:"start"`
 	// OriginalStart is an occurrence's slot in its series, which a move does
 	// not change. Google states it only on an instance of a recurring event.
-	OriginalStart eventDateTime `json:"originalStartTime"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+	OriginalStart eventDateTime `json:"originalStartTime"`
 	Organizer     eventActor    `json:"organizer"`
 	Attendees     []eventActor  `json:"attendees"`
 	// Google sets attendeesOmitted when it cut the list short. A guest list
 	// hidden from guests (guestsCanSeeOtherGuests false, default true) is
 	// withheld from every copy but the organizer's.
-	AttendeesOmitted        bool  `json:"attendeesOmitted"`        //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
-	GuestsCanSeeOtherGuests *bool `json:"guestsCanSeeOtherGuests"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+	AttendeesOmitted        bool  `json:"attendeesOmitted"`
+	GuestsCanSeeOtherGuests *bool `json:"guestsCanSeeOtherGuests"`
 	// Attachments are the Drive files attached to the event. Google attaches
 	// the notes and transcript it writes for a Meet call here.
 	Attachments []eventAttachment `json:"attachments"`
 	// Conference is the call the event carries, read only for its kind.
-	Conference eventConference `json:"conferenceData"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+	Conference eventConference `json:"conferenceData"`
 }
 
 // eventAttachment is one Drive file attached to an event.
 type eventAttachment struct {
-	FileID   string `json:"fileId"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+	FileID   string `json:"fileId"`
 	Title    string `json:"title"`
-	MimeType string `json:"mimeType"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+	MimeType string `json:"mimeType"`
 }
 
 // eventConference is the part of an event's conferenceData that says which
@@ -80,7 +80,7 @@ type eventConference struct {
 		Key struct {
 			Type string `json:"type"`
 		} `json:"key"`
-	} `json:"conferenceSolution"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+	} `json:"conferenceSolution"`
 }
 
 // googleMeetType is the conference type Google states for a Meet call.
@@ -95,7 +95,7 @@ func (ev rawEvent) partiesHidden() bool {
 // eventDateTime is a calendar timestamp: dateTime (RFC3339) for a timed event,
 // or date (YYYY-MM-DD) for an all-day one.
 type eventDateTime struct {
-	DateTime string `json:"dateTime"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+	DateTime string `json:"dateTime"`
 	Date     string `json:"date"`
 }
 
@@ -108,7 +108,7 @@ type eventDateTime struct {
 // and no later pass has better evidence to correct it with.
 type eventActor struct {
 	Email       string `json:"email"`
-	DisplayName string `json:"displayName"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+	DisplayName string `json:"displayName"`
 	Resource    bool   `json:"resource"`
 	// Self marks the attendee entry belonging to the calendar this event was
 	// read from. It is Google's own answer to "which of these is you", which
@@ -117,7 +117,7 @@ type eventActor struct {
 	Self bool `json:"self"`
 	// ResponseStatus is this attendee's RSVP — "needsAction", "declined",
 	// "tentative" or "accepted".
-	ResponseStatus string `json:"responseStatus"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+	ResponseStatus string `json:"responseStatus"`
 }
 
 // isRoom reports whether this attendee is a booked room or device rather than a

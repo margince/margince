@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { cloneElement, useState } from "react";
+import { expect, within } from "storybook/test";
 import { Button, Card, OverflowMenu } from "./atoms";
 import { Calendar, Mail, Server } from "./icons";
 import { ProviderMark } from "./provider-mark";
@@ -253,6 +254,69 @@ export const AtPhoneWidth: Story = {
       </Card>
     </div>
   ),
+  parameters: { layout: "fullscreen" },
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
+/**
+ * `verbsAtEnd` at 390px: a short verb stays beside the name, and a pair too
+ * wide for that line goes under the text. Both end at the right edge. A long
+ * address is cut short.
+ */
+export const VerbsAtEndOnPhone: Story = {
+  render: () => (
+    <div style={{ padding: "var(--padCard)" }}>
+      <Card title="Chat accounts">
+        <ProviderList verbsAtEnd>
+          <ProviderRow
+            mark={<ProviderMark providerKey="whatsapp" />}
+            name="WhatsApp"
+            status={{ tone: "success", label: "Confirmed" }}
+            account="…4567"
+            action={<Button variant="ghost">Remove</Button>}
+          />
+          <ProviderRow
+            mark={<ProviderMark providerKey="telegram" />}
+            name="Telegram"
+            status={{ tone: "default", label: "Waiting for code", live: true }}
+            facts="Send the code from your Telegram by 14:32, or get a new one."
+            action={
+              <>
+                <Button variant="ghost">Get new code</Button>
+                <Button variant="ghost">Cancel</Button>
+              </>
+            }
+          />
+          <ProviderRow
+            mark={<ProviderMark providerKey="zalo" />}
+            name="Zalo"
+            action={<Button variant="ghost">Get code</Button>}
+          />
+          <ProviderRow
+            mark={<ProviderMark providerKey="google" />}
+            name="Google"
+            account="customer.service.southern.region@brandt-automotive.example"
+            action={<Button variant="ghost">Remove</Button>}
+          />
+        </ProviderList>
+      </Card>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, verbs end where the row ends, and the text stays beside the mark
+    const rows = canvasElement.querySelectorAll<HTMLElement>(".provider-row");
+    await expect(rows).toHaveLength(4);
+    for (const row of rows) {
+      const verbs = within(row).getAllByRole("button");
+      const end = verbs.at(-1)?.getBoundingClientRect().right ?? 0;
+      await expect(end).toBeCloseTo(row.getBoundingClientRect().right, 0);
+      const [mark, text] = row.children;
+      await expect(text?.getBoundingClientRect().top).toBeLessThan(
+        mark?.getBoundingClientRect().bottom ?? 0,
+      );
+    }
+  },
   parameters: { layout: "fullscreen" },
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],

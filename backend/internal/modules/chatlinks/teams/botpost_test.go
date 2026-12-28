@@ -32,7 +32,6 @@ func TestBotUsesConnectorReferencesAndNeverAppOnlyGraphMessageWrites(t *testing.
 				w.WriteHeader(http.StatusServiceUnavailable)
 				return
 			}
-			//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 			var request struct {
 				Text       string `json:"text"`
 				TextFormat string `json:"textFormat"`

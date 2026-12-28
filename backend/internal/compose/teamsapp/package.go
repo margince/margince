@@ -43,7 +43,6 @@ type appIcons struct {
 	Outline string `json:"outline"`
 }
 
-//nolint:tagliatelle // Teams app manifests require Microsoft's JSON field names.
 type developer struct {
 	Name    string `json:"name"`
 	Website string `json:"websiteUrl"`
@@ -51,7 +50,6 @@ type developer struct {
 	Terms   string `json:"termsOfUseUrl"`
 }
 
-//nolint:tagliatelle // Teams app manifests require Microsoft's JSON field names.
 type bot struct {
 	ID               string   `json:"botId"`
 	Scopes           []string `json:"scopes"`
@@ -66,7 +64,6 @@ type permission struct {
 	Type string `json:"type"`
 }
 
-//nolint:tagliatelle // Teams app manifests require Microsoft's JSON field names.
 type permissions struct {
 	ResourceSpecific []permission `json:"resourceSpecific"`
 }
@@ -74,7 +71,6 @@ type authorization struct {
 	Permissions permissions `json:"permissions"`
 }
 
-//nolint:tagliatelle // Teams app manifests require Microsoft's JSON field names.
 type manifest struct {
 	Schema          string        `json:"$schema"`
 	ManifestVersion string        `json:"manifestVersion"`

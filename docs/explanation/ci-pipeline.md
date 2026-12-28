@@ -83,9 +83,9 @@ Nothing in this part happens today. A queue rule in a ruleset on `main` would ma
 test, on a ref that is removed later. The workflows then do this:
 
 - **Run the full tree.** `changes` reports every scope as `true`, and `ci` refuses a skipped job.
-- **Admit two skips.** `ci` admits the one of `integration` and `integration-early` that did not run when the
-  other passed. It admits both when `ci-integration-proven.sh` finds a run of the entry's pull request that
-  passed the lane on the same tree.
+- **Admit skipped integration jobs in two cases.** `ci` admits the one of `integration` and `integration-early`
+  that did not run when the other passed. It admits `integration-build`, `integration` and `integration-early`
+  when `ci-integration-proven.sh` finds a run of the entry's pull request that passed the lane on the same tree.
 - **Never cancel.** `cancel-in-progress` is true for `pull_request` only.
 
 Set the check timeout of the queue to about 120 minutes, because every job in the chain waits for a runner.

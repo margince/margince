@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture/oauthflow"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -334,7 +335,7 @@ func (a *httpAPI) root() string { return a.base + a.mailbox }
 func (a *httpAPI) Profile(ctx context.Context, accessToken string) (string, error) {
 	var out struct {
 		Mail              string `json:"mail"`
-		UserPrincipalName string `json:"userPrincipalName"` //nolint:tagliatelle // Microsoft's wire format (camelCase); must match to decode
+		UserPrincipalName string `json:"userPrincipalName"`
 	}
 	if _, err := a.get(ctx, accessToken, a.root(), nil, &out); err != nil {
 		return "", err
@@ -395,8 +396,7 @@ func (a *httpAPI) GetMIME(ctx context.Context, accessToken, folderID, msgID stri
 	if err != nil {
 		return nil, fmt.Errorf("graph: message %s: %w", msgID, ErrUnreachable)
 	}
-	//craft:ignore swallowed-errors best-effort close of the message body — the MIME bytes are already read below
-	defer func() { _ = resp.Body.Close() }()
+	defer func() { closing.Logged(resp.Body) }()
 	// Read one byte past the cap so an oversized message is detected, not
 	// silently truncated: LimitReader alone returns EOF exactly at the cap,
 	// which would parse and persist a body missing its tail (the same
@@ -458,7 +458,7 @@ func (a *httpAPI) FolderID(ctx context.Context, accessToken, wellKnown string) (
 // so the parent is the only place a move under another folder shows.
 func (a *httpAPI) FolderParent(ctx context.Context, accessToken, folderID string) (string, error) {
 	var out struct {
-		Parent string `json:"parentFolderId"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
+		Parent string `json:"parentFolderId"`
 	}
 	q := url.Values{paramSelect: {fieldParent}}
 	status, err := a.get(ctx, accessToken, a.root()+"/mailFolders/"+url.PathEscape(folderID)+"?"+q.Encode(), nil, &out)

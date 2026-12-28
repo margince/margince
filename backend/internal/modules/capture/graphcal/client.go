@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture/graph"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/kernel/retryafter"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -186,8 +187,8 @@ func (a *httpAPI) ViewDelta(ctx context.Context, accessToken, deltaLink string) 
 // each event's original bytes reach the Sink as evidence unchanged.
 type deltaPage struct {
 	Value     []json.RawMessage `json:"value"`
-	NextLink  string            `json:"@odata.nextLink"`  //nolint:tagliatelle // Microsoft's OData wire format; must match to decode
-	DeltaLink string            `json:"@odata.deltaLink"` //nolint:tagliatelle // Microsoft's OData wire format; must match to decode
+	NextLink  string            `json:"@odata.nextLink"`
+	DeltaLink string            `json:"@odata.deltaLink"`
 }
 
 // walk follows a delta from the given URL to its end, collecting the raw event
@@ -284,8 +285,7 @@ func (a *httpAPI) get(ctx context.Context, accessToken, fullURL string, events, 
 	if err != nil {
 		return fmt.Errorf("graphcal: request: %w", ErrUnreachable)
 	}
-	//craft:ignore swallowed-errors best-effort close of the response body — the decoded result is what matters
-	defer func() { _ = resp.Body.Close() }()
+	defer func() { closing.Logged(resp.Body) }()
 
 	body, readErr := io.ReadAll(io.LimitReader(resp.Body, int64(limit)+1))
 	// Classify on status first: a 429/401 must be honored even if the body read

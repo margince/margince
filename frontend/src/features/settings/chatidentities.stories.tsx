@@ -8,57 +8,75 @@ import {
   holdClipboard,
   stubClipboard,
 } from "../../design-system/clipboard-testing";
-import { Panel, PanelBody } from "../../design-system/panel";
 import {
   ToastProvider,
   ToastRegion,
   useToast,
 } from "../../design-system/toast";
+import { type Locale, translate } from "../../i18n";
 import { en } from "../../i18n/en";
+import type { GrantSpec } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
+  meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { ChatIdentityRows } from "./chatidentities";
+import { ChatIdentitiesPanel } from "./chatidentities";
 
 type Identity = components["schemas"]["ChatIdentity"];
 
-const meta: Meta<typeof ChatIdentityRows> = {
+const LIVE = "2099-01-01T14:32:00Z";
+const PASSED = "2020-01-01T14:32:00Z";
+const OPENS_INTEGRATIONS: GrantSpec = {
+  channel_connection: ["read", "create", "update", "delete"],
+};
+
+const meta: Meta<typeof ChatIdentitiesPanel> = {
   title: "Settings/You/Account/Chat accounts",
-  component: ChatIdentityRows,
+  component: ChatIdentitiesPanel,
 };
 export default meta;
-type Story = StoryObj<typeof ChatIdentityRows>;
+type Story = StoryObj<typeof ChatIdentitiesPanel>;
 
-function Rows() {
-  const toast = useToast();
-  return <ChatIdentityRows toast={toast} />;
+function Card() {
+  return <ChatIdentitiesPanel toast={useToast()} />;
 }
 
-function identitiesStory(
-  identities: Identity[],
-  list: () => Response | Promise<Response> = () =>
-    jsonResponse({ data: identities }),
-) {
+function cardStory({
+  identities = [],
+  list = () => jsonResponse({ data: identities }),
+  start,
+  grants = OPENS_INTEGRATIONS,
+  locale,
+}: Readonly<{
+  identities?: Identity[];
+  list?: () => Response | Promise<Response>;
+  start?: () => Response;
+  grants?: GrantSpec;
+  locale?: Locale;
+}> = {}) {
   return () => {
+    let served = identities;
     installFetchStub({
-      "GET /me/chat-identities": list,
-      "POST /me/chat-identities/whatsapp": () =>
-        jsonResponse({
-          network: "whatsapp",
-          code: "K7M2QX9A",
-          expires_at: "2099-01-01T00:00:00Z",
+      "GET /me": meRoute(grants),
+      "GET /me/chat-identities": () =>
+        served === identities ? list() : jsonResponse({ data: served }),
+      "POST /me/chat-identities/whatsapp":
+        start ??
+        (() => {
+          served = [...identities, { network: "whatsapp", expires_at: LIVE }];
+          return jsonResponse({
+            network: "whatsapp",
+            code: "K7M2QX9A",
+            expires_at: LIVE,
+          });
         }),
     });
     return (
-      <StoryProviders>
+      <StoryProviders locale={locale}>
         <ToastProvider>
-          <Panel title="Chat accounts">
-            <PanelBody>
-              <Rows />
-            </PanelBody>
-          </Panel>
+          <Card />
           <ToastRegion />
         </ToastProvider>
       </StoryProviders>
@@ -66,54 +84,102 @@ function identitiesStory(
   };
 }
 
-export const Unconfirmed: Story = { render: identitiesStory([]) };
+const MIXED: Identity[] = [
+  { network: "telegram", expires_at: LIVE },
+  { network: "zalo", account_hint: "…7001" },
+];
+
+export const Unconfirmed: Story = { render: cardStory() };
+
+/** A member who may not open Integrations sees no link to it. */
+export const Member: Story = { render: cardStory({ grants: {} }) };
+
 export const Confirmed: Story = {
-  render: identitiesStory([
-    { network: "whatsapp", account_hint: "+49 ••• 4567" },
-    { network: "telegram", account_hint: "••• 5001" },
-    { network: "zalo", account_hint: "••• 7001" },
-  ]),
-};
-export const WaitingForCode: Story = {
-  render: identitiesStory([
-    { network: "whatsapp", expires_at: "2099-01-01T00:00:00Z" },
-    { network: "telegram", expires_at: "2099-01-01T00:00:00Z" },
-    { network: "zalo", expires_at: "2099-01-01T00:00:00Z" },
-  ]),
+  render: cardStory({
+    identities: [
+      { network: "whatsapp", account_hint: "…4567" },
+      { network: "telegram", account_hint: "…5001" },
+      { network: "zalo", account_hint: "…7001" },
+    ],
+  }),
 };
 
-async function askForCode(canvasElement: HTMLElement) {
+/** A code asked for before the page was loaded again: it is shown once. */
+export const WaitingForCode: Story = {
+  render: cardStory({
+    identities: [{ network: "whatsapp", expires_at: LIVE }],
+  }),
+};
+
+export const Expired: Story = {
+  render: cardStory({
+    identities: [{ network: "whatsapp", expires_at: PASSED }],
+  }),
+};
+
+async function getCode(canvasElement: HTMLElement, locale: Locale = "en") {
   const page = within(canvasElement.ownerDocument.body);
-  const [confirm] = await page.findAllByRole("button", {
-    name: en["account.chatConfirm"],
-  });
-  if (!confirm) throw new Error("no row offers Confirm with a code");
-  await userEvent.click(confirm);
-  await page.findByText("K7M2QX9A");
+  await userEvent.click(
+    await page.findByRole("button", {
+      name: translate(locale, "table.rowVerb", {
+        verb: translate(locale, "account.chatGetCode"),
+        name: en["account.chatWhatsapp"],
+      }),
+    }),
+  );
   return page;
 }
 
-// The one-time code with its copy control, after Confirm asks for one.
 export const CodeShown: Story = {
-  render: identitiesStory([]),
+  render: cardStory(),
   play: async ({ canvasElement }) => {
-    // state: the code exists only in the answer to Confirm, so no arg seeds it
-    await askForCode(canvasElement);
+    // state: the code exists only in the answer to Get code, so no arg seeds it
+    const page = await getCode(canvasElement);
+    await page.findByText("K7M2QX9A");
   },
 };
 
-// The browser has no clipboard, so Copy code says how to copy it by hand.
+/** German runs longest: the line and the two buttons beside the code. */
+export const CodeShownGerman: Story = {
+  render: cardStory({ locale: "de" }),
+  play: async ({ canvasElement }) => {
+    // state: the code exists only in the answer to Get code, so no arg seeds it
+    const page = await getCode(canvasElement, "de");
+    await page.findByText("K7M2QX9A");
+  },
+};
+
+/** One network in each step, with the code on a phone. */
+export const Phone: Story = {
+  tags: ["uat-phone"],
+  render: cardStory({ identities: MIXED }),
+  play: async ({ canvasElement }) => {
+    // state: the code exists only in the answer to Get code, so no arg seeds it
+    const page = await getCode(canvasElement);
+    await page.findByText("K7M2QX9A");
+  },
+};
+
+export const StartFailed: Story = {
+  render: cardStory({ start: () => jsonResponse({ status: 500 }, 500) }),
+  play: async ({ canvasElement }) => {
+    // state: the refusal shows only after a press the server refuses
+    const page = await getCode(canvasElement);
+    await page.findByText(en["account.chatFailed"]);
+  },
+};
+
+/** The browser has no clipboard, so Copy code says how to copy it by hand. */
 export const CodeCopyRefused: Story = {
-  render: identitiesStory([]),
+  render: cardStory(),
   play: async ({ canvasElement }) => {
     // state: the refusal shows only after a press the missing clipboard refuses
-    const page = await askForCode(canvasElement);
+    const page = await getCode(canvasElement);
+    await page.findByText("K7M2QX9A");
     const browserClipboard = holdClipboard();
     const clipboard = stubClipboard("absent");
     try {
-      await userEvent.click(
-        page.getByRole("button", { name: en["account.chatCodeCopy"] }),
-      );
+      await userEvent.click(page.getByText(en["account.chatCodeCopy"]));
       await page.findByText(en["account.chatCodeCopyFailed"]);
     } finally {
       clipboard.restore();
@@ -123,11 +189,11 @@ export const CodeCopyRefused: Story = {
 };
 
 export const Loading: Story = {
-  render: identitiesStory([], () => new Promise<Response>(() => {})),
+  render: cardStory({ list: () => new Promise<Response>(() => {}) }),
 };
 
 export const LoadFailed: Story = {
-  render: identitiesStory([], () =>
-    jsonResponse({ title: "Unavailable", status: 503 }, 503),
-  ),
+  render: cardStory({
+    list: () => jsonResponse({ title: "Unavailable", status: 503 }, 503),
+  }),
 };

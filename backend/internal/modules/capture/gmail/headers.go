@@ -38,8 +38,8 @@ var _ HeaderFetcher = (*httpAPI)(nil)
 // GetHeaders reads one message's headers and labels.
 func (a *httpAPI) GetHeaders(ctx context.Context, accessToken, msgID string) (Message, error) {
 	var out struct {
-		InternalDate string        `json:"internalDate"` //nolint:tagliatelle // Google's wire format uses camelCase.
-		LabelIDs     messageLabels `json:"labelIds"`     //nolint:tagliatelle // Google's wire format uses camelCase.
+		InternalDate string        `json:"internalDate"`
+		LabelIDs     messageLabels `json:"labelIds"`
 		Payload      struct {
 			Headers boundedJSONList[struct {
 				Name  string `json:"name"`

@@ -30,18 +30,24 @@ else
 	into="<remote> +refs/heads/<branch>:refs/remotes/<remote>/<branch>"
 fi
 fetch="git fetch $into"
+hint=""
 
 # The base's remote may lack the commits HEAD is cut off at, so HEAD's own remote deepens it.
 if [[ "$(git rev-parse --is-shallow-repository 2>/dev/null)" == true ]]; then
 	own="$(git config "branch.$(git symbolic-ref --quiet --short HEAD).remote" || true)"
 	if [[ -z "$own" || "$own" == . ]]; then
 		own="$(git remote)"
-		[[ "$own" != *$'\n'* ]] || own=origin
+		if [[ "$own" == *$'\n'* ]]; then
+			own="$(grep -x origin <<<"$own" || true)"
+			[[ -z "$own" ]] || hint="
+  If HEAD came from another remote, run this next: git fetch --unshallow <remote>"
+		fi
 	fi
 	if [[ "$own" == "$remote" ]]; then
 		fetch="git fetch --unshallow $into"
 	else
-		fetch="git fetch --unshallow $(printf %q "$own")
+		[[ -z "$own" ]] || own="$(printf %q "$own")"
+		fetch="git fetch --unshallow ${own:-<remote>}
     $fetch"
 	fi
 fi
@@ -49,7 +55,7 @@ fi
 cat >&2 <<MESSAGE
 make check: $missing, so the gates that judge only what this branch changed have nothing to compare it with.
   Fetch the base with its history:
-    $fetch
+    $fetch$hint
   If the base is under another remote or name:
     CHECK_BASE_REF=<remote>/<branch> make check
 MESSAGE

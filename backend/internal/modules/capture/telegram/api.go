@@ -20,6 +20,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -354,8 +355,7 @@ func (a *httpAPI) verdict(client *http.Client, req *http.Request, method string,
 		// perfect and Telegram simply unreachable.
 		return fmt.Errorf("telegram: %s: %w", method, ErrUnreachable)
 	}
-	//craft:ignore swallowed-errors best-effort close of the response body — the decoded envelope is what matters
-	defer func() { _ = resp.Body.Close() }()
+	defer func() { closing.Logged(resp.Body) }()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes+1))
 	if err != nil {
 		// LimitReader signals the cap with EOF, not an error, so a genuine

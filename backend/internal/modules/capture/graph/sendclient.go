@@ -18,6 +18,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -70,8 +71,7 @@ func (a *httpAPI) SendMIME(ctx context.Context, accessToken string, rfc822 []byt
 	if err != nil {
 		return fmt.Errorf("graph: %s: %w", op, ErrUnreachable)
 	}
-	//craft:ignore swallowed-errors best-effort close of the response body — the status is what matters
-	defer func() { _ = resp.Body.Close() }()
+	defer func() { closing.Logged(resp.Body) }()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBodyLen))
 	return classifyStatus(resp, op, body)
 }

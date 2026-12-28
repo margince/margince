@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/authz"
@@ -182,10 +183,7 @@ func (a commsAttachments) readOne(ctx context.Context, id ids.UUID) ([]byte, err
 	if err != nil {
 		return nil, fmt.Errorf("comms: opening an attached file: %w", err)
 	}
-	defer func() {
-		//craft:ignore swallowed-errors the bytes are already read by the time this runs; failing a send because a reader would not close would refuse a message that is otherwise complete
-		_ = rc.Close()
-	}()
+	defer closing.Logged(rc)
 	body, err := io.ReadAll(rc)
 	if err != nil {
 		return nil, fmt.Errorf("comms: reading an attached file: %w", err)

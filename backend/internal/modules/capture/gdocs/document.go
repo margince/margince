@@ -98,7 +98,7 @@ func classifyRead(status int, err error) error {
 // The part of documents.get the text is read from.
 type rawDocument struct {
 	Title      string   `json:"title"`
-	RevisionID string   `json:"revisionId"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+	RevisionID string   `json:"revisionId"`
 	Body       rawBody  `json:"body"`
 	Tabs       []rawTab `json:"tabs"`
 }
@@ -106,8 +106,8 @@ type rawDocument struct {
 type rawTab struct {
 	DocumentTab struct {
 		Body rawBody `json:"body"`
-	} `json:"documentTab"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
-	ChildTabs []rawTab `json:"childTabs"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+	} `json:"documentTab"`
+	ChildTabs []rawTab `json:"childTabs"`
 }
 
 type rawBody struct {
@@ -117,7 +117,7 @@ type rawBody struct {
 type structuralElement struct {
 	Paragraph       *paragraph `json:"paragraph"`
 	Table           *table     `json:"table"`
-	TableOfContents *rawBody   `json:"tableOfContents"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+	TableOfContents *rawBody   `json:"tableOfContents"`
 }
 
 type paragraph struct {
@@ -127,26 +127,26 @@ type paragraph struct {
 type paragraphElement struct {
 	TextRun *struct {
 		Content string `json:"content"`
-	} `json:"textRun"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+	} `json:"textRun"`
 	Mention *struct {
 		Properties struct {
 			Name  string `json:"name"`
 			Email string `json:"email"`
-		} `json:"personProperties"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+		} `json:"personProperties"`
 	} `json:"person"`
 	RichLink *struct {
 		Properties struct {
 			Title string `json:"title"`
-		} `json:"richLinkProperties"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
-	} `json:"richLink"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+		} `json:"richLinkProperties"`
+	} `json:"richLink"`
 }
 
 type table struct {
 	Rows []struct {
 		Cells []struct {
 			Content []structuralElement `json:"content"`
-		} `json:"tableCells"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
-	} `json:"tableRows"` //nolint:tagliatelle // Google's wire format (camelCase); must match to decode
+		} `json:"tableCells"`
+	} `json:"tableRows"`
 }
 
 // text is the Doc's words in reading order. A Doc read with its tabs has an

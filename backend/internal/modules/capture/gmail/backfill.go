@@ -374,7 +374,7 @@ func (a *httpAPI) ListAfter(ctx context.Context, accessToken, query, pageToken s
 		Messages boundedJSONList[struct {
 			ID string `json:"id"`
 		}] `json:"messages"`
-		NextPageToken string `json:"nextPageToken"` //nolint:tagliatelle // Google names this field
+		NextPageToken string `json:"nextPageToken"`
 	}
 	q := url.Values{"q": {query}, paramMaxResults: {strconv.Itoa(pageSize)}, includeSpamTrash: {"false"}}
 	if pageToken != "" {

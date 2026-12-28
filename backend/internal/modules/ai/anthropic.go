@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/closing"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -110,8 +111,7 @@ func (c *anthropicClient) completePlain(ctx context.Context, req model.Request, 
 	if err != nil {
 		return model.Response{}, err
 	}
-	//craft:ignore swallowed-errors best-effort close of a response body already read to completion — the decode result decides the outcome
-	defer func() { _ = body.Close() }()
+	defer closing.Logged(body)
 	var out struct {
 		Model      string `json:"model"`
 		StopReason string `json:"stop_reason"`
@@ -201,8 +201,7 @@ func (c *anthropicClient) completeStreamed(ctx context.Context, req model.Reques
 	if err != nil {
 		return model.Response{}, err
 	}
-	//craft:ignore swallowed-errors best-effort close of a stream already consumed to message_stop — the scan result decides the outcome
-	defer func() { _ = body.Close() }()
+	defer closing.Logged(body)
 
 	var text strings.Builder
 	var resp model.Response
@@ -342,8 +341,7 @@ func (c *anthropicClient) send(ctx context.Context, req model.Request, schema js
 		return nil, fmt.Errorf("ai: anthropic: %w", err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		//craft:ignore swallowed-errors best-effort close on the error path — the API status error is the answer
-		defer func() { _ = resp.Body.Close() }()
+		defer func() { closing.Logged(resp.Body) }()
 		return nil, anthropicError(ctx, resp)
 	}
 	return resp.Body, nil
