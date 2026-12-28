@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Fragment, type ReactNode, useState } from "react";
+import { useAccountAttention } from "../../components/accountattention";
 import { VISIBILITY_LABEL } from "../../components/readerteam";
 import { Button } from "../../design-system/atoms";
 import { ProviderRow } from "../../design-system/providerrow";
@@ -60,7 +61,11 @@ export function needsCredentials(account: BusinessAccount): boolean {
   );
 }
 
+import { useWhatsAppCheck } from "./connectors.whatsappsetup";
+import { useZaloCheck } from "./connectors.zalocheck";
+
 export function BusinessAccountRow({
+  provider,
   account,
   mark,
   now,
@@ -81,6 +86,7 @@ export function BusinessAccountRow({
   reconnect,
 }: Readonly<{
   account: BusinessAccount;
+  provider: BusinessProvider;
   mark: ReactNode;
   /** The panel's clock, so one timer serves every row. */
   now: number;
@@ -135,6 +141,20 @@ export function BusinessAccountRow({
   const [checking, setChecking] = useState(false);
   const handling = useHandlingLine(account.id, onPlan !== undefined);
   const gap = handlingGap(account.status, handling);
+  const needsAttention = [
+    mediaFailure !== null,
+    gap.length > 0,
+    handling.unavailable === true,
+    Boolean(onRetry),
+  ].some(Boolean);
+  const anchor = useBusinessAttention(
+    account,
+    provider,
+    status.tone,
+    needsAttention,
+    Check,
+    canManage,
+  );
   let action: ReactNode;
   if (renewWithMeta) {
     action = (
@@ -164,7 +184,7 @@ export function BusinessAccountRow({
     );
   }
   return (
-    <div {...row.rowProps}>
+    <div {...row.rowProps} id={anchor} tabIndex={-1}>
       <ProviderRow
         mark={mark}
         name={account.name}
@@ -184,12 +204,7 @@ export function BusinessAccountRow({
         ])}
         notice={retryOutcome}
         // Lost files, chats nobody handles and failed work keep the badge green.
-        attention={[
-          mediaFailure !== null,
-          gap.length > 0,
-          handling.unavailable === true,
-          Boolean(onRetry),
-        ].some(Boolean)}
+        attention={needsAttention}
         action={action}
         menu={
           <MessagingRowMenu
@@ -276,4 +291,22 @@ export function progressReason(lines: readonly string[]): ReactNode {
       {line}
     </Fragment>
   ));
+}
+
+function useBusinessAttention(
+  account: BusinessAccount,
+  provider: BusinessProvider,
+  tone: string,
+  needsAttention: boolean,
+  Check: CheckDialog | undefined,
+  canManage: boolean,
+) {
+  const whatsapp = useWhatsAppCheck();
+  const zalo = useZaloCheck();
+  const check = provider === "whatsapp" ? whatsapp : zalo;
+  return useAccountAttention(
+    account.name,
+    tone === "warning" || tone === "danger" || needsAttention,
+    Check && canManage ? () => check(account.id) : undefined,
+  );
 }

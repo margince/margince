@@ -132,7 +132,7 @@ func Settings() []config.Any {
 	return []config.Any{
 		Redis, RedisPassword, AIRouting, AIFake, LogLevel, LogFormat, PublicBaseURL, WebhookKey,
 		VATCheckBaseURL, GeocodeBaseURL, GmailClientID, GmailClientSecret, GraphClientID, GraphClientSecret, GraphHistoryFolders, GraphTenant,
-		SchemaDSN, Addr, InlineRelay, MCPAppsBaseURL, APIBaseURL, ConnectorStateKey, MetricsToken, MetricsAccess,
+		SchemaDSN, Addr, SecurityFeed, InlineRelay, MCPAppsBaseURL, APIBaseURL, ConnectorStateKey, MetricsToken, MetricsAccess,
 		TrustedProxies, GmailPushToken, GmailPushAudience, GmailPushServiceAccount, GmailJWKSURL, GraphPushToken,
 		MicrosoftSignInTenant,
 		WorkerDatabaseConnections, WorkerDatabaseCache, JobKindMaxRunning, JobKindCaps, JobBulkReservedConnections, DataTasksPace, GmailPubsubTopic, GraphNotificationURL, JobDrainWindow, CertLogBaseURL, ObserveAddr, ObservePprof, AITaskDir,

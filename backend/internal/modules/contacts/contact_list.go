@@ -29,12 +29,13 @@ const contactNameColumn = "full_name"
 
 // ListContactsInput carries the contact list's contract parameters.
 type ListContactsInput struct {
-	Salutation *string
-	Cursor     *string
-	Offset     *int
-	Limit      *int
-	Query      *string
-	OwnerID    *ids.UserID
+	Salutation    *string
+	Cursor        *string
+	Offset        *int
+	Limit         *int
+	Query         *string
+	WithEmployees bool
+	OwnerID       *ids.UserID
 	// OwnerTeamID narrows to a team's rows; Unassigned to the unowned queue.
 	// Both narrow the caller's row scope and never widen it — see
 	// storekit.OwnershipClause, which also refuses two of them at once.
@@ -198,7 +199,11 @@ func (s *Store) ListContacts(ctx context.Context, in ListContactsInput) ([]commo
 		fields:  contactListFields,
 		prepare: prepare,
 		filters: func(ctx context.Context, active []fieldcatalog.Column, arg func(any) int) ([]string, error) {
-			where, err := shared.clauses(active, arg)
+			filters := shared
+			if in.WithEmployees {
+				filters.matchEmployer = func(q string) (string, error) { return employerMatch(ctx, q, arg) }
+			}
+			where, err := filters.clauses(active, arg)
 			if err != nil {
 				return nil, err
 			}

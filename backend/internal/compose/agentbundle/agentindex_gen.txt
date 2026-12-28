@@ -215,7 +215,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /deals/{id}/stakeholders` | listDealStakeholders | List a deal's stakeholders (deal↔contact relationships). | Read records | at once |
 | `GET /deals/{id}/products` | listDealProducts | The products a deal sells, with the value allocated to each. | Read records | at once |
 | `PUT /deals/{id}/products` | replaceDealProducts | Set a deal's products by hand, replacing every allocation it had. | Change records | at once |
-| `GET /deals/{id}/win-billing-preview` | previewWinBilling | Preview the line and rounded contract total before recording billing. | Read records | at once |
+| `GET /deals/{id}/win-billing-preview` | previewWinBilling | Preview the lines and rounded contract total before recording billing. | Read records | at once |
 | `GET /deals/{id}/lines` | getDealLines | The products and services a deal sells, and the value they add up to. | Read records | at once |
 | `POST /deals/{id}/lines` | addDealLine | Add a product or a custom item to a deal; the deal's value follows its lines. | Change records | at once |
 | `PATCH /deals/{id}/lines/{lineId}` | updateDealLine | Change one line of a deal; omit a field to leave it as it is, send null to clear it. | Change records | at once |
@@ -640,6 +640,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /ai/call-stats` | getAiCallStats | Call figures over a window, grouped: calls, failures, timeouts, latency, tokens and cost (ai_diagnostics read). | Read records | at once |
 | `GET /ai/call-stats/flow` | getAiTaskFlow | Which step of one task's route answered its calls over a window (ai_diagnostics read). | Read records | at once |
 | `GET /ai/calls/{id}` | getAiCall | One call: attempt ladder, routing identity, context provenance, captured payload. | Read records | at once |
+| `GET /me/draft-notes` | getDraftNotes | Read the workspace and personal notes for drafts in your name. | Read records | at once |
 | `GET /me/ai-activity` | getMyAiActivity | What the AI is doing for THIS contact, right now and lately. | Read records | at once |
 
 ## Connectors

@@ -37,21 +37,12 @@ export function contactMergeDetail(contact: Contact): string | undefined {
   );
 }
 
-// Merge-target search (P-2) over the list read.
-export async function searchContactsTargets(
+import { searchContactCandidates } from "../../lib/relationshipcandidates";
+
+export function searchContactsTargets(
   q: string,
 ): Promise<RecordPickerCandidate[]> {
-  const data = unwrap(
-    await api.GET("/contacts", {
-      params: { query: { q, limit: 10 } },
-    }),
-  );
-  return data.data.map((candidate) => ({
-    id: candidate.id,
-    name: candidate.full_name,
-    writable: candidate.writable,
-    detail: contactMergeDetail(candidate),
-  }));
+  return searchContactCandidates(q, undefined, contactMergeDetail);
 }
 
 export function ContactRecordActions({

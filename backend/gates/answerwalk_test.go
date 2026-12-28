@@ -33,6 +33,7 @@ const answerWalkOwner = "internal/platform/database/storekit/answered.go:threadA
 // answerWalksAdmitted are the thread walks that ask something other than
 // "was this inbound answered", keyed by file and declaration.
 var answerWalksAdmitted = gatekit.Waive(map[string]string{
+	"internal/modules/capture/suggestionsource.go:filterSuggestionSources":    "Checks the source and participants for a proposed filing, independent of whether a reply was sent.",
 	"internal/modules/activities/taskansweredbatch.go:newestAnswerTx":         "replays sent mail against the original outgoing offer for an open task",
 	"internal/modules/activities/taskanswered.go:mailAnswerTx":                "settles one task for a delivered follow-up to an outbound offer",
 	"internal/modules/activities/taskanswered.go:mailAnswersTaskSQL":          "matches the task holder’s follow-up to an outgoing offer",

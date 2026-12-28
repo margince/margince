@@ -14,6 +14,7 @@ import {
   type WriteBlock,
 } from "./capability";
 import type { EntityKind } from "./entity";
+import { useMemberName } from "./membernames";
 import { useMe } from "./session";
 
 // The sentences a refused write verb says, in one place. A lapsed licence
@@ -134,12 +135,17 @@ export function useKindWriteRefusal(
 ): string | undefined {
   const t = useT();
   const words = RECORD_REFUSALS[kind];
+  const owner = useMemberName(
+    record?.write_refusal === "no_grant" ? record.owner_id : undefined,
+  );
   return useRecordWriteRefusal(kind, record, {
     archived: t(words.archived),
     license: t(WRITE_BLOCK_REFUSAL.license),
     seat: t(WRITE_BLOCK_REFUSAL.seat),
     readOnlyRole: t(WRITE_BLOCK_REFUSAL.role),
-    notYours: t(words.notYours),
+    notYours: owner.data
+      ? t("record.askNamedOwner", { name: owner.data })
+      : t(words.notYours),
   });
 }
 

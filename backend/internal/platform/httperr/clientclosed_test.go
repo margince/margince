@@ -15,6 +15,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
@@ -119,6 +121,32 @@ func TestAReadThatFoundNoCapacityIsARetryableTimeout(t *testing.T) {
 	}
 	if got := problemCode(t, rec); got != requestTimedOutCode {
 		t.Errorf("code = %q, want %q", got, requestTimedOutCode)
+	}
+}
+
+func TestDatabaseCancellationReasonDeterminesRetry(t *testing.T) {
+	for _, tc := range []struct {
+		reason string
+		status int
+	}{
+		{"statement timeout", http.StatusServiceUnavailable},
+		{"user request", http.StatusInternalServerError},
+	} {
+		t.Run(tc.reason, func(t *testing.T) {
+			var logged bytes.Buffer
+			restore := slog.Default()
+			slog.SetDefault(slog.New(slog.NewTextHandler(&logged, &slog.HandlerOptions{Level: slog.LevelError})))
+			t.Cleanup(func() { slog.SetDefault(restore) })
+			cause := &pgconn.PgError{Code: "57014", Message: "canceling statement due to " + tc.reason}
+			rec := httptest.NewRecorder()
+			Write(rec, httptest.NewRequest(http.MethodGet, "/v1/worklist", nil), fmt.Errorf("reading list: %w", cause))
+			if rec.Code != tc.status || (problemCode(t, rec) == requestTimedOutCode) != (tc.status == http.StatusServiceUnavailable) {
+				t.Fatalf("answered %d %s", rec.Code, rec.Body.String())
+			}
+			if !bytes.Contains(logged.Bytes(), []byte(tc.reason)) || !bytes.Contains(logged.Bytes(), []byte("/v1/worklist")) || bytes.Contains(rec.Body.Bytes(), []byte(cause.Message)) {
+				t.Fatalf("log %s, response %s", logged.String(), rec.Body.String())
+			}
+		})
 	}
 }
 

@@ -55,6 +55,7 @@ export function InlineChoice({
       {!hideLabel && <>{label}: </>}
       {canEdit ? (
         <EditableValue
+          choice
           editLabel={t("inlineChoice.change", { field: label })}
           placeholder={t("field.unset")}
           testId={testId}

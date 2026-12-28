@@ -113,6 +113,9 @@ func revenueCSV(report reportsapi.RevenueByMonth) ([]byte, error) {
 		reason := ""
 		if row.Reason != nil {
 			reason = string(*row.Reason)
+			if reason == "no_lines" {
+				reason = "Billing is not filled in yet"
+			}
 		}
 		write([]string{rowvalue.CSVScalar(row.Name), reason, amount, report.BaseCurrency})
 	}

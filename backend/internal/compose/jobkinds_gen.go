@@ -11,7 +11,7 @@ import (
 // jobContractHash is the sha256 of api/jobs.yaml this file was generated
 // from — the same fingerprint jobs.JobContractHash carries, so a stale
 // half of the pair is visible without diffing the two tables.
-const jobContractHash = "0f7f99adf31c2a7b3154400924890c34a2c438d8c43be3196337196f779c0eb0"
+const jobContractHash = "77a53fa1028d6f1127382dca3a6001b80d5f5c3ceca18533f068c7b3c975cc98"
 
 // declaredJobArgs requires the generated registration marker for the exact args type.
 // Handwritten markers are refused by the registration census.
@@ -65,6 +65,7 @@ func (SendEmailArgs) declaredJobType(SendEmailArgs)                             
 func (CompanyNamePromotionArgs) declaredJobType(CompanyNamePromotionArgs)             {}
 func (DataTaskReconcileArgs) declaredJobType(DataTaskReconcileArgs)                   {}
 func (DataTaskRunArgs) declaredJobType(DataTaskRunArgs)                               {}
+func (RoomUpdatesArgs) declaredJobType(RoomUpdatesArgs)                               {}
 func (DealScoutArgs) declaredJobType(DealScoutArgs)                                   {}
 func (DealStandingBackfillArgs) declaredJobType(DealStandingBackfillArgs)             {}
 func (DealStandingDueSweepArgs) declaredJobType(DealStandingDueSweepArgs)             {}
@@ -130,6 +131,7 @@ func (StandingLineCheckArgs) declaredJobType(StandingLineCheckArgs)             
 func (StoredObjectReapArgs) declaredJobType(StoredObjectReapArgs)                     {}
 func (SuppressionJournalArgs) declaredJobType(SuppressionJournalArgs)                 {}
 func (TagScoutArgs) declaredJobType(TagScoutArgs)                                     {}
+func (TaskComparisonArgs) declaredJobType(TaskComparisonArgs)                         {}
 func (TechnicalEnrichBackfillArgs) declaredJobType(TechnicalEnrichBackfillArgs)       {}
 func (TechnicalEnrichCompanyArgs) declaredJobType(TechnicalEnrichCompanyArgs)         {}
 func (TelegramIngestArgs) declaredJobType(TelegramIngestArgs)                         {}

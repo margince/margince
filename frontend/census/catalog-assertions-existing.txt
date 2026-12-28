@@ -175,7 +175,6 @@ src/features/deals/buyerroom.test.tsx	4154d4676bfc36ba74aa 4154d4676bfc36ba74aa 
 src/features/deals/deal360/confirmadvance.closetasks.test.tsx	50a3bdf10ca0a34ab28f 9c2b3f2e7dd51268472a 9c2b3f2e7dd51268472a
 src/features/deals/deal360/confirmadvance.stories.tsx	3ecefbea78da5285e740
 src/features/deals/deal360/dealmarginchanges.test.tsx	fa877f3373bbe17bc709
-src/features/deals/deal360/dealproducts.test.tsx	cfd9374aa5bbf877b061
 src/features/deals/deal360/dealroomtab.test.tsx	539730a77bfd9deb4fb8 54535406dacae3dfba90
 src/features/deals/deal360/outcomereview.test.tsx	3d4cf19a6b55c941f11e 72984b41bf62ccb75838 753dfbc13fe74a31dd4a b9459c8d109bd784b345
 src/features/deals/dealroompage.stories.tsx	8298e4686387ad5e3b0d

@@ -579,9 +579,7 @@ Mail from a contact shows that they gave their own details; for `bulk_mail_attes
 the stored mail with capture's parser and checks that proof. Mail with no proof stays unknown.
 
 An unknown source needs review. It has no legal deadline and no send route. A missing mail, a
-reply from our team, or a capture date cannot prove where the details came from. A source with a
-notice duty keeps that duty when its date is unknown. The capture date gives the latest possible
-deadline; the notice may already be due.
+reply from our team, or a capture date cannot prove where the details came from. A source with a notice duty keeps that duty when its date is unknown. The capture date gives the latest possible deadline; the notice may already be due.
 
 A user with privacy access answers how the details came in and gives the proof, in **Settings →
 Privacy** or a drawer on the contact page. Both sit under the same access check. Each answer maps
@@ -597,6 +595,8 @@ finished decisions and mail already on its way. If a send fails, the source is c
 When a contact writes to us or books a meeting, every still-owed notice duty closes. The same holds when they send or accept a meeting request. This holds for every original source. The confirmed source stays recorded. The closure and audit name the mail or meeting.
 
 Queued disclosures and finished outcomes stay as they were. The opener, source preview, event consumer, failed-delivery handler and repair task use one evidence rule.
+
+When an operator turns on [security release notices](../how-to/run-margince-securely.md#security-release-notices), the API asks GitHub for a public file. GitHub sees the network address and time. The request carries no version, installation ID, cookie or workspace data. The check starts off.
 
 ## Where the code lives
 

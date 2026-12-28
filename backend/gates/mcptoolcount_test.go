@@ -143,7 +143,8 @@ const publishedToolCeiling = 48
 // take back a member's own standing basis for one-to-one mail.
 // Raised by 100 bytes for the undo_mark_all_notices_read action of
 // change_attention, which takes back what one mark_all_notices_read settled.
-const publishedCatalogByteCeiling = 253_400
+// Draft preferences add a read action and company matching adds a contact filter.
+const publishedCatalogByteCeiling = 253_507
 
 type mcpInfoFile struct {
 	Totals struct {

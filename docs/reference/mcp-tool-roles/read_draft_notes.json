@@ -1,0 +1,14 @@
+{
+  "tool": "read_workspace",
+  "action": "draft_notes",
+  "verb": "read_draft_notes",
+  "allowed_for": [
+    "admin",
+    "management",
+    "manager",
+    "ops",
+    "read_only",
+    "rep"
+  ],
+  "refused_for": []
+}

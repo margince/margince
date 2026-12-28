@@ -29,6 +29,7 @@ export type DraftLine = LineRates & {
   description: string;
   quantity: string;
   priceMinor: number | null;
+  amountMinor?: number;
   billing: LineBilling;
   billsInMonth: string;
   // The product's name and price as the picker named them, for a line not saved yet.
@@ -44,6 +45,56 @@ export function withoutCatalogPrices(rows: DraftLine[]): DraftLine[] {
       ? { ...row, priceMinor: null, catalogPriceMinor: undefined }
       : row,
   );
+}
+
+export function startingLines(
+  state: DealCommercial,
+  products: readonly components["schemas"]["DealProduct"][],
+  locale: Locale,
+  restLabel: string,
+): DraftLine[] {
+  if (state.lines.length || state.mode === "lines")
+    return state.lines.map((line) => draftOf(line, locale));
+  const rows: DraftLine[] = products.map((product) => {
+    const amount = product.amount_minor ?? state.unallocated_minor;
+    return {
+      key: product.product_id,
+      productId: product.product_id,
+      description: product.product_name,
+      catalogName: product.product_name,
+      quantity: "1",
+      priceMinor: amount ?? null,
+      amountMinor: amount ?? undefined,
+      billing: {
+        billingModel: "one_time",
+        billingIntervalMonths: "",
+        intervalCount: "",
+      },
+      billsInMonth: "",
+      ...NO_RATES,
+    };
+  });
+  if (
+    products.length &&
+    state.unallocated_minor &&
+    products.every((product) => product.amount_minor != null)
+  ) {
+    rows.push({
+      key: "remainder",
+      description: restLabel,
+      quantity: "1",
+      priceMinor: state.unallocated_minor,
+      amountMinor: state.unallocated_minor,
+      billing: {
+        billingModel: "one_time",
+        billingIntervalMonths: "",
+        intervalCount: "",
+      },
+      billsInMonth: "",
+      ...NO_RATES,
+    });
+  }
+  return rows;
 }
 
 export function draftOf(line: DealLine, locale: Locale): DraftLine {

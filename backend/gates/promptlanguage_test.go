@@ -35,8 +35,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/draftrules"
-	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/promptlang"
 )
 
 // The heading a language rule opens with, read from the package that DEFINES
@@ -382,7 +382,7 @@ func readSource(t *testing.T, path string) string {
 func TestOnlyPromptlangSpellsTheLanguageRule(t *testing.T) {
 	t.Parallel()
 	const (
-		owner     = "internal/compose/promptlang/promptlang.go"
+		owner     = "internal/shared/kernel/promptlang/promptlang.go"
 		sanctionA = "internal/compose/draftrules"
 	)
 	var offenders []string

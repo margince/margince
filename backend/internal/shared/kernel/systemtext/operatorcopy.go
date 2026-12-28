@@ -9,6 +9,7 @@ import (
 )
 
 var operatorDefinitions = map[string]Definition{
+	"datatask.title.core.1798436795_signature_trunk":            {Words: langcopy.Phrase{En: "Correct signature numbers with a bracketed zero", De: "Telefonnummern aus Signaturen mit eingeklammerter Null berichtigen", Vi: "Sửa số điện thoại có số 0 trong ngoặc ở chữ ký"}},
 	"datatask.title.core.1794739855_system_task_text":           {Words: langcopy.Phrase{En: "Restore translated instructions on older system tasks", De: "Übersetzte Anweisungen älterer Systemaufgaben wiederherstellen", Vi: "Khôi phục hướng dẫn đã dịch cho việc cần làm cũ do hệ thống tạo"}},
 	"datatask.title.core.1794739854_resolve_undated_employment": {Words: langcopy.Phrase{En: "Resolve newer roles beside undated employment", De: "Neuere Rollen neben undatierten Beschäftigungen auflösen", Vi: "Xử lý vai trò mới hơn bên cạnh công việc chưa có ngày"}},
 	"jobs.unclassified": {Words: langcopy.Phrase{En: "the job failed for a reason it could not classify; the diagnosis is in the process log", De: "Der Auftrag ist aus einem nicht einordenbaren Grund fehlgeschlagen; die Diagnose steht im Prozessprotokoll", Vi: "Tác vụ bị lỗi vì nguyên nhân chưa phân loại được; thông tin chẩn đoán nằm trong nhật ký tiến trình"}},

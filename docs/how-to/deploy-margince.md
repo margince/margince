@@ -278,11 +278,12 @@ On a split role (`--inline-relay=false`), human traffic is unaffected and the po
 the default api, the inline relay probes the same Redis, so `/readyz` fails and the pod drains anyway.
 
 Every role renders both gauges, including one that composed no meter, so an absent series means
-nobody is scraping. The signal follows the last attempt in both directions and clears on its own. Why
-this is an alert and not a readiness check is in
+nobody is scraping. The signal follows the last attempt in both directions and clears on its own. Why this is an alert and not a readiness check is in
 [The agent bound fails closed](../explanation/self-hosting.md#the-agent-bound-fails-closed).
 
 ## Roll out in this order
+
+Before an upgrade, allow the Margince Redis user to run `EVAL` and `XADD`. Stop every old API and worker before you start either at the new release. An older relay can claim rows without taking the new lock and send events out of order.
 
 1. Bootstrap the database once (`db-bootstrap.sql`, as superuser).
 2. Deploy the **api**. Its entrypoint runs `migrate up` (owner) then serves.
@@ -311,16 +312,16 @@ with a release that can read it. The [capture settings](../reference/configurati
 
 ## After the first boot
 
+When a new workspace starts over stored settings, the stored name, time zone and base currency win. The API logs the skipped keys under `discarded_keys`. Change these values in Settings.
+
 **Retire the bootstrap credential.** Remove the `bootstrap_admin` section from `margince.yaml` and
 unset `MARGINCE_ADMIN_PASSWORD`. Bootstrap values are read once, on the first boot; restarts never
 reconcile them into an existing company. Past that point the credential grants nothing and only sits
-at rest. The entrypoint stops writing the file once a company exists and says so on stderr if the
-variable is still set.
+at rest. The entrypoint stops writing the file once a company exists and says so on stderr if the variable is still set.
 
 **Set the country after an upgrade.** An upgrade seeds `workspace.country` from `margince.yaml`
 once, when the installation has no stored country. A stored country is kept, even when the file
-has none. With no country in either place, it stays unset: the longest built-in floor and the
-one-month request deadline apply. Choose the country on the
+has none. With no country in either place, it stays unset: the longest built-in floor and the one-month request deadline apply. Choose the country on the
 Jurisdiction settings page. Editing the file afterwards changes nothing.
 
 **Set up outbound mail.** It needs the worker and an SMTP relay. `cmd/worker` transmits what the api
@@ -346,5 +347,4 @@ and its cost, is in [MCP App views read at boot](../explanation/self-hosting.md#
 
 After an upgrade, the worker seeds and runs the release's data tasks. Watch Settings → System health
 or run `margince-migrate data-tasks status --dsn "$DSN"`. A paused or failed correction holds later
-tasks; review its status before resuming or retrying. Data tasks do not run on API
-startup. See [Background data corrections](../explanation/data-tasks.md).
+tasks; review its status before resuming or retrying. Data tasks do not run on API startup. See [Background data corrections](../explanation/data-tasks.md).

@@ -97,6 +97,7 @@ var humanOnlyWithoutASession = gatekit.Waive(map[string]string{
 	"oneClickUnsubscribe":  "RFC 8058 one-click unsubscribe, which a mail client POSTs on the reader's behalf with no session at all",
 
 	// The buyer's Deal Room, before and around its own session.
+	"stopDealRoomUpdates":        "The random token mailed to the seat authorizes only stopping updates to it. A buyer can stop mail after signing out.",
 	"requestDealRoomLink":        "the only self-service recovery a buyer has: asking for a fresh room link, answered 202 either way so it discloses nothing",
 	"peekDealRoomCredential":     "answers only WHETHER a credential can still be exchanged, which the holder must be able to ask before they hold a session",
 	"exchangeDealRoomCredential": "the exchange that MINTS the room session — requiring one would be circular",

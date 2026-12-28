@@ -155,7 +155,9 @@ describe("the New deal currency", () => {
     const user = userEvent.setup();
     const dialog = within(await screen.findByRole("dialog"));
     // The base stands picked, named in the reader's language.
-    expect(await dialog.findByText("NOK – Norwegian Krone")).toBeTruthy();
+    expect(
+      await dialog.findByDisplayValue("NOK – Norwegian Krone"),
+    ).toBeTruthy();
 
     await user.type(dialog.getByLabelText("Currency *"), "kr");
     await waitFor(() =>
@@ -179,7 +181,7 @@ describe("the New deal currency", () => {
       await dialog.findByRole("option", { name: "VND – Vietnamese Dong" }),
     );
 
-    expect(dialog.getByText("VND – Vietnamese Dong")).toBeTruthy();
+    expect(dialog.getByDisplayValue("VND – Vietnamese Dong")).toBeTruthy();
   });
 
   it("sends the owner, the source and the partner it was given", async () => {

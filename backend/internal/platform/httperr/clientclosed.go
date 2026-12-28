@@ -10,6 +10,7 @@ import (
 	"net/http"
 
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
 // statusClientClosedRequest is the status a request is recorded under when its
@@ -54,10 +55,8 @@ func timedOutFault(r *http.Request, err error, classified bool) (Fault, bool) {
 	return requestTimedOut(), true
 }
 
-// readCapacityFault answers a read that waited its whole allowance for a read
-// slot. The server was busy and nothing about the request is wrong.
-func readCapacityFault(err error) (Fault, bool) {
-	if !errors.Is(err, database.ErrReadCapacity) {
+func databaseTimeoutFault(err error) (Fault, bool) {
+	if !errors.Is(err, database.ErrReadCapacity) && !storekit.IsStatementTimeout(err) {
 		return Fault{}, false
 	}
 	fault := requestTimedOut()

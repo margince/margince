@@ -140,9 +140,10 @@ describe("the contact merge picker", () => {
       await within(dialog).findByRole("option", { name: /Company B/ }),
     );
 
-    expect(dialog.querySelector(".recordpicker-selected")?.textContent).toBe(
-      "Anna BergCompany B · a.berg@example.com",
-    );
+    expect(within(dialog).getByDisplayValue("Anna Berg")).toBeTruthy();
+    expect(
+      within(dialog).getByText("Company B · a.berg@example.com"),
+    ).toBeTruthy();
     expect(
       within(dialog).getByText(
         "Merge Anna Berg into Anna Berg (Company B · a.berg@example.com)? The record you keep takes over the history, tasks, tags and links of the other, and fills its empty standard fields from it. The other is archived and keeps its custom field values. A merge cannot be undone.",
@@ -167,8 +168,7 @@ describe("the contact merge picker", () => {
       "disabled",
       true,
     );
-    for (const option of within(dialog).getAllByRole("option")) {
-      expect(option.getAttribute("aria-disabled")).toBe("true");
-    }
+    expect(within(dialog).queryByRole("option")).toBeNull();
+    expect(within(dialog).getByDisplayValue("Anna Berg")).toBeTruthy();
   });
 });

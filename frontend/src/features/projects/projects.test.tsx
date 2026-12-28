@@ -289,7 +289,7 @@ describe("ProjectsScreen", () => {
       await screen.findByRole("option", { name: /Wendt Logistik/ }),
     );
     // The pick is named by the candidate it came from, not by its bare id.
-    expect(screen.getByText("Wendt Logistik")).toBeTruthy();
+    expect(screen.getByDisplayValue("Wendt Logistik")).toBeTruthy();
     expect(screen.queryByText(FAR_COMPANY.id)).toBeNull();
     // The form opens on the phase the server would give a project anyway.
     const phase = screen.getByRole("combobox", { name: /Starting phase/ });

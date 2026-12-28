@@ -4164,6 +4164,9 @@ type MonthlyRevenueDeal struct {
 	Name          string                    `json:"name"`
 	Reason        *MonthlyRevenueDealReason `json:"reason,omitempty"`
 	Status        MonthlyRevenueDealStatus  `json:"status"`
+
+	// Writable Whether the reader can edit this deal.
+	Writable *bool `json:"writable,omitempty"`
 }
 
 // NewForecastCall defines model for NewForecastCall.

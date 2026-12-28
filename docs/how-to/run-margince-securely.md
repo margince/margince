@@ -80,3 +80,21 @@ Archiving a record does not destroy it. Contact erasure also leaves specified ma
 the [privacy guide](../handbook/retention-exports-and-deletion.md) states those limits.
 Margince has no single whole-installation reset or secure-wipe command. The release assessment must verify
 the complete removal procedure on demo data, including settings and retained copies.
+
+## Security release notices
+
+Set `MARGINCE_SECURITY_FEED=true` and restart the API to check at startup and every six hours. Leave it off, the default, or set it to false and restart to stop the checks. The API asks for the same public file on every installation. The host sees the network address and time, with no version, installation ID, cookie or workspace data.
+
+The API accepts only a signed notice valid for at most 48 hours. An admin sees the release, severity, advisory and upgrade links until the upgrade or expiry. A build without the signing service’s public key cannot show notices. Keep the subscriptions to releases and advisories even with the check on.
+
+### Publish a signed warning
+
+The publisher keeps a dedicated Ed25519 private key outside the repository and the build.
+Set the release workflow variable `SECURITY_FEED_PUBLIC_KEY` to the base64 encoding of
+the 32 raw public key bytes before building the API. A key change needs a new build.
+
+Run `scripts/sign-release-feed.sh "$keyfile" "$tag" "$severity" "$advisory" > releases.json`
+with the private key file, a stable tag such as `v1.2.3`, the severity and the public
+advisory ID. Publish the file at the root of the `security-feed` branch of this repository.
+Sign the latest notice again each day. Each signature covers both dates. After 48 hours
+the API rejects the notice even if the signature is valid.

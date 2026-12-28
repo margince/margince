@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	identityapi "github.com/margince/margince/backend/internal/contracts/identity"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -78,7 +79,7 @@ func consentRequestPayload(clientName string, offline bool, areas []identityapi.
 // policy enforces this from the contract's x-agent-access: human-only, but
 // the check here is what a session-authenticated human actually needs).
 func (h Handlers) GetConsentRequest(w http.ResponseWriter, r *http.Request, params identityapi.GetConsentRequestParams) {
-	_, ok := identityFrom(r.Context())
+	id, ok := identityFrom(r.Context())
 	if !ok {
 		httperr.Unauthorized(w, r, "the consent screen belongs to the signed-in human whose authority the agent will borrow")
 		return
@@ -93,6 +94,21 @@ func (h Handlers) GetConsentRequest(w http.ResponseWriter, r *http.Request, para
 	// redirect hands the nonce to the screen in the fragment instead, and the POST
 	// still proves possession of the cookie. An endpoint that read it would 404
 	// every real browser while a test setting the header by hand passed.
-	httperr.WriteJSON(w, http.StatusOK,
-		consentRequestPayload(clientName, offlineRequested(params.Scope), h.reachable(r.Context())))
+	rows, err := h.svc.ListPassports(r.Context(), id)
+	if err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
+	payload := consentRequestPayload(clientName, offlineRequested(params.Scope), h.reachable(r.Context()))
+	var connections []identityapi.ConsentConnection
+	for _, row := range rows {
+		c := row.Connection
+		if c != nil && c.ClientID == params.ClientId && row.GrantedBy == id.UserID && row.RevokedAt == nil {
+			connections = append(connections, identityapi.ConsentConnection{GrantId: openapi_types.UUID(c.GrantID), ConnectedAt: c.ConnectedAt, LastUsedAt: row.LastUsedAt})
+		}
+	}
+	if len(connections) > 0 {
+		payload.Connections = &connections
+	}
+	httperr.WriteJSON(w, http.StatusOK, payload)
 }

@@ -58,17 +58,18 @@ const maxDrainAttempts = 5
 // it arrived on: the record's natural key is namespaced by that address, so it
 // is read here rather than re-derived per row.
 type queued struct {
-	id       string
-	owner    string
-	ref      string
-	body     []byte
-	sentAt   time.Time
-	attempts int
+	id          string
+	owner       string
+	ref         string
+	body        []byte
+	sentAt      time.Time
+	attempts    int
+	createTasks bool
 }
 
 // queuedColumns is the drain's projection, in one place so a column added to it
 // is one edit rather than three.
-const queuedColumns = `q.id::text, q.user_id::text, e.ref, q.body, q.sent_at, q.attempts`
+const queuedColumns = `q.id::text, q.user_id::text, e.ref, q.body, q.sent_at, q.attempts,e.create_tasks`
 
 // drain is the workspace tick: one bounded batch of accepted requests, landed.
 func drain(ctx context.Context, rt extension.Runtime) error {
@@ -108,7 +109,7 @@ func pendingRequests(ctx context.Context, rt extension.Runtime) ([]queued, error
 		defer rows.Close()
 		for rows.Next() {
 			var req queued
-			if err := rows.Scan(&req.id, &req.owner, &req.ref, &req.body, &req.sentAt, &req.attempts); err != nil {
+			if err := rows.Scan(&req.id, &req.owner, &req.ref, &req.body, &req.sentAt, &req.attempts, &req.createTasks); err != nil {
 				return err
 			}
 			found = append(found, req)
@@ -188,7 +189,19 @@ func ingestOne(ctx context.Context, rt extension.Runtime, req queued) (extension
 	// on that member's LIVE authority — the core resolves what they may do right
 	// now — so a member demoted since the request arrived lands nothing, which is
 	// the point of naming a contact rather than the installation.
-	return rt.Ingest(ctx, extension.UserID(req.owner), rec)
+	owner := extension.UserID(req.owner)
+	landed, err := rt.Ingest(ctx, owner, rec)
+	if err != nil || !req.createTasks || landed.Disposition != extension.DispositionAccepted {
+		return landed, err
+	}
+	task := extension.Record{System: rec.System, Key: "task:" + landed.Ref.ID, Counterparty: rec.Counterparty, Addresses: rec.Addresses,
+		Activity: extension.ActivityFields{Kind: extension.ActivityKindTask, AssigneeID: owner, SourceActivityID: landed.Ref.ID, NextWorkday: true,
+			OccurredAt: req.sentAt, Subject: rec.Activity.Subject, Body: rec.Activity.Body}}
+	result, err := rt.Ingest(ctx, owner, task)
+	if err != nil || result.Disposition != extension.DispositionAccepted {
+		return result, err
+	}
+	return landed, nil
 }
 
 // markLanded advances one request past the core's answer, in a transaction of

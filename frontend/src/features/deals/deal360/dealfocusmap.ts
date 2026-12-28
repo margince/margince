@@ -257,9 +257,23 @@ export function openDealSignals(
             label: t("deals.stage"),
             value: stage.name,
             detail: stageTime
-              ? translatePlural(locale, "deal.focus.inStage", stageTime.days, {
-                  count: formatNumber(stageTime.days, locale),
-                })
+              ? [
+                  translatePlural(
+                    locale,
+                    "deal.focus.inStage",
+                    stageTime.days,
+                    {
+                      count: formatNumber(stageTime.days, locale),
+                    },
+                  ),
+                  deal.stage_median_days == null
+                    ? undefined
+                    : t("deal.focus.stageMedian", {
+                        days: formatNumber(deal.stage_median_days, locale),
+                      }),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
               : undefined,
           },
         ]

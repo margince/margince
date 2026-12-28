@@ -156,7 +156,7 @@ func TestSessionScopedStoreNeverConsultsTheSeatGates(t *testing.T) {
 				// p.email = $ is the one legitimately cross-room predicate: the
 				// link request finds every seat an ADDRESS holds, and mails
 				// that address alone.
-				if !strings.Contains(stmt, "room_id = $") && !strings.Contains(stmt, "room_id = r.id") && !strings.Contains(stmt, "room_id = s.room_id") && !strings.Contains(stmt, "participant_id = $") && !strings.Contains(stmt, "token_hash = $") && !strings.Contains(stmt, "p.email = $") {
+				if !strings.Contains(stmt, "room_id = $") && !strings.Contains(stmt, "room_id = r.id") && !strings.Contains(stmt, "room_id = s.room_id") && !strings.Contains(stmt, "participant_id = $") && !strings.Contains(stmt, "token_hash = $") && !strings.Contains(stmt, "WHERE stop_token=@token AND NOT preview AND revoked_at IS NULL") && !strings.Contains(stmt, "p.email = $") {
 					t.Errorf("%s: a statement reads %s without a room, participant or token predicate:\n%s", file, table, stmt)
 				}
 			}

@@ -26,7 +26,7 @@ const PREP: Moment = {
   evidence_fingerprint: "f-1",
   rule: "meeting_prep",
   headline: "Prepare for Contract review",
-  why_now: "Prepare before the meeting, not after.",
+  why_now: "You meet tomorrow.",
   confidence: "observed_fact",
   evidence: [{ type: "activity", id: "m-1", label: "Contract review" }],
   recommended_action: {

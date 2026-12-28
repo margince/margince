@@ -114,6 +114,13 @@ func (h *correlationHandler) WithGroup(name string) slog.Handler {
 	return &correlationHandler{inner: h.inner.WithGroup(name)}
 }
 
+type accessPolicyKey struct{}
+
+// WithAccessPolicy checks whether the request should be logged at the time it ends.
+func WithAccessPolicy(ctx context.Context, policy func(context.Context) (bool, error)) context.Context {
+	return context.WithValue(ctx, accessPolicyKey{}, policy)
+}
+
 // AccessLog logs one line per request: method, path, route, status, duration
 // and the database cost. The correlation_id rides in via the ctx-aware
 // handler, so it must be mounted inside Correlate.
@@ -145,6 +152,21 @@ func AccessLog(log *slog.Logger, next http.Handler) http.Handler {
 				status = http.StatusInternalServerError
 			}
 			cost := meter.Cost()
+			if !log.Enabled(ctx, slog.LevelInfo) {
+				return
+			}
+			if policy, ok := ctx.Value(accessPolicyKey{}).(func(context.Context) (bool, error)); ok {
+				lookup, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+				enabled, err := policy(lookup)
+				cancel()
+				if err != nil {
+					log.ErrorContext(ctx, "cannot read the access log setting", "err", err)
+					return
+				}
+				if !enabled {
+					return
+				}
+			}
 			log.InfoContext(ctx, "http request",
 				"method", r.Method,
 				"path", capabilitypath.Redact(r.URL.Path),

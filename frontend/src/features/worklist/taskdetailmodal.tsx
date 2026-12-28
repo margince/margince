@@ -190,7 +190,8 @@ export function WorklistDetailPane({
 }>) {
   const zone = useViewerZone();
   const why = useWhyNow(item);
-  const acts = <RowVerbs item={item} beside={beside} />;
+  const acts =
+    item.source === "batch" ? beside : <RowVerbs item={item} beside={beside} />;
   if (item.source === "meeting" || item.source === "meeting_outcome")
     return (
       <ActivityDetailPane

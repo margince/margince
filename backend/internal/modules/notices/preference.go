@@ -95,7 +95,7 @@ const (
 // screen reads them: the lanes that carry the most first, the housekeeping
 // last.
 var noticeClasses = []string{
-	classAutomation, ClassLeadSLA, ClassApprovalPending, ClassWebsiteLead, ClassCustomerChat, ClassMeetingBooking, classProjectHealth, classCapture, classCoach, classSystem,
+	classAutomation, ClassLeadSLA, ClassApprovalPending, ClassWebsiteLead, ClassCustomerChat, ClassMeetingBooking, ClassDealRoom, classProjectHealth, classCapture, classCoach, classSystem,
 }
 
 // KindMeetingInvitationAttention tells a host an invitation of theirs waits for them.
@@ -126,6 +126,7 @@ var classByKind = map[string]string{
 	KindMeetingInvitationAttention: classSystem,
 	KindApprovalPending:            ClassApprovalPending,
 	KindMeetingTeamRequest:         ClassApprovalPending,
+	KindRoomBuyerWrote:             ClassDealRoom,
 	KindBookingMade:                ClassMeetingBooking,
 	KindBookingMoved:               ClassMeetingBooking,
 	KindBookingCanceled:            ClassMeetingBooking,

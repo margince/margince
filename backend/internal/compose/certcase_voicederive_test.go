@@ -20,6 +20,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -433,7 +434,7 @@ func TestVoiceDeriveCaseRunsWhatProductionRuns(t *testing.T) {
 			}
 			brain := &replyBrainStub{response: model.Response{Text: tc.reply}}
 			artifact, productionErr := ai.DeriveVoice(
-				context.Background(), brain, fixture.Personality, hash, fixture.Samples)
+				context.Background(), textlang.English, brain, fixture.Personality, hash, fixture.Samples)
 
 			outcome, trace := runVoiceDeriveCase(t, fixture, voiceDeriveExpectationJSON(t, "email"), tc.reply)
 

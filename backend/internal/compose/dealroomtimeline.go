@@ -30,15 +30,25 @@ package compose
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/riverqueue/river"
 
 	commonapi "github.com/margince/margince/backend/internal/contracts/common"
+	eventsapi "github.com/margince/margince/backend/internal/contracts/events"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/dealrooms"
+	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/modules/notices"
+	"github.com/margince/margince/backend/internal/platform/jobs"
+	"github.com/margince/margince/backend/internal/platform/mailcopy"
+	"github.com/margince/margince/backend/internal/platform/mailer"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -79,6 +89,11 @@ func NewDealRoomTimeline(pool *pgxpool.Pool, acts *activities.Store, log *slog.L
 func (w *DealRoomTimeline) HandleEvent(ctx context.Context, env events.Envelope) error {
 	if env.Entity.ID == ids.Nil || env.Entity.Type != roomTimelineEntity {
 		return nil
+	}
+	if env.Type == dealrooms.EventCommentPosted || env.Type == "deal_room.updated" {
+		if err := w.updates(w.noteContext(ctx, env, ids.Nil), env); err != nil {
+			return err
+		}
 	}
 	note, carried, err := roomNote(env)
 	if err != nil || !carried {
@@ -209,7 +224,7 @@ func (w *DealRoomTimeline) write(ctx context.Context, env events.Envelope, note 
 	}
 	if err != nil {
 		return fmt.Errorf("deal room timeline: writing the note for %s: %w", env.Type,
-			events.UnactionableIfGone(err, "deal", note.deal))
+			events.UnactionableIfGone(err, roomTimelineDealEntity, note.deal))
 	}
 	return nil
 }
@@ -227,4 +242,155 @@ func (w *DealRoomTimeline) noteContext(ctx context.Context, env events.Envelope,
 		Type: principal.PrincipalSystem, ID: "system:deal_room_timeline",
 		Permissions: principal.Permissions{RowScope: principal.RowScopeAll},
 	})
+}
+
+func (w *DealRoomTimeline) updates(ctx context.Context, env events.Envelope) error {
+	if env.Type == dealrooms.EventCommentPosted {
+		posted, err := dealrooms.DecodeCommentPosted(env.Payload)
+		if err != nil {
+			return err
+		}
+		if posted.Side == roomSideBuyer {
+			return w.tellSellers(ctx, env, posted)
+		}
+		if posted.Side != "seller" {
+			return nil
+		}
+		return w.queueRoomUpdates(ctx, env.Entity.ID, posted.CommentID)
+	}
+	var update eventsapi.PublicEventDealRoomUpdated
+	if err := json.Unmarshal(env.Payload, &update); err != nil {
+		return err
+	}
+	if update.AddedDocumentId == nil {
+		return nil
+	}
+	return w.queueRoomUpdates(ctx, env.Entity.ID, ids.UUID(*update.AddedDocumentId))
+}
+
+func (w *DealRoomTimeline) queueRoomUpdates(ctx context.Context, room, change ids.UUID) error {
+	db := InstallationDB(w.pool)
+	store := dealrooms.NewStore(db)
+	readers, err := store.UpdateReaders(ctx, room)
+	if err != nil || len(readers) == 0 {
+		return err
+	}
+	queue, err := callerTxJobs()
+	if err != nil {
+		return err
+	}
+	return db.Tx(ctx, func(tx pgx.Tx) error {
+		for _, seat := range readers {
+			if err := queue.EnqueueTx(ctx, tx, RoomUpdatesArgs{RoomID: room, SeatID: seat, ChangeID: change}, nil); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (w *DealRoomTimeline) tellSellers(ctx context.Context, env events.Envelope, post dealrooms.CommentPosted) error {
+	db := InstallationDB(w.pool)
+	store := dealrooms.NewStore(db)
+	readers, err := store.SellerReaders(ctx, env.Entity.ID, post.DealID)
+	if err != nil {
+		return err
+	}
+	for _, user := range readers.Users {
+		seat, live, err := seatContext(ctx, IdentityService(w.pool), user)
+		if err != nil {
+			return err
+		}
+		if !live {
+			continue
+		}
+		ok, err := store.CanReadDealRoom(seat, post.DealID)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			continue
+		}
+		note := commentNote(post)
+		subject := systemtext.Sentence("room.notice", systemtext.Text(readers.Deal))
+		metadata := &systemtext.Message{Version: 1, Subject: subject, Body: note.metadata.Subject}
+		if post.DocumentTitle != nil {
+			metadata.Subject = systemtext.Sentence("room.notice", systemtext.Text(readers.Deal+" · "+*post.DocumentTitle))
+		}
+		notice := notices.NewNotice{
+			Recipient: ids.From[ids.UserKind](user), Kind: notices.KindRoomBuyerWrote,
+			Target: notices.Target{Type: roomTimelineDealEntity, ID: post.DealID}, SystemText: metadata,
+			Subject: systemtext.Canonical(metadata.Subject, textlang.English), Body: note.subject, DedupeKey: "deal_room:" + env.EventID.String(),
+		}
+		if err := db.Tx(ctx, func(tx pgx.Tx) error {
+			delivery, err := notices.DeliveryFor(ctx, tx, notice.Recipient, notices.ClassDealRoom)
+			if err != nil || delivery == notices.DeliveryOff {
+				return err
+			}
+			id, fresh, err := notices.NewStore(db).CreateTxNew(ctx, tx, notice)
+			if err != nil || !fresh || delivery != notices.DeliveryEmail {
+				return err
+			}
+			return stageNoticeMailTx(ctx, tx, id)
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// RoomUpdatesArgs keeps retries tied to the seat that saw the original change.
+type RoomUpdatesArgs struct {
+	RoomID   ids.UUID `json:"room_id"`
+	SeatID   ids.UUID `json:"seat_id"`
+	ChangeID ids.UUID `json:"change_id"`
+}
+
+// Kind keeps buyer mail separate from mail for colleagues.
+func (RoomUpdatesArgs) Kind() string { return "deal_room_updates" }
+
+// InsertOpts leaves a window for related changes to share one message.
+func (RoomUpdatesArgs) InsertOpts() river.InsertOpts {
+	return *jobs.QueuedAs[RoomUpdatesArgs](&river.InsertOpts{MaxAttempts: 5, ScheduledAt: time.Now().Add(15 * time.Minute), UniqueOpts: river.UniqueOpts{ByArgs: true}})
+}
+
+type roomUpdatesWorker struct {
+	pool *pgxpool.Pool
+	mail NotificationMailConfig
+}
+
+func (w *roomUpdatesWorker) Work(ctx context.Context, job *river.Job[RoomUpdatesArgs]) error {
+	if w.mail.Mailer == nil || w.mail.PublicBaseURL == "" {
+		return nil
+	}
+	ctx = principal.SystemActing(principal.WithCorrelationID(ctx, ids.NewV7()), "system:deal-room-updates")
+	words := mailcopy.For(string(identity.BaseLanguageForPrompt(ctx, w.pool)))
+	store := dealrooms.NewStore(InstallationDB(w.pool))
+	update, err := store.ClaimUpdates(ctx, job.Args.RoomID, job.Args.SeatID, job.Args.ChangeID)
+	if err != nil {
+		return jobs.FaultContext(ctx, err)
+	}
+	if len(update.Changes) == 0 {
+		return nil
+	}
+	lines := make([]string, 0, len(update.Changes))
+	for _, item := range update.Changes {
+		lines = append(lines, words.RoomChangeLine(item.Author, item.Document))
+	}
+	subject, message := words.RoomChanges(update.Title, lines, w.mail.PublicBaseURL, update.Token.String())
+	bounded, cancel := context.WithTimeout(ctx, notificationMailBudget)
+	defer cancel()
+	sendErr := mailer.SendProduct(bounded, w.mail.Mailer, update.To, subject, message)
+	if sendErr != nil && !mailer.NotTaken(sendErr) {
+		return river.JobCancel(errors.New("could not confirm delivery of the room update"))
+	}
+	finish, stop := context.WithTimeout(context.WithoutCancel(ctx), notificationMailBudget)
+	defer stop()
+	if err := store.FinishUpdates(finish, job.Args.SeatID, update, sendErr == nil); err != nil {
+		return jobs.FaultContext(ctx, err)
+	}
+	if sendErr != nil {
+		return jobs.FaultContext(ctx, sendErr)
+	}
+	return nil
 }

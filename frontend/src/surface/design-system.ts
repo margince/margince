@@ -153,6 +153,7 @@ export { Select, type SelectOption } from "../design-system/select";
 // see is a Card, and a layout primitive that grew a ground would be a second
 // one of those under a name that hides it.
 export { Row, type SpaceStep, Stack } from "../design-system/stack";
+export { Switch } from "../design-system/switch";
 // TokenInput, because a unit collecting a LIST of short values has otherwise to
 // ask for them comma-separated in a TextInput and split the string itself.
 //

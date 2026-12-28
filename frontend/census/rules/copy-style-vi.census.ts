@@ -372,6 +372,9 @@ export function copyFindings(
         wording: true,
       },
     ),
+    ...matching("calls a writing sample bài viết mẫu", word("văn mẫu"), {
+      wording: true,
+    }),
     ...matching("never speaks as chúng ta or mình", word("chúng ta|mình"), {
       text: (value) => prose(value).replace(REFLEXIVE, " "),
       exempt: ([, key]) => spokenByTheReader(key),

@@ -33,7 +33,7 @@ func TestErasurePhysicallyClearsRecheckedDuplicateEvidence(t *testing.T) {
 		return ids.From[ids.ContactKind](ids.UUID(contact.Id))
 	}
 	other := create("Mia Schulz", "mia@one.example")
-	subject := create("Evan Karl", "evan@two.example")
+	subject := create("Mia", "mia@two.example")
 	if _, err := e.Contacts.UpdateContact(e.Admin(), subject, contacts.UpdateContactInput{FullName: new("Mia Schulz")}); err != nil {
 		t.Fatal(err)
 	}

@@ -191,3 +191,13 @@ func firstLine(body string) string {
 	line, _, _ := strings.Cut(body, "\n")
 	return line
 }
+
+func TestABookedMeetingGetsAnAgendaWithoutAnotherCallRequest(t *testing.T) {
+	for lang, want := range map[textlang.Lang]string{textlang.English: "meeting agenda", textlang.German: "Für unseren Termin", textlang.Vietnamese: "cuộc họp"} {
+		in := contactdraft.Input{Envelope: envelopeFor(lang, convstate.BandFresh), Meeting: &contactdraft.MeetingIn{}, Intent: "agenda"}
+		got := contactdraft.Deterministic(in)
+		if !strings.Contains(got.Body, want) || strings.Contains(got.Body, draftfloor.For(lang, convstate.BandFresh).Ask) {
+			t.Errorf("%s: %q", lang, got.Body)
+		}
+	}
+}

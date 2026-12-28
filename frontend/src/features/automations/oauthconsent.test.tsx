@@ -107,6 +107,7 @@ function jsonResponse(body: unknown, status = 200) {
 }
 
 type ConsentPayload = {
+  connections?: { grant_id: string; connected_at: string }[];
   client_name: string;
   offline: boolean;
   scopes: string[];
@@ -185,6 +186,7 @@ function renderConsent(
 ) {
   stubConsent({
     client_name: payload.client_name ?? "Claude Code",
+    connections: payload.connections,
     offline: payload.offline ?? false,
     scopes: payload.scopes,
     areas: payload.areas ?? ["business"],
@@ -310,6 +312,28 @@ describe("OAuthConsent", () => {
     ).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("adds by default and replaces only the chosen connection", async () => {
+    const user = userEvent.setup();
+    renderConsent({
+      scopes: ["read"],
+      connections: ["first", "second"].map((grant_id) => ({
+        grant_id,
+        connected_at: "2026-01-01T10:30:00Z",
+      })),
+    });
+    expect(
+      await screen.findByRole("radio", { name: "Add another" }),
+    ).toBeChecked();
+    const replacement = () =>
+      approveForm().querySelector('input[name="replace_grant"]');
+    expect(replacement()).toBeNull();
+    await user.click(
+      screen.getByRole("radio", { name: /Replace connection 2/ }),
+    );
+    expect(replacement()).toHaveValue("second");
+    await user.click(screen.getByRole("radio", { name: "Add another" }));
+    expect(replacement()).toBeNull();
+  });
   it("refuses to approve nothing", async () => {
     renderConsent({ scopes: ["read", "draft", "write", "send", "enrich"] });
     const user = userEvent.setup();

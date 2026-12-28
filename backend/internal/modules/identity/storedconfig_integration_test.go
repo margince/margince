@@ -10,6 +10,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/platform/config"
@@ -67,5 +68,41 @@ func TestBootstrapSeedsNoSettingABootSourceSets(t *testing.T) {
 	}
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM setting WHERE key = $1`, Name.Key()).Scan(&rows); err != nil || rows != 1 {
 		t.Errorf("the name no boot source sets was not seeded: %d rows, %v", rows, err)
+	}
+}
+
+func TestBootstrapReportsAndKeepsStoredIdentity(t *testing.T) {
+	t.Parallel()
+	owner, pool := setupIdentityDB(t)
+	ctx := context.Background()
+	tx, err := owner.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := tx.Rollback(ctx); err != nil {
+			t.Error(err)
+		}
+	}()
+	keys := []string{Name.Key(), Timezone.Key(), BaseCurrency.Key()}
+	if _, err := tx.Exec(ctx, "DELETE FROM setting WHERE key=ANY(@keys)", pgx.StrictNamedArgs{"keys": keys}); err != nil {
+		t.Fatal(err)
+	}
+	cfg := unlockedConfig(t, pool)
+	if _, err := seedInstallationIdentity(ctx, tx, cfg, installationIdentity{name: "Stored", zone: "UTC", currency: "EUR", language: "en"}); err != nil {
+		t.Fatal(err)
+	}
+	skipped, err := seedInstallationIdentity(ctx, tx, cfg, installationIdentity{name: "Other", zone: "Asia/Tokyo", currency: "JPY", language: "en"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, key := range keys {
+		var stored string
+		if err := tx.QueryRow(ctx, "SELECT value #>> '{}' FROM setting WHERE key=@key", pgx.StrictNamedArgs{"key": key}).Scan(&stored); err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Contains(skipped, key) || stored != []string{"Stored", "UTC", "EUR"}[i] {
+			t.Errorf("expected %s to be preserved and reported", key)
+		}
 	}
 }

@@ -246,6 +246,12 @@ func (a ActivityFields) validate(timeMayBeUnknown bool) error {
 	if a.Kind != ActivityKindTask && (a.AssigneeID != "" || !a.DueAt.IsZero()) {
 		return fmt.Errorf("extension: only a %q carries an assignee or a due date, and this activity is a %q", ActivityKindTask, a.Kind)
 	}
+	if a.NextWorkday && (a.SourceActivityID == "" || !a.DueAt.IsZero()) {
+		return errors.New("extension: a next working day replaces an explicit due date and requires a message")
+	}
+	if a.SourceActivityID != "" && (a.Kind != ActivityKindTask || a.AssigneeID == "" || !uuidGrammar.MatchString(a.SourceActivityID)) {
+		return errors.New("extension: only an assigned task may reference a message by id")
+	}
 	if a.AssigneeID != "" && !uuidGrammar.MatchString(string(a.AssigneeID)) {
 		return errors.New("extension: the assignee is not a canonical user id")
 	}
