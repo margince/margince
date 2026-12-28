@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -13,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
+import { ShellWindows } from "../../testing/shellwindows";
 import { LeadScreen } from "./leads";
 
 // The lead page writes from both of its columns. A write from one control must
@@ -109,7 +111,9 @@ function render(ui: ReactNode) {
   });
   return rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{ui}</LocaleProvider>
+      <LocaleProvider initial="en">
+        <ShellWindows>{ui}</ShellWindows>
+      </LocaleProvider>
     </QueryClientProvider>,
   );
 }

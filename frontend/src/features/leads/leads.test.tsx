@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+import { ShellWindows } from "../../testing/shellwindows";
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -841,7 +842,9 @@ describe("LeadsScreen + LeadScreen (B-EP09.10b, §3.5 segregation)", () => {
     rtlRender(
       <QueryClientProvider client={client}>
         <LocaleProvider initial="en">
-          <LeadScreen id="l-1" />
+          <ShellWindows>
+            <LeadScreen id="l-1" />
+          </ShellWindows>
         </LocaleProvider>
       </QueryClientProvider>,
     );

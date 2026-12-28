@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -13,6 +14,7 @@ import type { components } from "../../api/schema";
 import { wholeEnd } from "../../design-system/voiceend";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { ShellWindows } from "../../testing/shellwindows";
 import {
   installFetchStub,
   jsonResponse,
@@ -143,12 +145,14 @@ function show(view: Contact360, moment?: ContactMoment) {
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <ContactFocusCard
-          view={{ ...view, moment }}
-          onOpenTab={() => {}}
-          onAction={() => {}}
-          onOpenTasks={() => {}}
-        />
+        <ShellWindows>
+          <ContactFocusCard
+            view={{ ...view, moment }}
+            onOpenTab={() => {}}
+            onAction={() => {}}
+            onOpenTasks={() => {}}
+          />
+        </ShellWindows>
       </LocaleProvider>
     </QueryClientProvider>,
   );
@@ -673,11 +677,13 @@ it("shows a privacy duty in place of the quiet answer and opens its review actio
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider>
-        <ContactFocusCard
-          view={{ ...VIEW, moment: privacy }}
-          onOpenTab={() => {}}
-          onAction={action}
-        />
+        <ShellWindows>
+          <ContactFocusCard
+            view={{ ...VIEW, moment: privacy }}
+            onOpenTab={() => {}}
+            onAction={action}
+          />
+        </ShellWindows>
       </LocaleProvider>
     </QueryClientProvider>,
   );
@@ -705,12 +711,14 @@ it("offers a follow-up task on a quiet record to a reader who may log one", asyn
       }
     >
       <LocaleProvider initial="en">
-        <ContactFocusCard
-          view={{ ...VIEW, moment: QUIET }}
-          onOpenTab={() => {}}
-          onAction={() => {}}
-          onAddTask={onAddTask}
-        />
+        <ShellWindows>
+          <ContactFocusCard
+            view={{ ...VIEW, moment: QUIET }}
+            onOpenTab={() => {}}
+            onAction={() => {}}
+            onAddTask={onAddTask}
+          />
+        </ShellWindows>
       </LocaleProvider>
     </QueryClientProvider>,
   );

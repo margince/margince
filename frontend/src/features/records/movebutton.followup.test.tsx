@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { draftButton } from "../../testing/composedraft.testkit";
+import { ShellWindows } from "../../testing/shellwindows";
 import { MoveButton } from "./movebutton";
 
 afterEach(() => {
@@ -50,19 +51,21 @@ it("drafts the follow-up to everyone the meeting was with", async () => {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <LocaleProvider initial="en">
-        <MoveButton
-          dealId="01a05500-0000-7000-8000-0000000000b1"
-          move={{
-            action: "draft_email",
-            arguments: {
-              activity_id: MEETING,
-              links: [
-                { entity_type: "contact", entity_id: FIRST },
-                { entity_type: "contact", entity_id: SECOND },
-              ],
-            },
-          }}
-        />
+        <ShellWindows>
+          <MoveButton
+            dealId="01a05500-0000-7000-8000-0000000000b1"
+            move={{
+              action: "draft_email",
+              arguments: {
+                activity_id: MEETING,
+                links: [
+                  { entity_type: "contact", entity_id: FIRST },
+                  { entity_type: "contact", entity_id: SECOND },
+                ],
+              },
+            }}
+          />
+        </ShellWindows>
       </LocaleProvider>
     </QueryClientProvider>,
   );

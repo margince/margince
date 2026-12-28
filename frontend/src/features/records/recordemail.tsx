@@ -3,11 +3,12 @@
 
 // The record's write-email verb and the composer it opens.
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { ActionKey } from "../../design-system/actionicons";
 import { IconAction } from "../../design-system/iconaction";
 import { useT } from "../../i18n";
-import { ComposeModal, type RelinkKind } from "../mail/compose";
+import { useHostedCompose } from "../../lib/channelreply";
+import type { RelinkKind } from "../../lib/recordtargets";
 
 /**
  * EmailVerb is the ONE way a record header offers writing. Every record page
@@ -110,6 +111,7 @@ export function RecordEmailVerb({
   keyShortcuts?: string;
 }> &
   Lifted) {
+  const compose = useHostedCompose();
   const [ownComposing, setOwnComposing] = useState(false);
   const composing = open ?? ownComposing;
   const setComposing = onOpenChange ?? setOwnComposing;
@@ -120,6 +122,7 @@ export function RecordEmailVerb({
   if (composing && !everComposed) {
     setEverComposed(true);
   }
+  if (!compose) return null;
   return (
     <>
       <EmailVerb
@@ -136,16 +139,16 @@ export function RecordEmailVerb({
       {everComposed && (
         // Keyed by the record, so navigating to another one while the
         // composer is open remounts it rather than re-pointing it.
-        <ComposeModal
-          key={entityId}
-          entityType={entityType}
-          entityId={entityId}
-          contactId={contactId}
-          recordAddress={recordAddress}
-          kind="email"
-          open={composing}
-          onClose={() => setComposing(false)}
-        />
+        <Fragment key={entityId}>
+          {compose({
+            entityType,
+            entityId,
+            contactId,
+            recordAddress,
+            open: composing,
+            onClose: () => setComposing(false),
+          })}
+        </Fragment>
       )}
     </>
   );

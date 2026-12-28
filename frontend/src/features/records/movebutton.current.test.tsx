@@ -10,6 +10,7 @@ import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
+import { ShellWindows } from "../../testing/shellwindows";
 import { MoveButton } from "./movebutton";
 
 const DEAL = "01a05500-0000-7000-8000-0000000000b1";
@@ -39,14 +40,16 @@ function currentButton(client: QueryClient, activity: string) {
   return (
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <MoveButton
-          dealId={DEAL}
-          move={{
-            action: "open_task",
-            arguments: { activity_id: activity },
-            recommendation: receipt,
-          }}
-        />
+        <ShellWindows>
+          <MoveButton
+            dealId={DEAL}
+            move={{
+              action: "open_task",
+              arguments: { activity_id: activity },
+              recommendation: receipt,
+            }}
+          />
+        </ShellWindows>
       </LocaleProvider>
     </QueryClientProvider>
   );

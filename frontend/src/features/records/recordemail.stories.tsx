@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { IconAction } from "../../design-system/iconaction";
 import { LocaleProvider } from "../../i18n";
+import { ShellWindows } from "../../testing/shellwindows";
 import { EmailVerb, RecordEmailVerb } from "./recordemail";
 
 // The header verb is the write every record page shares: a square whose
@@ -27,7 +28,9 @@ function withClient(children: ReactNode) {
   });
   return (
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{children}</LocaleProvider>
+      <LocaleProvider initial="en">
+        <ShellWindows>{children}</ShellWindows>
+      </LocaleProvider>
     </QueryClientProvider>
   );
 }

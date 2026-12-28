@@ -23,6 +23,7 @@ import { en as englishCopy } from "../../i18n/en";
 import { useCompanyZone } from "../../lib/companyzone";
 import { jsonResponse } from "../../testing/company.fixtures";
 import { meFixture } from "../../testing/mefixture";
+import { ShellWindows } from "../../testing/shellwindows";
 import { TimelineActions } from "./timelineactions";
 
 type Activity = components["schemas"]["Activity"];
@@ -110,10 +111,12 @@ function show(task: Activity, canUpdate = true) {
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <ToastProvider>
-          <History />
-          <ToastRegion />
-        </ToastProvider>
+        <ShellWindows>
+          <ToastProvider>
+            <History />
+            <ToastRegion />
+          </ToastProvider>
+        </ShellWindows>
       </LocaleProvider>
     </QueryClientProvider>,
   );

@@ -9,7 +9,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { type ReactNode, Suspense, useState } from "react";
+import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { lazyWhenAsked } from "../../components/lazywhenasked";
@@ -18,43 +18,21 @@ import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { ListChecks } from "../../design-system/icons";
 import { useT } from "../../i18n";
-import { lazy } from "../../i18n/lazy";
 import { useCanWrite } from "../../lib/capability";
+import { useHostedCompose } from "../../lib/channelreply";
 import { refreshSuggestedMoves, useCurrentMove } from "../../lib/currentmove";
+import { useHostedWindows } from "../../lib/hostedwindows";
 import { useOpenEmail } from "../../lib/openemail";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 
-// The two drawers load the first time a move opens one.
+// The brief loads the first time a move opens it.
 const MeetingBriefDrawer = lazyWhenAsked(
   async () => ({
     default: (await import("../../components/meetingbrief/drawer"))
       .MeetingBriefDrawer,
   }),
   (props) => props.open,
-);
-const OpenEmailDrawer = lazyWhenAsked(
-  async () => ({
-    default: (await import("../mail/openemaildrawer")).OpenEmailDrawer,
-  }),
-  (props) => Boolean(props.activityId),
-);
-
-// The task modal and the composer load when a move opens them, not with the row.
-function Quiet({ children }: Readonly<{ children: ReactNode }>) {
-  return <Suspense fallback={null}>{children}</Suspense>;
-}
-const TaskDetailModal = lazy(
-  async () => ({
-    default: (await import("../worklist/taskdetailmodal")).TaskDetailModal,
-  }),
-  "complete",
-  Quiet,
-);
-const ComposeModal = lazy(
-  async () => ({ default: (await import("../mail/compose")).ComposeModal }),
-  "complete",
-  Quiet,
 );
 
 // What a move must carry to be performed. Both producers' shapes satisfy it.
@@ -133,6 +111,15 @@ export function moveOnlyOpens(move: PerformableMove): boolean {
   return move.action === "open_task" || move.action === "open_meeting_brief";
 }
 
+function readsShowingTask(dealId?: string, contactId?: string): QueryKey[] {
+  return [
+    ...(dealId ? [["deal-status", dealId]] : []),
+    ...(contactId ? [["contact360", contactId]] : []),
+    ["tasks"],
+    ["worklist"],
+  ];
+}
+
 export function MoveButton({
   dealId,
   contactId,
@@ -157,16 +144,14 @@ export function MoveButton({
   // so a message cited in the brief it opens has nowhere else to go.
   const [openEmail, setOpenEmail] = useOpenEmail();
   const zone = useViewerZone();
+  const windows = useHostedWindows();
   const [taskId, setTaskId] = useState<string | null>(null);
   const openTask = useCurrentMove<string>(setTaskId);
   const openBrief = useCurrentMove<string>(setBriefId);
   const canUpdateTask = useCanWrite("activity", "update");
   const taskUpdate = useTaskUpdate([
     ...taskRefreshKeys,
-    ...(dealId ? [["deal-status", dealId]] : []),
-    ...(contactId ? [["contact360", contactId]] : []),
-    ["tasks"],
-    ["worklist"],
+    ...readsShowingTask(dealId, contactId),
   ]);
   const activityId = activityIdOf(move);
   const createTask = useMutation({
@@ -222,7 +207,7 @@ export function MoveButton({
   }
   switch (move.action) {
     case "open_task":
-      if (!activityId) return null;
+      if (!activityId || !windows) return null;
       return (
         <>
           <Button
@@ -237,14 +222,13 @@ export function MoveButton({
             {t("deal360.openTask")}
           </Button>
           <ErrorLine error={openTask.error} />
-          {taskId && (
-            <TaskDetailModal
-              activityId={taskId}
-              readOnly={!canUpdateTask}
-              onClose={() => setTaskId(null)}
-              update={taskUpdate}
-            />
-          )}
+          {taskId &&
+            windows.task({
+              activityId: taskId,
+              readOnly: !canUpdateTask,
+              onClose: () => setTaskId(null),
+              update: taskUpdate,
+            })}
         </>
       );
     case "bring_in_manager":
@@ -298,13 +282,13 @@ export function MoveButton({
             activityId={briefId ?? activityId}
             open={briefId !== null}
             onClose={() => setBriefId(null)}
-            onOpenEmail={setOpenEmail}
+            onOpenEmail={windows ? setOpenEmail : undefined}
           />
-          <OpenEmailDrawer
-            activityId={openEmail}
-            zone={zone}
-            onClose={() => setOpenEmail(null)}
-          />
+          {windows?.email({
+            activityId: openEmail,
+            zone,
+            onClose: () => setOpenEmail(null),
+          })}
         </>
       );
     default:
@@ -329,6 +313,7 @@ function FollowUpDraft({
 }>) {
   const t = useT();
   const queryClient = useQueryClient();
+  const compose = useHostedCompose();
   const [target, setTarget] = useState<{
     dealId?: string;
     meetingId: string;
@@ -337,7 +322,7 @@ function FollowUpDraft({
   const check = useCurrentMove<NonNullable<typeof target>>(setTarget);
   const selected = target ?? { dealId, meetingId, recipients };
   const [contact, ...alsoTo] = selected.recipients;
-  if (contact === undefined) return null;
+  if (contact === undefined || !compose) return null;
   return (
     <>
       <Button
@@ -354,27 +339,25 @@ function FollowUpDraft({
         {t("worklist.verb.draft_follow_up_now")}
       </Button>
       <ErrorLine error={check.error} />
-      {target && (
-        <ComposeModal
-          entityType="contact"
-          entityId={contact}
-          contactId={contact}
-          followUp={{ alsoTo, aboutActivityId: selected.meetingId }}
-          kind="email"
-          intent={t("contact.composer.intentFollowUp")}
-          draftOnOpen
-          open
-          onClose={() => setTarget(null)}
-          onSent={() => {
+      {target &&
+        compose({
+          entityType: "contact",
+          entityId: contact,
+          contactId: contact,
+          followUp: { alsoTo, aboutActivityId: selected.meetingId },
+          intent: t("contact.composer.intentFollowUp"),
+          draftOnOpen: true,
+          open: true,
+          onClose: () => setTarget(null),
+          onSent: () => {
             if (selected.dealId) {
               void queryClient.invalidateQueries({
                 queryKey: ["deal-status", selected.dealId],
               });
             }
             void queryClient.invalidateQueries({ queryKey: ["worklist"] });
-          }}
-        />
-      )}
+          },
+        })}
     </>
   );
 }
@@ -426,21 +409,23 @@ function CreatedFollowUp({
   update: ReturnType<typeof useTaskUpdate>;
 }>) {
   const t = useT();
+  const windows = useHostedWindows();
   const [open, setOpen] = useState(false);
   return (
     <>
       <span role="status">{t("deal360.followUpCreated")}</span>
-      <Button variant="link" onClick={() => setOpen(true)}>
-        {t("deal360.openTask")}
-      </Button>
-      {open && (
-        <TaskDetailModal
-          activityId={taskId}
-          readOnly={readOnly}
-          onClose={() => setOpen(false)}
-          update={update}
-        />
+      {windows && (
+        <Button variant="link" onClick={() => setOpen(true)}>
+          {t("deal360.openTask")}
+        </Button>
       )}
+      {open &&
+        windows?.task({
+          activityId: taskId,
+          readOnly,
+          onClose: () => setOpen(false),
+          update,
+        })}
     </>
   );
 }

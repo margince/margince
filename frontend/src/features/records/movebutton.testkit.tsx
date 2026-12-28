@@ -6,6 +6,7 @@ import { render } from "@testing-library/react";
 import { vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { meFixture } from "../../testing/mefixture";
+import { ShellWindows } from "../../testing/shellwindows";
 import { MoveButton, type PerformableMove } from "./movebutton";
 
 export const DEAL = "01a05500-0000-7000-8000-0000000000b1";
@@ -39,7 +40,9 @@ export function mountMove(
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <MoveButton dealId={DEAL} move={move} />
+        <ShellWindows>
+          <MoveButton dealId={DEAL} move={move} />
+        </ShellWindows>
       </LocaleProvider>
     </QueryClientProvider>,
   );
