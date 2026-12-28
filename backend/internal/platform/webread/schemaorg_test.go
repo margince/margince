@@ -15,6 +15,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -126,5 +128,30 @@ func TestAFetchedShellCarriesWhatItDeclared(t *testing.T) {
 	// is the question both model lanes ask.
 	if len(page.HeadText) == 0 || page.HeadText[0] != "Coaching for teams that travel." {
 		t.Errorf("head text = %q, want the meta description first", page.HeadText)
+	}
+}
+
+// A logo list is read one level deep, so its cost follows the page's size and
+// not its nesting.
+func TestALogoListIsReadOneLevelDeep(t *testing.T) {
+	base, err := url.Parse("https://acme.example.test/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	flat := linkedDataLogos(ldPage(`{"logo":["/a.svg",{"@type":"ImageObject","contentUrl":"/b.svg"},["/nested.svg"]]}`), base, 3)
+	if want := []string{"https://acme.example.test/a.svg", "https://acme.example.test/b.svg"}; !slices.Equal(flat, want) {
+		t.Errorf("the list read as %v, want %v", flat, want)
+	}
+
+	const depth, names = 5000, 50_000
+	nested := ldPage(`{"logo":` + strings.Repeat("[", depth) + strings.Repeat(`"",`, names) + `""` + strings.Repeat("]", depth) + `}`)
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	if logos := linkedDataLogos(nested, base, 3); len(logos) != 0 {
+		t.Errorf("a nested list named %d logos", len(logos))
+	}
+	runtime.ReadMemStats(&after)
+	if spent := after.TotalAlloc - before.TotalAlloc; spent > uint64(100*len(nested)) {
+		t.Errorf("reading a %d-byte page allocated %d bytes", len(nested), spent)
 	}
 }
